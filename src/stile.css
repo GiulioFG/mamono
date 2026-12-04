@@ -1260,6 +1260,257 @@ button:disabled {
   font-weight: 700;
 }
 
+/* ─────────────── fase 3: progressi fra le run ─────────────── */
+
+.frammenti {
+  font-weight: 800;
+  color: #c9a8ff;
+  white-space: nowrap;
+}
+
+.progressi {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0 auto 1rem;
+}
+
+.progressi .frammenti {
+  font-size: 1.3rem;
+  margin-right: 0.3rem;
+}
+
+.pallino {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.3em;
+  height: 1.3em;
+  border-radius: 999px;
+  background: #c9a8ff;
+  color: #12141c;
+  font-size: 0.75em;
+  font-weight: 800;
+  margin-left: 0.2em;
+}
+
+.salvataggi {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+  margin-top: 1.5rem;
+  font-size: 0.85rem;
+}
+
+.testata.fuori {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+}
+
+.testata.fuori h1 {
+  margin: 0;
+  font-size: 1.3rem;
+}
+
+/* Bestiario */
+.bestiario {
+  display: grid;
+  gap: 0.7rem;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  margin-bottom: 2rem;
+}
+
+.voce {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.8rem 0.6rem;
+  background: var(--superficie);
+  border: 1px solid var(--linea);
+  border-top: 3px solid var(--tipo, var(--linea));
+  border-radius: var(--raggio);
+  text-align: center;
+}
+
+.voce .ritratto {
+  width: 72px;
+  height: 72px;
+}
+
+.voce h3 {
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+.voce .sotto,
+.voce .ruolo {
+  margin: 0;
+  font-size: 0.75rem;
+  color: var(--testo-2);
+}
+
+.voce .carte-membro {
+  font-size: 0.72rem;
+}
+
+.voce.ignota {
+  opacity: 0.55;
+}
+
+/* Una creatura mai vista è solo un'ombra: si intuisce la forma, non il colore né il nome. */
+.voce.ignota .ritratto {
+  filter: brightness(0) opacity(0.6);
+}
+
+.voce.avuta {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tipo) 40%, transparent);
+}
+
+.spunta {
+  color: var(--verde);
+}
+
+.stato-voce {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #c9a8ff;
+}
+
+.pagina .voce button {
+  font-size: 0.75rem;
+  padding: 0.4em 0.8em;
+}
+
+/* Albero dei bonus */
+.albero {
+  display: grid;
+  gap: 1.2rem;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  margin-bottom: 2rem;
+}
+
+.ramo {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.ramo h2 {
+  text-align: center;
+  font-size: 1rem;
+  color: var(--testo-2);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  margin: 0 0 0.6rem;
+}
+
+/* Il filo fra un nodo e quello sotto: è un albero, si legge dall'alto. */
+.ramo-filo {
+  width: 2px;
+  height: 14px;
+  margin: 0 auto;
+  background: var(--linea);
+}
+
+.bonus {
+  background: var(--superficie);
+  border: 1px solid var(--linea);
+  border-radius: var(--raggio);
+  padding: 0.8rem;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.bonus h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.bonus p {
+  margin: 0;
+  font-size: 0.82rem;
+}
+
+.bonus .effetto {
+  color: var(--verde);
+}
+
+.bonus .prossimo {
+  color: var(--testo-2);
+}
+
+.bonus.bloccato {
+  opacity: 0.5;
+}
+
+.bonus.completo {
+  border-color: color-mix(in srgb, #c9a8ff 50%, var(--linea));
+}
+
+.bonus button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  font-size: 0.8rem;
+}
+
+.tacche {
+  display: flex;
+  gap: 4px;
+}
+
+.tacche i {
+  width: 18px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--superficie-2);
+  border: 1px solid var(--linea);
+}
+
+.tacche i.piena {
+  background: #c9a8ff;
+  border-color: transparent;
+}
+
+/* Il conto dei frammenti a fine run */
+.conto-frammenti {
+  margin: 0 auto 1.4rem;
+  max-width: 320px;
+  text-align: left;
+}
+
+.conto-frammenti h3 {
+  text-align: center;
+  color: #c9a8ff;
+  margin: 0 0 0.4rem;
+}
+
+.conto-frammenti ul {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 0.6rem;
+}
+
+.conto-frammenti li {
+  display: flex;
+  justify-content: space-between;
+  padding: 0.15rem 0;
+  border-bottom: 1px dashed var(--linea);
+  font-size: 0.9rem;
+}
+
+.conto-frammenti p {
+  text-align: center;
+  font-size: 0.85rem;
+}
+
 /* ─────────────── da computer ─────────────── */
 
 @media (min-width: 900px) {

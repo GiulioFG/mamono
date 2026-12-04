@@ -1,12 +1,24 @@
 import { carta, descrivi, type Carta } from "../dati/carte.ts";
-import { ATTI, INIZIALI, creatura } from "../dati/creature.ts";
+import { ALBERO, RAMI } from "../dati/albero.ts";
+import { ATTI, BOSS, DI_BASE, ID_CREATURE, creatura } from "../dati/creature.ts";
 import { evento } from "../dati/eventi.ts";
 import { ninnolo } from "../dati/ninnoli.ts";
 import { PIANO_BOSS, nodo } from "../motore/mappa.ts";
 import {
+  COSTO_SBLOCCO,
+  compraBonus,
+  frammentiDellaRun,
+  puoComprare,
+  registraRun,
+  sbloccaIniziale,
+  sbloccabili,
+  type Profilo,
+} from "../motore/profilo.ts";
+import {
   CURA_RIPOSO,
   PREZZI,
   VITTORIE_PER_EVOLVERE,
+  prezzo,
   aggiornaScontro,
   compraCarta,
   compraNinnolo,
@@ -44,7 +56,15 @@ import {
   type StatoScontro,
 } from "../motore/scontro.ts";
 import { COLORE, ritratto } from "./ritratto.ts";
-import { cancella, carica, salva } from "./salvataggio.ts";
+import {
+  cancella,
+  carica,
+  caricaProfilo,
+  esportaProfilo,
+  leggiProfiloDaFile,
+  salva,
+  salvaProfilo,
+} from "./salvataggio.ts";
 
 /**
  * L'interfaccia. Una schermata per ogni fase della run, ridisegnata per intero a ogni cambio di
@@ -62,22 +82,68 @@ export function avvia(radice: HTMLElement): void {
   /** Lo scontro prima dell'ultima azione: serve a far «sussultare» chi ha appena perso PV. */
   let precedente: StatoScontro | null = null;
   let avviso: string | null = null;
+  /** I progressi fra una run e l'altra. Si salvano a parte dalla run (vedi `salvataggio.ts`). */
+  let profilo: Profilo = caricaProfilo();
+  /** Fuori dalla run: la schermata iniziale, il Bestiario o l'albero dei bonus. */
+  let schermata: "inizio" | "bestiario" | "albero" = "inizio";
+  /** Una riga da mostrare sopra la schermata iniziale (esito di un'importazione). */
+  let notizia: string | null = null;
 
   const disegna = () => {
-    radice.innerHTML = run === null ? htmlInizio(carica()) : htmlRun(run, precedente, avviso);
+    if (run !== null) radice.innerHTML = htmlRun(run, precedente, avviso, profilo);
+    else if (schermata === "bestiario") radice.innerHTML = htmlBestiario(profilo);
+    else if (schermata === "albero") radice.innerHTML = htmlAlbero(profilo);
+    else radice.innerHTML = htmlInizio(carica(), profilo, notizia);
     if (run?.fase.tipo === "mappa") {
       radice.querySelector(".nodo.raggiungibile")?.scrollIntoView({ block: "center" });
     }
   };
 
-  /** Ogni cambio della run passa da qui: salva, azzera l'avviso e ridisegna. */
+  const aggiornaProfilo = (nuovo: Profilo) => {
+    profilo = nuovo;
+    salvaProfilo(profilo);
+  };
+
+  /**
+   * Ogni cambio della run passa da qui: salva, azzera l'avviso e ridisegna. Quando la run finisce
+   * la incassa nel profilo (`registraRun` non la paga due volte, quindi ricaricare non duplica).
+   */
   const imposta = (nuova: StatoRun) => {
     precedente = run?.fase.tipo === "scontro" && nuova.fase.tipo === "scontro" ? run.fase.scontro : null;
     run = nuova;
     avviso = null;
     salva(run);
+    if (run.fase.tipo === "fine") aggiornaProfilo(registraRun(profilo, run));
     disegna();
   };
+
+  /** Un'azione sul profilo che può essere rifiutata: l'errore diventa la notizia in cima. */
+  const sulProfilo = (azione: () => Profilo) => {
+    try {
+      aggiornaProfilo(azione());
+      notizia = null;
+    } catch (e) {
+      notizia = (e as Error).message;
+    }
+    disegna();
+  };
+
+  // L'importazione passa da un <input type="file"> nascosto, creato una volta sola.
+  const scegliFile = document.createElement("input");
+  scegliFile.type = "file";
+  scegliFile.accept = "application/json,.json";
+  scegliFile.addEventListener("change", async () => {
+    const file = scegliFile.files?.[0];
+    scegliFile.value = "";
+    if (!file) return;
+    const letto = await leggiProfiloDaFile(file);
+    if (letto === null) notizia = "Quel file non contiene progressi di questo gioco.";
+    else if (confirm(`Sostituire i progressi attuali con quelli del file (${letto.frammenti} frammenti, ${letto.record.run} run)?`)) {
+      aggiornaProfilo(letto);
+      notizia = "Progressi importati.";
+    }
+    disegna();
+  });
 
   const gioca = (indice: number) => {
     if (run?.fase.tipo !== "scontro") return;
@@ -110,14 +176,34 @@ export function avvia(radice: HTMLElement): void {
         if (carica() && !confirm("C'è una partita in corso: vuoi abbandonarla e ricominciare?")) return;
         // L'unico punto in cui si usa Math.random: il seme della run. Da qui in poi tutto il caso
         // passa dal seme dentro lo stato.
-        imposta(nuovaRun(Math.floor(Math.random() * 2 ** 31), d.id!));
+        imposta(nuovaRun(Math.floor(Math.random() * 2 ** 31), d.id!, profilo.bonus));
         break;
       }
+      case "schermata":
+        schermata = d.id as typeof schermata;
+        notizia = null;
+        disegna();
+        scrollTo(0, 0);
+        break;
+      case "compra-bonus":
+        sulProfilo(() => compraBonus(profilo, d.id!));
+        break;
+      case "sblocca":
+        sulProfilo(() => sbloccaIniziale(profilo, d.id!));
+        break;
+      case "esporta":
+        esportaProfilo(profilo);
+        break;
+      case "importa":
+        scegliFile.click();
+        break;
       case "riprendi": {
         const salvata = carica();
         if (salvata) {
           precedente = null;
           run = salvata;
+          // Se la scheda si era chiusa fra il salvataggio della run finita e l'incasso, si incassa ora.
+          if (run.fase.tipo === "fine") aggiornaProfilo(registraRun(profilo, run));
           disegna();
         }
         break;
@@ -176,6 +262,7 @@ export function avvia(radice: HTMLElement): void {
       case "nuova-partita":
         cancella();
         run = null;
+        schermata = "inizio";
         disegna();
         break;
     }
@@ -201,7 +288,7 @@ export function avvia(radice: HTMLElement): void {
 
 // ─────────────────────────── inizio ───────────────────────────
 
-function htmlInizio(salvata: StatoRun | null): string {
+function htmlInizio(salvata: StatoRun | null, profilo: Profilo, notizia: string | null): string {
   const riprendi = salvata
     ? `<section class="riprendi">
         <div>
@@ -212,31 +299,47 @@ function htmlInizio(salvata: StatoRun | null): string {
       </section>`
     : "";
 
-  const schede = INIZIALI.map((id) => {
-    const c = creatura(id);
-    const carte = c.carte
-      .map((cid) => {
-        const k = carta(cid);
-        return `<li><b>${k.nome}</b> <span class="costo-mini">${k.costo}</span> ${descrivi(k)}</li>`;
-      })
-      .join("");
-    return `<article class="iniziale" style="--tipo:${COLORE[c.tipo]}">
-      <div class="ritratto">${ritratto(c)}</div>
-      <h2>${c.nome}</h2>
-      <p class="sotto"><span class="chip">${c.tipo}</span> ${c.pv} PV</p>
-      <ul>${carte}</ul>
-      <button class="${salvata ? "" : "primario"}" data-azione="scegli" data-id="${c.id}">Parti con ${c.nome}</button>
-    </article>`;
-  }).join("");
+  const schede = profilo.iniziali
+    .map((id) => {
+      const c = creatura(id);
+      const carte = c.carte
+        .map((cid) => {
+          const k = carta(cid);
+          return `<li><b>${k.nome}</b> <span class="costo-mini">${k.costo}</span> ${descrivi(k)}</li>`;
+        })
+        .join("");
+      return `<article class="iniziale" style="--tipo:${COLORE[c.tipo]}">
+        <div class="ritratto">${ritratto(c)}</div>
+        <h2>${c.nome}</h2>
+        <p class="sotto"><span class="chip">${c.tipo}</span> ${c.pv} PV</p>
+        <ul>${carte}</ul>
+        <button class="${salvata ? "" : "primario"}" data-azione="scegli" data-id="${c.id}">Parti con ${c.nome}</button>
+      </article>`;
+    })
+    .join("");
+
+  const bonusAttivi = Object.values(profilo.bonus).reduce((t, l) => t + l, 0);
+  const daSbloccare = sbloccabili(profilo).length;
 
   return `<div class="pagina">
     <header class="titolo">
       <h1>Creature</h1>
       <p>Tre atti, dalla valle alla vetta: cattura creature, falle evolvere, sconfiggi chi custodisce ogni passaggio.</p>
     </header>
+    ${notizia ? `<p class="evento">${notizia}</p>` : ""}
+    <nav class="progressi">
+      <span class="frammenti" title="Frammenti: si guadagnano a fine run, si spendono nell'albero e negli sblocchi">${profilo.frammenti} ✦</span>
+      <button data-azione="schermata" data-id="albero">Albero dei bonus${bonusAttivi ? ` · ${bonusAttivi}` : ""}</button>
+      <button data-azione="schermata" data-id="bestiario">Bestiario · ${profilo.bestiario.viste.length}/${ID_CREATURE.length}${daSbloccare ? ` <span class="pallino" title="Creature da sbloccare">${daSbloccare}</span>` : ""}</button>
+    </nav>
     ${riprendi}
     <h2 class="sezione">${salvata ? "Oppure ricomincia" : "Scegli la creatura con cui partire"}</h2>
     <div class="iniziali">${schede}</div>
+    ${
+      profilo.iniziali.length < DI_BASE.length
+        ? `<p class="suggerimento">Altre creature iniziali si sbloccano dal Bestiario, dopo averle avute in squadra.</p>`
+        : ""
+    }
     <details class="regole">
       <summary>Come si gioca</summary>
       <ul>
@@ -250,15 +353,114 @@ function htmlInizio(salvata: StatoRun | null): string {
         <li>Dopo ogni scontro vinto guadagni <b>monete</b> e scegli una carta da aggiungere al mazzo. Le monete si spendono dal mercante.</li>
         <li>Una creatura che vince <b>${VITTORIE_PER_EVOLVERE} scontri</b> in squadra (senza essere KO) <b>evolve</b>: più PV, e le sue carte diventano «+».</li>
         <li>I <b>ninnoli</b> valgono per tutta la run. Dopo ogni boss ne scegli uno raro, e la squadra recupera tutti i PV.</li>
+        <li>A fine run, vinta o persa, guadagni <b>frammenti ✦</b>: si spendono nell'<b>albero dei bonus</b> (miglioramenti per tutte le run successive) e per sbloccare nuove creature iniziali.</li>
         <li>Da computer: tasti <kbd>1</kbd>–<kbd>9</kbd> per le carte, <kbd>E</kbd> per finire il turno, <kbd>Invio</kbd> per andare avanti.</li>
       </ul>
     </details>
+    <p class="centro salvataggi">
+      <button data-azione="esporta">Esporta i progressi</button>
+      <button data-azione="importa">Importa da file</button>
+    </p>
   </div>`;
+}
+
+/** Testata delle schermate fuori dalla run: titolo, frammenti, «indietro». */
+function htmlFuori(titolo: string, profilo: Profilo, contenuto: string): string {
+  return `<div class="pagina">
+    <header class="testata fuori">
+      <button data-azione="schermata" data-id="inizio">← Indietro</button>
+      <h1>${titolo}</h1>
+      <span class="frammenti">${profilo.frammenti} ✦</span>
+    </header>
+    ${contenuto}
+  </div>`;
+}
+
+// ─────────────────────────── bestiario ───────────────────────────
+
+/**
+ * Tutte le creature, nell'ordine dei dati: ogni forma di base seguita dalla sua evoluzione, poi i
+ * boss. Quelle mai viste sono un'ombra senza nome: scoprirle è metà del gioco.
+ */
+function htmlBestiario(profilo: Profilo): string {
+  const viste = new Set(profilo.bestiario.viste);
+  const avute = new Set(profilo.bestiario.avute);
+  const ordine = [...DI_BASE.flatMap((id) => [id, creatura(id).evolveIn!]), ...BOSS];
+  const schede = ordine
+    .map((id) => {
+      const c = creatura(id);
+      if (!viste.has(id)) {
+        return `<article class="voce ignota" aria-label="Creatura mai vista">
+          <div class="ritratto">${ritratto(c)}</div>
+          <h3>???</h3>
+        </article>`;
+      }
+      const sblocco =
+        sbloccabili(profilo).includes(id)
+          ? `<button data-azione="sblocca" data-id="${id}" ${profilo.frammenti < COSTO_SBLOCCO ? "disabled" : ""}>Sblocca come iniziale · ${COSTO_SBLOCCO} ✦</button>`
+          : profilo.iniziali.includes(id)
+            ? `<span class="stato-voce">Iniziale</span>`
+            : "";
+      const ruolo = c.ruolo === "boss" ? "boss" : c.evoluzioneDi ? `evoluzione di ${creatura(c.evoluzioneDi).nome}` : "";
+      return `<article class="voce ${avute.has(id) ? "avuta" : ""}" style="--tipo:${COLORE[c.tipo]}">
+        <div class="ritratto">${ritratto(c)}</div>
+        <h3>${c.nome}${avute.has(id) ? ` <span class="spunta" title="Avuta in squadra">✓</span>` : ""}</h3>
+        <p class="sotto"><span class="chip">${c.tipo}</span> ${c.pv} PV</p>
+        ${ruolo ? `<p class="ruolo">${ruolo}</p>` : ""}
+        ${c.carte.length ? `<p class="carte-membro">${c.carte.map((k) => carta(k).nome).join(" · ")}</p>` : ""}
+        ${sblocco}
+      </article>`;
+    })
+    .join("");
+  return htmlFuori(
+    "Bestiario",
+    profilo,
+    `<p class="suggerimento">Viste <b>${viste.size}</b> su ${ordine.length} · avute in squadra <b>${avute.size}</b> su ${ordine.length - BOSS.length}.
+      Le creature di base avute in squadra si possono sbloccare come iniziali.</p>
+    <div class="bestiario">${schede}</div>`,
+  );
+}
+
+// ─────────────────────────── albero dei bonus ───────────────────────────
+
+function htmlAlbero(profilo: Profilo): string {
+  const rami = RAMI.map((r) => {
+    const nodi = ALBERO.filter((n) => n.ramo === r.id)
+      .map((n) => {
+        const livello = profilo.bonus[n.id] ?? 0;
+        const massimo = n.costi.length;
+        const verifica = puoComprare(profilo, n.id);
+        const bloccato = !verifica.ok && verifica.motivo.startsWith("Serve prima");
+        const tacche = Array.from({ length: massimo }, (_, i) => `<i class="${i < livello ? "piena" : ""}"></i>`).join("");
+        const effetto = livello > 0 ? `<p class="effetto">Ora: ${n.testo(livello)}</p>` : "";
+        const prossimo = livello < massimo ? `<p class="prossimo">${livello > 0 ? "Poi: " : ""}${n.testo(livello + 1)}</p>` : "";
+        const azione =
+          livello >= massimo
+            ? `<span class="stato-voce">Completo</span>`
+            : verifica.ok
+              ? `<button class="primario" data-azione="compra-bonus" data-id="${n.id}">Compra · ${verifica.costo} ✦</button>`
+              : `<button disabled title="${verifica.motivo}">${bloccato ? verifica.motivo : `${n.costi[livello]} ✦`}</button>`;
+        return `<article class="bonus ${bloccato ? "bloccato" : ""} ${livello >= massimo ? "completo" : ""}">
+          <h3>${n.nome}</h3>
+          <div class="tacche" title="Livello ${livello} di ${massimo}">${tacche}</div>
+          ${effetto}${prossimo}
+          ${azione}
+        </article>`;
+      })
+      .join('<div class="ramo-filo" aria-hidden="true"></div>');
+    return `<section class="ramo"><h2>${r.nome}</h2>${nodi}</section>`;
+  }).join("");
+  return htmlFuori(
+    "Albero dei bonus",
+    profilo,
+    `<p class="suggerimento">I bonus valgono dall'inizio di ogni run successiva. Ogni ramo si apre dall'alto.</p>
+    <div class="albero">${rami}</div>`,
+  );
 }
 
 // ─────────────────────────── la run ───────────────────────────
 
-function htmlRun(run: StatoRun, precedente: StatoScontro | null, avviso: string | null): string {
+function htmlRun(run: StatoRun, precedente: StatoScontro | null, avviso: string | null, profilo: Profilo): string {
   const f = run.fase;
   switch (f.tipo) {
     case "mappa":
@@ -362,11 +564,12 @@ function htmlRun(run: StatoRun, precedente: StatoScontro | null, avviso: string 
         .join("");
       const contate = new Map<string, number>();
       for (const id of run.mazzo) contate.set(id, (contate.get(id) ?? 0) + 1);
-      const puoDimenticare = f.dimentica && run.monete >= PREZZI.dimentica && run.mazzo.length > 5;
+      const costoDimentica = prezzo(run, PREZZI.dimentica);
+      const puoDimenticare = f.dimentica && run.monete >= costoDimentica && run.mazzo.length > 5;
       const dimentica = f.dimentica
         ? `<details class="servizio">
-            <summary>Dimentica una carta del mazzo · ${PREZZI.dimentica} ◍</summary>
-            ${puoDimenticare ? "" : `<p class="nota-servizio">Ti servono ${PREZZI.dimentica} monete (e più di 5 carte nel mazzo).</p>`}
+            <summary>Dimentica una carta del mazzo · ${costoDimentica} ◍</summary>
+            ${puoDimenticare ? "" : `<p class="nota-servizio">Ti servono ${costoDimentica} monete (e più di 5 carte nel mazzo).</p>`}
             <div class="elenco-dimentica">${[...contate]
               .sort((a, b) => carta(a[0]).nome.localeCompare(carta(b[0]).nome, "it"))
               .map(
@@ -416,11 +619,23 @@ function htmlRun(run: StatoRun, precedente: StatoScontro | null, avviso: string 
             <div><dt>Ninnoli</dt><dd>${run.ninnoli.length}</dd></div>
             <div><dt>Carte nel mazzo</dt><dd>${run.mazzo.length}</dd></div>
           </dl>
+          ${htmlFrammenti(run, profilo)}
           <button class="primario" data-azione="nuova-partita">Nuova partita</button>
         </div>`,
       );
     }
   }
+}
+
+/** Il conto dei frammenti guadagnati nella run, voce per voce, e il totale da spendere. */
+function htmlFrammenti(run: StatoRun, profilo: Profilo): string {
+  const voci = frammentiDellaRun(run);
+  const totale = voci.reduce((t, v) => t + v.valore, 0);
+  return `<div class="conto-frammenti">
+    <h3>+${totale} frammenti ✦</h3>
+    <ul>${voci.map((v) => `<li><span>${v.testo}</span><b>+${v.valore}</b></li>`).join("")}</ul>
+    <p>Ne hai <b>${profilo.frammenti}</b> da spendere nell'albero dei bonus e negli sblocchi.</p>
+  </div>`;
 }
 
 /** Dove sei: «La valle · piano 3 di 8». */

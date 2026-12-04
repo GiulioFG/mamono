@@ -26,7 +26,7 @@ import {
  */
 
 /** Cambia quando cambia la forma dello stato: un salvataggio di un'altra versione si scarta. */
-export const VERSIONE_RUN = 2;
+export const VERSIONE_RUN = 3;
 export const SQUADRA_MASSIMA = 3;
 /** Al riposo ogni creatura recupera questa frazione dei PV massimi (e chi era KO si rialza). */
 export const CURA_RIPOSO = 0.3;
@@ -39,12 +39,18 @@ const PV_SEME_ANTICO = 12;
 
 /** Monete per vittoria: [minimo, quante in più al massimo]. Il Borsello le moltiplica per 1,5. */
 const MONETE = { scontro: [10, 6], elite: [28, 8], boss: [50, 0] } as const;
-/** Prezzi del mercante. Una carta costa di più se costa più energia; una «+» ancora di più. */
+/** Prezzi PIENI del mercante (lo sconto di «Contrattare» si applica sopra, vedi `prezzo`). */
 export const PREZZI = {
   carta: (id: string) => 35 + 15 * carta(id).costo + (id.endsWith("+") ? 25 : 0),
   ninnolo: (id: string) => (ninnolo(id).rarita === "raro" ? 120 : 80),
   dimentica: 50,
 };
+
+/**
+ * I livelli dell'albero dei bonus con cui è partita la run (id → livello). Si copiano DENTRO la
+ * run all'inizio: comprare un bonus a metà partita (da un'altra scheda) non cambia quella in corso.
+ */
+export type Bonus = Record<string, number>;
 
 export interface Offerta {
   id: string;
@@ -71,6 +77,10 @@ export type Fase =
 export interface StatoRun {
   versione: typeof VERSIONE_RUN;
   seme: number;
+  bonus: Bonus;
+  /** Per il Bestiario: le creature incontrate, e quelle avute in squadra (catturate o evolute). */
+  viste: string[];
+  avute: string[];
   /** 0, 1 o 2. */
   atto: number;
   squadra: MembroSquadra[];
@@ -81,13 +91,16 @@ export interface StatoRun {
   /** I nodi visitati nell'atto, in ordine. L'ultimo è dove ti trovi. */
   percorso: string[];
   fase: Fase;
-  statistiche: { vittorie: number; catture: number; evoluzioni: number };
+  statistiche: { vittorie: number; elite: number; boss: number; catture: number; evoluzioni: number };
 }
 
-export function nuovaRun(seme: number, iniziale: string): StatoRun {
+export function nuovaRun(seme: number, iniziale: string, bonus: Bonus = {}): StatoRun {
   const run: StatoRun = {
     versione: VERSIONE_RUN,
     seme,
+    bonus: { ...bonus },
+    viste: [iniziale],
+    avute: [iniziale],
     atto: 0,
     squadra: [membro(iniziale)],
     mazzo: mazzoIniziale(iniziale),
@@ -96,10 +109,21 @@ export function nuovaRun(seme: number, iniziale: string): StatoRun {
     mappa: { nodi: [] },
     percorso: [],
     fase: { tipo: "mappa" },
-    statistiche: { vittorie: 0, catture: 0, evoluzioni: 0 },
+    statistiche: { vittorie: 0, elite: 0, boss: 0, catture: 0, evoluzioni: 0 },
   };
+  applicaBonusIniziali(run);
   run.mappa = generaMappa(run, 0);
   return run;
+}
+
+/** Il livello di un bonus dell'albero in questa run (0 se non comprato). */
+export function livello(run: StatoRun, id: string): number {
+  return run.bonus[id] ?? 0;
+}
+
+/** Il prezzo che il mercante chiede davvero, con lo sconto di «Contrattare». */
+export function prezzo(run: StatoRun, pieno: number): number {
+  return Math.round(pieno * (1 - 0.1 * livello(run, "tasche")));
 }
 
 /** I nodi su cui si può andare adesso: il primo piano all'inizio, poi i collegamenti dell'ultimo. */
@@ -127,6 +151,7 @@ export function entra(stato: StatoRun, idNodo: string): StatoRun {
       run.fase = apriMercante(run, n.id);
       return run;
     default: {
+      if (!run.viste.includes(n.creatura!)) run.viste.push(n.creatura!);
       const nemico = selvaticaAlPiano(n.creatura!, n.piano, run.atto, n.tipo === "elite");
       const scontro = nuovoScontro(intero(run, 2 ** 31), run.squadra, nemico, run.mazzo, run.ninnoli);
       run.fase = { tipo: "scontro", nodo: n.id, scontro };
@@ -164,6 +189,8 @@ export function concludiScontro(stato: StatoRun): StatoRun {
   const tipoNodo = nodo(run.mappa, fase.nodo).tipo;
   const messaggi: string[] = [];
   run.statistiche.vittorie += 1;
+  if (tipoNodo === "elite") run.statistiche.elite += 1;
+  if (tipoNodo === "boss") run.statistiche.boss += 1;
 
   const [minimo, scarto] = MONETE[tipoNodo === "elite" ? "elite" : tipoNodo === "boss" ? "boss" : "scontro"];
   const guadagno = Math.floor((minimo + intero(run, scarto + 1)) * (ha(run, "borsello") ? 1.5 : 1));
@@ -240,7 +267,7 @@ export function scegliRicompensa(stato: StatoRun, idCarta: string | null): Stato
 }
 
 export function curaRiposo(run: StatoRun): number {
-  return ha(run, "coperta") ? CURA_RIPOSO_COPERTA : CURA_RIPOSO;
+  return (ha(run, "coperta") ? CURA_RIPOSO_COPERTA : CURA_RIPOSO) + 0.1 * livello(run, "riposo-profondo");
 }
 
 export function riposa(stato: StatoRun): StatoRun {
@@ -292,12 +319,12 @@ export function compraNinnolo(stato: StatoRun, indice: number): StatoRun {
 export function dimenticaCarta(stato: StatoRun, idCarta: string): StatoRun {
   const fase = stato.fase;
   if (fase.tipo !== "mercante" || !fase.dimentica) throw new Error("Il servizio non è disponibile.");
-  if (stato.monete < PREZZI.dimentica) throw new Error("Non hai abbastanza monete.");
+  if (stato.monete < prezzo(stato, PREZZI.dimentica)) throw new Error("Non hai abbastanza monete.");
   if (!stato.mazzo.includes(idCarta)) throw new Error(`${idCarta} non è nel mazzo.`);
   if (stato.mazzo.length <= 5) throw new Error("Il mazzo è già al minimo.");
   const run = structuredClone(stato);
   togliUna(run.mazzo, idCarta);
-  run.monete -= PREZZI.dimentica;
+  run.monete -= prezzo(run, PREZZI.dimentica);
   run.fase = { ...fase, dimentica: false };
   return run;
 }
@@ -335,6 +362,11 @@ export function mancanoAllEvoluzione(run: StatoRun, m: MembroSquadra): number | 
   return Math.max(0, sogliaEvoluzione(run) - m.esperienza);
 }
 
+/** Quante carte offre una ricompensa (4 con «Occhio fino»). */
+export function carteInRicompensa(run: StatoRun): number {
+  return CARTE_IN_RICOMPENSA + livello(run, "fortuna");
+}
+
 export function sogliaEvoluzione(run: StatoRun): number {
   return VITTORIE_PER_EVOLVERE - (ha(run, "campanella") ? 1 : 0);
 }
@@ -343,6 +375,27 @@ export function sogliaEvoluzione(run: StatoRun): number {
 
 function ha(run: StatoRun, idNinnolo: string): boolean {
   return run.ninnoli.includes(idNinnolo);
+}
+
+/** L'albero dei bonus all'inizio della run: monete, PV, carte potenziate, ninnolo, esperienza. */
+function applicaBonusIniziali(run: StatoRun): void {
+  run.monete += 20 * livello(run, "scorte");
+  const iniziale = run.squadra[0];
+  iniziale.pvMax += 4 * livello(run, "vigore");
+  iniziale.pv = iniziale.pvMax;
+  iniziale.esperienza += livello(run, "esperienza");
+  const cambia = (da: string, a: string) => {
+    const i = run.mazzo.indexOf(da);
+    if (i >= 0) run.mazzo[i] = a;
+  };
+  if (livello(run, "affilato") >= 1) cambia("colpo", "colpo+");
+  if (livello(run, "affilato") >= 2) cambia("difesa", "difesa+");
+  if (livello(run, "rete") >= 1) cambia("cattura", "cattura+");
+  if (livello(run, "snello") >= 1) {
+    togliUna(run.mazzo, "colpo");
+    togliUna(run.mazzo, "difesa");
+  }
+  if (livello(run, "ninnolo-iniziale") >= 1) ninnoloACaso(run, ["comune"]);
 }
 
 function togliUna(mazzo: string[], id: string): boolean {
@@ -356,6 +409,7 @@ function aggiungiInSquadra(run: StatoRun, id: string): void {
   const c = creatura(id);
   run.squadra.push({ creatura: c.id, pv: Math.ceil(c.pv / 2), pvMax: c.pv, esperienza: 0 });
   run.mazzo.push(...c.carte);
+  if (!run.avute.includes(c.id)) run.avute.push(c.id);
 }
 
 /**
@@ -374,16 +428,21 @@ function cresci(run: StatoRun, quanto = 1): string[] {
 }
 
 /**
- * La creatura cambia forma: PV massimi nuovi (e i PV salgono della stessa differenza), e le sue
- * tre carte nel mazzo diventano le versioni «+». Se il giocatore ne aveva già tolta qualcuna dal
- * mercante, quella non torna.
+ * La creatura cambia forma: i PV massimi salgono della differenza fra le due forme (e i PV con
+ * loro), e le sue tre carte nel mazzo diventano le versioni «+». Se il giocatore ne aveva già tolta
+ * qualcuna dal mercante, quella non torna.
+ *
+ * La differenza, non il valore nuovo: i PV massimi guadagnati per strada (Vigore, Seme antico,
+ * l'altare) restano. Fino alla fase 2 si azzeravano evolvendo.
  */
 function evolvi(run: StatoRun, m: MembroSquadra): string {
   const prima = creatura(m.creatura);
   const dopo = creatura(prima.evolveIn!);
   m.creatura = dopo.id;
-  m.pv += dopo.pv - m.pvMax;
-  m.pvMax = dopo.pv;
+  m.pv += dopo.pv - prima.pv;
+  m.pvMax += dopo.pv - prima.pv;
+  if (!run.avute.includes(dopo.id)) run.avute.push(dopo.id);
+  if (!run.viste.includes(dopo.id)) run.viste.push(dopo.id);
   for (const id of prima.carte) if (togliUna(run.mazzo, id)) run.mazzo.push(`${id}+`);
   run.statistiche.evoluzioni += 1;
   return `${prima.nome} si evolve in ${dopo.nome}! Le sue carte diventano più forti.`;
@@ -395,7 +454,7 @@ function carteDellAtto(run: StatoRun): string[] {
 }
 
 function versoRicompensa(run: StatoRun, idNodo: string, messaggi: string[]): StatoRun {
-  const carte = mescola(run, carteDellAtto(run)).slice(0, CARTE_IN_RICOMPENSA);
+  const carte = mescola(run, carteDellAtto(run)).slice(0, carteInRicompensa(run));
   carte.forEach(carta); // lancia subito se i dati citano una carta che non esiste
   run.fase = { tipo: "ricompensa", nodo: idNodo, carte, messaggi };
   return run;
@@ -404,10 +463,10 @@ function versoRicompensa(run: StatoRun, idNodo: string, messaggi: string[]): Sta
 function apriMercante(run: StatoRun, idNodo: string): Fase {
   const carte = mescola(run, carteDellAtto(run))
     .slice(0, 3)
-    .map((id) => ({ id, prezzo: PREZZI.carta(id), venduta: false }));
+    .map((id) => ({ id, prezzo: prezzo(run, PREZZI.carta(id)), venduta: false }));
   const ninnoli = mescola(run, ID_NINNOLI.filter((id) => ninnolo(id).rarita !== "boss" && !ha(run, id)))
     .slice(0, 2)
-    .map((id) => ({ id, prezzo: PREZZI.ninnolo(id), venduta: false }));
+    .map((id) => ({ id, prezzo: prezzo(run, PREZZI.ninnolo(id)), venduta: false }));
   return { tipo: "mercante", nodo: idNodo, carte, ninnoli, dimentica: true };
 }
 
@@ -442,7 +501,7 @@ function prendiNinnolo(run: StatoRun, id: string): void {
   if (id === "campanella") cresci(run, 0); // chi era a una vittoria dalla soglia evolve adesso
 }
 
-/** Un ninnolo che non hai, delle rarità indicate. Null se li hai già tutti. */
+/** Un ninnolo che non hai, delle rarità indicate, aggiunto alla run. Null se li hai già tutti. */
 function ninnoloACaso(run: StatoRun, rarita: Array<"comune" | "raro">): string | null {
   const possibili = ID_NINNOLI.filter((id) => rarita.includes(ninnolo(id).rarita as "comune" | "raro") && !ha(run, id));
   if (possibili.length === 0) return null;

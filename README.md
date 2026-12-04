@@ -45,6 +45,23 @@ Se `npm test` dice «Cannot find native binding», npm ha saltato un pezzo di ro
   ogni atto parte già più in alto. Alcune creature e i boss si **rinforzano** durante lo scontro
   (l'intenzione lo mostra con «↑ forza»).
 - La partita si **salva da sola** a ogni azione: chiudi e riapri, e premi «Continua».
+
+### Fra una run e l'altra
+
+- Ogni run, anche persa al primo piano, vale **frammenti ✦**: 1 per scontro vinto, 3 per élite, 6
+  per boss, 2 per cattura, 2 per evoluzione, 12 se arrivi in vetta. Il conto, voce per voce, è
+  nella schermata finale.
+- I frammenti si spendono nell'**albero dei bonus**: tre rami (Risorse, Squadra, Mazzo), dieci
+  nodi, ognuno con uno o più livelli. Un nodo si apre quando quello sopra è al livello richiesto. I
+  bonus valgono dall'inizio di ogni run successiva: monete iniziali, sconto dal mercante, un
+  ninnolo in partenza, 4 carte fra cui scegliere, PV e vittorie verso l'evoluzione per la creatura
+  iniziale, riposo più forte, Colpo+/Difesa+/Cattura+ e un mazzo iniziale più snello.
+- Il **Bestiario** segna ogni creatura vista e ogni creatura avuta in squadra. Quelle che non hai
+  ancora incontrato restano un'ombra. Una creatura **di base** avuta in squadra si può
+  **sbloccare come iniziale** per 40 ✦.
+- I progressi stanno in una chiave di `localStorage` separata dalla run: perdere l'una non tocca
+  l'altra. «Esporta i progressi» scarica un file JSON; «Importa da file» lo rilegge (dopo una
+  conferma), così non si perdono cambiando browser.
 - Da computer: tasti `1`–`9` per le carte, `E` per finire il turno, `Invio` per andare avanti.
 
 ## Com'è fatto
@@ -57,22 +74,26 @@ src/
     scontro.ts    turni, carte, blocco, squadra, cattura, mossa della selvatica
     mappa.ts      la mappa a bivi di un atto
     run.ts        la run come macchina a stati: mappa → scontro/evento/mercante/riposo → … →
-                  fine atto → … → fine; monete, ninnoli, evoluzione
+                  fine atto → … → fine; monete, ninnoli, evoluzione, bonus dell'albero
+    profilo.ts    quello che resta fra le run: frammenti, albero, Bestiario, sblocchi, record
   dati/       i contenuti: aggiungere una creatura o una carta vuol dire aggiungere una riga
     carte.ts      57 carte + le loro versioni «+», ricavate con una regola sola
     creature.ts   18 creature di base (tre per tipo), le loro 18 evoluzioni, 3 boss, i 3 atti
     ninnoli.ts    12 ninnoli (cosa fanno lo decide il motore, per id)
     eventi.ts     8 eventi con le loro scelte
+    albero.ts     i 10 nodi dell'albero dei bonus, con costi e prerequisiti
   ui/         l'interfaccia (DOM + CSS, ridisegnata a ogni cambio di stato)
     app.ts
     ritratto.ts   ritratti PROVVISORI in SVG, uno per creatura
-    salvataggio.ts  la run in localStorage, con controllo di versione
+    salvataggio.ts  la run e il profilo in localStorage (chiavi separate), esporta/importa
   stile.css   prima il telefono; da 900 px in su lo scontro va su tre colonne
 test/
   scontro.test.ts    le regole dello scontro, i ninnoli in battaglia
   run.test.ts        mappa, atti, eventi, mercante, evoluzione, run intere
-  giocatore.ts       il giocatore automatico usato dai due test qui sopra e sotto
-  equilibrio.test.ts 600 run automatiche: allarme se il gioco diventa banale o impossibile
+  profilo.test.ts    frammenti, albero, bonus dentro la run, Bestiario, sblocchi, file importati
+  giocatore.ts       il giocatore automatico usato dai test della run, del profilo e dell'equilibrio
+  equilibrio.test.ts 1.200 run automatiche: allarme se il gioco diventa banale o impossibile,
+                     con e senza l'albero intero
 ```
 
 **Regola di fondo:** l'interfaccia non calcola niente. Chiede al motore e mostra quello che riceve.
@@ -104,12 +125,25 @@ Con la prima taratura più della metà di chi arrivava al secondo boss si fermav
 iniziale ha un boss che la batte di tipo: Vorago (ombra) per Favillo, Fornace (brace) per
 Muschietto, Tempestra (tuono) per Ondina. Per passarlo serve un compagno catturato. È voluto.
 
+Fase 3 (albero dei bonus). L'albero intero costa **1.100 ✦**. Con tutti i bonus il giocatore
+automatico vince molto di più, ma il gioco non diventa vinto in partenza (la guardia scatta oltre
+l'80%):
+
+| | Favillo | Muschietto | Ondina |
+|---|---|---|---|
+| Senza bonus | 11% | 30% | 20% |
+| Albero intero | 53% | 64% | 57% |
+
+Il ritmo: lo stesso giocatore automatico, spendendo tutto appena può, completa l'albero in **29
+run** (12 vinte). Con i primi costi, la metà, bastavano 12 run: troppo poco per una progressione
+che deve durare.
+
 ## Piano
 
 | Fase | Contenuto | Stato |
 |---|---|---|
 | 0 | Motore di scontro, scelta della creatura, interfaccia per telefono e computer | fatta |
 | 1 | Un atto con la mappa a bivi, la squadra, 12 creature, il boss, le ricompense, il salvataggio | fatta |
-| 2 | Tre atti, élite, eventi, mercante, ninnoli, evoluzione, 36 creature + 3 boss | **fatta** |
-| 3 | Progressione fra le run: frammenti, sblocchi, albero dei bonus, Bestiario | |
+| 2 | Tre atti, élite, eventi, mercante, ninnoli, evoluzione, 36 creature + 3 boss | fatta |
+| 3 | Progressione fra le run: frammenti, sblocchi, albero dei bonus, Bestiario, esporta/importa | **fatta** |
 | 4 | Grafica vera delle creature, suoni, animazioni, tutorial, Rifugio | |

@@ -15,6 +15,7 @@ import {
   riposa,
   scegliOpzione,
   scegliRicompensa,
+  type Bonus,
   type StatoRun,
 } from "../src/motore/run.ts";
 import { fineTurno, giocaCarta, puoGiocare } from "../src/motore/scontro.ts";
@@ -29,8 +30,8 @@ import { fineTurno, giocaCarta, puoGiocare } from "../src/motore/scontro.ts";
  *
  * Una persona gioca molto meglio: le sue vittorie sono un PAVIMENTO, non la difficoltà vera.
  */
-export function giocaRun(seme: number, iniziale: string, passiMassimi = 30000): StatoRun {
-  let run = nuovaRun(seme, iniziale);
+export function giocaRun(seme: number, iniziale: string, passiMassimi = 30000, bonus: Bonus = {}): StatoRun {
+  let run = nuovaRun(seme, iniziale, bonus);
   for (let passi = 0; passi < passiMassimi && run.fase.tipo !== "fine"; passi++) run = unPasso(run);
   return run;
 }
