@@ -1,23 +1,38 @@
 import { carta, descrivi, type Carta } from "../dati/carte.ts";
-import { INIZIALI, creatura } from "../dati/creature.ts";
+import { ATTI, INIZIALI, creatura } from "../dati/creature.ts";
+import { evento } from "../dati/eventi.ts";
+import { ninnolo } from "../dati/ninnoli.ts";
 import { PIANO_BOSS, nodo } from "../motore/mappa.ts";
 import {
   CURA_RIPOSO,
+  PREZZI,
+  VITTORIE_PER_EVOLVERE,
   aggiornaScontro,
+  compraCarta,
+  compraNinnolo,
   concludiScontro,
+  curaRiposo,
   decidiSquadraPiena,
+  dimenticaCarta,
   entra,
+  esciDalMercante,
+  lasciaEvento,
+  mancanoAllEvoluzione,
   nuovaRun,
+  opzionePossibile,
   pianoAttuale,
+  prossimoAtto,
   raggiungibili,
   riposa,
+  scegliOpzione,
   scegliRicompensa,
+  sogliaEvoluzione,
   type StatoRun,
 } from "../motore/run.ts";
 import {
   ENERGIA_PER_TURNO,
-  SOGLIA_CATTURA,
   catturabile,
+  sogliaCattura,
   dannoPrevisto,
   fineTurno,
   giocaCarta,
@@ -134,6 +149,30 @@ export function avvia(radice: HTMLElement): void {
       case "riposa":
         if (run) imposta(riposa(run));
         break;
+      case "opzione":
+        if (run && opzionePossibile(run, Number(d.i))) imposta(scegliOpzione(run, Number(d.i)));
+        break;
+      case "lascia-evento":
+        if (run) imposta(lasciaEvento(run));
+        break;
+      case "compra-carta":
+        if (run) imposta(compraCarta(run, Number(d.i)));
+        break;
+      case "compra-ninnolo":
+        if (run) imposta(compraNinnolo(run, Number(d.i)));
+        break;
+      case "dimentica":
+        if (run) imposta(dimenticaCarta(run, d.id!));
+        break;
+      case "esci-mercante":
+        if (run) imposta(esciDalMercante(run));
+        break;
+      case "ninnolo-boss":
+        if (run) imposta(prossimoAtto(run, d.id!));
+        break;
+      case "prossimo-atto":
+        if (run) imposta(prossimoAtto(run, null));
+        break;
       case "nuova-partita":
         cancella();
         run = null;
@@ -167,7 +206,7 @@ function htmlInizio(salvata: StatoRun | null): string {
     ? `<section class="riprendi">
         <div>
           <h2>Partita in corso</h2>
-          <p>${salvata.squadra.map((m) => creatura(m.creatura).nome).join(", ")} · piano ${Math.max(0, pianoAttuale(salvata)) + 1} di ${PIANO_BOSS + 1}</p>
+          <p>${salvata.squadra.map((m) => creatura(m.creatura).nome).join(", ")} · ${dove(salvata)}</p>
         </div>
         <button class="primario" data-azione="riprendi">Continua</button>
       </section>`
@@ -193,7 +232,7 @@ function htmlInizio(salvata: StatoRun | null): string {
   return `<div class="pagina">
     <header class="titolo">
       <h1>Creature</h1>
-      <p>Attraversa la valle, cattura creature, sconfiggi chi la custodisce.</p>
+      <p>Tre atti, dalla valle alla vetta: cattura creature, falle evolvere, sconfiggi chi custodisce ogni passaggio.</p>
     </header>
     ${riprendi}
     <h2 class="sezione">${salvata ? "Oppure ricomincia" : "Scegli la creatura con cui partire"}</h2>
@@ -201,13 +240,16 @@ function htmlInizio(salvata: StatoRun | null): string {
     <details class="regole">
       <summary>Come si gioca</summary>
       <ul>
-        <li>Sulla <b>mappa</b> sali di piano in piano scegliendo la strada: ogni nodo mostra già chi incontrerai, o un riposo. In cima c'è il boss.</li>
+        <li>La run ha <b>tre atti</b>, ognuno con la sua mappa: sali di piano in piano scegliendo la strada. Ogni nodo mostra già cosa c'è; in cima c'è il boss dell'atto.</li>
+        <li>Sulla mappa: <b>scontri</b>, <b>élite</b> (più forti, ma lasciano un ninnolo), <b>eventi</b> «?», il <b>mercante</b> e i <b>riposi</b>.</li>
         <li>In scontro hai <b>${ENERGIA_PER_TURNO} di energia</b> a turno e peschi 5 carte. Ogni carta costa l'energia scritta nel cerchio.</li>
         <li>La creatura selvatica ti mostra <b>in anticipo</b> la sua prossima mossa: decidi se attaccare o difenderti. Il <b>blocco</b> para i danni fino al tuo turno successivo.</li>
         <li>I tipi girano in cerchio: brace → germoglio → pietra → tuono → marea → ombra → brace. Chi batte il successivo fa ×1,5, al contrario ×0,5.</li>
         <li>Porta la selvatica al <b>25% dei PV</b> o meno (la tacca sulla barra) e gioca <b>Cattura</b>: entra in squadra (al massimo 3) e porta le sue carte nel mazzo.</li>
         <li>Combatte una creatura alla volta: se va KO entra la successiva. I PV restano da uno scontro all'altro; il <b>riposo</b> cura il ${Math.round(CURA_RIPOSO * 100)}% e rialza chi è KO.</li>
-        <li>Dopo ogni scontro vinto scegli una carta da aggiungere al mazzo.</li>
+        <li>Dopo ogni scontro vinto guadagni <b>monete</b> e scegli una carta da aggiungere al mazzo. Le monete si spendono dal mercante.</li>
+        <li>Una creatura che vince <b>${VITTORIE_PER_EVOLVERE} scontri</b> in squadra (senza essere KO) <b>evolve</b>: più PV, e le sue carte diventano «+».</li>
+        <li>I <b>ninnoli</b> valgono per tutta la run. Dopo ogni boss ne scegli uno raro, e la squadra recupera tutti i PV.</li>
         <li>Da computer: tasti <kbd>1</kbd>–<kbd>9</kbd> per le carte, <kbd>E</kbd> per finire il turno, <kbd>Invio</kbd> per andare avanti.</li>
       </ul>
     </details>
@@ -226,7 +268,7 @@ function htmlRun(run: StatoRun, precedente: StatoScontro | null, avviso: string 
     case "ricompensa":
       return pagina(
         run,
-        `${f.messaggio ? `<p class="evento">${f.messaggio}</p>` : ""}
+        `${htmlMessaggi(f.messaggi)}
         <h2 class="sezione">Scegli una carta da aggiungere al mazzo</h2>
         <div class="offerta">${f.carte.map((id) => htmlFaccia(carta(id), { azione: "prendi", id })).join("")}</div>
         <p class="centro"><button data-azione="salta">Salta: non prendo niente</button></p>`,
@@ -236,7 +278,7 @@ function htmlRun(run: StatoRun, precedente: StatoScontro | null, avviso: string 
       const membri = run.squadra
         .map(
           (m, i) => `<article class="scheda-membro" style="--tipo:${COLORE[creatura(m.creatura).tipo]}">
-            ${htmlMembro(m)}
+            ${htmlMembro(run, m)}
             <p class="carte-membro">${creatura(m.creatura).carte.map((c) => carta(c).nome).join(" · ")}</p>
             <button data-azione="libera" data-i="${i}">Libera ${creatura(m.creatura).nome}</button>
           </article>`,
@@ -244,9 +286,10 @@ function htmlRun(run: StatoRun, precedente: StatoScontro | null, avviso: string 
         .join("");
       return pagina(
         run,
-        `<p class="evento">Hai catturato <b>${nuova.nome}</b>, ma la squadra è al completo.</p>
+        `${htmlMessaggi(f.messaggi)}
+        <p class="evento">Hai catturato <b>${nuova.nome}</b>, ma la squadra è al completo.</p>
         <article class="scheda-membro nuova" style="--tipo:${COLORE[nuova.tipo]}">
-          ${htmlMembro({ creatura: nuova.id, pv: Math.ceil(nuova.pv / 2), pvMax: nuova.pv })}
+          ${htmlMembro(run, { creatura: nuova.id, pv: Math.ceil(nuova.pv / 2), pvMax: nuova.pv, esperienza: 0 })}
           <p class="carte-membro">${nuova.carte.map((c) => carta(c).nome).join(" · ")}</p>
         </article>
         <h2 class="sezione">Chi liberi per farle posto? Con lei se ne vanno anche le sue carte.</h2>
@@ -255,9 +298,10 @@ function htmlRun(run: StatoRun, precedente: StatoScontro | null, avviso: string 
       );
     }
     case "riposo": {
+      const frazione = curaRiposo(run);
       const righe = run.squadra
         .map((m) => {
-          const dopo = Math.min(m.pvMax, m.pv + Math.ceil(m.pvMax * CURA_RIPOSO));
+          const dopo = Math.min(m.pvMax, m.pv + Math.ceil(m.pvMax * frazione));
           return `<li>${creatura(m.creatura).nome}: ${m.pv} → <b>${dopo}</b> PV${m.pv === 0 ? " (si rialza)" : ""}</li>`;
         })
         .join("");
@@ -266,22 +310,110 @@ function htmlRun(run: StatoRun, precedente: StatoScontro | null, avviso: string 
         `<div class="riposo">
           <div class="fuoco" aria-hidden="true">☾</div>
           <h2>Un posto tranquillo</h2>
-          <p>La squadra recupera il ${Math.round(CURA_RIPOSO * 100)}% dei PV, e chi era fuori combattimento si rialza.</p>
+          <p>La squadra recupera il ${Math.round(frazione * 100)}% dei PV, e chi era fuori combattimento si rialza.</p>
           <ul>${righe}</ul>
           <button class="primario" data-azione="riposa">Riposa</button>
         </div>`,
       );
     }
+    case "evento": {
+      const e = evento(f.evento);
+      const scelte =
+        f.esito === null
+          ? `<div class="opzioni">${e.opzioni
+              .map((o, i) => {
+                const possibile = opzionePossibile(run, i);
+                const prezzo = o.costo ? ` <span class="prezzo">${o.costo} ◍</span>` : "";
+                return `<button data-azione="opzione" data-i="${i}" ${possibile ? "" : "disabled"}
+                  ${possibile ? "" : `title="Ti servono ${o.costo} monete"`}>${o.testo}${prezzo}</button>`;
+              })
+              .join("")}</div>`
+          : `<p class="esito-evento">${f.esito}</p>
+             <button class="primario" data-azione="lascia-evento">Prosegui</button>`;
+      return pagina(
+        run,
+        `<div class="scena">
+          <div class="icona-scena" aria-hidden="true">?</div>
+          <h2>${e.titolo}</h2>
+          <p>${e.testo}</p>
+          ${scelte}
+        </div>`,
+      );
+    }
+    case "mercante": {
+      const carte = f.carte
+        .map((o, i) => {
+          const c = carta(o.id);
+          if (o.venduta) return `<div class="banco venduto"><span>Venduta</span></div>`;
+          return `<div class="banco">
+            ${htmlFaccia(c, { azione: "compra-carta", i, spenta: o.prezzo > run.monete })}
+            <span class="prezzo ${o.prezzo > run.monete ? "caro" : ""}">${o.prezzo} ◍</span>
+          </div>`;
+        })
+        .join("");
+      const ninnoli = f.ninnoli
+        .map((o, i) => {
+          if (o.venduta) return `<div class="banco venduto"><span>Venduto</span></div>`;
+          return `<div class="banco">
+            ${htmlNinnolo(o.id, { azione: "compra-ninnolo", i, spento: o.prezzo > run.monete })}
+            <span class="prezzo ${o.prezzo > run.monete ? "caro" : ""}">${o.prezzo} ◍</span>
+          </div>`;
+        })
+        .join("");
+      const contate = new Map<string, number>();
+      for (const id of run.mazzo) contate.set(id, (contate.get(id) ?? 0) + 1);
+      const puoDimenticare = f.dimentica && run.monete >= PREZZI.dimentica && run.mazzo.length > 5;
+      const dimentica = f.dimentica
+        ? `<details class="servizio">
+            <summary>Dimentica una carta del mazzo · ${PREZZI.dimentica} ◍</summary>
+            ${puoDimenticare ? "" : `<p class="nota-servizio">Ti servono ${PREZZI.dimentica} monete (e più di 5 carte nel mazzo).</p>`}
+            <div class="elenco-dimentica">${[...contate]
+              .sort((a, b) => carta(a[0]).nome.localeCompare(carta(b[0]).nome, "it"))
+              .map(
+                ([id, n]) =>
+                  `<button data-azione="dimentica" data-id="${id}" ${puoDimenticare ? "" : "disabled"}
+                    style="--tipo:${COLORE[carta(id).elemento]}">${n > 1 ? `${n}× ` : ""}${carta(id).nome}</button>`,
+              )
+              .join("")}</div>
+          </details>`
+        : `<p class="nota-servizio">Hai già usato il servizio di questo mercante.</p>`;
+      return pagina(
+        run,
+        `<div class="mercante">
+          <h2>Il mercante</h2>
+          <p>«Tutto si paga in monete, niente si restituisce.» Hai <b>${run.monete} ◍</b>.</p>
+          <h3 class="sezione">Carte</h3>
+          <div class="offerta">${carte}</div>
+          <h3 class="sezione">Ninnoli</h3>
+          <div class="ninnoli-in-vendita">${ninnoli || '<p class="nota-servizio">Niente da offrirti: li hai già tutti.</p>'}</div>
+          ${dimentica}
+          <p class="centro"><button class="primario" data-azione="esci-mercante">Riparti</button></p>
+        </div>`,
+      );
+    }
+    case "fine-atto":
+      return pagina(
+        run,
+        `${htmlMessaggi(f.messaggi)}
+        <div class="fine-atto">
+          <h2>${ATTI[run.atto].nome}: superata!</h2>
+          <p>Prima di salire verso <b>${ATTI[run.atto + 1].nome.toLowerCase()}</b>, scegli un ninnolo raro.</p>
+          <div class="ninnoli-in-vendita">${f.ninnoli.map((id) => htmlNinnolo(id, { azione: "ninnolo-boss", id })).join("")}</div>
+          <p class="centro"><button data-azione="prossimo-atto">Parti senza prenderne nessuno</button></p>
+        </div>`,
+      );
     case "fine": {
       const vinta = f.esito === "vinta";
       return pagina(
         run,
         `<div class="fine-run ${vinta ? "vinta" : "persa"}">
-          <h2>${vinta ? "Hai attraversato la valle!" : "La run finisce qui"}</h2>
-          <p>${vinta ? "Il custode è stato sconfitto." : `Sei arrivato al piano ${pianoAttuale(run) + 1} di ${PIANO_BOSS + 1}.`}</p>
+          <h2>${vinta ? "Sei arrivato in vetta!" : "La run finisce qui"}</h2>
+          <p>${vinta ? "Tutti e tre i custodi sono stati sconfitti." : `Ti sei fermato ${ATTI[run.atto].luogo}, al piano ${pianoAttuale(run) + 1} di ${PIANO_BOSS + 1}.`}</p>
           <dl>
             <div><dt>Scontri vinti</dt><dd>${run.statistiche.vittorie}</dd></div>
             <div><dt>Catture</dt><dd>${run.statistiche.catture}</dd></div>
+            <div><dt>Evoluzioni</dt><dd>${run.statistiche.evoluzioni}</dd></div>
+            <div><dt>Ninnoli</dt><dd>${run.ninnoli.length}</dd></div>
             <div><dt>Carte nel mazzo</dt><dd>${run.mazzo.length}</dd></div>
           </dl>
           <button class="primario" data-azione="nuova-partita">Nuova partita</button>
@@ -289,6 +421,29 @@ function htmlRun(run: StatoRun, precedente: StatoScontro | null, avviso: string 
       );
     }
   }
+}
+
+/** Dove sei: «La valle · piano 3 di 8». */
+function dove(run: StatoRun): string {
+  const piano = pianoAttuale(run);
+  return `Atto ${run.atto + 1}, ${ATTI[run.atto].nome.toLowerCase()} · ${piano < 0 ? "all'inizio" : `piano ${piano + 1} di ${PIANO_BOSS + 1}`}`;
+}
+
+function htmlMessaggi(messaggi: string[]): string {
+  return messaggi.length ? `<ul class="messaggi">${messaggi.map((m) => `<li>${m}</li>`).join("")}</ul>` : "";
+}
+
+/** Un ninnolo come scheda: in vendita, in premio, o solo da guardare (senza `azione`). */
+function htmlNinnolo(id: string, o: { azione?: string; i?: number; id?: string; spento?: boolean } = {}): string {
+  const n = ninnolo(id);
+  const attributi = o.azione
+    ? `data-azione="${o.azione}" ${o.i !== undefined ? `data-i="${o.i}"` : ""} ${o.id ? `data-id="${o.id}"` : ""} ${o.spento ? "disabled" : ""}`
+    : "disabled";
+  return `<button class="ninnolo rarita-${n.rarita}" ${attributi}>
+    <span class="simbolo" aria-hidden="true">${n.simbolo}</span>
+    <span class="nome">${n.nome}</span>
+    <span class="testo">${n.testo}</span>
+  </button>`;
 }
 
 /** Le schermate fra uno scontro e l'altro: la squadra e il mazzo in alto, il contenuto sotto. */
@@ -306,23 +461,37 @@ function htmlTestata(run: StatoRun): string {
       return `<li style="--tipo:${COLORE[c.elemento]}"><span class="costo-mini">${c.costo}</span> <b>${n}× ${c.nome}</b> — ${descrivi(c)}</li>`;
     })
     .join("");
-  const piano = pianoAttuale(run);
+  const ninnoli = run.ninnoli
+    .map((id) => {
+      const n = ninnolo(id);
+      return `<li class="rarita-${n.rarita}" title="${n.nome}: ${n.testo}"><span aria-hidden="true">${n.simbolo}</span> ${n.nome}</li>`;
+    })
+    .join("");
   return `<header class="testata">
-    <div class="squadra">${run.squadra.map((m) => htmlMembro(m)).join("")}</div>
+    <div class="squadra">${run.squadra.map((m) => htmlMembro(run, m)).join("")}</div>
     <div class="info-run">
-      <span>${piano < 0 ? "Ai piedi della valle" : `Piano ${piano + 1} di ${PIANO_BOSS + 1}`}</span>
+      <span>${dove(run)}</span>
+      <span class="monete" title="Monete">${run.monete} ◍</span>
       <details class="mazzo"><summary>Mazzo: ${run.mazzo.length} carte</summary><ul>${elenco}</ul></details>
+      ${ninnoli ? `<ul class="ninnoli-posseduti" aria-label="Ninnoli">${ninnoli}</ul>` : ""}
     </div>
   </header>`;
 }
 
-function htmlMembro(m: MembroSquadra): string {
+function htmlMembro(run: StatoRun, m: MembroSquadra): string {
   const c = creatura(m.creatura);
   const pct = Math.round((m.pv / m.pvMax) * 100);
+  const mancano = mancanoAllEvoluzione(run, m);
+  const crescita =
+    mancano === null
+      ? c.evoluzioneDi
+        ? `<span class="crescita evoluta" title="Forma evoluta">★</span>`
+        : ""
+      : `<span class="crescita" title="Vittorie verso l'evoluzione">★ ${sogliaEvoluzione(run) - mancano}/${sogliaEvoluzione(run)}</span>`;
   return `<div class="membro ${m.pv === 0 ? "ko" : ""}" style="--tipo:${COLORE[c.tipo]}" title="${c.nome}: ${m.pv}/${m.pvMax} PV">
     <div class="ritratto">${ritratto(c)}</div>
     <div>
-      <b>${c.nome}</b>
+      <b>${c.nome}</b> ${crescita}
       <div class="barra mini"><div class="riempimento" style="width:${pct}%"></div></div>
       <small>${m.pv === 0 ? "KO" : `${m.pv}/${m.pvMax} PV`}</small>
     </div>
@@ -357,19 +526,22 @@ function htmlMappa(run: StatoRun): string {
     .map((n) => {
       const stato = aperti.has(n.id) ? "raggiungibile" : n.id === ultimo ? "corrente" : fatti.has(n.id) ? "visitato" : "";
       const cr = n.creatura ? creatura(n.creatura) : null;
+      // Nodi senza creatura: un simbolo e una parola.
+      const simboli = { riposo: ["☾", "Riposo"], evento: ["?", "Evento"], mercante: ["◍", "Mercante"] } as const;
+      const nome = cr ? (n.tipo === "boss" ? `Boss · ${cr.nome}` : n.tipo === "elite" ? `Élite · ${cr.nome}` : cr.nome) : "";
       const dentro =
-        n.tipo === "riposo"
-          ? `<span class="icona-riposo">☾</span><span class="etichetta">Riposo</span>`
-          : `<span class="ritratto">${ritratto(cr!)}</span><span class="etichetta">${n.tipo === "boss" ? `Boss · ${cr!.nome}` : cr!.nome}</span>`;
+        cr === null
+          ? `<span class="icona-nodo">${simboli[n.tipo as keyof typeof simboli][0]}</span><span class="etichetta">${simboli[n.tipo as keyof typeof simboli][1]}</span>`
+          : `<span class="ritratto">${ritratto(cr)}</span><span class="etichetta">${nome}</span>`;
       return `<button class="nodo tipo-${n.tipo} ${stato}" style="left:${n.x * 100}%;top:${y(n.piano)}px;--tipo:${cr ? COLORE[cr.tipo] : "var(--testo-2)"}"
           data-azione="entra" data-id="${n.id}" ${aperti.has(n.id) ? "" : "disabled"}
-          aria-label="${n.tipo === "riposo" ? "Riposo" : cr!.nome}, piano ${n.piano + 1}">${dentro}</button>`;
+          aria-label="${cr ? nome : simboli[n.tipo as keyof typeof simboli][1]}, piano ${n.piano + 1}">${dentro}</button>`;
     })
     .join("");
 
   return pagina(
     run,
-    `<p class="suggerimento">${run.percorso.length === 0 ? "Scegli da dove cominciare." : "Scegli la prossima tappa."}</p>
+    `<p class="suggerimento">${run.percorso.length === 0 ? `<b>${ATTI[run.atto].nome}</b>. Scegli da dove cominciare.` : "Scegli la prossima tappa."}</p>
     <div class="mappa" style="height:${altezza}px">
       <svg class="linee" width="100%" height="${altezza}" aria-hidden="true">${linee}</svg>
       ${nodi}
@@ -382,8 +554,9 @@ function htmlMappa(run: StatoRun): string {
 function htmlScontro(run: StatoRun, s: StatoScontro, p: StatoScontro | null, avviso: string | null): string {
   const attivo = inCampo(s);
   const primaAttivo = p ? p.squadra[s.attivo] : null;
-  const tuo = htmlCombattente(s, attivo, "giocatore", primaAttivo !== null && attivo.pv < primaAttivo.pv);
-  const suo = htmlCombattente(s, s.nemico, "nemico", p !== null && s.nemico.pv < p.nemico.pv);
+  const elite = run.fase.tipo === "scontro" && nodo(run.mappa, run.fase.nodo).tipo === "elite";
+  const tuo = htmlCombattente(s, attivo, "giocatore", primaAttivo !== null && attivo.pv < primaAttivo.pv, false);
+  const suo = htmlCombattente(s, s.nemico, "nemico", p !== null && s.nemico.pv < p.nemico.pv, elite);
 
   const energia = Array.from({ length: ENERGIA_PER_TURNO }, (_, i) => `<i class="${i < s.energia ? "piena" : ""}"></i>`).join("");
   const mano = s.mano.map((id, i) => htmlCartaInMano(s, id, i)).join("");
@@ -398,7 +571,7 @@ function htmlScontro(run: StatoRun, s: StatoScontro, p: StatoScontro | null, avv
     <ol class="registro" aria-live="polite">${registro}</ol>
     <div class="comandi">
       <div class="energia" title="Energia: ${s.energia} su ${ENERGIA_PER_TURNO}"><span>${s.energia}</span>${energia}</div>
-      <div class="pile">Piano ${pianoAttuale(run) + 1} · Turno ${s.turno} · Mazzo ${s.mazzo.length} · Scarti ${s.scarti.length}</div>
+      <div class="pile">Atto ${run.atto + 1} · Piano ${pianoAttuale(run) + 1} · Turno ${s.turno} · Mazzo ${s.mazzo.length} · Scarti ${s.scarti.length}</div>
       <button class="primario" data-azione="fine-turno">Fine turno <kbd>E</kbd></button>
     </div>
     <div class="mano">${mano || '<p class="vuota">Nessuna carta in mano.</p>'}</div>
@@ -407,7 +580,13 @@ function htmlScontro(run: StatoRun, s: StatoScontro, p: StatoScontro | null, avv
   </div>`;
 }
 
-function htmlCombattente(s: StatoScontro, c: Combattente, lato: "giocatore" | "nemico", colpito: boolean): string {
+function htmlCombattente(
+  s: StatoScontro,
+  c: Combattente,
+  lato: "giocatore" | "nemico",
+  colpito: boolean,
+  elite: boolean,
+): string {
   const cr = creatura(c.creatura);
   const percentuale = Math.round((c.pv / c.pvMax) * 100);
   const blocco = c.blocco > 0 ? `<span class="scudo" title="Blocco">🛡 ${c.blocco}</span>` : "";
@@ -418,6 +597,7 @@ function htmlCombattente(s: StatoScontro, c: Combattente, lato: "giocatore" | "n
     const pezzi = [
       int.danno !== null ? `<span class="att">⚔ ${int.danno}</span>` : "",
       int.blocco !== null ? `<span class="dif">🛡 ${int.blocco}</span>` : "",
+      int.forza !== null ? `<span class="pot" title="Si rinforza: i colpi successivi fanno più danni">↑ ${int.forza} forza</span>` : "",
     ].join(" ");
     extra = `<p class="intenzione">Prossima mossa: <b>${int.mossa.nome}</b> ${pezzi}</p>`;
     if (catturabile(s)) extra += `<p class="catturabile">Catturabile!</p>`;
@@ -435,16 +615,16 @@ function htmlCombattente(s: StatoScontro, c: Combattente, lato: "giocatore" | "n
   }
 
   const etichetta =
-    lato === "nemico" ? `<span class="selvatica">${cr.ruolo === "boss" ? "boss" : "selvatica"}</span>` : "";
-  // Sulla barra della selvatica, una tacca al 25%: è la soglia della cattura (il boss non ce l'ha).
+    lato === "nemico" ? `<span class="selvatica">${cr.ruolo === "boss" ? "boss" : elite ? "élite" : "selvatica"}</span>` : "";
+  // Sulla barra della selvatica, una tacca: è la soglia della cattura (il boss non ce l'ha).
   const tacca =
-    lato === "nemico" && cr.ruolo !== "boss" ? `<i class="soglia" style="left:${SOGLIA_CATTURA * 100}%"></i>` : "";
+    lato === "nemico" && cr.ruolo !== "boss" ? `<i class="soglia" style="left:${sogliaCattura(s) * 100}%"></i>` : "";
   const forza =
     lato === "nemico" && s.nemico.forza > 0
       ? `<span class="forza" title="Danni in più su ogni colpo">+${s.nemico.forza} forza</span>`
       : "";
 
-  return `<section class="lato ${lato} ${colpito ? "colpito" : ""} ${cr.ruolo === "boss" ? "boss" : ""}" style="--tipo:${COLORE[cr.tipo]}">
+  return `<section class="lato ${lato} ${colpito ? "colpito" : ""} ${cr.ruolo === "boss" ? "boss" : ""} ${elite ? "elite" : ""}" style="--tipo:${COLORE[cr.tipo]}">
     <div class="ritratto">${ritratto(cr)}</div>
     <div class="info">
       <h2>${cr.nome} <span class="chip">${cr.tipo}</span> ${etichetta} ${forza}</h2>

@@ -7,7 +7,8 @@ import type { Tipo } from "../motore/tipi.ts";
  */
 export interface Mossa {
   nome: string;
-  effetti: Array<{ tipo: "danno" | "blocco"; valore: number }>;
+  /** «forza»: la selvatica si rinforza, e da lì in poi ogni suo colpo fa quei danni in più. */
+  effetti: Array<{ tipo: "danno" | "blocco" | "forza"; valore: number }>;
 }
 
 /**
@@ -15,6 +16,8 @@ export interface Mossa {
  * `mosse`: cosa fa quando la incontri selvatica.
  * `ruolo`: le «selvatiche» popolano la mappa e si catturano; il «boss» chiude l'atto e no.
  * `ciclica`: usa le mosse sempre nello stesso ordine invece che a caso (vedi `motore/scontro.ts`).
+ * `evolveIn`: in che creatura si trasforma dopo abbastanza vittorie in squadra (vedi `motore/run.ts`).
+ * `evoluzioneDi`: per le forme evolute, da chi vengono (il ritratto parte dalla stessa sagoma).
  */
 export interface Creatura {
   id: string;
@@ -25,6 +28,8 @@ export interface Creatura {
   mosse: Mossa[];
   ruolo: "selvatica" | "boss";
   ciclica?: boolean;
+  evolveIn?: string;
+  evoluzioneDi?: string;
 }
 
 /** Scritte senza `ruolo` quando sono selvatiche (la maggior parte): lo aggiunge `elenco` sotto. */
@@ -179,7 +184,82 @@ const voci: Voce[] = [
     ],
   },
 
-  // ── Boss di fine atto: mosse in ordine fisso, non si cattura ──
+
+  // ── Le terze sei (fase 2): una per tipo, abitano dal secondo atto ──
+  {
+    id: "cenerino",
+    nome: "Cenerino",
+    tipo: "brace",
+    pv: 34,
+    carte: ["ceneri", "attizzare", "vampa"],
+    mosse: [
+      { nome: "Soffio di cenere", effetti: [{ tipo: "danno", valore: 6 }, { tipo: "blocco", valore: 4 }] },
+      { nome: "Si attizza", effetti: [{ tipo: "forza", valore: 2 }] },
+      { nome: "Vampa", effetti: [{ tipo: "danno", valore: 11 }] },
+    ],
+  },
+  {
+    id: "ghiandino",
+    nome: "Ghiandino",
+    tipo: "germoglio",
+    pv: 36,
+    carte: ["ghianda", "corteccia", "rami-intrecciati"],
+    mosse: [
+      { nome: "Lancia ghiande", effetti: [{ tipo: "danno", valore: 7 }] },
+      { nome: "Corteccia", effetti: [{ tipo: "blocco", valore: 10 }] },
+      { nome: "Rami", effetti: [{ tipo: "danno", valore: 6 }, { tipo: "blocco", valore: 6 }] },
+    ],
+  },
+  {
+    id: "ciottolo",
+    nome: "Ciottolo",
+    tipo: "pietra",
+    pv: 42,
+    carte: ["sassata", "granito", "valanga"],
+    mosse: [
+      { nome: "Sassata", effetti: [{ tipo: "danno", valore: 7 }] },
+      { nome: "Granito", effetti: [{ tipo: "blocco", valore: 13 }] },
+      { nome: "Valanga", effetti: [{ tipo: "danno", valore: 15 }] },
+    ],
+  },
+  {
+    id: "nembino",
+    nome: "Nembino",
+    tipo: "tuono",
+    pv: 28,
+    carte: ["pioggia-elettrica", "baleno", "temporale"],
+    mosse: [
+      { nome: "Baleno", effetti: [{ tipo: "danno", valore: 8 }] },
+      { nome: "Si carica", effetti: [{ tipo: "forza", valore: 2 }, { tipo: "blocco", valore: 4 }] },
+      { nome: "Temporale", effetti: [{ tipo: "danno", valore: 13 }] },
+    ],
+  },
+  {
+    id: "medusella",
+    nome: "Medusella",
+    tipo: "marea",
+    pv: 30,
+    carte: ["tentacolo", "puntura", "luce-abissale"],
+    mosse: [
+      { nome: "Tentacolo", effetti: [{ tipo: "danno", valore: 8 }] },
+      { nome: "Puntura", effetti: [{ tipo: "danno", valore: 5 }, { tipo: "blocco", valore: 5 }] },
+      { nome: "Luce abissale", effetti: [{ tipo: "blocco", valore: 11 }] },
+    ],
+  },
+  {
+    id: "penombra",
+    nome: "Penombra",
+    tipo: "ombra",
+    pv: 32,
+    carte: ["ombra-lunga", "sussurro", "oblio"],
+    mosse: [
+      { nome: "Ombra lunga", effetti: [{ tipo: "danno", valore: 7 }, { tipo: "blocco", valore: 3 }] },
+      { nome: "Sussurro", effetti: [{ tipo: "forza", valore: 2 }] },
+      { nome: "Oblio", effetti: [{ tipo: "danno", valore: 14 }] },
+    ],
+  },
+
+  // ── Boss di fine atto: mosse in ordine fisso, non si catturano. Uno per atto ──
   {
     id: "vorago",
     nome: "Vorago",
@@ -195,15 +275,109 @@ const voci: Voce[] = [
       { nome: "Abisso", effetti: [{ tipo: "danno", valore: 22 }] },
     ],
   },
+  {
+    id: "fornace",
+    nome: "Fornace",
+    tipo: "brace",
+    pv: 190,
+    carte: [],
+    ruolo: "boss",
+    ciclica: true,
+    mosse: [
+      { nome: "Attizza il fuoco", effetti: [{ tipo: "forza", valore: 2 }, { tipo: "blocco", valore: 10 }] },
+      { nome: "Getto di lava", effetti: [{ tipo: "danno", valore: 16 }] },
+      { nome: "Pioggia di lapilli", effetti: [{ tipo: "danno", valore: 9 }, { tipo: "blocco", valore: 9 }] },
+      { nome: "Eruzione", effetti: [{ tipo: "danno", valore: 24 }] },
+    ],
+  },
+  {
+    id: "tempestra",
+    nome: "Tempestra",
+    tipo: "tuono",
+    pv: 280,
+    carte: [],
+    ruolo: "boss",
+    ciclica: true,
+    mosse: [
+      { nome: "Occhio del ciclone", effetti: [{ tipo: "blocco", valore: 16 }, { tipo: "forza", valore: 2 }] },
+      { nome: "Fulmine a catena", effetti: [{ tipo: "danno", valore: 18 }] },
+      { nome: "Raffica", effetti: [{ tipo: "danno", valore: 11 }, { tipo: "blocco", valore: 11 }] },
+      { nome: "Tempesta perfetta", effetti: [{ tipo: "danno", valore: 28 }] },
+    ],
+  },
 ];
+
+/**
+ * Le forme evolute: [chi evolve, id, nome, PV]. Il resto si ricava qui sotto: stesso tipo, le
+ * carte di prima in versione «+», le mosse da selvatica più forti di un terzo (la «forza» no).
+ * Scriverle a mano voleva dire 18 creature, 54 carte e 54 mosse da tenere coerenti con le originali.
+ */
+const evoluzioni: Array<[string, string, string, number]> = [
+  ["favillo", "fiammardo", "Fiammardo", 46],
+  ["tizzone", "tizzonante", "Tizzonante", 50],
+  ["cenerino", "ceneraccio", "Ceneraccio", 48],
+  ["muschietto", "muschione", "Muschione", 54],
+  ["felcina", "frondosa", "Frondosa", 44],
+  ["ghiandino", "quercione", "Quercione", 52],
+  ["grevo", "grevone", "Grevone", 62],
+  ["basaltino", "basaltone", "Basaltone", 58],
+  ["ciottolo", "macigno", "Macigno", 60],
+  ["scattino", "saettone", "Saettone", 40],
+  ["volticchio", "anellampo", "Anellampo", 38],
+  ["nembino", "nembone", "Nembone", 40],
+  ["ondina", "ondalta", "Ondalta", 48],
+  ["corallina", "scogliera", "Scogliera", 54],
+  ["medusella", "medusalta", "Medusalta", 44],
+  ["fosco", "foscuro", "Foscuro", 44],
+  ["nebbiolo", "caligine", "Caligine", 46],
+  ["penombra", "tenebrone", "Tenebrone", 46],
+];
+
+for (const [da, id, nome, pv] of evoluzioni) {
+  const base = voci.find((v) => v.id === da);
+  if (!base) throw new Error(`Evoluzione di una creatura che non esiste: ${da}`);
+  base.evolveIn = id;
+  voci.push({
+    id,
+    nome,
+    tipo: base.tipo,
+    pv,
+    carte: base.carte.map((c) => `${c}+`),
+    mosse: base.mosse.map((m) => ({
+      nome: m.nome,
+      effetti: m.effetti.map((e) => ({ ...e, valore: e.tipo === "forza" ? e.valore : Math.round(e.valore * 1.3) })),
+    })),
+    evoluzioneDi: da,
+  });
+}
 
 const elenco: Creatura[] = voci.map((v) => ({ ...v, ruolo: v.ruolo ?? "selvatica" }));
 
 export const CREATURE: Record<string, Creatura> = Object.fromEntries(elenco.map((c) => [c.id, c]));
 export const ID_CREATURE = elenco.map((c) => c.id);
-/** Le creature che si possono incontrare (e catturare) sulla mappa. */
+/** Tutte le creature che si possono incontrare (e catturare) sulla mappa, evolute comprese. */
 export const SELVATICHE = elenco.filter((c) => c.ruolo === "selvatica").map((c) => c.id);
+/** Le forme di base, quelle che possono ancora evolvere. Nell'ordine in cui sono scritte sopra. */
+export const DI_BASE = SELVATICHE.filter((id) => !CREATURE[id].evoluzioneDi);
+export const EVOLUTE = SELVATICHE.filter((id) => CREATURE[id].evoluzioneDi);
 export const BOSS = elenco.filter((c) => c.ruolo === "boss").map((c) => c.id);
+
+/**
+ * I tre atti. `abitanti`: chi si incontra sulla mappa. Il primo è la valle delle dodici di
+ * partenza; nel secondo arrivano le altre sei; nel terzo si incontrano solo forme evolute.
+ */
+export interface Atto {
+  nome: string;
+  /** «nella valle»: per le frasi che dicono dove sei. */
+  luogo: string;
+  abitanti: string[];
+  boss: string;
+}
+export const ATTI: Atto[] = [
+  { nome: "La valle", luogo: "nella valle", abitanti: DI_BASE.slice(0, 12), boss: "vorago" },
+  { nome: "Le grotte", luogo: "nelle grotte", abitanti: DI_BASE, boss: "fornace" },
+  { nome: "La vetta", luogo: "sulla vetta", abitanti: EVOLUTE, boss: "tempestra" },
+];
 
 /** Le tre creature fra cui si sceglie all'inizio (le altre, più avanti, si sbloccheranno). */
 export const INIZIALI = ["favillo", "muschietto", "ondina"];

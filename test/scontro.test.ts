@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { CARTE, carta, descrivi } from "../src/dati/carte.ts";
-import { BOSS, CREATURE, ID_CREATURE, INIZIALI, SELVATICHE } from "../src/dati/creature.ts";
+import { CARTE, carta, descrivi, potenziata } from "../src/dati/carte.ts";
+import { ATTI, BOSS, CREATURE, DI_BASE, EVOLUTE, ID_CREATURE, INIZIALI, SELVATICHE } from "../src/dati/creature.ts";
 import { casuale, mescola } from "../src/motore/casuale.ts";
 import {
   CARTE_PER_TURNO,
+  CRESCITA_ATTO,
+  ELITE,
   ENERGIA_PER_TURNO,
   catturabile,
   dannoPrevisto,
@@ -16,6 +18,7 @@ import {
   nuovoScontro,
   puoGiocare,
   selvaticaAlPiano,
+  sogliaCattura,
   type StatoScontro,
 } from "../src/motore/scontro.ts";
 import { POCO_EFFICACE, SUPER_EFFICACE, TIPI, moltiplicatore } from "../src/motore/tipi.ts";
@@ -39,12 +42,48 @@ describe("dati", () => {
     }
   });
 
-  it("12 selvatiche, due per tipo, ognuna con 3 carte sue; le iniziali sono selvatiche", () => {
-    expect(SELVATICHE).toHaveLength(12);
-    for (const t of TIPI) expect(SELVATICHE.filter((id) => CREATURE[id].tipo === t), t).toHaveLength(2);
-    const tutte = SELVATICHE.flatMap((id) => CREATURE[id].carte);
-    expect(new Set(tutte).size).toBe(36); // nessuna carta condivisa fra due creature
-    for (const id of INIZIALI) expect(SELVATICHE).toContain(id);
+  it("18 forme di base, tre per tipo, ognuna con 3 carte sue; le iniziali sono di base", () => {
+    expect(DI_BASE).toHaveLength(18);
+    for (const t of TIPI) expect(DI_BASE.filter((id) => CREATURE[id].tipo === t), t).toHaveLength(3);
+    const tutte = DI_BASE.flatMap((id) => CREATURE[id].carte);
+    expect(new Set(tutte).size).toBe(54); // nessuna carta condivisa fra due creature
+    for (const id of INIZIALI) expect(DI_BASE).toContain(id);
+  });
+
+  it("ogni forma di base ha la sua evoluzione: stesso tipo, più PV, le stesse carte in versione «+»", () => {
+    expect(EVOLUTE).toHaveLength(18);
+    expect(SELVATICHE).toHaveLength(36);
+    for (const id of DI_BASE) {
+      const base = CREATURE[id];
+      const evo = CREATURE[base.evolveIn!];
+      expect(evo, id).toBeDefined();
+      expect(evo.evoluzioneDi).toBe(id);
+      expect(evo.tipo).toBe(base.tipo);
+      expect(evo.pv).toBeGreaterThan(base.pv);
+      expect(evo.carte).toEqual(base.carte.map((c) => `${c}+`));
+      expect(evo.evolveIn).toBeUndefined(); // si evolve una volta sola
+    }
+  });
+
+  it("la versione «+» di una carta è più forte e costa uguale (Cattura+ costa 0)", () => {
+    for (const c of Object.values(CARTE).filter((x) => !x.id.endsWith("+"))) {
+      const p = carta(potenziata(c.id)!);
+      expect(p.nome).toBe(`${c.nome}+`);
+      expect(p.costo).toBe(c.id === "cattura" ? 0 : c.costo);
+      c.effetti.forEach((e, i) => {
+        if ("valore" in e) expect((p.effetti[i] as { valore: number }).valore, c.id).toBeGreaterThanOrEqual(e.valore);
+      });
+      expect(potenziata(p.id)).toBeNull();
+    }
+  });
+
+  it("tre atti, ognuno col suo boss; il terzo abitato solo da forme evolute", () => {
+    expect(ATTI).toHaveLength(3);
+    for (const a of ATTI) {
+      expect(CREATURE[a.boss].ruolo).toBe("boss");
+      expect(a.abitanti.length).toBeGreaterThanOrEqual(12);
+    }
+    expect(ATTI[2].abitanti.every((id) => CREATURE[id].evoluzioneDi)).toBe(true);
   });
 
   it("c'è almeno un boss ed è ciclico", () => {
@@ -339,5 +378,69 @@ describe("una partita intera", () => {
         expect(giocaFinoAllaFine(5, g, n)).toEqual(a);
       }
     }
+  });
+});
+
+describe("fase 2: energia, forza, élite, atti", () => {
+  it("una carta «energia» ne restituisce più di quanta costa", () => {
+    const s = giocaCarta(scontroCon(["attizzare"]), 0);
+    expect(s.energia).toBe(ENERGIA_PER_TURNO - 1 + 2);
+  });
+
+  it("una mossa «forza» rinforza la selvatica per il resto dello scontro, e l'intenzione lo dice", () => {
+    const s = scontroCon([], "favillo", "cenerino");
+    s.intenzione = CREATURE.cenerino.mosse.findIndex((m) => m.effetti.some((e) => e.tipo === "forza"));
+    expect(intenzioneNemico(s).forza).toBe(2);
+    const dopo = fineTurno(s);
+    expect(dopo.nemico.forza).toBe(s.nemico.forza + 2);
+  });
+
+  it("le élite hanno più PV e più forza; ogni atto alza i numeri", () => {
+    const normale = selvaticaAlPiano("grevo", 2);
+    const elite = selvaticaAlPiano("grevo", 2, 0, true);
+    expect(elite.pv).toBe(Math.round(44 * (1 + 0.12 * 2) * ELITE.pv));
+    expect(elite.forza).toBe(normale.forza + ELITE.forza);
+    expect(selvaticaAlPiano("grevo", 0, 1).pv).toBe(Math.round(44 * CRESCITA_ATTO[1].pv));
+    expect(selvaticaAlPiano("grevo", 0, 1).forza).toBe(CRESCITA_ATTO[1].forza);
+  });
+});
+
+describe("ninnoli in battaglia", () => {
+  const con = (ninnoli: string[], nemico = "muschietto") =>
+    nuovoScontro(1, [membro("favillo")], selvaticaAlPiano(nemico, 0), mazzoIniziale("favillo"), ninnoli);
+
+  it("Guscio: si comincia con 8 di blocco", () => {
+    expect(inCampo(con(["guscio"])).blocco).toBe(8);
+    expect(inCampo(con([])).blocco).toBe(0);
+  });
+
+  it("Pietra focaia: +1 energia solo al primo turno; Cuore di vetta: +1 sempre", () => {
+    const pf = con(["pietra-focaia"]);
+    expect(pf.energia).toBe(ENERGIA_PER_TURNO + 1);
+    expect(fineTurno(pf).energia).toBe(ENERGIA_PER_TURNO);
+    const cv = con(["cuore-di-vetta"]);
+    expect(cv.energia).toBe(ENERGIA_PER_TURNO + 1);
+    expect(fineTurno(cv).energia).toBe(ENERGIA_PER_TURNO + 1);
+  });
+
+  it("Lente: due carte in più al primo turno; Astrolabio: una in più sempre", () => {
+    expect(con(["lente"]).mano).toHaveLength(CARTE_PER_TURNO + 2);
+    expect(con(["astrolabio"]).mano).toHaveLength(CARTE_PER_TURNO + 1);
+  });
+
+  it("Zanna: +2 danni prima del tipo", () => {
+    const s = con(["zanna"]);
+    expect(dannoPrevisto(s, carta("colpo"))).toBe(8);
+    expect(dannoPrevisto(s, carta("fiammata"))).toBe(Math.floor(11 * 1.5)); // brace contro germoglio
+  });
+
+  it("Rete fine: la cattura riesce fino al 35%", () => {
+    const s = con(["rete-fine"]);
+    expect(sogliaCattura(s)).toBe(0.35);
+    s.nemico.pv = Math.floor(s.nemico.pvMax * 0.35);
+    expect(catturabile(s)).toBe(true);
+    const senza = con([]);
+    senza.nemico.pv = s.nemico.pv;
+    expect(catturabile(senza)).toBe(false);
   });
 });

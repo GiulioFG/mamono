@@ -1,6 +1,6 @@
 # Creature · gioco di carte (nome provvisorio)
 
-Gioco di carte roguelike con creature da catturare, per browser: funziona sul telefono e sul
+Gioco di carte roguelike con creature da catturare e far evolvere, per browser: funziona sul telefono e sul
 computer. Progetto personale. Le creature sono **originali**.
 
 ## Avvio
@@ -17,8 +17,12 @@ Se `npm test` dice «Cannot find native binding», npm ha saltato un pezzo di ro
 
 ## Come si gioca
 
-- Sulla **mappa** sali per 7 piani a bivi fino al boss. Ogni nodo mostra già chi incontrerai, oppure
-  un riposo. L'ultimo piano prima del boss è sempre un riposo.
+- La run ha **tre atti**: la valle, le grotte, la vetta. Ognuno ha la sua **mappa** di 7 piani a bivi
+  e un boss in cima (Vorago, Fornace, Tempestra). Ogni nodo mostra già cosa c'è: uno scontro,
+  un'**élite** (più forte, lascia un ninnolo), un **evento** «?», il **mercante** o un **riposo**.
+  L'ultimo piano prima del boss è sempre un riposo, e ogni atto ha almeno un mercante.
+- Nel primo atto si incontrano le 12 creature di partenza, nel secondo anche le altre 6, nel terzo
+  solo forme evolute.
 - In scontro hai **3 di energia** a turno e peschi **5 carte**. La selvatica mostra **in anticipo**
   la sua prossima mossa. Il **blocco** para i danni fino al tuo turno successivo.
 - I tipi girano in cerchio: brace → germoglio → pietra → tuono → marea → ombra → brace. Contro il
@@ -30,8 +34,16 @@ Se `npm test` dice «Cannot find native binding», npm ha saltato un pezzo di ro
 - Combatte **una creatura alla volta**: è la sua difesa che conta. Se va KO entra la successiva; se
   cadono tutte, la run è persa. Le carte vengono da tutta la squadra e restano giocabili.
 - I PV restano da uno scontro all'altro. Il **riposo** cura il 30% e rialza chi è KO.
-- Dopo ogni scontro vinto scegli **1 carta fra 3** da aggiungere al mazzo, oppure salti.
-- Più sali, più le selvatiche sono forti: +12% di PV e +1 di **forza** (danni in più) a piano.
+- Dopo ogni scontro vinto guadagni **monete** e scegli **1 carta fra 3** da aggiungere al mazzo,
+  oppure salti. Dal mercante le monete comprano carte e ninnoli, e una volta per mercante fanno
+  dimenticare una carta del mazzo.
+- **Evoluzione:** una creatura che vince 4 scontri in squadra (senza finire KO) evolve: più PV, e
+  le sue tre carte nel mazzo diventano la versione «+». Ogni creatura di base ha la sua forma evoluta.
+- I **ninnoli** (12) valgono per tutta la run. Dopo il boss del primo e del secondo atto la squadra
+  recupera tutti i PV e scegli uno di tre ninnoli rari.
+- Più sali, più le selvatiche sono forti: +12% di PV e +1 di **forza** (danni in più) a piano, e
+  ogni atto parte già più in alto. Alcune creature e i boss si **rinforzano** durante lo scontro
+  (l'intenzione lo mostra con «↑ forza»).
 - La partita si **salva da sola** a ogni azione: chiudi e riapri, e premi «Continua».
 - Da computer: tasti `1`–`9` per le carte, `E` per finire il turno, `Invio` per andare avanti.
 
@@ -43,45 +55,61 @@ src/
     casuale.ts    dadi con seme (mai Math.random nel motore)
     tipi.ts       i sei tipi e la tabella dei vantaggi
     scontro.ts    turni, carte, blocco, squadra, cattura, mossa della selvatica
-    mappa.ts      la mappa a bivi dell'atto
-    run.ts        la run come macchina a stati: mappa → scontro → ricompensa/riposo → … → fine
+    mappa.ts      la mappa a bivi di un atto
+    run.ts        la run come macchina a stati: mappa → scontro/evento/mercante/riposo → … →
+                  fine atto → … → fine; monete, ninnoli, evoluzione
   dati/       i contenuti: aggiungere una creatura o una carta vuol dire aggiungere una riga
-    carte.ts      39 carte
-    creature.ts   12 selvatiche (due per tipo) + il boss
+    carte.ts      57 carte + le loro versioni «+», ricavate con una regola sola
+    creature.ts   18 creature di base (tre per tipo), le loro 18 evoluzioni, 3 boss, i 3 atti
+    ninnoli.ts    12 ninnoli (cosa fanno lo decide il motore, per id)
+    eventi.ts     8 eventi con le loro scelte
   ui/         l'interfaccia (DOM + CSS, ridisegnata a ogni cambio di stato)
     app.ts
     ritratto.ts   ritratti PROVVISORI in SVG, uno per creatura
     salvataggio.ts  la run in localStorage, con controllo di versione
   stile.css   prima il telefono; da 900 px in su lo scontro va su tre colonne
 test/
-  scontro.test.ts    le regole dello scontro
-  run.test.ts        mappa e run, compresa una run intera col giocatore automatico
-  equilibrio.test.ts 900 run automatiche: allarme se il gioco diventa banale o impossibile
+  scontro.test.ts    le regole dello scontro, i ninnoli in battaglia
+  run.test.ts        mappa, atti, eventi, mercante, evoluzione, run intere
+  giocatore.ts       il giocatore automatico usato dai due test qui sopra e sotto
+  equilibrio.test.ts 600 run automatiche: allarme se il gioco diventa banale o impossibile
 ```
 
 **Regola di fondo:** l'interfaccia non calcola niente. Chiede al motore e mostra quello che riceve.
 
 ## Equilibrio
 
-`test/equilibrio.test.ts` fa giocare 300 run per creatura iniziale a un giocatore automatico
-**senza strategia**: gioca le carte da sinistra, prende la prima ricompensa, riposa sotto il 50% e
-cattura quando può. Una persona gioca molto meglio, quindi la sua percentuale è un pavimento. Il
-test diventa rosso se esce dalla fascia 5%–70%.
+`test/equilibrio.test.ts` fa giocare 200 run per creatura iniziale, dall'inizio alla vetta, al
+giocatore automatico di `test/giocatore.ts`. Non ha **nessuna strategia**: gioca le carte da
+sinistra, prende la prima ricompensa e la prima scelta degli eventi, compra il primo ninnolo che
+può, riposa sotto il 50% e cattura quando può. Una persona gioca molto meglio, quindi la sua
+percentuale è un pavimento. Il test diventa rosso se le vittorie escono dalla fascia 3%–60%, o se
+meno del 20% delle run arriva al secondo atto.
+
+Fase 1 (un atto solo):
 
 | Taratura | Favillo | Muschietto | Ondina |
 |---|---|---|---|
-| Prima (+8% PV e +1 forza ogni 2 piani, boss 100 PV) | 40% | 76% | 82% |
-| Ora (+12% PV e +1 forza a piano, boss 150 PV) | 18% | 42% | 60% |
+| +8% PV e +1 forza ogni 2 piani, boss 100 PV | 40% | 76% | 82% |
+| +12% PV e +1 forza a piano, boss 150 PV | 18% | 42% | 60% |
 
-Favillo è indietro perché il boss è di ombra, che batte la brace: serve catturare un compagno per
-affrontarlo. È voluto.
+Fase 2 (tre atti, run intera):
+
+| Taratura | Favillo | Muschietto | Ondina |
+|---|---|---|---|
+| Fornace 210 PV, +3 forza a giro | 8% | 20% | 12% |
+| Fornace 190 PV, +2 forza a giro (ora) | 10% | 28% | 20% |
+
+Con la prima taratura più della metà di chi arrivava al secondo boss si fermava lì. Ogni creatura
+iniziale ha un boss che la batte di tipo: Vorago (ombra) per Favillo, Fornace (brace) per
+Muschietto, Tempestra (tuono) per Ondina. Per passarlo serve un compagno catturato. È voluto.
 
 ## Piano
 
 | Fase | Contenuto | Stato |
 |---|---|---|
 | 0 | Motore di scontro, scelta della creatura, interfaccia per telefono e computer | fatta |
-| 1 | Un atto con la mappa a bivi, la squadra, 12 creature, il boss, le ricompense, il salvataggio | **fatta** |
-| 2 | Tre atti, élite, eventi, mercante, ninnoli, evoluzione | |
+| 1 | Un atto con la mappa a bivi, la squadra, 12 creature, il boss, le ricompense, il salvataggio | fatta |
+| 2 | Tre atti, élite, eventi, mercante, ninnoli, evoluzione, 36 creature + 3 boss | **fatta** |
 | 3 | Progressione fra le run: frammenti, sblocchi, albero dei bonus, Bestiario | |
 | 4 | Grafica vera delle creature, suoni, animazioni, tutorial, Rifugio | |

@@ -39,7 +39,7 @@ button {
 
 button.primario,
 .finestra button,
-.pagina button:not(.carta):not(.nodo) {
+.pagina :where(button:not(.carta, .nodo, .ninnolo)) {
   border: 1px solid var(--linea);
   background: var(--superficie-2);
   border-radius: 999px;
@@ -310,7 +310,7 @@ button:disabled {
 }
 
 .nodo .ritratto,
-.nodo .icona-riposo {
+.nodo .icona-nodo {
   width: 48px;
   height: 48px;
   border-radius: 50%;
@@ -321,7 +321,7 @@ button:disabled {
   place-items: center;
 }
 
-.nodo .icona-riposo {
+.nodo .icona-nodo {
   font-size: 1.5rem;
   color: #ffd166;
   padding: 0;
@@ -347,12 +347,12 @@ button:disabled {
 }
 
 .nodo.visitato .ritratto,
-.nodo.visitato .icona-riposo {
+.nodo.visitato .icona-nodo {
   filter: grayscale(0.7);
 }
 
 .nodo.corrente .ritratto,
-.nodo.corrente .icona-riposo {
+.nodo.corrente .icona-nodo {
   border-color: var(--testo);
 }
 
@@ -362,7 +362,7 @@ button:disabled {
 }
 
 .nodo.raggiungibile .ritratto,
-.nodo.raggiungibile .icona-riposo {
+.nodo.raggiungibile .icona-nodo {
   border-color: var(--accento);
   box-shadow: 0 0 0 4px color-mix(in srgb, var(--accento) 30%, transparent);
   animation: chiama 1.4s ease-in-out infinite;
@@ -373,7 +373,7 @@ button:disabled {
 }
 
 .nodo.raggiungibile:hover .ritratto,
-.nodo.raggiungibile:hover .icona-riposo {
+.nodo.raggiungibile:hover .icona-nodo {
   transform: scale(1.1);
 }
 
@@ -469,13 +469,15 @@ button:disabled {
 
 .fine-run dl {
   display: flex;
+  flex-wrap: wrap;
   justify-content: center;
-  gap: 1.5rem;
+  gap: 0.8rem 1.4rem;
   margin: 1rem 0 1.4rem;
 }
 
 .fine-run dt {
   font-size: 0.75rem;
+  white-space: nowrap;
   color: var(--testo-2);
 }
 
@@ -1000,6 +1002,262 @@ button:disabled {
 .riserva.ko {
   opacity: 0.45;
   filter: grayscale(1);
+}
+
+/* ─────────────── fase 2: monete, ninnoli, evoluzione ─────────────── */
+
+.monete {
+  font-weight: 700;
+  color: #ffd166;
+}
+
+.ninnoli-posseduti {
+  list-style: none;
+  margin: 0.15rem 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.25rem;
+  max-width: 260px;
+}
+
+.ninnoli-posseduti li {
+  font-size: 0.72rem;
+  padding: 0.1rem 0.45rem;
+  border-radius: 999px;
+  background: var(--superficie-2);
+  border: 1px solid var(--linea);
+  color: var(--testo);
+  white-space: nowrap;
+}
+
+.ninnoli-posseduti li.rarita-raro { border-color: #9cc4ff88; }
+.ninnoli-posseduti li.rarita-boss { border-color: #ffd16699; }
+
+.crescita {
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: #ffd166;
+  white-space: nowrap;
+}
+
+.crescita.evoluta {
+  font-size: 0.8rem;
+}
+
+.messaggi {
+  list-style: none;
+  max-width: 640px;
+  margin: 1rem auto;
+  padding: 0.6rem 1rem;
+  background: color-mix(in srgb, #ffd166 10%, var(--superficie));
+  border: 1px solid color-mix(in srgb, #ffd166 35%, var(--linea));
+  border-radius: var(--raggio);
+  text-align: center;
+}
+
+.messaggi li {
+  padding: 0.15rem 0;
+}
+
+/* La scheda di un ninnolo: in vendita, in premio, o solo da guardare. */
+.ninnolo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.3rem;
+  width: 170px;
+  padding: 0.9rem 0.7rem;
+  background: var(--superficie);
+  border: 1px solid var(--linea);
+  border-radius: var(--raggio);
+  text-align: center;
+}
+
+.ninnolo.rarita-raro { border-color: #9cc4ff88; }
+.ninnolo.rarita-boss { border-color: #ffd166aa; box-shadow: 0 0 20px #ffd16622; }
+
+.ninnolo:not(:disabled):hover {
+  transform: translateY(-3px);
+  border-color: var(--accento);
+}
+
+.ninnolo:disabled {
+  cursor: default;
+}
+
+.ninnolo .simbolo {
+  font-size: 1.8rem;
+  color: #ffd166;
+  line-height: 1;
+}
+
+.ninnolo .nome {
+  font-weight: 700;
+}
+
+.ninnolo .testo {
+  font-size: 0.8rem;
+  color: var(--testo-2);
+}
+
+.ninnoli-in-vendita {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.8rem;
+  margin-bottom: 1rem;
+}
+
+/* ─────────────── evento ─────────────── */
+
+.scena,
+.mercante,
+.fine-atto {
+  text-align: center;
+  background: var(--superficie);
+  border: 1px solid var(--linea);
+  border-radius: 18px;
+  padding: 1.5rem 1rem;
+  max-width: 640px;
+  margin: 1.5rem auto;
+}
+
+.mercante {
+  max-width: 760px;
+}
+
+.scena h2,
+.mercante h2,
+.fine-atto h2 {
+  margin: 0.3rem 0;
+}
+
+.scena > p,
+.mercante > p,
+.fine-atto > p {
+  color: var(--testo-2);
+}
+
+.icona-scena {
+  font-size: 2.6rem;
+  font-weight: 800;
+  color: #ffd166;
+}
+
+.opzioni {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  max-width: 420px;
+  margin: 1.2rem auto 0;
+}
+
+.opzioni button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.prezzo {
+  font-weight: 700;
+  color: #ffd166;
+}
+
+.prezzo.caro {
+  color: var(--pericolo);
+}
+
+.esito-evento {
+  margin: 1.2rem auto;
+  max-width: 480px;
+  color: var(--testo) !important;
+}
+
+/* ─────────────── mercante ─────────────── */
+
+.banco {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.banco.venduto {
+  width: 140px;
+  min-height: 190px;
+  justify-content: center;
+  border: 1px dashed var(--linea);
+  border-radius: var(--raggio);
+  color: var(--testo-2);
+}
+
+.mercante .offerta .carta {
+  flex-basis: auto;
+  width: 140px;
+}
+
+.servizio {
+  margin: 0.5rem auto 1rem;
+  max-width: 560px;
+}
+
+.servizio summary {
+  cursor: pointer;
+  color: var(--accento);
+  font-weight: 600;
+}
+
+.nota-servizio {
+  color: var(--testo-2);
+  font-size: 0.85rem;
+}
+
+.elenco-dimentica {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.4rem;
+  margin-top: 0.7rem;
+}
+
+.pagina .elenco-dimentica button {
+  border-left: 3px solid var(--tipo);
+  font-size: 0.82rem;
+  padding: 0.35em 0.8em;
+}
+
+.pagina .elenco-dimentica button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* ─────────────── mappa e scontro: élite, eventi, mercante ─────────────── */
+
+.nodo.tipo-elite .ritratto {
+  width: 58px;
+  height: 58px;
+  border-color: #ff9f43;
+  box-shadow: 0 0 0 3px #ff9f4333;
+}
+
+.nodo.tipo-mercante .icona-nodo {
+  color: #ffd166;
+}
+
+.nodo.tipo-evento .icona-nodo {
+  color: #c9a8ff;
+  font-weight: 800;
+}
+
+.lato.elite {
+  border-color: #ff9f43;
+  box-shadow: 0 0 0 1px #ff9f4333, 0 0 24px #ff9f4322;
+}
+
+.intenzione .pot {
+  color: #ff9f43;
+  font-weight: 700;
 }
 
 /* ─────────────── da computer ─────────────── */

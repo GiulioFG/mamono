@@ -54,6 +54,33 @@ const SAGOMA: Record<string, string> = {
     '<path d="M30 30L22 14L38 24M70 30L78 14L62 24"/>',
   nebbiolo:
     '<path d="M22 84C10 84 8 66 20 62C16 46 34 36 44 44C48 30 70 30 72 46C86 44 94 62 82 70C90 80 80 92 70 86C60 94 44 94 38 86C32 92 22 92 22 84Z"/>',
+  cenerino:
+    '<circle cx="38" cy="30" r="9"/><circle cx="54" cy="24" r="11"/><circle cx="66" cy="33" r="8"/>' +
+    '<circle cx="50" cy="62" r="31"/>' +
+    '<path d="M28 74L36 70L34 80M66 76L72 70L74 78" fill="none" stroke="{chiaro}" stroke-width="3"/>',
+  ghiandino:
+    '<ellipse cx="50" cy="66" rx="28" ry="29"/>' +
+    '<path d="M18 48C18 24 82 24 82 48Z" fill="{chiaro}"/><rect x="46" y="12" width="8" height="16" rx="3"/>' +
+    '<path d="M28 40H72M34 32H66" fill="none" stroke="rgba(0,0,0,.3)" stroke-width="2"/>',
+  ciottolo:
+    '<ellipse cx="50" cy="62" rx="38" ry="27"/><ellipse cx="14" cy="86" rx="8" ry="6"/><ellipse cx="86" cy="88" rx="7" ry="5"/>' +
+    '<path d="M30 46Q50 38 70 46" fill="none" stroke="{chiaro}" stroke-width="3"/>',
+  nembino:
+    '<polygon points="46,76 58,76 52,86 62,86 42,100 48,88 38,88" fill="{chiaro}"/>' +
+    '<path d="M24 78C12 78 10 60 22 56C22 40 40 32 50 40C58 28 80 32 80 50C92 52 92 78 78 78Z"/>',
+  medusella:
+    '<path d="M28 68Q24 80 30 90M40 68Q44 82 38 96M60 68Q56 82 62 96M72 68Q76 80 70 90" fill="none" stroke="{chiaro}" stroke-width="4" stroke-linecap="round"/>' +
+    '<path d="M16 70C16 30 84 30 84 70Q67 64 50 70Q33 64 16 70Z"/>',
+  penombra:
+    '<polygon points="50,6 62,44 94,58 62,72 50,98 38,72 6,58 38,44"/>' +
+    '<circle cx="50" cy="58" r="20" fill="none" stroke="{chiaro}" stroke-width="2" opacity=".5"/>',
+  fornace:
+    '<polygon points="10,96 34,28 66,28 90,96"/>' +
+    '<path d="M34 28Q50 14 66 28M40 28L36 44M58 28L64 46M50 28V38" fill="none" stroke="#ffb347" stroke-width="4" stroke-linecap="round"/>',
+  tempestra:
+    '<polygon points="8,40 22,52 12,56 26,70 4,62 14,58" /><polygon points="92,40 78,52 88,56 74,70 96,62 86,58"/>' +
+    '<circle cx="50" cy="58" r="38"/>' +
+    '<path d="M50 58m-24 0a24 24 0 1 1 48 0a18 18 0 1 1 -36 0a12 12 0 1 1 24 0" fill="none" stroke="{chiaro}" stroke-width="3" opacity=".55"/>',
   vorago:
     '<polygon points="18,30 8,4 34,22" /><polygon points="82,30 92,4 66,22"/><circle cx="50" cy="56" r="40"/>' +
     '<path d="M50 56m-26 0a26 26 0 1 0 52 0a20 20 0 1 0 -40 0a14 14 0 1 0 28 0a8 8 0 1 0 -16 0" fill="none" stroke="{chiaro}" stroke-width="3" opacity=".55"/>',
@@ -62,11 +89,25 @@ const SAGOMA: Record<string, string> = {
 /** Ripiego per una creatura nuova senza sagoma: un cerchio. Meglio di un buco. */
 const SAGOMA_DI_RIPIEGO = '<circle cx="50" cy="60" r="32"/>';
 
+/** Colore scuro del corpo dei boss, uno per boss (il dettaglio chiaro è il colore del tipo). */
+const CORPO_BOSS: Record<string, string> = { vorago: "#3b2a5c", fornace: "#4a2418", tempestra: "#1d3a4a" };
+
+/**
+ * Le forme evolute non hanno una sagoma propria: usano quella da cui vengono, più scura, con un
+ * alone e due scintille. Si riconoscono a colpo d'occhio, ed è un ritratto in meno da disegnare.
+ */
+const SEGNO_EVOLUZIONE =
+  '<circle cx="50" cy="56" r="46" fill="{chiaro}" opacity=".16" stroke="none"/>' +
+  '<path d="M14 8L17 17L26 20L17 23L14 32L11 23L2 20L11 17ZM86 4L88 11L95 13L88 15L86 22L84 15L77 13L84 11Z" fill="{chiaro}" stroke="none"/>';
+
 export function ritratto(c: Creatura): string {
-  const colore = c.ruolo === "boss" ? "#3b2a5c" : COLORE[c.tipo];
-  const chiaro = c.ruolo === "boss" ? COLORE[c.tipo] : schiarisci(colore);
-  const forma = (SAGOMA[c.id] ?? SAGOMA_DI_RIPIEGO).replaceAll("{chiaro}", chiaro);
-  const pupille = c.ruolo === "boss" ? "#ff4d6d" : "#15171f";
+  const boss = c.ruolo === "boss";
+  const evoluta = c.evoluzioneDi !== undefined;
+  const colore = boss ? (CORPO_BOSS[c.id] ?? "#3b2a5c") : evoluta ? scurisci(COLORE[c.tipo]) : COLORE[c.tipo];
+  const chiaro = boss ? COLORE[c.tipo] : schiarisci(COLORE[c.tipo]);
+  const sagoma = SAGOMA[c.id] ?? (evoluta ? SAGOMA[c.evoluzioneDi!] : undefined) ?? SAGOMA_DI_RIPIEGO;
+  const forma = ((evoluta ? SEGNO_EVOLUZIONE : "") + sagoma).replaceAll("{chiaro}", chiaro);
+  const pupille = boss ? "#ff4d6d" : "#15171f";
   return `<svg viewBox="0 0 100 100" role="img" aria-label="${c.nome}" class="sagoma">
     <g fill="${colore}" stroke="rgba(0,0,0,.35)" stroke-width="3" stroke-linejoin="round">${forma}</g>
     <g fill="#fff"><ellipse cx="40" cy="60" rx="7" ry="8"/><ellipse cx="60" cy="60" rx="7" ry="8"/></g>
@@ -81,5 +122,12 @@ function schiarisci(hex: string): string {
     const v = (n >> spostamento) & 255;
     return Math.round(v + (255 - v) * 0.45);
   };
+  return `rgb(${canale(16)},${canale(8)},${canale(0)})`;
+}
+
+/** Mescola il colore col nero al 30%, per il corpo delle forme evolute. Accetta solo «#rrggbb». */
+function scurisci(hex: string): string {
+  const n = parseInt(hex.slice(1), 16);
+  const canale = (spostamento: number) => Math.round(((n >> spostamento) & 255) * 0.7);
   return `rgb(${canale(16)},${canale(8)},${canale(0)})`;
 }

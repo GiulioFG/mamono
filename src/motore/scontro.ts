@@ -28,8 +28,12 @@ import { moltiplicatore, type Tipo } from "./tipi.ts";
 export const ENERGIA_PER_TURNO = 3;
 export const CARTE_PER_TURNO = 5;
 export const MANO_MASSIMA = 10;
-/** La cattura riesce se la selvatica ha al massimo questa frazione dei PV. */
+/** La cattura riesce se la selvatica ha al massimo questa frazione dei PV (0,35 con la Rete fine). */
 export const SOGLIA_CATTURA = 0.25;
+export const SOGLIA_CATTURA_RETE = 0.35;
+/** Il Guscio: blocco all'inizio di ogni scontro. La Zanna: danni in più per carta. */
+const BLOCCO_GUSCIO = 8;
+const DANNO_ZANNA = 2;
 
 export interface Combattente {
   creatura: string;
@@ -43,11 +47,15 @@ export interface Selvatica extends Combattente {
   forza: number;
 }
 
-/** Una creatura della squadra fra uno scontro e l'altro: i PV si portano dietro, il blocco no. */
+/**
+ * Una creatura della squadra fra uno scontro e l'altro: i PV si portano dietro, il blocco no.
+ * `esperienza`: scontri vinti stando in squadra, conta per l'evoluzione (vedi `motore/run.ts`).
+ */
 export interface MembroSquadra {
   creatura: string;
   pv: number;
   pvMax: number;
+  esperienza: number;
 }
 
 export type Esito = "in-corso" | "vittoria" | "sconfitta" | "catturata";
@@ -67,6 +75,8 @@ export interface StatoScontro {
   /** Indice, nelle mosse della selvatica, della mossa che farà a fine turno. */
   intenzione: number;
   esito: Esito;
+  /** I ninnoli della run: alcuni agiscono in battaglia (vedi `iniziaTurno`, `dannoCarta`). */
+  ninnoli: string[];
   /** Cronaca in italiano, dalla più vecchia alla più recente. */
   registro: string[];
 }
@@ -81,20 +91,33 @@ export function mazzoIniziale(idCreatura: string): string[] {
 /** Una creatura a PV pieni, come appena scelta o (nei test) messa in squadra. */
 export function membro(idCreatura: string): MembroSquadra {
   const c = creatura(idCreatura);
-  return { creatura: c.id, pv: c.pv, pvMax: c.pv };
+  return { creatura: c.id, pv: c.pv, pvMax: c.pv, esperienza: 0 };
 }
 
 /**
- * PV e forza di una selvatica al piano `piano` della mappa (0 = il primo): +12% di PV e +1 di
- * forza a ogni piano. Tarati col giocatore automatico (vedi README, «Equilibrio»): con +8% e +1
- * ogni due piani anche lui vinceva fino all'80% delle run. I boss non crescono: i loro numeri
- * sono già quelli dello scontro finale.
+ * Come cresce una selvatica atto per atto: PV moltiplicati per `pv` e `forza` di partenza, a cui
+ * si aggiungono +12% di PV e +1 di forza a ogni piano. Il primo atto è quello della fase 1
+ * (tarato col giocatore automatico: con +8% e +1 ogni due piani vinceva fino all'80% delle run).
+ * Nel terzo atto le creature sono già evolute, quindi il moltiplicatore è più basso del secondo.
  */
-export function selvaticaAlPiano(idCreatura: string, piano: number): Selvatica {
+export const CRESCITA_ATTO = [
+  { pv: 1, forza: 0 },
+  { pv: 1.3, forza: 2 },
+  { pv: 1.1, forza: 3 },
+];
+/** Le élite: stessa creatura, più PV e più forza. In cambio lasciano un ninnolo. */
+export const ELITE = { pv: 1.5, forza: 3 };
+
+/**
+ * PV e forza di una selvatica al piano `piano` (0 = il primo) dell'atto `atto` (0 = il primo).
+ * I boss non crescono: i loro numeri sono già quelli dello scontro finale dell'atto.
+ */
+export function selvaticaAlPiano(idCreatura: string, piano: number, atto = 0, elite = false): Selvatica {
   const c = creatura(idCreatura);
   if (c.ruolo === "boss") return { creatura: c.id, pv: c.pv, pvMax: c.pv, blocco: 0, forza: 0 };
-  const pv = Math.round(c.pv * (1 + 0.12 * piano));
-  return { creatura: c.id, pv, pvMax: pv, blocco: 0, forza: piano };
+  const crescita = CRESCITA_ATTO[atto];
+  const pv = Math.round(c.pv * (crescita.pv + 0.12 * piano) * (elite ? ELITE.pv : 1));
+  return { creatura: c.id, pv, pvMax: pv, blocco: 0, forza: crescita.forza + piano + (elite ? ELITE.forza : 0) };
 }
 
 export function nuovoScontro(
@@ -102,6 +125,7 @@ export function nuovoScontro(
   squadra: MembroSquadra[],
   nemico: Selvatica,
   mazzo: string[],
+  ninnoli: string[] = [],
 ): StatoScontro {
   const attivo = squadra.findIndex((m) => m.pv > 0);
   if (attivo < 0) throw new Error("Nessuna creatura della squadra può combattere.");
@@ -117,6 +141,7 @@ export function nuovoScontro(
     scarti: [],
     intenzione: 0,
     esito: "in-corso",
+    ninnoli: [...ninnoli],
     registro: [
       creatura(nemico.creatura).ruolo === "boss"
         ? `${creatura(nemico.creatura).nome} si risveglia.`
@@ -146,7 +171,9 @@ export function puoGiocare(s: StatoScontro, indice: number): Giocabilita {
     const suo = creatura(s.nemico.creatura);
     if (suo.ruolo === "boss") return { ok: false, motivo: `${suo.nome} non si lascia catturare.` };
     if (s.squadra.some((m) => m.creatura === suo.id)) return { ok: false, motivo: `Hai già ${suo.nome} in squadra.` };
-    if (!sottoSoglia(s)) return { ok: false, motivo: "È ancora troppo in forze: portala al 25% dei PV o meno." };
+    if (!sottoSoglia(s)) {
+      return { ok: false, motivo: `È ancora troppo in forze: portala al ${Math.round(sogliaCattura(s) * 100)}% dei PV o meno.` };
+    }
   }
   return { ok: true };
 }
@@ -172,7 +199,7 @@ export function giocaCarta(stato: StatoScontro, indice: number): StatoScontro {
   for (const e of c.effetti) {
     switch (e.tipo) {
       case "danno": {
-        const danno = dannoCarta(c, suo.tipo, e.valore);
+        const danno = dannoCarta(s, c, suo.tipo, e.valore);
         const subito = colpisci(s.nemico, danno);
         s.registro.push(`${tuo.nome} usa ${c.nome}: ${subito} danni${commentoTipo(c.elemento, suo.tipo)}.`);
         if (s.nemico.pv === 0) {
@@ -194,6 +221,10 @@ export function giocaCarta(stato: StatoScontro, indice: number): StatoScontro {
       }
       case "pesca":
         pesca(s, e.valore);
+        break;
+      case "energia":
+        s.energia += e.valore;
+        s.registro.push(`${tuo.nome} usa ${c.nome}: +${e.valore} di energia.`);
         break;
       case "cattura":
         s.esito = "catturata";
@@ -224,15 +255,27 @@ export function fineTurno(stato: StatoScontro): StatoScontro {
  * Cosa farà la selvatica a fine turno, con il danno GIÀ CALCOLATO su forza e tipo della creatura
  * in campo (ma non sul tuo blocco: quello lo vedi da solo, e cambia mentre giochi le carte).
  */
-export function intenzioneNemico(s: StatoScontro): { mossa: Mossa; danno: number | null; blocco: number | null } {
+export function intenzioneNemico(s: StatoScontro): {
+  mossa: Mossa;
+  danno: number | null;
+  blocco: number | null;
+  forza: number | null;
+} {
   const mossa = creatura(s.nemico.creatura).mosse[s.intenzione];
   let danno: number | null = null;
   let blocco: number | null = null;
+  let forza: number | null = null;
   for (const e of mossa.effetti) {
     if (e.tipo === "danno") danno = (danno ?? 0) + dannoSelvatica(s, e.valore);
-    else blocco = (blocco ?? 0) + e.valore;
+    else if (e.tipo === "blocco") blocco = (blocco ?? 0) + e.valore;
+    else forza = (forza ?? 0) + e.valore;
   }
-  return { mossa, danno, blocco };
+  return { mossa, danno, blocco, forza };
+}
+
+/** La frazione dei PV sotto cui la Cattura riesce, in questo scontro. */
+export function sogliaCattura(s: StatoScontro): number {
+  return s.ninnoli.includes("rete-fine") ? SOGLIA_CATTURA_RETE : SOGLIA_CATTURA;
 }
 
 /** Il danno che una carta farebbe ADESSO alla selvatica, prima del suo blocco. Per l'interfaccia. */
@@ -240,7 +283,7 @@ export function dannoPrevisto(s: StatoScontro, c: Carta): number | null {
   const tipoNemico = creatura(s.nemico.creatura).tipo;
   let totale: number | null = null;
   for (const e of c.effetti) {
-    if (e.tipo === "danno") totale = (totale ?? 0) + dannoCarta(c, tipoNemico, e.valore);
+    if (e.tipo === "danno") totale = (totale ?? 0) + dannoCarta(s, c, tipoNemico, e.valore);
   }
   return totale;
 }
@@ -248,14 +291,17 @@ export function dannoPrevisto(s: StatoScontro, c: Carta): number | null {
 // ─────────────────────────── interne ───────────────────────────
 
 function sottoSoglia(s: StatoScontro): boolean {
-  return s.nemico.pv <= Math.floor(s.nemico.pvMax * SOGLIA_CATTURA);
+  return s.nemico.pv <= Math.floor(s.nemico.pvMax * sogliaCattura(s));
 }
 
 function iniziaTurno(s: StatoScontro): void {
   s.turno += 1;
-  s.energia = ENERGIA_PER_TURNO;
+  const ha = (id: string) => s.ninnoli.includes(id);
+  const primo = s.turno === 1;
+  s.energia = ENERGIA_PER_TURNO + (ha("cuore-di-vetta") ? 1 : 0) + (primo && ha("pietra-focaia") ? 1 : 0);
   for (const m of s.squadra) m.blocco = 0;
-  pesca(s, CARTE_PER_TURNO);
+  if (primo && ha("guscio")) inCampo(s).blocco += BLOCCO_GUSCIO;
+  pesca(s, CARTE_PER_TURNO + (ha("astrolabio") ? 1 : 0) + (primo && ha("lente") ? 2 : 0));
   const suo = creatura(s.nemico.creatura);
   // Le creature «cicliche» (i boss) ripetono le mosse sempre nello stesso ordine: si possono
   // imparare, ed è il loro modo di essere giuste pur essendo forti.
@@ -270,6 +316,11 @@ function turnoSelvatica(s: StatoScontro): void {
     if (e.tipo === "blocco") {
       s.nemico.blocco += e.valore;
       s.registro.push(`${suo.nome} usa ${mossa.nome}: +${e.valore} di blocco.`);
+      continue;
+    }
+    if (e.tipo === "forza") {
+      s.nemico.forza += e.valore;
+      s.registro.push(`${suo.nome} usa ${mossa.nome}: +${e.valore} di forza.`);
       continue;
     }
     const bersaglio = inCampo(s);
@@ -323,10 +374,11 @@ function colpisci(bersaglio: Combattente, danno: number): number {
   return danno - assorbito;
 }
 
-/** Arrotonda per DIFETTO: 9 × 1,5 = 13, 7 × 0,5 = 3. */
-function dannoCarta(c: Carta, tipoBersaglio: Tipo, valore: number): number {
-  if (c.elemento === "neutro") return valore;
-  return Math.floor(valore * moltiplicatore(c.elemento, tipoBersaglio));
+/** Arrotonda per DIFETTO: 9 × 1,5 = 13, 7 × 0,5 = 3. La Zanna si somma PRIMA del tipo. */
+function dannoCarta(s: StatoScontro, c: Carta, tipoBersaglio: Tipo, valore: number): number {
+  const base = valore + (s.ninnoli.includes("zanna") ? DANNO_ZANNA : 0);
+  if (c.elemento === "neutro") return base;
+  return Math.floor(base * moltiplicatore(c.elemento, tipoBersaglio));
 }
 
 /** La forza si somma PRIMA del tipo: anche lei è raddoppiata o dimezzata dal vantaggio. */

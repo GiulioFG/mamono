@@ -1,25 +1,30 @@
-import { BOSS, SELVATICHE } from "../dati/creature.ts";
+import { ATTI } from "../dati/creature.ts";
+import { ID_EVENTI } from "../dati/eventi.ts";
 import { casuale, intero, mescola, type ConSeme } from "./casuale.ts";
 
 /**
- * La mappa di un atto: piani dal basso (0) verso l'alto, a bivi, con il boss in cima.
+ * La mappa di un atto: piani dal basso (0) verso l'alto, a bivi, con il boss in cima. Ogni atto
+ * ha la sua mappa, generata quando ci si entra.
  *
- * Ogni nodo dice già COSA c'è (quale creatura, o un riposo): scegliere la strada è una decisione
- * vera — verso la creatura che vuoi catturare, o verso il riposo perché la squadra è a pezzi.
+ * Ogni nodo dice già COSA c'è (quale creatura, un'élite, un evento, il mercante o un riposo):
+ * scegliere la strada è una decisione vera.
  *
  * Forma (dal basso):
  *   piano 0           3 scontri
- *   piani 1-5         2-4 nodi, ognuno scontro o (22%) riposo
+ *   piani 1-5         2-4 nodi a caso fra scontro, élite (dal piano 2), evento, mercante, riposo
+ *   piano 3           almeno un mercante per atto: se il caso non l'ha messo prima, è qui
  *   piano 6           solo riposi: si arriva al boss sempre dopo aver tirato il fiato
- *   piano 7           il boss
+ *   piano 7           il boss dell'atto
  */
 export const PIANI_NORMALI = 7;
 export const PIANO_BOSS = PIANI_NORMALI;
-const PROBABILITA_RIPOSO = 0.22;
+const PIANO_MERCANTE_SICURO = 3;
+/** Probabilità di ogni tipo di nodo sui piani 1-5 (il resto sono scontri). */
+const PROBABILITA = { elite: 0.12, evento: 0.17, mercante: 0.07, riposo: 0.12 };
 /** Due nodi di piani vicini si collegano se le loro posizioni orizzontali distano al massimo così. */
 const DISTANZA_COLLEGAMENTO = 0.34;
 
-export type TipoNodo = "scontro" | "riposo" | "boss";
+export type TipoNodo = "scontro" | "elite" | "evento" | "mercante" | "riposo" | "boss";
 
 export interface Nodo {
   id: string;
@@ -27,8 +32,10 @@ export interface Nodo {
   /** Posizione orizzontale da 0 a 1, per disegnarlo e per decidere i collegamenti. */
   x: number;
   tipo: TipoNodo;
-  /** La creatura dello scontro (o del boss); null per i riposi. */
+  /** La creatura di scontro, élite o boss; null per gli altri. */
   creatura: string | null;
+  /** L'evento dei nodi «evento»; null per gli altri. */
+  evento: string | null;
   /** Id dei nodi del piano sopra raggiungibili da qui. */
   verso: string[];
 }
@@ -37,36 +44,36 @@ export interface Mappa {
   nodi: Nodo[];
 }
 
-export function generaMappa(s: ConSeme): Mappa {
+export function generaMappa(s: ConSeme, atto = 0): Mappa {
+  const { abitanti, boss: idBoss } = ATTI[atto];
   const piani: Nodo[][] = [];
+  let mercanti = 0;
 
   for (let p = 0; p < PIANI_NORMALI; p++) {
     const quanti = p === 0 ? 3 : 2 + intero(s, 3);
     // Creature diverse dentro lo stesso piano: un bivio fra due creature uguali non è un bivio.
-    const creature = mescola(s, [...SELVATICHE]);
+    const creature = mescola(s, [...abitanti]);
+    const eventi = mescola(s, [...ID_EVENTI]);
     const piano: Nodo[] = [];
     for (let i = 0; i < quanti; i++) {
-      const riposo = p === PIANI_NORMALI - 1 || (p > 0 && casuale(s) < PROBABILITA_RIPOSO);
+      let tipo = tipoACaso(s, p);
+      if (p === PIANO_MERCANTE_SICURO && i === 0 && mercanti === 0) tipo = "mercante";
+      if (tipo === "mercante") mercanti++;
+      const conCreatura = tipo === "scontro" || tipo === "elite";
       piano.push({
         id: `p${p}-${i}`,
         piano: p,
         x: (i + 0.5) / quanti,
-        tipo: riposo ? "riposo" : "scontro",
-        creatura: riposo ? null : creature[i % creature.length],
+        tipo,
+        creatura: conCreatura ? creature[i % creature.length] : null,
+        evento: tipo === "evento" ? eventi[i % eventi.length] : null,
         verso: [],
       });
     }
     piani.push(piano);
   }
 
-  const boss: Nodo = {
-    id: "boss",
-    piano: PIANO_BOSS,
-    x: 0.5,
-    tipo: "boss",
-    creatura: BOSS[intero(s, BOSS.length)],
-    verso: [],
-  };
+  const boss: Nodo = { id: "boss", piano: PIANO_BOSS, x: 0.5, tipo: "boss", creatura: idBoss, evento: null, verso: [] };
 
   for (let p = 0; p < PIANI_NORMALI - 1; p++) collega(piani[p], piani[p + 1]);
   for (const n of piani[PIANI_NORMALI - 1]) n.verso.push(boss.id);
@@ -78,6 +85,19 @@ export function nodo(m: Mappa, id: string): Nodo {
   const n = m.nodi.find((x) => x.id === id);
   if (!n) throw new Error(`Nodo sconosciuto: ${id}`);
   return n;
+}
+
+/** Il tipo di un nodo del piano `p`: il primo è tutto scontri, l'ultimo prima del boss tutto riposi. */
+function tipoACaso(s: ConSeme, p: number): TipoNodo {
+  if (p === 0) return "scontro";
+  if (p === PIANI_NORMALI - 1) return "riposo";
+  let dado = casuale(s);
+  for (const [tipo, probabilita] of Object.entries(PROBABILITA) as Array<[TipoNodo, number]>) {
+    if (tipo === "elite" && p < 2) continue;
+    if (dado < probabilita) return tipo;
+    dado -= probabilita;
+  }
+  return "scontro";
 }
 
 /**
