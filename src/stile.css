@@ -1,0 +1,686 @@
+/*
+ * Un solo foglio di stile. Pensato prima per il telefono in verticale; da 900 px in su lo
+ * scontro si apre su tre colonne (tu · selvatica · cronaca) con la mano sotto.
+ * `--tipo` arriva dal codice su ogni creatura e ogni carta: è il colore del suo tipo.
+ */
+:root {
+  --sfondo: #12141c;
+  --superficie: #1c1f2b;
+  --superficie-2: #252a39;
+  --linea: #2f3547;
+  --testo: #eef0f6;
+  --testo-2: #a3a9bb;
+  --accento: #7c9cff;
+  --pericolo: #ff6b6b;
+  --verde: #5cc46b;
+  --raggio: 14px;
+  color-scheme: dark;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color: var(--testo);
+  background: var(--sfondo);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background: radial-gradient(ellipse at 50% -10%, #23283a 0%, var(--sfondo) 60%);
+  -webkit-tap-highlight-color: transparent;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+button.primario,
+.finestra button,
+.scelta button {
+  border: 1px solid var(--linea);
+  background: var(--superficie-2);
+  border-radius: 999px;
+  padding: 0.6em 1.2em;
+  font-weight: 600;
+}
+
+button.primario {
+  background: var(--accento);
+  border-color: transparent;
+  color: #0d1020;
+}
+
+button:focus-visible {
+  outline: 2px solid var(--accento);
+  outline-offset: 2px;
+}
+
+kbd {
+  font-family: ui-monospace, monospace;
+  font-size: 0.75em;
+  padding: 0.05em 0.4em;
+  border: 1px solid currentColor;
+  border-radius: 4px;
+  opacity: 0.7;
+}
+
+.chip {
+  display: inline-block;
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 0.15em 0.55em;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--tipo) 25%, transparent);
+  color: var(--tipo);
+  vertical-align: middle;
+}
+
+.ritratto svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.4));
+}
+
+/* ─────────────── scelta ─────────────── */
+
+.scelta {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 1.5rem 1rem 3rem;
+}
+
+.scelta header {
+  text-align: center;
+  margin-bottom: 1.5rem;
+}
+
+.scelta h1 {
+  margin: 0;
+  font-size: 2.2rem;
+  letter-spacing: 0.02em;
+}
+
+.scelta header p {
+  color: var(--testo-2);
+  margin: 0.3rem 0 0;
+}
+
+.iniziali {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+}
+
+.iniziale {
+  background: var(--superficie);
+  border: 1px solid var(--linea);
+  border-top: 4px solid var(--tipo);
+  border-radius: var(--raggio);
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.iniziale .ritratto {
+  width: 110px;
+  height: 110px;
+}
+
+.iniziale h2 {
+  margin: 0.5rem 0 0.2rem;
+}
+
+.iniziale .sotto {
+  margin: 0 0 0.6rem;
+  color: var(--testo-2);
+}
+
+.iniziale ul {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 1rem;
+  font-size: 0.9rem;
+  text-align: left;
+  color: var(--testo-2);
+  flex: 1;
+}
+
+.iniziale li {
+  margin: 0.35rem 0;
+}
+
+.iniziale li b {
+  color: var(--testo);
+}
+
+.costo-mini {
+  display: inline-grid;
+  place-items: center;
+  width: 1.3em;
+  height: 1.3em;
+  border-radius: 50%;
+  background: var(--accento);
+  color: #0d1020;
+  font-size: 0.75em;
+  font-weight: 700;
+}
+
+.regole {
+  margin-top: 1.5rem;
+  background: var(--superficie);
+  border: 1px solid var(--linea);
+  border-radius: var(--raggio);
+  padding: 0.8rem 1rem;
+  color: var(--testo-2);
+}
+
+.regole summary {
+  cursor: pointer;
+  color: var(--testo);
+  font-weight: 600;
+}
+
+.regole li {
+  margin: 0.4rem 0;
+}
+
+/* ─────────────── scontro ─────────────── */
+
+.scontro {
+  height: 100dvh;
+  display: grid;
+  grid-template-rows: auto auto 1fr auto auto;
+  grid-template-areas:
+    "nemico"
+    "giocatore"
+    "registro"
+    "comandi"
+    "mano";
+  gap: 0.5rem;
+  padding: max(0.6rem, env(safe-area-inset-top)) 0.6rem max(0.6rem, env(safe-area-inset-bottom));
+  max-width: 1400px;
+  margin: 0 auto;
+}
+
+.lato {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  background: var(--superficie);
+  border: 1px solid var(--linea);
+  border-left: 4px solid var(--tipo);
+  border-radius: var(--raggio);
+  padding: 0.6rem 0.8rem;
+}
+
+.lato.nemico {
+  grid-area: nemico;
+}
+
+.lato.giocatore {
+  grid-area: giocatore;
+}
+
+.lato .ritratto {
+  width: 92px;
+  height: 92px;
+  flex: none;
+}
+
+.lato.giocatore .ritratto {
+  transform: scaleX(-1); /* guarda verso l'avversario */
+}
+
+.lato .info {
+  flex: 1;
+  min-width: 0;
+}
+
+.lato h2 {
+  margin: 0 0 0.35rem;
+  font-size: 1.05rem;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+
+.selvatica {
+  font-size: 0.75rem;
+  font-weight: 400;
+  color: var(--testo-2);
+}
+
+.barra {
+  position: relative;
+  height: 20px;
+  border-radius: 999px;
+  background: var(--superficie-2);
+  overflow: hidden;
+}
+
+.barra .riempimento {
+  height: 100%;
+  background: linear-gradient(90deg, var(--verde), #8fe07a);
+  transition: width 0.35s ease;
+}
+
+.lato.nemico .barra .riempimento {
+  background: linear-gradient(90deg, #e0564f, #ff8a6b);
+}
+
+.barra .soglia {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: rgba(255, 255, 255, 0.55);
+}
+
+.barra span {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7);
+}
+
+.scudo {
+  display: inline-block;
+  margin-top: 0.35rem;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #9cc4ff;
+}
+
+.intenzione {
+  margin: 0.4rem 0 0;
+  font-size: 0.85rem;
+  color: var(--testo-2);
+}
+
+.intenzione b {
+  color: var(--testo);
+}
+
+.intenzione .att {
+  color: var(--pericolo);
+  font-weight: 700;
+}
+
+.intenzione .dif {
+  color: #9cc4ff;
+  font-weight: 700;
+}
+
+.catturabile {
+  margin: 0.3rem 0 0;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #ffd166;
+  animation: pulsa 1.2s ease-in-out infinite;
+}
+
+.colpito {
+  animation: sussulto 0.4s ease;
+}
+
+.colpito .ritratto {
+  animation: lampo 0.4s ease;
+}
+
+@keyframes sussulto {
+  20% { transform: translateX(-6px); }
+  40% { transform: translateX(6px); }
+  60% { transform: translateX(-3px); }
+  80% { transform: translateX(3px); }
+}
+
+@keyframes lampo {
+  30% { filter: brightness(2.2) saturate(0.3); }
+}
+
+@keyframes pulsa {
+  50% { opacity: 0.55; }
+}
+
+.registro {
+  grid-area: registro;
+  list-style: none;
+  margin: 0;
+  padding: 0.3rem 0.4rem;
+  font-size: 0.85rem;
+  color: var(--testo-2);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: 0;
+}
+
+.registro li {
+  padding: 0.12rem 0;
+}
+
+.registro li:last-child {
+  color: var(--testo);
+}
+
+.comandi {
+  grid-area: comandi;
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+}
+
+.energia {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.energia span {
+  display: grid;
+  place-items: center;
+  width: 2.2rem;
+  height: 2.2rem;
+  border-radius: 50%;
+  background: var(--accento);
+  color: #0d1020;
+  font-weight: 800;
+  font-size: 1.1rem;
+  margin-right: 4px;
+}
+
+.energia i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: 1px solid var(--accento);
+}
+
+.energia i.piena {
+  background: var(--accento);
+}
+
+.pile {
+  flex: 1;
+  font-size: 0.8rem;
+  color: var(--testo-2);
+}
+
+.mano {
+  grid-area: mano;
+  display: flex;
+  gap: 0.4rem;
+  overflow-x: auto;
+  padding-bottom: 0.2rem;
+  min-height: 150px;
+}
+
+.vuota {
+  color: var(--testo-2);
+  margin: auto;
+}
+
+.carta {
+  position: relative;
+  flex: 1 0 68px;
+  max-width: 130px;
+  min-height: 150px;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.2rem;
+  text-align: left;
+  padding: 0.5rem 0.45rem 0.45rem;
+  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--tipo) 55%, var(--linea));
+  background: linear-gradient(180deg, color-mix(in srgb, var(--tipo) 22%, var(--superficie)) 0%, var(--superficie) 55%);
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+
+.carta:not(.spenta):hover,
+.carta:not(.spenta):focus-visible {
+  transform: translateY(-6px);
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.45);
+}
+
+.carta:not(.spenta):active {
+  transform: translateY(-2px) scale(0.97);
+}
+
+.carta.spenta {
+  opacity: 0.45;
+  filter: grayscale(0.5);
+}
+
+.carta .costo {
+  position: absolute;
+  top: -7px;
+  left: -5px;
+  display: grid;
+  place-items: center;
+  width: 1.6rem;
+  height: 1.6rem;
+  border-radius: 50%;
+  background: var(--accento);
+  color: #0d1020;
+  font-weight: 800;
+  border: 2px solid var(--sfondo);
+}
+
+.carta .nome {
+  font-weight: 700;
+  font-size: 0.85rem;
+  line-height: 1.15;
+  padding-left: 0.6rem;
+}
+
+.carta .elemento {
+  font-size: 0.6rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--tipo);
+  font-weight: 700;
+  padding-left: 0.6rem;
+}
+
+.carta .testo {
+  font-size: 0.7rem;
+  line-height: 1.25;
+  color: var(--testo-2);
+  flex: 1;
+}
+
+.carta .nota {
+  font-size: 0.68rem;
+  font-weight: 700;
+}
+
+.carta .nota.su {
+  color: #ffd166;
+}
+
+.carta .nota.giu {
+  color: #8f98ad;
+}
+
+.carta .tasto {
+  display: none;
+  align-self: flex-end;
+}
+
+.avviso {
+  position: fixed;
+  left: 50%;
+  top: 46%; /* nello spazio libero fra le creature e la mano: non copre i comandi */
+  transform: translateX(-50%);
+  background: #3a2230;
+  border: 1px solid var(--pericolo);
+  color: #ffd9d9;
+  padding: 0.5rem 0.9rem;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  max-width: 92vw;
+  text-align: center;
+  animation: svanisce 2.4s ease forwards;
+  pointer-events: none;
+}
+
+@keyframes svanisce {
+  0% { opacity: 0; transform: translate(-50%, 6px); }
+  10%, 75% { opacity: 1; transform: translate(-50%, 0); }
+  100% { opacity: 0; }
+}
+
+.velo {
+  position: fixed;
+  inset: 0;
+  background: rgba(8, 9, 14, 0.7);
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  animation: entra 0.25s ease;
+}
+
+.finestra {
+  background: var(--superficie);
+  border: 1px solid var(--linea);
+  border-radius: 18px;
+  padding: 1.5rem;
+  max-width: 380px;
+  text-align: center;
+}
+
+.finestra h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1.8rem;
+}
+
+.finestra.vittoria h2 { color: var(--verde); }
+.finestra.catturata h2 { color: #ffd166; }
+.finestra.sconfitta h2 { color: var(--pericolo); }
+
+.finestra p {
+  color: var(--testo-2);
+}
+
+.bottoni {
+  display: flex;
+  gap: 0.6rem;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin-top: 1rem;
+}
+
+@keyframes entra {
+  from { opacity: 0; }
+}
+
+/* ─────────────── da computer ─────────────── */
+
+@media (min-width: 900px) {
+  .scontro {
+    grid-template-columns: 1fr 1fr 320px;
+    grid-template-rows: auto 1fr auto auto;
+    grid-template-areas:
+      "giocatore nemico registro"
+      ". . registro"
+      "comandi comandi registro"
+      "mano mano registro";
+    gap: 0.9rem;
+    padding: 1.2rem;
+  }
+
+  .lato {
+    flex-direction: column;
+    text-align: center;
+    padding: 1.2rem;
+    align-self: start;
+  }
+
+  .lato h2 {
+    justify-content: center;
+  }
+
+  .lato .ritratto {
+    width: 160px;
+    height: 160px;
+  }
+
+  .lato .info {
+    width: 100%;
+  }
+
+  .registro {
+    background: var(--superficie);
+    border: 1px solid var(--linea);
+    border-radius: var(--raggio);
+    padding: 0.8rem 1rem;
+    font-size: 0.9rem;
+    justify-content: flex-start;
+  }
+
+  .registro li {
+    padding: 0.25rem 0;
+    border-bottom: 1px solid var(--linea);
+  }
+
+  .mano {
+    justify-content: center;
+    min-height: 210px;
+    gap: 0.7rem;
+    overflow: visible;
+  }
+
+  .carta {
+    flex: 0 0 150px;
+    max-width: 150px;
+    min-height: 205px;
+    padding: 0.7rem 0.7rem 0.6rem;
+  }
+
+  .carta .nome {
+    font-size: 1rem;
+  }
+
+  .carta .elemento {
+    font-size: 0.68rem;
+  }
+
+  .carta .testo {
+    font-size: 0.82rem;
+  }
+
+  .carta .nota {
+    font-size: 0.78rem;
+  }
+
+  .carta .tasto {
+    display: inline-block;
+  }
+
+  .avviso {
+    top: 42%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
