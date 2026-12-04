@@ -92,6 +92,8 @@ export interface StatoRun {
   percorso: string[];
   fase: Fase;
   statistiche: { vittorie: number; elite: number; boss: number; catture: number; evoluzioni: number };
+  /** Solo per la sfida del giorno: la data («AAAA-MM-GG»). Vedi `motore/sfida.ts`. */
+  sfida?: string;
 }
 
 export function nuovaRun(seme: number, iniziale: string, bonus: Bonus = {}): StatoRun {

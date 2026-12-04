@@ -1,6 +1,7 @@
 import { ALBERO, nodoAlbero } from "../dati/albero.ts";
 import { CREATURE, DI_BASE, INIZIALI } from "../dati/creature.ts";
 import type { Bonus, StatoRun } from "./run.ts";
+import { esitoDellaRun, giornoPrima, nuovaSfida, type EsitoSfida } from "./sfida.ts";
 
 /**
  * Il profilo: quello che resta fra una run e l'altra. Frammenti da spendere, creature iniziali
@@ -31,6 +32,8 @@ export interface Profilo {
   rifugio: { ospiti: string[]; dal: number | null };
   /** I consigli della prima run: quelli già visti, e se la persona li ha spenti tutti. */
   guida: { visti: string[]; spenta: boolean };
+  /** Le sfide del giorno giocate, per data («AAAA-MM-GG»). Una sola per giorno. */
+  sfide: Record<string, EsitoSfida>;
 }
 
 export function nuovoProfilo(): Profilo {
@@ -44,6 +47,7 @@ export function nuovoProfilo(): Profilo {
     ultimaRegistrata: null,
     rifugio: { ospiti: [], dal: null },
     guida: { visti: [], spenta: false },
+    sfide: {},
   };
 }
 
@@ -87,7 +91,32 @@ export function ripara(grezzo: unknown): Profilo | null {
     ultimaRegistrata: typeof g.ultimaRegistrata === "number" ? g.ultimaRegistrata : null,
     rifugio: { ospiti, dal: ospiti.length > 0 ? dal : null },
     guida: { visti, spenta: typeof g.guida?.spenta === "boolean" ? g.guida.spenta : run >= 3 },
+    sfide: riparaSfide(g.sfide),
   };
+}
+
+const ESITI_SFIDA = new Set(["in-corso", "vinta", "persa", "abbandonata"]);
+
+/** Tiene solo le sfide ben formate: data vera, esito noto, numeri non negativi, iniziale di base. */
+function riparaSfide(grezze: unknown): Record<string, EsitoSfida> {
+  const sfide: Record<string, EsitoSfida> = {};
+  if (typeof grezze !== "object" || grezze === null) return sfide;
+  const n = (v: unknown) => (typeof v === "number" && Number.isFinite(v) && v >= 0 ? Math.floor(v) : 0);
+  for (const [data, e] of Object.entries(grezze as Record<string, Partial<EsitoSfida>>)) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(data) || typeof e !== "object" || e === null) continue;
+    if (!ESITI_SFIDA.has(e.esito as string) || typeof e.iniziale !== "string" || !DI_BASE.includes(e.iniziale)) continue;
+    sfide[data] = {
+      esito: e.esito as EsitoSfida["esito"],
+      punti: n(e.punti),
+      iniziale: e.iniziale,
+      atto: Math.min(3, Math.max(1, n(e.atto))),
+      piano: Math.max(1, n(e.piano)),
+      vittorie: n(e.vittorie),
+      catture: n(e.catture),
+      evoluzioni: n(e.evoluzioni),
+    };
+  }
+  return sfide;
 }
 
 // ─────────────────────────── fine della run ───────────────────────────
@@ -132,6 +161,7 @@ export function registraRun(profilo: Profilo, run: StatoRun): Profilo {
   p.bestiario.viste = unisci(p.bestiario.viste, [...run.viste, ...run.avute]);
   p.bestiario.avute = unisci(p.bestiario.avute, run.avute);
   p.ultimaRegistrata = run.seme;
+  if (run.sfida) p.sfide[run.sfida] = esitoDellaRun(run);
   return p;
 }
 
@@ -279,4 +309,46 @@ export function riaccendiGuida(profilo: Profilo): Profilo {
   const p = structuredClone(profilo);
   p.guida = { visti: [], spenta: false };
   return p;
+}
+
+// ─────────────────────────── la sfida del giorno ───────────────────────────
+
+/**
+ * Comincia la sfida di `data` e la segna subito come tentata: un tentativo al giorno, e chiudere la
+ * scheda a metà non dà una seconda possibilità (la run salvata si riprende, quello sì).
+ */
+export function iniziaSfida(profilo: Profilo, data: string): { profilo: Profilo; run: StatoRun } {
+  if (profilo.sfide[data]) throw new Error("La sfida di oggi l'hai già giocata. Torna domani!");
+  const run = nuovaSfida(data);
+  const p = structuredClone(profilo);
+  p.sfide[data] = esitoDellaRun(run);
+  return { profilo: p, run };
+}
+
+/** Una sfida lasciata a metà (per cominciare un'altra run) vale zero. */
+export function abbandonaSfida(profilo: Profilo, data: string): Profilo {
+  if (profilo.sfide[data]?.esito !== "in-corso") return profilo;
+  const p = structuredClone(profilo);
+  p.sfide[data] = { ...p.sfide[data], esito: "abbandonata", punti: 0 };
+  return p;
+}
+
+/**
+ * Quanti giorni di fila, fino a oggi, con una sfida portata in fondo (vinta o persa). Se oggi non
+ * l'hai ancora giocata la serie non è rotta: si conta da ieri.
+ */
+export function serieSfide(profilo: Profilo, oggi: string): number {
+  const finita = (d: string) => profilo.sfide[d]?.esito === "vinta" || profilo.sfide[d]?.esito === "persa";
+  let d = finita(oggi) ? oggi : giornoPrima(oggi);
+  let n = 0;
+  while (finita(d)) {
+    n++;
+    d = giornoPrima(d);
+  }
+  return n;
+}
+
+/** Il punteggio migliore fra le sfide giocate, o 0. */
+export function recordSfide(profilo: Profilo): number {
+  return Object.values(profilo.sfide).reduce((m, e) => Math.max(m, e.punti), 0);
 }

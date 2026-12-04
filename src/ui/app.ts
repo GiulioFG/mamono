@@ -7,6 +7,10 @@ import { PIANO_BOSS, nodo } from "../motore/mappa.ts";
 import {
   COSTO_SBLOCCO,
   ORE_MASSIME_RIFUGIO,
+  abbandonaSfida,
+  iniziaSfida,
+  recordSfide,
+  serieSfide,
   POSTI_RIFUGIO,
   compraBonus,
   congeda,
@@ -69,7 +73,8 @@ import {
   type StatoScontro,
 } from "../motore/scontro.ts";
 import { COLORE, ritratto } from "./ritratto.ts";
-import { mostraEffetti } from "./effetti.ts";
+import { dataLeggibile, giornoPrima, inizialeDelGiorno, oggi, testoCondivisione, vociPunteggio } from "../motore/sfida.ts";
+import { avvisoBreve, mostraEffetti } from "./effetti.ts";
 import { cosaSuccede } from "./eventi.ts";
 import { prossimoConsiglio } from "./guida.ts";
 import { cambiaMuto, eMuto, suona } from "./suono.ts";
@@ -178,6 +183,42 @@ export function avvia(radice: HTMLElement): void {
     disegna();
   });
 
+  /**
+   * Prima di cominciare una run nuova: se ce n'è una in corso si chiede, e se era la sfida del
+   * giorno si segna come abbandonata (vale zero: un tentativo al giorno). false = la persona ci ha
+   * ripensato.
+   */
+  const lasciaLaPartitaInCorso = (): boolean => {
+    const salvata = carica();
+    if (!salvata) return true;
+    const avviso = salvata.sfida
+      ? "C'è la sfida del giorno in corso: se la abbandoni vale zero e non si può rigiocare. Abbandonarla?"
+      : "C'è una partita in corso: vuoi abbandonarla e ricominciare?";
+    if (!confirm(avviso)) return false;
+    if (salvata.sfida) aggiornaProfilo(abbandonaSfida(profilo, salvata.sfida));
+    cancella();
+    return true;
+  };
+
+  /** Condividere il risultato: il menu del telefono se c'è, altrimenti negli appunti. */
+  const condividi = async (data: string) => {
+    const e = profilo.sfide[data];
+    if (!e) return;
+    const testo = testoCondivisione(data, e, serieSfide(profilo, data));
+    try {
+      if (navigator.share) {
+        await navigator.share({ text: testo });
+        return;
+      }
+      await navigator.clipboard.writeText(testo);
+      avvisoBreve("Risultato copiato: incollalo dove vuoi.");
+    } catch (err) {
+      // Chi chiude il menu di condivisione non ha sbagliato niente.
+      if ((err as Error).name === "AbortError") return;
+      prompt("Copia il risultato:", testo);
+    }
+  };
+
   const gioca = (indice: number) => {
     if (run?.fase.tipo !== "scontro") return;
     const sc = run.fase.scontro;
@@ -206,12 +247,28 @@ export function avvia(radice: HTMLElement): void {
     const d = el.dataset;
     switch (d.azione) {
       case "scegli": {
-        if (carica() && !confirm("C'è una partita in corso: vuoi abbandonarla e ricominciare?")) return;
+        if (!lasciaLaPartitaInCorso()) return;
         // L'unico punto in cui si usa Math.random: il seme della run. Da qui in poi tutto il caso
         // passa dal seme dentro lo stato.
         imposta(nuovaRun(Math.floor(Math.random() * 2 ** 31), d.id!, profilo.bonus));
         break;
       }
+      case "sfida": {
+        if (!lasciaLaPartitaInCorso()) return;
+        try {
+          const inizio = iniziaSfida(profilo, oggi());
+          aggiornaProfilo(inizio.profilo);
+          notizia = null;
+          imposta(inizio.run);
+        } catch (e) {
+          notizia = (e as Error).message;
+          disegna();
+        }
+        break;
+      }
+      case "condividi":
+        void condividi(d.id!);
+        break;
       case "schermata":
         schermata = d.id as typeof schermata;
         notizia = null;
@@ -404,7 +461,8 @@ function htmlInizio(salvata: StatoRun | null, profilo: Profilo, notizia: string 
       ${htmlAudio()}
     </nav>
     ${riprendi}
-    <h2 class="sezione">${salvata ? "Oppure ricomincia" : "Scegli la creatura con cui partire"}</h2>
+    ${htmlSfida(profilo, salvata)}
+    <h2 class="sezione">${salvata ? "Oppure ricomincia" : "Oppure scegli la creatura con cui partire"}</h2>
     <div class="iniziali">${schede}</div>
     ${
       profilo.iniziali.length < DI_BASE.length
@@ -425,6 +483,7 @@ function htmlInizio(salvata: StatoRun | null, profilo: Profilo, notizia: string 
         <li>Una creatura che vince <b>${VITTORIE_PER_EVOLVERE} scontri</b> in squadra (senza essere KO) <b>evolve</b>: più PV, e le sue carte diventano «+».</li>
         <li>I <b>ninnoli</b> valgono per tutta la run. Dopo ogni boss ne scegli uno raro, e la squadra recupera tutti i PV.</li>
         <li>A fine run, vinta o persa, guadagni <b>frammenti ✦</b>: si spendono nell'<b>albero dei bonus</b> (miglioramenti per tutte le run successive) e per sbloccare nuove creature iniziali.</li>
+        <li>La <b>sfida del giorno</b> è la stessa run per tutti (stesso seme, stessa creatura, niente bonus dell'albero): un tentativo al giorno, un punteggio da confrontare con «Condividi».</li>
         <li>Nel <b>Rifugio</b> ospiti fino a ${POSTI_RIFUGIO} creature già avute in squadra: maturano frammenti anche a gioco chiuso, fino a ${ORE_MASSIME_RIFUGIO} ore. Poi va svuotato.</li>
         <li>Da computer: tasti <kbd>1</kbd>–<kbd>9</kbd> per le carte, <kbd>E</kbd> per finire il turno, <kbd>Invio</kbd> per andare avanti.</li>
       </ul>
@@ -774,12 +833,74 @@ function htmlRun(run: StatoRun, precedente: StatoScontro | null, avviso: string 
             <div><dt>Ninnoli</dt><dd>${run.ninnoli.length}</dd></div>
             <div><dt>Carte nel mazzo</dt><dd>${run.mazzo.length}</dd></div>
           </dl>
+          ${run.sfida ? htmlPunteggio(run, profilo) : ""}
           ${htmlFrammenti(run, profilo)}
           <button class="primario" data-azione="nuova-partita">Nuova partita</button>
         </div>`,
       );
     }
   }
+}
+
+// ─────────────────────────── sfida del giorno ───────────────────────────
+
+const ESITI = { vinta: "In vetta", persa: "Fermato", abbandonata: "Abbandonata", "in-corso": "Non conclusa" } as const;
+
+/** Il riquadro della sfida nella schermata iniziale: da giocare, in corso o fatta, più la serie. */
+function htmlSfida(profilo: Profilo, salvata: StatoRun | null): string {
+  const data = oggi();
+  const e = profilo.sfide[data];
+  const c = creatura(e?.iniziale ?? inizialeDelGiorno(data));
+  const serie = serieSfide(profilo, data);
+  const inCorso = e?.esito === "in-corso" && salvata?.sfida === data;
+
+  let corpo: string;
+  if (!e) {
+    corpo = `<p>Oggi si parte con <b>${c.nome}</b>. La stessa run per tutti, senza i bonus dell'albero: un solo tentativo.</p>
+      <button class="primario" data-azione="sfida">Gioca la sfida</button>`;
+  } else if (inCorso) {
+    corpo = `<p>Sfida in corso: riprendila con «Continua» qui sopra.</p>`;
+  } else {
+    corpo = `<p><b>${ESITI[e.esito]}</b>${e.esito === "persa" ? ` ${ATTI[e.atto - 1].luogo}, piano ${e.piano}` : ""} · <b>${e.punti}</b> punti</p>
+      <p class="sotto">La prossima sfida arriva domani.</p>
+      <button data-azione="condividi" data-id="${data}">Condividi il risultato</button>`;
+  }
+
+  // Gli ultimi sette giorni, dal più vecchio a oggi: un colpo d'occhio sulla serie.
+  const giorni: string[] = [data];
+  for (let i = 0; i < 6; i++) giorni.unshift(giornoPrima(giorni[0]));
+  const settimana = giorni
+    .map((g) => {
+      const x = profilo.sfide[g];
+      const classe = !x ? "vuoto" : x.esito === "vinta" ? "vinta" : x.esito === "persa" ? "persa" : "saltata";
+      return `<li class="${classe}" title="${dataLeggibile(g)}${x ? `: ${ESITI[x.esito]}, ${x.punti} punti` : ": non giocata"}">
+        <span>${Number(g.slice(8))}</span><b>${x && x.esito !== "in-corso" ? x.punti : "–"}</b></li>`;
+    })
+    .join("");
+
+  return `<section class="sfida" style="--tipo:${COLORE[c.tipo]}">
+    <div class="ritratto">${ritratto(c)}</div>
+    <div class="testo-sfida">
+      <h2>Sfida del giorno <small>${dataLeggibile(data)}</small></h2>
+      ${corpo}
+    </div>
+    <div class="storico">
+      <ol aria-label="Ultimi sette giorni">${settimana}</ol>
+      <p class="sotto">${serie > 0 ? `🔥 ${serie} ${serie === 1 ? "giorno" : "giorni di fila"} · ` : ""}record ${recordSfide(profilo)} punti</p>
+    </div>
+  </section>`;
+}
+
+/** Il punteggio della sfida a fine run, voce per voce, col tasto per condividerlo. */
+function htmlPunteggio(run: StatoRun, profilo: Profilo): string {
+  const voci = vociPunteggio(run);
+  const totale = voci.reduce((t, v) => t + v.valore, 0);
+  const serie = serieSfide(profilo, run.sfida!);
+  return `<div class="conto-frammenti punteggio">
+    <h3>Sfida del ${dataLeggibile(run.sfida!)}: ${totale} punti</h3>
+    <ul>${voci.map((v) => `<li><span>${v.testo}</span><b>+${v.valore}</b></li>`).join("")}</ul>
+    <p>${serie > 1 ? `🔥 ${serie} giorni di fila. ` : ""}<button data-azione="condividi" data-id="${run.sfida}">Condividi il risultato</button></p>
+  </div>`;
 }
 
 /** Il conto dei frammenti guadagnati nella run, voce per voce, e il totale da spendere. */
@@ -796,7 +917,7 @@ function htmlFrammenti(run: StatoRun, profilo: Profilo): string {
 /** Dove sei: «La valle · piano 3 di 8». */
 function dove(run: StatoRun): string {
   const piano = pianoAttuale(run);
-  return `Atto ${run.atto + 1}, ${ATTI[run.atto].nome.toLowerCase()} · ${piano < 0 ? "all'inizio" : `piano ${piano + 1} di ${PIANO_BOSS + 1}`}`;
+  return `${run.sfida ? "Sfida del giorno · " : ""}Atto ${run.atto + 1}, ${ATTI[run.atto].nome.toLowerCase()} · ${piano < 0 ? "all'inizio" : `piano ${piano + 1} di ${PIANO_BOSS + 1}`}`;
 }
 
 function htmlMessaggi(messaggi: string[]): string {

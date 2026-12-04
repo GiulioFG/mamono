@@ -1993,6 +1993,133 @@ button.audio,
   color: var(--testo-2);
 }
 
+/* ─────────────── fase 5: sfida del giorno ─────────────── */
+
+/* Il riquadro della sfida: ritratto, testo e la settimana. Sul telefono uno sotto l'altro. */
+.sfida {
+  display: grid;
+  grid-template-columns: 84px 1fr;
+  grid-template-areas: "ritratto testo" "storico storico";
+  gap: 0.4rem 0.9rem;
+  align-items: center;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--tipo) 16%, var(--superficie)), var(--superficie) 60%);
+  border: 1px solid color-mix(in srgb, var(--tipo) 40%, var(--linea));
+  border-radius: var(--raggio);
+  padding: 0.9rem 1rem;
+  margin: 0 0 1.2rem;
+}
+
+.sfida > .ritratto {
+  grid-area: ritratto;
+  width: 84px;
+  height: 84px;
+}
+
+.testo-sfida {
+  grid-area: testo;
+}
+
+.testo-sfida h2 {
+  margin: 0 0 0.3rem;
+  font-size: 1.1rem;
+}
+
+.testo-sfida h2 small {
+  font-weight: 500;
+  color: var(--testo-2);
+  font-size: 0.8rem;
+  margin-left: 0.3rem;
+}
+
+.testo-sfida p {
+  margin: 0 0 0.5rem;
+}
+
+.sfida .sotto {
+  margin: 0 0 0.5rem;
+  font-size: 0.8rem;
+  color: var(--testo-2);
+}
+
+.storico {
+  grid-area: storico;
+}
+
+.storico ol {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 0.3rem;
+  margin: 0.3rem 0 0.4rem;
+  padding: 0;
+}
+
+.storico li {
+  display: grid;
+  justify-items: center;
+  border-radius: 8px;
+  padding: 0.25rem 0;
+  background: var(--superficie-2);
+  font-size: 0.7rem;
+  color: var(--testo-2);
+}
+
+.storico li b {
+  font-size: 0.78rem;
+  color: var(--testo);
+}
+
+.storico li.vinta {
+  background: color-mix(in srgb, var(--verde) 28%, var(--superficie-2));
+}
+
+.storico li.persa {
+  background: color-mix(in srgb, var(--accento) 22%, var(--superficie-2));
+}
+
+.storico li.saltata {
+  opacity: 0.6;
+}
+
+.storico li:last-child {
+  outline: 1px solid color-mix(in srgb, var(--tipo) 60%, transparent);
+}
+
+@media (min-width: 900px) {
+  .sfida {
+    grid-template-columns: 96px 1fr 320px;
+    grid-template-areas: "ritratto testo storico";
+  }
+
+  .sfida > .ritratto {
+    width: 96px;
+    height: 96px;
+  }
+}
+
+.punteggio h3 {
+  color: var(--testo);
+}
+
+.punteggio p button {
+  margin-left: 0.3rem;
+}
+
+/* «Copiato!» e simili: una riga in basso che sparisce da sola. */
+.avviso-breve {
+  position: fixed;
+  left: 50%;
+  bottom: 1.5rem;
+  translate: -50% 0;
+  z-index: 60;
+  background: var(--superficie-2);
+  border: 1px solid var(--linea);
+  border-radius: 999px;
+  padding: 0.6rem 1.1rem;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.4);
+  animation: compare 0.25s ease;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

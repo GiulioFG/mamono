@@ -117,3 +117,14 @@ function coriandoli(): void {
   document.body.append(strato);
   setTimeout(() => strato.remove(), 4800);
 }
+
+/** Una riga in basso che sparisce da sola: «copiato», «salvato». Non blocca niente. */
+export function avvisoBreve(testo: string): void {
+  document.querySelector(".avviso-breve")?.remove();
+  const a = document.createElement("div");
+  a.className = "avviso-breve";
+  a.setAttribute("role", "status");
+  a.textContent = testo;
+  document.body.append(a);
+  setTimeout(() => a.remove(), 2600);
+}

@@ -67,6 +67,14 @@ Se `npm test` dice «Cannot find native binding», npm ha saltato un pezzo di ro
   l'energia, la mossa della selvatica, i tipi, la cattura, la ricompensa, il mercante, il
   riposo). Spariscono alla prima azione e non tornano; «Niente consigli» li spegne, e da «Come si
   gioca» si possono rivedere.
+- La **sfida del giorno**: la stessa run per tutti, ricavata dalla data (stesso seme, quindi
+  stessa mappa, stessi incontri, stesso mercante). La creatura di partenza la sceglie il giorno fra
+  tutte le 18 di base, e i bonus dell'albero non valgono: si parte pari. Un tentativo al giorno
+  (abbandonata vale zero). Il punteggio: 10 per scontro, 30 per élite, 100 per boss, 15 per
+  cattura, 20 per evoluzione, e in vetta 200 più i PV rimasti. Nella schermata iniziale ci sono
+  gli ultimi sette giorni, la serie e il record; «Condividi» manda il risultato come testo (menu di
+  condivisione sul telefono, appunti da computer), senza svelare la strada. Niente classifica
+  online: per quella servirebbe un backend, e il gioco per ora non è pubblicato.
 - Suoni sintetizzati (nessun file audio): 🔊/🔇 nell'inizio, nella testata e nello scontro.
 - I progressi stanno in una chiave di `localStorage` separata dalla run: perdere l'una non tocca
   l'altra. «Esporta i progressi» scarica un file JSON; «Importa da file» lo rilegge (dopo una
@@ -84,6 +92,7 @@ src/
     mappa.ts      la mappa a bivi di un atto
     run.ts        la run come macchina a stati: mappa → scontro/evento/mercante/riposo → … →
                   fine atto → … → fine; monete, ninnoli, evoluzione, bonus dell'albero
+    sfida.ts      la sfida del giorno: seme e creatura dalla data, punteggio, testo da condividere
     profilo.ts    quello che resta fra le run: frammenti, albero, Bestiario, sblocchi, record,
                   Rifugio (il tempo arriva da fuori: funzioni pure), consigli già visti
   dati/       i contenuti: aggiungere una creatura o una carta vuol dire aggiungere una riga
@@ -109,6 +118,7 @@ test/
                      Rifugio (tetto, frazioni d'ora, orologio all'indietro), consigli
   eventi.test.ts     gli eventi di ogni azione, anche lungo una run intera
   guida.test.ts      quale consiglio compare e quando
+  sfida.test.ts      date, sfida uguale per tutti, punteggio, un tentativo al giorno, serie
   giocatore.ts       il giocatore automatico usato dai test della run, del profilo e dell'equilibrio
   equilibrio.test.ts 1.200 run automatiche: allarme se il gioco diventa banale o impossibile,
                      con e senza l'albero intero
@@ -164,5 +174,5 @@ che deve durare.
 | 1 | Un atto con la mappa a bivi, la squadra, 12 creature, il boss, le ricompense, il salvataggio | fatta |
 | 2 | Tre atti, élite, eventi, mercante, ninnoli, evoluzione, 36 creature + 3 boss | fatta |
 | 3 | Progressione fra le run: frammenti, sblocchi, albero dei bonus, Bestiario, esporta/importa | fatta |
-| 4 | Grafica vera delle creature, suoni, animazioni, consigli della prima run, Rifugio | **fatta** |
-| 5 | *(facoltativa)* Sfida giornaliera con seme comune e classifica: serve un backend | |
+| 4 | Grafica vera delle creature, suoni, animazioni, consigli della prima run, Rifugio | fatta |
+| 5 | Sfida del giorno con seme comune, storico, serie e risultato da condividere (in locale: niente classifica online) | **fatta** |
