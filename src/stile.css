@@ -85,6 +85,48 @@ kbd {
   width: 100%;
   height: 100%;
   filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.4));
+  overflow: visible;
+}
+
+/* Le creature respirano (il corpo si schiaccia appena, coi piedi a terra) e sbattono le palpebre.
+   `--ritardo` arriva dal ritratto: ognuna ha il suo tempo, così una squadra non si muove all'unisono. */
+.sagoma .corpo {
+  transform-box: view-box;
+  transform-origin: 50px 96px;
+  animation: respiro 3.4s ease-in-out infinite;
+  animation-delay: calc(var(--ritardo, 0s) * -1);
+}
+
+.sagoma .occhi {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: palpebre 5.2s infinite;
+  animation-delay: var(--ritardo, 0s);
+}
+
+@keyframes respiro {
+  50% { transform: scale(1.03, 0.97); }
+}
+
+@keyframes palpebre {
+  0%, 93%, 100% { transform: scaleY(1); }
+  96% { transform: scaleY(0.1); }
+}
+
+/* Sulla mappa stanno ferme (sono tante e piccole); chi è KO ha gli occhi chiusi. */
+.nodo .sagoma .corpo,
+.nodo .sagoma .occhi,
+.voce.ignota .sagoma * {
+  animation: none;
+}
+
+.ko .sagoma .corpo {
+  animation: none;
+}
+
+.ko .sagoma .occhi {
+  animation: none;
+  transform: scaleY(0.1);
 }
 
 button:disabled {
