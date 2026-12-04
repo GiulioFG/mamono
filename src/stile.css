@@ -39,7 +39,7 @@ button {
 
 button.primario,
 .finestra button,
-.scelta button {
+.pagina button:not(.carta):not(.nodo) {
   border: 1px solid var(--linea);
   background: var(--superficie-2);
   border-radius: 999px;
@@ -87,28 +87,402 @@ kbd {
   filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.4));
 }
 
-/* ─────────────── scelta ─────────────── */
-
-.scelta {
-  max-width: 1100px;
-  margin: 0 auto;
-  padding: 1.5rem 1rem 3rem;
+button:disabled {
+  cursor: default;
 }
 
-.scelta header {
+/* ─────────────── pagine fuori dallo scontro ─────────────── */
+
+.pagina {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: max(1rem, env(safe-area-inset-top)) 1rem 3rem;
+}
+
+.titolo {
   text-align: center;
   margin-bottom: 1.5rem;
 }
 
-.scelta h1 {
+.titolo h1 {
   margin: 0;
   font-size: 2.2rem;
   letter-spacing: 0.02em;
 }
 
-.scelta header p {
+.titolo p {
   color: var(--testo-2);
   margin: 0.3rem 0 0;
+}
+
+.sezione {
+  font-size: 1.05rem;
+  margin: 1.4rem 0 0.8rem;
+  text-align: center;
+}
+
+.centro {
+  text-align: center;
+}
+
+.evento {
+  text-align: center;
+  background: color-mix(in srgb, #ffd166 12%, var(--superficie));
+  border: 1px solid color-mix(in srgb, #ffd166 40%, var(--linea));
+  border-radius: var(--raggio);
+  padding: 0.7rem 1rem;
+  margin: 1rem auto;
+  max-width: 640px;
+}
+
+.suggerimento {
+  text-align: center;
+  color: var(--testo-2);
+  margin: 0.8rem 0 0;
+}
+
+.riprendi {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  background: var(--superficie);
+  border: 1px solid var(--accento);
+  border-radius: var(--raggio);
+  padding: 0.9rem 1.1rem;
+  max-width: 640px;
+  margin: 0 auto;
+}
+
+.riprendi h2 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.riprendi p {
+  margin: 0.2rem 0 0;
+  color: var(--testo-2);
+  font-size: 0.9rem;
+}
+
+/*
+ * La testata: squadra e mazzo, fuori dagli scontri. Sul telefono scorre con la pagina (fissa in
+ * alto, con tre creature, copriva un terzo dello schermo e il messaggio sotto); da computer resta
+ * ferma in alto (vedi «da computer»).
+ */
+.testata {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  background: var(--superficie);
+  border: 1px solid var(--linea);
+  border-radius: var(--raggio);
+  padding: 0.6rem 0.8rem;
+  position: relative;
+  z-index: 2;
+}
+
+.squadra {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.membro {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.72rem;
+  min-width: 0;
+}
+
+.membro .ritratto {
+  width: 32px;
+  height: 32px;
+  flex: none;
+}
+
+.membro b {
+  display: block;
+}
+
+.membro small {
+  color: var(--testo-2);
+}
+
+.membro.ko {
+  opacity: 0.5;
+  filter: grayscale(0.8);
+}
+
+.barra.mini {
+  height: 6px;
+  width: 52px;
+  margin: 2px 0;
+}
+
+.info-run {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.2rem;
+  font-size: 0.85rem;
+  color: var(--testo-2);
+}
+
+.mazzo summary {
+  cursor: pointer;
+  color: var(--accento);
+}
+
+.mazzo ul {
+  position: absolute;
+  right: 0.5rem;
+  left: 0.5rem;
+  margin: 0.5rem 0 0;
+  max-height: 60vh;
+  overflow: auto;
+  list-style: none;
+  padding: 0.6rem 0.8rem;
+  background: var(--superficie-2);
+  border: 1px solid var(--linea);
+  border-radius: var(--raggio);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+  text-align: left;
+  color: var(--testo-2);
+}
+
+.mazzo li {
+  padding: 0.25rem 0;
+  border-left: 3px solid var(--tipo);
+  padding-left: 0.5rem;
+  margin: 0.2rem 0;
+}
+
+.mazzo li b {
+  color: var(--testo);
+}
+
+/* ─────────────── mappa ─────────────── */
+
+.mappa {
+  position: relative;
+  max-width: 520px;
+  margin: 0.5rem auto 0;
+}
+
+.mappa .linee {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+}
+
+.mappa line {
+  stroke: var(--linea);
+  stroke-width: 2;
+  stroke-dasharray: 4 5;
+}
+
+.mappa line.aperta {
+  stroke: var(--accento);
+  stroke-dasharray: none;
+  stroke-width: 2.5;
+}
+
+.mappa line.fatta {
+  stroke: color-mix(in srgb, var(--accento) 55%, transparent);
+  stroke-dasharray: none;
+  stroke-width: 4;
+}
+
+.nodo {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  background: none;
+  border: none;
+  padding: 0;
+  opacity: 0.5;
+}
+
+.nodo .ritratto,
+.nodo .icona-riposo {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--superficie);
+  border: 2px solid color-mix(in srgb, var(--tipo) 60%, var(--linea));
+  padding: 4px;
+  display: grid;
+  place-items: center;
+}
+
+.nodo .icona-riposo {
+  font-size: 1.5rem;
+  color: #ffd166;
+  padding: 0;
+}
+
+.nodo .etichetta {
+  font-size: 0.7rem;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--testo-2);
+  text-shadow: 0 1px 3px var(--sfondo);
+}
+
+.nodo.tipo-boss .ritratto {
+  width: 72px;
+  height: 72px;
+  border-color: #ff4d6d;
+}
+
+.nodo.visitato,
+.nodo.corrente {
+  opacity: 0.85;
+}
+
+.nodo.visitato .ritratto,
+.nodo.visitato .icona-riposo {
+  filter: grayscale(0.7);
+}
+
+.nodo.corrente .ritratto,
+.nodo.corrente .icona-riposo {
+  border-color: var(--testo);
+}
+
+.nodo.raggiungibile {
+  opacity: 1;
+  cursor: pointer;
+}
+
+.nodo.raggiungibile .ritratto,
+.nodo.raggiungibile .icona-riposo {
+  border-color: var(--accento);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accento) 30%, transparent);
+  animation: chiama 1.4s ease-in-out infinite;
+}
+
+.nodo.raggiungibile .etichetta {
+  color: var(--testo);
+}
+
+.nodo.raggiungibile:hover .ritratto,
+.nodo.raggiungibile:hover .icona-riposo {
+  transform: scale(1.1);
+}
+
+@keyframes chiama {
+  50% { box-shadow: 0 0 0 8px color-mix(in srgb, var(--accento) 10%, transparent); }
+}
+
+/* ─────────────── ricompensa, squadra piena, riposo, fine ─────────────── */
+
+.offerta {
+  display: flex;
+  justify-content: center;
+  gap: 0.8rem;
+  flex-wrap: wrap;
+  margin-bottom: 1rem;
+}
+
+.offerta .carta {
+  flex: 0 0 140px;
+  max-width: 140px;
+  min-height: 190px;
+  padding: 1.1rem 0.7rem 0.7rem;
+}
+
+.offerta .carta .nome { font-size: 1rem; }
+.offerta .carta .testo { font-size: 0.82rem; }
+
+.membri {
+  display: grid;
+  gap: 0.8rem;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  margin-bottom: 1rem;
+}
+
+.scheda-membro {
+  background: var(--superficie);
+  border: 1px solid var(--linea);
+  border-left: 4px solid var(--tipo);
+  border-radius: var(--raggio);
+  padding: 0.8rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  align-items: flex-start;
+}
+
+.scheda-membro.nuova {
+  max-width: 320px;
+  margin: 0 auto;
+  border-color: #ffd166;
+}
+
+.carte-membro {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--testo-2);
+}
+
+.riposo,
+.fine-run {
+  text-align: center;
+  background: var(--superficie);
+  border: 1px solid var(--linea);
+  border-radius: 18px;
+  padding: 1.5rem;
+  max-width: 480px;
+  margin: 1.5rem auto;
+}
+
+.riposo .fuoco {
+  font-size: 3rem;
+  color: #ffd166;
+}
+
+.riposo h2,
+.fine-run h2 {
+  margin: 0.3rem 0;
+}
+
+.riposo p,
+.fine-run p {
+  color: var(--testo-2);
+}
+
+.riposo ul {
+  list-style: none;
+  padding: 0;
+  margin: 1rem 0 1.2rem;
+}
+
+.fine-run.vinta h2 { color: var(--verde); }
+.fine-run.persa h2 { color: var(--pericolo); }
+
+.fine-run dl {
+  display: flex;
+  justify-content: center;
+  gap: 1.5rem;
+  margin: 1rem 0 1.4rem;
+}
+
+.fine-run dt {
+  font-size: 0.75rem;
+  color: var(--testo-2);
+}
+
+.fine-run dd {
+  margin: 0;
+  font-size: 1.6rem;
+  font-weight: 800;
 }
 
 .iniziali {
@@ -229,13 +603,13 @@ kbd {
   grid-area: giocatore;
 }
 
-.lato .ritratto {
+.lato > .ritratto {
   width: 92px;
   height: 92px;
   flex: none;
 }
 
-.lato.giocatore .ritratto {
+.lato.giocatore > .ritratto {
   transform: scaleX(-1); /* guarda verso l'avversario */
 }
 
@@ -435,7 +809,10 @@ kbd {
 
 .carta {
   position: relative;
-  flex: 1 0 68px;
+  /* Base 0 e minimo 62 px: le carte sono tutte larghe uguali qualunque sia il nome, cinque stanno
+     in 390 px senza scorrere, e dalla sesta in poi la mano scorre invece di schiacciarsi. */
+  flex: 1 1 0;
+  min-width: 62px;
   max-width: 130px;
   min-height: 150px;
   display: flex;
@@ -443,7 +820,8 @@ kbd {
   align-items: stretch;
   gap: 0.2rem;
   text-align: left;
-  padding: 0.5rem 0.45rem 0.45rem;
+  /* In alto c'è spazio per il cerchio del costo: il nome sta sotto e ha tutta la larghezza. */
+  padding: 1rem 0.4rem 0.45rem;
   border-radius: 12px;
   border: 1px solid color-mix(in srgb, var(--tipo) 55%, var(--linea));
   background: linear-gradient(180deg, color-mix(in srgb, var(--tipo) 22%, var(--superficie)) 0%, var(--superficie) 55%);
@@ -484,7 +862,7 @@ kbd {
   font-weight: 700;
   font-size: 0.85rem;
   line-height: 1.15;
-  padding-left: 0.6rem;
+  hyphens: auto; /* solo i nomi davvero lunghi vanno a capo, col trattino */
 }
 
 .carta .elemento {
@@ -493,7 +871,6 @@ kbd {
   letter-spacing: 0.05em;
   color: var(--tipo);
   font-weight: 700;
-  padding-left: 0.6rem;
 }
 
 .carta .testo {
@@ -588,9 +965,65 @@ kbd {
   from { opacity: 0; }
 }
 
+.forza {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--pericolo);
+}
+
+.lato.boss {
+  border-color: #ff4d6d;
+  box-shadow: 0 0 0 1px #ff4d6d33, 0 0 30px #ff4d6d22;
+}
+
+/* La panchina: le altre creature della squadra, sotto quella in campo. */
+.panchina {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.4rem;
+}
+
+.riserva {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--testo-2);
+}
+
+.riserva .ritratto {
+  width: 26px;
+  height: 26px;
+}
+
+.riserva.ko {
+  opacity: 0.45;
+  filter: grayscale(1);
+}
+
 /* ─────────────── da computer ─────────────── */
 
 @media (min-width: 900px) {
+  .testata {
+    position: sticky;
+    top: 0.5rem;
+  }
+
+  .membro {
+    font-size: 0.8rem;
+    gap: 0.4rem;
+  }
+
+  .membro .ritratto {
+    width: 40px;
+    height: 40px;
+  }
+
+  .barra.mini {
+    width: 70px;
+  }
+
   .scontro {
     grid-template-columns: 1fr 1fr 320px;
     grid-template-rows: auto 1fr auto auto;
@@ -614,7 +1047,7 @@ kbd {
     justify-content: center;
   }
 
-  .lato .ritratto {
+  .lato > .ritratto {
     width: 160px;
     height: 160px;
   }
@@ -648,7 +1081,7 @@ kbd {
     flex: 0 0 150px;
     max-width: 150px;
     min-height: 205px;
-    padding: 0.7rem 0.7rem 0.6rem;
+    padding: 1.1rem 0.7rem 0.6rem;
   }
 
   .carta .nome {

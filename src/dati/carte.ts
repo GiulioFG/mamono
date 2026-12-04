@@ -56,6 +56,36 @@ const elenco: Carta[] = [
   { id: "morso-oscuro", nome: "Morso oscuro", costo: 1, elemento: "ombra", effetti: [{ tipo: "danno", valore: 8 }] },
   { id: "svanire", nome: "Svanire", costo: 1, elemento: "ombra", effetti: [{ tipo: "blocco", valore: 7 }] },
   { id: "incubo", nome: "Incubo", costo: 2, elemento: "ombra", effetti: [{ tipo: "danno", valore: 12 }, { tipo: "pesca", valore: 1 }] },
+
+  // ── Tizzone (brace): colpi piccoli e veloci, poi una grande fiammata ──
+  { id: "carbonella", nome: "Carbonella", costo: 1, elemento: "brace", effetti: [{ tipo: "danno", valore: 5 }, { tipo: "blocco", valore: 3 }] },
+  { id: "rogo", nome: "Rogo", costo: 2, elemento: "brace", effetti: [{ tipo: "danno", valore: 17 }] },
+  { id: "scintille", nome: "Scintille", costo: 0, elemento: "brace", effetti: [{ tipo: "danno", valore: 3 }, { tipo: "pesca", valore: 1 }] },
+
+  // ── Felcina (germoglio): pesca e si cura ──
+  { id: "foglia-lama", nome: "Foglia lama", costo: 1, elemento: "germoglio", effetti: [{ tipo: "danno", valore: 9 }] },
+  { id: "spore", nome: "Spore", costo: 1, elemento: "germoglio", effetti: [{ tipo: "danno", valore: 4 }, { tipo: "pesca", valore: 2 }] },
+  { id: "fotosintesi", nome: "Fotosintesi", costo: 2, elemento: "germoglio", effetti: [{ tipo: "cura", valore: 11 }] },
+
+  // ── Basaltino (pietra): corazza e un colpo enorme ma caro ──
+  { id: "scheggia", nome: "Scheggia", costo: 1, elemento: "pietra", effetti: [{ tipo: "danno", valore: 8 }] },
+  { id: "corazza", nome: "Corazza", costo: 1, elemento: "pietra", effetti: [{ tipo: "blocco", valore: 9 }] },
+  { id: "terremoto", nome: "Terremoto", costo: 3, elemento: "pietra", effetti: [{ tipo: "danno", valore: 24 }] },
+
+  // ── Volticchio (tuono): si prepara e poi scarica ──
+  { id: "statico", nome: "Statico", costo: 1, elemento: "tuono", effetti: [{ tipo: "blocco", valore: 5 }, { tipo: "pesca", valore: 1 }] },
+  { id: "folgore", nome: "Folgore", costo: 1, elemento: "tuono", effetti: [{ tipo: "danno", valore: 10 }] },
+  { id: "sfera-elettrica", nome: "Sfera elettrica", costo: 2, elemento: "tuono", effetti: [{ tipo: "danno", valore: 12 }, { tipo: "blocco", valore: 4 }] },
+
+  // ── Corallina (marea): la più difensiva ──
+  { id: "schiuma", nome: "Schiuma", costo: 1, elemento: "marea", effetti: [{ tipo: "danno", valore: 6 }, { tipo: "blocco", valore: 3 }] },
+  { id: "barriera-corallina", nome: "Barriera corallina", costo: 2, elemento: "marea", effetti: [{ tipo: "blocco", valore: 16 }] },
+  { id: "marea-montante", nome: "Marea montante", costo: 1, elemento: "marea", effetti: [{ tipo: "cura", valore: 4 }, { tipo: "blocco", valore: 4 }] },
+
+  // ── Nebbiolo (ombra): sfugge e colpisce ──
+  { id: "foschia", nome: "Foschia", costo: 1, elemento: "ombra", effetti: [{ tipo: "blocco", valore: 6 }, { tipo: "pesca", valore: 1 }] },
+  { id: "artiglio-d-ombra", nome: "Artiglio d'ombra", costo: 1, elemento: "ombra", effetti: [{ tipo: "danno", valore: 9 }] },
+  { id: "eclissi", nome: "Eclissi", costo: 2, elemento: "ombra", effetti: [{ tipo: "danno", valore: 10 }, { tipo: "blocco", valore: 6 }] },
 ];
 
 export const CARTE: Record<string, Carta> = Object.fromEntries(elenco.map((c) => [c.id, c]));

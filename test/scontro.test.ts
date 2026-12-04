@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { CARTE, carta, descrivi } from "../src/dati/carte.ts";
-import { CREATURE, ID_CREATURE, INIZIALI } from "../src/dati/creature.ts";
+import { BOSS, CREATURE, ID_CREATURE, INIZIALI, SELVATICHE } from "../src/dati/creature.ts";
 import { casuale, mescola } from "../src/motore/casuale.ts";
 import {
   CARTE_PER_TURNO,
@@ -9,17 +9,20 @@ import {
   dannoPrevisto,
   fineTurno,
   giocaCarta,
+  inCampo,
   intenzioneNemico,
   mazzoIniziale,
+  membro,
   nuovoScontro,
   puoGiocare,
+  selvaticaAlPiano,
   type StatoScontro,
 } from "../src/motore/scontro.ts";
 import { POCO_EFFICACE, SUPER_EFFICACE, TIPI, moltiplicatore } from "../src/motore/tipi.ts";
 
-/** Uno scontro con la mano decisa dal test, così il risultato non dipende dal mescolamento. */
-function scontroCon(mano: string[], giocatore = "favillo", nemico = "muschietto"): StatoScontro {
-  const s = nuovoScontro(1, giocatore, nemico);
+/** Uno scontro al piano 0 con la mano decisa dal test, così il risultato non dipende dal mescolamento. */
+function scontroCon(mano: string[], giocatore = "favillo", nemico = "muschietto", squadra = [giocatore]): StatoScontro {
+  const s = nuovoScontro(1, squadra.map(membro), selvaticaAlPiano(nemico, 0), mazzoIniziale(giocatore));
   s.mano = [...mano];
   return s;
 }
@@ -36,9 +39,21 @@ describe("dati", () => {
     }
   });
 
-  it("ci sono una creatura per tipo e tre iniziali valide", () => {
-    expect(new Set(Object.values(CREATURE).map((c) => c.tipo))).toEqual(new Set(TIPI));
-    for (const id of INIZIALI) expect(ID_CREATURE).toContain(id);
+  it("12 selvatiche, due per tipo, ognuna con 3 carte sue; le iniziali sono selvatiche", () => {
+    expect(SELVATICHE).toHaveLength(12);
+    for (const t of TIPI) expect(SELVATICHE.filter((id) => CREATURE[id].tipo === t), t).toHaveLength(2);
+    const tutte = SELVATICHE.flatMap((id) => CREATURE[id].carte);
+    expect(new Set(tutte).size).toBe(36); // nessuna carta condivisa fra due creature
+    for (const id of INIZIALI) expect(SELVATICHE).toContain(id);
+  });
+
+  it("c'è almeno un boss ed è ciclico", () => {
+    expect(BOSS.length).toBeGreaterThan(0);
+    for (const id of BOSS) expect(CREATURE[id].ciclica).toBe(true);
+  });
+
+  it("gli id delle creature sono unici", () => {
+    expect(new Set(ID_CREATURE).size).toBe(ID_CREATURE.length);
   });
 });
 
@@ -75,17 +90,48 @@ describe("casualità con seme", () => {
 
 describe("inizio scontro", () => {
   it("parte con 5 carte in mano, 3 di energia e PV pieni", () => {
-    const s = nuovoScontro(123, "favillo", "grevo");
-    expect(s.mano).toHaveLength(CARTE_PER_TURNO);
-    expect(s.energia).toBe(ENERGIA_PER_TURNO);
-    expect(s.mazzo.length + s.mano.length).toBe(mazzoIniziale("favillo").length);
-    expect(s.giocatore.pv).toBe(CREATURE.favillo.pv);
-    expect(s.nemico.pv).toBe(CREATURE.grevo.pv);
-    expect(s.esito).toBe("in-corso");
+    const s = scontroCon([]);
+    const vero = nuovoScontro(123, [membro("favillo")], selvaticaAlPiano("grevo", 0), mazzoIniziale("favillo"));
+    expect(vero.mano).toHaveLength(CARTE_PER_TURNO);
+    expect(vero.energia).toBe(ENERGIA_PER_TURNO);
+    expect(vero.mazzo.length + vero.mano.length).toBe(mazzoIniziale("favillo").length);
+    expect(inCampo(s).pv).toBe(CREATURE.favillo.pv);
+    expect(vero.nemico.pv).toBe(CREATURE.grevo.pv);
+    expect(vero.esito).toBe("in-corso");
   });
 
   it("stesso seme, stessa partita", () => {
-    expect(nuovoScontro(99, "ondina", "fosco")).toEqual(nuovoScontro(99, "ondina", "fosco"));
+    const fai = () => nuovoScontro(99, [membro("ondina")], selvaticaAlPiano("fosco", 2), mazzoIniziale("ondina"));
+    expect(fai()).toEqual(fai());
+  });
+
+  it("entra in campo la prima creatura che può combattere", () => {
+    const ko = { ...membro("favillo"), pv: 0 };
+    const s = nuovoScontro(1, [ko, membro("ondina")], selvaticaAlPiano("grevo", 0), mazzoIniziale("favillo"));
+    expect(inCampo(s).creatura).toBe("ondina");
+  });
+
+  it("senza nessuno in piedi non si comincia", () => {
+    const ko = { ...membro("favillo"), pv: 0 };
+    expect(() => nuovoScontro(1, [ko], selvaticaAlPiano("grevo", 0), [])).toThrow();
+  });
+});
+
+describe("selvatiche ai piani alti", () => {
+  it("più PV e più forza salendo; il boss non cresce", () => {
+    const basso = selvaticaAlPiano("grevo", 0);
+    const alto = selvaticaAlPiano("grevo", 6);
+    expect(alto.pvMax).toBeGreaterThan(basso.pvMax);
+    expect(alto.forza).toBe(6);
+    expect(selvaticaAlPiano(BOSS[0], 6)).toMatchObject({ pv: CREATURE[BOSS[0]].pv, forza: 0 });
+  });
+
+  it("la forza si somma al colpo prima del moltiplicatore di tipo", () => {
+    const s = scontroCon([], "muschietto", "favillo"); // brace batte germoglio
+    s.nemico.forza = 2;
+    s.intenzione = 1; // Vampata: (11 + 2) × 1,5 = 19
+    expect(intenzioneNemico(s).danno).toBe(19);
+    expect(inCampo(fineTurno(s)).pv).toBe(CREATURE.muschietto.pv - 19);
   });
 });
 
@@ -103,6 +149,12 @@ describe("giocare una carta", () => {
   it("le carte neutre ignorano i tipi", () => {
     const s = giocaCarta(scontroCon(["colpo"], "favillo", "muschietto"), 0);
     expect(s.nemico.pv).toBe(CREATURE.muschietto.pv - 6);
+  });
+
+  it("il tipo della carta conta anche se la creatura in campo è di un altro tipo", () => {
+    // Ondina in campo, ma la carta è di brace (portata da Favillo, che sta in panchina).
+    const s = giocaCarta(scontroCon(["fiammata"], "ondina", "muschietto", ["ondina", "favillo"]), 0);
+    expect(s.nemico.pv).toBe(CREATURE.muschietto.pv - 13);
   });
 
   it("il blocco della selvatica assorbe il danno per primo", () => {
@@ -127,10 +179,10 @@ describe("giocare una carta", () => {
     expect(() => giocaCarta(s0, 0)).toThrow();
   });
 
-  it("la cura non supera i PV massimi", () => {
+  it("la cura va alla creatura in campo e non supera i suoi PV massimi", () => {
     const s0 = scontroCon(["linfa"], "muschietto", "grevo");
-    s0.giocatore.pv = s0.giocatore.pvMax - 2;
-    expect(giocaCarta(s0, 0).giocatore.pv).toBe(s0.giocatore.pvMax);
+    inCampo(s0).pv = inCampo(s0).pvMax - 2;
+    expect(inCampo(giocaCarta(s0, 0)).pv).toBe(inCampo(s0).pvMax);
   });
 
   it("non modifica lo stato che riceve", () => {
@@ -157,8 +209,7 @@ describe("giocare una carta", () => {
 
 describe("cattura", () => {
   it("rifiutata finché la selvatica è sopra il 25%", () => {
-    const s0 = scontroCon(["cattura"]);
-    const r = puoGiocare(s0, 0);
+    const r = puoGiocare(scontroCon(["cattura"]), 0);
     expect(r.ok).toBe(false);
     if (!r.ok) expect(r.motivo).toMatch(/25%/);
   });
@@ -169,33 +220,50 @@ describe("cattura", () => {
     expect(catturabile(s0)).toBe(true);
     expect(giocaCarta(s0, 0).esito).toBe("catturata");
   });
+
+  it("il boss non si cattura", () => {
+    const s0 = scontroCon(["cattura"], "favillo", BOSS[0]);
+    s0.nemico.pv = 1;
+    expect(catturabile(s0)).toBe(false);
+    const r = puoGiocare(s0, 0);
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.motivo).toMatch(/non si lascia catturare/);
+  });
+
+  it("una creatura che hai già in squadra non si cattura due volte", () => {
+    const s0 = scontroCon(["cattura"], "favillo", "favillo");
+    s0.nemico.pv = 1;
+    expect(catturabile(s0)).toBe(false);
+    const r = puoGiocare(s0, 0);
+    if (!r.ok) expect(r.motivo).toMatch(/Hai già/);
+    expect(r.ok).toBe(false);
+  });
 });
 
 describe("fine turno", () => {
   it("la selvatica esegue la mossa annunciata e il tuo blocco para il colpo", () => {
     const s0 = scontroCon([], "ondina", "grevo"); // pietra su marea: nessun vantaggio
     s0.intenzione = 0; // Rotola: 8 danni
-    s0.giocatore.blocco = 5;
-    const s = fineTurno(s0);
-    expect(s.giocatore.pv).toBe(CREATURE.ondina.pv - 3);
+    inCampo(s0).blocco = 5;
+    expect(inCampo(fineTurno(s0)).pv).toBe(CREATURE.ondina.pv - 3);
   });
 
   it("il danno della selvatica segue i tipi, e l'anteprima lo dice prima", () => {
     const s0 = scontroCon([], "muschietto", "favillo"); // brace batte germoglio
     s0.intenzione = 1; // Vampata: 11 → 16
     expect(intenzioneNemico(s0).danno).toBe(16);
-    expect(fineTurno(s0).giocatore.pv).toBe(CREATURE.muschietto.pv - 16);
+    expect(inCampo(fineTurno(s0)).pv).toBe(CREATURE.muschietto.pv - 16);
   });
 
   it("nuovo turno: mano nuova, energia piena, il tuo blocco azzerato", () => {
     const s0 = scontroCon(["colpo", "difesa"], "grevo", "ondina");
     s0.energia = 0;
-    s0.giocatore.blocco = 50;
+    inCampo(s0).blocco = 50;
     const s = fineTurno(s0);
     expect(s.turno).toBe(s0.turno + 1);
     expect(s.energia).toBe(ENERGIA_PER_TURNO);
     expect(s.mano).toHaveLength(CARTE_PER_TURNO);
-    expect(s.giocatore.blocco).toBe(0);
+    expect(inCampo(s).blocco).toBe(0);
   });
 
   it("il blocco della selvatica sparisce quando tocca a lei", () => {
@@ -205,19 +273,43 @@ describe("fine turno", () => {
     expect(fineTurno(s0).nemico.blocco).toBe(0);
   });
 
-  it("i tuoi PV a zero → sconfitta", () => {
+  it("se la creatura in campo va KO entra la successiva", () => {
+    const s0 = scontroCon([], "favillo", "grevo", ["favillo", "ondina"]);
+    inCampo(s0).pv = 1;
+    s0.intenzione = 0;
+    const s = fineTurno(s0);
+    expect(s.esito).toBe("in-corso");
+    expect(s.squadra[0].pv).toBe(0);
+    expect(inCampo(s).creatura).toBe("ondina");
+    expect(s.registro.join(" ")).toMatch(/Entra in campo Ondina/);
+  });
+
+  it("tutta la squadra KO → sconfitta", () => {
     const s0 = scontroCon([], "scattino", "grevo");
-    s0.giocatore.pv = 1;
+    inCampo(s0).pv = 1;
     s0.intenzione = 0;
     expect(fineTurno(s0).esito).toBe("sconfitta");
+  });
+
+  it("il boss ripete le mosse sempre nello stesso ordine", () => {
+    let s = scontroCon([], "grevo", BOSS[0]);
+    inCampo(s).pv = 9999;
+    inCampo(s).pvMax = 9999;
+    const mosse = CREATURE[BOSS[0]].mosse.length;
+    const viste: number[] = [];
+    for (let i = 0; i < mosse * 2; i++) {
+      viste.push(s.intenzione);
+      s = fineTurno(s);
+    }
+    expect(viste).toEqual([...Array(mosse).keys(), ...Array(mosse).keys()]);
   });
 
   it("finito il mazzo, gli scarti si rimescolano", () => {
     const s0 = scontroCon([]);
     s0.mazzo = ["colpo"];
     s0.scarti = ["difesa", "difesa", "difesa", "difesa", "difesa"];
-    s0.giocatore.pv = 999;
-    s0.giocatore.pvMax = 999;
+    inCampo(s0).pv = 999;
+    inCampo(s0).pvMax = 999;
     const s = fineTurno(s0);
     expect(s.mano).toHaveLength(5);
     expect(s.mano.length + s.mazzo.length + s.scarti.length).toBe(6);
@@ -227,7 +319,7 @@ describe("fine turno", () => {
 describe("una partita intera", () => {
   /** Strategia stupida ma onesta: gioca da sinistra tutto quello che può, poi passa. */
   function giocaFinoAllaFine(seme: number, giocatore: string, nemico: string): StatoScontro {
-    let s = nuovoScontro(seme, giocatore, nemico);
+    let s = nuovoScontro(seme, [membro(giocatore)], selvaticaAlPiano(nemico, 0), mazzoIniziale(giocatore));
     for (let turni = 0; turni < 100 && s.esito === "in-corso"; turni++) {
       let i = 0;
       while (i < s.mano.length && s.esito === "in-corso") {
@@ -240,7 +332,7 @@ describe("una partita intera", () => {
   }
 
   it("ogni accoppiamento finisce in meno di 100 turni, e sempre nello stesso modo col seme", () => {
-    for (const g of ID_CREATURE) {
+    for (const g of SELVATICHE) {
       for (const n of ID_CREATURE) {
         const a = giocaFinoAllaFine(5, g, n);
         expect(a.esito, `${g} contro ${n}`).not.toBe("in-corso");
