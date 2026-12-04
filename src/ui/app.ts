@@ -56,6 +56,9 @@ import {
   type StatoScontro,
 } from "../motore/scontro.ts";
 import { COLORE, ritratto } from "./ritratto.ts";
+import { mostraEffetti } from "./effetti.ts";
+import { cosaSuccede } from "./eventi.ts";
+import { cambiaMuto, eMuto, suona } from "./suono.ts";
 import {
   cancella,
   carica,
@@ -89,11 +92,16 @@ export function avvia(radice: HTMLElement): void {
   /** Una riga da mostrare sopra la schermata iniziale (esito di un'importazione). */
   let notizia: string | null = null;
 
+  /** Quale schermata c'è: quando cambia, la nuova entra con una dissolvenza (vedi `.cambio`). */
+  let chiaveSchermata = "";
   const disegna = () => {
+    const chiave = run === null ? schermata : run.fase.tipo === "scontro" ? `scontro:${run.fase.nodo}` : run.fase.tipo;
     if (run !== null) radice.innerHTML = htmlRun(run, precedente, avviso, profilo);
     else if (schermata === "bestiario") radice.innerHTML = htmlBestiario(profilo);
     else if (schermata === "albero") radice.innerHTML = htmlAlbero(profilo);
     else radice.innerHTML = htmlInizio(carica(), profilo, notizia);
+    if (chiave !== chiaveSchermata) radice.firstElementChild?.classList.add("cambio");
+    chiaveSchermata = chiave;
     if (run?.fase.tipo === "mappa") {
       radice.querySelector(".nodo.raggiungibile")?.scrollIntoView({ block: "center" });
     }
@@ -105,16 +113,20 @@ export function avvia(radice: HTMLElement): void {
   };
 
   /**
-   * Ogni cambio della run passa da qui: salva, azzera l'avviso e ridisegna. Quando la run finisce
+   * Ogni cambio della run passa da qui: salva, azzera l'avviso e ridisegna, poi suoni ed effetti di
+   * quello che è appena successo (`eventi.ts`). Quando la run finisce
    * la incassa nel profilo (`registraRun` non la paga due volte, quindi ricaricare non duplica).
    */
   const imposta = (nuova: StatoRun) => {
+    const eventi = cosaSuccede(run, nuova);
     precedente = run?.fase.tipo === "scontro" && nuova.fase.tipo === "scontro" ? run.fase.scontro : null;
     run = nuova;
     avviso = null;
     salva(run);
     if (run.fase.tipo === "fine") aggiornaProfilo(registraRun(profilo, run));
     disegna();
+    mostraEffetti(radice, eventi);
+    suona(eventi);
   };
 
   /** Un'azione sul profilo che può essere rifiutata: l'errore diventa la notizia in cima. */
@@ -196,6 +208,11 @@ export function avvia(radice: HTMLElement): void {
         break;
       case "importa":
         scegliFile.click();
+        break;
+      case "audio":
+        // Riaccendendo, un suono breve conferma che l'audio c'è.
+        if (!cambiaMuto()) suona([{ tipo: "turno" }]);
+        disegna();
         break;
       case "riprendi": {
         const salvata = carica();
@@ -331,6 +348,7 @@ function htmlInizio(salvata: StatoRun | null, profilo: Profilo, notizia: string 
       <span class="frammenti" title="Frammenti: si guadagnano a fine run, si spendono nell'albero e negli sblocchi">${profilo.frammenti} ✦</span>
       <button data-azione="schermata" data-id="albero">Albero dei bonus${bonusAttivi ? ` · ${bonusAttivi}` : ""}</button>
       <button data-azione="schermata" data-id="bestiario">Bestiario · ${profilo.bestiario.viste.length}/${ID_CREATURE.length}${daSbloccare ? ` <span class="pallino" title="Creature da sbloccare">${daSbloccare}</span>` : ""}</button>
+      ${htmlAudio()}
     </nav>
     ${riprendi}
     <h2 class="sezione">${salvata ? "Oppure ricomincia" : "Scegli la creatura con cui partire"}</h2>
@@ -661,6 +679,12 @@ function htmlNinnolo(id: string, o: { azione?: string; i?: number; id?: string; 
   </button>`;
 }
 
+/** Il pulsante dell'audio: sta in ogni schermata dove si passa tempo (inizio, testata, scontro). */
+function htmlAudio(): string {
+  const muto = eMuto();
+  return `<button class="audio" data-azione="audio" aria-pressed="${muto}" title="${muto ? "Accendi i suoni" : "Togli i suoni"}" aria-label="${muto ? "Accendi i suoni" : "Togli i suoni"}">${muto ? "🔇" : "🔊"}</button>`;
+}
+
 /** Le schermate fra uno scontro e l'altro: la squadra e il mazzo in alto, il contenuto sotto. */
 function pagina(run: StatoRun, contenuto: string): string {
   return `<div class="pagina">${htmlTestata(run)}${contenuto}</div>`;
@@ -687,6 +711,7 @@ function htmlTestata(run: StatoRun): string {
     <div class="info-run">
       <span>${dove(run)}</span>
       <span class="monete" title="Monete">${run.monete} ◍</span>
+      ${htmlAudio()}
       <details class="mazzo"><summary>Mazzo: ${run.mazzo.length} carte</summary><ul>${elenco}</ul></details>
       ${ninnoli ? `<ul class="ninnoli-posseduti" aria-label="Ninnoli">${ninnoli}</ul>` : ""}
     </div>
@@ -787,6 +812,7 @@ function htmlScontro(run: StatoRun, s: StatoScontro, p: StatoScontro | null, avv
     <div class="comandi">
       <div class="energia" title="Energia: ${s.energia} su ${ENERGIA_PER_TURNO}"><span>${s.energia}</span>${energia}</div>
       <div class="pile">Atto ${run.atto + 1} · Piano ${pianoAttuale(run) + 1} · Turno ${s.turno} · Mazzo ${s.mazzo.length} · Scarti ${s.scarti.length}</div>
+      ${htmlAudio()}
       <button class="primario" data-azione="fine-turno">Fine turno <kbd>E</kbd></button>
     </div>
     <div class="mano">${mano || '<p class="vuota">Nessuna carta in mano.</p>'}</div>

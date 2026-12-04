@@ -1660,6 +1660,221 @@ button:disabled {
   }
 }
 
+/* ─────────────── fase 4: effetti, suoni, scene ─────────────── */
+
+/* Una schermata nuova entra con una dissolvenza (solo quando cambia, non a ogni clic). */
+.cambio {
+  animation: compare 0.28s ease;
+}
+
+@keyframes compare {
+  from { opacity: 0; transform: translateY(6px); }
+}
+
+/* Il pulsante dei suoni: piccolo, rotondo, sempre nello stesso stile. */
+button.audio,
+.pagina :where(button.audio) {
+  padding: 0.3em 0.55em;
+  line-height: 1;
+  font-size: 1rem;
+  border-radius: 999px;
+  border: 1px solid var(--linea);
+  background: var(--superficie-2);
+}
+
+.comandi button.audio {
+  margin-left: auto;
+}
+
+.comandi button.audio + .primario {
+  margin-left: 0;
+}
+
+/* Numeri che salgono sopra chi prende un colpo, guarisce o para. */
+.lato,
+.membro,
+.monete {
+  position: relative;
+}
+
+.volante {
+  position: absolute;
+  left: 46px;
+  top: calc(10px - var(--fila, 0) * 22px);
+  z-index: 5;
+  pointer-events: none;
+  font-weight: 800;
+  font-size: 1.35rem;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.6), 0 0 12px rgba(0, 0, 0, 0.5);
+  animation: vola 0.95s ease-out forwards;
+  white-space: nowrap;
+}
+
+/* Centrato sul ritratto: left/top li calcola effetti.ts; qui solo lo spostamento a metà larghezza. */
+.volante.centrato {
+  translate: -50% calc(var(--fila, 0) * -22px);
+}
+
+.volante.forte {
+  font-size: 1.8rem;
+}
+
+.volante.danno { color: #ff5c6c; }
+.volante.cura { color: #6ee07f; }
+.volante.blocco { color: #8fb8ff; font-size: 1.05rem; }
+.volante.monete { color: #ffd166; font-size: 0.95rem; left: auto; right: 0; top: -6px; }
+
+.membro .volante {
+  left: 8px;
+  top: -14px;
+}
+
+@keyframes vola {
+  0% { opacity: 0; transform: translateY(8px) scale(0.6); }
+  15% { opacity: 1; transform: translateY(0) scale(1.15); }
+  30% { transform: translateY(-4px) scale(1); }
+  100% { opacity: 0; transform: translateY(-38px); }
+}
+
+/* A inizio turno la mano arriva carta per carta. */
+.mano.distribuita .carta {
+  animation: pesca 0.32s ease-out backwards;
+}
+
+.mano.distribuita .carta:nth-child(2) { animation-delay: 0.05s; }
+.mano.distribuita .carta:nth-child(3) { animation-delay: 0.1s; }
+.mano.distribuita .carta:nth-child(4) { animation-delay: 0.15s; }
+.mano.distribuita .carta:nth-child(5) { animation-delay: 0.2s; }
+.mano.distribuita .carta:nth-child(n + 6) { animation-delay: 0.25s; }
+
+@keyframes pesca {
+  from { opacity: 0; transform: translateY(40px) rotate(-6deg); }
+}
+
+/* La selvatica battuta cade su un fianco; quella catturata si rimpicciolisce in un lampo. */
+.lato.abbattuta > .ritratto {
+  animation: abbattuta 0.7s ease-in forwards;
+}
+
+@keyframes abbattuta {
+  30% { transform: translateY(-6px) rotate(-6deg); }
+  100% { transform: translateY(14px) rotate(80deg); opacity: 0.25; filter: grayscale(1); }
+}
+
+.lato.presa > .ritratto {
+  animation: presa 0.9s ease-in-out forwards;
+}
+
+@keyframes presa {
+  20% { transform: rotate(-12deg); }
+  40% { transform: rotate(10deg); }
+  60% { transform: rotate(-6deg) scale(0.9); filter: brightness(1.8); }
+  100% { transform: scale(0.15); opacity: 0; filter: brightness(3); }
+}
+
+/* La scena dell'evoluzione, sopra tutto. */
+.scena-evoluzione {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 0.6rem;
+  background: radial-gradient(circle at 50% 45%, #282c46, #08090e 70%);
+  text-align: center;
+  cursor: pointer;
+  animation: entra 0.3s ease;
+  overflow: hidden;
+}
+
+.scena-evoluzione.via {
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.scena-evoluzione p {
+  margin: 0;
+  font-size: 1.2rem;
+  z-index: 1;
+}
+
+.scena-evoluzione small {
+  color: var(--testo-2);
+  z-index: 1;
+}
+
+.scena-evoluzione .raggi {
+  position: absolute;
+  inset: -50%;
+  background: repeating-conic-gradient(from 0deg, rgba(255, 220, 140, 0.06) 0 6deg, transparent 6deg 18deg);
+  animation: ruota 12s linear infinite, entra 1.6s ease backwards 0.9s;
+}
+
+@keyframes ruota {
+  to { transform: rotate(1turn); }
+}
+
+.scena-evoluzione .forme {
+  position: relative;
+  width: 200px;
+  height: 200px;
+}
+
+.scena-evoluzione .forma {
+  position: absolute;
+  inset: 0;
+}
+
+.scena-evoluzione .forma svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.5));
+}
+
+.scena-evoluzione .prima {
+  animation: si-illumina 1.1s ease-in forwards;
+}
+
+.scena-evoluzione .dopo {
+  animation: appare 0.7s cubic-bezier(0.2, 1.6, 0.4, 1) backwards 1s;
+}
+
+@keyframes si-illumina {
+  60% { filter: brightness(2.5); transform: scale(1.05); }
+  100% { filter: brightness(6); transform: scale(1.15); opacity: 0; }
+}
+
+@keyframes appare {
+  from { opacity: 0; transform: scale(0.4); filter: brightness(4); }
+}
+
+/* Coriandoli quando si arriva in vetta. Fermi, stanno fuori dallo schermo. */
+.coriandoli {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.coriandoli i {
+  position: absolute;
+  top: -16px;
+  width: 8px;
+  height: 12px;
+  border-radius: 2px;
+  animation-name: cade;
+  animation-timing-function: linear;
+  animation-fill-mode: backwards;
+}
+
+@keyframes cade {
+  from { transform: translateY(0) rotate(0); opacity: 1; }
+  to { transform: translateY(110vh) rotate(var(--giro)); opacity: 0.7; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
