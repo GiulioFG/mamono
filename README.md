@@ -59,6 +59,15 @@ Se `npm test` dice «Cannot find native binding», npm ha saltato un pezzo di ro
 - Il **Bestiario** segna ogni creatura vista e ogni creatura avuta in squadra. Quelle che non hai
   ancora incontrato restano un'ombra. Una creatura **di base** avuta in squadra si può
   **sbloccare come iniziale** per 40 ✦.
+- Nel **Rifugio** ospiti fino a 3 creature già avute in squadra: maturano frammenti anche a
+  gioco chiuso (1 l'ora una forma di base, 2 un'evoluta) per al massimo 8 ore, poi si fermano
+  finché non raccogli. Pieno, con tre evolute, vale 48 ✦: più o meno una run. Premia chi torna,
+  non chi lascia il gioco aperto.
+- Nella **prima run** compaiono dei consigli, uno alla volta e al momento giusto (la mappa,
+  l'energia, la mossa della selvatica, i tipi, la cattura, la ricompensa, il mercante, il
+  riposo). Spariscono alla prima azione e non tornano; «Niente consigli» li spegne, e da «Come si
+  gioca» si possono rivedere.
+- Suoni sintetizzati (nessun file audio): 🔊/🔇 nell'inizio, nella testata e nello scontro.
 - I progressi stanno in una chiave di `localStorage` separata dalla run: perdere l'una non tocca
   l'altra. «Esporta i progressi» scarica un file JSON; «Importa da file» lo rilegge (dopo una
   conferma), così non si perdono cambiando browser.
@@ -75,7 +84,8 @@ src/
     mappa.ts      la mappa a bivi di un atto
     run.ts        la run come macchina a stati: mappa → scontro/evento/mercante/riposo → … →
                   fine atto → … → fine; monete, ninnoli, evoluzione, bonus dell'albero
-    profilo.ts    quello che resta fra le run: frammenti, albero, Bestiario, sblocchi, record
+    profilo.ts    quello che resta fra le run: frammenti, albero, Bestiario, sblocchi, record,
+                  Rifugio (il tempo arriva da fuori: funzioni pure), consigli già visti
   dati/       i contenuti: aggiungere una creatura o una carta vuol dire aggiungere una riga
     carte.ts      57 carte + le loro versioni «+», ricavate con una regola sola
     creature.ts   18 creature di base (tre per tipo), le loro 18 evoluzioni, 3 boss, i 3 atti
@@ -84,13 +94,21 @@ src/
     albero.ts     i 10 nodi dell'albero dei bonus, con costi e prerequisiti
   ui/         l'interfaccia (DOM + CSS, ridisegnata a ogni cambio di stato)
     app.ts
-    ritratto.ts   ritratti PROVVISORI in SVG, uno per creatura
+    ritratto.ts   i ritratti in SVG: gradiente, dettagli per creatura, ornamento del tipo per le
+                  evolute; respirano e sbattono le palpebre (animazioni in stile.css)
+    eventi.ts     cosa è appena successo, confrontando lo stato di prima e di dopo (puro)
+    suono.ts      suoni sintetizzati con Web Audio, letti dagli eventi
+    effetti.ts    numeri che volano, mano distribuita, cattura, scena dell'evoluzione, coriandoli
+    guida.ts      i consigli della prima run: quale serve adesso (puro)
     salvataggio.ts  la run e il profilo in localStorage (chiavi separate), esporta/importa
   stile.css   prima il telefono; da 900 px in su lo scontro va su tre colonne
 test/
   scontro.test.ts    le regole dello scontro, i ninnoli in battaglia
   run.test.ts        mappa, atti, eventi, mercante, evoluzione, run intere
-  profilo.test.ts    frammenti, albero, bonus dentro la run, Bestiario, sblocchi, file importati
+  profilo.test.ts    frammenti, albero, bonus dentro la run, Bestiario, sblocchi, file importati,
+                     Rifugio (tetto, frazioni d'ora, orologio all'indietro), consigli
+  eventi.test.ts     gli eventi di ogni azione, anche lungo una run intera
+  guida.test.ts      quale consiglio compare e quando
   giocatore.ts       il giocatore automatico usato dai test della run, del profilo e dell'equilibrio
   equilibrio.test.ts 1.200 run automatiche: allarme se il gioco diventa banale o impossibile,
                      con e senza l'albero intero
@@ -145,5 +163,6 @@ che deve durare.
 | 0 | Motore di scontro, scelta della creatura, interfaccia per telefono e computer | fatta |
 | 1 | Un atto con la mappa a bivi, la squadra, 12 creature, il boss, le ricompense, il salvataggio | fatta |
 | 2 | Tre atti, élite, eventi, mercante, ninnoli, evoluzione, 36 creature + 3 boss | fatta |
-| 3 | Progressione fra le run: frammenti, sblocchi, albero dei bonus, Bestiario, esporta/importa | **fatta** |
-| 4 | Grafica vera delle creature, suoni, animazioni, tutorial, Rifugio | |
+| 3 | Progressione fra le run: frammenti, sblocchi, albero dei bonus, Bestiario, esporta/importa | fatta |
+| 4 | Grafica vera delle creature, suoni, animazioni, consigli della prima run, Rifugio | **fatta** |
+| 5 | *(facoltativa)* Sfida giornaliera con seme comune e classifica: serve un backend | |

@@ -6,7 +6,20 @@ import { ninnolo } from "../dati/ninnoli.ts";
 import { PIANO_BOSS, nodo } from "../motore/mappa.ts";
 import {
   COSTO_SBLOCCO,
+  ORE_MASSIME_RIFUGIO,
+  POSTI_RIFUGIO,
   compraBonus,
+  congeda,
+  maturati,
+  ospita,
+  ospitabili,
+  pienoAlle,
+  raccogli,
+  resaOraria,
+  resaRifugio,
+  riaccendiGuida,
+  segnaConsiglio,
+  spegniGuida,
   frammentiDellaRun,
   puoComprare,
   registraRun,
@@ -58,6 +71,7 @@ import {
 import { COLORE, ritratto } from "./ritratto.ts";
 import { mostraEffetti } from "./effetti.ts";
 import { cosaSuccede } from "./eventi.ts";
+import { prossimoConsiglio } from "./guida.ts";
 import { cambiaMuto, eMuto, suona } from "./suono.ts";
 import {
   cancella,
@@ -88,7 +102,9 @@ export function avvia(radice: HTMLElement): void {
   /** I progressi fra una run e l'altra. Si salvano a parte dalla run (vedi `salvataggio.ts`). */
   let profilo: Profilo = caricaProfilo();
   /** Fuori dalla run: la schermata iniziale, il Bestiario o l'albero dei bonus. */
-  let schermata: "inizio" | "bestiario" | "albero" = "inizio";
+  let schermata: "inizio" | "bestiario" | "albero" | "rifugio" = "inizio";
+  /** Il consiglio della guida mostrato ora: alla prossima azione si segna come visto. */
+  let consiglioMostrato: string | null = null;
   /** Una riga da mostrare sopra la schermata iniziale (esito di un'importazione). */
   let notizia: string | null = null;
 
@@ -99,9 +115,13 @@ export function avvia(radice: HTMLElement): void {
     if (run !== null) radice.innerHTML = htmlRun(run, precedente, avviso, profilo);
     else if (schermata === "bestiario") radice.innerHTML = htmlBestiario(profilo);
     else if (schermata === "albero") radice.innerHTML = htmlAlbero(profilo);
+    else if (schermata === "rifugio") radice.innerHTML = htmlRifugio(profilo, Date.now());
     else radice.innerHTML = htmlInizio(carica(), profilo, notizia);
     if (chiave !== chiaveSchermata) radice.firstElementChild?.classList.add("cambio");
     chiaveSchermata = chiave;
+    const consiglio = run !== null ? prossimoConsiglio(run, profilo.guida) : null;
+    consiglioMostrato = consiglio?.id ?? null;
+    if (consiglio) radice.insertAdjacentHTML("beforeend", htmlConsiglio(consiglio.id, consiglio.testo));
     if (run?.fase.tipo === "mappa") {
       radice.querySelector(".nodo.raggiungibile")?.scrollIntoView({ block: "center" });
     }
@@ -119,6 +139,7 @@ export function avvia(radice: HTMLElement): void {
    */
   const imposta = (nuova: StatoRun) => {
     const eventi = cosaSuccede(run, nuova);
+    if (consiglioMostrato) aggiornaProfilo(segnaConsiglio(profilo, consiglioMostrato));
     precedente = run?.fase.tipo === "scontro" && nuova.fase.tipo === "scontro" ? run.fase.scontro : null;
     run = nuova;
     avviso = null;
@@ -209,6 +230,31 @@ export function avvia(radice: HTMLElement): void {
       case "importa":
         scegliFile.click();
         break;
+      case "consiglio-ok":
+        aggiornaProfilo(segnaConsiglio(profilo, d.id!));
+        disegna();
+        break;
+      case "consigli-via":
+        aggiornaProfilo(spegniGuida(profilo));
+        disegna();
+        break;
+      case "rivedi-consigli":
+        aggiornaProfilo(riaccendiGuida(profilo));
+        notizia = "I consigli torneranno nella prossima run.";
+        disegna();
+        break;
+      case "ospita":
+        sulProfilo(() => ospita(profilo, d.id!, Date.now()));
+        break;
+      case "congeda":
+        sulProfilo(() => congeda(profilo, d.id!, Date.now()));
+        break;
+      case "raccogli": {
+        const pronti = maturati(profilo, Date.now());
+        sulProfilo(() => raccogli(profilo, Date.now()));
+        if (pronti > 0) suona([{ tipo: "monete", quante: pronti }]);
+        break;
+      }
       case "audio":
         // Riaccendendo, un suono breve conferma che l'audio c'è.
         if (!cambiaMuto()) suona([{ tipo: "turno" }]);
@@ -300,6 +346,11 @@ export function avvia(radice: HTMLElement): void {
     }
   });
 
+  // Il Rifugio matura col tempo: mentre lo guardi, i numeri si aggiornano da soli.
+  setInterval(() => {
+    if (run === null && schermata === "rifugio") disegna();
+  }, 30_000);
+
   disegna();
 }
 
@@ -337,6 +388,7 @@ function htmlInizio(salvata: StatoRun | null, profilo: Profilo, notizia: string 
 
   const bonusAttivi = Object.values(profilo.bonus).reduce((t, l) => t + l, 0);
   const daSbloccare = sbloccabili(profilo).length;
+  const pronti = maturati(profilo, Date.now());
 
   return `<div class="pagina">
     <header class="titolo">
@@ -347,6 +399,7 @@ function htmlInizio(salvata: StatoRun | null, profilo: Profilo, notizia: string 
     <nav class="progressi">
       <span class="frammenti" title="Frammenti: si guadagnano a fine run, si spendono nell'albero e negli sblocchi">${profilo.frammenti} ✦</span>
       <button data-azione="schermata" data-id="albero">Albero dei bonus${bonusAttivi ? ` · ${bonusAttivi}` : ""}</button>
+      <button data-azione="schermata" data-id="rifugio">Rifugio${pronti > 0 ? ` <span class="pallino" title="Frammenti da raccogliere">+${pronti} ✦</span>` : ""}</button>
       <button data-azione="schermata" data-id="bestiario">Bestiario · ${profilo.bestiario.viste.length}/${ID_CREATURE.length}${daSbloccare ? ` <span class="pallino" title="Creature da sbloccare">${daSbloccare}</span>` : ""}</button>
       ${htmlAudio()}
     </nav>
@@ -372,8 +425,10 @@ function htmlInizio(salvata: StatoRun | null, profilo: Profilo, notizia: string 
         <li>Una creatura che vince <b>${VITTORIE_PER_EVOLVERE} scontri</b> in squadra (senza essere KO) <b>evolve</b>: più PV, e le sue carte diventano «+».</li>
         <li>I <b>ninnoli</b> valgono per tutta la run. Dopo ogni boss ne scegli uno raro, e la squadra recupera tutti i PV.</li>
         <li>A fine run, vinta o persa, guadagni <b>frammenti ✦</b>: si spendono nell'<b>albero dei bonus</b> (miglioramenti per tutte le run successive) e per sbloccare nuove creature iniziali.</li>
+        <li>Nel <b>Rifugio</b> ospiti fino a ${POSTI_RIFUGIO} creature già avute in squadra: maturano frammenti anche a gioco chiuso, fino a ${ORE_MASSIME_RIFUGIO} ore. Poi va svuotato.</li>
         <li>Da computer: tasti <kbd>1</kbd>–<kbd>9</kbd> per le carte, <kbd>E</kbd> per finire il turno, <kbd>Invio</kbd> per andare avanti.</li>
       </ul>
+      <p class="centro"><button data-azione="rivedi-consigli">Rivedi i consigli della prima run</button></p>
     </details>
     <p class="centro salvataggi">
       <button data-azione="esporta">Esporta i progressi</button>
@@ -392,6 +447,88 @@ function htmlFuori(titolo: string, profilo: Profilo, contenuto: string): string 
     </header>
     ${contenuto}
   </div>`;
+}
+
+// ─────────────────────────── consigli ───────────────────────────
+
+/** Il consiglio della guida: una nota sopra il gioco, che non blocca niente. */
+function htmlConsiglio(id: string, testo: string): string {
+  return `<aside class="consiglio" role="note">
+    <p><span class="lampadina" aria-hidden="true">💡</span> ${testo}</p>
+    <div>
+      <button data-azione="consiglio-ok" data-id="${id}">Capito</button>
+      <button class="leggero" data-azione="consigli-via">Niente consigli</button>
+    </div>
+  </aside>`;
+}
+
+// ─────────────────────────── rifugio ───────────────────────────
+
+function htmlRifugio(profilo: Profilo, adesso: number): string {
+  const ospiti = profilo.rifugio.ospiti;
+  const pronti = maturati(profilo, adesso);
+  const pieno = pienoAlle(profilo);
+  const posti = Array.from({ length: POSTI_RIFUGIO }, (_, i) => {
+    const id = ospiti[i];
+    if (!id) return `<article class="posto libero"><p>Posto libero</p></article>`;
+    const c = creatura(id);
+    return `<article class="posto" style="--tipo:${COLORE[c.tipo]}">
+      <div class="ritratto">${ritratto(c)}</div>
+      <h3>${c.nome}</h3>
+      <p class="sotto">${resaOraria(id)} ✦ l'ora</p>
+      <button data-azione="congeda" data-id="${id}">Congeda</button>
+    </article>`;
+  }).join("");
+
+  let stato = "Ospita una creatura per cominciare a maturare frammenti.";
+  if (pieno !== null) {
+    stato =
+      pieno <= adesso
+        ? `<b>Il Rifugio è pieno</b>: finché non raccogli non matura altro.`
+        : `Matura ${resaRifugio(profilo)} ✦ l'ora · pieno fra ${durata(pieno - adesso)}.`;
+  }
+
+  const candidati = ospitabili(profilo);
+  const pieni = ospiti.length >= POSTI_RIFUGIO;
+  const elenco = candidati.length
+    ? `<div class="bestiario">${candidati
+        .map((id) => {
+          const c = creatura(id);
+          return `<article class="voce" style="--tipo:${COLORE[c.tipo]}">
+            <div class="ritratto">${ritratto(c)}</div>
+            <h3>${c.nome}</h3>
+            <p class="sotto">${resaOraria(id)} ✦ l'ora</p>
+            <button data-azione="ospita" data-id="${id}" ${pieni ? "disabled" : ""}>Ospita</button>
+          </article>`;
+        })
+        .join("")}</div>`
+    : `<p class="suggerimento">${
+        profilo.bestiario.avute.length === 0
+          ? "Le creature che avrai in squadra durante le run potranno venire qui."
+          : "Tutte le creature che hai avuto in squadra sono già qui."
+      }</p>`;
+
+  return htmlFuori(
+    "Rifugio",
+    profilo,
+    `<p class="suggerimento">Le creature che ospiti maturano frammenti anche a gioco chiuso: 1 l'ora una forma di base, 2 un'evoluta, per al massimo ${ORE_MASSIME_RIFUGIO} ore.</p>
+    <div class="posti">${posti}</div>
+    <div class="raccolta">
+      <p>${stato}</p>
+      <button class="primario" data-azione="raccogli" ${pronti > 0 ? "" : "disabled"}>Raccogli ${pronti} ✦</button>
+    </div>
+    ${candidati.length || profilo.bestiario.avute.length === 0 ? `<h2 class="sezione">${pieni ? "Il Rifugio è al completo" : "Chi vuoi ospitare?"}</h2>` : ""}
+    ${elenco}`,
+  );
+}
+
+/** «3 h 20 min», «45 min», «meno di un minuto». */
+function durata(ms: number): string {
+  const minuti = Math.ceil(ms / 60000);
+  if (minuti < 1) return "meno di un minuto";
+  const ore = Math.floor(minuti / 60);
+  const resto = minuti % 60;
+  return ore > 0 ? `${ore} h${resto ? ` ${resto} min` : ""}` : `${resto} min`;
 }
 
 // ─────────────────────────── bestiario ───────────────────────────

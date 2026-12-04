@@ -53,6 +53,11 @@ button.primario {
   color: #0d1020;
 }
 
+/* Un pulsante principale spento non deve sembrare acceso (es. «Raccogli 0 ✦»). */
+button.primario:disabled {
+  opacity: 0.4;
+}
+
 button:focus-visible {
   outline: 2px solid var(--accento);
   outline-offset: 2px;
@@ -1873,6 +1878,119 @@ button.audio,
 @keyframes cade {
   from { transform: translateY(0) rotate(0); opacity: 1; }
   to { transform: translateY(110vh) rotate(var(--giro)); opacity: 0.7; }
+}
+
+/* ─────────────── fase 4: consigli e Rifugio ─────────────── */
+
+/* Il consiglio sta sopra il gioco, nello spazio vuoto fra i combattenti e la mano, e non blocca
+   niente: si può giocare con il consiglio aperto. */
+.consiglio {
+  position: fixed;
+  left: 50%;
+  top: 40%;
+  translate: -50% 0;
+  z-index: 30;
+  width: min(92vw, 440px);
+  background: color-mix(in srgb, var(--superficie) 92%, #ffd166);
+  border: 1px solid color-mix(in srgb, #ffd166 45%, var(--linea));
+  border-radius: 14px;
+  padding: 0.8rem 1rem;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+  font-size: 0.92rem;
+  animation: compare 0.3s ease;
+}
+
+.consiglio p {
+  margin: 0 0 0.6rem;
+}
+
+.consiglio div {
+  display: flex;
+  gap: 0.5rem;
+  justify-content: flex-end;
+}
+
+.consiglio button {
+  border: 1px solid var(--linea);
+  background: var(--superficie-2);
+  border-radius: 999px;
+  padding: 0.35em 1em;
+  font-weight: 600;
+}
+
+.consiglio button.leggero {
+  background: none;
+  border-color: transparent;
+  color: var(--testo-2);
+  font-weight: 500;
+}
+
+/* Il Rifugio: tre posti in fila, sotto la raccolta, sotto ancora chi si può ospitare. */
+.posti {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.6rem;
+  margin: 0.8rem 0;
+}
+
+.posto {
+  background: var(--superficie);
+  border: 1px solid var(--linea);
+  border-top: 3px solid var(--tipo, var(--linea));
+  border-radius: var(--raggio);
+  padding: 0.7rem 0.4rem;
+  text-align: center;
+  display: grid;
+  justify-items: center;
+  gap: 0.2rem;
+}
+
+.posto .ritratto {
+  width: 72px;
+  height: 72px;
+}
+
+.posto h3 {
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.posto :where(button) {
+  font-size: 0.8rem;
+  padding: 0.4em 0.9em;
+}
+
+.posto .sotto {
+  margin: 0;
+  font-size: 0.75rem;
+  color: var(--testo-2);
+}
+
+.posto.libero {
+  border-style: dashed;
+  border-top-width: 1px;
+  place-content: center;
+  min-height: 150px;
+  color: var(--testo-2);
+  font-size: 0.85rem;
+}
+
+.raccolta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  background: var(--superficie);
+  border: 1px solid var(--linea);
+  border-radius: var(--raggio);
+  padding: 0.7rem 1rem;
+  margin-bottom: 1rem;
+}
+
+.raccolta p {
+  margin: 0;
+  color: var(--testo-2);
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -27,6 +27,10 @@ export interface Profilo {
   record: { run: number; vinte: number; attoMassimo: number; frammentiTotali: number };
   /** Il seme dell'ultima run registrata: la stessa run non si incassa due volte. */
   ultimaRegistrata: number | null;
+  /** Le creature ospitate nel Rifugio e da quando maturano frammenti (ms, `Date.now()`). */
+  rifugio: { ospiti: string[]; dal: number | null };
+  /** I consigli della prima run: quelli già visti, e se la persona li ha spenti tutti. */
+  guida: { visti: string[]; spenta: boolean };
 }
 
 export function nuovoProfilo(): Profilo {
@@ -38,6 +42,8 @@ export function nuovoProfilo(): Profilo {
     bestiario: { viste: [], avute: [] },
     record: { run: 0, vinte: 0, attoMassimo: 0, frammentiTotali: 0 },
     ultimaRegistrata: null,
+    rifugio: { ospiti: [], dal: null },
+    guida: { visti: [], spenta: false },
   };
 }
 
@@ -58,20 +64,29 @@ export function ripara(grezzo: unknown): Profilo | null {
     const l = numero(g.bonus?.[n.id], 0);
     if (l > 0) bonus[n.id] = Math.min(l, n.costi.length);
   }
+  const avute = soloCreature(g.bestiario?.avute);
+  const run = numero(g.record?.run, 0);
+  // Rifugio e guida sono arrivati con la fase 4: un profilo di prima non li ha, e non per questo
+  // va buttato. Chi ha già giocato qualche run non ha bisogno dei consigli della prima.
+  const ospiti = [...new Set(soloCreature(g.rifugio?.ospiti))].filter((id) => avute.includes(id)).slice(0, POSTI_RIFUGIO);
+  const dal = typeof g.rifugio?.dal === "number" && Number.isFinite(g.rifugio.dal) ? g.rifugio.dal : null;
+  const visti = Array.isArray(g.guida?.visti) ? g.guida.visti.filter((v): v is string => typeof v === "string") : [];
   return {
     versione: VERSIONE_PROFILO,
     frammenti: numero(g.frammenti, 0),
     // Solo forme di base: un file manomesso non deve far partire una run con un boss.
     iniziali: [...new Set([...base.iniziali, ...soloCreature(g.iniziali).filter((id) => DI_BASE.includes(id))])],
     bonus,
-    bestiario: { viste: soloCreature(g.bestiario?.viste), avute: soloCreature(g.bestiario?.avute) },
+    bestiario: { viste: soloCreature(g.bestiario?.viste), avute },
     record: {
-      run: numero(g.record?.run, 0),
+      run,
       vinte: numero(g.record?.vinte, 0),
       attoMassimo: numero(g.record?.attoMassimo, 0),
       frammentiTotali: numero(g.record?.frammentiTotali, 0),
     },
     ultimaRegistrata: typeof g.ultimaRegistrata === "number" ? g.ultimaRegistrata : null,
+    rifugio: { ospiti, dal: ospiti.length > 0 ? dal : null },
+    guida: { visti, spenta: typeof g.guida?.spenta === "boolean" ? g.guida.spenta : run >= 3 },
   };
 }
 
@@ -165,4 +180,103 @@ export function sbloccaIniziale(profilo: Profilo, id: string): Profilo {
 
 function unisci(a: string[], b: string[]): string[] {
   return [...new Set([...a, ...b])];
+}
+
+// ─────────────────────────── il Rifugio ───────────────────────────
+
+/**
+ * Il Rifugio: fino a POSTI_RIFUGIO creature già avute in squadra, ospitate fra una run e l'altra,
+ * maturano frammenti anche a gioco chiuso. Una forma di base ne dà 1 l'ora, un'evoluta 2, e il
+ * Rifugio si riempie in ORE_MASSIME_RIFUGIO ore: oltre, non matura più finché non raccogli.
+ *
+ * Il tetto è la ragione per cui esiste: premia chi torna, non chi lascia il gioco aperto. Pieno,
+ * con tre evolute, vale 48 frammenti, cioè più o meno una run: tornare conviene, ma giocare resta
+ * il modo di andare avanti.
+ *
+ * Il tempo arriva da fuori (`adesso`, in millisecondi): così queste funzioni restano pure e i test
+ * non aspettano ore. Se l'orologio torna indietro non matura niente e si riparte da lì.
+ */
+export const POSTI_RIFUGIO = 3;
+export const ORE_MASSIME_RIFUGIO = 8;
+const ORA = 3_600_000;
+
+export function resaOraria(id: string): number {
+  return CREATURE[id].evoluzioneDi ? 2 : 1;
+}
+
+export function resaRifugio(profilo: Profilo): number {
+  return profilo.rifugio.ospiti.reduce((t, id) => t + resaOraria(id), 0);
+}
+
+/** Chi può entrare: le creature avute in squadra che non sono già ospiti. */
+export function ospitabili(profilo: Profilo): string[] {
+  return profilo.bestiario.avute.filter((id) => !profilo.rifugio.ospiti.includes(id) && CREATURE[id].ruolo !== "boss");
+}
+
+/** I frammenti pronti da raccogliere adesso. */
+export function maturati(profilo: Profilo, adesso: number): number {
+  const { ospiti, dal } = profilo.rifugio;
+  if (ospiti.length === 0 || dal === null) return 0;
+  const ore = Math.min(Math.max(0, adesso - dal) / ORA, ORE_MASSIME_RIFUGIO);
+  return Math.floor(ore * resaRifugio(profilo));
+}
+
+/** Quando il Rifugio sarà pieno (ms), o null se è vuoto. */
+export function pienoAlle(profilo: Profilo): number | null {
+  const { ospiti, dal } = profilo.rifugio;
+  return ospiti.length === 0 || dal === null ? null : dal + ORE_MASSIME_RIFUGIO * ORA;
+}
+
+export function raccogli(profilo: Profilo, adesso: number): Profilo {
+  const p = structuredClone(profilo);
+  const dal = p.rifugio.dal;
+  if (dal === null || p.rifugio.ospiti.length === 0) return p;
+  const pronti = maturati(profilo, adesso);
+  p.frammenti += pronti;
+  p.record.frammentiTotali += pronti;
+  // Il pezzo d'ora che non ha ancora fatto un frammento intero non si perde: si riparte da lì.
+  // Se il Rifugio era pieno (o l'orologio è tornato indietro) si riparte da adesso.
+  const pieno = adesso - dal >= ORE_MASSIME_RIFUGIO * ORA;
+  p.rifugio.dal = pieno || adesso < dal ? adesso : dal + (pronti / resaRifugio(profilo)) * ORA;
+  return p;
+}
+
+/** Fa entrare una creatura. Prima raccoglie quello che è maturato, così la resa cambia da ora. */
+export function ospita(profilo: Profilo, id: string, adesso: number): Profilo {
+  if (!ospitabili(profilo).includes(id)) throw new Error("Questa creatura non può entrare nel Rifugio.");
+  if (profilo.rifugio.ospiti.length >= POSTI_RIFUGIO) throw new Error("Il Rifugio è pieno: congeda prima qualcuno.");
+  const p = raccogli(profilo, adesso);
+  if (p.rifugio.ospiti.length === 0) p.rifugio.dal = adesso;
+  p.rifugio.ospiti.push(id);
+  return p;
+}
+
+export function congeda(profilo: Profilo, id: string, adesso: number): Profilo {
+  if (!profilo.rifugio.ospiti.includes(id)) throw new Error("Questa creatura non è nel Rifugio.");
+  const p = raccogli(profilo, adesso);
+  p.rifugio.ospiti = p.rifugio.ospiti.filter((x) => x !== id);
+  if (p.rifugio.ospiti.length === 0) p.rifugio.dal = null;
+  return p;
+}
+
+// ─────────────────────────── i consigli della prima run ───────────────────────────
+
+export function segnaConsiglio(profilo: Profilo, id: string): Profilo {
+  if (profilo.guida.visti.includes(id)) return profilo;
+  const p = structuredClone(profilo);
+  p.guida.visti.push(id);
+  return p;
+}
+
+export function spegniGuida(profilo: Profilo): Profilo {
+  const p = structuredClone(profilo);
+  p.guida.spenta = true;
+  return p;
+}
+
+/** «Rivedi i consigli»: tutti di nuovo, dal primo. */
+export function riaccendiGuida(profilo: Profilo): Profilo {
+  const p = structuredClone(profilo);
+  p.guida = { visti: [], spenta: false };
+  return p;
 }

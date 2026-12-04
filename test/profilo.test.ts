@@ -5,7 +5,18 @@ import { CREATURE, INIZIALI } from "../src/dati/creature.ts";
 import sorgenteRun from "../src/motore/run.ts?raw";
 import {
   COSTO_SBLOCCO,
+  ORE_MASSIME_RIFUGIO,
+  POSTI_RIFUGIO,
   compraBonus,
+  congeda,
+  maturati,
+  ospita,
+  pienoAlle,
+  raccogli,
+  resaRifugio,
+  riaccendiGuida,
+  segnaConsiglio,
+  spegniGuida,
   frammentiDellaRun,
   nuovoProfilo,
   puoComprare,
@@ -196,5 +207,97 @@ describe("profilo da localStorage o da file", () => {
     expect(riparato.iniziali).toEqual([...INIZIALI, "grevo"]);
     expect(riparato.bonus).toEqual({ scorte: 3 });
     expect(riparato.bestiario).toEqual({ viste: ["fosco"], avute: [] });
+  });
+});
+
+describe("il Rifugio", () => {
+  const ORA = 3_600_000;
+  const T0 = 1_700_000_000_000;
+  const conAvute = (...avute: string[]): Profilo => {
+    const p = nuovoProfilo();
+    p.bestiario.avute = avute;
+    return p;
+  };
+
+  it("matura 1 l'ora per una base, 2 per un'evoluta, fino a 8 ore", () => {
+    let p = ospita(conAvute("grevo", "grevone"), "grevo", T0);
+    p = ospita(p, "grevone", T0);
+    expect(resaRifugio(p)).toBe(3);
+    expect(maturati(p, T0)).toBe(0);
+    expect(maturati(p, T0 + 2 * ORA)).toBe(6);
+    expect(maturati(p, T0 + 8 * ORA)).toBe(24);
+    expect(maturati(p, T0 + 100 * ORA)).toBe(24); // il tetto
+    expect(pienoAlle(p)).toBe(T0 + ORE_MASSIME_RIFUGIO * ORA);
+  });
+
+  it("raccogliere incassa, e il pezzo d'ora non ancora maturato non si perde", () => {
+    let p = ospita(conAvute("grevo"), "grevo", T0);
+    p = raccogli(p, T0 + 1.5 * ORA);
+    expect(p.frammenti).toBe(1);
+    expect(p.record.frammentiTotali).toBe(1);
+    // La mezz'ora avanzata più un'altra mezz'ora fanno il secondo frammento.
+    expect(maturati(p, T0 + 2 * ORA)).toBe(1);
+    expect(raccogli(p, T0 + 2 * ORA).frammenti).toBe(2);
+  });
+
+  it("pieno: raccogliendo si riparte da adesso, non da prima", () => {
+    let p = ospita(conAvute("grevo"), "grevo", T0);
+    p = raccogli(p, T0 + 30 * ORA);
+    expect(p.frammenti).toBe(8);
+    expect(maturati(p, T0 + 31 * ORA)).toBe(1);
+  });
+
+  it("se l'orologio torna indietro non matura niente", () => {
+    const p = ospita(conAvute("grevo"), "grevo", T0);
+    expect(maturati(p, T0 - 5 * ORA)).toBe(0);
+    const q = raccogli(p, T0 - 5 * ORA);
+    expect(q.frammenti).toBe(0);
+    expect(maturati(q, T0 - 4 * ORA)).toBe(1);
+  });
+
+  it("solo creature avute, una volta sola, al massimo tre posti; congedare raccoglie", () => {
+    const base = conAvute("grevo", "fosco", "ondina", "felcina");
+    expect(() => ospita(base, "scattino", T0)).toThrow(); // mai avuta
+    let p = ospita(base, "grevo", T0);
+    expect(() => ospita(p, "grevo", T0)).toThrow(); // già dentro
+    p = ospita(ospita(p, "fosco", T0), "ondina", T0);
+    expect(p.rifugio.ospiti).toHaveLength(POSTI_RIFUGIO);
+    expect(() => ospita(p, "felcina", T0)).toThrow(); // pieno
+    p = congeda(p, "fosco", T0 + 2 * ORA);
+    expect(p.frammenti).toBe(6);
+    expect(p.rifugio.ospiti).toEqual(["grevo", "ondina"]);
+    p = congeda(congeda(p, "grevo", T0 + 2 * ORA), "ondina", T0 + 2 * ORA);
+    expect(p.rifugio).toEqual({ ospiti: [], dal: null });
+  });
+
+  it("un profilo della fase 3 si apre: Rifugio vuoto, consigli spenti per chi ha già giocato", () => {
+    const vecchio = JSON.parse(JSON.stringify(nuovoProfilo()));
+    delete vecchio.rifugio;
+    delete vecchio.guida;
+    vecchio.record.run = 5;
+    const p = ripara(vecchio)!;
+    expect(p.rifugio).toEqual({ ospiti: [], dal: null });
+    expect(p.guida).toEqual({ visti: [], spenta: true });
+    vecchio.record.run = 0;
+    expect(ripara(vecchio)!.guida.spenta).toBe(false);
+  });
+
+  it("un file manomesso non mette nel Rifugio chi non hai mai avuto, né più di tre", () => {
+    const p = ripara({
+      ...nuovoProfilo(),
+      bestiario: { viste: [], avute: ["grevo", "fosco", "ondina", "felcina"] },
+      rifugio: { ospiti: ["vorago", "grevo", "grevo", "fosco", "ondina", "felcina"], dal: T0 },
+    })!;
+    expect(p.rifugio.ospiti).toEqual(["grevo", "fosco", "ondina"]);
+  });
+});
+
+describe("i consigli", () => {
+  it("si segnano una volta, si spengono e si riaccendono", () => {
+    let p = segnaConsiglio(nuovoProfilo(), "mappa");
+    expect(segnaConsiglio(p, "mappa")).toBe(p);
+    p = spegniGuida(p);
+    expect(p.guida.spenta).toBe(true);
+    expect(riaccendiGuida(p).guida).toEqual({ visti: [], spenta: false });
   });
 });
