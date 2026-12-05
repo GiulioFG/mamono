@@ -174,7 +174,7 @@ const buste: Schermata = (sezione, dati: DatiBuste) => {
           <div class="buste-faccia buste-dorso">${htmlDorso()}</div>
           <div class="buste-faccia buste-fronte">${htmlCarta(carte[i], { nuova: nuove[i], aspetto: a })}</div>
         </div>
-        ${a ? `<p class="buste-speciale" role="status">✦ ${a.cromatico && !a.tema ? "Cromatica!" : `Aspetto ${esc(nomeAspetto(a))}!`}</p>` : ""}`;
+        ${a ? `<p class="buste-speciale" role="status">✦ ${esc(nomeAspetto(a))}!</p>` : ""}`;
       const giro = tavolo.querySelector<HTMLElement>(".buste-giro")!;
       inGiro = true;
       // La rara (e l'aspetto speciale) trema un attimo coperta prima di girarsi.

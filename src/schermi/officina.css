@@ -254,6 +254,10 @@
   overflow: hidden;
   position: relative;
 }
+/* Le cornici si provano su una carta piccola intera: deve starci tutta, bordo compreso. */
+.off-anteprima--cornici .carta {
+  --w: 84px;
+}
 .off-anteprima--personaggi {
   height: 140px;
 }
