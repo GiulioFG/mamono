@@ -66,6 +66,9 @@ export const PERSONAGGI: Personaggio[] = [
   P("selene", "Selene", "Seconda guardiana del Faro.", { pelle: PELLE[4], capelli: "#b0b8e8", maglia: "#c8d0f0", pantaloni: "#4a4a70", lunghi: true }),
   P("gaspare", "Gaspare", "Terzo guardiano del Faro.", { pelle: PELLE[3], capelli: "#6a6a6a", maglia: "#8a2a2a", pantaloni: "#2a2a2a", cappello: "#2a2a2a" }),
 
+  // Chi tiene bottega all'Osservatorio: vende buste in cambio di Conchiglie e tiene quelle da aprire.
+  P("baldo", "Baldo", "Il mercante di buste dell'Osservatorio.", { pelle: PELLE[3], capelli: "#2a1c14", maglia: "#2f8f7a", pantaloni: "#5a3a22", cappello: "#e0a030" }),
+
   // Abitanti che non duellano: uno per circolo, danno consigli.
   P("fabbro", "Fabbro", "Lavora alla Fucina.", { pelle: PELLE[2], capelli: "#3a2a1a", maglia: "#5a4a3a", pantaloni: "#2a2a2a", cappello: "#8a8a8a" }),
   P("giardiniera", "Giardiniera", "Cura le piante della Serra.", { pelle: PELLE[0], capelli: "#7a4a2a", maglia: "#e8a0b0", pantaloni: "#5a7a3a", cappello: "#e8d08a" }),

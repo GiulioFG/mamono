@@ -4,16 +4,20 @@ import {
   STANZE,
   calpestabile,
   consiglioDiIride,
+  cosaC,
+  daTrovare,
+  descriviPremio,
   ePorta,
   percorso,
   postoDi,
   presenti,
   raggiungibili,
+  righeLuccichio,
   tessera,
   type Persona,
   type Stanza,
 } from "../src/avventura/luoghi.ts";
-import { PARTENZA, nuovaPartita, scegliMazzoIniziale } from "../src/avventura/partita.ts";
+import { PARTENZA, dai, nuovaPartita, scegliMazzoIniziale, segnaTrovato } from "../src/avventura/partita.ts";
 import { PERSONAGGI } from "../src/avventura/personaggi.ts";
 import { MODELLO_PERSONAGGIO } from "../src/grafica/sprite.ts";
 import { POSIZIONI, STRADE, cammino, luogoVerso } from "../src/grafica/mappa-mondo.ts";
@@ -255,5 +259,82 @@ describe("consigli e mappa", () => {
         for (const r of righe) expect(r.length, r).toBe(16);
       }
     }
+  });
+});
+
+describe("luccichii, mercante e bacheca", () => {
+  const tuttiLuccichii = stanze.flatMap((st) => (st.luccichii ?? []).map((l) => ({ st, l })));
+  const vicino = (dentro: Set<string>, x: number, y: number) => [[0, 1], [0, -1], [1, 0], [-1, 0]].some(([dx, dy]) => dentro.has(k(x + dx, y + dy)));
+
+  it("ogni stanza ha qualcosa che luccica, e gli id sono unici in tutto il mondo", () => {
+    for (const st of stanze) expect((st.luccichii ?? []).length, st.id).toBeGreaterThanOrEqual(1);
+    const ids = tuttiLuccichii.map((x) => x.l.id);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it("ogni luccichio sta su una casella calpestabile e libera, e ci si arriva a piedi", () => {
+    // Al Faro i piani alti si aprono battendo i guardiani: lì conta la stanza a scale libere.
+    const tutti = Object.fromEntries(AVVERSARI.map((a) => [a.id, 1]));
+    for (const { st, l } of tuttiLuccichii) {
+      const dove = `${st.id}/${l.id} in ${l.x},${l.y}`;
+      expect(calpestabile(st, l.x, l.y), dove).toBe(true);
+      expect(ePorta(st, l.x, l.y), dove).toBe(false);
+      expect(l.x === st.ingresso.x && l.y === st.ingresso.y, dove).toBe(false);
+      expect(st.oggetti.some((o) => o.x === l.x && o.y === l.y), dove).toBe(false);
+      // Mai sotto una persona: né dove sta, né dove va dopo averla battuta.
+      for (const p of st.persone) {
+        for (const q of [p, ...(p.dopoVittoria ? [p.dopoVittoria] : [])]) expect(q.x === l.x && q.y === l.y, `${dove}: ${p.personaggio}`).toBe(false);
+      }
+      const vittorie = st.id === "faro" ? tutti : {};
+      const bloccate = new Set(st.persone.map((p) => postoDi(p, { vittorie })).map((p) => k(p.x, p.y)));
+      expect(raggiungibili(st, st.ingresso, bloccate).has(k(l.x, l.y)), dove).toBe(true);
+    }
+  });
+
+  it("i premi sono piccoli, e la busta Corona sta in cima al Faro", () => {
+    for (const { st, l } of tuttiLuccichii) {
+      const { conchiglie = 0, buste = [] } = l.premio;
+      expect(conchiglie > 0 || buste.length > 0, l.id).toBe(true);
+      if (conchiglie) {
+        expect(conchiglie, l.id).toBeGreaterThanOrEqual(20);
+        expect(conchiglie, l.id).toBeLessThanOrEqual(60);
+      }
+      for (const b of buste) expect(b === "sorgente" || (b === "corona" && st.id === "faro"), `${l.id}: ${b}`).toBe(true);
+    }
+    expect(tuttiLuccichii.filter((x) => x.l.premio.buste?.includes("corona")).map((x) => x.l.id)).toEqual(["faro-2"]);
+  });
+
+  it("la frase dice cosa hai trovato e, per una busta, dove aprirla", () => {
+    expect(descriviPremio({ conchiglie: 20, buste: ["sorgente"] })).toBe("20 Conchiglie e una Busta Sorgente");
+    const [solo, busta] = STANZE.osservatorio.luccichii!;
+    expect(righeLuccichio(solo).join(" ")).toMatch(/luccica qualcosa.*Hai trovato 30 Conchiglie!/);
+    expect(righeLuccichio(solo).join(" ")).not.toMatch(/Baldo/);
+    expect(righeLuccichio(busta).join(" ")).toMatch(/una Busta Sorgente!.*Baldo/);
+  });
+
+  it("raccolto una volta, il luccichio sparisce e il premio resta", () => {
+    const faro = STANZE.faro;
+    const corona = faro.luccichii!.find((l) => l.id === "faro-2")!;
+    const p = segnaTrovato(dai(scegliMazzoIniziale(nuovaPartita("Prova", 1), "fiamma-foglia"), corona.premio), corona.id);
+    expect(p.busteDaAprire).toEqual(["corona"]);
+    expect(daTrovare(faro, p).map((l) => l.id)).toEqual(["faro-1"]);
+    expect(daTrovare(faro, nuovaPartita("Prova", 1)).length).toBe(2);
+  });
+
+  it("il mercante e la bacheca si raggiungono, e il terminale resta libero", () => {
+    const oss = STANZE.osservatorio;
+    const dentro = raggiungibili(oss, oss.ingresso, new Set(oss.persone.map((p) => k(p.x, p.y))));
+    const baldo = oss.persone.find((p) => p.azione === "bottega")!;
+    expect(baldo.personaggio).toBe("baldo");
+    expect(vicino(dentro, baldo.x, baldo.y)).toBe(true);
+    expect((baldo.battute.bloccato ?? []).length).toBeGreaterThan(0);
+    const bacheca = oss.oggetti.find((o) => o.azione === "bacheca")!;
+    expect(tessera(oss, bacheca.x, bacheca.y)?.id).toBe("bacheca");
+    expect(vicino(dentro, bacheca.x, bacheca.y)).toBe(true);
+    // Il terminale si usa dalla casella sotto: deve restare libera e raggiungibile.
+    const term = oss.oggetti.find((o) => o.azione === "terminale")!;
+    expect(dentro.has(k(term.x, term.y + 1))).toBe(true);
+    // Una bacheca funziona anche senza la voce fra gli oggetti, come il terminale.
+    expect(cosaC({ ...oss, oggetti: [] }, bacheca.x, bacheca.y, { storia: {} })?.azione).toBe("bacheca");
   });
 });

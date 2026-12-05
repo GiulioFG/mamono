@@ -10,18 +10,22 @@ import {
   calpestabile,
   consiglioDiIride,
   cosaC,
+  daTrovare,
   ePorta,
   opposta,
   percorso,
   postoDi,
   presenti,
+  righeLuccichio,
   tessera,
   versoDi,
+  type Azione,
+  type Luccichio,
   type Persona,
   type Posto,
   type Stanza,
 } from "../avventura/luoghi.ts";
-import { battuto, completezza, mazzoInUso, puoSfidare, segnaStoria, sposta, type Direzione } from "../avventura/partita.ts";
+import { battuto, completezza, dai, mazzoInUso, puoSfidare, segnaStoria, segnaTrovato, sposta, type Direzione } from "../avventura/partita.ts";
 import { LATO_SPRITE, disegnaPersonaggio } from "../grafica/sprite.ts";
 import { LATO_TILE, disegnaTile, tileTrasparente } from "../grafica/tile.ts";
 import { TIPI } from "../motore/tipi.ts";
@@ -64,6 +68,28 @@ const VISTA_MINIMA: [number, number] = [11, 11];
 /** Ogni quanti ms avanza l'animazione di una tessera (le macchine più lente dell'acqua). */
 const RITMO: Record<string, number> = { acqua: 170, lava: 280, forgia: 130, terminale: 520, ingranaggio: 320, lanterna: 260 };
 
+/**
+ * Il luccichio per terra: quanto dura un fotogramma, e quanto è grande la stella fotogramma per
+ * fotogramma (1 = una crocetta, 4 = la stella piena). Il giro è lungo e quasi tutto a riposo
+ * apposta: un luccichio che pulsa di continuo sembra un errore di disegno, uno che ogni tanto
+ * «ammicca» si nota con la coda dell'occhio. A riposo però resta una crocetta d'oro, non un
+ * punto: un pixel solo, a scala 3, sul legno non lo vedeva nessuno (provato).
+ */
+const LUCCICHIO_MS = 100;
+const FORME_LUCCICHIO = [1, 2, 3, 4, 3, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1];
+
+/**
+ * Le schermate che si aprono da un luogo, e cosa si legge se non hai ancora un mazzo (prima della
+ * scelta del mazzo non c'è niente da sistemare, comprare o sfidare).
+ */
+const APRE: Record<Azione, { schermo: string; senzaMazzo: string[] }> = {
+  terminale: { schermo: "mazzi", senzaMazzo: ["Il terminale dei mazzi si accende... ma non hai ancora un mazzo.", "Parla con la professoressa!"] },
+  bacheca: {
+    schermo: "sfide",
+    senzaMazzo: ["Sulla bacheca sono appese le sfide del giorno: tre foglietti, tre premi.", "Per accettarne una ti serve un mazzo. Parla con la professoressa!"],
+  },
+  bottega: { schermo: "bottega", senzaMazzo: ["La bottega è chiusa: prima ti serve un mazzo."] },
+};
 interface Moto {
   dx: number;
   dy: number;
@@ -170,6 +196,9 @@ const schermataLuogo: Schermata = (sezione, dati) => {
 
   const salvaPosizione = () => aggiorna((p) => sposta(p, { luogo: st.id, x: io.x, y: io.y, direzione: io.dir }));
   if (ingresso) salvaPosizione();
+
+  /** I luccichii ancora per terra: chi li raccoglie li toglie da qui, e dal disegno. */
+  let luccichii = daTrovare(st, p0);
 
   // ── La pagina ──
   sezione.innerHTML = `<div class="luogo-scena">
@@ -290,6 +319,21 @@ const schermataLuogo: Schermata = (sezione, dati) => {
       return;
     }
     salvaPosizione();
+    const l = luccichii.find((k) => k.x === io.x && k.y === io.y);
+    if (l) raccogli(l);
+  };
+
+  /**
+   * Il premio si salva PRIMA di leggere la frase: chi chiude la scheda a metà dialogo non lo
+   * perde, e non lo ritrova al giro dopo.
+   */
+  const raccogli = (l: Luccichio) => {
+    luccichii = luccichii.filter((k) => k !== l);
+    aggiorna((p) => segnaTrovato(dai(p, l.premio), l.id));
+    suona("premio");
+    void inScena(async () => {
+      await narra(righeLuccichio(l));
+    });
   };
 
   const prova = (d: Direzione, t: number) => {
@@ -357,6 +401,36 @@ const schermataLuogo: Schermata = (sezione, dati) => {
     }
   };
 
+  /** Apre la schermata di un terminale, della bacheca o della bottega (se hai un mazzo). */
+  const apri = async (azione: Azione) => {
+    const cosa = APRE[azione];
+    if (!partita().storia["mazzo-scelto"]) {
+      await narra(cosa.senzaMazzo);
+      return;
+    }
+    suona("conferma");
+    salvaPosizione();
+    smetti();
+    vai(cosa.schermo, { dopo: { schermo: "luogo" } });
+  };
+
+  /** Il mercante: la prima volta si presenta (Conchiglie, luccichii, buste da aprire), poi va al sodo. */
+  const conMercante = async (a: Attore, azione: Azione) => {
+    const p = partita();
+    const b = a.persona!.battute;
+    if (!p.storia["mazzo-scelto"]) {
+      await parlaCome(a, b.bloccato ?? b.prima);
+      return;
+    }
+    const daAprire = p.busteDaAprire.length;
+    const righe = p.storia["bottega"] ? [...b.dopo] : [...b.prima];
+    if (daAprire) righe.push(daAprire === 1 ? "Ho qui una busta a tuo nome: quando vuoi, la apriamo." : `Ho qui ${daAprire} buste a tuo nome: quando vuoi, le apriamo.`);
+    const scelta = await parlaCome(a, righe, ["Fammi vedere", "Niente, grazie"]);
+    aggiorna((q) => segnaStoria(q, "bottega"));
+    if (scelta === 0) await apri(azione);
+    else await parlaCome(a, ["Torna quando vuoi: le buste non scappano."]);
+  };
+
   const conAbitante = async (a: Attore) => {
     const tipo = datiLuogo(st.id).tipo;
     const p = partita();
@@ -367,6 +441,7 @@ const schermataLuogo: Schermata = (sezione, dati) => {
     a.dir = opposta(io.dir);
     const per = a.persona!;
     if (per.personaggio === "iride") await conIride(a);
+    else if (per.azione) await conMercante(a, per.azione);
     else if (per.avversario) await conDuellante(a, per.avversario);
     else await conAbitante(a);
     // Chi lavora torna al suo lavoro; gli altri restano a guardarti ancora un po'.
@@ -389,17 +464,9 @@ const schermataLuogo: Schermata = (sezione, dati) => {
     }
     const cosa = cosaC(st, fx, fy, partita());
     if (!cosa) return;
-    if (cosa.azione === "terminale") {
-      void inScena(async () => {
-        if (!partita().storia["mazzo-scelto"]) {
-          await narra(["Il terminale dei mazzi si accende... ma non hai ancora un mazzo.", "Parla con la professoressa!"]);
-          return;
-        }
-        suona("conferma");
-        salvaPosizione();
-        smetti();
-        vai("mazzi", { dopo: { schermo: "luogo" } });
-      });
+    if (cosa.azione) {
+      const azione = cosa.azione;
+      void inScena(() => apri(azione));
       return;
     }
     if (cosa.testo) {
@@ -537,6 +604,41 @@ const schermataLuogo: Schermata = (sezione, dati) => {
     return { x, y, passo };
   };
 
+  /**
+   * Una stellina d'oro per terra, in pixel del gioco: ogni luccichio ha il giro sfasato (`i`),
+   * così due nella stessa stanza non ammiccano insieme come un'insegna.
+   */
+  const disegnaLuccichio = (x: number, y: number, t: number, i: number) => {
+    const giro = Math.floor(t / LUCCICHIO_MS) + i * 7;
+    const forma = FORME_LUCCICHIO[giro % FORME_LUCCICHIO.length];
+    const cx = x + 8;
+    const cy = y + 10;
+    // Un alone d'oro sempre acceso, a rombo: dice «qui c'è qualcosa» anche a stella ferma.
+    ctx.fillStyle = "rgba(255, 214, 120, 0.28)";
+    ctx.fillRect(cx - 3, cy - 1, 7, 3);
+    ctx.fillRect(cx - 1, cy - 3, 3, 7);
+    ctx.fillRect(cx - 2, cy - 2, 5, 5);
+    // La stella: braccia d'oro lunghe `forma`, cuore bianco, e le diagonali quando è grande.
+    ctx.fillStyle = "#ffc94a";
+    ctx.fillRect(cx - forma, cy, forma * 2 + 1, 1);
+    ctx.fillRect(cx, cy - forma, 1, forma * 2 + 1);
+    if (forma >= 3) {
+      for (const [dx, dy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) ctx.fillRect(cx + dx, cy + dy, 1, 1);
+    }
+    ctx.fillStyle = "#fffbe8";
+    const cuore = forma >= 2 ? 1 : 0;
+    ctx.fillRect(cx - cuore, cy, cuore * 2 + 1, 1);
+    ctx.fillRect(cx, cy - cuore, 1, cuore * 2 + 1);
+    // Al culmine, una scintilla più piccola accanto: è lei che fa «ammiccare» la stella.
+    if (forma === 4) {
+      ctx.fillStyle = "#ffc94a";
+      ctx.fillRect(cx + 3, cy - 4, 3, 1);
+      ctx.fillRect(cx + 4, cy - 5, 1, 3);
+      ctx.fillStyle = "#fffbe8";
+      ctx.fillRect(cx + 4, cy - 4, 1, 1);
+    }
+  };
+
   const disegna = (t: number) => {
     const vw = canvas.width / scala;
     const vh = canvas.height / scala;
@@ -572,6 +674,8 @@ const schermataLuogo: Schermata = (sezione, dati) => {
         disegnaTile(ctx, tile.id, x * LATO_TILE, y * LATO_TILE, LATO_TILE, f);
       }
     }
+
+    luccichii.forEach((l, i) => disegnaLuccichio(l.x * LATO_TILE, l.y * LATO_TILE, t, i));
 
     const tutti = [...attori, io].map((a) => ({ a, ...pixel(a, t) })).sort((p, q) => p.y - q.y);
     ctx.fillStyle = "rgba(10, 8, 20, 0.28)";
