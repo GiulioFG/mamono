@@ -1,21 +1,185 @@
-# Creature · gioco di carte (nome provvisorio)
+# Creature · il gioco di carte dell'arcipelago
 
-Gioco di carte roguelike con creature da catturare e far evolvere, per browser: funziona sul telefono e sul
-computer. Progetto personale. Le creature sono **originali**.
+Un'avventura con un gioco di carte collezionabili, per browser: funziona sul telefono e sul
+computer. Progetto personale. Creature, personaggi, luoghi, grafica e musica sono **originali**.
+Dentro c'è anche la **Spedizione**, il roguelike delle prime fasi (vedi in fondo).
 
 ## Avvio
 
 ```bash
 npm install
 npm run dev      # http://localhost:5173 (anche dal telefono sulla stessa rete: --host è già attivo)
-npm test         # regole, run completa ed equilibrio
+npm test         # regole del duello, avventura, asset, Spedizione, equilibrio
 npm run build    # controllo dei tipi + build in dist/
+npm run asset    # controlla la cartella asset/ e riscrive asset/LEGGIMI.md
 ```
 
 Se `npm test` dice «Cannot find native binding», npm ha saltato un pezzo di rolldown: cancella
 `node_modules` e `package-lock.json` e rilancia `npm install`.
 
-## Come si gioca
+## L'avventura
+
+### La storia, in breve
+
+- Si parte dall'**Osservatorio** della professoressa Iride. Lì scegli il primo mazzo fra tre:
+  **Fiamma e Foglia**, **Roccia e Fulmine**, **Onda e Ombra**. Ognuno batte uno degli altri due e
+  perde col terzo, come carta-forbice-sasso. Poi il duello di prova con Teo, il suo assistente.
+- Sulla **mappa dell'arcipelago** ci sono sei **circoli**, uno per tipo: la Fucina (Brace), la
+  Serra (Germoglio), la Cava (Pietra), la Torre dei Venti (Tuono), il Porto (Marea), la Biblioteca
+  (Ombra). In ognuno due **membri** e un **maestro**: il maestro accetta la sfida dopo che hai
+  battuto i suoi due membri, e se lo batti ti dà il **sigillo** del circolo. L'ordine dei circoli
+  lo scegli tu.
+- Con i sei sigilli si apre il **Faro**: tre guardiani in fila e, in cima, Nico, il tuo rivale.
+- Ogni vittoria vale **buste** da 9 carte. La prima vittoria contro qualcuno vale di più (un
+  maestro dà due buste); le **rivincite** si fanno quante volte vuoi e danno una busta. Perdere
+  non costa niente.
+- Tre serie di buste: **Sorgente** (le carte di base), **Abisso** (sei creature nuove e gli aiuti
+  più cattivi), **Corona** (più rare, e una volta su cinque una leggendaria: si vincono al Faro).
+- Il **mazzo**: 40 carte, al massimo 3 copie della stessa carta. Le **energie** sono illimitate:
+  non si collezionano, si aggiungono e basta. Ci sono quattro posti per i mazzi; si gioca con
+  quello scelto come «in uso».
+- L'**album** mostra le 56 carte: quelle che hai, quelle solo viste (in mano a un avversario) e
+  quelle ancora coperte.
+- La partita si **salva da sola**. Dalle opzioni si esporta e si reimporta come file.
+
+### Il duello
+
+- 40 carte a testa. Si pescano 7 carte; chi non ha creature **Base** rimescola e ripesca, e
+  l'altro pesca una carta in più per ogni volta.
+- Si mettono da parte i **premi** coperti: 2 nel duello di prova, 3 coi membri, 4 coi maestri, 5
+  coi guardiani, 6 in cima al Faro. Ogni creatura avversaria messa KO vale un premio.
+- Si **vince** prendendo l'ultimo premio, o quando l'avversario resta senza creature in campo, o
+  quando all'inizio del suo turno non può pescare.
+- In campo: una creatura **attiva** e fino a 5 in **panchina**.
+- Nel tuo turno peschi una carta, poi in qualunque ordine: metti creature Base in panchina, fai
+  **evolvere** (mai nel primo turno di nessuno dei due, né una creatura entrata in questo turno),
+  attacchi **una energia**, giochi quanti **aiuti** vuoi, ti **ritiri** al massimo una volta
+  (scartando tante energie quanto il costo di ritirata). Poi **attacchi**, e il turno finisce.
+- I tipi girano in cerchio: brace → germoglio → pietra → tuono → marea → ombra → brace. Ognuno
+  batte il successivo: chi colpisce la sua **debolezza** fa danni **×2**; alcune creature hanno una
+  **resistenza** (−20). Valgono solo sull'attiva.
+- **Condizioni** (solo sull'attiva; tornare in panchina o evolvere le toglie): **avvelenata** 10
+  danni a ogni fine turno; **addormentata** non attacca né si ritira, e a fine turno una moneta la
+  sveglia; **paralizzata** non attacca né si ritira fino alla fine del suo prossimo turno;
+  **confusa** quando attacca lancia una moneta, e con croce si fa 20 danni e l'attacco salta.
+- Alcuni attacchi lanciano **monete**: per fare più danni, per attaccare una condizione, o tutto o
+  niente.
+
+### Comandi
+
+| | Tastiera | Telefono |
+|---|---|---|
+| Muoversi, scegliere | frecce o WASD | la croce sullo schermo; sulla mappa si tocca il luogo |
+| A (parla, conferma) | Z, J, Spazio o Invio | il tasto rosso |
+| B (indietro) | X, K o Backspace | il tasto viola |
+| START (menu) | Esc, M o P | START |
+
+Nel duello si gioca anche col dito o col mouse: si tocca una carta della mano o una creatura in
+campo e compare cosa ci si può fare; tenendo premuto si vede la carta per intero. Il menu del
+duello ha il registro di tutto quello che è successo, gli scarti e le regole.
+
+Dall'Osservatorio, Iride spiega le regole e dà un consiglio su dove andare; il terminale accanto
+agli scaffali apre i mazzi. Nel menu di pausa (START) ci sono mazzi, album, Officina degli asset,
+opzioni (volumi, velocità del testo e dell'avversario, esporta/importa) e il ritorno al titolo.
+
+## Cambiare grafica, suoni e musica (la cartella `asset/`)
+
+Ogni cosa che si vede o si sente nel gioco ha una versione **fatta dal codice**: le creature
+disegnate in SVG, la pixel art del mondo, i suoni sintetizzati, le musiche a 8 bit composte per
+questo gioco. La cartella `asset/` serve a **sostituirle** con file tuoi, una alla volta, senza
+toccare il codice:
+
+```
+asset/creature/favillo.png       → l'illustrazione di Favillo, su carte, album e duelli
+asset/personaggi/giocatore.png   → il tuo personaggio che cammina nel mondo
+asset/tile/erba.png              → la tessera d'erba degli interni
+asset/musica/duello.mp3          → la musica dei duelli
+asset/font/testo.woff2           → il carattere di tutto il gioco
+```
+
+Sono **207 voci** in 11 cartelle: creature, aiuti, simboli delle energie, personaggi (sprite),
+ritratti, tessere del mondo, mappa e simboli dei luoghi, interfaccia (logo, retro delle carte,
+buste, sigilli, sfondi), effetti sonori, musiche, carattere.
+
+1. L'elenco completo, con il nome di ogni file, la misura consigliata e cosa hai già sostituito,
+   è in **[`asset/LEGGIMI.md`](asset/LEGGIMI.md)**.
+2. Metti il file con il nome giusto nella cartella giusta. Con `npm run dev` acceso il gioco si
+   ricarica da solo.
+3. **`npm run asset`** controlla i nomi: ti dice quali file il gioco non userà e perché (nome
+   sbagliato, maiuscole, cartella sbagliata, estensione non ammessa), con il nome giusto quando
+   lo indovina, e aggiorna `LEGGIMI.md`.
+4. Dentro il gioco, dal titolo, l'**Officina degli asset** mostra ogni voce con quello che il
+   gioco sta usando, e permette di **provare** un file dal computer prima di copiarlo.
+
+Per tornare alla versione del codice basta cancellare il file. Se usi immagini o suoni presi da
+internet, annota autore e licenza in `asset/CREDITI.md` (per le licenze CC-BY è obbligatorio).
+
+## Com'è fatto
+
+```
+src/
+  main.ts       sceglie il gioco: l'avventura, o la Spedizione con ?modo=spedizione
+  gioco.ts      l'avventura: registra le schermate e parte dal titolo
+  carte/        le carte: 39 creature con i loro attacchi, 6 energie, 11 aiuti; i mazzi iniziali;
+                le tre serie di buste
+  duello/       le regole del duello, pure e deterministiche (stesso seme, stessa partita):
+    regole.ts     preparazione, turni, attacchi, debolezze, condizioni, premi, vittoria; il
+                  registro con una frase per ogni cosa successa
+    ia.ts         l'avversario a punteggi, tre livelli, una mossa alla volta
+  avventura/    il mondo e i progressi:
+    avversari.ts  i 24 avversari con mazzi, premi, buste e chi va battuto prima
+    luoghi.ts     le stanze (mappa a caselle), chi ci sta, cosa dice
+    partita.ts    collezione, mazzi, sigilli, vittorie, storia: funzioni pure
+    personaggi.ts l'aspetto dei 31 personaggi
+  asset/        il sistema di sostituzione:
+    catalogo.ts   le 207 voci sostituibili, con cartelle, formati e misure (puro: lo usa anche lo script)
+    risorse.ts    trova i file in asset/ e li dà al gioco; le prove dall'Officina
+    controllo.ts  cosa è sostituito e cosa non va: lo usa `npm run asset`
+  audio/        effetti sintetizzati e musiche di ripiego (brani.ts: le partiture, note.ts: come si leggono)
+  grafica/      la pixel art disegnata dal codice: sprite, tessere, mappa, ritratti, icone
+  schermi/      le schermate (titolo, luogo, mondo, duello, buste, mazzi, album, Officina, finale)
+                più i pezzi comuni: comandi, menu, dialoghi, la carta disegnata, il salvataggio
+  motore/, dati/, ui/, stile.css   la Spedizione (vedi sotto)
+scripts/asset.ts  `npm run asset`
+asset/            i tuoi file (vuota = tutto dal codice); LEGGIMI.md e CREDITI.md
+test/
+  duello.test.ts        le regole del duello, 300 duelli a mosse casuali, l'avversario
+  duello-vista.test.ts  il tavolo mostra sempre lo stato vero; i menu offrono solo mosse legali
+  avventura.test.ts     avversari, la strada fino in cima al Faro, buste, salvataggi, curva di difficoltà
+  mondo.test.ts         stanze percorribili, porte, chi sta dove, la mappa
+  collezione.test.ts    editor dei mazzi, album, buste, Officina
+  asset.test.ts         catalogo e controllo dei nomi
+  audio.test.ts         le partiture delle musiche
+  (gli altri)           la Spedizione
+```
+
+**Regola di fondo**, la stessa della Spedizione: l'interfaccia non calcola niente. Chiede al
+motore le mosse possibili e mostra quello che riceve.
+
+### Equilibrio dell'avventura
+
+`test/avventura.test.ts` fa giocare ogni mazzo iniziale contro ognuno dei 24 avversari (12 duelli
+a coppia), con l'avversario automatico al posto della persona. Il test è rosso se Teo, il duello
+di prova, si vince meno del 70% delle volte, o se un avversario si batte meno del 15% o più del
+95% in media.
+
+Quello che è venuto fuori misurando (dicembre 2026):
+
+- I **tre mazzi iniziali** si battono a carta-forbice-sasso (da 50/50 a 70/30 secondo la
+  coppia, a favore di chi ha il tipo giusto). Con coppie di tipi opposte un mazzo batteva l'altro su tutti e due i tipi.
+- Il **livello** dell'avversario cambia come gioca, quasi niente quanto vince: contro il livello
+  2, l'1 vince il 55%, il 2 il 53%, il 3 il 54% (504 duelli ciascuno, mazzi diversi). Pesano il
+  mazzo, la mano e le monete. Per questo la difficoltà sta nei mazzi e nei premi.
+- Con un mazzo iniziale nudo si vince fra il 25% e il 95% in media contro ognuno: nessuno è un
+  muro, ma un maestro del tipo sbagliato sì (Brunilde contro Fiamma e Foglia: 8%). Le buste servono
+  a quello.
+
+## La Spedizione (il gioco di prima)
+
+Il roguelike delle fasi 0–5 c'è ancora: dal titolo, «La Spedizione», oppure `?modo=spedizione`
+nell'indirizzo. Ha i suoi salvataggi, separati da quelli dell'avventura.
+
+### Come si gioca
 
 - La run ha **tre atti**: la valle, le grotte, la vetta. Ognuno ha la sua **mappa** di 7 piani a bivi
   e un boss in cima (Vorago, Fornace, Tempestra). Ogni nodo mostra già cosa c'è: uno scontro,
@@ -46,7 +210,7 @@ Se `npm test` dice «Cannot find native binding», npm ha saltato un pezzo di ro
   (l'intenzione lo mostra con «↑ forza»).
 - La partita si **salva da sola** a ogni azione: chiudi e riapri, e premi «Continua».
 
-### Fra una run e l'altra
+#### Fra una run e l'altra
 
 - Ogni run, anche persa al primo piano, vale **frammenti ✦**: 1 per scontro vinto, 3 per élite, 6
   per boss, 2 per cattura, 2 per evoluzione, 12 se arrivi in vetta. Il conto, voce per voce, è
@@ -81,7 +245,7 @@ Se `npm test` dice «Cannot find native binding», npm ha saltato un pezzo di ro
   conferma), così non si perdono cambiando browser.
 - Da computer: tasti `1`–`9` per le carte, `E` per finire il turno, `Invio` per andare avanti.
 
-## Com'è fatto
+### Com'è fatta
 
 ```
 src/
@@ -124,9 +288,7 @@ test/
                      con e senza l'albero intero
 ```
 
-**Regola di fondo:** l'interfaccia non calcola niente. Chiede al motore e mostra quello che riceve.
-
-## Equilibrio
+### Equilibrio della Spedizione
 
 `test/equilibrio.test.ts` fa giocare 200 run per creatura iniziale, dall'inizio alla vetta, al
 giocatore automatico di `test/giocatore.ts`. Non ha **nessuna strategia**: gioca le carte da
@@ -176,3 +338,4 @@ che deve durare.
 | 3 | Progressione fra le run: frammenti, sblocchi, albero dei bonus, Bestiario, esporta/importa | fatta |
 | 4 | Grafica vera delle creature, suoni, animazioni, consigli della prima run, Rifugio | fatta |
 | 5 | Sfida del giorno con seme comune, storico, serie e risultato da condividere (in locale: niente classifica online) | **fatta** |
+| 6 | L'avventura: un gioco di carte collezionabili con mondo da esplorare, sei circoli, il Faro, buste, mazzi, album; la cartella `asset/` per sostituire grafica, suoni e musica | **fatta** |

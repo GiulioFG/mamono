@@ -65,7 +65,8 @@ export interface OpzioniCarta {
 export function htmlCarta(id: string, o: OpzioniCarta = {}): string {
   const c = carta(id);
   const tipo = c.genere === "aiuto" ? "aiuto" : c.tipo;
-  const classi = ["carta", `carta--${c.genere}`, `tipo-${tipo}`, `rarita-${c.rarita}`, o.piccola ? "carta--piccola" : "", o.ignota ? "carta--ignota" : "", o.classe ?? ""]
+  // Una carta mai vista non deve tradire la rarità con la cornice dorata delle rare.
+  const classi = ["carta", `carta--${c.genere}`, `tipo-${tipo}`, o.ignota ? "" : `rarita-${c.rarita}`, o.piccola ? "carta--piccola" : "", o.ignota ? "carta--ignota" : "", o.classe ?? ""]
     .filter(Boolean)
     .join(" ");
   const angolo = o.quante !== undefined ? `<span class="carta-quante">×${o.quante}</span>` : "";

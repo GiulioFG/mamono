@@ -1,0 +1,524 @@
+/*
+ * L'Officina degli asset. La testata sta ferma, sotto scorre tutto il resto; la barra di ricerca
+ * resta appiccicata in cima mentre si scorre (sticky dentro `.off-scorri`).
+ *
+ * Le anteprime hanno lo sfondo a scacchi: è il modo di sempre per far vedere dove un'immagine è
+ * trasparente, e chi prepara un PNG lo deve capire a colpo d'occhio.
+ */
+/* «clip»: un contenitore solo «hidden» si fa ancora scorrere da codice e la testata sparirebbe. */
+.schermo-officina {
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+  overflow: clip;
+}
+.off-scorri {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+.off-corpo {
+  padding: 14px 14px 40px;
+  max-width: 1260px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.off-totale {
+  font-size: 0.8rem;
+  color: var(--carta-2);
+  white-space: nowrap;
+}
+
+.off-intro {
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+.off-intro p,
+.off-intro ol {
+  margin: 0;
+}
+/* Il titolo delle istruzioni è già la regola da sapere; «Come funziona» apre il resto. */
+.off-intro summary {
+  cursor: pointer;
+  font-weight: 700;
+  list-style: none;
+}
+.off-intro summary::-webkit-details-marker {
+  display: none;
+}
+.off-intro-apri {
+  font-weight: 400;
+  font-size: 0.8rem;
+  white-space: nowrap;
+  text-decoration: underline;
+  color: var(--inchiostro-2);
+}
+.off-intro-apri::before {
+  content: "▸ ";
+}
+.off-intro[open] .off-intro-apri {
+  display: none;
+}
+.off-intro[open] summary {
+  margin-bottom: 8px;
+}
+.off-intro ol {
+  padding-left: 1.4em;
+  margin: 8px 0;
+}
+.off-intro li + li {
+  margin-top: 4px;
+}
+.off-intro code,
+.off-sconosciuti code {
+  background: rgba(0, 0, 0, 0.08);
+  padding: 0 0.3em;
+  border-radius: 3px;
+  font-size: 0.92em;
+  overflow-wrap: anywhere;
+}
+.off-intro .off-intro-nota {
+  margin-top: 8px;
+  font-size: 0.82rem;
+  color: var(--inchiostro-2);
+}
+
+.off-sconosciuti {
+  background: #fff1d6;
+  font-size: 0.86rem;
+}
+.off-sconosciuti h2 {
+  margin: 0 0 4px;
+  font-size: 1rem;
+  color: #a3302a;
+}
+.off-sconosciuti p {
+  margin: 0;
+}
+.off-sconosciuti ul {
+  margin: 8px 0 0;
+  padding-left: 1.2em;
+}
+.off-sconosciuti li + li {
+  margin-top: 5px;
+}
+
+.off-barra {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  background: var(--notte);
+  padding: 10px 0 8px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+  align-items: center;
+  border-bottom: 2px solid var(--notte-3);
+}
+.off-cerca {
+  flex: 1 1 240px;
+  min-width: 0;
+  font: inherit;
+  font-size: 0.95rem;
+  padding: 0.4em 0.6em;
+  border: 2px solid #0a0b16;
+  border-radius: 6px;
+  background: var(--notte-3);
+  color: var(--carta);
+}
+.off-cerca:focus {
+  outline: 2px solid var(--oro);
+}
+.off-mostra {
+  display: flex;
+  gap: 5px;
+}
+.off-cartelle {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+  width: 100%;
+}
+@media (max-width: 700px) {
+  .off-cartelle {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-bottom: 4px;
+    scrollbar-width: thin;
+  }
+}
+
+.off-cartella-testa {
+  border-bottom: 3px solid var(--notte-3);
+  padding: 8px 0 10px;
+  margin-bottom: 12px;
+}
+.off-cartella-testa h2 {
+  margin: 0;
+  font-size: 1.15rem;
+  color: var(--oro);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+}
+.off-conto {
+  font-size: 0.7rem;
+  color: var(--carta-2);
+  font-weight: 400;
+  background: var(--notte-3);
+  padding: 0.15em 0.65em;
+  border-radius: 999px;
+}
+.off-cartella-testa p {
+  margin: 6px 0 0;
+  font-size: 0.85rem;
+  color: var(--carta-2);
+  line-height: 1.45;
+}
+.off-cartella-testa .off-consiglio {
+  font-style: italic;
+  color: var(--carta-3);
+}
+.off-regole {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  margin: 8px 0 0;
+  font-size: 0.8rem;
+}
+.off-regole dt {
+  display: inline;
+  color: var(--carta-3);
+}
+.off-regole dt::after {
+  content: ":";
+}
+.off-regole dd {
+  display: inline;
+  margin: 0 0 0 0.4em;
+  color: var(--carta);
+}
+
+.off-voci {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: 12px;
+}
+.off-voce {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  gap: 10px;
+  align-items: start;
+  background: var(--carta);
+  color: var(--inchiostro);
+  border: 3px solid #0a0b16;
+  border-radius: 8px;
+  padding: 8px;
+  box-shadow: 0 3px 0 #0a0b16;
+}
+.off-voce[hidden],
+.off-cartella[hidden] {
+  display: none;
+}
+.off-voce.personalizzata {
+  border-color: #2f7a3a;
+  box-shadow: 0 3px 0 #1d4a24;
+}
+.off-voce--suono,
+.off-voce--musica,
+.off-voce--carattere {
+  grid-template-columns: 64px minmax(0, 1fr);
+}
+
+/* La mappa occupa tutta la riga: è l'unica voce che si giudica solo vedendola grande. */
+.off-voce[data-id="mondo/mappa"] {
+  grid-column: 1 / -1;
+  grid-template-columns: minmax(0, 400px) minmax(0, 1fr);
+}
+
+.off-anteprima {
+  width: 112px;
+  height: 112px;
+  border-radius: 6px;
+  border: 2px solid var(--inchiostro);
+  background-color: #ece5cf;
+  background-image: conic-gradient(#d9d0b5 25%, transparent 0 50%, #d9d0b5 0 75%, transparent 0);
+  background-size: 16px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  overflow: hidden;
+  position: relative;
+}
+.off-anteprima--personaggi {
+  height: 140px;
+}
+.off-voce--suono .off-anteprima,
+.off-voce--musica .off-anteprima,
+.off-voce--carattere .off-anteprima {
+  width: 64px;
+  height: 64px;
+  background: var(--notte-3);
+  color: var(--carta);
+}
+.off-voce--carattere .off-anteprima {
+  background: #fffdf4;
+}
+.off-voce[data-id="mondo/mappa"] .off-anteprima {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
+}
+
+.off-arte {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+}
+.off-arte > svg,
+.off-arte > img {
+  width: 94%;
+  height: 94%;
+  object-fit: contain;
+}
+.off-energia {
+  width: 64px;
+  height: 64px;
+}
+.off-img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+.off-foglio {
+  height: 128px;
+  width: auto;
+  max-width: 100%;
+  object-fit: contain;
+}
+.off-tessera,
+.off-mosaico {
+  width: 48px;
+  height: 48px;
+  flex: none;
+}
+.off-mosaico {
+  background-size: 16px 16px;
+  background-repeat: repeat;
+  outline: 1px dashed rgba(0, 0, 0, 0.25);
+}
+.off-mappa {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.off-luoghi {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.off-luogo {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  margin: -5px 0 0 -5px;
+  border-radius: 50%;
+  background: #d8433c;
+  border: 2px solid #fff;
+}
+.off-icona-luogo {
+  width: 64px;
+  height: 64px;
+}
+.off-ritratto {
+  width: 100px;
+  height: 100px;
+  border-radius: 6px;
+  overflow: hidden;
+  object-fit: cover;
+  font-size: 2.6rem;
+}
+.off-logo {
+  width: 100%;
+  padding: 4px;
+}
+.off-logo .logo-testo span {
+  font-size: 1.05rem;
+  letter-spacing: 0.06em;
+}
+.off-logo .logo-testo small {
+  display: none;
+}
+.off-logo .logo img {
+  max-width: 100%;
+  max-height: 100px;
+}
+.off-sfondo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.off-tela {
+  display: grid;
+  place-items: center;
+  padding: 6px;
+  text-align: center;
+  font-size: 0.7rem;
+  color: var(--carta-2);
+  background: linear-gradient(#1c2040, #121428);
+}
+.off-anteprima .off-dorso,
+.off-anteprima .off-busta {
+  height: 94%;
+  width: auto;
+  aspect-ratio: 5 / 7;
+  font-size: 10px;
+}
+.off-anteprima .off-busta .busta-stella {
+  font-size: 1.8em;
+}
+.off-sigillo {
+  width: 88px;
+  height: 88px;
+}
+.off-carattere {
+  margin: 0;
+  font-size: 0.72rem;
+  line-height: 1.35;
+  text-align: center;
+}
+.off-nota-suono {
+  font-size: 1.8rem;
+}
+.off-errore {
+  font-size: 0.7rem;
+  text-align: center;
+  color: #a3302a;
+  padding: 4px;
+}
+
+.off-dati {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  align-self: stretch;
+}
+.off-etichetta {
+  margin: 0;
+  font-size: 0.95rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+.off-origine {
+  font-size: 0.62rem;
+  font-weight: 700;
+  padding: 0.12em 0.55em;
+  border-radius: 999px;
+  border: 2px solid var(--inchiostro);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+}
+.off-origine--ripiego {
+  background: var(--carta-2);
+  color: var(--inchiostro-2);
+  border-color: var(--carta-3);
+}
+.off-origine--cartella {
+  background: #8fd39a;
+}
+.off-origine--prova {
+  background: var(--oro);
+}
+.off-percorso {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.off-percorso code {
+  font-size: 0.72rem;
+  background: rgba(0, 0, 0, 0.07);
+  padding: 0.15em 0.35em;
+  border-radius: 3px;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+.off-copia {
+  border: 2px solid var(--inchiostro);
+  background: var(--carta-2);
+  color: var(--inchiostro);
+  border-radius: 4px;
+  font-size: 0.66rem;
+  padding: 0.1em 0.45em;
+  flex: none;
+}
+.off-copia:hover {
+  background: #fff8e6;
+}
+.off-misura {
+  margin: 0;
+  font-size: 0.72rem;
+  color: var(--inchiostro-2);
+}
+.off-file {
+  margin: 0;
+  font-size: 0.72rem;
+  line-height: 1.35;
+  color: #2f7a3a;
+}
+.off-file:empty {
+  display: none;
+}
+.off-file.avviso-prova {
+  color: #7a5200;
+}
+.off-file.storto {
+  color: #a3302a;
+}
+.off-azioni {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: auto;
+  padding-top: 4px;
+}
+.off-azioni .bottone {
+  font-size: 0.72rem;
+  padding: 0.3em 0.6em;
+  box-shadow: 0 3px 0 var(--inchiostro);
+}
+.off-niente {
+  text-align: center;
+  color: var(--carta-3);
+}
+
+@media (max-width: 480px) {
+  .off-totale-parola {
+    display: none;
+  }
+  .off-voce {
+    grid-template-columns: 96px minmax(0, 1fr);
+  }
+  .off-anteprima {
+    width: 96px;
+    height: 96px;
+  }
+  .off-anteprima--personaggi {
+    height: 136px;
+  }
+  .off-voce[data-id="mondo/mappa"] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .off-mostra {
+    width: 100%;
+  }
+}

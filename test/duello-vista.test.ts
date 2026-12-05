@@ -1,0 +1,231 @@
+import { describe, expect, it } from "vitest";
+import { AVVERSARI, avversario } from "../src/avventura/avversari.ts";
+import { MAZZI_INIZIALI } from "../src/carte/mazzi.ts";
+import { mossaIA, preparaIA, type Livello } from "../src/duello/ia.ts";
+import {
+  esegui,
+  nuovoDuello,
+  possibili,
+  stessaAzione,
+  type Azione,
+  type InGioco,
+  type Lato,
+  type StatoDuello,
+  type Voce,
+} from "../src/duello/regole.ts";
+import { casuale, type ConSeme } from "../src/motore/casuale.ts";
+import {
+  applicaVoce,
+  durataVoce,
+  motivoBloccata,
+  opzioneRitirata,
+  opzioniAttacco,
+  primaDelleVoci,
+  scelteMano,
+  scelteSuCreatura,
+  suonoDi,
+} from "../src/schermi/duello-vista.ts";
+
+/** Quello che si vede sul tavolo di un lato. `soloQuante`: le carte in mano e nel mazzo si contano soltanto. */
+function firma(s: StatoDuello, soloQuante: [boolean, boolean]) {
+  const creatura = (ig: InGioco | null) =>
+    ig && { id: ig.id, carta: ig.carta, sotto: ig.sotto, energie: ig.energie, danni: ig.danni, veleno: ig.veleno, stato: ig.stato, protetta: ig.protettaFinoAlTurno ?? null };
+  return {
+    turno: s.turno,
+    lati: s.giocatori.map((g, l) => ({
+      mano: soloQuante[l] ? g.mano.length : [...g.mano].sort(),
+      mazzo: soloQuante[l] ? g.mazzo.length : [...g.mazzo].sort(),
+      premi: g.premi,
+      scarti: [...g.scarti].sort(),
+      attiva: creatura(g.attiva),
+      panchina: g.panchina.map(creatura),
+    })),
+  };
+}
+
+/** Le voci di una mossa e se, in quella mossa, un lato ha rimescolato la mano nel mazzo. */
+function rimescolati(voci: Voce[]): [boolean, boolean] {
+  const r: [boolean, boolean] = [false, false];
+  for (const v of voci) if (v.v === "aiuto" && v.carta === "vento-nuovo" && v.lato !== null) r[v.lato] = true;
+  return r;
+}
+
+/**
+ * Un duello fra due mazzi di avversari (pieni di aiuti), metà mosse dall'avversario guidato dal
+ * gioco e metà a caso: così passano anche le mosse strane (ritirate inutili, aiuti sprecati).
+ * Chiama `controlla` prima di ogni mossa.
+ */
+function giocaDuello(seme: number, mazzi: [string[], string[]], controlla: (s: StatoDuello, lato: Lato) => void, dopo: (s0: StatoDuello, s1: StatoDuello, m: { lato: Lato; az: Azione }) => void): StatoDuello {
+  const dado: ConSeme = { seme: seme * 7919 };
+  let s = nuovoDuello({ seme, mazzi, nomi: ["Tu", "Rino"], premi: 4 });
+  s = preparaIA(s, 0, 2);
+  s = preparaIA(s, 1, 2);
+  for (let passi = 0; passi < 900 && s.fase !== "fine"; passi++) {
+    const lato: Lato = s.fase === "promozione" ? (s.daPromuovere[0] as Lato) : s.diTurno;
+    controlla(s, lato);
+    const mosse = possibili(s, lato);
+    const livello = ((seme % 3) + 1) as Livello;
+    const az = casuale(dado) < 0.5 ? mossaIA(s, lato, livello) : mosse[Math.floor(casuale(dado) * mosse.length)];
+    const s1 = esegui(s, lato, az);
+    dopo(s, s1, { lato, az });
+    s = s1;
+  }
+  return s;
+}
+
+const COPPIE: Array<[string, string]> = [
+  ["nico-faro", "gaspare"],
+  ["selene", "aurelio"],
+  ["ardesio", "marina"],
+  ["corvina", "folco"],
+  ["silvano", "nives"],
+  ["remo", "brunilde"],
+];
+
+describe("la vista del tavolo segue le voci del registro", () => {
+  it("dopo ogni mossa, applicare le voci nuove allo stato di prima dà quello che si vede nello stato vero", () => {
+    let mosse = 0;
+    for (let seme = 1; seme <= 120; seme++) {
+      const [x, y] = COPPIE[seme % COPPIE.length];
+      giocaDuello(
+        seme,
+        [avversario(x).mazzo, avversario(y).mazzo],
+        () => {},
+        (s0, s1, m) => {
+          const voci = s1.registro.slice(s0.registro.length);
+          const vista = structuredClone(s0);
+          for (const v of voci) applicaVoce(vista, v, m);
+          const q = rimescolati(voci);
+          expect(firma(vista, q), `seme ${seme}, mossa ${JSON.stringify(m)}, voci ${voci.map((v) => v.v).join(",")}`).toEqual(firma(s1, q));
+          mosse++;
+        },
+      );
+    }
+    expect(mosse).toBeGreaterThan(3000);
+  });
+
+  it("dopo la preparazione: tolte la prima pescata e il primo turno, le voci le rifanno uguali", () => {
+    for (let seme = 1; seme <= 40; seme++) {
+      const mazzo = MAZZI_INIZIALI[seme % 3].carte;
+      let s = nuovoDuello({ seme, mazzi: [mazzo, AVVERSARI[seme % AVVERSARI.length].mazzo], nomi: ["Tu", "Rino"], premi: 3 });
+      s = preparaIA(s, 0, 1);
+      const prima = s.registro.length;
+      s = preparaIA(s, 1, 2);
+      const voci = s.registro.slice(prima);
+      expect(voci.map((v) => v.v)).toEqual(["messaggio", "turno", "pesca"]);
+      const vista = primaDelleVoci(s, voci);
+      expect(vista.turno).toBe(0);
+      for (const v of voci) applicaVoce(vista, v, null);
+      expect(firma(vista, [false, false])).toEqual(firma(s, [false, false]));
+    }
+  });
+});
+
+describe("i menu delle carte", () => {
+  it("mano, attacchi, ritirata e «passa» coprono esattamente le mosse legali, senza inventarne", () => {
+    let controllati = 0;
+    for (let seme = 1; seme <= 60; seme++) {
+      const [x, y] = COPPIE[seme % COPPIE.length];
+      giocaDuello(
+        seme,
+        [avversario(x).mazzo, avversario(y).mazzo],
+        (s, lato) => {
+          if (s.fase !== "turno") return;
+          const legali = possibili(s, lato);
+          const dalMenu: Azione[] = [{ a: "passa" }];
+          s.giocatori[lato].mano.forEach((_, i) => {
+            const scelte = scelteMano(s, lato, i);
+            const bloccata = motivoBloccata(s, lato, i);
+            expect(bloccata === null).toBe(legali.some((m) => "mano" in m && m.mano === i));
+            for (const c of scelte) {
+              if (c.azione) dalMenu.push(c.azione);
+              for (const b of c.bersagli ?? []) dalMenu.push(b.azione);
+              if (!c.azione && !c.bersagli) expect(c.spenta).toBe(true);
+              if (c.bersagli) expect(c.bersagli.length).toBeGreaterThan(1);
+            }
+          });
+          for (const o of opzioniAttacco(s, lato)) {
+            if (o.azione) dalMenu.push(o.azione);
+            else expect(o.motivo).toBeTruthy();
+          }
+          const r = opzioneRitirata(s, lato);
+          if (r) {
+            for (const m of r.mosse) dalMenu.push(m.azione);
+            if (!r.mosse.length) expect(r.motivo).toBeTruthy();
+          }
+          expect(dalMenu).toHaveLength(legali.length);
+          for (const m of legali) expect(dalMenu.some((d) => stessaAzione(d, m)), JSON.stringify(m)).toBe(true);
+          // Toccare una creatura propone solo mosse legali.
+          const g = s.giocatori[lato];
+          for (const posto of [...(g.attiva ? (["attiva"] as const) : []), ...g.panchina.map((_, i) => i)]) {
+            for (const c of scelteSuCreatura(s, lato, posto)) expect(legali.some((m) => stessaAzione(m, c.azione!))).toBe(true);
+          }
+          controllati++;
+        },
+        () => {},
+      );
+    }
+    expect(controllati).toBeGreaterThan(1000);
+  });
+
+  it("dice perché una carta non si gioca", () => {
+    const mazzo = MAZZI_INIZIALI[0].carte;
+    const s = nuovoDuello({ seme: 3, mazzi: [mazzo, mazzo], nomi: ["Tu", "Rino"], premi: 3 });
+    s.fase = "turno";
+    s.turno = 1;
+    s.diTurno = 0;
+    const g = s.giocatori[0];
+    g.attiva = { id: 1, carta: "favillo", sotto: [], energie: [], danni: 0, veleno: false, stato: null, entrataAlTurno: 0 };
+    g.mano = ["fiammardo", "energia-brace", "borraccia"];
+    s.energiaGiocata = true;
+    expect(motivoBloccata(s, 0, 0)).toMatch(/primo turno/);
+    expect(motivoBloccata(s, 0, 1)).toMatch(/una a turno/);
+    expect(motivoBloccata(s, 0, 2)).toMatch(/danni/);
+    s.turno = 3;
+    expect(motivoBloccata(s, 0, 0)).toBeNull();
+    expect(scelteMano(s, 0, 0)[0].testo).toBe("Evolvi Favillo (attiva)");
+    s.diTurno = 1;
+    expect(motivoBloccata(s, 0, 0)).toMatch(/turno/);
+  });
+
+  it("l'attacco dice quanto farà e cosa manca", () => {
+    const mazzo = MAZZI_INIZIALI[0].carte;
+    const s = nuovoDuello({ seme: 3, mazzi: [mazzo, mazzo], nomi: ["Tu", "Rino"], premi: 3 });
+    s.fase = "turno";
+    s.turno = 3;
+    s.diTurno = 0;
+    s.giocatori[0].attiva = { id: 1, carta: "favillo", sotto: [], energie: ["energia-brace"], danni: 0, veleno: false, stato: null, entrataAlTurno: 0 };
+    s.giocatori[1].attiva = { id: 2, carta: "muschietto", sotto: [], energie: [], danni: 0, veleno: false, stato: null, entrataAlTurno: 0 };
+    const [graffio, vampata] = opzioniAttacco(s, 0);
+    expect(graffio.azione).toEqual({ a: "attacca", attacco: 0 });
+    expect(graffio.effetto).toBe("debolezza");
+    expect(graffio.previsto).toBe(20);
+    expect(vampata.azione).toBeUndefined();
+    expect(vampata.mancano).toEqual(["incolore"]);
+    expect(vampata.motivo).toBe("Manca 1 energia.");
+  });
+});
+
+describe("suoni e tempi", () => {
+  it("ogni voce ha il suo suono, il colpo sul punto debole è più forte, la guarigione è muta", () => {
+    const v = (x: Partial<Voce> & Pick<Voce, "v">) => ({ lato: 0, testo: "", ...x }) as Voce;
+    expect(suonoDi(v({ v: "pesca", quante: 1 }))).toBe("pesca");
+    expect(suonoDi(v({ v: "in-campo", carta: "favillo", posto: 0 }))).toBe("carta");
+    expect(suonoDi(v({ v: "energia", carta: "energia-brace", posto: "attiva" }))).toBe("energia");
+    expect(suonoDi(v({ v: "evolve", carta: "fiammardo", posto: "attiva" }))).toBe("evoluzione");
+    expect(suonoDi(v({ v: "attacco", carta: "favillo", attacco: "Vampata" }))).toBe("attacco");
+    expect(suonoDi(v({ v: "danno", posto: "attiva", quanto: 20, effetto: null }))).toBe("colpo");
+    expect(suonoDi(v({ v: "danno", posto: "attiva", quanto: 40, effetto: "debolezza" }))).toBe("colpo-forte");
+    expect(suonoDi(v({ v: "ko", carta: "favillo", posto: "attiva" }))).toBe("ko");
+    expect(suonoDi(v({ v: "moneta", testa: true }))).toBe("moneta");
+    expect(suonoDi(v({ v: "premio", quanti: 1 }))).toBe("premio");
+    expect(suonoDi(v({ v: "condizione", condizione: "avvelenato" }))).toBe("condizione");
+    expect(suonoDi(v({ v: "condizione", condizione: "guarita" }))).toBeNull();
+    expect(suonoDi(v({ v: "cura", posto: "attiva", quanto: 30 }))).toBe("cura");
+    expect(suonoDi(v({ v: "turno", turno: 2 }))).toBeNull();
+    const ko = v({ v: "ko", carta: "favillo", posto: "attiva" });
+    expect(durataVoce(ko, true)).toBe(durataVoce(ko, false));
+    const energia = v({ v: "energia", carta: "energia-brace", posto: "attiva" });
+    expect(durataVoce(energia, true)).toBeLessThan(durataVoce(energia, false));
+  });
+});

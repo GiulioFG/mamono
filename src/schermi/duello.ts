@@ -1,13 +1,940 @@
-import { torna, type Schermata } from "./app.ts";
+import "./duello.css";
+import { musica, suona } from "../audio/audio.ts";
+import { avversario as cercaAvversario, type Avversario } from "../avventura/avversari.ts";
+import { esitoDuello, mazzoInUso, semeDuello } from "../avventura/partita.ts";
+import { spriteDi } from "../avventura/personaggi.ts";
+import { carta, nomeTipo, tipoEnergia } from "../carte/carte.ts";
+import { mossaIA, preparaIA } from "../duello/ia.ts";
+import {
+  POSTI_PANCHINA,
+  basiInMano,
+  esegui,
+  nuovoDuello,
+  possibili,
+  prepara,
+  type Azione,
+  type InGioco,
+  type Lato,
+  type Posto,
+  type StatoDuello,
+  type Voce,
+} from "../duello/regole.ts";
+import { htmlRitrattoPersonaggio } from "../grafica/ritratto-personaggio.ts";
+import { esc, vai, type Dopo, type Schermata } from "./app.ts";
+import { htmlBusta, htmlCarta, htmlDorso, htmlEnergia, htmlSigillo } from "./carta-vista.ts";
+import { ZONE, creaTavolo, disegnaCampo, disegnaMano, elementoCreatura, elementoMano, type Disegno, type Tavolo, type Zona } from "./duello-campo.ts";
+import { FogliDuello, type Modo } from "./duello-fogli.ts";
+import { bagliore, cartaInMostra, entra, moneta, movimentoRidotto, numero, pop, scossa, slancio, striscione, svanisci, vola } from "./duello-effetti.ts";
+import {
+  applicaVoce,
+  durataVoce,
+  esitoPerTe,
+  motivoBloccata,
+  nomeCondizione,
+  primaDelleVoci,
+  suonoDi,
+  type Mossa,
+} from "./duello-vista.ts";
+import { ascolta, type Tasto } from "./input.ts";
+import { avviso } from "./menu.ts";
+import { aggiorna, haPartita, partita, ritardoMosse } from "./stato.ts";
 
-/** SEGNAPOSTO: questa schermata arriva fra poco. */
-function segnaposto(nome: string): Schermata {
-  return (sezione, dati) => {
-    sezione.innerHTML = `<div class="riquadro" style="margin:24px"><p>Schermata «${nome}» in costruzione.</p><button class="bottone" type="button">Indietro</button></div>`;
-    sezione.querySelector("button")!.addEventListener("click", () => torna(dati?.dopo ?? { schermo: "titolo" }));
-  };
+/**
+ * La schermata del DUELLO: `vai("duello", { avversario, dopo? })`.
+ *
+ * Il flusso, dall'alto: presentazione e moneta → preparazione del campo → turni (i tuoi aspettano
+ * una scelta; quelli dell'avversario chiamano `mossaIA` una mossa alla volta) → promozioni dopo un
+ * KO → fine, con l'esito registrato nella partita e il passaggio alle buste o al luogo.
+ *
+ * Le regole non stanno qui: ogni scelta offerta viene da `possibili` (attraverso i menu di
+ * `duello-vista.ts`) e ogni mossa passa da `esegui`. Quello che `esegui` restituisce si MOSTRA
+ * una voce del registro alla volta (`riproduci`), con testo, suono e animazione; solo alla fine il
+ * tavolo si riallinea allo stato vero. Il duello non si salva a metà: uscire non registra niente.
+ *
+ * Gli altri pezzi: `duello-campo.ts` disegna il tavolo, `duello-effetti.ts` le animazioni,
+ * `duello-fogli.ts` i menu e i riquadri che si aprono sopra, `duello-vista.ts` i calcoli puri
+ * (cosa si vede a metà di una mossa, quali voci offrire nei menu).
+ *
+ * Comandi: tocco e mouse su tutto; con la tastiera le frecce spostano il fuoco fra le file del
+ * tavolo (panchina e attiva avversarie, la tua attiva, la tua panchina, la mano, i comandi), A
+ * sceglie, B torna indietro, START apre la pausa. Durante le mosse dell'avversario A o un tocco
+ * fanno andare avanti più svelti. Tenere premuto (o il tasto destro) mostra una carta in grande.
+ */
+
+interface DatiDuello {
+  avversario?: string;
+  dopo?: Dopo;
 }
 
-export const SCHERMATE: Record<string, Schermata> = {
-  "duello": segnaposto("duello"),
+/** Come finisce l'attesa di una tua scelta: una mossa, la resa, o la schermata che se ne va. */
+type Decisione = Azione | "resa" | "via";
+
+/** Millisecondi di pressione per aprire il dettaglio di una carta. */
+const PRESSIONE_LUNGA = 480;
+/** ms dopo l'inizio della tua scelta in cui la A si ignora (vedi `sceltaDa`). */
+const ATTESA_DOPO_RIPRODUZIONE = 350;
+
+class SchermoDuello {
+  private readonly t: Tavolo;
+  private readonly fogli: FogliDuello;
+  private readonly a: Avversario;
+  private s: StatoDuello;
+  /** Lo stato che si VEDE: resta indietro rispetto a `s` mentre le voci nuove vengono mostrate. */
+  private vista: StatoDuello;
+  private modo: Modo = "intro";
+  private vivo = true;
+  private resa = false;
+  private readonly pulizie: Array<() => void> = [];
+
+  private risolviScelta: ((d: Decisione) => void) | null = null;
+  private finePreparazione: (() => void) | null = null;
+  private prep: { attiva: number | null; panchina: number[] } = { attiva: null, panchina: [] };
+
+  /** Chiude l'attesa in corso (un tocco o A durante le mosse fanno andare avanti). */
+  private salta: (() => void) | null = null;
+  private saltato = false;
+  /** Finché c'è qualcosa aperto sopra al tavolo (pausa, dettaglio) le mosse aspettano. */
+
+  private fuoco: HTMLElement | null = null;
+  /**
+   * Quando è cominciata la tua scelta (ms, `performance.now()`). Chi tiene premuto A per far
+   * scorrere il turno dell'avversario non deve ritrovarsi a giocare una carta (o a finire il
+   * turno) con l'ultimo colpo: per `ATTESA_DOPO_RIPRODUZIONE` ms la A si ignora.
+   */
+  private sceltaDa = 0;
+  private fuocoDove: { zona: Zona; i: number } | null = null;
+  private ignoraClic = false;
+
+  constructor(
+    sezione: HTMLElement,
+    private readonly id: string,
+    private readonly dopo: Dopo | undefined,
+    mazzo: string[],
+  ) {
+    this.a = cercaAvversario(id);
+    let seme = 0;
+    const p = aggiorna((p0) => {
+      const r = semeDuello(p0);
+      seme = r.seme;
+      return r.partita;
+    });
+    this.s = nuovoDuello({ seme, mazzi: [mazzo, this.a.mazzo], nomi: [p.nome, this.a.nome], premi: this.a.premi });
+    this.vista = structuredClone(this.s);
+
+    const intestazione = `<span class="du-ritratto">${htmlRitrattoPersonaggio(spriteDi(id), "du-ritratto-img")}</span><span class="du-chi"><b>${esc(this.a.nome)}</b><small>${esc(this.a.titolo)}</small></span>`;
+    this.t = creaTavolo(sezione, intestazione);
+    this.fogli = new FogliDuello({
+      t: this.t,
+      stato: () => this.s,
+      vista: () => this.vista,
+      modo: () => this.modo,
+      decidi: (az) => this.decidi(az),
+      arrenditi: () => {
+        this.resa = true;
+        this.saltaAttesa();
+        this.risolviScelta?.("resa");
+      },
+    });
+    this.collegaComandi();
+    musica(this.a.sigillo || this.a.luogo === "faro" || id.startsWith("nico") ? "duello-maestro" : "duello");
+    void this.gioca().catch((e: unknown) => this.guasto(e));
+  }
+
+  smonta(): void {
+    this.vivo = false;
+    this.salta?.();
+    this.fogli.smonta();
+    this.risolviScelta?.("via");
+    for (const f of this.pulizie.splice(0)) f();
+  }
+
+  // ───────────────────────────────────────────────────────────────────────────────────────────
+  // Il filo del duello
+  // ───────────────────────────────────────────────────────────────────────────────────────────
+
+  private async gioca(): Promise<void> {
+    await this.intro();
+    if (!this.vivo) return;
+    await this.preparazione();
+    while (this.vivo && !this.resa && this.s.fase !== "fine") {
+      const s = this.s;
+      if (s.fase === "promozione") {
+        if (s.daPromuovere.includes(0)) await this.promozione();
+        else await this.mossaAvversario();
+      } else if (s.diTurno === 0) {
+        const d = await this.scegli();
+        if (d === "resa" || d === "via") break;
+        await this.fai(0, d);
+      } else await this.mossaAvversario();
+    }
+    if (this.vivo) await this.fine();
+  }
+
+  private guasto(e: unknown): void {
+    console.error(e);
+    if (!this.vivo) return;
+    this.modo = "fine";
+    this.t.sopra.innerHTML = `<div class="du-modale"><div class="du-velo"></div><div class="du-modale-box riquadro"><p>Qualcosa si è inceppato nel duello: questo duello non conta.</p><button type="button" class="bottone primario">Torna indietro</button></div></div>`;
+    this.t.sopra.querySelector("button")!.addEventListener("click", () => vai(this.dopo?.schermo ?? "luogo", this.dopo?.dati));
+  }
+
+  private async intro(): Promise<void> {
+    this.modo = "intro";
+    this.disegnaComandi();
+    const premi = Array.from({ length: this.a.premi }, () => htmlDorso("du-premio")).join("");
+    const box = document.createElement("div");
+    box.className = "du-intro";
+    box.innerHTML = `
+      <div class="du-vs">
+        <div class="du-vs-lato du-vs-tu">${htmlRitrattoPersonaggio("giocatore", "du-vs-ritratto")}<b>${esc(this.s.giocatori[0].nome)}</b></div>
+        <div class="du-vs-x" aria-hidden="true">VS</div>
+        <div class="du-vs-lato du-vs-loro">${htmlRitrattoPersonaggio(spriteDi(this.id), "du-vs-ritratto")}<b>${esc(this.a.nome)}</b><small>${esc(this.a.titolo)}</small></div>
+      </div>
+      <div class="du-vs-premi"><span class="du-premi-carte">${premi}</span><span>${this.a.premi === 1 ? "Un premio" : `${this.a.premi} premi`} a testa da prendere</span></div>
+      <p class="du-intro-testo">${esc(this.a.nome)} accetta la sfida!</p>
+      <div class="du-intro-moneta"></div>
+      <p class="du-intro-tocca">tocca per andare avanti</p>`;
+    this.t.sopra.append(box);
+    const testo = box.querySelector<HTMLElement>(".du-intro-testo")!;
+    const R = ritardoMosse() / 700;
+    this.saltato = false;
+    await this.aspetta(1900 * R);
+    if (!this.vivo) return;
+
+    const [lancio, ...altre] = this.s.registro;
+    testo.textContent = "Una moneta decide chi comincia…";
+    this.saltato = false;
+    if (lancio?.v === "moneta") {
+      suona("moneta");
+      await moneta(box.querySelector<HTMLElement>(".du-intro-moneta")!, lancio.testa, 1300 * R, "du-moneta-intro");
+      testo.textContent = lancio.testo;
+      this.registra(lancio);
+      this.saltato = false;
+      await this.aspetta(1300 * R);
+    }
+    for (const v of altre) {
+      if (!this.vivo) return;
+      testo.textContent = v.testo;
+      this.registra(v);
+      this.saltato = false;
+      await this.aspetta(1300 * R);
+    }
+    box.classList.add("via");
+    await new Promise((r) => setTimeout(r, 250));
+    box.remove();
+  }
+
+  // ── Preparazione ──
+
+  private preparazione(): Promise<void> {
+    this.modo = "preparazione";
+    this.prep = { attiva: null, panchina: [] };
+    this.disegnaPreparazione();
+    const basi = basiInMano(this.s.giocatori[0]);
+    this.mettiFuoco(elementoMano(this.t, basi[0] ?? 0), false);
+    return new Promise<void>((r) => (this.finePreparazione = r));
+  }
+
+  private disegnaPreparazione(): void {
+    const s = this.s;
+    const g = s.giocatori[0];
+    const finta = (i: number): InGioco => ({ id: -(i + 1), carta: g.mano[i], sotto: [], energie: [], danni: 0, veleno: false, stato: null, entrataAlTurno: 0 });
+    const vista = structuredClone(s);
+    vista.giocatori[0].attiva = this.prep.attiva === null ? null : finta(this.prep.attiva);
+    vista.giocatori[0].panchina = this.prep.panchina.map(finta);
+    this.vista = vista;
+    disegnaCampo(this.t, vista, { vuotaAttiva: ["Attiva", "tocca una Base"], copriAvversario: true });
+    const etichette = new Map<number, string>();
+    if (this.prep.attiva !== null) etichette.set(this.prep.attiva, "Attiva");
+    this.prep.panchina.forEach((i) => etichette.set(i, "Panchina"));
+    disegnaMano(this.t, g.mano, { giocabili: new Set(basiInMano(g)), etichette });
+    this.disegnaComandi();
+    this.t.radice.dataset.modo = this.modo;
+    this.invito(
+      this.prep.attiva === null
+        ? "Prepara il campo: tocca una creatura Base della mano per farla tua attiva."
+        : `Ora, se vuoi, fino a ${POSTI_PANCHINA} creature Base in panchina. Poi «Pronto!».`,
+    );
+    this.ripristinaFuoco();
+  }
+
+  private toccaPreparazione(i: number): void {
+    const g = this.s.giocatori[0];
+    if (!basiInMano(g).includes(i)) {
+      avviso("All'inizio in campo vanno solo creature Base.");
+      return;
+    }
+    const p = this.prep;
+    suona("conferma");
+    if (p.attiva === i) p.attiva = null;
+    else if (p.panchina.includes(i)) p.panchina = p.panchina.filter((x) => x !== i);
+    else if (p.attiva === null) p.attiva = i;
+    else if (p.panchina.length < POSTI_PANCHINA) p.panchina.push(i);
+    else avviso(`In panchina ci stanno ${POSTI_PANCHINA} creature.`);
+    this.disegnaPreparazione();
+  }
+
+  private async confermaPreparazione(): Promise<void> {
+    const { attiva, panchina } = this.prep;
+    if (attiva === null || this.modo !== "preparazione") return;
+    let s = prepara(this.s, 0, attiva, panchina);
+    const prima = s.registro.length;
+    s = preparaIA(s, 1, this.a.livello);
+    const voci = s.registro.slice(prima);
+    // Le creature finte della preparazione prendono l'id vero: così restano dove sono, senza rientrare.
+    const g0 = s.giocatori[0];
+    const rinomina = (finto: number, vero: number) => {
+      const el = this.t.radice.querySelector<HTMLElement>(`.cr[data-ig="${finto}"]`);
+      if (el) el.dataset.ig = String(vero);
+    };
+    rinomina(-(attiva + 1), g0.attiva!.id);
+    panchina.forEach((i, k) => rinomina(-(i + 1), g0.panchina[k].id));
+
+    this.s = s;
+    this.vista = primaDelleVoci(s, voci);
+    this.modo = "riproduzione";
+    this.disegnaComandi();
+    const { nuove } = this.disegna();
+    nuove.forEach((el, k) => void entra(el, k * 140));
+    suona("carta");
+    const quante = s.giocatori[1].panchina.length;
+    this.invito(`${this.a.nome} schiera ${carta(s.giocatori[1].attiva!.carta).nome}${quante ? ` e ${quante === 1 ? "un'altra creatura" : `altre ${quante} creature`} in panchina` : ""}.`);
+    this.saltato = false;
+    await this.aspetta((900 + nuove.length * 140) * (ritardoMosse() / 700));
+    await this.riproduci(voci, null, s);
+    this.finePreparazione?.();
+    this.finePreparazione = null;
+  }
+
+  // ── Turni ──
+
+  /** Aspetta la tua prossima mossa. */
+  private scegli(): Promise<Decisione> {
+    this.modo = "scelta";
+    this.vista = structuredClone(this.s);
+    this.disegna();
+    this.disegnaComandi();
+    const attacchi = possibili(this.s, 0).some((m) => m.a === "attacca");
+    this.invito(attacchi ? "Tocca a te: la tua attiva può attaccare. Tocca una carta o una creatura." : "Tocca a te: tocca una carta della mano o una tua creatura.");
+    // Il fuoco non resta mai sui comandi: lì, durante la riproduzione, c'era «Avanti», e al suo
+    // posto adesso c'è «Fine turno» (una A di troppo finirebbe il turno senza volerlo).
+    if (!this.fuoco?.isConnected || this.fuoco.dataset.zona === "comandi") this.mettiFuoco(this.primoFuoco(), false);
+    this.sceltaDa = performance.now();
+    return this.attendiDecisione();
+  }
+
+  private attendiDecisione(): Promise<Decisione> {
+    return new Promise<Decisione>((r) => {
+      this.risolviScelta = (d) => {
+        this.risolviScelta = null;
+        r(d);
+      };
+    });
+  }
+
+  private decidi(az: Azione): void {
+    this.fogli.chiudiFoglio();
+    this.risolviScelta?.(az);
+  }
+
+  private async promozione(): Promise<void> {
+    this.modo = "promozione";
+    this.vista = structuredClone(this.s);
+    this.disegna();
+    this.disegnaComandi();
+    this.invito("La tua attiva è fuori: scegli chi entra in campo dalla panchina.");
+    const attesa = this.attendiDecisione();
+    this.fogli.apriPromozione();
+    const d = await attesa;
+    if (d !== "resa" && d !== "via") await this.fai(0, d);
+  }
+
+  private async mossaAvversario(): Promise<void> {
+    this.modo = "riproduzione";
+    this.disegnaComandi();
+    this.saltato = false;
+    await this.aspetta(ritardoMosse());
+    if (!this.vivo || this.resa) return;
+    let az: Azione;
+    try {
+      az = mossaIA(this.s, 1, this.a.livello);
+    } catch (e) {
+      console.error(e);
+      az = possibili(this.s, 1).find((m) => m.a === "passa" || m.a === "promuovi") ?? { a: "passa" };
+    }
+    await this.fai(1, az);
+  }
+
+  private async fai(lato: Lato, az: Azione): Promise<void> {
+    const s0 = this.s;
+    let s1: StatoDuello;
+    try {
+      s1 = esegui(s0, lato, az);
+    } catch (e) {
+      // Non dovrebbe succedere: le mosse vengono tutte da `possibili`.
+      console.error(e);
+      if (lato === 0) {
+        avviso("Questa mossa adesso non si può fare.");
+        return;
+      }
+      s1 = esegui(s0, 1, possibili(s0, 1).find((m) => m.a === "passa" || m.a === "promuovi")!);
+    }
+    this.s = s1;
+    await this.riproduci(s1.registro.slice(s0.registro.length), { lato, az }, s1);
+  }
+
+  private async fine(): Promise<void> {
+    this.modo = "fine";
+    this.fogli.chiudiFoglio();
+    this.disegnaComandi();
+    this.t.radice.dataset.modo = this.modo;
+    const esito = this.resa ? "perso" : esitoPerTe(this.s);
+    // Si registra SUBITO: se chi gioca chiude la scheda sul riquadro finale, il risultato conta.
+    const e = esitoDuello(partita(), this.id, esito);
+    aggiorna(() => e.partita);
+    suona(esito === "vinto" ? "vittoria" : "sconfitta");
+    musica(esito === "vinto" ? "vittoria" : "sconfitta");
+
+    const titolo = esito === "vinto" ? "Vittoria!" : esito === "perso" ? "Sconfitta" : "Pareggio";
+    const motivo = this.resa ? "Ti sei arreso." : (this.s.motivo ?? "");
+    const buste = e.buste.length
+      ? `<div class="du-esito-premi"><span class="du-esito-buste">${e.buste.map((b) => htmlBusta(b, "du-busta")).join("")}</span><span>${e.buste.length === 1 ? "Una busta da aprire" : `${e.buste.length} buste da aprire`}</span></div>`
+      : "";
+    const sigillo = e.sigillo ? `<div class="du-esito-premi">${htmlSigillo(e.sigillo, "du-esito-sigillo")}<span>Sigillo ${nomeTipo(e.sigillo)}!</span></div>` : "";
+    const box = document.createElement("div");
+    box.className = `du-esito du-esito--${esito}`;
+    box.innerHTML = `<div class="du-velo"></div><div class="du-esito-box riquadro" role="dialog" aria-label="${titolo}">
+        <h2>${titolo}</h2><p>${esc(motivo)}</p>${sigillo}${buste}
+        <button type="button" class="bottone primario du-continua">Continua</button></div>`;
+    this.t.sopra.append(box);
+    const pulsante = box.querySelector<HTMLButtonElement>(".du-continua")!;
+    pulsante.focus({ preventScroll: true });
+    await new Promise<void>((r) => {
+      const smetti = ascolta((t) => {
+        if (t === "a" || t === "start") via();
+      });
+      const via = () => {
+        smetti();
+        r();
+      };
+      this.pulizie.push(smetti);
+      pulsante.addEventListener("click", via);
+    });
+    if (!this.vivo) return;
+    const prima = this.dopo?.dati && typeof this.dopo.dati === "object" ? (this.dopo.dati as Record<string, unknown>) : {};
+    const meta: Dopo = { schermo: this.dopo?.schermo ?? "luogo", dati: { ...prima, dopoDuello: { avversario: this.id, esito } } };
+    if (e.buste.length) vai("buste", { buste: e.buste, sigillo: e.sigillo, dopo: meta });
+    else vai(meta.schermo, meta.dati);
+  }
+
+  // ───────────────────────────────────────────────────────────────────────────────────────────
+  // Mostrare quello che succede
+  // ───────────────────────────────────────────────────────────────────────────────────────────
+
+  private async riproduci(voci: Voce[], mossa: Mossa | null, finale: StatoDuello): Promise<void> {
+    this.modo = "riproduzione";
+    this.fogli.chiudiFoglio();
+    this.disegnaComandi();
+    this.disegna();
+    for (const v of voci) {
+      if (!this.vivo || this.resa) return;
+      await this.attendiPausa();
+      await this.mostraVoce(v, mossa);
+    }
+    this.vista = structuredClone(finale);
+    this.disegna();
+  }
+
+  /** Un rettangolo grande come una carta piccola, centrato su `r` (per far partire un volo). */
+  private rettangoloCarta(r: DOMRect, w = 52): DOMRect {
+    return new DOMRect(r.left + r.width / 2 - w / 2, r.top + r.height / 2 - w * 0.6, w, w * 1.2);
+  }
+
+  /** Da dove parte una carta giocata da `lato`: la carta in mano (tua) o i dorsi dell'avversario. */
+  private origine(lato: Lato, mossa: Mossa | null): DOMRect {
+    if (lato === 0 && mossa && "mano" in mossa.az) {
+      const el = elementoMano(this.t, mossa.az.mano);
+      if (el) return el.getBoundingClientRect();
+    }
+    return this.rettangoloCarta(this.t.lati[lato].mano.getBoundingClientRect());
+  }
+
+  /** Dove arriva una carta pescata: in fondo alla tua mano, o fra i dorsi dell'avversario. */
+  private arrivoInMano(lato: Lato): DOMRect {
+    if (lato === 1) return this.rettangoloCarta(this.t.lati[1].mano.getBoundingClientRect(), 30);
+    const carte = this.t.mano.querySelectorAll<HTMLElement>(".du-carta-mano");
+    const ultima = carte[carte.length - 1];
+    const box = this.t.mano.getBoundingClientRect();
+    if (!ultima) return this.rettangoloCarta(box, 60);
+    const r = ultima.getBoundingClientRect();
+    return new DOMRect(Math.min(r.right + 6, box.right - r.width), r.top, r.width, r.height);
+  }
+
+  private async mostraVoce(v: Voce, mossa: Mossa | null): Promise<void> {
+    this.saltato = false;
+    const R = ritardoMosse() / 700;
+    const durata = durataVoce(v, v.lato === 0 && mossa?.lato === 0) * R;
+    const inizio = performance.now();
+    const t = this.t;
+    this.registra(v);
+    this.mostraTesto(v.testo, v.lato);
+    const suono = suonoDi(v);
+    if (suono) suona(suono);
+    const applica = (nuoveDa?: number): Disegno => {
+      applicaVoce(this.vista, v, mossa);
+      return this.disegna(nuoveDa);
+    };
+    const lato = v.lato;
+
+    switch (v.v) {
+      case "turno":
+        applica();
+        striscione(t.strato, lato === 0 ? "Tocca a te" : `Tocca a ${this.a.nome}`, lato === 0 ? "mio" : "suo", Math.max(700, durata));
+        break;
+      case "pesca": {
+        if (lato === null) break;
+        const da = t.lati[lato].mazzo.getBoundingClientRect();
+        const prima = this.vista.giocatori[lato].mano.length;
+        const voli: Promise<void>[] = [];
+        for (let k = 0; k < Math.min(v.quante, 4); k++) {
+          voli.push(new Promise((r) => setTimeout(r, k * 90)).then(() => vola(t.strato, htmlDorso(), da, this.arrivoInMano(lato), 380)));
+        }
+        await Promise.all(voli);
+        applica(prima);
+        break;
+      }
+      case "in-campo": {
+        if (lato === null) break;
+        const daMano = mossa?.az.a === "panchina" && mossa.lato === lato;
+        const da = daMano ? this.origine(lato, mossa) : this.rettangoloCarta(t.lati[lato].mazzo.getBoundingClientRect());
+        const { nuove } = applica();
+        const el = nuove[0];
+        if (el) {
+          el.style.visibility = "hidden";
+          await vola(t.strato, htmlCarta(v.carta, { piccola: true }), this.rettangoloCarta(da, Math.min(da.width, 70)), el.getBoundingClientRect(), 360, "du-volo-carta");
+          el.style.visibility = "";
+          void entra(el);
+        }
+        break;
+      }
+      case "evolve": {
+        if (lato === null) break;
+        const el = elementoCreatura(t, lato, v.posto);
+        if (el) await vola(t.strato, htmlCarta(v.carta, { piccola: true }), this.rettangoloCarta(this.origine(lato, mossa), 56), el.getBoundingClientRect(), 380, "du-volo-carta");
+        applica();
+        bagliore(elementoCreatura(t, lato, v.posto));
+        break;
+      }
+      case "energia": {
+        if (lato === null) break;
+        const el = elementoCreatura(t, lato, v.posto);
+        if (el) {
+          const meta = el.querySelector(".cr-energie")!.getBoundingClientRect();
+          const da = this.rettangoloCarta(this.origine(lato, mossa), 30);
+          await vola(t.strato, htmlEnergia(tipoEnergia(v.carta)), new DOMRect(da.left, da.top, 30, 30), new DOMRect(meta.right - 16, meta.top - 4, 18, 18), 420, "du-volo-energia");
+        }
+        applica();
+        pop(elementoCreatura(t, lato, v.posto)?.querySelector(".cr-energie .energia:last-child") ?? null);
+        break;
+      }
+      case "aiuto":
+        cartaInMostra(t.strato, htmlCarta(v.carta), Math.max(900, durata * 0.95));
+        applica();
+        break;
+      case "attacco": {
+        if (lato === null) break;
+        const el = elementoCreatura(t, lato, "attiva");
+        if (el) numero(t.strato, el, v.attacco, "nome-attacco");
+        await slancio(el, lato === 0 ? -1 : 1);
+        applica();
+        break;
+      }
+      case "moneta": {
+        // Il risultato si scrive quando la moneta è ferma, non mentre gira: sennò lo si legge prima.
+        const ms = Math.max(700, durata - 100);
+        const giro = movimentoRidotto() ? 0 : Math.min(900, ms * 0.6);
+        this.t.testo.textContent = "La moneta gira…";
+        const ferma = window.setTimeout(() => this.vivo && this.mostraTesto(v.testo, v.lato), giro);
+        await moneta(t.strato, v.testa, ms);
+        clearTimeout(ferma);
+        this.mostraTesto(v.testo, v.lato);
+        applica();
+        break;
+      }
+      case "danno": {
+        if (lato === null) break;
+        applica();
+        const el = elementoCreatura(t, lato, v.posto);
+        if (el) {
+          numero(t.strato, el, `−${v.quanto}`, `danno ${v.effetto ?? ""}`);
+          scossa(el, v.effetto === "debolezza");
+          if (v.effetto) setTimeout(() => numero(t.strato, el, v.effetto === "debolezza" ? "Punto debole!" : "Resiste", "nota-effetto"), 220);
+        }
+        break;
+      }
+      case "cura": {
+        if (lato === null) break;
+        applica();
+        const el = elementoCreatura(t, lato, v.posto);
+        if (el) numero(t.strato, el, `+${v.quanto}`, "cura");
+        break;
+      }
+      case "condizione": {
+        if (lato === null) break;
+        applica();
+        const el = elementoCreatura(t, lato, "attiva");
+        if (el) {
+          numero(t.strato, el, v.condizione === "guarita" ? "Sta bene" : nomeCondizione(v.condizione) + "!", `cond cond-${v.condizione}`);
+          if (v.condizione !== "guarita") pop(el.querySelector(`.cr-stato--${v.condizione}`));
+        }
+        break;
+      }
+      case "scarta-energia": {
+        if (lato === null) break;
+        const el = elementoCreatura(t, lato, v.posto);
+        if (el) numero(t.strato, el, v.quante === 1 ? "−1 energia" : `−${v.quante} energie`, "via-energia");
+        applica();
+        break;
+      }
+      case "ko": {
+        if (lato === null) break;
+        const el = elementoCreatura(t, lato, v.posto);
+        if (el) {
+          numero(t.strato, el, "KO!", "ko");
+          await svanisci(el);
+        }
+        applica();
+        break;
+      }
+      case "premio": {
+        if (lato === null) break;
+        const da = this.rettangoloCarta(t.lati[lato].premi.getBoundingClientRect(), 34);
+        await vola(t.strato, htmlDorso(), da, this.arrivoInMano(lato), 460);
+        applica(this.vista.giocatori[lato].mano.length);
+        break;
+      }
+      default:
+        applica();
+        break;
+    }
+    await this.aspetta(Math.max(0, durata - (performance.now() - inizio)));
+  }
+
+  /** Ridisegna il tavolo da `vista` (mano compresa) e rimette il fuoco dov'era. */
+  private disegna(nuoveDa?: number): Disegno {
+    const promozione = this.modo === "promozione" || (this.vista.fase === "promozione" && this.vista.daPromuovere.includes(0));
+    const d = disegnaCampo(this.t, this.vista, promozione ? { vuotaAttiva: ["Chi entra?", "scegli dalla panchina"] } : {});
+    const mano = this.vista.giocatori[0].mano;
+    if (this.modo === "scelta") {
+      const giocabili = new Set(mano.map((_, i) => i).filter((i) => motivoBloccata(this.s, 0, i) === null));
+      disegnaMano(this.t, mano, { giocabili, nuoveDa });
+    } else disegnaMano(this.t, mano, { nuoveDa });
+    const attiva = elementoCreatura(this.t, 0, "attiva");
+    attiva?.classList.toggle("pronta", this.modo === "scelta" && possibili(this.s, 0).some((m) => m.a === "attacca"));
+    this.t.radice.dataset.modo = this.modo;
+    this.ripristinaFuoco();
+    return d;
+  }
+
+  private mostraTesto(testo: string, lato: Lato | null): void {
+    const m = this.t.messaggio;
+    m.classList.remove("invito", "nuovo");
+    m.dataset.lato = lato === null ? "" : String(lato);
+    this.t.testo.textContent = testo;
+    void m.offsetWidth;
+    m.classList.add("nuovo");
+  }
+
+  /** Un invito a fare qualcosa (non va nel registro). */
+  private invito(testo: string): void {
+    this.mostraTesto(testo, 0);
+    this.t.messaggio.classList.add("invito");
+  }
+
+  private registra(v: Voce): void {
+    const li = document.createElement("li");
+    if (v.v === "turno") {
+      li.className = "du-reg-turno";
+      li.textContent = `Turno ${v.turno} · ${v.lato === 0 ? "tu" : this.a.nome}`;
+    } else {
+      li.className = `du-reg du-reg--${v.lato ?? "x"}`;
+      li.textContent = v.testo;
+    }
+    const r = this.t.registro;
+    r.append(li);
+    while (r.children.length > 400) r.firstElementChild!.remove();
+    r.parentElement!.scrollTop = r.parentElement!.scrollHeight;
+  }
+
+  // ───────────────────────────────────────────────────────────────────────────────────────────
+  // Attese, pausa, comandi
+  // ───────────────────────────────────────────────────────────────────────────────────────────
+
+  /** Aspetta `ms` (o meno, se chi gioca tocca o preme A), poi l'eventuale pausa. */
+  private async aspetta(ms: number): Promise<void> {
+    await new Promise<void>((risolvi) => {
+      if (!this.vivo || this.saltato || ms <= 0) {
+        risolvi();
+        return;
+      }
+      const fatto = () => {
+        clearTimeout(timer);
+        if (this.salta === fatto) this.salta = null;
+        risolvi();
+      };
+      const timer = window.setTimeout(fatto, ms);
+      this.salta = fatto;
+    });
+    await this.attendiPausa();
+  }
+
+  private async attendiPausa(): Promise<void> {
+    while (this.fogli.inPausa && this.vivo) await this.fogli.inPausa;
+  }
+
+  private saltaAttesa(): void {
+    this.saltato = true;
+    this.salta?.();
+  }
+
+  private disegnaComandi(): void {
+    const m = this.modo;
+    const b = (comando: string, testo: string, classi = "", spento = false, etichetta = "") =>
+      `<button type="button" class="bottone ${classi}" data-comando="${comando}" data-zona="comandi" ${spento ? "disabled" : ""} ${etichetta ? `aria-label="${etichetta}"` : ""}>${testo}</button>`;
+    let principale: string;
+    if (m === "preparazione") principale = b("pronto", "Pronto!", "primario", this.prep.attiva === null);
+    else if (m === "scelta") principale = b("fine-turno", "Fine turno", "primario");
+    else if (m === "riproduzione" || m === "intro") principale = b("avanti", "Avanti ▸▸", "du-avanti-bottone");
+    else principale = b("fine-turno", "Fine turno", "primario", true);
+    this.t.comandi.innerHTML = `${b("menu", "☰", "du-menu-bottone", m === "fine", "Menu")}${b("registro", "Registro", "du-solo-stretto", m === "fine")}${principale}`;
+    this.ripristinaFuoco();
+  }
+
+  private collegaComandi(): void {
+    const r = this.t.radice;
+    const clic = (e: MouseEvent) => this.clic(e);
+    r.addEventListener("click", clic);
+    this.pulizie.push(() => r.removeEventListener("click", clic));
+
+    // Pressione lunga = dettaglio. Il clic che segue il rilascio viene ignorato.
+    let timer = 0;
+    let partenza: { x: number; y: number } | null = null;
+    const annulla = () => {
+      clearTimeout(timer);
+      partenza = null;
+    };
+    const quale = (e: Event) => (e.target as HTMLElement).closest<HTMLElement>(".du-tavolo .cr[data-ig], .du-tavolo .du-carta-mano");
+    const giu = (e: PointerEvent) => {
+      if (e.pointerType !== "mouse") r.classList.remove("tastiera");
+      const el = quale(e);
+      if (!el || e.button !== 0) return;
+      partenza = { x: e.clientX, y: e.clientY };
+      timer = window.setTimeout(() => {
+        this.ignoraClic = true;
+        this.fogli.dettaglioDi(el);
+      }, PRESSIONE_LUNGA);
+    };
+    const muovi = (e: PointerEvent) => {
+      if (partenza && Math.hypot(e.clientX - partenza.x, e.clientY - partenza.y) > 10) annulla();
+    };
+    const menuContesto = (e: MouseEvent) => {
+      const el = quale(e);
+      if (!el) return;
+      e.preventDefault();
+      annulla();
+      this.fogli.dettaglioDi(el);
+    };
+    const mouse = () => r.classList.remove("tastiera");
+    r.addEventListener("pointerdown", giu);
+    r.addEventListener("pointermove", muovi);
+    r.addEventListener("pointerup", annulla);
+    r.addEventListener("pointercancel", annulla);
+    r.addEventListener("contextmenu", menuContesto);
+    r.addEventListener("mousedown", mouse);
+    this.pulizie.push(() => {
+      annulla();
+      r.removeEventListener("pointerdown", giu);
+      r.removeEventListener("pointermove", muovi);
+      r.removeEventListener("pointerup", annulla);
+      r.removeEventListener("pointercancel", annulla);
+      r.removeEventListener("contextmenu", menuContesto);
+      r.removeEventListener("mousedown", mouse);
+    });
+
+    this.pulizie.push(ascolta((tasto) => this.tasto(tasto)));
+  }
+
+  private tasto(t: Tasto): void {
+    this.t.radice.classList.add("tastiera");
+    const m = this.modo;
+    if (m === "fine") return;
+    if (t === "start") {
+      this.fogli.menuPausa();
+      return;
+    }
+    if (m === "intro" || m === "riproduzione") {
+      if (t === "a") this.saltaAttesa();
+      return;
+    }
+    if (t === "a") {
+      if (m === "scelta" && performance.now() - this.sceltaDa < ATTESA_DOPO_RIPRODUZIONE) return;
+      const f = this.fuoco?.isConnected ? this.fuoco : null;
+      if (f) f.click();
+      else this.mettiFuoco(this.primoFuoco());
+    } else if (t !== "b") this.muovi(t);
+  }
+
+  private clic(e: MouseEvent): void {
+    const bersaglio = e.target as HTMLElement;
+    if (this.t.sopra.contains(bersaglio)) return;
+    if (this.ignoraClic) {
+      this.ignoraClic = false;
+      return;
+    }
+    const el = bersaglio.closest<HTMLElement>("[data-comando], .cr[data-ig], .du-carta-mano, .du-pila, .du-messaggio");
+    // Un clic vero (non un A da tastiera) sposta lì anche il fuoco.
+    if (el?.dataset.zona && e.detail > 0) this.mettiFuoco(el, false);
+    const comando = el?.dataset.comando;
+    if (this.modo === "intro" || this.modo === "riproduzione") {
+      if (comando === "menu") this.fogli.menuPausa();
+      else if (comando === "registro") this.fogli.apriRegistro();
+      else this.saltaAttesa();
+      return;
+    }
+    if (!el || this.modo === "fine") return;
+    if (comando) {
+      this.comando(comando);
+      return;
+    }
+    if (el.classList.contains("cr")) {
+      const lato = Number(el.dataset.lato) as Lato;
+      const posto: Posto = el.dataset.posto === "attiva" ? "attiva" : Number(el.dataset.posto);
+      this.toccaCreatura(lato, posto, el);
+    } else if (el.classList.contains("du-carta-mano")) {
+      const i = Number(el.dataset.i);
+      if (this.modo === "preparazione") this.toccaPreparazione(i);
+      else if (this.modo === "scelta") this.fogli.apriMenuMano(i);
+      else this.fogli.dettaglioCarta(this.vista.giocatori[0].mano[i]);
+    } else if (el.dataset.pila === "scarti") this.fogli.elencoScarti(Number(el.dataset.lato) as Lato);
+  }
+
+  private comando(c: string): void {
+    if (c === "menu") this.fogli.menuPausa();
+    else if (c === "registro") this.fogli.apriRegistro();
+    else if (c === "pronto") void this.confermaPreparazione();
+    else if (c === "fine-turno") this.fogli.chiediFineTurno();
+    else if (c === "avanti") this.saltaAttesa();
+  }
+
+  private toccaCreatura(lato: Lato, posto: Posto, el: HTMLElement): void {
+    if (this.modo === "preparazione") {
+      const finto = Number(el.dataset.ig);
+      if (lato === 0 && finto < 0) this.toccaPreparazione(-finto - 1);
+      return;
+    }
+    if (lato === 1) this.fogli.dettaglioCreatura(1, posto);
+    else if (this.modo === "scelta") this.fogli.apriMenuCreatura(posto);
+    else if (this.modo === "promozione" && posto !== "attiva") this.fogli.apriPromozione(posto);
+    else this.fogli.dettaglioCreatura(0, posto);
+  }
+
+  // ── Fuoco da tastiera ──
+
+  private elementiZona(z: Zona): HTMLElement[] {
+    return [...this.t.radice.querySelectorAll<HTMLElement>(`.du-tavolo [data-zona="${z}"]`)]
+      .filter((el) => !(el as HTMLButtonElement).disabled && el.getClientRects().length > 0)
+      .sort((x, y) => x.getBoundingClientRect().left - y.getBoundingClientRect().left);
+  }
+
+  private primoFuoco(): HTMLElement | null {
+    if (this.modo === "scelta") {
+      const giocabile = this.t.mano.querySelector<HTMLElement>(".du-carta-mano.giocabile");
+      return giocabile ?? elementoCreatura(this.t, 0, "attiva") ?? this.elementiZona("comandi").pop() ?? null;
+    }
+    for (const z of ["mano", "mia-panchina", "comandi"] as Zona[]) {
+      const v = this.elementiZona(z);
+      if (v.length) return v[0];
+    }
+    return null;
+  }
+
+  private mettiFuoco(el: HTMLElement | null, suono = true): void {
+    if (this.fuoco === el) return;
+    this.fuoco?.classList.remove("fuoco");
+    this.fuoco = el;
+    if (!el) return;
+    el.classList.add("fuoco");
+    const zona = el.dataset.zona as Zona | undefined;
+    if (zona) this.fuocoDove = { zona, i: this.elementiZona(zona).indexOf(el) };
+    if (this.t.radice.classList.contains("tastiera")) el.scrollIntoView({ block: "nearest", inline: "nearest" });
+    if (suono) suona("cursore");
+  }
+
+  /** Dopo un ridisegno l'elemento col fuoco può essere sparito (la mano si riscrive): lo si ritrova. */
+  private ripristinaFuoco(): void {
+    if (this.fuoco?.isConnected) {
+      this.fuoco.classList.add("fuoco");
+      return;
+    }
+    this.fuoco = null;
+    if (!this.fuocoDove) return;
+    const v = this.elementiZona(this.fuocoDove.zona);
+    const el = v[Math.min(this.fuocoDove.i, v.length - 1)] ?? null;
+    if (el) {
+      this.fuoco = el;
+      el.classList.add("fuoco");
+    }
+  }
+
+  private muovi(t: Tasto): void {
+    const attuale = this.fuoco?.isConnected ? this.fuoco : null;
+    if (!attuale) {
+      this.mettiFuoco(this.primoFuoco());
+      return;
+    }
+    const zona = attuale.dataset.zona as Zona;
+    if (t === "sinistra" || t === "destra") {
+      const v = this.elementiZona(zona);
+      const i = v.indexOf(attuale);
+      const j = Math.max(0, Math.min(v.length - 1, i + (t === "destra" ? 1 : -1)));
+      this.mettiFuoco(v[j] ?? attuale);
+      return;
+    }
+    const verso = t === "su" ? -1 : 1;
+    const r = attuale.getBoundingClientRect();
+    const x = r.left + r.width / 2;
+    for (let k = ZONE.indexOf(zona) + verso; k >= 0 && k < ZONE.length; k += verso) {
+      const v = this.elementiZona(ZONE[k]);
+      if (!v.length) continue;
+      const distanza = (el: HTMLElement) => {
+        const q = el.getBoundingClientRect();
+        return Math.abs(q.left + q.width / 2 - x);
+      };
+      this.mettiFuoco(v.reduce((m, el) => (distanza(el) < distanza(m) ? el : m)));
+      return;
+    }
+  }
+}
+
+/** Il riquadro di quando il duello non può cominciare (niente partita, niente mazzo valido…). */
+function nonSiPuo(sezione: HTMLElement, testo: string, dopo: Dopo | undefined): void {
+  sezione.innerHTML = `<div class="du-nonsipuo"><div class="riquadro"><p>${esc(testo)}</p><button type="button" class="bottone primario">Torna indietro</button></div></div>`;
+  sezione.querySelector("button")!.addEventListener("click", () => vai(dopo?.schermo ?? (haPartita() ? "luogo" : "titolo"), dopo?.dati));
+}
+
+const duello: Schermata = (sezione, dati: DatiDuello | undefined) => {
+  const id = dati?.avversario ?? "";
+  const dopo = dati?.dopo;
+  if (!haPartita()) return nonSiPuo(sezione, "Non c'è una partita in corso.", dopo);
+  try {
+    cercaAvversario(id);
+  } catch {
+    return nonSiPuo(sezione, "Questo sfidante non esiste.", dopo);
+  }
+  const mazzo = mazzoInUso(partita());
+  if (!mazzo) return nonSiPuo(sezione, "Ti serve un mazzo valido per duellare: sistemalo al terminale dell'Osservatorio.", dopo);
+  const d = new SchermoDuello(sezione, id, dopo, mazzo);
+  return () => d.smonta();
 };
+
+export const SCHERMATE: Record<string, Schermata> = { duello };

@@ -189,6 +189,14 @@ canvas.pixel {
 .voce-menu:disabled {
   opacity: 0.4;
 }
+/* La riga piccola sotto una voce (perché è spenta, quanto costa…). Le schermate possono
+   ridefinirla dentro i loro menu; questa è quella di tutti gli altri. */
+.voce-nota {
+  display: block;
+  font-size: 0.78em;
+  opacity: 0.75;
+  margin-top: 0.15em;
+}
 
 /* ── Simboli delle energie ────────────────────────────────────────────────────────────── */
 

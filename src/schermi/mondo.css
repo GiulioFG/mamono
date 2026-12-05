@@ -1,0 +1,177 @@
+/*
+ * La mappa dell'arcipelago: la mappa a pixel e, accanto (o sotto, sul telefono), il pannello del
+ * luogo scelto. Su due colonne il pannello è largo 270px: così a 1280px di finestra la mappa ha
+ * ancora 960px, cioè il fattore 3 intero.
+ */
+
+.schermo-mondo {
+  background: #0b0c18;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+.mondo-corpo {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px;
+}
+
+.mondo-mappa {
+  flex: none;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-width: 0;
+}
+
+.mondo-canvas {
+  display: block;
+  border: var(--bordo) solid #0a0b16;
+  border-radius: 4px;
+  box-shadow: 0 4px 0 #0a0b16;
+  cursor: pointer;
+  /* Il bordo sta fuori dalla misura calcolata in luogo intero di pixel. */
+  box-sizing: content-box;
+}
+
+.mondo-pannello {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 0.9rem;
+  line-height: 1.4;
+}
+
+.mondo-testa h2 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+.mondo-tipo {
+  margin: 2px 0 0;
+  font-size: 0.8rem;
+  color: var(--inchiostro-2);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.mondo-descrizione {
+  margin: 0;
+}
+.mondo-conto {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--inchiostro-2);
+}
+
+.mondo-duellanti {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 2px;
+}
+.mondo-duellanti li {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+}
+.mondo-duellanti small {
+  color: var(--inchiostro-2);
+  font-size: 0.78em;
+}
+.mondo-segno {
+  width: 1em;
+  text-align: center;
+  color: var(--inchiostro-2);
+}
+.mondo-duellanti .battuto .mondo-segno {
+  color: var(--verde);
+  font-weight: 800;
+}
+
+.mondo-sigillo {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.82rem;
+}
+.mondo-sigillo .sigillo {
+  width: 2em;
+  height: 2em;
+  flex: none;
+}
+.mondo-sigillo.preso span {
+  font-weight: 700;
+  color: var(--oro-scuro);
+}
+
+.mondo-chiuso {
+  margin: 0;
+  padding: 6px 10px;
+  border: 2px dashed var(--rosso);
+  border-radius: 4px;
+  color: #8a2a24;
+  font-weight: 700;
+  font-size: 0.85rem;
+}
+
+.mondo-azioni {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin-top: 2px;
+}
+
+.mondo-miei {
+  display: flex;
+  gap: 4px;
+  padding-top: 8px;
+  border-top: 2px solid var(--carta-3);
+  margin-top: auto;
+}
+.mondo-miei .sigillo {
+  width: 1.7em;
+  height: 1.7em;
+}
+
+.mondo-aiuto {
+  margin: 0;
+  font-size: 0.72rem;
+  color: var(--inchiostro-2);
+}
+@media (pointer: coarse), (max-width: 700px) {
+  .mondo-aiuto {
+    display: none;
+  }
+}
+
+/* Su due colonne: mappa a sinistra, pannello a destra. */
+@media (min-width: 900px) {
+  .mondo-corpo {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 270px;
+    gap: 12px;
+    padding: 12px;
+  }
+  .mondo-mappa {
+    min-height: 0;
+    /* Il bordo della tela (3px per lato) non deve rubare il fattore intero: lo si lascia fuori. */
+    padding: 0;
+  }
+  .mondo-pannello {
+    align-self: center;
+    max-height: 100%;
+  }
+  /* Nella colonna stretta il titolo («Primo guardiano del Faro») va sotto il nome, non a capo a metà. */
+  .mondo-duellanti small {
+    display: block;
+  }
+}

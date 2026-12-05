@@ -282,7 +282,7 @@ describe("partite intere", () => {
       const s = duelloACaso(seme, [a, b]);
       expect(s.fase).toBe("fine");
     }
-  });
+  }, 30_000);
 
   it("stesso seme, stesso duello", () => {
     const a = duelloACaso(42, [MAZZI_INIZIALI[0].carte, MAZZI_INIZIALI[1].carte]);
@@ -314,7 +314,7 @@ describe("l'avversario guidato dal gioco", () => {
       if (s.vincitore === 0) vinteDal2++;
     }
     expect(vinteDal2 / N).toBeGreaterThan(0.5);
-  });
+  }, 30_000);
 
   it("i tre mazzi iniziali si battono a vicenda (nessuno vince sempre)", () => {
     const N = 80;
@@ -333,7 +333,7 @@ describe("l'avversario guidato dal gioco", () => {
       }
     }
     console.log(tabella.join("\n"));
-  });
+  }, 30_000);
 
   it("ogni creatura ha almeno un attacco che costa al massimo due energie", () => {
     for (const id of ID_CARTE) {

@@ -1,0 +1,238 @@
+import { CARTELLE, ESTENSIONI, catalogo, idDaPercorso, misuraDi, piuVicino, type Asset } from "./catalogo.ts";
+
+/**
+ * Il controllo della cartella `asset/`: quali voci hai sostituito, quali file il gioco non userà
+ * (e perché), e il testo di `asset/LEGGIMI.md`.
+ *
+ * Puro: riceve l'elenco dei percorsi e restituisce testo. L'I/O lo fa `scripts/asset.ts`, così
+ * questa parte si prova nei test senza toccare il disco. Le regole sono le stesse del gioco
+ * (`risorse.ts`): se il controllo dice «lo usa», il gioco lo usa.
+ */
+
+export interface Problema {
+  percorso: string;
+  perche: string;
+  /** Il percorso giusto, quando si può indovinare. */
+  prova?: string;
+}
+
+export interface Esito {
+  /** id → il file che il gioco userà (percorso dentro `asset/`). */
+  usati: Map<string, string>;
+  /** Più file per la stessa voce: il gioco ne usa uno solo. */
+  doppioni: Array<{ id: string; usato: string; ignorati: string[] }>;
+  problemi: Problema[];
+}
+
+/** File che stanno in `asset/` ma non sono asset: non vanno segnalati. */
+const DI_SERVIZIO = new Set(["LEGGIMI.md", "CREDITI.md", ".gitkeep"]);
+
+export function eDiServizio(percorso: string): boolean {
+  const nome = percorso.split("/").pop() ?? percorso;
+  return DI_SERVIZIO.has(nome) || nome.startsWith(".");
+}
+
+/** Analizza i file trovati in `asset/` (percorsi relativi, con «/»). */
+export function analizza(percorsi: string[]): Esito {
+  const voci = catalogo();
+  const perId = new Map(voci.map((a) => [a.id, a]));
+  const ids = voci.map((a) => a.id);
+  const cartelle = CARTELLE.map((c) => c.id);
+  const candidati = new Map<string, Array<{ percorso: string; rango: number }>>();
+  const problemi: Problema[] = [];
+
+  for (const percorso of [...percorsi].sort()) {
+    if (eDiServizio(percorso)) continue;
+    const parti = percorso.split("/");
+    const nomeFile = parti[parti.length - 1];
+    const punto = nomeFile.lastIndexOf(".");
+    const base = punto > 0 ? nomeFile.slice(0, punto) : nomeFile;
+    const estensione = punto > 0 ? nomeFile.slice(punto + 1) : "";
+
+    if (parti.length === 1) {
+      const stesso = voci.filter((a) => a.nome === base.toLowerCase());
+      problemi.push({
+        percorso,
+        perche: "sta fuori dalle cartelle: ogni file va nella cartella del suo tipo",
+        prova: stesso.length === 1 ? `${stesso[0].id}.${estensione}` : undefined,
+      });
+      continue;
+    }
+    if (parti.length > 2) {
+      problemi.push({ percorso, perche: "è in una sottocartella: il gioco guarda solo un livello (asset/<cartella>/<file>)" });
+      continue;
+    }
+    if (!cartelle.includes(parti[0])) {
+      const vicina = piuVicino(parti[0].toLowerCase(), cartelle);
+      problemi.push({
+        percorso,
+        perche: `la cartella «${parti[0]}» non esiste`,
+        prova: vicina ? `${vicina}/${nomeFile}` : undefined,
+      });
+      continue;
+    }
+    if (!estensione) {
+      problemi.push({ percorso, perche: "manca l'estensione (.png, .mp3…)" });
+      continue;
+    }
+    const trovato = idDaPercorso(percorso);
+    const id = trovato ? trovato.id : `${parti[0]}/${base}`;
+    const a = perId.get(id) ?? perId.get(id.toLowerCase());
+    if (!a) {
+      const vicino = piuVicino(id.toLowerCase(), ids.filter((x) => x.startsWith(`${parti[0]}/`)));
+      problemi.push({
+        percorso,
+        perche: "il nome non corrisponde a nessuna voce",
+        prova: vicino ? `${vicino}.${estensione.toLowerCase()}` : undefined,
+      });
+      continue;
+    }
+    if (a.id !== id || estensione !== estensione.toLowerCase()) {
+      // Vite e il server di sviluppo distinguono maiuscole e minuscole anche su Windows.
+      problemi.push({ percorso, perche: "nome ed estensione vanno in minuscolo", prova: `${a.id}.${estensione.toLowerCase()}` });
+      continue;
+    }
+    const rango = ESTENSIONI[a.formato].indexOf(estensione);
+    if (rango < 0) {
+      problemi.push({ percorso, perche: `per questa voce vanno bene solo: ${ESTENSIONI[a.formato].map((e) => `.${e}`).join(" ")}` });
+      continue;
+    }
+    const lista = candidati.get(a.id) ?? [];
+    lista.push({ percorso, rango });
+    candidati.set(a.id, lista);
+  }
+
+  const usati = new Map<string, string>();
+  const doppioni: Esito["doppioni"] = [];
+  for (const [id, lista] of candidati) {
+    lista.sort((x, y) => x.rango - y.rango);
+    usati.set(id, lista[0].percorso);
+    if (lista.length > 1) doppioni.push({ id, usato: lista[0].percorso, ignorati: lista.slice(1).map((x) => x.percorso) });
+  }
+  return { usati, doppioni, problemi };
+}
+
+export interface Conteggio {
+  cartella: string;
+  titolo: string;
+  tuoi: number;
+  totale: number;
+}
+
+export function riepilogo(esito: Esito): Conteggio[] {
+  const voci = catalogo();
+  return CARTELLE.map((c) => {
+    const qui = voci.filter((a) => a.cartella === c.id);
+    return { cartella: c.id, titolo: c.titolo, tuoi: qui.filter((a) => esito.usati.has(a.id)).length, totale: qui.length };
+  });
+}
+
+/** Il nome da dare al file di una voce non ancora sostituita (con l'estensione più comoda). */
+export function nomeSuggerito(a: Asset): string {
+  return `${a.id}.${ESTENSIONI[a.formato][0]}`;
+}
+
+const MISURE_PER_VOCE = new Set(["interfaccia", "mondo"]);
+
+/** Il testo di `asset/LEGGIMI.md`. */
+export function leggimi(esito: Esito): string {
+  const voci = catalogo();
+  const conti = riepilogo(esito);
+  const tuoi = conti.reduce((n, c) => n + c.tuoi, 0);
+  const r: string[] = [];
+
+  r.push(
+    "# Gli asset del gioco",
+    "",
+    "> Questo file lo riscrive `npm run asset` ogni volta che lo lanci: le modifiche a mano si perdono.",
+    "",
+    "Tutto quello che vedi e senti nel gioco ha già una versione **fatta dal codice**: le creature",
+    "disegnate, la pixel art del mondo, i suoni sintetizzati, le musiche a 8 bit. Questa cartella",
+    "serve a **sostituirla**, una voce alla volta, con file tuoi. Quello che non sostituisci resta",
+    "com'è: puoi cambiare una creatura sola e lasciare tutto il resto.",
+    "",
+    "## Come si sostituisce una cosa",
+    "",
+    "1. Cerca la voce nelle tabelle qui sotto, per esempio `creature/favillo`.",
+    "2. Salva il tuo file **con quel nome**, dentro **quella cartella**: `asset/creature/favillo.png`.",
+    "   L'estensione puoi sceglierla fra quelle ammesse per la cartella.",
+    "3. Se il gioco è aperto con `npm run dev`, si ricarica da solo e la tua immagine è già lì.",
+    "4. Lancia `npm run asset`: controlla i nomi (ti dice se un file non verrà usato, e come",
+    "   rinominarlo) e aggiorna le spunte qui sotto.",
+    "",
+    "Per **tornare** alla versione del codice basta cancellare il file.",
+    "",
+    "Per **provare** un'immagine prima di copiarla: nel gioco, dal titolo, apri **Officina degli",
+    "asset**, scegli la voce e «Prova un file». Vale finché non chiudi la pagina. Dall'Officina puoi",
+    "anche **scaricare il modello** di uno sprite o di una tessera, per ridisegnarci sopra.",
+    "",
+    "### Le regole dei nomi",
+    "",
+    "- Nome ed estensione **in minuscolo**, esattamente come in tabella (`favillo.png`, non `Favillo.PNG`).",
+    "- Un livello solo: `asset/<cartella>/<file>`. Le sottocartelle non vengono lette.",
+    "- Due file per la stessa voce (`favillo.png` e `favillo.webp`)? Il gioco ne usa uno: quello",
+    "  con l'estensione che viene prima nell'elenco della cartella. `npm run asset` ti dice quale.",
+    "",
+    "### Immagini e suoni presi da internet",
+    "",
+    "- **CC0 / pubblico dominio**: si usano e basta.",
+    "- **CC-BY** e simili: si possono usare, ma vanno **citati**. Annota autore, fonte e licenza in",
+    "  `asset/CREDITI.md` (lo script lo crea vuoto se manca, e non lo tocca più).",
+    "- Un'immagine gratuita non rende gratuito il **personaggio** che raffigura: niente creature,",
+    "  personaggi o loghi di altri giochi, anche se il disegno lo è.",
+    "",
+  );
+
+  r.push(`## A che punto sei: ${tuoi} su ${voci.length}`, "", "| Cartella | Sostituiti |", "|---|---|");
+  for (const c of conti) r.push(`| ${c.titolo} (\`${c.cartella}/\`) | ${c.tuoi} / ${c.totale} |`);
+  r.push("");
+
+  if (esito.problemi.length || esito.doppioni.length) {
+    r.push("### Da sistemare", "");
+    for (const p of esito.problemi) {
+      r.push(`- \`${p.percorso}\`: ${p.perche}.${p.prova ? ` Forse volevi \`${p.prova}\`.` : ""}`);
+    }
+    for (const d of esito.doppioni) {
+      r.push(`- \`${d.id}\` ha più file: il gioco usa \`${d.usato}\` e ignora ${d.ignorati.map((x) => `\`${x}\``).join(", ")}.`);
+    }
+    r.push("");
+  }
+
+  r.push("## Tutte le voci", "");
+  for (const c of CARTELLE) {
+    const qui = voci.filter((a) => a.cartella === c.id);
+    const conMisura = MISURE_PER_VOCE.has(c.id);
+    r.push(
+      `### ${c.titolo} — \`asset/${c.id}/\``,
+      "",
+      `${c.descrizione}`,
+      "",
+      `- **Misura:** ${c.misura}`,
+      `- **Formati:** ${ESTENSIONI[c.formato].map((e) => `.${e}`).join(" ")}`,
+      `- **Consiglio:** ${c.consiglio}`,
+      "",
+      conMisura ? "| File | Cosa | Misura | Stato |" : "| File | Cosa | Stato |",
+      conMisura ? "|---|---|---|---|" : "|---|---|---|",
+    );
+    for (const a of qui) {
+      const usato = esito.usati.get(a.id);
+      const file = `\`${usato ?? nomeSuggerito(a)}\``;
+      const stato = usato ? "✅ tuo" : "· dal codice";
+      r.push(conMisura ? `| ${file} | ${a.etichetta} | ${misuraDi(a)} | ${stato} |` : `| ${file} | ${a.etichetta} | ${stato} |`);
+    }
+    r.push("");
+  }
+  return r.join("\n");
+}
+
+export const CREDITI_VUOTO = [
+  "# Crediti degli asset",
+  "",
+  "Chi ha fatto i file che hai messo in `asset/`, da dove vengono e con che licenza.",
+  "Serve per quelli CC-BY (vanno citati); per i CC0 è comunque comodo sapere da dove arrivano.",
+  "`npm run asset` crea questo file se manca e poi non lo tocca più: è tuo.",
+  "",
+  "| File | Autore | Fonte (link) | Licenza |",
+  "|---|---|---|---|",
+  "",
+].join("\n");

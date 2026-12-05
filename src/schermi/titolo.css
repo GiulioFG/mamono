@@ -1,0 +1,263 @@
+/*
+ * Titolo, nome e opzioni: lo sfondo (cielo animato o immagine della cartella) sta sotto a tutto,
+ * il contenuto sopra, centrato. Le tre schermate condividono lo sfondo così passare dall'una
+ * all'altra non «stacca».
+ */
+.schermo-titolo,
+.schermo-nome,
+.schermo-opzioni {
+  position: relative;
+  overflow: hidden;
+  background: #05061a;
+}
+
+.titolo-sfondo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: 0;
+  display: block;
+}
+
+.titolo-contenuto {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(18px, 4vh, 36px);
+  padding: 24px 16px calc(16px + env(safe-area-inset-bottom));
+  min-height: 100dvh;
+}
+.titolo-contenuto--centro {
+  justify-content: center;
+}
+
+.titolo-logo {
+  animation: titolo-galleggia 5s ease-in-out infinite;
+  filter: drop-shadow(0 6px 0 rgba(5, 6, 26, 0.6));
+}
+@keyframes titolo-galleggia {
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+.titolo-menu {
+  width: min(92vw, 380px);
+  padding: 10px 8px;
+  font-size: 1.05rem;
+}
+.titolo-voci .voce-menu {
+  padding-top: 0.55em;
+  padding-bottom: 0.55em;
+}
+.titolo-voci .voce-nota,
+.col-finestra .voce-nota {
+  display: block;
+  font-size: 0.7em;
+  font-weight: 400;
+  color: var(--inchiostro-2);
+  margin-top: 0.15em;
+}
+.titolo-voci .voce-menu span {
+  font-weight: 700;
+}
+
+.titolo-piede {
+  margin: 0;
+  font-size: 0.72rem;
+  color: rgba(244, 236, 214, 0.7);
+  text-align: center;
+  text-shadow: 0 1px 0 #05061a;
+}
+.titolo-piede kbd {
+  font: inherit;
+  border: 1px solid rgba(244, 236, 214, 0.5);
+  border-radius: 3px;
+  padding: 0 0.3em;
+}
+@media (pointer: coarse) {
+  .titolo-piede {
+    display: none;
+  }
+}
+
+/* ── Nome ──────────────────────────────────────────────────────────────────────────────── */
+
+.nome-box {
+  width: min(92vw, 440px);
+  display: grid;
+  gap: 10px;
+}
+.nome-box h2,
+.opz-box h2 {
+  margin: 0;
+  font-size: 1.3rem;
+}
+.nome-spiega {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--inchiostro-2);
+  line-height: 1.35;
+}
+.nome-campo {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+}
+.nome-campo input {
+  flex: 1;
+  min-width: 0;
+  font: inherit;
+  font-size: 1.4rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  padding: 0.35em 0.5em;
+  border: var(--bordo) solid var(--inchiostro);
+  border-radius: 6px;
+  background: #fffdf4;
+  color: var(--inchiostro);
+  box-shadow: inset 0 3px 0 rgba(0, 0, 0, 0.08);
+}
+.nome-campo input:focus {
+  outline: 3px solid var(--oro);
+  outline-offset: 1px;
+}
+.nome-conta {
+  margin: -4px 0 0;
+  font-size: 0.72rem;
+  text-align: right;
+  color: var(--inchiostro-2);
+}
+.nome-azioni {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+/* ── Opzioni ───────────────────────────────────────────────────────────────────────────── */
+
+.opz-box {
+  width: min(94vw, 540px);
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+  display: grid;
+  gap: 8px;
+}
+.opz-box h3 {
+  margin: 10px 0 0;
+  font-size: 1rem;
+  border-top: 2px solid var(--carta-3);
+  padding-top: 10px;
+}
+.opz-riga {
+  display: grid;
+  grid-template-columns: 7.2em 1fr 3.4em;
+  align-items: center;
+  gap: 4px 10px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  position: relative;
+}
+.opz-riga--alta {
+  grid-template-columns: 7.2em 1fr;
+}
+.opz-riga label,
+.opz-etichetta {
+  font-weight: 700;
+}
+.opz-riga output {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.opz-riga input[type="range"] {
+  width: 100%;
+  accent-color: #c0603a;
+}
+div.opz-riga.scelta {
+  background: rgba(0, 0, 0, 0.06);
+}
+div.opz-riga.scelta::before {
+  content: "▶";
+  position: absolute;
+  left: -0.6em;
+  font-size: 0.8em;
+}
+button.opz-riga {
+  display: inline-flex;
+}
+button.opz-riga.scelta {
+  outline: 3px solid var(--oro);
+  outline-offset: 2px;
+}
+.opz-scelte {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.opz-scelta {
+  border: 2px solid var(--inchiostro);
+  border-radius: 6px;
+  background: var(--carta-2);
+  padding: 0.3em 0.7em;
+  font-weight: 700;
+  font-size: 0.88rem;
+}
+.opz-scelta[aria-checked="true"] {
+  background: var(--oro);
+  box-shadow: 0 2px 0 var(--inchiostro);
+}
+.opz-prova,
+.opz-nota {
+  grid-column: 2 / -1;
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--inchiostro-2);
+  min-height: 1.2em;
+}
+.opz-chi {
+  padding: 0 8px;
+}
+.opz-salvataggio {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 2px 8px 6px;
+}
+.opz-fondo {
+  display: flex;
+  justify-content: flex-end;
+  border-top: 2px solid var(--carta-3);
+  padding-top: 10px;
+}
+
+@media (max-width: 480px) {
+  .opz-riga,
+  .opz-riga--alta {
+    grid-template-columns: 1fr auto;
+  }
+  .opz-riga--alta .opz-scelte,
+  .opz-riga input[type="range"] {
+    grid-column: 1 / -1;
+  }
+  .opz-riga--alta .opz-scelte {
+    grid-row: 2;
+  }
+  .opz-riga input[type="range"] {
+    grid-row: 2;
+  }
+  .opz-riga output {
+    grid-row: 1;
+    grid-column: 2;
+  }
+  .opz-prova,
+  .opz-nota {
+    grid-column: 1 / -1;
+  }
+}

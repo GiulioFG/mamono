@@ -25,10 +25,34 @@ import {
  * ritirata), poi l'attacco migliore; se non può attaccare, passa.
  *
  * Tre livelli: 1 gioca onesto e un po' ingenuo (niente ritirate, niente aiuti «cattivi» come
- * togliere energie o trascinare in campo); 2 usa tutto; 3 riempie la panchina e cura prima.
+ * togliere energie o trascinare in campo); 2 usa tutto; 3 in più legge i tipi (manda avanti chi
+ * colpisce la debolezza avversaria, ritira chi la subisce, prepara in panchina la risposta),
+ * riempie la panchina e cura prima.
+ *
+ * Misurato (dicembre 2026, 504 duelli per livello fra mazzi diversi): contro il livello 2 l'1 vince
+ * il 55%, il 2 il 53%, il 3 il 54%. Cioè il livello cambia COME gioca, quasi niente QUANTO vince:
+ * in questo gioco pesano il mazzo, la mano e le monete. La difficoltà dell'avventura sta quindi
+ * nei mazzi e nei premi da prendere (`avventura/avversari.ts`), non qui.
  * Deterministico: niente Math.random, gli stessi stati danno le stesse mosse.
  */
 export type Livello = 1 | 2 | 3;
+
+/**
+ * Livello 3: quanto conviene `ig` in campo contro l'attiva avversaria, solo per i tipi. Positivo
+ * se la colpisce sulla debolezza o le resiste; negativo nel caso opposto. Punti, non danni.
+ */
+function incastro(s: StatoDuello, lato: Lato, ig: InGioco): number {
+  const dif = s.giocatori[altro(lato)].attiva;
+  if (!dif) return 0;
+  const mia = cartaCreatura(ig.carta);
+  const sua = cartaCreatura(dif.carta);
+  let v = 0;
+  if (sua.debolezza === mia.tipo) v += 35;
+  if (sua.resistenza === mia.tipo) v -= 15;
+  if (mia.debolezza === sua.tipo) v -= 35;
+  if (mia.resistenza === sua.tipo) v += 15;
+  return v;
+}
 
 function attacchiPagabili(ig: InGioco): Attacco[] {
   return cartaCreatura(ig.carta).attacchi.filter((a) => puoPagare(ig.energie, a.costo));
@@ -54,7 +78,7 @@ export function preparaIA(s: StatoDuello, lato: Lato, livello: Livello): StatoDu
   return prepara(s, lato, ordinate[0], ordinate.slice(1, 1 + quante));
 }
 
-function valutaEnergia(s: StatoDuello, lato: Lato, mossa: Extract<Azione, { a: "energia" }>): number {
+function valutaEnergia(s: StatoDuello, lato: Lato, mossa: Extract<Azione, { a: "energia" }>, livello: Livello): number {
   const g = s.giocatori[lato];
   const ig = prendi(g, mossa.posto)!;
   const c = cartaCreatura(ig.carta);
@@ -71,6 +95,8 @@ function valutaEnergia(s: StatoDuello, lato: Lato, mossa: Extract<Azione, { a: "
   else punti -= 10;
   // Un'energia su chi sta per andare KO è un'energia buttata.
   if (attiva && pvRimasti(ig) <= 20) punti -= 20;
+  // Il 3 carica chi in campo andrebbe meglio dell'attiva di adesso: la risposta è pronta prima.
+  if (livello === 3 && !attiva && g.attiva && incastro(s, lato, ig) > incastro(s, lato, g.attiva)) punti += 12;
   return punti;
 }
 
@@ -103,6 +129,7 @@ function valutaAiuto(s: StatoDuello, lato: Lato, mossa: Extract<Azione, { a: "ai
       const nuovaPronta = attacchiPagabili(mio).length > 0;
       if ((bloccata || !attacchiPagabili(att).length) && nuovaPronta) return 50;
       if (pvRimasti(att) <= 20 && pvRimasti(mio) > 40) return 30;
+      if (livello === 3 && nuovaPronta && incastro(s, lato, mio) - incastro(s, lato, att) >= 50) return 45;
       return -1;
     }
     case "cerca-base":
@@ -141,6 +168,7 @@ function valutaRitirata(s: StatoDuello, lato: Lato, mossa: Extract<Azione, { a: 
   if (!attacchiPagabili(att).length && nuovaPronta) punti = 35;
   if (pvRimasti(att) <= 20 && pvRimasti(nuova) > 40 && nuovaPronta) punti = 40;
   if (att.stato === "confuso" && nuovaPronta) punti = Math.max(punti, 30);
+  if (livello === 3 && nuovaPronta && incastro(s, lato, nuova) - incastro(s, lato, att) >= 50) punti = Math.max(punti, 45);
   return punti > 0 ? punti - costo * 6 : -1;
 }
 
@@ -178,8 +206,10 @@ export function mossaIA(s: StatoDuello, lato: Lato, livello: Livello): Azione {
 
   if (s.fase === "promozione") {
     const g = s.giocatori[lato];
+    const valorePromozione = (i: number) =>
+      valoreComeAttiva(s, lato, g.panchina[i]) + (livello === 3 ? incastro(s, lato, g.panchina[i]) : 0);
     return mosse.reduce((meglio, m) =>
-      m.a === "promuovi" && meglio.a === "promuovi" && valoreComeAttiva(s, lato, g.panchina[m.panchina]) > valoreComeAttiva(s, lato, g.panchina[meglio.panchina])
+      m.a === "promuovi" && meglio.a === "promuovi" && valorePromozione(m.panchina) > valorePromozione(meglio.panchina)
         ? m
         : meglio,
     );
@@ -191,7 +221,7 @@ export function mossaIA(s: StatoDuello, lato: Lato, livello: Livello): Azione {
     let v = -1;
     if (m.a === "panchina") v = 30 - s.giocatori[lato].panchina.length * (livello === 3 ? 2 : 5);
     else if (m.a === "evolvi") v = 60 + (m.posto === "attiva" ? 10 : 0);
-    else if (m.a === "energia") v = valutaEnergia(s, lato, m);
+    else if (m.a === "energia") v = valutaEnergia(s, lato, m, livello);
     else if (m.a === "aiuto") v = valutaAiuto(s, lato, m, livello);
     else if (m.a === "ritirata") v = valutaRitirata(s, lato, m, livello);
     if (v > punti) {

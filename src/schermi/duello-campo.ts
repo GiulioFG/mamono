@@ -1,0 +1,342 @@
+import { carta, cartaCreatura, tipoEnergia } from "../carte/carte.ts";
+import type { Lato, Posto, StatoDuello, InGioco } from "../duello/regole.ts";
+import { POSTI_PANCHINA, pvRimasti } from "../duello/regole.ts";
+import { coloreDi } from "../grafica/icone.ts";
+import { esc } from "./app.ts";
+import { htmlArte, htmlCarta, htmlDorso, htmlEnergia } from "./carta-vista.ts";
+import { condizioni, nomeCondizione } from "./duello-vista.ts";
+import { ricordaPosizioni } from "./duello-effetti.ts";
+
+/**
+ * Il tavolo del duello: com'è fatto (lo scheletro) e come si ridisegna a partire da uno stato.
+ *
+ * Le creature in campo NON si ridisegnano da zero a ogni cambiamento: ognuna è un elemento legato
+ * al suo `id` (unico nel duello) e si aggiorna sul posto. Così la barra dei PV scende con la sua
+ * transizione invece di saltare, il ritratto continua a respirare e uno scambio fra attiva e
+ * panchina si vede scorrere (vedi `ricordaPosizioni`). La mano invece si riscrive intera: le carte
+ * non hanno un id e sono poche.
+ *
+ * Disposizione (telefono in verticale per primo): in alto l'avversario (panchina, poi attiva), in
+ * mezzo la barra dei messaggi, sotto le tue creature (attiva, poi panchina), la mano e i comandi.
+ * Le due file con l'attiva sono simmetriche: ai lati mazzo e scarti da una parte, premi dall'altra.
+ * Su schermi larghi a destra c'è il registro.
+ */
+
+export type Zona = "loro-panchina" | "loro-riga" | "mia-riga" | "mia-panchina" | "mano" | "comandi";
+/** Le zone dall'alto in basso: le frecce su e giù passano dall'una all'altra in quest'ordine. */
+export const ZONE: Zona[] = ["loro-panchina", "loro-riga", "mia-riga", "mia-panchina", "mano", "comandi"];
+
+export interface LatoTavolo {
+  radice: HTMLElement;
+  attiva: HTMLElement;
+  panchina: HTMLElement;
+  mazzo: HTMLElement;
+  scarti: HTMLElement;
+  premi: HTMLElement;
+  /** Dove arrivano le carte pescate: la tua mano, o il ventaglio di dorsi dell'avversario. */
+  mano: HTMLElement;
+}
+
+export interface Tavolo {
+  radice: HTMLElement;
+  lati: [LatoTavolo, LatoTavolo];
+  messaggio: HTMLElement;
+  testo: HTMLElement;
+  mano: HTMLElement;
+  comandi: HTMLElement;
+  registro: HTMLElement;
+  /** Le animazioni: sopra a tutto, non prende i tocchi. */
+  strato: HTMLElement;
+  /** Fogli, dettagli, menu: sopra al tavolo, prendono i tocchi. */
+  sopra: HTMLElement;
+}
+
+function pile(lato: Lato, zona: Zona): string {
+  return `<div class="du-pile">
+      <button type="button" class="du-pila du-mazzo" data-zona="${zona}" data-pila="mazzo" data-lato="${lato}" aria-label="Mazzo">${htmlDorso("du-dorso")}<span class="du-conta"></span></button>
+      <button type="button" class="du-pila du-scarti" data-zona="${zona}" data-pila="scarti" data-lato="${lato}" aria-label="Pila degli scarti"><span class="du-scarti-cima"></span><span class="du-conta"></span></button>
+    </div>`;
+}
+
+function premi(lato: Lato): string {
+  return `<div class="du-premi" data-lato="${lato}" aria-label="Premi"><span class="du-premi-carte"></span><span class="du-premi-scritta">Premi <b></b></span></div>`;
+}
+
+/** Lo scheletro vuoto del tavolo. `intestazione` = HTML già protetto (ritratto e nome dell'avversario). */
+export function creaTavolo(sezione: HTMLElement, intestazione: string): Tavolo {
+  sezione.innerHTML = `
+  <div class="duello" data-modo="intro">
+    <div class="du-tavolo">
+      <div class="du-lato du-lato--1">
+        <header class="du-info">${intestazione}<span class="du-mano-avv" aria-label="Carte in mano all'avversario"><span class="du-dorsi"></span><b class="du-conta"></b></span></header>
+        <div class="du-panchina"></div>
+        <div class="du-riga">${pile(1, "loro-riga")}<div class="du-posto-attiva"></div>${premi(1)}</div>
+      </div>
+      <div class="du-centro">
+        <div class="du-messaggio" role="status" aria-live="polite"><p class="du-testo"></p><span class="du-avanti" aria-hidden="true">▼</span></div>
+      </div>
+      <div class="du-lato du-lato--0">
+        <div class="du-riga">${premi(0)}<div class="du-posto-attiva"></div>${pile(0, "mia-riga")}</div>
+        <div class="du-panchina"></div>
+      </div>
+      <div class="du-mano" aria-label="La tua mano"></div>
+      <nav class="du-comandi"></nav>
+    </div>
+    <aside class="du-registro" aria-label="Registro del duello"><h2>Registro</h2><ol class="du-registro-voci"></ol></aside>
+    <div class="du-strato" aria-hidden="true"></div>
+    <div class="du-sopra"></div>
+  </div>`;
+  const radice = sezione.querySelector<HTMLElement>(".duello")!;
+  const lato = (l: Lato): LatoTavolo => {
+    const r = radice.querySelector<HTMLElement>(`.du-lato--${l}`)!;
+    return {
+      radice: r,
+      attiva: r.querySelector(".du-posto-attiva")!,
+      panchina: r.querySelector(".du-panchina")!,
+      mazzo: r.querySelector(".du-mazzo")!,
+      scarti: r.querySelector(".du-scarti")!,
+      premi: r.querySelector(".du-premi")!,
+      mano: l === 0 ? radice.querySelector<HTMLElement>(".du-mano")! : r.querySelector<HTMLElement>(".du-mano-avv")!,
+    };
+  };
+  return {
+    radice,
+    lati: [lato(0), lato(1)],
+    messaggio: radice.querySelector(".du-messaggio")!,
+    testo: radice.querySelector(".du-testo")!,
+    mano: radice.querySelector(".du-mano")!,
+    comandi: radice.querySelector(".du-comandi")!,
+    registro: radice.querySelector(".du-registro-voci")!,
+    strato: radice.querySelector(".du-strato")!,
+    sopra: radice.querySelector(".du-sopra")!,
+  };
+}
+
+// ─────────────────────────────────────────────────────────────────────────────────────────────
+// Le creature in campo
+// ─────────────────────────────────────────────────────────────────────────────────────────────
+
+function nuovoElementoCreatura(ig: InGioco): HTMLElement {
+  const el = document.createElement("button");
+  el.type = "button";
+  el.className = "cr";
+  el.dataset.ig = String(ig.id);
+  el.innerHTML = `<span class="cr-arte"></span>
+    <span class="cr-stati"></span>
+    <span class="cr-nota"></span>
+    <span class="cr-testa"><span class="cr-nome"></span><span class="cr-stadio"></span></span>
+    <span class="cr-pv"><span class="cr-barra"><b></b><i></i></span><span class="cr-pv-n"></span></span>
+    <span class="cr-energie"></span>`;
+  return el;
+}
+
+/** Il PV in tre fasce di colore: la barra diventa gialla sotto metà e rossa sotto un quarto. */
+function fasciaPV(frazione: number): string {
+  return frazione > 0.5 ? "alto" : frazione > 0.25 ? "medio" : "basso";
+}
+
+/**
+ * Aggiorna una creatura sul posto. Ogni parte si riscrive solo se è cambiata (la chiave sta nel
+ * `dataset`): riscrivere le icone a ogni voce del registro farebbe ripartire le loro animazioni.
+ * `contro` = l'attiva dall'altra parte, per il segno di debolezza o resistenza.
+ */
+function aggiornaCreatura(el: HTMLElement, ig: InGioco, s: StatoDuello, lato: Lato, posto: Posto, contro: InGioco | null): void {
+  const c = cartaCreatura(ig.carta);
+  el.dataset.lato = String(lato);
+  el.dataset.posto = String(posto);
+  el.dataset.zona = lato === 0 ? (posto === "attiva" ? "mia-riga" : "mia-panchina") : posto === "attiva" ? "loro-riga" : "loro-panchina";
+  el.classList.toggle("cr--attiva", posto === "attiva");
+
+  if (el.dataset.carta !== ig.carta) {
+    el.dataset.carta = ig.carta;
+    el.style.setProperty("--tipo", coloreDi(c.tipo));
+    el.querySelector(".cr-arte")!.innerHTML = htmlArte(ig.carta);
+    el.querySelector(".cr-nome")!.textContent = c.nome;
+    el.querySelector(".cr-stadio")!.textContent = c.stadio === "base" ? (c.leggendaria ? "Legg." : "Base") : "Evol.";
+  }
+
+  const rimasti = pvRimasti(ig);
+  const frazione = rimasti / c.pv;
+  el.style.setProperty("--pv", `${Math.round(frazione * 1000) / 10}%`);
+  el.dataset.pv = fasciaPV(frazione);
+  el.querySelector(".cr-pv-n")!.innerHTML = `<small>PV</small>${rimasti}/${c.pv}`;
+
+  const chiaveEnergie = ig.energie.join(",");
+  if (el.dataset.energie !== chiaveEnergie) {
+    const prima = el.dataset.energie ? el.dataset.energie.split(",").length : 0;
+    el.dataset.energie = chiaveEnergie;
+    const box = el.querySelector<HTMLElement>(".cr-energie")!;
+    box.innerHTML = ig.energie.map((e) => htmlEnergia(tipoEnergia(e))).join("");
+    box.classList.toggle("fitte", ig.energie.length > 4);
+    // Le icone nuove (in fondo) si riconoscono per lo «scatto» del pop.
+    box.querySelectorAll(".energia").forEach((e, i) => e.classList.toggle("nuova", i >= prima && prima > 0));
+  }
+
+  const protetta = (ig.protettaFinoAlTurno ?? -1) >= s.turno;
+  const conds = condizioni(ig);
+  const chiaveStati = [...conds, protetta ? "protetta" : ""].join(",");
+  if (el.dataset.stati !== chiaveStati) {
+    el.dataset.stati = chiaveStati;
+    el.querySelector(".cr-stati")!.innerHTML =
+      conds.map((k) => `<span class="cr-stato cr-stato--${k}" title="${nomeCondizione(k)}">${nomeCondizione(k)}</span>`).join("") +
+      (protetta ? `<span class="cr-stato cr-stato--protetta" title="Protetta: non subisce attacchi">Riparo</span>` : "");
+  }
+  el.classList.toggle("cr--protetta", protetta);
+
+  // Il segno sull'attiva: quanto le fa male l'attiva che ha davanti.
+  let nota = "";
+  if (posto === "attiva" && contro) {
+    const tipo = cartaCreatura(contro.carta).tipo;
+    if (c.debolezza === tipo) nota = `<span class="cr-nota-debole" title="Debole al tipo dell'avversaria: danni ×2">×2</span>`;
+    else if (c.resistenza === tipo) nota = `<span class="cr-nota-resiste" title="Resiste al tipo dell'avversaria: danni −20">−20</span>`;
+  }
+  const notaEl = el.querySelector<HTMLElement>(".cr-nota")!;
+  if (notaEl.innerHTML !== nota) notaEl.innerHTML = nota;
+
+  const energie = ig.energie.length === 1 ? "1 energia" : `${ig.energie.length} energie`;
+  const condTesto = conds.length ? `, ${conds.map(nomeCondizione).join(", ")}` : "";
+  el.setAttribute("aria-label", `${c.nome}, ${posto === "attiva" ? "attiva" : "in panchina"}, PV ${rimasti} su ${c.pv}, ${energie}${condTesto}`);
+}
+
+export interface Disegno {
+  /** Le creature appena create (per farle entrare con un'animazione). */
+  nuove: HTMLElement[];
+}
+
+export interface OpzioniDisegno {
+  /** Un testo dentro il posto vuoto dell'attiva (in preparazione e in promozione). */
+  vuotaAttiva?: [string, string];
+  /** Mostra i posti vuoti della panchina. */
+  postiPanchina?: boolean;
+  /** Nasconde le creature avversarie (prima che si scoprano). */
+  copriAvversario?: boolean;
+}
+
+/** Ridisegna il campo (creature, pile, premi, mani avversarie) a partire da `s`. */
+export function disegnaCampo(t: Tavolo, s: StatoDuello, o: OpzioniDisegno = {}): Disegno {
+  const tutte = () => t.radice.querySelectorAll<HTMLElement>(".cr[data-ig]");
+  const scorri = ricordaPosizioni(tutte(), (el) => el.dataset.ig!);
+  const nuove: HTMLElement[] = [];
+  for (const lato of [0, 1] as Lato[]) {
+    const g = s.giocatori[lato];
+    const lt = t.lati[lato];
+    const contro = s.giocatori[lato === 0 ? 1 : 0].attiva;
+    const esistenti = new Map<string, HTMLElement>();
+    lt.radice.querySelectorAll<HTMLElement>(".cr[data-ig]").forEach((el) => esistenti.set(el.dataset.ig!, el));
+    const usati = new Set<string>();
+    const metti = (ig: InGioco, posto: Posto, contenitore: HTMLElement, indice: number) => {
+      const k = String(ig.id);
+      let el = esistenti.get(k);
+      if (!el) {
+        el = nuovoElementoCreatura(ig);
+        nuove.push(el);
+      }
+      usati.add(k);
+      aggiornaCreatura(el, ig, s, lato, posto, contro);
+      if (contenitore.children[indice] !== el) contenitore.insertBefore(el, contenitore.children[indice] ?? null);
+    };
+    const nascoste = lato === 1 && o.copriAvversario;
+    if (g.attiva && !nascoste) metti(g.attiva, "attiva", lt.attiva, 0);
+    if (!nascoste) g.panchina.forEach((ig, i) => metti(ig, i, lt.panchina, i));
+    for (const [k, el] of esistenti) if (!usati.has(k)) el.remove();
+
+    // I posti vuoti: segnaposto tratteggiati, in coda.
+    lt.attiva.querySelectorAll(".cr-vuoto").forEach((el) => el.remove());
+    lt.panchina.querySelectorAll(".cr-vuoto").forEach((el) => el.remove());
+    if (!g.attiva || nascoste) {
+      const v = document.createElement("div");
+      v.className = "cr-vuoto cr-vuoto--attiva";
+      const scritta = lato === 0 ? o.vuotaAttiva : undefined;
+      if (scritta) v.innerHTML = `<b>${esc(scritta[0])}</b><small>${esc(scritta[1])}</small>`;
+      else if (nascoste) v.innerHTML = htmlDorso("du-dorso");
+      lt.attiva.append(v);
+    }
+    const quante = nascoste ? 0 : g.panchina.length;
+    if (o.postiPanchina || lato === 0 || quante === 0) {
+      for (let i = quante; i < POSTI_PANCHINA; i++) {
+        const v = document.createElement("div");
+        v.className = "cr-vuoto";
+        lt.panchina.append(v);
+      }
+    }
+
+    // Mazzo, scarti, premi.
+    lt.mazzo.querySelector(".du-conta")!.textContent = String(g.mazzo.length);
+    lt.mazzo.classList.toggle("vuota", g.mazzo.length === 0);
+    lt.mazzo.setAttribute("aria-label", `Mazzo: ${g.mazzo.length} carte`);
+    const cima = g.scarti[g.scarti.length - 1];
+    const box = lt.scarti.querySelector<HTMLElement>(".du-scarti-cima")!;
+    if (box.dataset.carta !== (cima ?? "")) {
+      box.dataset.carta = cima ?? "";
+      if (cima) {
+        const c = carta(cima);
+        box.style.setProperty("--tipo", c.genere === "aiuto" ? "#c9b48a" : coloreDi(c.tipo));
+        box.innerHTML = htmlArte(cima);
+      } else box.innerHTML = "";
+    }
+    lt.scarti.querySelector(".du-conta")!.textContent = String(g.scarti.length);
+    lt.scarti.classList.toggle("vuota", g.scarti.length === 0);
+    lt.scarti.setAttribute("aria-label", `Pila degli scarti: ${g.scarti.length} carte${cima ? `, in cima ${carta(cima).nome}` : ""}`);
+    const p = lt.premi;
+    if (p.dataset.n !== String(g.premi.length)) {
+      p.dataset.n = String(g.premi.length);
+      p.querySelector(".du-premi-carte")!.innerHTML = g.premi.map(() => htmlDorso("du-premio")).join("");
+      p.querySelector("b")!.textContent = String(g.premi.length);
+      p.setAttribute("aria-label", `Premi da prendere: ${g.premi.length}`);
+    }
+    if (lato === 1) {
+      const n = g.mano.length;
+      const m = lt.mano;
+      if (m.dataset.n !== String(n)) {
+        m.dataset.n = String(n);
+        m.querySelector(".du-dorsi")!.innerHTML = Array.from({ length: Math.min(n, 10) }, () => htmlDorso("du-dorso-mini")).join("");
+        m.querySelector(".du-conta")!.textContent = String(n);
+        m.setAttribute("aria-label", `Carte in mano all'avversario: ${n}`);
+      }
+    }
+    lt.radice.classList.toggle("di-turno", s.fase === "turno" && s.diTurno === lato);
+  }
+  scorri(tutte());
+  return { nuove };
+}
+
+/** L'elemento di una creatura in campo (null se il posto è vuoto). */
+export function elementoCreatura(t: Tavolo, lato: Lato, posto: Posto): HTMLElement | null {
+  return t.lati[lato].radice.querySelector<HTMLElement>(`.cr[data-posto="${posto}"]`);
+}
+
+// ─────────────────────────────────────────────────────────────────────────────────────────────
+// La tua mano
+// ─────────────────────────────────────────────────────────────────────────────────────────────
+
+export interface OpzioniMano {
+  /** Indici delle carte che adesso fanno qualcosa (le altre si attenuano). Assente = tutte normali. */
+  giocabili?: Set<number>;
+  /** Un'etichetta sopra certe carte (in preparazione: «Attiva», «Panchina»). */
+  etichette?: Map<number, string>;
+  /** Le carte da questo indice in poi sono appena arrivate (entrano con un'animazione). */
+  nuoveDa?: number;
+}
+
+export function disegnaMano(t: Tavolo, mano: string[], o: OpzioniMano = {}): void {
+  const chiave = JSON.stringify([mano, o.giocabili ? [...o.giocabili] : null, o.etichette ? [...o.etichette] : null]);
+  if (t.mano.dataset.chiave === chiave) return;
+  t.mano.dataset.chiave = chiave;
+  t.mano.innerHTML = mano.length
+    ? mano
+        .map((id, i) => {
+          const classi = ["du-carta-mano"];
+          if (o.giocabili) classi.push(o.giocabili.has(i) ? "giocabile" : "ferma");
+          if (o.nuoveDa !== undefined && i >= o.nuoveDa) classi.push("arrivata");
+          const etichetta = o.etichette?.get(i);
+          if (etichetta) classi.push("etichettata");
+          return `<button type="button" class="${classi.join(" ")}" data-i="${i}" data-zona="mano" aria-label="${esc(carta(id).nome)}">${htmlCarta(id, { piccola: true })}${etichetta ? `<span class="du-etichetta">${esc(etichetta)}</span>` : ""}</button>`;
+        })
+        .join("")
+    : `<p class="du-mano-vuota">Nessuna carta in mano.</p>`;
+}
+
+/** L'elemento di una carta della mano. */
+export function elementoMano(t: Tavolo, i: number): HTMLElement | null {
+  return t.mano.querySelector<HTMLElement>(`.du-carta-mano[data-i="${i}"]`);
+}

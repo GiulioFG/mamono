@@ -1,13 +1,253 @@
-import { torna, type Schermata } from "./app.ts";
+import { suona } from "../audio/audio.ts";
+import { SIGILLI_PER_IL_FARO } from "../avventura/avversari.ts";
+import { apriBustaPartita } from "../avventura/partita.ts";
+import { BUSTE, type SerieBusta } from "../carte/buste.ts";
+import { carta, nomeTipo } from "../carte/carte.ts";
+import { TIPI, type Tipo } from "../motore/tipi.ts";
+import { esc, torna, vai, type Dopo, type Schermata } from "./app.ts";
+import { htmlBusta, htmlCarta, htmlDorso, htmlSigillo } from "./carta-vista.ts";
+import { cartaGrande } from "./collezione-comune.ts";
+import { segnaNuove } from "./collezione-calcoli.ts";
+import { ascolta } from "./input.ts";
+import { aggiorna, haPartita, partita } from "./stato.ts";
 
-/** SEGNAPOSTO: questa schermata arriva fra poco. */
-function segnaposto(nome: string): Schermata {
-  return (sezione, dati) => {
-    sezione.innerHTML = `<div class="riquadro" style="margin:24px"><p>Schermata «${nome}» in costruzione.</p><button class="bottone" type="button">Indietro</button></div>`;
-    sezione.querySelector("button")!.addEventListener("click", () => torna(dati?.dopo ?? { schermo: "titolo" }));
-  };
+/**
+ * Le buste vinte (e, se c'è, il sigillo appena conquistato). Il ritmo è a passi, uno per tasto:
+ * cerimonia del sigillo → busta chiusa → strappo → nove carte girate una alla volta (dalle comuni
+ * alla rara, che arriva per ultima con un bagliore) → riepilogo → busta dopo.
+ *
+ * Le carte entrano nella collezione nel momento dello STRAPPO, non alla fine: chi chiude la pagina
+ * a metà rivelazione le ha comunque.
+ *
+ * A = avanti, B = salta l'animazione (gira tutte le carte rimaste). Toccare il palco vale A.
+ */
+
+interface DatiBuste {
+  buste?: SerieBusta[];
+  sigillo?: Tipo | null;
+  dopo?: Dopo;
 }
 
+/** Quanto dura lo strappo della busta prima che compaia la prima carta (ms): è nel CSS. */
+const STRAPPO_MS = 900;
+/** Quanto dura il giro di una carta (ms): è nel CSS. */
+const GIRO_MS = 450;
+/** L'attesa in più prima di girare la rara: un attimo di suspense. */
+const SUSPENSE_MS = 550;
+
+const buste: Schermata = (sezione, dati: DatiBuste) => {
+  if (!haPartita()) {
+    // Mai `vai` dentro il montaggio: `app.ts` perderebbe lo smontaggio della schermata nuova.
+    setTimeout(() => vai("titolo"));
+    return;
+  }
+  const elenco = dati?.buste ?? [];
+  const dopo = dati?.dopo;
+  sezione.innerHTML = `<div class="buste-palco"></div>`;
+  const palco = sezione.querySelector<HTMLElement>(".buste-palco")!;
+
+  // Cosa fanno A e B in questo momento: ogni passo li reimposta.
+  let avanti: () => void = () => {};
+  let salta: () => void = () => {};
+  let timer: number[] = [];
+  const attendi = (ms: number, f: () => void) => timer.push(window.setTimeout(f, ms));
+  const azzeraTimer = () => {
+    timer.forEach(clearTimeout);
+    timer = [];
+  };
+
+  const smetti = ascolta((t, ripetuto) => {
+    if (ripetuto) return;
+    if (t === "a") avanti();
+    else if (t === "b" || t === "start") salta();
+  });
+  palco.addEventListener("click", (e) => {
+    const bersaglio = e.target as HTMLElement;
+    // I pulsanti e le carte del riepilogo hanno il loro gestore.
+    if (bersaglio.closest("button, .buste-riepilogo-carta")) return;
+    avanti();
+  });
+
+  const fine = () => torna(dopo);
+
+  // ── 1. Il sigillo ──
+  const cerimonia = (tipo: Tipo) => {
+    const presi = partita().sigilli;
+    palco.innerHTML = `<div class="buste-cerimonia">
+        <div class="buste-raggi" aria-hidden="true"></div>
+        <div class="buste-sigillo">${htmlSigillo(tipo)}</div>
+        <h2 class="buste-titolo">Hai ottenuto il Sigillo ${nomeTipo(tipo)}!</h2>
+        <div class="buste-sigilli" aria-label="Sigilli: ${presi.length} su ${SIGILLI_PER_IL_FARO}">${TIPI.map((t) => htmlSigillo(t, presi.includes(t) ? "preso" : "mancante")).join("")}</div>
+        <p class="buste-nota">${presi.length >= SIGILLI_PER_IL_FARO ? "Tutti e sei: la porta del Faro ora è aperta." : `Sigilli: ${presi.length} su ${SIGILLI_PER_IL_FARO}. Al Faro servono tutti.`}</p>
+        <button type="button" class="bottone primario buste-avanti">Avanti ▶</button>
+      </div>`;
+    suona("sigillo");
+    const prossimo = () => (elenco.length ? mostraBusta(0) : fine());
+    let pronto = false;
+    // Mezzo secondo di rispetto: un A premuto per chiudere il duello non deve saltare la cerimonia.
+    attendi(500, () => (pronto = true));
+    avanti = () => {
+      if (pronto) prossimo();
+    };
+    salta = avanti;
+    palco.querySelector(".buste-avanti")!.addEventListener("click", prossimo);
+  };
+
+  // ── 2. La busta chiusa ──
+  const mostraBusta = (k: number) => {
+    azzeraTimer();
+    const serie = elenco[k];
+    const b = BUSTE[serie];
+    palco.innerHTML = `<div class="buste-chiusa">
+        <p class="buste-conta">${elenco.length > 1 ? `Busta ${k + 1} di ${elenco.length}` : "Una busta per te"}</p>
+        <button type="button" class="buste-busta" aria-label="Apri la ${esc(b.nome)}">
+          <span class="buste-pezzo buste-cima">${htmlBusta(serie)}</span>
+          <span class="buste-pezzo buste-corpo">${htmlBusta(serie)}</span>
+          <span class="buste-lampo" aria-hidden="true"></span>
+        </button>
+        <h2 class="buste-titolo">${esc(b.nome)}</h2>
+        <p class="buste-nota">${esc(b.descrizione)}</p>
+        <p class="buste-aiuto">Tocca la busta o premi A per aprirla</p>
+      </div>`;
+    const busta = palco.querySelector<HTMLElement>(".buste-busta")!;
+    let aperta = false;
+    const apri = () => {
+      if (aperta) return;
+      aperta = true;
+      const prima = { ...partita().collezione };
+      let carte: string[] = [];
+      aggiorna((p) => {
+        const r = apriBustaPartita(p, serie);
+        carte = r.carte;
+        return r.partita;
+      });
+      suona("busta");
+      busta.classList.add("aperta");
+      palco.querySelector(".buste-aiuto")!.textContent = "";
+      const nuove = segnaNuove(carte, prima);
+      attendi(STRAPPO_MS, () => rivela(k, carte, nuove));
+      avanti = () => {};
+      salta = () => {
+        azzeraTimer();
+        rivela(k, carte, nuove);
+      };
+    };
+    busta.addEventListener("click", apri);
+    avanti = apri;
+    salta = apri;
+  };
+
+  // ── 3. Le carte, una alla volta ──
+  const rivela = (k: number, carte: string[], nuove: boolean[]) => {
+    azzeraTimer();
+    palco.innerHTML = `<div class="buste-rivela">
+        <p class="buste-conta"></p>
+        <div class="buste-tavolo"></div>
+        <ol class="buste-pallini" aria-hidden="true">${carte.map((id) => `<li class="${carta(id).rarita === "rara" ? "raro" : ""}"></li>`).join("")}</ol>
+        <div class="buste-azioni">
+          <button type="button" class="bottone piccolo buste-salta">Gira tutte ▶▶</button>
+          <button type="button" class="bottone primario buste-avanti">Avanti ▶</button>
+        </div>
+      </div>`;
+    const tavolo = palco.querySelector<HTMLElement>(".buste-tavolo")!;
+    const conta = palco.querySelector<HTMLElement>(".buste-conta")!;
+    const pallini = [...palco.querySelectorAll<HTMLElement>(".buste-pallini li")];
+    let j = -1;
+    let inGiro = false;
+
+    const gira = (i: number) => {
+      j = i;
+      const id = carta(carte[i]);
+      const rara = id.rarita === "rara";
+      const leggendaria = id.genere === "creatura" && id.leggendaria;
+      conta.textContent = `${BUSTE[elenco[k]].nome} · carta ${i + 1} di ${carte.length}`;
+      // L'aura sta FUORI dalla carta che gira: dentro un elemento ruotato in 3D si vedrebbe a specchio.
+      tavolo.className = `buste-tavolo ${rara ? "rara" : ""} ${leggendaria ? "leggendaria" : ""}`;
+      tavolo.innerHTML = `${rara ? '<div class="buste-aura" aria-hidden="true"></div>' : ""}
+        <div class="buste-giro">
+          <div class="buste-faccia buste-dorso">${htmlDorso()}</div>
+          <div class="buste-faccia buste-fronte">${htmlCarta(carte[i], { nuova: nuove[i] })}</div>
+        </div>`;
+      const giro = tavolo.querySelector<HTMLElement>(".buste-giro")!;
+      inGiro = true;
+      // La rara trema un attimo coperta prima di girarsi.
+      const ritardo = rara ? SUSPENSE_MS : 40;
+      if (rara) giro.classList.add("attesa");
+      attendi(ritardo, () => {
+        giro.classList.remove("attesa");
+        giro.classList.add("girata");
+        suona(rara ? "carta-rara" : "pesca");
+        pallini[i]?.classList.add("vista");
+      });
+      attendi(ritardo + GIRO_MS, () => (inGiro = false));
+    };
+
+    const prossima = () => {
+      if (inGiro) {
+        // Un A durante il giro lo completa subito invece di saltare la carta.
+        azzeraTimer();
+        const giro = tavolo.querySelector<HTMLElement>(".buste-giro");
+        giro?.classList.remove("attesa");
+        giro?.classList.add("girata", "subito");
+        pallini[j]?.classList.add("vista");
+        inGiro = false;
+        return;
+      }
+      if (j + 1 < carte.length) gira(j + 1);
+      else riepilogo(k, carte, nuove);
+    };
+    avanti = prossima;
+    salta = () => riepilogo(k, carte, nuove);
+    palco.querySelector(".buste-avanti")!.addEventListener("click", prossima);
+    palco.querySelector(".buste-salta")!.addEventListener("click", () => riepilogo(k, carte, nuove));
+    gira(0);
+  };
+
+  // ── 4. Il riepilogo della busta ──
+  const riepilogo = (k: number, carte: string[], nuove: boolean[]) => {
+    azzeraTimer();
+    const quanteNuove = nuove.filter(Boolean).length;
+    const ultima = k + 1 >= elenco.length;
+    palco.innerHTML = `<div class="buste-riepilogo">
+        <h2 class="buste-titolo">${esc(BUSTE[elenco[k]].nome)}</h2>
+        <p class="buste-nota">${carte.length} carte${quanteNuove ? `, <b>${quanteNuove} ${quanteNuove === 1 ? "nuova" : "nuove"}</b> per la collezione` : ", nessuna nuova: copie in più per i mazzi"}. Tocca una carta per guardarla.</p>
+        <div class="buste-griglia">${carte
+          .map(
+            (id, i) =>
+              `<button type="button" class="buste-riepilogo-carta" data-i="${i}" aria-label="${esc(carta(id).nome)}">${htmlCarta(id, { piccola: true, nuova: nuove[i] })}</button>`,
+          )
+          .join("")}</div>
+        <button type="button" class="bottone primario buste-avanti">${ultima ? "Fine ▶" : "Prossima busta ▶"}</button>
+      </div>`;
+    const prossimo = () => (ultima ? fine() : mostraBusta(k + 1));
+    palco.querySelectorAll<HTMLElement>(".buste-riepilogo-carta").forEach((el) =>
+      el.addEventListener("click", () => {
+        const id = carte[Number(el.dataset.i)];
+        void cartaGrande(id, `Ora ne hai ${partita().collezione[id] ?? 0}.`);
+      }),
+    );
+    palco.querySelector(".buste-avanti")!.addEventListener("click", prossimo);
+    let pronto = false;
+    attendi(250, () => (pronto = true));
+    avanti = () => {
+      if (pronto) prossimo();
+    };
+    salta = avanti;
+  };
+
+  if (dati?.sigillo) cerimonia(dati.sigillo);
+  else if (elenco.length) mostraBusta(0);
+  else {
+    setTimeout(fine);
+    return;
+  }
+
+  return () => {
+    azzeraTimer();
+    smetti();
+  };
+};
+
 export const SCHERMATE: Record<string, Schermata> = {
-  "buste": segnaposto("buste"),
+  "buste": buste,
 };

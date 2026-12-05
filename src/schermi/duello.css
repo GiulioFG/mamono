@@ -1,0 +1,1438 @@
+/*
+ * Il tavolo del duello. Prima il telefono in verticale (390×844 deve stare tutto senza zoom),
+ * poi gli schermi larghi (≥ 1000px: a destra il registro).
+ *
+ * Le misure delle creature, delle carte in mano e delle pile sono TRE variabili, calcolate dalla
+ * larghezza e dall'altezza dello schermo: cinque creature in panchina devono stare in una riga,
+ * e le sette file del tavolo in un'altezza. Tutto il resto (testo dentro le creature compreso) è
+ * in em e segue da sé. I colori vengono dai token di gioco.css; il colore del tipo arriva in
+ * `--tipo`, come per le carte.
+ */
+
+/* `flex: none`: con il `flex: 1 1 0%` di `.schermo` l'altezza qui sotto verrebbe ignorata, e il
+   100% del tavolo diventerebbe «quanto il contenuto» (restava una striscia vuota in fondo). */
+.schermo-duello {
+  flex: none;
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.duello {
+  --slot-panca: clamp(50px, min(9.4dvh, calc((100vw - 48px) / 5)), 96px);
+  --slot-attiva: clamp(100px, min(19dvh, 42vw), 172px);
+  --mano-w: clamp(58px, min(11.5dvh, 24vw), 100px);
+  --pila-w: clamp(26px, 4.6dvh, 42px);
+  position: relative;
+  height: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  /* Una riga sola alta quanto lo schermo: senza, la riga si adatta al contenuto e il tavolo
+     non arriva in fondo (restava una striscia vuota sotto i comandi). */
+  grid-template-rows: minmax(0, 1fr);
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse 120% 55% at 50% 0%, rgba(176, 64, 42, 0.2), transparent 62%),
+    radial-gradient(ellipse 120% 55% at 50% 100%, rgba(63, 122, 216, 0.2), transparent 62%),
+    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.018) 0 2px, transparent 2px 10px),
+    #151833;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.du-tavolo {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-height: 0;
+  height: 100%;
+  width: 100%;
+  max-width: 820px;
+  margin: 0 auto;
+  padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.du-lato {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  flex: none;
+}
+
+/* ── L'intestazione dell'avversario ─────────────────────────────────────────────────── */
+
+.du-info {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 30px;
+}
+.du-ritratto {
+  width: 30px;
+  height: 30px;
+  flex: none;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 2px solid #0a0b16;
+  box-shadow: 0 2px 0 #0a0b16;
+  display: grid;
+}
+.du-ritratto > * {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  font-size: 0.9rem;
+}
+.du-chi {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.15;
+}
+.du-chi b {
+  font-size: 0.9rem;
+}
+.du-chi small {
+  font-size: 0.66rem;
+  color: var(--carta-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.du-lato--1.di-turno .du-chi b {
+  color: var(--oro);
+}
+.du-mano-avv {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  position: relative;
+  padding-right: 10px;
+}
+.du-dorsi {
+  display: flex;
+  padding-left: 7px;
+}
+.du-dorso-mini {
+  width: 15px;
+  margin-left: -7px;
+  border-width: 1.5px;
+  border-radius: 2px;
+  box-shadow: 1px 0 0 rgba(0, 0, 0, 0.5);
+}
+.du-dorso-mini .dorso-stella {
+  font-size: 0.4rem;
+}
+
+/* ── Le file del campo ──────────────────────────────────────────────────────────────── */
+
+.du-panchina {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 6px;
+  min-height: calc(var(--slot-panca) * 1.22);
+}
+.du-riga {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 6px;
+}
+.du-posto-attiva {
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  padding: 3px;
+  transition: background 0.4s;
+}
+.du-lato.di-turno .du-posto-attiva {
+  background: radial-gradient(closest-side, rgba(232, 200, 74, 0.22), transparent);
+}
+.du-centro {
+  flex: 1 1 0;
+  min-height: 50px;
+  display: flex;
+  align-items: center;
+}
+
+/* ── Una creatura in campo ──────────────────────────────────────────────────────────── */
+
+.cr {
+  --w: var(--slot-panca);
+  width: var(--w);
+  font-size: calc(var(--w) / 7.4);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15em;
+  padding: 0.22em;
+  border-radius: 0.55em;
+  background: linear-gradient(170deg, color-mix(in srgb, var(--tipo) 45%, var(--notte-2)), color-mix(in srgb, var(--tipo) 16%, var(--notte)));
+  border: 2px solid #0a0b16;
+  box-shadow:
+    0 3px 0 #0a0b16,
+    inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+  color: var(--carta);
+  text-align: left;
+  line-height: 1.1;
+  touch-action: manipulation;
+  -webkit-touch-callout: none;
+}
+.cr--attiva {
+  --w: var(--slot-attiva);
+  font-size: calc(var(--w) / 11.5);
+  border-width: 3px;
+}
+.cr:hover {
+  filter: brightness(1.08);
+}
+.cr-arte {
+  aspect-ratio: 16 / 11;
+  border-radius: 0.35em;
+  border: 0.12em solid #0a0b16;
+  background: radial-gradient(circle at 50% 38%, #fffdf4, color-mix(in srgb, var(--tipo) 45%, #fff8e6) 78%);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+.cr--attiva .cr-arte {
+  aspect-ratio: 16 / 10;
+}
+.cr-arte > svg,
+.cr-arte > img {
+  width: 82%;
+  height: 94%;
+  object-fit: contain;
+}
+.cr-testa {
+  display: flex;
+  align-items: baseline;
+  gap: 0.3em;
+  min-width: 0;
+}
+.cr-nome {
+  flex: 1;
+  min-width: 0;
+  font-weight: 800;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cr-stadio {
+  display: none;
+  font-size: 0.72em;
+  color: var(--carta-3);
+}
+.cr--attiva .cr-stadio {
+  display: inline;
+}
+.cr-pv {
+  display: flex;
+  align-items: center;
+  gap: 0.3em;
+}
+.cr-barra {
+  flex: 1;
+  height: 0.5em;
+  border-radius: 1em;
+  background: #0a0b16;
+  position: relative;
+  overflow: hidden;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+}
+.cr-barra i,
+.cr-barra b {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--pv, 100%);
+  border-radius: inherit;
+}
+/* La scia bianca resta indietro e scende dopo: si vede quanto ha tolto il colpo. */
+.cr-barra b {
+  background: rgba(255, 255, 255, 0.55);
+  transition: width 0.8s 0.45s ease-in;
+}
+.cr-barra i {
+  background: var(--verde);
+  transition:
+    width 0.45s ease-out,
+    background-color 0.3s;
+}
+.cr[data-pv="medio"] .cr-barra i {
+  background: var(--oro);
+}
+.cr[data-pv="basso"] .cr-barra i {
+  background: var(--rosso);
+}
+.cr-pv-n {
+  font-size: 0.82em;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.cr-pv-n small {
+  display: none;
+}
+.cr--attiva .cr-pv-n small {
+  display: inline;
+  font-size: 0.75em;
+  margin-right: 0.2em;
+  color: var(--carta-3);
+}
+.cr-energie {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.08em;
+  min-height: 1.05em;
+}
+.cr-energie .energia {
+  width: 1.05em;
+  height: 1.05em;
+}
+.cr-energie.fitte .energia {
+  margin-right: -0.32em;
+}
+.cr-stati {
+  position: absolute;
+  top: 0.35em;
+  left: 0.35em;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.15em;
+  z-index: 1;
+}
+.cr-stato {
+  display: inline-block;
+  font-size: 0.6em;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 0.12em 0.45em;
+  border-radius: 1em;
+  border: 0.15em solid #0a0b16;
+  color: #0a0b16;
+  background: #ddd;
+  line-height: 1.2;
+}
+.cr:not(.cr--attiva) .cr-stato {
+  font-size: 0.75em;
+}
+.cr-stato--avvelenato {
+  background: #c58aff;
+}
+.cr-stato--addormentato {
+  background: #9ad0ff;
+}
+.cr-stato--paralizzato {
+  background: #ffe066;
+}
+.cr-stato--confuso {
+  background: #ff9ad5;
+}
+.cr-stato--protetta {
+  background: #bfe8f0;
+}
+.cr-nota {
+  position: absolute;
+  top: 0.35em;
+  right: 0.35em;
+  z-index: 1;
+}
+.cr-nota > span {
+  display: inline-block;
+  font-size: 0.75em;
+  font-weight: 900;
+  padding: 0.1em 0.4em;
+  border-radius: 0.35em;
+  border: 0.15em solid #0a0b16;
+}
+.cr-nota-debole {
+  background: var(--rosso);
+  color: #fff;
+}
+.cr-nota-resiste {
+  background: #8a90a2;
+  color: #fff;
+}
+
+.cr.pronta {
+  box-shadow:
+    0 3px 0 #0a0b16,
+    0 0 0 2px var(--oro),
+    0 0 16px rgba(232, 200, 74, 0.55);
+}
+.cr--protetta {
+  box-shadow:
+    0 3px 0 #0a0b16,
+    0 0 0 2px #8fd0f8,
+    0 0 14px rgba(143, 208, 248, 0.6);
+}
+.cr.mirino {
+  outline: 3px solid var(--oro);
+  outline-offset: 3px;
+  animation: mirino 0.7s ease-in-out infinite alternate;
+}
+@keyframes mirino {
+  to {
+    outline-offset: 6px;
+  }
+}
+
+/* I posti vuoti: tratteggiati, così si vede quanto spazio c'è. */
+.cr-vuoto {
+  width: var(--slot-panca);
+  height: calc(var(--slot-panca) * 1.2);
+  border: 2px dashed rgba(255, 255, 255, 0.13);
+  border-radius: 8px;
+  flex: none;
+}
+.cr-vuoto--attiva {
+  width: var(--slot-attiva);
+  height: calc(var(--slot-attiva) * 0.96);
+  display: grid;
+  place-content: center;
+  gap: 4px;
+  text-align: center;
+  color: var(--carta-3);
+  font-size: 0.8rem;
+  padding: 8px;
+}
+.cr-vuoto--attiva b {
+  color: var(--carta);
+  font-size: 1rem;
+}
+.cr-vuoto--attiva > .carta-dorso {
+  width: calc(var(--slot-attiva) * 0.42);
+  margin: auto;
+}
+
+/* ── Mazzo, scarti, premi ───────────────────────────────────────────────────────────── */
+
+.du-pile {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  align-items: center;
+}
+.du-pila {
+  position: relative;
+  width: var(--pila-w);
+  padding: 0;
+  border: none;
+  background: none;
+  flex: none;
+}
+.du-pila .carta-dorso {
+  width: 100%;
+  border-width: 2px;
+  border-radius: 4px;
+  box-shadow:
+    2px 2px 0 #0a0b16,
+    4px 4px 0 rgba(10, 11, 22, 0.6);
+}
+.du-pila .dorso-stella {
+  font-size: 0.9rem;
+}
+.du-mazzo.vuota .carta-dorso {
+  opacity: 0.25;
+  box-shadow: none;
+}
+.du-scarti-cima {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 5 / 7;
+  border-radius: 4px;
+  border: 2px solid #0a0b16;
+  background: radial-gradient(circle, #fffdf4, color-mix(in srgb, var(--tipo, #8a90a2) 50%, #fff8e6));
+  overflow: hidden;
+  box-shadow: 2px 2px 0 #0a0b16;
+}
+.du-scarti.vuota .du-scarti-cima {
+  background: none;
+  border: 2px dashed rgba(255, 255, 255, 0.18);
+  box-shadow: none;
+}
+.du-scarti-cima > svg,
+.du-scarti-cima > img {
+  width: 88%;
+  height: 88%;
+  object-fit: contain;
+}
+.du-conta {
+  position: absolute;
+  right: -7px;
+  bottom: -7px;
+  min-width: 1.7em;
+  padding: 0 0.3em;
+  border-radius: 1em;
+  background: var(--inchiostro);
+  border: 2px solid var(--carta-3);
+  font-size: 0.66rem;
+  font-weight: 800;
+  text-align: center;
+  line-height: 1.45;
+  color: var(--carta);
+}
+.du-mano-avv .du-conta {
+  right: -4px;
+  bottom: -6px;
+}
+.du-premi {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+.du-premi-carte {
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  gap: 3px;
+  min-height: calc(var(--pila-w) * 0.62 * 1.4);
+}
+.du-premio {
+  width: calc(var(--pila-w) * 0.62);
+  border-width: 1.5px;
+  border-radius: 3px;
+}
+.du-premio .dorso-stella {
+  font-size: 0.55rem;
+}
+.du-premi-scritta {
+  font-size: 0.62rem;
+  color: var(--carta-3);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.du-premi-scritta b {
+  color: var(--oro);
+  font-size: 1.2em;
+}
+
+/* ── La barra dei messaggi ──────────────────────────────────────────────────────────── */
+
+.du-messaggio {
+  flex: 1;
+  position: relative;
+  min-height: 52px;
+  display: flex;
+  align-items: center;
+  background: var(--carta);
+  color: var(--inchiostro);
+  border: 3px solid var(--inchiostro);
+  border-radius: 6px;
+  box-shadow:
+    inset 0 0 0 2px var(--carta),
+    inset 0 0 0 4px var(--carta-3),
+    0 3px 0 var(--inchiostro);
+  padding: 6px 26px 6px 12px;
+  font-size: 0.88rem;
+  line-height: 1.28;
+  cursor: default;
+}
+.du-messaggio::before {
+  content: "";
+  position: absolute;
+  left: 4px;
+  top: 6px;
+  bottom: 6px;
+  width: 4px;
+  border-radius: 2px;
+  background: transparent;
+}
+.du-messaggio[data-lato="1"]::before {
+  background: #d0603a;
+}
+.du-messaggio[data-lato="0"]::before {
+  background: var(--blu);
+}
+.du-messaggio.invito {
+  background: #fff8e6;
+}
+.du-testo {
+  margin: 0;
+}
+.du-messaggio.nuovo .du-testo {
+  animation: testo-entra 0.22s ease-out;
+}
+@keyframes testo-entra {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+.du-avanti {
+  display: none;
+  position: absolute;
+  right: 9px;
+  bottom: 5px;
+  font-size: 0.7rem;
+  animation: lampeggia 0.9s steps(2) infinite;
+}
+.duello[data-modo="riproduzione"] .du-avanti {
+  display: block;
+}
+@keyframes lampeggia {
+  50% {
+    opacity: 0;
+  }
+}
+
+/* ── La tua mano ────────────────────────────────────────────────────────────────────── */
+
+.du-mano {
+  flex: none;
+  display: flex;
+  justify-content: safe center;
+  align-items: center;
+  gap: 6px;
+  min-height: calc(var(--mano-w) * 1.2 + 14px);
+  padding: 8px 8px 6px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
+}
+.du-carta-mano {
+  flex: none;
+  position: relative;
+  padding: 0;
+  border: none;
+  background: none;
+  border-radius: 0.6em;
+  scroll-snap-align: start;
+  transition:
+    transform 0.15s,
+    filter 0.2s;
+  touch-action: pan-x;
+  -webkit-touch-callout: none;
+}
+.du-carta-mano .carta {
+  --w: var(--mano-w);
+}
+.du-carta-mano:hover {
+  transform: translateY(-4px);
+}
+.du-carta-mano.ferma {
+  filter: saturate(0.4) brightness(0.72);
+}
+.du-carta-mano.giocabile::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -5px;
+  width: 42%;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--oro);
+  transform: translateX(-50%);
+  box-shadow: 0 0 6px var(--oro);
+}
+.du-carta-mano.arrivata {
+  animation: arriva-in-mano 0.38s ease-out both;
+}
+@keyframes arriva-in-mano {
+  from {
+    opacity: 0;
+    transform: translateY(-14px) scale(1.1);
+  }
+}
+.du-carta-mano.etichettata .carta {
+  outline: 3px solid var(--oro);
+  outline-offset: 1px;
+}
+/* L'etichetta sta in basso, sopra l'illustrazione: in alto coprirebbe il nome della carta. */
+.du-etichetta {
+  position: absolute;
+  bottom: 12%;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--oro);
+  color: var(--inchiostro);
+  font-size: 0.58rem;
+  font-weight: 800;
+  padding: 1px 6px;
+  border-radius: 1em;
+  border: 2px solid var(--inchiostro);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  z-index: 1;
+}
+.du-mano-vuota {
+  margin: auto;
+  font-size: 0.8rem;
+  color: var(--carta-3);
+}
+
+/* ── I comandi ──────────────────────────────────────────────────────────────────────── */
+
+.du-comandi {
+  flex: none;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.du-comandi .bottone {
+  padding: 0.5em 0.9em;
+  font-size: 0.9rem;
+}
+.du-comandi [data-comando="fine-turno"],
+.du-comandi [data-comando="avanti"],
+.du-comandi [data-comando="pronto"] {
+  margin-left: auto;
+  min-width: 8.5em;
+}
+.du-menu-bottone {
+  font-size: 1.05rem !important;
+  padding: 0.35em 0.8em !important;
+}
+.du-avanti-bottone {
+  background: var(--carta-2);
+}
+
+/* Il fuoco da tastiera si vede solo se si usa la tastiera. */
+.duello.tastiera .fuoco {
+  outline: 3px solid var(--oro);
+  outline-offset: 3px;
+}
+.duello:not(.tastiera) .bottone:focus-visible {
+  outline: none;
+}
+
+/* ── Il registro (a destra sugli schermi larghi; in un riquadro sul telefono) ──────── */
+
+.du-registro {
+  display: none;
+}
+.du-registro h2,
+.du-elenco h2 {
+  font-size: 0.8rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  margin: 0 0 8px;
+}
+.du-registro h2 {
+  color: var(--oro);
+}
+.du-registro-voci {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 3px;
+  font-size: 0.78rem;
+  line-height: 1.3;
+}
+.du-reg--0 {
+  color: #c4dcff;
+}
+.du-reg--1 {
+  color: #ffcbb8;
+}
+.du-reg-turno {
+  margin-top: 6px;
+  padding-top: 4px;
+  border-top: 1px solid var(--notte-3);
+  color: var(--oro);
+  font-weight: 800;
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+@media (min-width: 1000px) {
+  .duello {
+    grid-template-columns: minmax(0, 1fr) 300px;
+  }
+  .du-registro {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    margin: 8px 8px 8px 0;
+    background: var(--notte-2);
+    border: 3px solid #0a0b16;
+    border-radius: 6px;
+    box-shadow:
+      inset 0 0 0 2px var(--notte-2),
+      inset 0 0 0 4px var(--notte-3),
+      0 4px 0 #0a0b16;
+    padding: 12px 14px;
+    overflow-y: auto;
+  }
+  .du-solo-stretto {
+    display: none !important;
+  }
+  .du-messaggio {
+    font-size: 0.95rem;
+  }
+}
+
+/* ── Sopra al tavolo: velo, fogli, riquadri ─────────────────────────────────────────── */
+
+.du-strato {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 30;
+  overflow: hidden;
+}
+.du-sopra {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 40;
+}
+.du-sopra > * {
+  pointer-events: auto;
+}
+.du-velo {
+  position: absolute;
+  inset: 0;
+  background: rgba(6, 7, 16, 0.55);
+  animation: velo 0.18s ease-out;
+}
+@keyframes velo {
+  from {
+    opacity: 0;
+  }
+}
+
+.du-foglio-scena {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+.du-foglio-scena .du-velo {
+  background: rgba(6, 7, 16, 0.35);
+}
+.du-foglio {
+  position: relative;
+  width: min(calc(100% - 12px), 580px);
+  max-height: min(80dvh, 660px);
+  overflow-y: auto;
+  margin-bottom: calc(6px + env(safe-area-inset-bottom));
+  padding: 10px 12px 12px;
+  animation: foglio-su 0.2s ease-out;
+}
+@keyframes foglio-su {
+  from {
+    transform: translateY(30px);
+    opacity: 0;
+  }
+}
+.du-foglio-titolo {
+  margin: 0 0 8px;
+  font-size: 1rem;
+}
+.du-foglio-titolo small {
+  font-size: 0.72rem;
+  font-weight: 400;
+  color: var(--inchiostro-2);
+  margin-left: 0.3em;
+}
+.du-foglio-nota {
+  margin: -4px 0 8px;
+  font-size: 0.8rem;
+  color: var(--inchiostro-2);
+}
+.du-foglio-corpo {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+.du-foglio-anteprima {
+  flex: none;
+  position: sticky;
+  top: 0;
+}
+.du-foglio-anteprima .carta {
+  --w: clamp(112px, 32vw, 200px);
+}
+.du-foglio-menu {
+  flex: 1;
+  min-width: 0;
+}
+.du-sopra .voce-menu {
+  font-size: 0.86rem;
+  padding-top: 0.5em;
+  padding-bottom: 0.5em;
+  min-height: 40px;
+}
+.du-sopra .voce-menu > span {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+.du-sopra .voce-nota {
+  display: block;
+  margin-top: 3px;
+  font-size: 0.7rem;
+  line-height: 1.3;
+  color: var(--inchiostro-2);
+  font-weight: 400;
+}
+.du-sopra .voce-nota .energia {
+  width: 1.2em;
+  height: 1.2em;
+}
+.du-att {
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+  width: 100%;
+}
+.du-att .costo {
+  flex: none;
+}
+.du-att-nome {
+  flex: 1;
+  font-weight: 800;
+}
+.du-att-danno {
+  font-weight: 900;
+  font-size: 1.1em;
+}
+.du-debole {
+  color: var(--rosso);
+}
+.du-mancano {
+  color: #7a1f1f;
+}
+.du-con-mini {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+}
+.du-mini {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2.1em;
+  height: 2.1em;
+  border-radius: 0.3em;
+  border: 2px solid var(--inchiostro);
+  background: radial-gradient(circle, #fffdf4, color-mix(in srgb, var(--tipo) 50%, #fff8e6));
+  overflow: hidden;
+}
+.du-mini > svg,
+.du-mini > img {
+  width: 92%;
+  height: 92%;
+  object-fit: contain;
+}
+
+.du-modale {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+.du-modale-box {
+  position: relative;
+  max-width: calc(100vw - 16px);
+  max-height: calc(100dvh - 16px);
+  overflow: auto;
+  animation: modale-entra 0.18s ease-out;
+}
+@keyframes modale-entra {
+  from {
+    transform: scale(0.94);
+    opacity: 0;
+  }
+}
+.du-dettaglio {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+.du-dettaglio .carta {
+  --w: min(70vw, 300px, calc(60dvh * 5 / 7));
+}
+.du-dettaglio-stato {
+  width: min(88vw, 320px);
+  padding: 8px 12px;
+  font-size: 0.8rem;
+}
+.du-dettaglio-stato p {
+  margin: 3px 0;
+}
+.du-dettaglio-stato .energia {
+  width: 1.3em;
+  height: 1.3em;
+}
+.du-dettaglio-piccolo {
+  font-size: 0.7rem;
+  color: var(--inchiostro-2);
+}
+@media (min-width: 700px) {
+  .du-dettaglio {
+    flex-direction: row;
+    align-items: flex-start;
+  }
+}
+.du-elenco {
+  width: min(92vw, 560px);
+  max-height: calc(100dvh - 40px);
+  overflow-y: auto;
+}
+.du-elenco h2 small {
+  font-size: 0.75em;
+  text-transform: none;
+  letter-spacing: 0;
+  font-weight: 400;
+}
+.du-griglia {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(78px, 1fr));
+  gap: 8px;
+  justify-items: center;
+}
+.du-griglia-carta {
+  padding: 0;
+  border: none;
+  background: none;
+}
+.du-griglia-carta .carta {
+  --w: 78px;
+}
+.du-registro-modale h2 {
+  color: var(--oro);
+}
+.du-pausa {
+  width: min(88vw, 340px);
+}
+.du-pausa h2 {
+  margin: 0 0 8px;
+  font-size: 1.1rem;
+}
+.du-pausa p {
+  margin: 0 0 10px;
+  font-size: 0.85rem;
+}
+.du-regole {
+  padding-left: 1.1em;
+  margin: 0 0 12px;
+  font-size: 0.82rem;
+  line-height: 1.38;
+  display: grid;
+  gap: 6px;
+}
+
+/* ── Presentazione e fine ───────────────────────────────────────────────────────────── */
+
+.du-intro {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 20px;
+  text-align: center;
+  background:
+    radial-gradient(ellipse at 50% 40%, #2a3060, #0b0c1a 75%),
+    #0b0c1a;
+}
+.du-intro.via {
+  animation: dissolvi 0.25s forwards;
+}
+@keyframes dissolvi {
+  to {
+    opacity: 0;
+  }
+}
+.du-vs {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.du-vs-lato {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: min(36vw, 200px);
+}
+.du-vs-lato b {
+  font-size: 1.1rem;
+}
+.du-vs-lato small {
+  font-size: 0.72rem;
+  color: var(--carta-3);
+}
+.du-vs-ritratto {
+  width: min(30vw, 150px) !important;
+  height: min(30vw, 150px) !important;
+  border-radius: 12px;
+  border: 3px solid #0a0b16;
+  box-shadow: 0 4px 0 #0a0b16;
+  object-fit: cover;
+  font-size: 3rem;
+}
+.du-vs-tu {
+  animation: entra-sx 0.5s ease-out both;
+}
+.du-vs-loro {
+  animation: entra-dx 0.5s ease-out both;
+}
+@keyframes entra-sx {
+  from {
+    transform: translateX(-40px);
+    opacity: 0;
+  }
+}
+@keyframes entra-dx {
+  from {
+    transform: translateX(40px);
+    opacity: 0;
+  }
+}
+.du-vs-x {
+  font-size: 2rem;
+  font-weight: 900;
+  color: var(--oro);
+  text-shadow:
+    0 3px 0 var(--oro-scuro),
+    0 6px 0 #0a0b16;
+  animation: vs-pulsa 1.2s ease-in-out infinite;
+}
+@keyframes vs-pulsa {
+  50% {
+    transform: scale(1.15);
+  }
+}
+.du-vs-premi {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.8rem;
+  color: var(--carta-2);
+}
+.du-vs-premi .du-premio {
+  width: 16px;
+}
+/* Qui i premi stanno in fila (fino a 6): la griglia a 3 colonne del tavolo li andrebbe a capo. */
+.du-vs-premi .du-premi-carte {
+  display: flex;
+  min-height: 0;
+}
+.du-intro-testo {
+  min-height: 2.6em;
+  margin: 0;
+  max-width: 30em;
+  font-size: 1rem;
+}
+.du-intro-moneta {
+  position: relative;
+  height: 120px;
+  width: 140px;
+}
+.du-intro-tocca {
+  margin: 0;
+  font-size: 0.7rem;
+  color: var(--carta-3);
+  animation: lampeggia 1.2s steps(2) infinite;
+}
+
+.du-esito {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+.du-esito-box {
+  position: relative;
+  width: min(88vw, 380px);
+  text-align: center;
+  animation: esito-entra 0.5s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+@keyframes esito-entra {
+  from {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+}
+.du-esito h2 {
+  margin: 4px 0 6px;
+  font-size: 2rem;
+  letter-spacing: 0.06em;
+}
+.du-esito--vinto h2 {
+  color: var(--oro-scuro);
+}
+.du-esito--perso h2 {
+  color: #7a2a2a;
+}
+.du-esito p {
+  margin: 0 0 8px;
+}
+.du-esito-premi {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin: 10px 0;
+  font-weight: 700;
+}
+.du-esito-buste {
+  display: flex;
+  gap: 6px;
+}
+.du-busta {
+  width: 46px;
+  font-size: 0.45rem;
+}
+.du-esito-sigillo {
+  width: 3em;
+  height: 3em;
+}
+.du-continua {
+  margin-top: 8px;
+  min-width: 10em;
+}
+
+.du-nonsipuo {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+}
+.du-nonsipuo .riquadro {
+  max-width: 360px;
+  text-align: center;
+}
+
+/* ── Le animazioni dello strato ─────────────────────────────────────────────────────── */
+
+.du-volante {
+  position: fixed;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  will-change: transform;
+}
+.du-volante > .carta-dorso {
+  width: 100%;
+  height: 100%;
+  border-width: 2px;
+  border-radius: 4px;
+}
+.du-volante .dorso-stella {
+  font-size: 0.8rem;
+}
+.du-volante .carta {
+  --w: var(--vw, 52px);
+}
+.du-volante > .energia {
+  width: 100%;
+  height: 100%;
+}
+
+.du-numero {
+  position: fixed;
+  z-index: 2;
+  font-weight: 900;
+  font-size: 1.5rem;
+  color: #fff;
+  white-space: nowrap;
+  text-shadow:
+    0 2px 0 #0a0b16,
+    0 0 6px #0a0b16;
+  transform: translate(-50%, 0);
+}
+.du-numero.danno {
+  font-size: 1.9rem;
+  color: #ffd6cc;
+}
+.du-numero.debolezza {
+  font-size: 2.4rem;
+  color: #ff6a55;
+}
+.du-numero.resistenza {
+  color: #c8ccd8;
+}
+.du-numero.cura {
+  color: #8af09a;
+  font-size: 1.7rem;
+}
+.du-numero.ko {
+  font-size: 2.2rem;
+  color: var(--oro);
+}
+.du-numero.nome-attacco {
+  font-size: 0.85rem;
+  background: var(--carta);
+  color: var(--inchiostro);
+  padding: 3px 9px;
+  border-radius: 5px;
+  border: 2px solid var(--inchiostro);
+  text-shadow: none;
+  box-shadow: 0 3px 0 var(--inchiostro);
+}
+.du-numero.nota-effetto {
+  font-size: 0.9rem;
+  margin-top: 34px;
+  color: #ffb0a0;
+}
+.du-numero.via-energia {
+  font-size: 0.95rem;
+  color: #ffd27a;
+}
+.du-numero.cond {
+  font-size: 1.1rem;
+}
+.du-numero.cond-avvelenato {
+  color: #d6a8ff;
+}
+.du-numero.cond-addormentato {
+  color: #b0dcff;
+}
+.du-numero.cond-paralizzato {
+  color: #ffe066;
+}
+.du-numero.cond-confuso {
+  color: #ffb0e0;
+}
+.du-numero.cond-guarita {
+  color: #8af09a;
+}
+
+.du-striscione {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  width: 100vw;
+  padding: 12px 0;
+  text-align: center;
+  background: linear-gradient(90deg, transparent, rgba(10, 11, 22, 0.92) 15%, rgba(10, 11, 22, 0.92) 85%, transparent);
+  border-block: 3px solid var(--oro);
+  transform: translate(-50%, -50%);
+}
+.du-striscione span {
+  font-size: 1.55rem;
+  font-weight: 900;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--oro);
+  text-shadow: 0 3px 0 var(--oro-scuro);
+}
+.du-striscione.suo {
+  border-color: #e0664a;
+}
+.du-striscione.suo span {
+  color: #ffb09a;
+  text-shadow: 0 3px 0 #7a2a1a;
+}
+
+.du-in-mostra {
+  position: fixed;
+  left: 50%;
+  top: 45%;
+  z-index: 3;
+  filter: drop-shadow(0 10px 22px rgba(0, 0, 0, 0.6));
+  transform: translate(-50%, -50%);
+}
+.du-in-mostra .carta {
+  --w: min(54vw, 220px, calc(48dvh * 5 / 7));
+}
+
+.du-moneta-scena {
+  position: absolute;
+  left: 50%;
+  top: 40%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  perspective: 600px;
+  z-index: 4;
+}
+.du-intro-moneta .du-moneta-scena {
+  top: 50%;
+}
+.du-moneta {
+  position: relative;
+  width: 72px;
+  height: 72px;
+  transform-style: preserve-3d;
+}
+.du-faccia {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 4px solid #5a4210;
+  box-shadow:
+    inset 0 0 0 3px rgba(255, 255, 255, 0.45),
+    0 4px 0 rgba(0, 0, 0, 0.4);
+  backface-visibility: hidden;
+}
+.du-faccia--testa {
+  background: radial-gradient(circle at 35% 30%, #fff3b0, #e8c84a 60%, #b08a1a);
+  color: #8a5a10;
+}
+.du-faccia--croce {
+  background: radial-gradient(circle at 35% 30%, #e2e8ff, #8a9ad8 60%, #4a5490);
+  color: #232a5a;
+  border-color: #232a5a;
+  transform: rotateY(180deg);
+}
+.du-faccia svg {
+  width: 62%;
+  height: 62%;
+}
+.du-moneta-esito {
+  font-weight: 900;
+  font-size: 1.1rem;
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  color: var(--oro);
+  text-shadow: 0 2px 0 #0a0b16;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.du-moneta-esito.visto {
+  opacity: 1;
+}
+
+/* Schermi bassi (telefono in orizzontale): si stringe tutto e il tavolo scorre. */
+@media (max-height: 560px) {
+  .duello {
+    --slot-panca: clamp(44px, 11dvh, 70px);
+    --slot-attiva: clamp(84px, 22dvh, 120px);
+    --mano-w: clamp(52px, 14dvh, 76px);
+  }
+}
+
+/* Un'energia appena attaccata si accende un attimo: si vede dove è andata. */
+.cr-energie .energia.nuova {
+  animation: energia-nuova 0.6s ease-out;
+}
+@keyframes energia-nuova {
+  from {
+    transform: scale(1.8);
+    filter: brightness(1.8);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .duello *,
+  .du-sopra * {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

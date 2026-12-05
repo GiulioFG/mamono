@@ -132,7 +132,7 @@ export const CARTELLE: Cartella[] = [
   {
     id: "musica",
     titolo: "Musica",
-    descrizione: "I brani di sottofondo, che ripartono da capo quando finiscono (tranne vittoria, sconfitta e finale).",
+    descrizione: "I brani di sottofondo, che ripartono da capo quando finiscono (tranne vittoria e sconfitta, che suonano una volta).",
     formato: "musica",
     misura: "1–3 minuti, pensati per ripetersi",
     consiglio: "MP3 o OGG. Se il brano ha un'introduzione, il gioco la ripete comunque: meglio un brano che chiude dove riparte.",
@@ -157,7 +157,11 @@ const MISURA: Record<string, string> = {
 };
 
 export function misuraDi(a: Asset): string {
-  return MISURA[a.id] ?? CARTELLE.find((c) => c.id === a.cartella)?.misura ?? "";
+  if (MISURA[a.id]) return MISURA[a.id];
+  if (a.cartella === "mondo") return "32×32 (simbolo sulla mappa)";
+  if (a.id.startsWith("interfaccia/busta-")) return "250×350 (5:7)";
+  if (a.id.startsWith("interfaccia/sigillo-")) return "256×256 (nella consegna si vede grande)";
+  return CARTELLE.find((c) => c.id === a.cartella)?.misura ?? "";
 }
 
 const NOMI_TIPO: Record<string, string> = {

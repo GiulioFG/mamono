@@ -80,9 +80,12 @@ export function menu(contenitore: HTMLElement, voci: Voce[], o: OpzioniMenu = {}
     });
   });
 
-  const smetti = ascolta((t: Tasto) => {
+  // A e B tenuti premuti non contano: la ripetizione del tasto confermerebbe una scelta appena
+  // comparsa (chi tiene A per far scorrere un dialogo si ritroverebbe a dire «sì» senza leggere).
+  const smetti = ascolta((t: Tasto, ripetuto: boolean) => {
     if (t === "su") sposta(-1);
     else if (t === "giu") sposta(1);
+    else if (ripetuto) return;
     else if (t === "a") conferma(scelta);
     else if (t === "b" && o.indietro) {
       suona("annulla");
