@@ -24,6 +24,7 @@ import { esc, vai, type Dopo, type Schermata } from "./app.ts";
 import { htmlBusta, htmlCarta, htmlDorso, htmlEnergia, htmlSigillo } from "./carta-vista.ts";
 import { ZONE, creaTavolo, disegnaCampo, disegnaMano, elementoCreatura, elementoMano, type Disegno, type Tavolo, type Zona } from "./duello-campo.ts";
 import { FogliDuello, type Modo } from "./duello-fogli.ts";
+import { Trascinamento, type Meta, type Presa } from "./duello-trascina.ts";
 import { bagliore, cartaInMostra, entra, moneta, movimentoRidotto, numero, pop, scossa, slancio, striscione, svanisci, vola } from "./duello-effetti.ts";
 import {
   applicaVoce,
@@ -31,9 +32,13 @@ import {
   esitoPerTe,
   motivoBloccata,
   nomeCondizione,
+  opzioneRitirata,
   primaDelleVoci,
+  rilasciMano,
+  rilasciPanchina,
   suonoDi,
   type Mossa,
+  type Rilascio,
 } from "./duello-vista.ts";
 import { ascolta, type Tasto } from "./input.ts";
 import { avviso } from "./menu.ts";
@@ -59,6 +64,9 @@ import { aggiorna, haPartita, partita, ritardoMosse } from "./stato.ts";
  * tavolo (panchina e attiva avversarie, la tua attiva, la tua panchina, la mano, i comandi), A
  * sceglie, B torna indietro, START apre la pausa. Durante le mosse dell'avversario A o un tocco
  * fanno andare avanti più svelti. Tenere premuto (o il tasto destro) mostra una carta in grande.
+ * Le carte si possono anche TRASCINARE dove vanno (`duello-trascina.ts`): dalla mano a una
+ * creatura, in panchina o sul tavolo; una creatura dalla panchina al posto dell'attiva (ritirata
+ * o promozione). Un tocco resta un tocco: apre il menu come prima.
  */
 
 interface DatiDuello {
@@ -73,6 +81,8 @@ type Decisione = Azione | "resa" | "via";
 const PRESSIONE_LUNGA = 480;
 /** ms dopo l'inizio della tua scelta in cui la A si ignora (vedi `sceltaDa`). */
 const ATTESA_DOPO_RIPRODUZIONE = 350;
+/** ms dopo un trascinamento (o uno scorrimento della mano) in cui un clic non conta (vedi `quandoFinisce`). */
+const IGNORA_CLIC_DOPO_GESTO = 400;
 
 class SchermoDuello {
   private readonly t: Tavolo;
@@ -104,6 +114,13 @@ class SchermoDuello {
   private sceltaDa = 0;
   private fuocoDove: { zona: Zona; i: number } | null = null;
   private ignoraClic = false;
+  /** Fino a quando (ms, la scala di `performance.now()` e di `event.timeStamp`) un clic vero si ignora. */
+  private clicFinoA = 0;
+  private trascina: Trascinamento | null = null;
+  /** Dove hai lasciato la carta trascinata: la mossa la fa volare da lì, non dalla mano. */
+  private daTrascinamento: DOMRect | null = null;
+  /** L'ultimo invito: torna nella barra quando una carta trascinata si lascia fuori. */
+  private ultimoInvito = "";
 
   constructor(
     sezione: HTMLElement,
@@ -374,13 +391,18 @@ class SchermoDuello {
       // Non dovrebbe succedere: le mosse vengono tutte da `possibili`.
       console.error(e);
       if (lato === 0) {
+        this.daTrascinamento = null;
         avviso("Questa mossa adesso non si può fare.");
         return;
       }
       s1 = esegui(s0, 1, possibili(s0, 1).find((m) => m.a === "passa" || m.a === "promuovi")!);
     }
     this.s = s1;
-    await this.riproduci(s1.registro.slice(s0.registro.length), { lato, az }, s1);
+    try {
+      await this.riproduci(s1.registro.slice(s0.registro.length), { lato, az }, s1);
+    } finally {
+      this.daTrascinamento = null;
+    }
   }
 
   private async fine(): Promise<void> {
@@ -453,6 +475,7 @@ class SchermoDuello {
   /** Da dove parte una carta giocata da `lato`: la carta in mano (tua) o i dorsi dell'avversario. */
   private origine(lato: Lato, mossa: Mossa | null): DOMRect {
     if (lato === 0 && mossa && "mano" in mossa.az) {
+      if (this.daTrascinamento) return this.daTrascinamento;
       const el = elementoMano(this.t, mossa.az.mano);
       if (el) return el.getBoundingClientRect();
     }
@@ -631,6 +654,13 @@ class SchermoDuello {
     } else disegnaMano(this.t, mano, { nuoveDa });
     const attiva = elementoCreatura(this.t, 0, "attiva");
     attiva?.classList.toggle("pronta", this.modo === "scelta" && possibili(this.s, 0).some((m) => m.a === "attacca"));
+    // Solo le creature che adesso si possono portare all'attiva prendono il dito (`touch-action`
+    // nel CSS): sulle altre uno scorrimento fa scorrere il tavolo, come prima.
+    if (this.modo === "scelta" || this.modo === "promozione") {
+      this.s.giocatori[0].panchina.forEach((_, k) => {
+        if (rilasciPanchina(this.s, 0, k).length) elementoCreatura(this.t, 0, k)?.classList.add("trascinabile");
+      });
+    }
     this.t.radice.dataset.modo = this.modo;
     this.ripristinaFuoco();
     return d;
@@ -647,6 +677,12 @@ class SchermoDuello {
 
   /** Un invito a fare qualcosa (non va nel registro). */
   private invito(testo: string): void {
+    this.ultimoInvito = testo;
+    this.suggerisci(testo);
+  }
+
+  /** Come `invito`, ma non resta: è la frase di un momento (mentre trascini una carta). */
+  private suggerisci(testo: string): void {
     this.mostraTesto(testo, 0);
     this.t.messaggio.classList.add("invito");
   }
@@ -738,6 +774,11 @@ class SchermoDuello {
       if (partenza && Math.hypot(e.clientX - partenza.x, e.clientY - partenza.y) > 10) annulla();
     };
     const menuContesto = (e: MouseEvent) => {
+      // A metà trascinamento (tasto destro, o un dito che si ferma) il dettaglio non si apre.
+      if (this.trascina?.attivo) {
+        e.preventDefault();
+        return;
+      }
       const el = quale(e);
       if (!el) return;
       e.preventDefault();
@@ -751,6 +792,26 @@ class SchermoDuello {
     r.addEventListener("pointercancel", annulla);
     r.addEventListener("contextmenu", menuContesto);
     r.addEventListener("mousedown", mouse);
+    this.trascina = new Trascinamento({
+      radice: r,
+      strato: this.t.strato,
+      selettore: ".du-tavolo .du-carta-mano, .du-tavolo .du-lato--0 .cr[data-ig]",
+      scorrevole: ".du-mano",
+      prendi: (el) => this.presa(el),
+      scrivi: (testo) => this.suggerisci(testo ?? this.ultimoInvito),
+      quandoParte: () => {
+        annulla();
+        r.classList.remove("tastiera");
+      },
+      quandoFinisce: () => {
+        // Il clic che il browser manda dopo il rilascio non deve aprire il menu della carta (né
+        // riprenderla in preparazione, né saltare l'animazione della mossa appena fatta). Un tempo
+        // e non un «prossimo clic»: dopo un gesto breve sul touch il clic può arrivare più tardi,
+        // e dopo uno lungo non arriva proprio.
+        this.clicFinoA = performance.now() + IGNORA_CLIC_DOPO_GESTO;
+      },
+    });
+    this.pulizie.push(() => this.trascina?.smonta());
     this.pulizie.push(() => {
       annulla();
       r.removeEventListener("pointerdown", giu);
@@ -767,7 +828,7 @@ class SchermoDuello {
   private tasto(t: Tasto): void {
     this.t.radice.classList.add("tastiera");
     const m = this.modo;
-    if (m === "fine") return;
+    if (m === "fine" || this.trascina?.attivo) return;
     if (t === "start") {
       this.fogli.menuPausa();
       return;
@@ -791,6 +852,8 @@ class SchermoDuello {
       this.ignoraClic = false;
       return;
     }
+    // `detail > 0`: solo i clic veri; il tasto A da tastiera fa un `click()` con detail 0.
+    if (e.detail > 0 && e.timeStamp < this.clicFinoA) return;
     const el = bersaglio.closest<HTMLElement>("[data-comando], .cr[data-ig], .du-carta-mano, .du-pila, .du-messaggio");
     // Un clic vero (non un A da tastiera) sposta lì anche il fuoco.
     if (el?.dataset.zona && e.detail > 0) this.mettiFuoco(el, false);
@@ -836,6 +899,106 @@ class SchermoDuello {
     else if (this.modo === "scelta") this.fogli.apriMenuCreatura(posto);
     else if (this.modo === "promozione" && posto !== "attiva") this.fogli.apriPromozione(posto);
     else this.fogli.dettaglioCreatura(0, posto);
+  }
+
+  // ── Trascinamento ──
+
+  /** Cosa succede prendendo `el` (vedi `Trascinamento`): dove può andare, o perché no. */
+  private presa(el: HTMLElement): Presa | string | null {
+    // Con un foglio o un riquadro aperto il tavolo è coperto: niente da prendere.
+    if (this.t.sopra.children.length) return null;
+    if (this.modo === "preparazione") return this.presaPreparazione(el);
+    const g = this.s.giocatori[0];
+    if (el.classList.contains("du-carta-mano")) {
+      if (this.modo !== "scelta") return null;
+      const i = Number(el.dataset.i);
+      const id = g.mano[i];
+      if (id === undefined) return null;
+      const rilasci = rilasciMano(this.s, 0, i);
+      if (!rilasci.length) return motivoBloccata(this.s, 0, i);
+      return { fantasma: htmlCarta(id, { piccola: true }), invito: `${carta(id).nome}: lasciala dove si illumina. Fuori dalle luci torna in mano.`, mete: this.mete(rilasci, id) };
+    }
+    // Una tua creatura: solo dalla panchina al posto dell'attiva.
+    if (this.modo !== "scelta" && this.modo !== "promozione") return null;
+    const posto = el.dataset.posto;
+    if (posto === undefined || posto === "attiva") return null;
+    const ig = g.panchina[Number(posto)];
+    if (!ig) return null;
+    const rilasci = rilasciPanchina(this.s, 0, Number(posto));
+    if (!rilasci.length) return this.modo === "scelta" ? (opzioneRitirata(this.s, 0)?.motivo ?? null) : null;
+    return { fantasma: fantasmaCreatura(el), invito: `${carta(ig.carta).nome}: portala al posto dell'attiva.`, mete: this.mete(rilasci, ig.carta) };
+  }
+
+  /** Le mete sul tavolo per i rilasci di una carta (`id`, per gli aiuti che poi chiedono una scelta). */
+  private mete(rilasci: Rilascio[], id: string): Meta[] {
+    const fuori: Meta[] = [];
+    for (const r of rilasci) {
+      const a = r.approdo;
+      let el: HTMLElement | null;
+      let zone: Meta["zone"];
+      let luci: HTMLElement[] | undefined;
+      if (a.su === "creatura") el = elementoCreatura(this.t, a.lato, a.posto);
+      else if (a.su === "attiva") el = this.t.lati[0].attiva;
+      else if (a.su === "panchina") el = this.t.lati[0].panchina;
+      else {
+        // Un aiuto senza bersaglio sul campo: va bene in qualunque punto del campo (sopra la mano),
+        // e il campo intero si illumina: quello che si accende è dove la carta va.
+        el = this.t.messaggio;
+        luci = [this.t.lati[1].radice, this.t.lati[0].radice];
+        zone = () => [this.t.lati[1].radice, this.t.messaggio, this.t.lati[0].radice].map((x) => x.getBoundingClientRect());
+      }
+      if (!el) continue;
+      fuori.push({
+        el,
+        luci,
+        zone,
+        testo: r.testo,
+        fai: (da) => {
+          if (r.azione) {
+            this.daTrascinamento = da;
+            this.decidi(r.azione);
+          } else if (r.bersagli) this.fogli.scegliBersaglio(id, r.bersagli, () => this.suggerisci(this.ultimoInvito));
+        },
+      });
+    }
+    return fuori;
+  }
+
+  /** In preparazione: una creatura Base dalla mano (o già sul campo) all'attiva o in panchina. */
+  private presaPreparazione(el: HTMLElement): Presa | string | null {
+    const g = this.s.giocatori[0];
+    const sulCampo = el.classList.contains("cr");
+    const i = sulCampo ? -Number(el.dataset.ig) - 1 : Number(el.dataset.i);
+    const id = g.mano[i];
+    if (id === undefined) return null;
+    if (!basiInMano(g).includes(i)) return "All'inizio in campo vanno solo creature Base.";
+    const p = this.prep;
+    const nome = carta(id).nome;
+    const mete: Meta[] = [];
+    if (p.attiva !== i) {
+      const testo = p.attiva === null ? `${nome} sarà la tua attiva` : `${nome} attiva al posto di ${carta(g.mano[p.attiva]).nome}`;
+      mete.push({ el: this.t.lati[0].attiva, testo, fai: () => this.posaPreparazione(i, "attiva") });
+    }
+    if (!p.panchina.includes(i) && p.panchina.length < POSTI_PANCHINA) {
+      mete.push({ el: this.t.lati[0].panchina, testo: `${nome} in panchina`, fai: () => this.posaPreparazione(i, "panchina") });
+    }
+    // Dal campo si può anche rimettere in mano (dalla mano basta un tocco).
+    if (sulCampo) mete.push({ el: this.t.mano, testo: `${nome} torna in mano`, fai: () => this.posaPreparazione(i, "mano") });
+    if (!mete.length) return `In panchina ci stanno ${POSTI_PANCHINA} creature.`;
+    return { fantasma: sulCampo ? fantasmaCreatura(el) : htmlCarta(id, { piccola: true }), invito: `${nome}: lasciala sul posto dell'attiva o in panchina.`, mete };
+  }
+
+  private posaPreparazione(i: number, dove: "attiva" | "panchina" | "mano"): void {
+    const p = this.prep;
+    const eraAttiva = p.attiva === i;
+    p.panchina = p.panchina.filter((x) => x !== i);
+    if (eraAttiva) p.attiva = null;
+    if (dove === "attiva") {
+      // Chi era attiva scende in panchina, se c'è posto (sennò torna in mano).
+      if (p.attiva !== null && p.panchina.length < POSTI_PANCHINA) p.panchina.push(p.attiva);
+      p.attiva = i;
+    } else if (dove === "panchina") p.panchina.push(i);
+    this.disegnaPreparazione();
   }
 
   // ── Fuoco da tastiera ──
@@ -914,6 +1077,18 @@ class SchermoDuello {
       return;
     }
   }
+}
+
+/**
+ * Una copia di una creatura sul tavolo, da far seguire al puntatore. Senza `data-ig` e
+ * `data-posto`: il tavolo cerca le sue creature con quelli, e la copia non deve risultare.
+ */
+function fantasmaCreatura(el: HTMLElement): string {
+  const copia = el.cloneNode(true) as HTMLElement;
+  copia.classList.remove("fuoco", "mirino", "pronta", "in-presa", "meta-ok", "meta-sopra");
+  for (const k of ["ig", "posto", "zona", "lato"]) delete copia.dataset[k];
+  copia.removeAttribute("aria-label");
+  return copia.outerHTML;
 }
 
 /** Il riquadro di quando il duello non può cominciare (niente partita, niente mazzo valido…). */

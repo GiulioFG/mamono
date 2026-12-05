@@ -78,6 +78,22 @@ Nel duello si gioca anche col dito o col mouse: si tocca una carta della mano o 
 campo e compare cosa ci si può fare; tenendo premuto si vede la carta per intero. Il menu del
 duello ha il registro di tutto quello che è successo, gli scarti e le regole.
 
+Le carte si possono anche **trascinare** dove vanno, senza passare dal menu: appena la prendi si
+illuminano i posti dove può andare, e la barra dei messaggi dice cosa succede lasciandola lì.
+
+- un'energia o un'evoluzione sulla creatura che la riceve, e così un aiuto che agisce su una
+  creatura (tua o avversaria);
+- una creatura Base in panchina;
+- un aiuto che non chiede un bersaglio in un punto qualunque del campo;
+- una creatura dalla tua panchina al posto dell'attiva: ritirata (la barra dice quante energie
+  scarti) o, dopo un KO, la nuova attiva;
+- in preparazione, le Base sul posto dell'attiva o in panchina (e dal campo di nuovo in mano).
+
+Lasciata fuori dalle luci, o di nuovo sopra la mano, la carta torna in mano; e un tocco un po'
+storto non gioca niente. Una carta che adesso non si può giocare non si
+stacca: la barra dice perché. Sul telefono un gesto quasi orizzontale fa scorrere la mano,
+appena sale prende la carta.
+
 Dall'Osservatorio, Iride spiega le regole e dà un consiglio su dove andare; il terminale accanto
 agli scaffali apre i mazzi. Nel menu di pausa (START) ci sono mazzi, album, Officina degli asset,
 opzioni (volumi, velocità del testo e dell'avversario, esporta/importa) e il ritorno al titolo.
@@ -113,6 +129,17 @@ buste, sigilli, sfondi), effetti sonori, musiche, carattere.
 
 Per tornare alla versione del codice basta cancellare il file. Se usi immagini o suoni presi da
 internet, annota autore e licenza in `asset/CREDITI.md` (per le licenze CC-BY è obbligatorio).
+
+### I nomi delle creature: `asset/nomi.txt`
+
+Una riga per creatura, `favillo = Favillo`: cambi il nome **dopo** l'uguale e il gioco lo usa
+dappertutto (carte, album, duelli, Spedizione). Quello **prima** dell'uguale resta com'è: è il
+nome del file dell'immagine (`asset/creature/favillo.png`) e quello che c'è nei salvataggi, quindi
+rinominare una creatura non rompe le partite salvate. Il file lo crea `npm run asset` la prima
+volta, con tutti i nomi di adesso; poi lo stesso comando lo controlla (righe senza «=», creature
+che non esistono, due creature con lo stesso nome, nomi oltre 12 lettere che sulle carte piccole
+si vedono tagliati). Una riga sbagliata si ignora da sola, le altre valgono. I test usano sempre
+i nomi del codice, quindi rinominare non li fa diventare rossi.
 
 ## Com'è fatto
 

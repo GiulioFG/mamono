@@ -159,6 +159,17 @@ export class FogliDuello {
     });
   }
 
+  /**
+   * Dopo aver trascinato un aiuto sul tavolo: quale carta prendere. Indietro (anche B o un tocco
+   * fuori) = la carta torna in mano, e `tornaIndietro` rimette il messaggio di prima.
+   */
+  scegliBersaglio(aiuto: string, bersagli: SceltaBersaglio[], tornaIndietro: () => void): void {
+    this.apriBersagli(aiuto, bersagli, () => {
+      this.chiudiFoglio();
+      tornaIndietro();
+    });
+  }
+
   private apriBersagli(aiuto: string, bersagli: SceltaBersaglio[], indietro: () => void): void {
     const voci: VoceMenu[] = bersagli.map((b) => ({
       testo: this.conMini(b.carta, esc(b.testo)),

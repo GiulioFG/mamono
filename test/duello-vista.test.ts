@@ -21,6 +21,8 @@ import {
   opzioneRitirata,
   opzioniAttacco,
   primaDelleVoci,
+  rilasciMano,
+  rilasciPanchina,
   scelteMano,
   scelteSuCreatura,
   suonoDi,
@@ -203,6 +205,78 @@ describe("i menu delle carte", () => {
     expect(vampata.azione).toBeUndefined();
     expect(vampata.mancano).toEqual(["incolore"]);
     expect(vampata.motivo).toBe("Manca 1 energia.");
+  });
+});
+
+describe("il trascinamento", () => {
+  it("ogni mossa con una carta della mano ha un posto dove lasciarla, e ogni posto fa una mossa legale", () => {
+    let controllati = 0;
+    for (let seme = 1; seme <= 50; seme++) {
+      const [x, y] = COPPIE[seme % COPPIE.length];
+      giocaDuello(
+        seme,
+        [avversario(x).mazzo, avversario(y).mazzo],
+        (s, lato) => {
+          const legali = possibili(s, lato);
+          const g = s.giocatori[lato];
+          const dalTrascinamento: Azione[] = [];
+          g.mano.forEach((_, i) => {
+            const rilasci = rilasciMano(s, lato, i);
+            // Si trascina esattamente quello che si può giocare (il resto dice perché no).
+            expect(rilasci.length > 0, `carta ${g.mano[i]}`).toBe(motivoBloccata(s, lato, i) === null);
+            const approdi = new Set<string>();
+            for (const r of rilasci) {
+              // Due mosse diverse non stanno nello stesso posto: lasciarla lì non deve essere ambiguo.
+              const chiave = JSON.stringify(r.approdo);
+              expect(approdi.has(chiave), `${g.mano[i]} → ${chiave}`).toBe(false);
+              approdi.add(chiave);
+              if (r.azione) dalTrascinamento.push(r.azione);
+              for (const b of r.bersagli ?? []) dalTrascinamento.push(b.azione);
+              expect(Boolean(r.azione) !== Boolean(r.bersagli)).toBe(true);
+              if (r.approdo.su === "creatura") {
+                const sul = s.giocatori[r.approdo.lato];
+                expect(r.approdo.posto === "attiva" ? sul.attiva : sul.panchina[r.approdo.posto]).toBeTruthy();
+              }
+            }
+          });
+          g.panchina.forEach((_, i) => {
+            for (const r of rilasciPanchina(s, lato, i)) {
+              expect(r.approdo).toEqual({ su: "attiva" });
+              dalTrascinamento.push(r.azione!);
+            }
+          });
+          // Tutte le mosse con una carta della mano, le ritirate e le promozioni: né una di più né una di meno.
+          const attese = legali.filter((m) => "mano" in m || m.a === "ritirata" || m.a === "promuovi");
+          expect(dalTrascinamento).toHaveLength(attese.length);
+          for (const m of attese) expect(dalTrascinamento.some((d) => stessaAzione(d, m)), JSON.stringify(m)).toBe(true);
+          controllati++;
+        },
+        () => {},
+      );
+    }
+    expect(controllati).toBeGreaterThan(1000);
+  });
+
+  it("l'energia va sulle creature, la Base in panchina, e la ritirata dice quanto costa", () => {
+    const mazzo = MAZZI_INIZIALI[0].carte;
+    const s = nuovoDuello({ seme: 3, mazzi: [mazzo, mazzo], nomi: ["Tu", "Rino"], premi: 3 });
+    s.fase = "turno";
+    s.turno = 3;
+    s.diTurno = 0;
+    const g = s.giocatori[0];
+    g.attiva = { id: 1, carta: "favillo", sotto: [], energie: ["energia-brace"], danni: 0, veleno: false, stato: null, entrataAlTurno: 0 };
+    g.panchina = [{ id: 2, carta: "muschietto", sotto: [], energie: [], danni: 0, veleno: false, stato: null, entrataAlTurno: 0 }];
+    g.mano = ["energia-brace", "favillo"];
+    const energia = rilasciMano(s, 0, 0);
+    expect(energia.map((r) => r.approdo)).toEqual([
+      { su: "creatura", lato: 0, posto: "attiva" },
+      { su: "creatura", lato: 0, posto: 0 },
+    ]);
+    expect(energia[0].testo).toMatch(/^Energia a Favillo \(attiva\): sblocca /);
+    expect(rilasciMano(s, 0, 1)).toEqual([{ approdo: { su: "panchina" }, azione: { a: "panchina", mano: 1 }, testo: "Favillo va in panchina" }]);
+    const ritirata = rilasciPanchina(s, 0, 0);
+    expect(ritirata[0].azione).toEqual({ a: "ritirata", panchina: 0 });
+    expect(ritirata[0].testo).toMatch(/^Ritirata: entra Muschietto, scarti un'energia$/);
   });
 });
 

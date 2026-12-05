@@ -508,6 +508,82 @@ export function scelteSuCreatura(s: StatoDuello, lato: Lato, posto: Posto): Scel
   return scelte;
 }
 
+// ─────────────────────────────────────────────────────────────────────────────────────────────
+// Il trascinamento: dove si può lasciare una carta, e cosa succede
+// ─────────────────────────────────────────────────────────────────────────────────────────────
+
+/**
+ * Dove si lascia una carta trascinata: su una creatura precisa, nel posto dell'attiva, nella
+ * propria panchina (il primo posto libero) o in un punto qualunque del tavolo (gli aiuti che non
+ * chiedono un bersaglio sul campo).
+ */
+export type Approdo = { su: "creatura"; lato: Lato; posto: Posto } | { su: "attiva" } | { su: "panchina" } | { su: "tavolo" };
+
+export interface Rilascio {
+  approdo: Approdo;
+  /** La mossa. Manca quando lasciarla lì apre una scelta (`bersagli`: quale carta del mazzo…). */
+  azione?: Azione;
+  bersagli?: SceltaBersaglio[];
+  /** Cosa succede se la lasci lì: si legge mentre la carta ci sta sopra. */
+  testo: string;
+}
+
+/**
+ * Dove può andare la carta `mano` trascinata: una voce per ogni mossa che `possibili` permette.
+ * Vuoto = adesso non va da nessuna parte (il perché lo dice `motivoBloccata`).
+ *
+ * Gli aiuti che prendono una carta dal mazzo o dagli scarti si lasciano sul tavolo e poi si
+ * sceglie quale carta: sul campo non c'è niente da indicare.
+ */
+export function rilasciMano(s: StatoDuello, lato: Lato, mano: number): Rilascio[] {
+  const g = s.giocatori[lato];
+  const av = s.giocatori[altro(lato)];
+  const id = g.mano[mano];
+  if (id === undefined) return [];
+  const c = carta(id);
+  const fuori: Rilascio[] = [];
+  const daScegliere: SceltaBersaglio[] = [];
+  for (const m of possibili(s, lato)) {
+    if (!("mano" in m) || m.mano !== mano) continue;
+    if (m.a === "panchina") fuori.push({ approdo: { su: "panchina" }, azione: m, testo: `${c.nome} va in panchina` });
+    else if (m.a === "evolvi") fuori.push({ approdo: { su: "creatura", lato, posto: m.posto }, azione: m, testo: `${nomeIn(g, m.posto)} si evolve in ${c.nome}` });
+    else if (m.a === "energia") {
+      const nuovi = sblocca(prendi(g, m.posto)!, id);
+      fuori.push({ approdo: { su: "creatura", lato, posto: m.posto }, azione: m, testo: `Energia a ${nomeIn(g, m.posto)}${nuovi.length ? `: sblocca ${nuovi.join(" e ")}` : ""}` });
+    } else if (m.a === "aiuto") {
+      const b = m.bersaglio;
+      if (!b) fuori.push({ approdo: { su: "tavolo" }, azione: m, testo: `Gioca ${c.nome}` });
+      else if (b.posto !== undefined) fuori.push({ approdo: { su: "creatura", lato, posto: b.posto }, azione: m, testo: `${c.nome} su ${nomeIn(g, b.posto)}` });
+      else if (b.avversario !== undefined) {
+        fuori.push({ approdo: { su: "creatura", lato: altro(lato), posto: b.avversario }, azione: m, testo: `${c.nome} su ${nomeIn(av, b.avversario)}` });
+      } else daScegliere.push({ ...descriviBersaglio(s, lato, c as CartaAiuto, b), azione: m });
+    }
+  }
+  if (daScegliere.length === 1) fuori.push({ approdo: { su: "tavolo" }, azione: daScegliere[0].azione, testo: `Gioca ${c.nome}: prendi ${daScegliere[0].testo}` });
+  else if (daScegliere.length) fuori.push({ approdo: { su: "tavolo" }, bersagli: daScegliere, testo: `Gioca ${c.nome}, poi scegli quale carta` });
+  return fuori;
+}
+
+/**
+ * Dove può andare una creatura della TUA panchina trascinata: nel posto dell'attiva, per una
+ * promozione (dopo un KO) o per una ritirata (che costa energie: il testo lo dice).
+ */
+export function rilasciPanchina(s: StatoDuello, lato: Lato, panchina: number): Rilascio[] {
+  const g = s.giocatori[lato];
+  const ig = g.panchina[panchina];
+  if (!ig) return [];
+  const nome = carta(ig.carta).nome;
+  for (const m of possibili(s, lato)) {
+    if (m.a === "promuovi" && m.panchina === panchina) return [{ approdo: { su: "attiva" }, azione: m, testo: `${nome} entra in campo` }];
+    if (m.a === "ritirata" && m.panchina === panchina) {
+      const costo = cartaCreatura(g.attiva!.carta).ritirata;
+      const prezzo = costo ? `, scarti ${costo === 1 ? "un'energia" : `${costo} energie`}` : "";
+      return [{ approdo: { su: "attiva" }, azione: m, testo: `Ritirata: entra ${nome}${prezzo}` }];
+    }
+  }
+  return [];
+}
+
 export interface OpzioneAttacco {
   indice: number;
   attacco: Attacco;

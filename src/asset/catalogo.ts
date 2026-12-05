@@ -211,30 +211,6 @@ export function idDaPercorso(percorso: string): { id: string; estensione: string
   return { id: `${m[1]}/${m[2]}`, estensione: m[3].toLowerCase() };
 }
 
-/** Il nome più vicino nel catalogo (per suggerire la correzione di un nome sbagliato). */
-export function piuVicino(id: string, ids: string[]): string | null {
-  let meglio: string | null = null;
-  let distanza = Infinity;
-  for (const altro of ids) {
-    const d = levenshtein(id, altro);
-    if (d < distanza) {
-      distanza = d;
-      meglio = altro;
-    }
-  }
-  return distanza <= Math.max(2, Math.floor(id.length / 4)) ? meglio : null;
-}
-
-function levenshtein(a: string, b: string): number {
-  const riga = Array.from({ length: b.length + 1 }, (_, j) => j);
-  for (let i = 1; i <= a.length; i++) {
-    let diagonale = riga[0];
-    riga[0] = i;
-    for (let j = 1; j <= b.length; j++) {
-      const sopra = riga[j];
-      riga[j] = Math.min(riga[j] + 1, riga[j - 1] + 1, diagonale + (a[i - 1] === b[j - 1] ? 0 : 1));
-      diagonale = sopra;
-    }
-  }
-  return riga[b.length];
-}
+// `piuVicino` sta in vicino.ts (lo usano anche i nomi delle creature, che il catalogo lo importano
+// a loro volta): qui si riesporta perché chi lo prendeva da qui continui a trovarlo.
+export { piuVicino } from "./vicino.ts";

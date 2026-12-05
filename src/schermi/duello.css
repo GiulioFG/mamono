@@ -609,7 +609,9 @@
   transition:
     transform 0.15s,
     filter 0.2s;
-  touch-action: pan-x;
+  /* Né scorrimento né zoom dal browser: se il dito fa scorrere la mano o prende la carta lo
+     decide duello-trascina.ts (il browser sceglierebbe a 45°, e la panchina è appena sopra). */
+  touch-action: none;
   -webkit-touch-callout: none;
 }
 .du-carta-mano .carta {
@@ -1426,6 +1428,76 @@
     transform: scale(1.8);
     filter: brightness(1.8);
   }
+}
+
+/* ── Il trascinamento (duello-trascina.ts) ─────────────────────────────────────────── */
+
+/* La carta che segue il dito: sta nello strato delle animazioni, quindi non prende i tocchi. */
+.du-trascinata {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 4;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  will-change: transform;
+  filter: drop-shadow(0 12px 14px rgba(0, 0, 0, 0.55));
+}
+.du-trascinata .carta {
+  --w: var(--vw, 60px);
+}
+.du-carta-mano.in-presa,
+.cr.in-presa {
+  opacity: 0.25;
+}
+/* Mentre trascini, il resto della mano si spegne: la carta in mano è una sola. */
+.duello.trascinando .du-carta-mano:not(.in-presa) {
+  filter: saturate(0.4) brightness(0.6);
+}
+/* Le mete: dove la carta può andare (tratteggio che respira) e quella su cui sei (piena). */
+.meta-ok {
+  outline: 3px dashed var(--oro);
+  outline-offset: 3px;
+  border-radius: 10px;
+  animation: meta-ok 0.75s ease-in-out infinite alternate;
+}
+@keyframes meta-ok {
+  to {
+    outline-offset: 7px;
+  }
+}
+.meta-sopra {
+  outline-style: solid;
+  outline-color: #fff3b0;
+  box-shadow: 0 0 22px color-mix(in srgb, var(--oro) 70%, transparent);
+}
+.cr.meta-sopra {
+  scale: 1.06;
+}
+/* Il campo intero (gli aiuti che si giocano ovunque) e la panchina, larga quanto lo schermo:
+   bordo dentro, sennò il tavolo lo taglia ai lati. */
+.du-lato.meta-ok,
+.du-panchina.meta-ok {
+  outline-offset: -3px;
+  animation: none;
+}
+.du-lato.meta-sopra {
+  box-shadow: none;
+  background: color-mix(in srgb, var(--oro) 9%, transparent);
+}
+/* In panchina il posto dove arriva: il primo vuoto (le creature sono <button>, i vuoti <div>). */
+.du-panchina.meta-ok .cr-vuoto:first-of-type {
+  border-style: solid;
+  border-color: var(--oro);
+  background: color-mix(in srgb, var(--oro) 14%, transparent);
+}
+/* Le tue creature, quando si possono trascinare: il dito le sposta invece di far scorrere il tavolo.
+   In panchina solo quelle che adesso possono entrare (`.trascinabile`, messa da `disegna`). */
+.duello[data-modo="scelta"] .du-lato--0 .du-panchina .cr.trascinabile,
+.duello[data-modo="promozione"] .du-lato--0 .du-panchina .cr.trascinabile,
+.duello[data-modo="preparazione"] .du-lato--0 .cr {
+  touch-action: none;
 }
 
 @media (prefers-reduced-motion: reduce) {

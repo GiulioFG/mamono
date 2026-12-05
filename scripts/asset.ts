@@ -5,16 +5,21 @@
  * - dice quante voci hai sostituito, cartella per cartella;
  * - segnala i file che il gioco NON userà (nome sbagliato, maiuscole, cartella sbagliata,
  *   estensione non ammessa) con il nome giusto quando si può indovinare;
- * - crea `asset/CREDITI.md` se manca (e poi non lo tocca più).
+ * - crea `asset/CREDITI.md` se manca (e poi non lo tocca più);
+ * - crea `asset/nomi.txt` (i nomi delle creature, da cambiare lì) se manca, e lo controlla.
  *
  * Gira con Node 24 senza compilare niente (Node toglie da solo i tipi TypeScript). Non cambia mai
- * un file tuo: scrive solo LEGGIMI.md, CREDITI.md (se manca) e i .gitkeep.
+ * un file tuo: scrive solo LEGGIMI.md, CREDITI.md e nomi.txt (se mancano) e i .gitkeep.
  */
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { CARTELLE } from "../src/asset/catalogo.ts";
 import { CREDITI_VUOTO, analizza, leggimi, riepilogo } from "../src/asset/controllo.ts";
+import { FILE_NOMI, leggiNomi, modelloNomi } from "../src/asset/nomi.ts";
+import { nomeTipo } from "../src/carte/carte.ts";
+import { CREATURE, ID_CREATURE } from "../src/dati/creature.ts";
+import { TIPI } from "../src/motore/tipi.ts";
 
 const RADICE = fileURLToPath(new URL("../asset/", import.meta.url));
 
@@ -48,6 +53,20 @@ for (const c of CARTELLE) {
 }
 if (!existsSync(join(RADICE, "CREDITI.md"))) writeFileSync(join(RADICE, "CREDITI.md"), CREDITI_VUOTO, "utf8");
 
+// I nomi delle creature. Qui (con Node) `CREATURE` ha i nomi del codice: sono gli originali.
+const fileNomi = join(RADICE, FILE_NOMI);
+const nomiCreato = !existsSync(fileNomi);
+if (nomiCreato) {
+  const gruppi = TIPI.map((t) => ({
+    titolo: nomeTipo(t),
+    creature: ID_CREATURE.filter((id) => CREATURE[id].tipo === t).map((id) => ({ id, nome: CREATURE[id].nome })),
+  }));
+  writeFileSync(fileNomi, modelloNomi(gruppi), "utf8");
+}
+const originali = new Map(ID_CREATURE.map((id) => [id, CREATURE[id].nome]));
+const letti = leggiNomi(readFileSync(fileNomi, "utf8"), originali);
+const cambiati = new Map([...letti.nomi].filter(([id, nome]) => nome !== originali.get(id)));
+
 const esito = analizza(elenca(RADICE));
 const conti = riepilogo(esito);
 const tuoi = conti.reduce((n, c) => n + c.tuoi, 0);
@@ -73,5 +92,9 @@ if (esito.problemi.length || esito.doppioni.length) {
   console.log("\nTutti i file hanno il nome giusto: il gioco li usa.");
 }
 
-const cambiato = scriviSeCambia(join(RADICE, "LEGGIMI.md"), leggimi(esito));
+console.log(`\nNomi delle creature cambiati in asset/${FILE_NOMI}: ${cambiati.size} su ${originali.size}${nomiCreato ? " (file appena creato: i nomi si cambiano lì)" : ""}`);
+for (const [id, nome] of cambiati) console.log(`  ${originali.get(id)} → ${nome}`);
+for (const p of letti.problemi) console.log(`  ✗ ${FILE_NOMI}, riga ${p.riga}: ${p.perche}.`);
+
+const cambiato = scriviSeCambia(join(RADICE, "LEGGIMI.md"), leggimi(esito, { cambiati, problemi: letti.problemi }));
 console.log(`\nasset/LEGGIMI.md ${cambiato ? "aggiornato" : "già aggiornato"}: lì c'è l'elenco completo, con i nomi e le misure.\n`);

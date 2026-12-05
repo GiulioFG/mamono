@@ -6,6 +6,8 @@ import { PERSONAGGI } from "../src/avventura/personaggi.ts";
 import { LUOGHI } from "../src/avventura/avversari.ts";
 import { TILE } from "../src/grafica/tile-elenco.ts";
 import { MUSICHE, SUONI } from "../src/audio/elenco.ts";
+import { NOME_LUNGO, leggiNomi, modelloNomi } from "../src/asset/nomi.ts";
+import { CREATURE, ID_CREATURE } from "../src/dati/creature.ts";
 
 describe("catalogo degli asset", () => {
   const voci = catalogo();
@@ -87,5 +89,63 @@ describe("controllo della cartella", () => {
     expect(testo).toContain(`2 su ${catalogo().length}`);
     expect(riepilogo(esito).find((c) => c.cartella === "creature")?.tuoi).toBe(1);
     expect(testo).not.toContain("Da sistemare");
+  });
+});
+
+describe("i nomi delle creature (asset/nomi.txt)", () => {
+  const originali = new Map(ID_CREATURE.map((id) => [id, CREATURE[id].nome]));
+
+  it("il file creato la prima volta contiene tutte le creature con i nomi di adesso, e non cambia niente", () => {
+    const testo = modelloNomi([{ titolo: "Tutte", creature: ID_CREATURE.map((id) => ({ id, nome: CREATURE[id].nome })) }]);
+    const { nomi, problemi } = leggiNomi(testo, originali);
+    expect(problemi).toEqual([]);
+    expect(nomi.size).toBe(ID_CREATURE.length);
+    for (const [id, nome] of nomi) expect(nome).toBe(originali.get(id));
+  });
+
+  it("legge «id = Nome», salta commenti e righe vuote, tiene le altre righe anche se una è sbagliata", () => {
+    const testo = ["\uFEFF# commento", "", "  Favillo   =  Brucio  ", "ondina=Goccia", "riga senza uguale", "favilo = Scintilla", "grevo ="].join("\r\n");
+    const { nomi, problemi } = leggiNomi(testo, originali);
+    expect([...nomi]).toEqual([
+      ["favillo", "Brucio"],
+      ["ondina", "Goccia"],
+    ]);
+    expect(problemi.map((p) => p.riga)).toEqual([5, 6, 7]);
+    expect(problemi[0].perche).toMatch(/manca «=»/);
+    expect(problemi[1].perche).toMatch(/forse «favillo»/);
+    expect(problemi[2].perche).toMatch(/vuoto: resta «Grevo»/);
+  });
+
+  it("avvisa dei nomi troppo lunghi, delle righe doppie e di due creature con lo stesso nome", () => {
+    const lungo = "X".repeat(NOME_LUNGO + 1);
+    const { nomi, problemi } = leggiNomi(`favillo = ${lungo}\nfavillo = Brucio\ntizzone = brucio\nondina = Muschietto`, originali);
+    // Il nome lungo vale lo stesso (si vede tagliato, non è un errore); la riga doppia vince l'ultima.
+    expect(nomi.get("favillo")).toBe("Brucio");
+    const testi = problemi.map((p) => `${p.riga}: ${p.perche}`).join("\n");
+    expect(testi).toMatch(/1: .*ha 13 lettere/);
+    expect(testi).toMatch(/2: «favillo» compare anche alla riga 1/);
+    expect(testi).toMatch(/«favillo» e «tizzone» si chiamerebbero tutti e due/);
+    expect(testi).toMatch(/«muschietto» e «ondina» si chiamerebbero tutti e due «Muschietto»/);
+  });
+
+  it("rifiuta i segni che romperebbero la pagina o le battute, e tiene gli apostrofi", () => {
+    const { nomi, problemi } = leggiNomi(`favillo = <b>Brucio\nondina = Goccia "blu"\ngrevo = {nome}\ntizzone = Dell'Arso`, originali);
+    expect([...nomi]).toEqual([["tizzone", "Dell'Arso"]]);
+    expect(problemi.map((p) => p.riga)).toEqual([1, 2, 3]);
+    expect(problemi[0].perche).toMatch(/«<» «>».*resta «Favillo»/);
+    expect(problemi[2].perche).toMatch(/«\{» «\}»/);
+  });
+
+  it("nei test i nomi restano quelli del codice, anche se asset/nomi.txt li cambia", () => {
+    expect(CREATURE.favillo.nome).toBe("Favillo");
+  });
+
+  it("nomi.txt sta nella cartella senza essere un file fuori posto, e il LEGGIMI mostra i nomi nuovi", () => {
+    const esito = analizza(["nomi.txt", "LEGGIMI.md"]);
+    expect(esito.problemi).toEqual([]);
+    const testo = leggimi(esito, { cambiati: new Map([["favillo", "Brucio"]]), problemi: [{ riga: 3, perche: "prova" }] });
+    expect(testo).toContain("| `creature/favillo.png` | **Brucio** (era Favillo) |");
+    expect(testo).toContain("- riga 3: prova.");
+    expect(testo).toContain("Nomi cambiati: **1**");
   });
 });

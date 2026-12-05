@@ -75,6 +75,9 @@ export interface Stanza {
   musica: "osservatorio" | "circolo" | "faro";
 }
 
+/** Il nome di una creatura nei consigli: quello di `asset/nomi.txt`, se l'hai cambiato. */
+const nome = (id: string): string => carta(id).nome;
+
 const P = (personaggio: string, x: number, y: number, direzione: Direzione, battute: Battute, extra: Partial<Persona> = {}): Persona => ({
   personaggio,
   x,
@@ -168,7 +171,7 @@ const FUCINA: Stanza = {
         "Qui le forge non si spengono mai, e nemmeno i duelli. È il circolo della Brace.",
         "Un consiglio da chi ci lavora: la Brace soffre l'Ombra. Un colpo d'Ombra le fa il doppio dei danni.",
         "E la Brace è forte contro il Germoglio: se il tuo mazzo è tutto verde, stai alla larga dalle fiamme.",
-        "Brunilde, la maestra, gioca Fiammardo e Tizzonante: colpiscono forte, ma bruciano le loro stesse energie. E Ceneraccio addormenta: tieni a portata di mano le Erbe amare.",
+        `Brunilde, la maestra, gioca ${nome("fiammardo")} e ${nome("tizzonante")}: colpiscono forte, ma bruciano le loro stesse energie. E ${nome("ceneraccio")} addormenta: tieni a portata di mano le Erbe amare.`,
       ],
       dopo: ["Il sigillo della Brace! Brunilde dice che non perdeva così da anni.", "Torna quando vuoi: qui le rivincite non si negano a nessuno."],
     }, { fermo: true }),
@@ -224,7 +227,7 @@ const SERRA: Stanza = {
         "Attenzione ai germogli! Questa è la Serra, il circolo del Germoglio.",
         "Le piante qui temono una cosa sola: il fuoco. La Brace fa il doppio dei danni al Germoglio.",
         "In compenso il Germoglio è forte contro la Pietra: le radici spaccano anche i sassi.",
-        "Silvano, il maestro, ha creature che si curano da sole, come Muschione e Quercione. Colpisci forte e chiudi in fretta!",
+        `Silvano, il maestro, ha creature che si curano da sole, come ${nome("muschione")} e ${nome("quercione")}. Colpisci forte e chiudi in fretta!`,
       ],
       dopo: ["Il sigillo del Germoglio! Silvano dice che gli ricordi lui da giovane.", "Passa a trovarci: le piante crescono meglio con un po' di compagnia."],
     }, { fermo: true }),
@@ -279,7 +282,7 @@ const CAVA: Stanza = {
         "Occhio alla testa, qui si scava! Questa è la Cava, il circolo della Pietra.",
         "La pietra è dura, ma ha un punto debole: il Germoglio. Le radici la spaccano e le fanno il doppio dei danni.",
         "E la Pietra batte il Tuono: i fulmini ci si scaricano sopra e spariscono.",
-        "Ardesio, il maestro, ha creature enormi come Grevone e Basaltone: tanti PV, e Macigno si arrabbia più lo colpisci. Ci vuole pazienza.",
+        `Ardesio, il maestro, ha creature enormi come ${nome("grevone")} e ${nome("basaltone")}: tanti PV, e ${nome("macigno")} si arrabbia più lo colpisci. Ci vuole pazienza.`,
       ],
       dopo: ["Il sigillo della Pietra! L'ho sempre detto che eri una roccia.", "Torna quando vuoi: il piccone è sempre qui."],
     }),

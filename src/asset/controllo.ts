@@ -1,4 +1,5 @@
 import { CARTELLE, ESTENSIONI, catalogo, idDaPercorso, misuraDi, piuVicino, type Asset } from "./catalogo.ts";
+import { FILE_NOMI, NOME_LUNGO, type ProblemaNome } from "./nomi.ts";
 
 /**
  * Il controllo della cartella `asset/`: quali voci hai sostituito, quali file il gioco non userà
@@ -25,7 +26,7 @@ export interface Esito {
 }
 
 /** File che stanno in `asset/` ma non sono asset: non vanno segnalati. */
-const DI_SERVIZIO = new Set(["LEGGIMI.md", "CREDITI.md", ".gitkeep"]);
+const DI_SERVIZIO = new Set(["LEGGIMI.md", "CREDITI.md", FILE_NOMI, ".gitkeep"]);
 
 export function eDiServizio(percorso: string): boolean {
   const nome = percorso.split("/").pop() ?? percorso;
@@ -134,8 +135,14 @@ export function nomeSuggerito(a: Asset): string {
 
 const MISURE_PER_VOCE = new Set(["interfaccia", "mondo"]);
 
+/** Com'è messo `asset/nomi.txt`: i nomi davvero cambiati (id → nome nuovo) e le righe da sistemare. */
+export interface StatoNomi {
+  cambiati: Map<string, string>;
+  problemi: ProblemaNome[];
+}
+
 /** Il testo di `asset/LEGGIMI.md`. */
-export function leggimi(esito: Esito): string {
+export function leggimi(esito: Esito, nomi: StatoNomi = { cambiati: new Map(), problemi: [] }): string {
   const voci = catalogo();
   const conti = riepilogo(esito);
   const tuoi = conti.reduce((n, c) => n + c.tuoi, 0);
@@ -181,7 +188,22 @@ export function leggimi(esito: Esito): string {
     "- Un'immagine gratuita non rende gratuito il **personaggio** che raffigura: niente creature,",
     "  personaggi o loghi di altri giochi, anche se il disegno lo è.",
     "",
+    "## I nomi delle creature: `asset/nomi.txt`",
+    "",
+    "Una riga per creatura: `favillo = Favillo`. Cambia il nome **dopo** l'uguale e salva: il gioco",
+    "lo usa dappertutto (carte, album, duelli, Spedizione). Quello **prima** dell'uguale non si",
+    "tocca: è il nome del file dell'immagine (`asset/creature/favillo.png`) e quello che c'è nei",
+    `salvataggi. Meglio nomi fino a ${NOME_LUNGO} lettere: più lunghi, sulle carte piccole si vedono tagliati.`,
+    "Per tornare al nome di prima basta cancellare la riga.",
+    "",
+    `Nomi cambiati: **${nomi.cambiati.size}**.${nomi.cambiati.size ? " Nella tabella delle creature qui sotto c'è il nome nuovo." : ""}`,
+    "",
   );
+  if (nomi.problemi.length) {
+    r.push("Da sistemare in `nomi.txt`:", "");
+    for (const p of nomi.problemi) r.push(`- riga ${p.riga}: ${p.perche}.`);
+    r.push("");
+  }
 
   r.push(`## A che punto sei: ${tuoi} su ${voci.length}`, "", "| Cartella | Sostituiti |", "|---|---|");
   for (const c of conti) r.push(`| ${c.titolo} (\`${c.cartella}/\`) | ${c.tuoi} / ${c.totale} |`);
@@ -218,7 +240,9 @@ export function leggimi(esito: Esito): string {
       const usato = esito.usati.get(a.id);
       const file = `\`${usato ?? nomeSuggerito(a)}\``;
       const stato = usato ? "✅ tuo" : "· dal codice";
-      r.push(conMisura ? `| ${file} | ${a.etichetta} | ${misuraDi(a)} | ${stato} |` : `| ${file} | ${a.etichetta} | ${stato} |`);
+      const nuovo = a.cartella === "creature" ? nomi.cambiati.get(a.nome) : undefined;
+      const cosa = nuovo ? `**${nuovo}** (era ${a.etichetta})` : a.etichetta;
+      r.push(conMisura ? `| ${file} | ${cosa} | ${misuraDi(a)} | ${stato} |` : `| ${file} | ${cosa} | ${stato} |`);
     }
     r.push("");
   }

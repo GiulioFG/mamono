@@ -1,4 +1,5 @@
 import type { Tipo } from "../motore/tipi.ts";
+import { nomiTuoi } from "./nomi-tuoi.ts";
 
 /**
  * Una mossa della creatura quando è SELVATICA (cioè guidata dal gioco). Il giocatore la vede in
@@ -351,7 +352,9 @@ for (const [da, id, nome, pv] of evoluzioni) {
   });
 }
 
-const elenco: Creatura[] = voci.map((v) => ({ ...v, ruolo: v.ruolo ?? "selvatica" }));
+// I nomi scelti in `asset/nomi.txt` prendono il posto di quelli scritti qui (l'id resta).
+const tuoi = nomiTuoi(new Map(voci.map((v) => [v.id, v.nome])));
+const elenco: Creatura[] = voci.map((v) => ({ ...v, nome: tuoi.get(v.id) ?? v.nome, ruolo: v.ruolo ?? "selvatica" }));
 
 export const CREATURE: Record<string, Creatura> = Object.fromEntries(elenco.map((c) => [c.id, c]));
 export const ID_CREATURE = elenco.map((c) => c.id);

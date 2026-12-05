@@ -37,6 +37,16 @@ anche **scaricare il modello** di uno sprite o di una tessera, per ridisegnarci 
 - Un'immagine gratuita non rende gratuito il **personaggio** che raffigura: niente creature,
   personaggi o loghi di altri giochi, anche se il disegno lo è.
 
+## I nomi delle creature: `asset/nomi.txt`
+
+Una riga per creatura: `favillo = Favillo`. Cambia il nome **dopo** l'uguale e salva: il gioco
+lo usa dappertutto (carte, album, duelli, Spedizione). Quello **prima** dell'uguale non si
+tocca: è il nome del file dell'immagine (`asset/creature/favillo.png`) e quello che c'è nei
+salvataggi. Meglio nomi fino a 12 lettere: più lunghi, sulle carte piccole si vedono tagliati.
+Per tornare al nome di prima basta cancellare la riga.
+
+Nomi cambiati: **0**.
+
 ## A che punto sei: 0 su 207
 
 | Cartella | Sostituiti |
