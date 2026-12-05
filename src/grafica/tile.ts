@@ -479,6 +479,30 @@ function terminale(g: Griglia, f: number): void {
   g.rett(0, 14, L, 2, "#323c58");
 }
 
+/**
+ * La bacheca delle sfide: una tavola di sughero appesa al muro con tre foglietti, quante sono le
+ * sfide del giorno. Si appoggia al muro di fondo come la finestra, quindi parte dalla sua faccia.
+ */
+function bacheca(g: Griglia): void {
+  facciaMuro(g);
+  g.rett(2, 1, 12, 9, "#6e4a2c");
+  g.rett(3, 2, 10, 7, "#c8925a");
+  for (let i = 0; i < 9; i++) g.px(3 + Math.floor(caso(i, 71) * 10), 2 + Math.floor(caso(i, 72) * 7), "#b07a48");
+  // Tre foglietti di colori diversi, ognuno con la sua puntina e due righe di scritto.
+  const fogli: Array<[number, number, number, number, string, string]> = [
+    [4, 3, 3, 5, "#f4ecd8", "#d8433c"],
+    [8, 2, 4, 3, "#fff3b0", "#2b6fd6"],
+    [8, 6, 4, 2, "#cfe8ff", "#4fa85a"],
+  ];
+  for (const [x, y, w, h, carta, puntina] of fogli) {
+    g.rett(x, y, w, h, carta);
+    g.rett(x + 1, y + h, w, 1, scuro("#c8925a", 0.25));
+    for (let r = y + 2; r < y + h; r += 2) g.rett(x, r, w - 1, 1, "#9a8a70");
+    g.px(x + Math.floor(w / 2), y, puntina);
+  }
+  g.rett(2, 10, 12, 1, "#c8a070");
+}
+
 // ── Il registro ────────────────────────────────────────────────────────────────────────────
 
 const RICETTE: Record<string, Ricetta> = {
@@ -508,6 +532,7 @@ const RICETTE: Record<string, Ricetta> = {
   lava: { disegna: lava, fotogrammi: 3 },
   ingranaggio: { disegna: ingranaggio, fotogrammi: 2 },
   terminale: { disegna: terminale, fotogrammi: 2 },
+  bacheca: { disegna: bacheca },
   lampada: { disegna: lampada, trasparente: true },
   statua: { disegna: statua, trasparente: true },
   bancone: { disegna: bancone },

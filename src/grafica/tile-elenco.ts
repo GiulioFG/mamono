@@ -41,6 +41,7 @@ export const TILE: DefTile[] = [
   { id: "lava", simbolo: "L", nome: "Lava", solido: true },
   { id: "ingranaggio", simbolo: "G", nome: "Macchina a ingranaggi", solido: true },
   { id: "terminale", simbolo: "M", nome: "Terminale dei mazzi", solido: true },
+  { id: "bacheca", simbolo: "B", nome: "Bacheca delle sfide", solido: true },
   { id: "lampada", simbolo: "l", nome: "Lampada", solido: true },
   { id: "statua", simbolo: "&", nome: "Statua", solido: true },
   { id: "bancone", simbolo: "b", nome: "Bancone", solido: true },

@@ -1,7 +1,9 @@
+import { BUSTE } from "../carte/buste.ts";
 import { carta, nomeTipo } from "../carte/carte.ts";
 import { TIPI, type Tipo } from "../motore/tipi.ts";
 import { TILE_PER_SIMBOLO, type DefTile } from "../grafica/tile-elenco.ts";
 import { MAESTRI, avversario, luogo as datiLuogo } from "./avversari.ts";
+import { conchiglie, type Premio } from "./economia.ts";
 import type { Direzione, Partita } from "./partita.ts";
 
 /**
@@ -51,9 +53,18 @@ export interface Persona extends Posto {
   viaSe?: string;
   /** Non si gira da solo a guardarsi intorno (chi sta lavorando, chi pesca). */
   fermo?: boolean;
+  /**
+   * Parlandoci si apre una schermata (il mercante: la bottega). Le sue battute: `bloccato` finché
+   * non hai un mazzo, `prima` la prima volta, `dopo` le altre.
+   */
+  azione?: Azione;
 }
 
-export type Azione = "terminale";
+/**
+ * Le schermate che si aprono da dentro un luogo: il terminale dei mazzi, la bottega (dal
+ * mercante) e la bacheca delle sfide. Tutte e tre servono solo a chi ha già un mazzo.
+ */
+export type Azione = "terminale" | "bottega" | "bacheca";
 
 /** Una cosa con cui si interagisce premendo A davanti a lei. */
 export interface Oggetto {
@@ -61,6 +72,21 @@ export interface Oggetto {
   y: number;
   testo?: string[];
   azione?: Azione;
+}
+
+/**
+ * Qualcosa che luccica per terra: ci si passa sopra e lo si raccoglie, una volta sola per
+ * partita (`partita.trovati`). Premi piccoli, sparsi dove vale la pena guardare: un motivo in più
+ * per girare le stanze, non un modo di fare Conchiglie (quello sono i duelli).
+ */
+export interface Luccichio {
+  /** Unico in tutto il mondo: è la chiave in `partita.trovati`. */
+  id: string;
+  x: number;
+  y: number;
+  premio: Premio;
+  /** Dove sta, per la frase: «Fra la cenere» → «Fra la cenere luccica qualcosa…». */
+  dove: string;
 }
 
 export interface Stanza {
@@ -72,6 +98,8 @@ export interface Stanza {
   ingresso: Posto;
   persone: Persona[];
   oggetti: Oggetto[];
+  /** Su caselle calpestabili e raggiungibili, mai sotto una persona (lo controllano i test). */
+  luccichii?: Luccichio[];
   musica: "osservatorio" | "circolo" | "faro";
 }
 
@@ -101,7 +129,7 @@ const OSSERVATORIO: Stanza = {
   pavimento: "pavimento",
   mappa: [
     "WWWWWWWWWWWWWWW",
-    "WSS#O#GGG#O#MSW",
+    "WSS#O#GGG#OBMSW",
     "W.............W",
     "W.tt.........vW",
     "W.....___.....W",
@@ -130,9 +158,24 @@ const OSSERVATORIO: Stanza = {
       vinci: ["Un'altra volta?! Devo rivedere il mazzo da capo."],
       perdi: ["Visto? Tuono e Ombra: veloci e imprevedibili.", "Allenati un po' e torna. Ti aspetto!"],
     }, { viaSe: "faro-aperto" }),
+    // Il mercante sta nell'angolo in fondo a destra: il terminale (12,1) resta libero, e la
+    // casella davanti al terminale (12,2) è proprio quella da cui gli si parla.
+    P("baldo", 13, 2, "sinistra", {
+      bloccato: [
+        "Buste, buste fresche! ...Ah, ma un mazzo non ce l'hai ancora.",
+        "Passa prima dalla professoressa: senza un mazzo, le carte nuove non sapresti dove metterle.",
+      ],
+      prima: [
+        "Ciao, {nome}! Io sono Baldo: le buste che vendo arrivano col battello, ogni mattina.",
+        "Qui si paga in Conchiglie. Le guadagni nei duelli, anche quando perdi, e qualcuna la trovi per terra: dove luccica qualcosa, guarda bene.",
+        "E le buste che vinci, o che trovi in giro, le tengo io: quando vuoi, le apriamo insieme.",
+      ],
+      dopo: ["Ehi, {nome}! Buste fresche, appena arrivate. Diamo un'occhiata?"],
+    }, { azione: "bottega" }),
   ],
   oggetti: [
     { x: 12, y: 1, azione: "terminale" },
+    { x: 11, y: 1, azione: "bacheca" },
     { x: 6, y: 1, testo: ["Gli ingranaggi del grande cannocchiale. Di giorno riposano: di notte girano verso le stelle."] },
     { x: 7, y: 1, testo: ["Gli ingranaggi del grande cannocchiale. Di giorno riposano: di notte girano verso le stelle."] },
     { x: 8, y: 1, testo: ["Gli ingranaggi del grande cannocchiale. Di giorno riposano: di notte girano verso le stelle."] },
@@ -141,6 +184,10 @@ const OSSERVATORIO: Stanza = {
     { x: 11, y: 6, testo: ["Una vecchia stele con una stella incisa. Sotto si legge: «Chi guarda in alto non si perde»."] },
     { x: 2, y: 3, testo: ["Sulla scrivania della professoressa: appunti, una tazza di tè ormai fredda e tre mazzi già pronti."] },
     { x: 3, y: 3, testo: ["Sulla scrivania della professoressa: appunti, una tazza di tè ormai fredda e tre mazzi già pronti."] },
+  ],
+  luccichii: [
+    { id: "osservatorio-1", x: 1, y: 4, dove: "Accanto al vaso", premio: { conchiglie: 30 } },
+    { id: "osservatorio-2", x: 13, y: 8, dove: "Sotto la lampada", premio: { buste: ["sorgente"] } },
   ],
 };
 
@@ -197,6 +244,10 @@ const FUCINA: Stanza = {
     }),
   ],
   oggetti: [],
+  luccichii: [
+    { id: "fucina-1", x: 14, y: 3, dove: "Fra la cenere, accanto alla forgia,", premio: { conchiglie: 40 } },
+    { id: "fucina-2", x: 1, y: 9, dove: "Dietro le casse", premio: { conchiglie: 25 } },
+  ],
 };
 
 // ── La Serra (Germoglio) ───────────────────────────────────────────────────────────────────
@@ -253,6 +304,10 @@ const SERRA: Stanza = {
     }),
   ],
   oggetti: [],
+  luccichii: [
+    { id: "serra-1", x: 14, y: 8, dove: "Fra l'erba alta", premio: { conchiglie: 30 } },
+    { id: "serra-2", x: 1, y: 3, dove: "Fra le radici dell'albero", premio: { conchiglie: 50 } },
+  ],
 };
 
 // ── La Cava (Pietra) ───────────────────────────────────────────────────────────────────────
@@ -308,6 +363,10 @@ const CAVA: Stanza = {
     }),
   ],
   oggetti: [],
+  luccichii: [
+    { id: "cava-1", x: 14, y: 3, dove: "Fra i sassi", premio: { conchiglie: 40 } },
+    { id: "cava-2", x: 1, y: 9, dove: "In una crepa della roccia", premio: { conchiglie: 20, buste: ["sorgente"] } },
+  ],
 };
 
 // ── La Torre dei Venti (Tuono) ─────────────────────────────────────────────────────────────
@@ -364,6 +423,10 @@ const TORRE: Stanza = {
     }),
   ],
   oggetti: [],
+  luccichii: [
+    { id: "torre-1", x: 11, y: 2, dove: "Nell'angolo dove il vento ammucchia le foglie", premio: { conchiglie: 50 } },
+    { id: "torre-2", x: 11, y: 7, dove: "Sotto una griglia del pavimento", premio: { conchiglie: 25 } },
+  ],
 };
 
 // ── Il Porto (Marea) ───────────────────────────────────────────────────────────────────────
@@ -421,6 +484,10 @@ const PORTO: Stanza = {
     }),
   ],
   oggetti: [],
+  luccichii: [
+    { id: "porto-1", x: 1, y: 2, dove: "Fra le assi del pontile", premio: { conchiglie: 40 } },
+    { id: "porto-2", x: 16, y: 11, dove: "Mezzo sepolto nella sabbia", premio: { buste: ["sorgente"] } },
+  ],
 };
 
 // ── La Biblioteca (Ombra) ──────────────────────────────────────────────────────────────────
@@ -477,6 +544,10 @@ const BIBLIOTECA: Stanza = {
     }),
   ],
   oggetti: [],
+  luccichii: [
+    { id: "biblioteca-1", x: 15, y: 4, dove: "Fra due libri caduti", premio: { conchiglie: 30 } },
+    { id: "biblioteca-2", x: 1, y: 6, dove: "Sotto uno scaffale", premio: { conchiglie: 45 } },
+  ],
 };
 
 // ── Il Faro ────────────────────────────────────────────────────────────────────────────────
@@ -543,6 +614,10 @@ const FARO: Stanza = {
     }, { avversario: "nico-faro" }),
   ],
   oggetti: [],
+  luccichii: [
+    { id: "faro-1", x: 8, y: 15, dove: "Dietro un barile", premio: { conchiglie: 60 } },
+    { id: "faro-2", x: 8, y: 3, dove: "Accanto alla grande lanterna", premio: { buste: ["corona"] } },
+  ],
 };
 
 export const STANZE: Record<string, Stanza> = Object.fromEntries(
@@ -676,9 +751,36 @@ export function cosaC(st: Stanza, x: number, y: number, p: Pick<Partita, "storia
   const t = tessera(st, x, y);
   if (!t) return null;
   if (t.id === "terminale") return { x, y, azione: "terminale" };
+  if (t.id === "bacheca") return { x, y, azione: "bacheca" };
   if (t.id === "lanterna" && p.storia["finale"]) return { x, y, testo: ["La lanterna brilla: la sua luce arriva fino all'ultima isola."] };
   const testo = TESTI_TILE[t.id];
   return testo ? { x, y, testo } : null;
+}
+
+// ── I luccichii ────────────────────────────────────────────────────────────────────────────
+
+/** Quelli di una stanza ancora da raccogliere in questa partita. */
+export function daTrovare(st: Stanza, p: Pick<Partita, "trovati">): Luccichio[] {
+  return (st.luccichii ?? []).filter((l) => !p.trovati[l.id]);
+}
+
+/** «40 Conchiglie», «una Busta Sorgente», «20 Conchiglie e una Busta Sorgente». */
+export function descriviPremio(premio: Premio): string {
+  const cose: string[] = [];
+  if (premio.conchiglie) cose.push(conchiglie(premio.conchiglie));
+  for (const s of premio.buste ?? []) cose.push(`una ${BUSTE[s].nome}`);
+  return cose.length > 1 ? `${cose.slice(0, -1).join(", ")} e ${cose[cose.length - 1]}` : (cose[0] ?? "niente");
+}
+
+/**
+ * Cosa si legge raccogliendo un luccichio. Le buste non si aprono lì per terra: vanno fra quelle
+ * da aprire, che tiene il mercante (Baldo, all'Osservatorio), e la frase lo dice.
+ */
+export function righeLuccichio(l: Luccichio): string[] {
+  const righe = [`${l.dove} luccica qualcosa...`, `Hai trovato ${descriviPremio(l.premio)}!`];
+  const buste = l.premio.buste?.length ?? 0;
+  if (buste) righe.push(`${buste === 1 ? "La busta ti aspetta" : "Le buste ti aspettano"} da Baldo, all'Osservatorio: lì la trovi fra quelle da aprire.`);
+  return righe;
 }
 
 // ── La professoressa ───────────────────────────────────────────────────────────────────────
@@ -696,6 +798,7 @@ export const BENVENUTO = [
 export const DOPO_IL_MAZZO = [
   "Ottima scelta! Quel mazzo ti darà soddisfazioni.",
   "Vedi il terminale lassù, accanto agli scaffali? Lì sistemi i tuoi mazzi con le carte che trovi nelle buste.",
+  "Accanto c'è la bacheca con le sfide del giorno. E Baldo, nell'angolo, vende buste in cambio di Conchiglie.",
   "Le buste si vincono nei duelli. Più forte è l'avversario, più belle sono le carte.",
   "Per scaldarti, prova un duello con Teo: è il mio assistente, e gioca con calma.",
   "Quando ti serve una mano, vieni a parlarmi. E quando te la senti, la porta è là in fondo.",
