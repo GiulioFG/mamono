@@ -1,5 +1,5 @@
 import { haAspetti, temiPossibili, type Aspetto } from "../carte/aspetti.ts";
-import type { SerieBusta } from "../carte/buste.ts";
+import { BUSTE, type SerieBusta } from "../carte/buste.ts";
 import { casuale, intero, type ConSeme } from "../motore/casuale.ts";
 
 /**
@@ -22,6 +22,17 @@ export function conchiglie(n: number): string {
 export interface Premio {
   conchiglie?: number;
   buste?: SerieBusta[];
+}
+
+/** Un premio in parole, per i riquadri: «70 Conchiglie e una Busta Sorgente». */
+export function testoPremio(premio: Premio): string {
+  const pezzi: string[] = [];
+  if (premio.conchiglie) pezzi.push(conchiglie(premio.conchiglie));
+  const quante = new Map<SerieBusta, number>();
+  for (const b of premio.buste ?? []) quante.set(b, (quante.get(b) ?? 0) + 1);
+  for (const [b, n] of quante) pezzi.push(n === 1 ? `una ${BUSTE[b].nome}` : `${n} ${BUSTE[b].nome.replace("Busta", "Buste")}`);
+  if (!pezzi.length) return "niente";
+  return pezzi.length === 1 ? pezzi[0] : `${pezzi.slice(0, -1).join(", ")} e ${pezzi.at(-1)}`;
 }
 
 // ── Il negozio ──────────────────────────────────────────────────────────────────────────────
