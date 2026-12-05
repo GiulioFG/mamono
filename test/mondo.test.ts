@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { testoPremio } from "../src/avventura/economia.ts";
 import { AVVERSARI, LUOGHI, avversario } from "../src/avventura/avversari.ts";
 import {
   STANZE,
@@ -6,7 +7,6 @@ import {
   consiglioDiIride,
   cosaC,
   daTrovare,
-  descriviPremio,
   ePorta,
   percorso,
   postoDi,
@@ -305,7 +305,7 @@ describe("luccichii, mercante e bacheca", () => {
   });
 
   it("la frase dice cosa hai trovato e, per una busta, dove aprirla", () => {
-    expect(descriviPremio({ conchiglie: 20, buste: ["sorgente"] })).toBe("20 Conchiglie e una Busta Sorgente");
+    expect(testoPremio({ conchiglie: 20, buste: ["sorgente"] })).toBe("20 Conchiglie e una Busta Sorgente");
     const [solo, busta] = STANZE.osservatorio.luccichii!;
     expect(righeLuccichio(solo).join(" ")).toMatch(/luccica qualcosa.*Hai trovato 30 Conchiglie!/);
     expect(righeLuccichio(solo).join(" ")).not.toMatch(/Baldo/);

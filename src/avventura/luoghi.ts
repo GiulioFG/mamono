@@ -1,9 +1,8 @@
-import { BUSTE } from "../carte/buste.ts";
 import { carta, nomeTipo } from "../carte/carte.ts";
 import { TIPI, type Tipo } from "../motore/tipi.ts";
 import { TILE_PER_SIMBOLO, type DefTile } from "../grafica/tile-elenco.ts";
 import { MAESTRI, avversario, luogo as datiLuogo } from "./avversari.ts";
-import { conchiglie, type Premio } from "./economia.ts";
+import { testoPremio, type Premio } from "./economia.ts";
 import type { Direzione, Partita } from "./partita.ts";
 
 /**
@@ -764,20 +763,12 @@ export function daTrovare(st: Stanza, p: Pick<Partita, "trovati">): Luccichio[] 
   return (st.luccichii ?? []).filter((l) => !p.trovati[l.id]);
 }
 
-/** «40 Conchiglie», «una Busta Sorgente», «20 Conchiglie e una Busta Sorgente». */
-export function descriviPremio(premio: Premio): string {
-  const cose: string[] = [];
-  if (premio.conchiglie) cose.push(conchiglie(premio.conchiglie));
-  for (const s of premio.buste ?? []) cose.push(`una ${BUSTE[s].nome}`);
-  return cose.length > 1 ? `${cose.slice(0, -1).join(", ")} e ${cose[cose.length - 1]}` : (cose[0] ?? "niente");
-}
-
 /**
  * Cosa si legge raccogliendo un luccichio. Le buste non si aprono lì per terra: vanno fra quelle
  * da aprire, che tiene il mercante (Baldo, all'Osservatorio), e la frase lo dice.
  */
 export function righeLuccichio(l: Luccichio): string[] {
-  const righe = [`${l.dove} luccica qualcosa...`, `Hai trovato ${descriviPremio(l.premio)}!`];
+  const righe = [`${l.dove} luccica qualcosa...`, `Hai trovato ${testoPremio(l.premio)}!`];
   const buste = l.premio.buste?.length ?? 0;
   if (buste) righe.push(`${buste === 1 ? "La busta ti aspetta" : "Le buste ti aspettano"} da Baldo, all'Osservatorio: lì la trovi fra quelle da aprire.`);
   return righe;
