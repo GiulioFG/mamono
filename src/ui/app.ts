@@ -1,6 +1,6 @@
 import { carta, descrivi, type Carta } from "../dati/carte.ts";
 import { ALBERO, RAMI } from "../dati/albero.ts";
-import { ATTI, BOSS, DI_BASE, ID_CREATURE, creatura } from "../dati/creature.ts";
+import { ATTI, BOSS, DI_BASE, ID_CREATURE, creatura, lineaDi } from "../dati/creature.ts";
 import { evento } from "../dati/eventi.ts";
 import { ninnolo } from "../dati/ninnoli.ts";
 import { PIANO_BOSS, nodo } from "../motore/mappa.ts";
@@ -480,7 +480,7 @@ function htmlInizio(salvata: StatoRun | null, profilo: Profilo, notizia: string 
         <li>Porta la selvatica al <b>25% dei PV</b> o meno (la tacca sulla barra) e gioca <b>Cattura</b>: entra in squadra (al massimo 3) e porta le sue carte nel mazzo.</li>
         <li>Combatte una creatura alla volta: se va KO entra la successiva. I PV restano da uno scontro all'altro; il <b>riposo</b> cura il ${Math.round(CURA_RIPOSO * 100)}% e rialza chi è KO.</li>
         <li>Dopo ogni scontro vinto guadagni <b>monete</b> e scegli una carta da aggiungere al mazzo. Le monete si spendono dal mercante.</li>
-        <li>Una creatura che vince <b>${VITTORIE_PER_EVOLVERE} scontri</b> in squadra (senza essere KO) <b>evolve</b>: più PV, e le sue carte diventano «+».</li>
+        <li>Una creatura che vince <b>${VITTORIE_PER_EVOLVERE} scontri</b> in squadra (senza essere KO) <b>evolve</b>: più PV, e le sue carte diventano «+». Le tre iniziali, con altrettante vittorie, evolvono una seconda volta.</li>
         <li>I <b>ninnoli</b> valgono per tutta la run. Dopo ogni boss ne scegli uno raro, e la squadra recupera tutti i PV.</li>
         <li>A fine run, vinta o persa, guadagni <b>frammenti ✦</b>: si spendono nell'<b>albero dei bonus</b> (miglioramenti per tutte le run successive) e per sbloccare nuove creature iniziali.</li>
         <li>La <b>sfida del giorno</b> è la stessa run per tutti (stesso seme, stessa creatura, niente bonus dell'albero): un tentativo al giorno, un punteggio da confrontare con «Condividi».</li>
@@ -570,7 +570,7 @@ function htmlRifugio(profilo: Profilo, adesso: number): string {
   return htmlFuori(
     "Rifugio",
     profilo,
-    `<p class="suggerimento">Le creature che ospiti maturano frammenti anche a gioco chiuso: 1 l'ora una forma di base, 2 un'evoluta, per al massimo ${ORE_MASSIME_RIFUGIO} ore.</p>
+    `<p class="suggerimento">Le creature che ospiti maturano frammenti anche a gioco chiuso: 1 l'ora una forma di base, 2 un'evoluta, 3 una suprema, per al massimo ${ORE_MASSIME_RIFUGIO} ore.</p>
     <div class="posti">${posti}</div>
     <div class="raccolta">
       <p>${stato}</p>
@@ -593,13 +593,13 @@ function durata(ms: number): string {
 // ─────────────────────────── bestiario ───────────────────────────
 
 /**
- * Tutte le creature, nell'ordine dei dati: ogni forma di base seguita dalla sua evoluzione, poi i
+ * Tutte le creature, nell'ordine dei dati: ogni forma di base seguita dalla sua linea, poi i
  * boss. Quelle mai viste sono un'ombra senza nome: scoprirle è metà del gioco.
  */
 function htmlBestiario(profilo: Profilo): string {
   const viste = new Set(profilo.bestiario.viste);
   const avute = new Set(profilo.bestiario.avute);
-  const ordine = [...DI_BASE.flatMap((id) => [id, creatura(id).evolveIn!]), ...BOSS];
+  const ordine = [...DI_BASE.flatMap(lineaDi), ...BOSS];
   const schede = ordine
     .map((id) => {
       const c = creatura(id);

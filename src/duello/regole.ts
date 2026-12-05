@@ -17,7 +17,7 @@ import type { Tipo } from "../motore/tipi.ts";
  *   panchina, evoluzioni, UNA energia, aiuti quanti se ne vogliono, al massimo una ritirata. Il
  *   turno finisce con un attacco o passando.
  * - Un'evoluzione non si gioca nel primo turno di nessuno dei due, né su una creatura entrata in
- *   campo nello stesso turno.
+ *   campo (o evoluta) nello stesso turno: base → evoluta → suprema chiede due turni diversi.
  * - Debolezza: danni ×2. Resistenza: −20. Valgono solo sull'attiva.
  * - Ogni creatura avversaria messa KO vale un premio. Si vince prendendo l'ultimo premio, o
  *   quando l'avversario resta senza creature in campo, o quando non può pescare.
@@ -815,7 +815,7 @@ export function possibili(s: StatoDuello, lato: Lato): Azione[] {
     const c = carta(id);
     if (c.genere === "creatura") {
       if (c.stadio === "base" && g.panchina.length < POSTI_PANCHINA) fuori.push({ a: "panchina", mano });
-      if (c.stadio === "evoluta" && s.turno >= 3) {
+      if (c.stadio !== "base" && s.turno >= 3) {
         for (const posto of campo) {
           const ig = prendi(g, posto)!;
           if (ig.carta === c.evolveDa && ig.entrataAlTurno < s.turno) fuori.push({ a: "evolvi", mano, posto });

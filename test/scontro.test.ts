@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { CARTE, carta, descrivi, potenziata } from "../src/dati/carte.ts";
-import { ATTI, BOSS, CREATURE, DI_BASE, EVOLUTE, ID_CREATURE, INIZIALI, SELVATICHE } from "../src/dati/creature.ts";
+import { ATTI, BOSS, CREATURE, DI_BASE, EVOLUTE, ID_CREATURE, INIZIALI, SELVATICHE, lineaDi, stadioDi } from "../src/dati/creature.ts";
 import { casuale, mescola } from "../src/motore/casuale.ts";
 import {
   CARTE_PER_TURNO,
@@ -51,8 +51,8 @@ describe("dati", () => {
   });
 
   it("ogni forma di base ha la sua evoluzione: stesso tipo, più PV, le stesse carte in versione «+»", () => {
-    expect(EVOLUTE).toHaveLength(18);
-    expect(SELVATICHE).toHaveLength(36);
+    expect(EVOLUTE).toHaveLength(21);
+    expect(SELVATICHE).toHaveLength(39);
     for (const id of DI_BASE) {
       const base = CREATURE[id];
       const evo = CREATURE[base.evolveIn!];
@@ -61,7 +61,32 @@ describe("dati", () => {
       expect(evo.tipo).toBe(base.tipo);
       expect(evo.pv).toBeGreaterThan(base.pv);
       expect(evo.carte).toEqual(base.carte.map((c) => `${c}+`));
-      expect(evo.evolveIn).toBeUndefined(); // si evolve una volta sola
+      // Le iniziali evolvono due volte, le altre una.
+      expect(lineaDi(id), id).toHaveLength(INIZIALI.includes(id) ? 3 : 2);
+    }
+  });
+
+  it("le tre iniziali hanno una suprema: stesso tipo, ancora più PV, le stesse carte «+» dell'evoluta", () => {
+    for (const id of INIZIALI) {
+      const [, evo, sup] = lineaDi(id).map((x) => CREATURE[x]);
+      expect(sup.evoluzioneDi).toBe(evo.id);
+      expect(sup.tipo).toBe(evo.tipo);
+      expect(sup.pv).toBeGreaterThan(evo.pv);
+      expect(sup.carte).toEqual(evo.carte);
+      expect(sup.evolveIn).toBeUndefined();
+      expect(stadioDi(sup.id)).toBe(3);
+      expect(ATTI[2].abitanti).toContain(sup.id);
+    }
+    expect(stadioDi("favillo")).toBe(1);
+    expect(stadioDi("fiammardo")).toBe(2);
+  });
+
+  it("ogni carta che una creatura porta nel mazzo esiste, e nessuna è «++»", () => {
+    for (const id of ID_CREATURE) {
+      for (const k of CREATURE[id].carte) {
+        expect(() => carta(k), `${id}: ${k}`).not.toThrow();
+        expect(k.endsWith("++"), `${id}: ${k}`).toBe(false);
+      }
     }
   });
 

@@ -51,12 +51,19 @@ function tavolo(o: {
 const tipiMosse = (s: StatoDuello, l: Lato = 0) => new Set(possibili(s, l).map((m) => m.a));
 
 describe("le carte", () => {
-  it("56 carte, ogni evoluta ha la sua base e ogni attacco si legge", () => {
-    expect(ID_CARTE).toHaveLength(56);
+  it("59 carte, ogni evoluta ha la sua base, ogni suprema la sua evoluta, e ogni attacco si legge", () => {
+    expect(ID_CARTE).toHaveLength(59);
     for (const id of ID_CARTE) {
       const c = CARTE[id];
       if (c.genere !== "creatura") continue;
+      if (c.stadio === "base") expect(c.evolveDa, id).toBeUndefined();
       if (c.stadio === "evoluta") expect(eBase(c.evolveDa!)).toBe(true);
+      if (c.stadio === "suprema") {
+        expect(cartaCreatura(c.evolveDa!).stadio, id).toBe("evoluta");
+        expect(cartaCreatura(c.evolveDa!).tipo, id).toBe(c.tipo);
+        expect(c.rarita, id).toBe("rara");
+        expect(c.pv, id).toBeGreaterThan(cartaCreatura(c.evolveDa!).pv);
+      }
       expect(c.debolezza).not.toBe(c.tipo);
       for (const a of c.attacchi) expect(a.costo.length).toBeGreaterThan(0);
       for (const a of c.attacchi) if (a.effetti.length) expect(testoAttacco(a)).not.toBe("");
@@ -76,6 +83,19 @@ describe("le carte", () => {
         for (const id of carte) expect(CARTE[id]).toBeDefined();
       }
     }
+  });
+
+  it("le tre iniziali hanno una suprema, e le buste la danno (Sorgente e Corona)", () => {
+    const supreme = ID_CARTE.filter((id) => CARTE[id].genere === "creatura" && cartaCreatura(id).stadio === "suprema");
+    expect(supreme).toEqual(["fiammagno", "selvarbo", "marosone"]);
+    for (const id of supreme) {
+      expect(BUSTE.sorgente.rare, id).toContain(id);
+      expect(BUSTE.corona.rare, id).toContain(id);
+    }
+    const s = { seme: 11 };
+    const uscite = new Set<string>();
+    for (let i = 0; i < 300; i++) for (const id of apriBusta(s, "sorgente")) uscite.add(id);
+    for (const id of supreme) expect(uscite, id).toContain(id);
   });
 
   it("un mazzo con 4 copie o senza Base non va", () => {
@@ -128,6 +148,29 @@ describe("il turno", () => {
     s = esegui(s, 0, { a: "evolvi", mano: 0, posto: "attiva" });
     expect(s.giocatori[0].attiva!.carta).toBe("fiammardo");
     expect(s.giocatori[0].attiva!.sotto).toEqual(["favillo"]);
+  });
+
+  it("la suprema si gioca sopra la sua evoluta, mai sopra la base né nel turno in cui l'evoluta è arrivata", () => {
+    let s = tavolo({ mio: inGioco("favillo"), suo: inGioco("muschietto"), manoMia: ["fiammagno", "fiammardo"] });
+    // Sopra la base si può giocare solo l'evoluta: niente salti di stadio.
+    const evolvi = () => possibili(s, 0).filter((m) => m.a === "evolvi").map((m) => s.giocatori[0].mano[(m as { mano: number }).mano]);
+    expect(evolvi()).toEqual(["fiammardo"]);
+    s = esegui(s, 0, { a: "evolvi", mano: 1, posto: "attiva" });
+    // Appena evoluta: la suprema aspetta (un'evoluzione a turno per creatura).
+    expect(evolvi()).toEqual([]);
+    // Il mio turno dopo, sì.
+    s.turno += 2;
+    expect(evolvi()).toEqual(["fiammagno"]);
+    s = esegui(s, 0, { a: "evolvi", mano: 0, posto: "attiva" });
+    expect(s.giocatori[0].attiva!.carta).toBe("fiammagno");
+    expect(s.giocatori[0].attiva!.sotto).toEqual(["favillo", "fiammardo"]);
+  });
+
+  it("una suprema messa KO porta negli scarti tutta la sua linea", () => {
+    const linea = { ...inGioco("marosone", [], 120), sotto: ["ondina", "ondalta"] };
+    let s = tavolo({ mio: inGioco("scattino", e("tuono", 3)), suo: linea, panchinaSua: [inGioco("ondina")] });
+    s = esegui(s, 0, { a: "attacca", attacco: 1 });
+    expect(s.giocatori[1].scarti).toEqual(expect.arrayContaining(["marosone", "ondalta", "ondina"]));
   });
 
   it("debolezza ×2 e resistenza −20", () => {

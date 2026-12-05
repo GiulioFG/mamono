@@ -1,4 +1,4 @@
-import { creatura } from "../dati/creature.ts";
+import { creatura, radiceDi, stadioDi } from "../dati/creature.ts";
 import { TIPI, type Tipo } from "../motore/tipi.ts";
 import type {
   Attacco,
@@ -12,18 +12,21 @@ import type {
   Rarita,
   Requisito,
   Serie,
+  Stadio,
 } from "./modello.ts";
 
 /**
- * Tutte le carte dell'avventura: 39 creature, 6 energie, 11 aiuti.
+ * Tutte le carte dell'avventura: 42 creature, 6 energie, 11 aiuti.
  *
  * Le creature sono le STESSE della Spedizione (nome, tipo, chi evolve in chi vengono da
  * `dati/creature.ts`): qui si aggiunge solo come combattono sul tavolo. Così una creatura ha un
  * nome solo in tutto il gioco, e un ritratto solo (l'id della carta è l'id della creatura).
  *
- * Scala dei numeri: PV a decine, 40–70 le base, 70–110 le evolute, 110–120 le leggendarie. Un
- * attacco da un'energia fa 10–20, da due 20–30, da tre 30–50, da quattro 50–70 (di più solo se
- * costa qualcosa: energie scartate, danni a sé o alla propria panchina).
+ * Scala dei numeri: PV a decine, 40–70 le base, 70–110 le evolute, 110–120 le leggendarie,
+ * 130–140 le supreme (il terzo stadio delle tre iniziali: arrivarci costa tre carte e due turni,
+ * quindi devono reggere più di una leggendaria, che si gioca subito). Un attacco da un'energia fa
+ * 10–20, da due 20–30, da tre 30–50, da quattro 50–70 (di più solo se costa qualcosa: energie
+ * scartate, danni a sé o alla propria panchina, oppure energie in più da accumulare).
  */
 
 const B: Tipo = "brace";
@@ -75,16 +78,26 @@ export function resistenzaDi(t: Tipo): Tipo {
 const SERIE_ABISSO = new Set(["cenerino", "ghiandino", "ciottolo", "nembino", "medusella", "penombra"]);
 const RARE = new Set(["fiammardo", "muschione", "grevone", "saettone", "ondalta", "foscuro", "quercione", "nembone", "tenebrone"]);
 
+/** Lo stadio della carta dallo stadio della creatura nella sua linea (1, 2, 3). */
+const STADI: Stadio[] = ["base", "evoluta", "suprema"];
+
+/**
+ * Una carta creatura. Stadio, da chi evolve e serie si ricavano dalla linea della creatura: la
+ * serie è quella della forma di BASE (una linea sta tutta nella stessa busta). Le supreme sono
+ * sempre rare.
+ */
 function cr(id: string, pv: number, ritirata: number, attacchi: Attacco[], descrizione: string, o: Opzioni = {}): CartaCreatura {
   const c = creatura(id);
-  const evoluta = c.evoluzioneDi !== undefined;
-  const radice = c.evoluzioneDi ?? id;
+  const stadio = STADI[stadioDi(id) - 1];
+  if (!stadio) throw new Error(`Linea troppo lunga per una carta: ${id}`);
+  const evoluta = stadio !== "base";
+  const radice = radiceDi(id);
   return {
     id,
     nome: c.nome,
     genere: "creatura",
     tipo: c.tipo,
-    stadio: evoluta ? "evoluta" : "base",
+    stadio,
     ...(evoluta ? { evolveDa: c.evoluzioneDi } : {}),
     pv,
     attacchi,
@@ -92,7 +105,7 @@ function cr(id: string, pv: number, ritirata: number, attacchi: Attacco[], descr
     resistenza: o.res ? resistenzaDi(c.tipo) : null,
     ritirata,
     leggendaria: o.leggendaria ?? false,
-    rarita: o.rarita ?? (RARE.has(id) ? "rara" : evoluta ? "noncomune" : "comune"),
+    rarita: o.rarita ?? (RARE.has(id) || stadio === "suprema" ? "rara" : evoluta ? "noncomune" : "comune"),
     serie: o.serie ?? (SERIE_ABISSO.has(radice) ? "abisso" : "sorgente"),
     descrizione,
   };
@@ -104,6 +117,8 @@ const CREATURE_CARTE: CartaCreatura[] = [
     "Nasce dove una scintilla cade sul muschio secco, e da allora non sta ferma un attimo."),
   cr("fiammardo", 80, 1, [att("Lingua di fuoco", [B, I], 30), att("Rogo ardente", [B, B, I], 60, scarta(1, B))],
     "Quando si arrabbia la fiamma in cima diventa bianca. Conviene non scoprire cosa succede dopo.", { res: true }),
+  cr("fiammagno", 130, 3, [att("Corona ardente", [B, I, I], 40, panchinaAvv(10)), att("Incendio maestoso", [B, B, I, I], 90, scarta(2, B))],
+    "Tre fiamme sul capo che nemmeno la pioggia spegne. Dove si ferma, la neve non attacca.", { res: true }),
   cr("tizzone", 60, 2, [att("Morso ardente", [B], 10), att("Cova la brace", [B, I, I], 30, curaSe(10))],
     "Un pezzo di legno che ha deciso di non spegnersi mai. Scalda le tasche d'inverno."),
   cr("tizzonante", 90, 2, [att("Fumo denso", [B], 10, cond("confuso", true)), att("Rogo", [B, B, I, I], 70, dannoASe(20))],
@@ -118,6 +133,8 @@ const CREATURE_CARTE: CartaCreatura[] = [
     "Dorme al sole con la foglia aperta. Se lo svegli, la foglia si chiude di scatto."),
   cr("muschione", 100, 2, [att("Frusta di rovi", [G, I], 30), att("Abbraccio verde", [G, G, I, I], 60, curaSe(20))],
     "Sulla schiena gli cresce un piccolo prato. Gli uccelli ci fanno il nido senza chiedere.", { res: true }),
+  cr("selvarbo", 140, 3, [att("Linfa antica", [G, I, I], 30, curaSe(30)), att("Selva in cammino", [G, G, I, I], 80, dannoASe(20))],
+    "Il prato sulla schiena è diventato un bosco intero. Quando si muove, si muove con lui.", { res: true }),
   cr("felcina", 40, 0, [att("Foglia lama", [G], 10, moneta(10)), att("Nube di spore", [G, G], 10, cond("avvelenato"))],
     "Leggera come una foglia: il vento la sposta da un bosco all'altro."),
   cr("frondosa", 70, 1, [att("Spore soporifere", [G], 10, cond("addormentato", true)), att("Tempesta di foglie", [G, G, I], 20, monete(3))],
@@ -160,6 +177,8 @@ const CREATURE_CARTE: CartaCreatura[] = [
     "Una goccia che non si asciuga mai. Lascia piccole pozzanghere dove dorme."),
   cr("ondalta", 90, 2, [att("Getto", [M, I], 30), att("Maroso", [M, M, I, I], 50, perEnergia(10, 2))],
     "Sale e scende come la marea. Nelle notti di luna piena diventa il doppio.", { res: true }),
+  cr("marosone", 130, 3, [att("Onda di ritorno", [M, I, I], 30, scartaAvv(true)), att("Mareggiata", [M, M, I, I], 60, perEnergia(20, 2))],
+    "Si gonfia al largo e arriva a riva tutto insieme. I pescatori lo sentono dal rumore.", { res: true }),
   cr("corallina", 60, 2, [att("Bolla", [M], 10, cond("paralizzato", true)), att("Barriera di corallo", [M, I], 10, protezione)],
     "I suoi rami ospitano pesciolini minuscoli che la puliscono in cambio di riparo.", { res: true }),
   cr("scogliera", 110, 3, [att("Risacca", [M, I, I], 40), att("Muraglia d'acqua", [M, M, I, I], 50, curaSe(20))],

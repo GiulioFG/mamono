@@ -15,6 +15,8 @@ export type Rarita = "comune" | "noncomune" | "rara";
 /** La serie dice in che busta si trova una carta (e come la raggruppa l'album). */
 export type Serie = "sorgente" | "abisso" | "corona" | "energie";
 export type Condizione = "avvelenato" | "addormentato" | "paralizzato" | "confuso";
+/** In che punto della linea sta una creatura (vedi `CartaCreatura.stadio`). */
+export type Stadio = "base" | "evoluta" | "suprema";
 
 /**
  * Cosa fa un attacco oltre al danno scritto. Gli effetti si leggono nell'ordine in cui sono
@@ -72,8 +74,12 @@ interface Comune {
 export interface CartaCreatura extends Comune {
   genere: "creatura";
   tipo: Tipo;
-  /** Una creatura «evoluta» si gioca SOPRA quella di base indicata in `evolveDa`. */
-  stadio: "base" | "evoluta";
+  /**
+   * Una creatura «evoluta» si gioca SOPRA quella di base indicata in `evolveDa`; una «suprema»
+   * (le tre iniziali hanno anche questa) sopra la sua evoluta, sempre indicata in `evolveDa`.
+   * Si evolve di uno stadio alla volta: niente base → suprema direttamente.
+   */
+  stadio: Stadio;
   evolveDa?: string;
   pv: number;
   attacchi: Attacco[];

@@ -304,8 +304,34 @@ describe("evoluzione", () => {
       expect(run.mazzo).toContain(`${c}+`);
     }
     expect(run.statistiche.evoluzioni).toBe(1);
-    expect(mancanoAllEvoluzione(run, m)).toBeNull();
+    // Favillo è un'iniziale: da Fiammardo evolve ancora, con altrettante vittorie da capo.
+    expect(m.esperienza).toBe(0);
+    expect(mancanoAllEvoluzione(run, m)).toBe(VITTORIE_PER_EVOLVERE);
     if (run.fase.tipo === "ricompensa") expect(run.fase.messaggi.join(" ")).toMatch("Fiammardo");
+  });
+
+  it("la suprema: altre vittorie dopo l'evoluta, più PV, le carte restano «+» e non diventano «++»", () => {
+    let run = nuovaRun(10, "favillo");
+    run.squadra[0] = { creatura: "fiammardo", pv: 30, pvMax: CREATURE.fiammardo.pv, esperienza: VITTORIE_PER_EVOLVERE - 1 };
+    run.mazzo = run.mazzo.map((c) => (CREATURE.favillo.carte.includes(c) ? `${c}+` : c));
+    const mazzoPrima = [...run.mazzo].sort();
+    run = chiudiScontro(vaiA(run), "vittoria");
+    const m = run.squadra[0];
+    expect(m.creatura).toBe("fiammagno");
+    expect(m.pvMax).toBe(CREATURE.fiammagno.pv);
+    expect(m.pv).toBe(30 + CREATURE.fiammagno.pv - CREATURE.fiammardo.pv);
+    expect([...run.mazzo].sort()).toEqual(mazzoPrima);
+    expect(run.mazzo.some((c) => c.endsWith("++"))).toBe(false);
+    expect(mancanoAllEvoluzione(run, m)).toBeNull();
+    if (run.fase.tipo === "ricompensa") expect(run.fase.messaggi.join(" ")).toMatch("Fiammagno");
+  });
+
+  it("chi non è un'iniziale evolve una volta sola", () => {
+    let run = nuovaRun(10, "favillo");
+    run.squadra.push({ creatura: "grevo", pv: 44, pvMax: 44, esperienza: VITTORIE_PER_EVOLVERE - 1 });
+    run = chiudiScontro(vaiA(run), "vittoria");
+    expect(run.squadra[1].creatura).toBe("grevone");
+    expect(mancanoAllEvoluzione(run, run.squadra[1])).toBeNull();
   });
 
   it("chi è KO alla fine dello scontro non guadagna esperienza", () => {

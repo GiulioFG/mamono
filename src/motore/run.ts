@@ -416,7 +416,8 @@ function aggiungiInSquadra(run: StatoRun, id: string): void {
 
 /**
  * Dopo una vittoria: +1 di esperienza a chi è ancora in piedi, poi evolve chi è arrivato alla
- * soglia. Restituisce i messaggi da mostrare.
+ * soglia. Restituisce i messaggi da mostrare. Un'evoluzione alla volta: chi arriva alla soglia
+ * con esperienza per due (succede solo con gli eventi da +N) la seconda la fa alla vittoria dopo.
  */
 function cresci(run: StatoRun, quanto = 1): string[] {
   for (const m of run.squadra) if (m.pv > 0) m.esperienza += quanto;
@@ -436,6 +437,9 @@ function cresci(run: StatoRun, quanto = 1): string[] {
  *
  * La differenza, non il valore nuovo: i PV massimi guadagnati per strada (Vigore, Seme antico,
  * l'altare) restano. Fino alla fase 2 si azzeravano evolvendo.
+ *
+ * L'esperienza riparte dalla soglia: per la suprema (le tre iniziali evolvono due volte) servono
+ * altre `sogliaEvoluzione` vittorie, non una sola. Le carte sono già «+» e restano quelle.
  */
 function evolvi(run: StatoRun, m: MembroSquadra): string {
   const prima = creatura(m.creatura);
@@ -443,11 +447,16 @@ function evolvi(run: StatoRun, m: MembroSquadra): string {
   m.creatura = dopo.id;
   m.pv += dopo.pv - prima.pv;
   m.pvMax += dopo.pv - prima.pv;
+  m.esperienza = Math.max(0, m.esperienza - sogliaEvoluzione(run));
   if (!run.avute.includes(dopo.id)) run.avute.push(dopo.id);
   if (!run.viste.includes(dopo.id)) run.viste.push(dopo.id);
-  for (const id of prima.carte) if (togliUna(run.mazzo, id)) run.mazzo.push(`${id}+`);
+  for (const id of prima.carte) {
+    const piu = potenziata(id);
+    if (piu && togliUna(run.mazzo, id)) run.mazzo.push(piu);
+  }
   run.statistiche.evoluzioni += 1;
-  return `${prima.nome} si evolve in ${dopo.nome}! Le sue carte diventano più forti.`;
+  const come = prima.carte.some((id) => potenziata(id)) ? "Le sue carte diventano più forti." : "I suoi PV salgono ancora.";
+  return `${prima.nome} si evolve in ${dopo.nome}! ${come}`;
 }
 
 /** Le carte che si possono trovare in questo atto: quelle delle creature che lo abitano. */

@@ -104,7 +104,9 @@ describe("la vista del tavolo segue le voci del registro", () => {
       );
     }
     expect(mosse).toBeGreaterThan(3000);
-  });
+    // 120 duelli interi: da solo ci mette 3-4 secondi, ma con la suite in parallelo (o altri test
+    // che girano sulla stessa macchina) passava i 5 secondi di default e falliva senza un errore vero.
+  }, 20_000);
 
   it("dopo la preparazione: tolte la prima pescata e il primo turno, le voci le rifanno uguali", () => {
     for (let seme = 1; seme <= 40; seme++) {
@@ -188,6 +190,11 @@ describe("i menu delle carte", () => {
     expect(scelteMano(s, 0, 0)[0].testo).toBe("Evolvi Favillo (attiva)");
     s.diTurno = 1;
     expect(motivoBloccata(s, 0, 0)).toMatch(/turno/);
+    // La suprema sopra un'evoluta arrivata in questo turno: lo dice, invece di «entrato in campo».
+    s.diTurno = 0;
+    g.attiva = { id: 1, carta: "fiammardo", sotto: ["favillo"], energie: [], danni: 0, veleno: false, stato: null, entrataAlTurno: 3 };
+    g.mano = ["fiammagno"];
+    expect(motivoBloccata(s, 0, 0)).toMatch(/appena evoluto/);
   });
 
   it("l'attacco dice quanto farà e cosa manca", () => {
