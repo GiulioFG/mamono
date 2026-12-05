@@ -1,0 +1,74 @@
+/*
+ * asset/carte.css: l'aspetto delle CARTE, tuo.
+ *
+ * Il gioco carica questo file dopo il suo, quindi quello che scrivi qui vince. Con `npm run dev`
+ * aperto, salvare il file ricarica la pagina e vedi subito il risultato. Un errore di
+ * scrittura non rompe niente: il browser salta la regola sbagliata e tiene le altre.
+ *
+ * Due modi di cambiare le carte:
+ *   1. le MANOPOLE qui sotto: togli i segni di commento all'inizio e alla fine della riga
+ *      e cambia il valore;
+ *   2. regole tue sulle classi elencate in fondo (per spostare, nascondere, ridisegnare).
+ *
+ * Per i bordi disegnati come immagine c'è la cartella asset/cornici/ (vedi asset/LEGGIMI.md).
+ * Per tornare com'era basta cancellare questo file: `npm run asset` lo ricrea commentato.
+ */
+
+/* ── Le manopole: valgono per tutte le carte ── */
+.carta {
+  /* larghezza della carta grande (tutto il resto scala con lei) */
+  /* --w: 230px; */
+  /* il bordo esterno */
+  /* --carta-bordo: #1d1b26; */
+  /* il bordo delle rare */
+  /* --carta-bordo-rara: linear-gradient(135deg, #3a2a08, #8a6a1a 40%, #3a2a08); */
+  /* il bordo delle cromatiche */
+  /* --carta-bordo-cromatica: linear-gradient(135deg, #f6d365, #fda085, #a18cd1, #84fab0, #8fd3f4); */
+  /* quanto è spesso il bordo (allargalo se la tua cornice è più spessa) */
+  /* --carta-spessore: 0.35em; */
+  /* quanto sono tondi gli angoli fuori */
+  /* --carta-angoli: 0.6em; */
+  /* quanto sono tondi gli angoli dentro */
+  /* --carta-angoli-dentro: 0.4em; */
+  /* il fondo delle creature e delle energie (var(--tipo) è il colore del tipo) */
+  /* --carta-fondo: linear-gradient(160deg, color-mix(in srgb, var(--tipo) 55%, #fff8e6), #fff8e6); */
+  /* il fondo degli aiuti */
+  /* --carta-fondo-aiuto: linear-gradient(160deg, #f6ecd0, #e3d3ab); */
+  /* il colore delle scritte */
+  /* --carta-testo: #1d1b26; */
+  /* forma del riquadro dell'illustrazione (1 / 1 = quadrato) */
+  /* --carta-arte-proporzioni: 16 / 11; */
+  /* il bordo del riquadro dell'illustrazione */
+  /* --carta-arte-bordo: 0.15em solid #1d1b26; */
+  /* gli angoli del riquadro dell'illustrazione */
+  /* --carta-arte-angoli: 0.25em; */
+  /* lo sfondo dietro la creatura */
+  /* --carta-arte-fondo: radial-gradient(circle at 50% 35%, #fffdf4, #f0d9a8 75%); */
+  /* l'ombra sotto la carta */
+  /* --carta-ombra: 0 0.25em 0 rgba(0, 0, 0, 0.45); */
+}
+
+/* Solo una parte delle carte: per esempio le creature di Brace, o le rare. */
+/* .carta.tipo-brace { --carta-bordo: #5a1a0a; } */
+/* .carta.rarita-rara { --carta-ombra: 0 0 0.6em gold; } */
+
+/* ── Esempi di impaginazione ── */
+/* Il nome sotto l'illustrazione invece che sopra: */
+/* .carta-testa { order: 1; } */
+/* .carta-arte { order: 0; } */
+/* Niente frase in fondo: */
+/* .carta-descrizione { display: none; } */
+/* Illustrazione a tutta larghezza, senza bordo: */
+/* .carta-arte { --carta-arte-bordo: none; margin-inline: -0.5em; } */
+
+/* ── Le classi di una carta ── */
+/* .carta              la carta intera (con .carta--creatura / --aiuto / --energia, .tipo-brace …, .rarita-rara, .cromatica, .aspetto-notturno …) */
+/* .carta--piccola     la versione piccola: mano, album, buste */
+/* .carta-dentro       la parte color carta dentro il bordo */
+/* .carta-testa        la riga in alto: .carta-nome, .carta-pv, .carta-tipo */
+/* .carta-arte         il riquadro dell'illustrazione (dentro, .carta-aspetto è il segno ✦ degli aspetti) */
+/* .carta-sotto        la riga in corsivo sotto l'illustrazione («Base · Brace») */
+/* .carta-attacchi     gli attacchi: ogni .attacco ha .attacco-riga (.costo, .attacco-nome, .attacco-danno) e .attacco-testo */
+/* .carta-piede        debolezza, resistenza e ritirata */
+/* .carta-descrizione  la frase in fondo */
+/* .carta-rarita       il simbolo della rarità (● ◆ ★) */
