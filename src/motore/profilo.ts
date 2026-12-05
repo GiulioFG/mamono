@@ -1,5 +1,5 @@
 import { ALBERO, nodoAlbero } from "../dati/albero.ts";
-import { CREATURE, DI_BASE, INIZIALI } from "../dati/creature.ts";
+import { CREATURE, DI_BASE, INIZIALI, stadioDi } from "../dati/creature.ts";
 import type { Bonus, StatoRun } from "./run.ts";
 import { esitoDellaRun, giornoPrima, nuovaSfida, type EsitoSfida } from "./sfida.ts";
 
@@ -216,12 +216,14 @@ function unisci(a: string[], b: string[]): string[] {
 
 /**
  * Il Rifugio: fino a POSTI_RIFUGIO creature già avute in squadra, ospitate fra una run e l'altra,
- * maturano frammenti anche a gioco chiuso. Una forma di base ne dà 1 l'ora, un'evoluta 2, e il
- * Rifugio si riempie in ORE_MASSIME_RIFUGIO ore: oltre, non matura più finché non raccogli.
+ * maturano frammenti anche a gioco chiuso. Una forma di base ne dà 1 l'ora, un'evoluta 2, una
+ * suprema 3 (le tre iniziali), e il Rifugio si riempie in ORE_MASSIME_RIFUGIO ore: oltre, non
+ * matura più finché non raccogli.
  *
  * Il tetto è la ragione per cui esiste: premia chi torna, non chi lascia il gioco aperto. Pieno,
  * con tre evolute, vale 48 frammenti, cioè più o meno una run: tornare conviene, ma giocare resta
- * il modo di andare avanti.
+ * il modo di andare avanti. Con tre supreme 72, ma vuol dire aver portato tutte e tre le iniziali
+ * al terzo stadio: un premio per chi ci è arrivato, non il passo normale.
  *
  * Il tempo arriva da fuori (`adesso`, in millisecondi): così queste funzioni restano pure e i test
  * non aspettano ore. Se l'orologio torna indietro non matura niente e si riparte da lì.
@@ -231,7 +233,7 @@ export const ORE_MASSIME_RIFUGIO = 8;
 const ORA = 3_600_000;
 
 export function resaOraria(id: string): number {
-  return CREATURE[id].evoluzioneDi ? 2 : 1;
+  return stadioDi(id);
 }
 
 export function resaRifugio(profilo: Profilo): number {

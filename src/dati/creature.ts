@@ -19,6 +19,9 @@ export interface Mossa {
  * `ciclica`: usa le mosse sempre nello stesso ordine invece che a caso (vedi `motore/scontro.ts`).
  * `evolveIn`: in che creatura si trasforma dopo abbastanza vittorie in squadra (vedi `motore/run.ts`).
  * `evoluzioneDi`: per le forme evolute, da chi vengono (il ritratto parte dalla stessa sagoma).
+ *
+ * Una linea ha due forme (base → evoluta), e le tre iniziali ne hanno una terza, la SUPREMA
+ * (base → evoluta → suprema): vedi `stadioDi`.
  */
 export interface Creatura {
   id: string;
@@ -312,6 +315,13 @@ const voci: Voce[] = [
  * Le forme evolute: [chi evolve, id, nome, PV]. Il resto si ricava qui sotto: stesso tipo, le
  * carte di prima in versione «+», le mosse da selvatica più forti di un terzo (la «forza» no).
  * Scriverle a mano voleva dire 18 creature, 54 carte e 54 mosse da tenere coerenti con le originali.
+ *
+ * Le ultime tre sono le SUPREME delle iniziali: evolvono da un'evoluta, quindi vanno scritte dopo
+ * di lei (il ciclo sotto cerca chi evolve fra le voci già fatte). Le loro carte restano le «+»
+ * dell'evoluta, perché una carta «+» non si potenzia di nuovo (`dati/carte.ts`): una suprema
+ * guadagna PV e mosse più forti, non carte nuove. Le mosse crescono di un quinto e non di un
+ * terzo: partono già da quelle dell'evoluta, e nel terzo atto una suprema selvatica a +69% sulla
+ * base era un muro.
  */
 const evoluzioni: Array<[string, string, string, number]> = [
   ["favillo", "fiammardo", "Fiammardo", 46],
@@ -332,21 +342,26 @@ const evoluzioni: Array<[string, string, string, number]> = [
   ["fosco", "foscuro", "Foscuro", 44],
   ["nebbiolo", "caligine", "Caligine", 46],
   ["penombra", "tenebrone", "Tenebrone", 46],
+  // ── le supreme delle tre iniziali ──
+  ["fiammardo", "fiammagno", "Fiammagno", 60],
+  ["muschione", "selvarbo", "Selvarbo", 68],
+  ["ondalta", "marosone", "Marosone", 62],
 ];
 
 for (const [da, id, nome, pv] of evoluzioni) {
   const base = voci.find((v) => v.id === da);
   if (!base) throw new Error(`Evoluzione di una creatura che non esiste: ${da}`);
   base.evolveIn = id;
+  const crescita = base.evoluzioneDi ? 1.2 : 1.3;
   voci.push({
     id,
     nome,
     tipo: base.tipo,
     pv,
-    carte: base.carte.map((c) => `${c}+`),
+    carte: base.carte.map((c) => (c.endsWith("+") ? c : `${c}+`)),
     mosse: base.mosse.map((m) => ({
       nome: m.nome,
-      effetti: m.effetti.map((e) => ({ ...e, valore: e.tipo === "forza" ? e.valore : Math.round(e.valore * 1.3) })),
+      effetti: m.effetti.map((e) => ({ ...e, valore: e.tipo === "forza" ? e.valore : Math.round(e.valore * crescita) })),
     })),
     evoluzioneDi: da,
   });
@@ -362,6 +377,7 @@ export const ID_CREATURE = elenco.map((c) => c.id);
 export const SELVATICHE = elenco.filter((c) => c.ruolo === "selvatica").map((c) => c.id);
 /** Le forme di base, quelle che possono ancora evolvere. Nell'ordine in cui sono scritte sopra. */
 export const DI_BASE = SELVATICHE.filter((id) => !CREATURE[id].evoluzioneDi);
+/** Tutte le forme evolute, supreme comprese (abitano il terzo atto). */
 export const EVOLUTE = SELVATICHE.filter((id) => CREATURE[id].evoluzioneDi);
 export const BOSS = elenco.filter((c) => c.ruolo === "boss").map((c) => c.id);
 
@@ -384,6 +400,30 @@ export const ATTI: Atto[] = [
 
 /** Le tre creature fra cui si sceglie all'inizio (le altre, più avanti, si sbloccheranno). */
 export const INIZIALI = ["favillo", "muschietto", "ondina"];
+
+/**
+ * A che punto della sua linea sta una creatura: 1 la forma di base (e i boss), 2 l'evoluta, 3 la
+ * suprema. Si conta risalendo `evoluzioneDi`, così una linea più lunga non chiede altri campi.
+ */
+export function stadioDi(id: string): number {
+  let n = 1;
+  for (let c = creatura(id); c.evoluzioneDi; c = creatura(c.evoluzioneDi)) n++;
+  return n;
+}
+
+/** La forma di base da cui parte la linea (lei stessa, se è di base). */
+export function radiceDi(id: string): string {
+  let c = creatura(id);
+  while (c.evoluzioneDi) c = creatura(c.evoluzioneDi);
+  return c.id;
+}
+
+/** La linea intera a partire da una forma di base: [base, evoluta, suprema?]. */
+export function lineaDi(id: string): string[] {
+  const linea = [id];
+  for (let c = creatura(id); c.evolveIn; c = creatura(c.evolveIn)) linea.push(c.evolveIn);
+  return linea;
+}
 
 export function creatura(id: string): Creatura {
   const c = CREATURE[id];

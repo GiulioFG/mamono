@@ -1,4 +1,4 @@
-import type { Creatura } from "../dati/creature.ts";
+import { CREATURE, type Creatura } from "../dati/creature.ts";
 import type { Tipo } from "../motore/tipi.ts";
 
 /**
@@ -6,8 +6,8 @@ import type { Tipo } from "../motore/tipi.ts";
  * un ritratto: per cambiare la grafica si cambia solo questo file.
  *
  * Ogni ritratto è fatto di strati, dal fondo:
- *   ombra a terra → ornamento d'evoluzione (dietro) → corpo con gradiente → dettagli → riflesso →
- *   occhi e bocca → ornamento d'evoluzione (davanti).
+ *   ombra a terra → aureola e cresta della suprema → ornamento d'evoluzione (dietro) → corpo con
+ *   gradiente → dettagli → riflesso → occhi e bocca → ornamento d'evoluzione (davanti).
  * Il corpo sta nel gruppo `.corpo` (respira) e gli occhi in `.occhi` (sbattono le palpebre): le
  * animazioni sono in `stile.css`, così si spengono da sole con «riduci movimento».
  *
@@ -264,16 +264,41 @@ const ORNAMENTO: Record<Tipo, { dietro: string; davanti?: string }> = {
   },
 };
 
+/**
+ * Il terzo stadio (le SUPREME delle tre iniziali) tiene tutto quello dell'evoluta e aggiunge, dietro
+ * la testa, una cresta del suo tipo e un'aureola: chi la vede accanto all'evoluta capisce che è
+ * la stessa linea, un passo più in là. Solo tre tipi ne hanno una; un tipo senza cresta ha solo
+ * l'aureola, così una suprema futura di un altro tipo non resta identica alla sua evoluta.
+ * Le creste sono cose (tre lingue di fuoco, una chioma d'albero, un'onda che si rompe), come le
+ * sagome: niente corna, ali o pinne che ricordino altri giochi.
+ */
+const CRESTA: Partial<Record<Tipo, string>> = {
+  brace:
+    '<path d="M30 28C22 16 26 4 34 -2C32 10 40 16 40 24Z M50 22C42 10 46 0 50 -5C54 0 58 10 50 22Z M70 28C78 16 74 4 66 -2C68 10 60 16 60 24Z" fill="{caldo}" stroke="{base}" stroke-width="1.5"/>' +
+    '<path d="M50 16C47 10 48 4 50 1C52 4 53 10 50 16Z" fill="#fff4d6" opacity=".8"/>',
+  germoglio:
+    '<g fill="{base}" stroke="{scuro}" stroke-width="1.5"><circle cx="28" cy="18" r="12"/><circle cx="72" cy="18" r="12"/><circle cx="50" cy="7" r="12"/></g>' +
+    '<g fill="#ffb4c8"><circle cx="24" cy="14" r="2.4"/><circle cx="54" cy="3" r="2.4"/><circle cx="75" cy="13" r="2.4"/><circle cx="44" cy="9" r="2"/></g>',
+  marea:
+    '<path d="M18 34Q12 14 30 10Q34 -2 50 0Q66 -2 70 10Q88 14 82 34Z" fill="{chiaro}" stroke="{scuro}" stroke-width="1.5"/>' +
+    '<g fill="#fff" opacity=".85"><circle cx="30" cy="12" r="2.6"/><circle cx="50" cy="2" r="2.6"/><circle cx="70" cy="12" r="2.6"/><circle cx="40" cy="5" r="1.8"/><circle cx="60" cy="5" r="1.8"/></g>',
+};
+const AUREOLA = '<circle cx="50" cy="54" r="47" fill="none" stroke="{chiaro}" stroke-width="2" stroke-dasharray="2 6" opacity=".55"/>';
+
 /** Contatore per gli id dei gradienti: due ritratti sulla stessa pagina non devono condividerli. */
 let progressivo = 0;
 
 export function ritratto(c: Creatura): string {
   const boss = c.ruolo === "boss";
-  const evoluta = c.evoluzioneDi !== undefined;
-  const d = DISEGNO[c.id] ?? (evoluta ? DISEGNO[c.evoluzioneDi!] : undefined) ?? DI_RIPIEGO;
+  // Da chi viene, risalendo la linea fino alla forma di base: il disegno è il suo.
+  const avi: string[] = [];
+  for (let su = c.evoluzioneDi; su; su = CREATURE[su]?.evoluzioneDi) avi.push(su);
+  const evoluta = avi.length > 0;
+  const suprema = avi.length > 1 && !boss;
+  const d = DISEGNO[c.id] ?? avi.map((id) => DISEGNO[id]).find(Boolean) ?? DI_RIPIEGO;
 
   const base = COLORE[c.tipo];
-  const corpo = boss ? (CORPO_BOSS[c.id] ?? "#3b2a5c") : evoluta ? mescola(base, "#000000", 0.18) : base;
+  const corpo = boss ? (CORPO_BOSS[c.id] ?? "#3b2a5c") : suprema ? mescola(base, "#000000", 0.28) : evoluta ? mescola(base, "#000000", 0.18) : base;
   const colori: Record<string, string> = {
     base,
     chiaro: mescola(base, "#ffffff", 0.45),
@@ -287,8 +312,9 @@ export function ritratto(c: Creatura): string {
   const lucePiena = boss ? mescola(corpo, "#ffffff", 0.25) : mescola(corpo, "#ffffff", 0.4);
   const ombraPiena = mescola(corpo, "#000000", 0.4);
   const orn = evoluta && !boss ? ORNAMENTO[c.tipo] : null;
-  // Il corpo dell'evoluta cresce verso l'alto, tenendo i piedi a terra.
-  const cresci = evoluta && !boss ? ' transform="translate(50 94) scale(1.1) translate(-50 -94)"' : "";
+  // Il corpo dell'evoluta cresce verso l'alto, tenendo i piedi a terra; quello della suprema di più.
+  const cresci = evoluta && !boss ? ` transform="translate(50 94) scale(${suprema ? 1.18 : 1.1}) translate(-50 -94)"` : "";
+  const cresta = suprema ? AUREOLA + (CRESTA[c.tipo] ?? "") : "";
   const luce = d.luce === undefined ? [36, 46] : d.luce;
   const boccaY = d.bocca === undefined ? 72 : d.bocca;
   // Un ritardo diverso per ogni creatura, così una squadra non sbatte le palpebre all'unisono.
@@ -314,6 +340,7 @@ export function ritratto(c: Creatura): string {
     </radialGradient></defs>
     <ellipse cx="50" cy="97" rx="30" ry="4" fill="rgba(0,0,0,.3)"/>
     <g class="corpo">
+      ${cresta ? riempi(cresta) : ""}
       ${orn ? riempi(orn.dietro) : ""}
       <g${cresci}>
         ${d.dietro ? riempi(d.dietro) : ""}

@@ -152,7 +152,7 @@ function aggiornaCreatura(el: HTMLElement, ig: InGioco, s: StatoDuello, lato: La
     el.style.setProperty("--tipo", coloreDi(c.tipo));
     el.querySelector(".cr-arte")!.innerHTML = htmlArte(ig.carta);
     el.querySelector(".cr-nome")!.textContent = c.nome;
-    el.querySelector(".cr-stadio")!.textContent = c.stadio === "base" ? (c.leggendaria ? "Legg." : "Base") : "Evol.";
+    el.querySelector(".cr-stadio")!.textContent = c.stadio === "base" ? (c.leggendaria ? "Legg." : "Base") : c.stadio === "suprema" ? "Supr." : "Evol.";
   }
 
   const rimasti = pvRimasti(ig);

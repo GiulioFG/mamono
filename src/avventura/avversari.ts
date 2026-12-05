@@ -13,6 +13,10 @@ import type { Tipo } from "../motore/tipi.ts";
  * sigillo del circolo. Al Faro tre guardiani in fila, e in cima Nico.
  *
  * Premi: 2 il primo duello di prova, 3 coi membri, 4 coi maestri, 5 coi guardiani, 6 la finale.
+ *
+ * Le supreme delle iniziali (Fiammagno, Selvarbo, Marosone) le giocano solo i tre guardiani del
+ * Faro, una copia ciascuno: lì le si vede in campo per la prima volta, e prima del Faro un
+ * avversario con una carta da 130 PV avrebbe spostato l'equilibrio dei circoli.
  */
 
 export interface Luogo {
@@ -155,13 +159,13 @@ export const AVVERSARI: Avversario[] = [
 
   // ── Faro ──
   A("aurelio", "Aurelio", "Primo guardiano del Faro", "faro", 3, 5,
-    componi([["ondina", 3], ["ondalta", 2], ["medusella", 2], ["medusalta", 2], ["scattino", 3], ["saettone", 2], ["nembino", 2], ["taccuino", 2], ["vento-nuovo", 1], ["borraccia", 2], ["fischietto", 2], ["esca", 1]], ["marea", "tuono"]),
+    componi([["ondina", 3], ["ondalta", 2], ["marosone", 1], ["medusella", 2], ["medusalta", 2], ["scattino", 3], ["saettone", 2], ["nembino", 2], ["taccuino", 2], ["vento-nuovo", 1], ["borraccia", 2], ["fischietto", 2], ["esca", 1]], ["marea", "tuono"]),
     ["corona"], { sigilli: 6 }),
   A("selene", "Selene", "Seconda guardiana del Faro", "faro", 3, 5,
-    componi([["fosco", 3], ["foscuro", 2], ["penombra", 2], ["tenebrone", 2], ["muschietto", 3], ["muschione", 2], ["ghiandino", 2], ["taccuino", 2], ["fonte", 1], ["sabbia", 2], ["bussola", 2], ["ricordo", 1]], ["ombra", "germoglio"]),
+    componi([["fosco", 3], ["foscuro", 2], ["penombra", 2], ["tenebrone", 2], ["muschietto", 3], ["muschione", 2], ["selvarbo", 1], ["ghiandino", 2], ["taccuino", 2], ["fonte", 1], ["sabbia", 2], ["bussola", 2], ["ricordo", 1]], ["ombra", "germoglio"]),
     ["corona"], { sigilli: 6, richiede: ["aurelio"] }),
   A("gaspare", "Gaspare", "Terzo guardiano del Faro", "faro", 3, 5,
-    componi([["favillo", 3], ["fiammardo", 2], ["cenerino", 2], ["ceneraccio", 2], ["grevo", 3], ["grevone", 2], ["ciottolo", 2], ["taccuino", 2], ["borraccia", 2], ["fischietto", 2], ["rete", 1], ["esca", 1]], ["brace", "pietra"]),
+    componi([["favillo", 3], ["fiammardo", 2], ["fiammagno", 1], ["cenerino", 2], ["ceneraccio", 2], ["grevo", 3], ["grevone", 2], ["ciottolo", 2], ["taccuino", 2], ["borraccia", 2], ["fischietto", 2], ["rete", 1], ["esca", 1]], ["brace", "pietra"]),
     ["corona"], { sigilli: 6, richiede: ["selene"] }),
   A("nico-faro", "Nico", "In cima al Faro", "faro", 3, 6,
     componi([["tempestra", 2], ["vorago", 1], ["scattino", 3], ["saettone", 2], ["volticchio", 2], ["anellampo", 1], ["fosco", 3], ["foscuro", 2], ["taccuino", 2], ["vento-nuovo", 1], ["esca", 1], ["fischietto", 2], ["borraccia", 1], ["fonte", 1]], ["tuono", "ombra"]),

@@ -38,8 +38,12 @@ Se `npm test` dice «Cannot find native binding», npm ha saltato un pezzo di ro
 - Il **mazzo**: 40 carte, al massimo 3 copie della stessa carta. Le **energie** sono illimitate:
   non si collezionano, si aggiungono e basta. Ci sono quattro posti per i mazzi; si gioca con
   quello scelto come «in uso».
-- L'**album** mostra le 56 carte: quelle che hai, quelle solo viste (in mano a un avversario) e
+- L'**album** mostra le 59 carte: quelle che hai, quelle solo viste (in mano a un avversario) e
   quelle ancora coperte.
+- Le tre creature iniziali (Favillo, Muschietto, Ondina) hanno un **terzo stadio**, la suprema:
+  **Fiammagno**, **Selvarbo**, **Marosone**. Si gioca sopra l'evoluta, mai nello stesso turno in
+  cui l'evoluta è arrivata; sono rare, escono dalle buste Sorgente e Corona, e al Faro ogni
+  guardiano ne gioca una.
 - La partita si **salva da sola**. Dalle opzioni si esporta e si reimporta come file.
 
 ### Il duello
@@ -147,7 +151,7 @@ i nomi del codice, quindi rinominare non li fa diventare rossi.
 src/
   main.ts       sceglie il gioco: l'avventura, o la Spedizione con ?modo=spedizione
   gioco.ts      l'avventura: registra le schermate e parte dal titolo
-  carte/        le carte: 39 creature con i loro attacchi, 6 energie, 11 aiuti; i mazzi iniziali;
+  carte/        le carte: 42 creature con i loro attacchi, 6 energie, 11 aiuti; i mazzi iniziali;
                 le tre serie di buste
   duello/       le regole del duello, pure e deterministiche (stesso seme, stessa partita):
     regole.ts     preparazione, turni, attacchi, debolezze, condizioni, premi, vittoria; il
@@ -213,7 +217,7 @@ nell'indirizzo. Ha i suoi salvataggi, separati da quelli dell'avventura.
   un'**élite** (più forte, lascia un ninnolo), un **evento** «?», il **mercante** o un **riposo**.
   L'ultimo piano prima del boss è sempre un riposo, e ogni atto ha almeno un mercante.
 - Nel primo atto si incontrano le 12 creature di partenza, nel secondo anche le altre 6, nel terzo
-  solo forme evolute.
+  solo forme evolute (supreme comprese).
 - In scontro hai **3 di energia** a turno e peschi **5 carte**. La selvatica mostra **in anticipo**
   la sua prossima mossa. Il **blocco** para i danni fino al tuo turno successivo.
 - I tipi girano in cerchio: brace → germoglio → pietra → tuono → marea → ombra → brace. Contro il
@@ -230,6 +234,8 @@ nell'indirizzo. Ha i suoi salvataggi, separati da quelli dell'avventura.
   dimenticare una carta del mazzo.
 - **Evoluzione:** una creatura che vince 4 scontri in squadra (senza finire KO) evolve: più PV, e
   le sue tre carte nel mazzo diventano la versione «+». Ogni creatura di base ha la sua forma evoluta.
+  Le tre iniziali (Favillo, Muschietto, Ondina), con altre 4 vittorie, evolvono una seconda volta
+  nella **suprema**: ancora più PV e mosse più forti; le carte restano «+».
 - I **ninnoli** (12) valgono per tutta la run. Dopo il boss del primo e del secondo atto la squadra
   recupera tutti i PV e scegli uno di tre ninnoli rari.
 - Più sali, più le selvatiche sono forti: +12% di PV e +1 di **forza** (danni in più) a piano, e
@@ -251,7 +257,7 @@ nell'indirizzo. Ha i suoi salvataggi, separati da quelli dell'avventura.
   ancora incontrato restano un'ombra. Una creatura **di base** avuta in squadra si può
   **sbloccare come iniziale** per 40 ✦.
 - Nel **Rifugio** ospiti fino a 3 creature già avute in squadra: maturano frammenti anche a
-  gioco chiuso (1 l'ora una forma di base, 2 un'evoluta) per al massimo 8 ore, poi si fermano
+  gioco chiuso (1 l'ora una forma di base, 2 un'evoluta, 3 una suprema) per al massimo 8 ore, poi si fermano
   finché non raccogli. Pieno, con tre evolute, vale 48 ✦: più o meno una run. Premia chi torna,
   non chi lascia il gioco aperto.
 - Nella **prima run** compaiono dei consigli, uno alla volta e al momento giusto (la mappa,
@@ -288,7 +294,8 @@ src/
                   Rifugio (il tempo arriva da fuori: funzioni pure), consigli già visti
   dati/       i contenuti: aggiungere una creatura o una carta vuol dire aggiungere una riga
     carte.ts      57 carte + le loro versioni «+», ricavate con una regola sola
-    creature.ts   18 creature di base (tre per tipo), le loro 18 evoluzioni, 3 boss, i 3 atti
+    creature.ts   18 creature di base (tre per tipo), le loro 18 evoluzioni, le 3 supreme delle
+                  iniziali, 3 boss, i 3 atti
     ninnoli.ts    12 ninnoli (cosa fanno lo decide il motore, per id)
     eventi.ts     8 eventi con le loro scelte
     albero.ts     i 10 nodi dell'albero dei bonus, con costi e prerequisiti

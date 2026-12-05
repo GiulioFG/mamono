@@ -401,6 +401,8 @@ export function motivoBloccata(s: StatoDuello, lato: Lato, mano: number): string
     if (s.turno < 3) return "Nel primo turno di ciascuno non si evolve niente.";
     const inCampo = posti(g).map((p) => prendi(g, p)!).filter((ig) => ig.carta === c.evolveDa);
     if (!inCampo.length) return `Si gioca sopra ${base}: non ce l'hai in campo.`;
+    // Se c'è, è arrivata in questo turno: entrando in campo o evolvendo (un'evoluzione alla volta).
+    if (inCampo.every((ig) => ig.sotto.length)) return `${base} si è appena evoluto: si evolve di nuovo dal prossimo turno.`;
     return `${base} è entrato in campo in questo turno: si evolve dal prossimo.`;
   }
   const motivi: Record<CartaAiuto["effetto"], string> = {
