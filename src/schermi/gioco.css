@@ -1,0 +1,642 @@
+/*
+ * Lo stile comune dell'avventura: colori, riquadri, pulsanti, la carta, la pulsantiera.
+ * Ogni schermata ha il suo foglio (mondo.css, duello.css, …) e usa questi token.
+ *
+ * Il tono: una console portatile di una volta, ma nitida. Riquadri color carta con un doppio bordo
+ * scuro (come i box di testo dei giochi di ruolo), ombre «a gradino» invece che sfumate, carattere
+ * a spaziatura fissa. Il carattere si cambia mettendo un file in asset/font/testo.* (vedi
+ * asset/risorse.ts): si chiama «GiocoTesto» ed è il primo della lista.
+ */
+:root {
+  --notte: #121428;
+  --notte-2: #1c2040;
+  --notte-3: #2a3060;
+  --carta: #f4ecd6;
+  --carta-2: #e6dbbd;
+  --carta-3: #cfc19c;
+  --inchiostro: #1d1b26;
+  --inchiostro-2: #4a4558;
+  --oro: #e8c84a;
+  --oro-scuro: #8a6a1a;
+  --rosso: #d8433c;
+  --verde: #4fa85a;
+  --blu: #3f7ad8;
+  --bordo: 3px;
+  --gradino: 0 4px 0 var(--inchiostro);
+  --carattere: "GiocoTesto", ui-monospace, "Cascadia Mono", "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  color-scheme: dark;
+  font-family: var(--carattere);
+  color: var(--carta);
+  background: var(--notte);
+  -webkit-text-size-adjust: 100%;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background: var(--notte);
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior: none;
+}
+
+#app.gioco {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+
+.schermo {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  animation: entra-schermo 0.22s ease-out;
+}
+
+@keyframes entra-schermo {
+  from {
+    opacity: 0;
+  }
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+img {
+  image-rendering: auto;
+}
+
+.pixel,
+canvas.pixel {
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+/* ── Riquadri ─────────────────────────────────────────────────────────────────────────── */
+
+/* Il riquadro classico: carta chiara, bordo scuro spesso, filo interno. */
+.riquadro {
+  background: var(--carta);
+  color: var(--inchiostro);
+  border: var(--bordo) solid var(--inchiostro);
+  border-radius: 6px;
+  box-shadow:
+    inset 0 0 0 2px var(--carta),
+    inset 0 0 0 4px var(--carta-3),
+    var(--gradino);
+  padding: 14px 16px;
+}
+
+.riquadro-scuro {
+  background: var(--notte-2);
+  color: var(--carta);
+  border: var(--bordo) solid #0a0b16;
+  border-radius: 6px;
+  box-shadow:
+    inset 0 0 0 2px var(--notte-2),
+    inset 0 0 0 4px var(--notte-3),
+    0 4px 0 #0a0b16;
+  padding: 14px 16px;
+}
+
+/* ── Pulsanti ─────────────────────────────────────────────────────────────────────────── */
+
+.bottone {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5em;
+  background: var(--carta);
+  color: var(--inchiostro);
+  border: var(--bordo) solid var(--inchiostro);
+  border-radius: 6px;
+  padding: 0.55em 1.1em;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  box-shadow: var(--gradino);
+  transition: transform 0.06s;
+  touch-action: manipulation;
+}
+.bottone:hover:not(:disabled) {
+  background: #fff8e6;
+}
+.bottone:active:not(:disabled),
+.bottone.giu {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--inchiostro);
+}
+.bottone:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.bottone:focus-visible,
+.voce-menu:focus-visible {
+  outline: 3px solid var(--oro);
+  outline-offset: 2px;
+}
+.bottone.primario {
+  background: var(--oro);
+}
+.bottone.pericolo {
+  background: #f3b0a8;
+}
+.bottone.piccolo {
+  padding: 0.3em 0.7em;
+  font-size: 0.85em;
+}
+
+/* Un menu a voci, col cursore ▶ sulla voce scelta (tastiera) o sotto il dito. */
+.menu-voci {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 2px;
+}
+.voce-menu {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  width: 100%;
+  text-align: left;
+  background: none;
+  border: none;
+  padding: 0.45em 0.6em 0.45em 1.6em;
+  position: relative;
+  border-radius: 4px;
+  color: inherit;
+}
+.voce-menu::before {
+  content: "▶";
+  position: absolute;
+  left: 0.35em;
+  opacity: 0;
+}
+.voce-menu.scelta::before,
+.voce-menu:hover::before {
+  opacity: 1;
+}
+.voce-menu.scelta {
+  background: rgba(0, 0, 0, 0.07);
+}
+.voce-menu:disabled {
+  opacity: 0.4;
+}
+
+/* ── Simboli delle energie ────────────────────────────────────────────────────────────── */
+
+.energia {
+  display: inline-block;
+  width: 1.15em;
+  height: 1.15em;
+  vertical-align: -0.2em;
+  flex: none;
+}
+.energia svg,
+.energia img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: contain;
+}
+.costo {
+  display: inline-flex;
+  gap: 1px;
+}
+
+/* ── La carta ──────────────────────────────────────────────────────────────────────────
+ * Tutto in em: la larghezza `--w` decide la misura di ogni cosa dentro. */
+.carta {
+  --w: 230px;
+  width: var(--w);
+  font-size: calc(var(--w) / 17);
+  aspect-ratio: 5 / 7;
+  position: relative;
+  border-radius: 0.6em;
+  background: var(--inchiostro);
+  padding: 0.35em;
+  color: var(--inchiostro);
+  box-shadow: 0 0.25em 0 rgba(0, 0, 0, 0.45);
+  user-select: none;
+  flex: none;
+}
+.carta-dentro {
+  height: 100%;
+  border-radius: 0.4em;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--tipo) 55%, #fff8e6), color-mix(in srgb, var(--tipo) 30%, #fff8e6) 60%);
+  padding: 0.4em 0.5em 0.3em;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  position: relative;
+}
+.carta--aiuto .carta-dentro {
+  background: linear-gradient(160deg, #f6ecd0, #e3d3ab);
+}
+.carta-testa {
+  display: flex;
+  align-items: center;
+  gap: 0.3em;
+  font-weight: 800;
+  line-height: 1.1;
+}
+.carta-nome {
+  flex: 1;
+  font-size: 1.05em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.carta-pv {
+  font-size: 1.05em;
+  color: #7a1f1f;
+}
+.carta-pv small {
+  font-size: 0.6em;
+  margin-right: 0.1em;
+}
+.carta-tipo {
+  font-size: 1.1em;
+}
+.carta-arte {
+  margin-top: 0.3em;
+  aspect-ratio: 16 / 11;
+  border: 0.15em solid var(--inchiostro);
+  border-radius: 0.25em;
+  background: radial-gradient(circle at 50% 35%, #fffdf4, color-mix(in srgb, var(--tipo) 40%, #fff8e6) 75%);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  flex: none;
+}
+.carta-arte > svg,
+.carta-arte > img {
+  width: 82%;
+  height: 92%;
+  object-fit: contain;
+}
+.carta--energia .carta-arte {
+  aspect-ratio: 1;
+}
+.carta-sotto {
+  margin: 0.25em 0 0.1em;
+  font-size: 0.68em;
+  font-style: italic;
+  color: var(--inchiostro-2);
+}
+.carta-attacchi {
+  list-style: none;
+  margin: 0.15em 0 0;
+  padding: 0;
+  display: grid;
+  gap: 0.25em;
+  flex: 1;
+  align-content: start;
+}
+.attacco-riga {
+  display: flex;
+  align-items: center;
+  gap: 0.35em;
+  font-weight: 800;
+}
+.attacco-nome {
+  flex: 1;
+  font-size: 0.85em;
+}
+.attacco-danno {
+  font-size: 1.05em;
+}
+.attacco-testo,
+.carta-testo {
+  margin: 0.1em 0 0;
+  font-size: 0.62em;
+  line-height: 1.25;
+}
+.carta-testo {
+  font-size: 0.78em;
+  margin-top: 0.5em;
+}
+.carta-piede {
+  display: flex;
+  justify-content: space-between;
+  border-top: 0.1em solid rgba(0, 0, 0, 0.25);
+  padding-top: 0.2em;
+  font-size: 0.7em;
+}
+.carta-piede > span {
+  display: flex;
+  align-items: center;
+  gap: 0.15em;
+  flex-wrap: wrap;
+}
+.carta-piede small {
+  width: 100%;
+  font-size: 0.75em;
+  color: var(--inchiostro-2);
+}
+.carta-descrizione {
+  margin: 0.2em 0 0;
+  font-size: 0.55em;
+  font-style: italic;
+  color: var(--inchiostro-2);
+  line-height: 1.2;
+}
+.carta-rarita {
+  position: absolute;
+  right: 0.45em;
+  bottom: 0.15em;
+  font-size: 0.7em;
+}
+.rarita-rara .carta-rarita {
+  color: var(--oro-scuro);
+}
+.rarita-rara.carta {
+  background: linear-gradient(135deg, #3a2a08, #8a6a1a 40%, #3a2a08);
+}
+.carta-quante,
+.carta-nuova {
+  position: absolute;
+  top: -0.5em;
+  right: -0.4em;
+  background: var(--inchiostro);
+  color: var(--carta);
+  border: 0.12em solid var(--carta);
+  border-radius: 1em;
+  padding: 0.05em 0.45em;
+  font-weight: 800;
+  font-size: 0.9em;
+}
+.carta-nuova {
+  left: -0.4em;
+  right: auto;
+  background: var(--rosso);
+}
+
+.carta--piccola {
+  --w: 110px;
+  font-size: calc(var(--w) / 9);
+  aspect-ratio: 5 / 6;
+}
+.carta--piccola .carta-arte {
+  aspect-ratio: auto;
+  flex: 1;
+}
+.carta--piccola .carta-pv small,
+.carta--piccola .carta-tipo {
+  display: none;
+}
+
+.carta--ignota .carta-dentro {
+  background: #3a3a4a;
+}
+.carta--ignota .carta-arte {
+  background: #2a2a38;
+  filter: brightness(0) opacity(0.5);
+}
+.carta--ignota .carta-nome {
+  color: #8a8aa0;
+  text-align: center;
+  font-weight: 800;
+}
+
+/* Il retro delle carte. */
+.carta-dorso {
+  aspect-ratio: 5 / 7;
+  border-radius: 0.6em;
+  border: 0.25em solid var(--inchiostro);
+  background:
+    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.06) 0 6px, transparent 6px 12px),
+    radial-gradient(circle at 50% 50%, #3a54b0, #1a2460 70%);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  color: var(--oro);
+}
+.carta-dorso img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.dorso-stella {
+  font-size: 2em;
+  text-shadow: 0 0 0.4em rgba(232, 200, 74, 0.6);
+}
+
+/* La busta chiusa. */
+.busta {
+  aspect-ratio: 5 / 7;
+  border-radius: 0.5em;
+  border: 0.25em solid var(--inchiostro);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3em;
+  overflow: hidden;
+  color: #fff8e6;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.5);
+  box-shadow: 0 0.3em 0 rgba(0, 0, 0, 0.5);
+}
+.busta img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.busta-sorgente {
+  background: linear-gradient(160deg, #5cc46b, #2f7a8a);
+}
+.busta-abisso {
+  background: linear-gradient(160deg, #3f5ab0, #2a1a50);
+}
+.busta-corona {
+  background: linear-gradient(160deg, #e8c84a, #b0402a);
+}
+.busta-stella {
+  font-size: 2.4em;
+}
+
+.sigillo {
+  display: inline-block;
+  width: 2.4em;
+  height: 2.4em;
+}
+.sigillo svg,
+.sigillo img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* Il logo, scritto quando non c'è un'immagine. */
+.logo {
+  margin: 0;
+  text-align: center;
+}
+.logo img {
+  max-width: min(90vw, 480px);
+}
+.logo-testo span {
+  display: block;
+  font-size: clamp(2.2rem, 9vw, 4rem);
+  letter-spacing: 0.12em;
+  color: var(--oro);
+  text-shadow:
+    0 4px 0 var(--oro-scuro),
+    0 8px 0 #0a0b16;
+}
+.logo-testo small {
+  display: block;
+  margin-top: 0.8em;
+  font-size: 0.9rem;
+  letter-spacing: 0.08em;
+  color: var(--carta-2);
+}
+
+/* Le creature della Spedizione respirano e sbattono le palpebre anche qui. */
+.sagoma .corpo {
+  transform-origin: 50% 94%;
+  animation: respira 3.2s ease-in-out infinite;
+}
+.sagoma .occhi {
+  transform-origin: 50% 60%;
+  animation: palpebre 4.6s infinite;
+  animation-delay: var(--ritardo, 0s);
+}
+@keyframes respira {
+  50% {
+    transform: scale(1.025, 0.975);
+  }
+}
+@keyframes palpebre {
+  0%,
+  94%,
+  100% {
+    transform: scaleY(1);
+  }
+  97% {
+    transform: scaleY(0.1);
+  }
+}
+
+/* ── La pulsantiera a schermo ─────────────────────────────────────────────────────────── */
+
+.pad {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 16px calc(14px + env(safe-area-inset-bottom));
+  user-select: none;
+  touch-action: none;
+}
+@media (pointer: coarse), (max-width: 700px) {
+  .pad {
+    display: flex;
+  }
+}
+.pad button {
+  border: var(--bordo) solid #0a0b16;
+  background: var(--notte-3);
+  color: var(--carta);
+  box-shadow: 0 4px 0 #0a0b16;
+  touch-action: none;
+}
+.pad button.giu {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #0a0b16;
+}
+.pad-croce {
+  display: grid;
+  grid-template-columns: repeat(3, 46px);
+  grid-template-rows: repeat(3, 46px);
+}
+.pad-croce button {
+  border-radius: 6px;
+  font-size: 1rem;
+}
+.pad-croce [data-tasto="su"] {
+  grid-area: 1 / 2;
+}
+.pad-croce [data-tasto="sinistra"] {
+  grid-area: 2 / 1;
+}
+.pad-croce [data-tasto="destra"] {
+  grid-area: 2 / 3;
+}
+.pad-croce [data-tasto="giu"] {
+  grid-area: 3 / 2;
+}
+.pad-start {
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-size: 0.7rem;
+  letter-spacing: 0.1em;
+  align-self: flex-end;
+}
+.pad-ab {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+}
+.pad-ab button {
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  font-weight: 800;
+  font-size: 1.2rem;
+}
+.pad-a {
+  background: var(--rosso) !important;
+  transform: translateY(-14px);
+}
+.pad-a.giu {
+  transform: translateY(-11px) !important;
+}
+.pad-b {
+  background: #8a3a6a !important;
+}
+
+/* Un avviso breve che compare e sparisce («Partita salvata»). */
+.avviso {
+  position: fixed;
+  left: 50%;
+  bottom: calc(24px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  z-index: 50;
+  animation: avviso 2.2s forwards;
+  pointer-events: none;
+}
+@keyframes avviso {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 10px);
+  }
+  10%,
+  80% {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
