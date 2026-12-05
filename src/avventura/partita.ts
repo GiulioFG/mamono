@@ -1,9 +1,11 @@
+import { aspettoBase, chiaveAspetto, eBase, leggiChiave, type Aspetto } from "../carte/aspetti.ts";
 import { apriBusta, type SerieBusta } from "../carte/buste.ts";
 import { CARTE } from "../carte/carte.ts";
 import { mazzoIniziale, problemiMazzo } from "../carte/mazzi.ts";
 import { casuale, type ConSeme } from "../motore/casuale.ts";
 import type { Tipo } from "../motore/tipi.ts";
 import { SIGILLI_PER_IL_FARO, avversario } from "./avversari.ts";
+import { GARANZIA_CROMATICO, PREZZI, conchiglie, conchiglieDuello, inVendita, tiraAspetti, type Premio } from "./economia.ts";
 
 /**
  * Tutto quello che l'avventura ricorda: collezione, mazzi, sigilli, chi hai battuto, dove sei.
@@ -43,6 +45,31 @@ export interface Partita extends ConSeme {
   busteAperte: number;
   /** Carte viste almeno una volta (anche in mano agli avversari): l'album le mostra in chiaro. */
   viste: Record<string, true>;
+
+  // ── Dal 05/12/2026 (i salvataggi di prima li completa `normalizzaPartita`) ──
+  /** La valuta (vedi `economia.ts`). */
+  conchiglie: number;
+  /** Gli aspetti speciali trovati: chiave (`chiaveAspetto`) → copie trovate. */
+  aspetti: Record<string, number>;
+  /** id della carta → chiave dell'aspetto da mostrare (assente = quello di base). */
+  aspettoScelto: Record<string, string>;
+  /** Buste vinte con obiettivi, sfide e luccichii, che aspettano di essere aperte (dalla Bottega). */
+  busteDaAprire: SerieBusta[];
+  obiettiviRiscossi: Record<string, true>;
+  /** Le sfide del giorno già vinte: valgono solo per `giorno` (AAAA-MM-GG). */
+  sfide: { giorno: string; vinte: string[] };
+  /** I luccichii già raccolti nel mondo (id del luccichio). */
+  trovati: Record<string, true>;
+  contatori: Contatori;
+}
+
+export interface Contatori {
+  /** Buste aperte di fila senza nessun cromatico (vedi `GARANZIA_CROMATICO`). */
+  busteSenzaCromatico: number;
+  busteComprate: number;
+  sfideVinte: number;
+  /** Tutte quelle mai guadagnate (anche quelle già spese). */
+  conchiglieGuadagnate: number;
 }
 
 export const POSTI_MAZZO = 4;
@@ -64,7 +91,36 @@ export function nuovaPartita(nome: string, seme: number): Partita {
     storia: {},
     busteAperte: 0,
     viste: {},
+    ...campiNuovi(),
   };
+}
+
+function campiNuovi(): Pick<Partita, "conchiglie" | "aspetti" | "aspettoScelto" | "busteDaAprire" | "obiettiviRiscossi" | "sfide" | "trovati" | "contatori"> {
+  return {
+    conchiglie: 0,
+    aspetti: {},
+    aspettoScelto: {},
+    busteDaAprire: [],
+    obiettiviRiscossi: {},
+    sfide: { giorno: "", vinte: [] },
+    trovati: {},
+    contatori: { busteSenzaCromatico: 0, busteComprate: 0, sfideVinte: 0, conchiglieGuadagnate: 0 },
+  };
+}
+
+/**
+ * Completa un salvataggio di prima delle Conchiglie e degli aspetti (o a cui manca qualche campo):
+ * quello che c'è resta, quello che manca prende il valore di una partita nuova. Da chiamare su
+ * ogni partita letta da fuori, dopo `partitaValida`.
+ */
+export function normalizzaPartita(p: Partita): Partita {
+  const vuoti = campiNuovi();
+  const q = { ...vuoti, ...p } as Partita;
+  q.contatori = { ...vuoti.contatori, ...(p.contatori ?? {}) };
+  q.sfide = p.sfide && typeof p.sfide.giorno === "string" && Array.isArray(p.sfide.vinte) ? p.sfide : vuoti.sfide;
+  if (!Array.isArray(q.busteDaAprire)) q.busteDaAprire = [];
+  if (typeof q.conchiglie !== "number" || !Number.isFinite(q.conchiglie)) q.conchiglie = 0;
+  return q;
 }
 
 function copia(p: Partita): Partita {
@@ -175,6 +231,8 @@ export interface Esito {
   /** Il sigillo vinto adesso (null se non c'era o l'avevi già). */
   sigillo: Tipo | null;
   primaVittoria: boolean;
+  /** Le Conchiglie guadagnate (anche perdendo se ne prende qualcuna). */
+  conchiglie: number;
 }
 
 /** Registra come è finito un duello e cosa ne viene. Pareggio e sconfitta non danno buste. */
@@ -182,9 +240,12 @@ export function esitoDuello(p0: Partita, id: string, esito: "vinto" | "perso" | 
   const a = avversario(id);
   const p = copia(p0);
   for (const c of a.mazzo) p.viste[c] = true;
+  const importante = !!a.sigillo || a.luogo === "faro";
   if (esito !== "vinto") {
     p.sconfitte[id] = (p.sconfitte[id] ?? 0) + 1;
-    return { partita: p, buste: [], sigillo: null, primaVittoria: false };
+    const n = conchiglieDuello(esito, false, importante);
+    guadagna(p, n);
+    return { partita: p, buste: [], sigillo: null, primaVittoria: false, conchiglie: n };
   }
   const primaVittoria = !p.vittorie[id];
   p.vittorie[id] = (p.vittorie[id] ?? 0) + 1;
@@ -195,16 +256,113 @@ export function esitoDuello(p0: Partita, id: string, esito: "vinto" | "perso" | 
   }
   if (p.sigilli.length >= SIGILLI_PER_IL_FARO) p.storia["faro-aperto"] = true;
   if (id === "nico-faro") p.storia["finale"] = true;
-  return { partita: p, buste: primaVittoria ? [...a.buste] : [a.rivincita], sigillo, primaVittoria };
+  const n = conchiglieDuello("vinto", primaVittoria, importante);
+  guadagna(p, n);
+  return { partita: p, buste: primaVittoria ? [...a.buste] : [a.rivincita], sigillo, primaVittoria, conchiglie: n };
 }
 
-/** Apre una busta: le carte entrano subito nella collezione. */
-export function apriBustaPartita(p0: Partita, serie: SerieBusta): { partita: Partita; carte: string[] } {
+function guadagna(p: Partita, n: number): void {
+  p.conchiglie += n;
+  p.contatori.conchiglieGuadagnate += n;
+}
+
+export interface BustaAperta {
+  partita: Partita;
+  carte: string[];
+  /** L'aspetto speciale di ogni carta, nello stesso ordine (null = aspetto di base). */
+  aspetti: Array<Aspetto | null>;
+}
+
+/**
+ * Apre una busta: le carte (e gli aspetti speciali trovati) entrano subito nella collezione. Un
+ * aspetto trovato per una creatura che si mostrava normale diventa quello mostrato: è il premio,
+ * si deve vedere. Chi preferisce l'altro lo cambia dall'album.
+ */
+export function apriBustaPartita(p0: Partita, serie: SerieBusta): BustaAperta {
   const p = copia(p0);
   const carte = apriBusta(p, serie);
+  const garantito = p.contatori.busteSenzaCromatico + 1 >= GARANZIA_CROMATICO;
+  const aspetti = tiraAspetti(p, carte, garantito);
   aggiungi(p, carte);
+  for (const a of aspetti) {
+    if (!a) continue;
+    const k = chiaveAspetto(a);
+    p.aspetti[k] = (p.aspetti[k] ?? 0) + 1;
+    if (!p.aspettoScelto[a.carta]) p.aspettoScelto[a.carta] = k;
+  }
+  p.contatori.busteSenzaCromatico = aspetti.some((a) => a?.cromatico) ? 0 : p.contatori.busteSenzaCromatico + 1;
   p.busteAperte++;
-  return { partita: p, carte };
+  return { partita: p, carte, aspetti };
+}
+
+// ── Conchiglie, premi, buste da aprire ──────────────────────────────────────────────────────
+
+/** Dà un premio: le Conchiglie si sommano, le buste vanno fra quelle da aprire. */
+export function dai(p0: Partita, premio: Premio): Partita {
+  const p = copia(p0);
+  if (premio.conchiglie) guadagna(p, premio.conchiglie);
+  if (premio.buste?.length) p.busteDaAprire.push(...premio.buste);
+  return p;
+}
+
+/** Compra una busta: le Conchiglie si scalano subito, la busta si apre (vedi `schermi/buste.ts`). */
+export function compraBusta(p0: Partita, serie: SerieBusta): { partita: Partita } | { errore: string } {
+  const v = inVendita(p0, serie);
+  if (!v.si) return { errore: v.perche };
+  const prezzo = PREZZI[serie];
+  if (p0.conchiglie < prezzo) return { errore: `Ti servono ${conchiglie(prezzo)}: ne hai ${p0.conchiglie}.` };
+  const p = copia(p0);
+  p.conchiglie -= prezzo;
+  p.contatori.busteComprate++;
+  return { partita: p };
+}
+
+/** Toglie le buste da aprire dall'inventario, per aprirle adesso (tutte insieme). */
+export function prendiBusteDaAprire(p0: Partita): { partita: Partita; buste: SerieBusta[] } {
+  if (!p0.busteDaAprire.length) return { partita: p0, buste: [] };
+  const p = copia(p0);
+  const buste = p.busteDaAprire.splice(0);
+  return { partita: p, buste };
+}
+
+/** Segna un luccichio come raccolto (una volta sola: la seconda non cambia niente). */
+export function segnaTrovato(p0: Partita, id: string): Partita {
+  if (p0.trovati[id]) return p0;
+  const p = copia(p0);
+  p.trovati[id] = true;
+  return p;
+}
+
+// ── Gli aspetti ─────────────────────────────────────────────────────────────────────────────
+
+/** Gli aspetti di una carta che hai (quello di base, se hai la carta, per primo). */
+export function aspettiPosseduti(p: Partita, idCarta: string): Aspetto[] {
+  const fuori: Aspetto[] = (p.collezione[idCarta] ?? 0) > 0 ? [aspettoBase(idCarta)] : [];
+  for (const [k, n] of Object.entries(p.aspetti)) {
+    if (n <= 0) continue;
+    const a = leggiChiave(k);
+    if (a && a.carta === idCarta) fuori.push(a);
+  }
+  return fuori;
+}
+
+/** Come si mostra una tua carta: l'aspetto scelto, se ce l'hai ancora (un tema tolto dal file non c'è più). */
+export function aspettoMostrato(p: Pick<Partita, "aspettoScelto" | "aspetti">, idCarta: string): Aspetto {
+  const k = p.aspettoScelto[idCarta];
+  const a = k && (p.aspetti[k] ?? 0) > 0 ? leggiChiave(k) : null;
+  return a ?? aspettoBase(idCarta);
+}
+
+/** Sceglie come mostrare una carta. Solo un aspetto che hai (o quello di base). */
+export function scegliAspetto(p0: Partita, a: Aspetto): Partita {
+  const p = copia(p0);
+  if (eBase(a)) delete p.aspettoScelto[a.carta];
+  else {
+    const k = chiaveAspetto(a);
+    if (!((p.aspetti[k] ?? 0) > 0)) throw new Error("Questo aspetto non ce l'hai.");
+    p.aspettoScelto[a.carta] = k;
+  }
+  return p;
 }
 
 /** Quante carte diverse hai, su quante esistono (le energie contano come le altre). */

@@ -1,4 +1,4 @@
-import { partitaValida, type Partita } from "../avventura/partita.ts";
+import { normalizzaPartita, partitaValida, type Partita } from "../avventura/partita.ts";
 
 /**
  * La partita dell'avventura e le impostazioni, in localStorage (chiavi separate da quelle della
@@ -17,7 +17,7 @@ function leggi(): Partita | null {
     const t = localStorage.getItem(CHIAVE);
     if (!t) return null;
     const p = JSON.parse(t) as unknown;
-    return partitaValida(p) ? p : null;
+    return partitaValida(p) ? normalizzaPartita(p) : null;
   } catch {
     return null;
   }
@@ -68,7 +68,7 @@ export function esportaPartita(): void {
 export async function leggiPartitaDaFile(file: File): Promise<Partita | null> {
   try {
     const p = JSON.parse(await file.text()) as unknown;
-    return partitaValida(p) ? p : null;
+    return partitaValida(p) ? normalizzaPartita(p) : null;
   } catch {
     return null;
   }

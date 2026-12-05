@@ -24,7 +24,7 @@ export const FILE_NOMI = "nomi.txt";
 export const NOME_LUNGO = 12;
 
 /** I segni che un nome non può contenere (vedi `leggiNomi`). L'apostrofo invece va bene. */
-const VIETATI = /[<>"&{}]/g;
+export const VIETATI = /[<>"&{}]/g;
 
 export interface ProblemaNome {
   /** Numero della riga, da 1. */

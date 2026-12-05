@@ -1,3 +1,6 @@
+// Per primo: i temi di `asset/aspetti.txt` decidono quali voci ha il catalogo (le immagini degli
+// aspetti), e `CATALOGO` qui sotto si calcola appena il modulo si carica.
+import "../dati/temi-tuoi.ts";
 import { ESTENSIONI, catalogo, idDaPercorso, type Asset } from "./catalogo.ts";
 
 /**
