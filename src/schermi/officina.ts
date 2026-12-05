@@ -2,7 +2,9 @@ import { CARTELLE, ESTENSIONI, misuraDi, type Asset } from "../asset/catalogo.ts
 import { annullaProva, conteggioPersonalizzati, fileSconosciuti, origine, provaFile, quandoCambia, tuttoIlCatalogo, urlAsset } from "../asset/risorse.ts";
 import { musica, suona } from "../audio/audio.ts";
 import type { IdMusica, IdSuono } from "../audio/elenco.ts";
+import { aspettiDi, eBase, idAssetAspetto, type Aspetto } from "../carte/aspetti.ts";
 import { BUSTE, type SerieBusta } from "../carte/buste.ts";
+import { ID_AIUTI, ID_CREATURE_CARTE, carta, energiaDi } from "../carte/carte.ts";
 import type { Requisito } from "../carte/modello.ts";
 import { creatura } from "../dati/creature.ts";
 import { svgAiuto, svgEnergia, svgSigillo } from "../grafica/icone.ts";
@@ -10,10 +12,10 @@ import { POSIZIONI, canvasIconaLuogo, canvasMappa } from "../grafica/mappa-mondo
 import { htmlRitrattoPersonaggio } from "../grafica/ritratto-personaggio.ts";
 import { foglioPersonaggio } from "../grafica/sprite.ts";
 import { canvasTile } from "../grafica/tile.ts";
-import type { Tipo } from "../motore/tipi.ts";
+import { TIPI, type Tipo } from "../motore/tipi.ts";
 import { ritratto } from "../ui/ritratto.ts";
 import { esc, torna, type Dopo, type Schermata } from "./app.ts";
-import { htmlArte, htmlBusta, htmlDorso, htmlEnergia, htmlLogo, htmlSigillo } from "./carta-vista.ts";
+import { htmlArte, htmlBusta, htmlCarta, htmlDorso, htmlEnergia, htmlLogo, htmlSigillo } from "./carta-vista.ts";
 import { corrisponde, diagnosi, estensioneAccettata, percorsoAsset, proporzioniGiuste } from "./collezione-calcoli.ts";
 import { ascoltaIndietro, copiaTesto } from "./collezione-comune.ts";
 import { avviso } from "./menu.ts";
@@ -139,6 +141,52 @@ function cornice(ctx: CanvasRenderingContext2D, w: number, h: number): void {
   ctx.beginPath();
   ctx.roundRect(6, 6, w - 12, h - 12, 18);
   ctx.stroke();
+}
+
+/**
+ * Il modello di una CORNICE: il bordo scuro del gioco con un filo d'oro, e il centro trasparente.
+ * Chi la ridisegna vede subito quanto spazio ha (lo spessore è quello di --carta-spessore).
+ */
+function modelloCornice(): HTMLCanvasElement {
+  const c = tela(500, 700);
+  const ctx = c.getContext("2d")!;
+  ctx.lineWidth = 16;
+  ctx.strokeStyle = "#1d1b26";
+  ctx.beginPath();
+  ctx.roundRect(8, 8, 484, 684, 34);
+  ctx.stroke();
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = "#e8c84a";
+  ctx.beginPath();
+  ctx.roundRect(18, 18, 464, 664, 24);
+  ctx.stroke();
+  return c;
+}
+
+/** L'aspetto di una voce di `aspetti/` («favillo-notturno» → Favillo nel tema Notturno). */
+function aspettoDiVoce(nome: string): Aspetto | null {
+  for (const id of ID_CREATURE_CARTE) {
+    for (const a of aspettiDi(id)) if (!eBase(a) && idAssetAspetto(a) === `aspetti/${nome}`) return a;
+  }
+  return null;
+}
+
+/** Su che carta si prova una cornice: una che la usa davvero (la cromatica, su un Favillo cromatico). */
+function esempioCornice(nome: string): { id: string; aspetto: Aspetto | null } {
+  const creatura = (f: (id: string) => boolean) => ID_CREATURE_CARTE.find(f) ?? ID_CREATURE_CARTE[0];
+  const c = (id: string) => carta(id);
+  if (nome === "aiuto") return { id: ID_AIUTI[0], aspetto: null };
+  if (nome === "energia") return { id: energiaDi("brace"), aspetto: null };
+  if (nome === "rara") return { id: creatura((id) => c(id).rarita === "rara"), aspetto: null };
+  if (nome === "cromatica") {
+    const id = ID_CREATURE_CARTE[0];
+    return { id, aspetto: { carta: id, tema: null, cromatico: true } };
+  }
+  if ((TIPI as readonly string[]).includes(nome)) return { id: creatura((id) => {
+      const k = c(id);
+      return k.genere === "creatura" && k.rarita !== "rara" && k.tipo === nome;
+    }), aspetto: null };
+  return { id: creatura((id) => c(id).rarita === "comune"), aspetto: null };
 }
 
 /** Il retro delle carte come lo disegna il CSS di `gioco.css`. */
@@ -273,6 +321,13 @@ function modelli(a: Asset): Modello[] {
   switch (a.cartella) {
     case "creature":
       return [uno(256, 256, () => svgInCanvas(ritratto(creatura(n)), 256, 256))];
+    case "aspetti": {
+      // Il punto di partenza è la creatura normale: l'aspetto si ridisegna sopra di lei.
+      const a = aspettoDiVoce(n);
+      return a ? [uno(256, 256, () => svgInCanvas(ritratto(creatura(a.carta)), 256, 256), "Scarica la creatura normale")] : [];
+    }
+    case "cornici":
+      return [uno(500, 700, modelloCornice)];
     case "aiuti":
       return [uno(256, 256, () => svgInCanvas(svgAiuto(n), 256, 256))];
     case "energie":
@@ -341,8 +396,41 @@ function anteprima(box: HTMLElement, a: Asset): void {
   switch (a.cartella) {
     case "creature":
     case "aiuti":
-      box.innerHTML = `<div class="off-arte">${htmlArte(n)}</div>`;
+      // `null`: qui si vede la creatura com'è, non l'aspetto che hai scelto nell'album.
+      box.innerHTML = `<div class="off-arte">${htmlArte(n, null)}</div>`;
       return;
+    case "aspetti": {
+      // Sono più di duecento: ognuna si disegna quando arriva sullo schermo, non tutte all'apertura.
+      const a = aspettoDiVoce(n);
+      if (!a) return;
+      const disegna = () => {
+        box.innerHTML = `<div class="off-arte">${htmlArte(a.carta, a)}</div>`;
+      };
+      if (typeof IntersectionObserver === "undefined") disegna();
+      else {
+        const guarda = new IntersectionObserver(
+          (v) => {
+            if (!v.some((x) => x.isIntersecting)) return;
+            guarda.disconnect();
+            disegna();
+          },
+          { rootMargin: "400px" },
+        );
+        guarda.observe(box);
+      }
+      return;
+    }
+    case "cornici": {
+      // La carta d'esempio con QUESTA cornice, anche se ce n'è una più precisa che la batterebbe.
+      const e = esempioCornice(n);
+      box.innerHTML = htmlCarta(e.id, { piccola: true, aspetto: e.aspetto });
+      const el = box.firstElementChild as HTMLElement | null;
+      if (el && url) {
+        el.classList.add("con-cornice");
+        el.style.setProperty("--cornice", `url('${url}')`);
+      }
+      return;
+    }
     case "energie":
       box.innerHTML = htmlEnergia(n as Requisito, "off-energia");
       return;

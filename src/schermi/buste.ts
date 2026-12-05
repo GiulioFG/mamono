@@ -1,6 +1,7 @@
 import { suona } from "../audio/audio.ts";
 import { SIGILLI_PER_IL_FARO } from "../avventura/avversari.ts";
-import { apriBustaPartita } from "../avventura/partita.ts";
+import { apriBustaPartita, aspettiPosseduti, aspettoMostrato, scegliAspetto } from "../avventura/partita.ts";
+import { chiaveAspetto, eBase, nomeAspetto, type Aspetto } from "../carte/aspetti.ts";
 import { BUSTE, type SerieBusta } from "../carte/buste.ts";
 import { carta, nomeTipo } from "../carte/carte.ts";
 import { TIPI, type Tipo } from "../motore/tipi.ts";
@@ -116,20 +117,22 @@ const buste: Schermata = (sezione, dati: DatiBuste) => {
       aperta = true;
       const prima = { ...partita().collezione };
       let carte: string[] = [];
+      let aspetti: Array<Aspetto | null> = [];
       aggiorna((p) => {
         const r = apriBustaPartita(p, serie);
         carte = r.carte;
+        aspetti = r.aspetti;
         return r.partita;
       });
       suona("busta");
       busta.classList.add("aperta");
       palco.querySelector(".buste-aiuto")!.textContent = "";
       const nuove = segnaNuove(carte, prima);
-      attendi(STRAPPO_MS, () => rivela(k, carte, nuove));
+      attendi(STRAPPO_MS, () => rivela(k, carte, nuove, aspetti));
       avanti = () => {};
       salta = () => {
         azzeraTimer();
-        rivela(k, carte, nuove);
+        rivela(k, carte, nuove, aspetti);
       };
     };
     busta.addEventListener("click", apri);
@@ -138,7 +141,9 @@ const buste: Schermata = (sezione, dati: DatiBuste) => {
   };
 
   // ── 3. Le carte, una alla volta ──
-  const rivela = (k: number, carte: string[], nuove: boolean[]) => {
+  // Un aspetto speciale si scopre come una rara (attesa e aura), e dopo il giro ha il suo nome
+  // scritto sotto: in una busta su cinque c'è, e deve essere un momento, non un dettaglio.
+  const rivela = (k: number, carte: string[], nuove: boolean[], aspetti: Array<Aspetto | null>) => {
     azzeraTimer();
     palco.innerHTML = `<div class="buste-rivela">
         <p class="buste-conta"></p>
@@ -158,24 +163,27 @@ const buste: Schermata = (sezione, dati: DatiBuste) => {
     const gira = (i: number) => {
       j = i;
       const id = carta(carte[i]);
-      const rara = id.rarita === "rara";
+      const a = aspetti[i] ?? null;
+      const rara = id.rarita === "rara" || a !== null;
       const leggendaria = id.genere === "creatura" && id.leggendaria;
       conta.textContent = `${BUSTE[elenco[k]].nome} · carta ${i + 1} di ${carte.length}`;
       // L'aura sta FUORI dalla carta che gira: dentro un elemento ruotato in 3D si vedrebbe a specchio.
-      tavolo.className = `buste-tavolo ${rara ? "rara" : ""} ${leggendaria ? "leggendaria" : ""}`;
+      tavolo.className = `buste-tavolo ${rara ? "rara" : ""} ${leggendaria ? "leggendaria" : ""} ${a ? "speciale" : ""} ${a?.cromatico ? "cromatica" : ""}`;
       tavolo.innerHTML = `${rara ? '<div class="buste-aura" aria-hidden="true"></div>' : ""}
         <div class="buste-giro">
           <div class="buste-faccia buste-dorso">${htmlDorso()}</div>
-          <div class="buste-faccia buste-fronte">${htmlCarta(carte[i], { nuova: nuove[i] })}</div>
-        </div>`;
+          <div class="buste-faccia buste-fronte">${htmlCarta(carte[i], { nuova: nuove[i], aspetto: a })}</div>
+        </div>
+        ${a ? `<p class="buste-speciale" role="status">✦ ${a.cromatico && !a.tema ? "Cromatica!" : `Aspetto ${esc(nomeAspetto(a))}!`}</p>` : ""}`;
       const giro = tavolo.querySelector<HTMLElement>(".buste-giro")!;
       inGiro = true;
-      // La rara trema un attimo coperta prima di girarsi.
+      // La rara (e l'aspetto speciale) trema un attimo coperta prima di girarsi.
       const ritardo = rara ? SUSPENSE_MS : 40;
       if (rara) giro.classList.add("attesa");
       attendi(ritardo, () => {
         giro.classList.remove("attesa");
         giro.classList.add("girata");
+        tavolo.classList.add("girata");
         suona(rara ? "carta-rara" : "pesca");
         pallini[i]?.classList.add("vista");
       });
@@ -189,32 +197,34 @@ const buste: Schermata = (sezione, dati: DatiBuste) => {
         const giro = tavolo.querySelector<HTMLElement>(".buste-giro");
         giro?.classList.remove("attesa");
         giro?.classList.add("girata", "subito");
+        tavolo.classList.add("girata");
         pallini[j]?.classList.add("vista");
         inGiro = false;
         return;
       }
       if (j + 1 < carte.length) gira(j + 1);
-      else riepilogo(k, carte, nuove);
+      else riepilogo(k, carte, nuove, aspetti);
     };
     avanti = prossima;
-    salta = () => riepilogo(k, carte, nuove);
+    salta = () => riepilogo(k, carte, nuove, aspetti);
     palco.querySelector(".buste-avanti")!.addEventListener("click", prossima);
-    palco.querySelector(".buste-salta")!.addEventListener("click", () => riepilogo(k, carte, nuove));
+    palco.querySelector(".buste-salta")!.addEventListener("click", () => riepilogo(k, carte, nuove, aspetti));
     gira(0);
   };
 
   // ── 4. Il riepilogo della busta ──
-  const riepilogo = (k: number, carte: string[], nuove: boolean[]) => {
+  const riepilogo = (k: number, carte: string[], nuove: boolean[], aspetti: Array<Aspetto | null>) => {
     azzeraTimer();
     const quanteNuove = nuove.filter(Boolean).length;
+    const speciali = aspetti.filter(Boolean).length;
     const ultima = k + 1 >= elenco.length;
     palco.innerHTML = `<div class="buste-riepilogo">
         <h2 class="buste-titolo">${esc(BUSTE[elenco[k]].nome)}</h2>
-        <p class="buste-nota">${carte.length} carte${quanteNuove ? `, <b>${quanteNuove} ${quanteNuove === 1 ? "nuova" : "nuove"}</b> per la collezione` : ", nessuna nuova: copie in più per i mazzi"}. Tocca una carta per guardarla.</p>
+        <p class="buste-nota">${carte.length} carte${quanteNuove ? `, <b>${quanteNuove} ${quanteNuove === 1 ? "nuova" : "nuove"}</b> per la collezione` : ", nessuna nuova: copie in più per i mazzi"}${speciali ? `, e <b>✦ ${speciali === 1 ? "un aspetto speciale" : `${speciali} aspetti speciali`}</b>` : ""}. Tocca una carta per guardarla.</p>
         <div class="buste-griglia">${carte
           .map(
             (id, i) =>
-              `<button type="button" class="buste-riepilogo-carta" data-i="${i}" aria-label="${esc(carta(id).nome)}">${htmlCarta(id, { piccola: true, nuova: nuove[i] })}</button>`,
+              `<button type="button" class="buste-riepilogo-carta" data-i="${i}" aria-label="${esc(carta(id).nome)}${aspetti[i] ? `, ${esc(nomeAspetto(aspetti[i]!))}` : ""}">${htmlCarta(id, { piccola: true, nuova: nuove[i], aspetto: aspetti[i] ?? null })}</button>`,
           )
           .join("")}</div>
         <button type="button" class="bottone primario buste-avanti">${ultima ? "Fine ▶" : "Prossima busta ▶"}</button>
@@ -222,8 +232,17 @@ const buste: Schermata = (sezione, dati: DatiBuste) => {
     const prossimo = () => (ultima ? fine() : mostraBusta(k + 1));
     palco.querySelectorAll<HTMLElement>(".buste-riepilogo-carta").forEach((el) =>
       el.addEventListener("click", () => {
-        const id = carte[Number(el.dataset.i)];
-        void cartaGrande(id, `Ora ne hai ${partita().collezione[id] ?? 0}.`);
+        const i = Number(el.dataset.i);
+        const id = carte[i];
+        const p = partita();
+        const n = p.collezione[id] ?? 0;
+        // Con un aspetto speciale appena trovato, da qui lo si può già scegliere (come nell'album).
+        const posseduti = aspetti[i] ? aspettiPosseduti(p, id).map((x) => ({ aspetto: x, quante: eBase(x) ? n : (p.aspetti[chiaveAspetto(x)] ?? 0) })) : [];
+        void cartaGrande(
+          id,
+          `Ora ne hai ${n}.`,
+          posseduti.length > 1 ? { posseduti, scelto: aspettoMostrato(p, id), scegli: (x) => aggiorna((q) => scegliAspetto(q, x)) } : undefined,
+        );
       }),
     );
     palco.querySelector(".buste-avanti")!.addEventListener("click", prossimo);

@@ -1,5 +1,6 @@
 import { suona } from "../audio/audio.ts";
-import { html } from "./app.ts";
+import { chiaveAspetto, eBase, nomeAspetto, type Aspetto } from "../carte/aspetti.ts";
+import { esc, html } from "./app.ts";
 import { htmlCarta } from "./carta-vista.ts";
 import { ascolta, type Tasto } from "./input.ts";
 import { menu } from "./menu.ts";
@@ -69,20 +70,54 @@ export function messaggio(testo: string, bottone = "Va bene"): Promise<void> {
   });
 }
 
+/** Gli aspetti fra cui scegliere, per `cartaGrande`. */
+export interface SceltaAspetto {
+  /** Gli aspetti che hai di questa carta (quello di base compreso) e quante copie di ognuno. */
+  posseduti: Array<{ aspetto: Aspetto; quante: number }>;
+  scelto: Aspetto;
+  /** Lo rende l'aspetto della carta, e salva. */
+  scegli: (a: Aspetto) => void;
+}
+
 /**
  * La carta in grande, sopra tutto. `nota` è una riga sotto la carta (HTML). Si chiude con A, B,
  * Esc o toccando fuori.
+ *
+ * Con `aspetti` (e almeno due da scegliere) sotto la carta c'è una fila di pulsanti, uno per
+ * aspetto: toccarne uno lo SCEGLIE subito, senza conferma, perché è una cosa che si vede e si
+ * rimette com'era con un altro tocco. Si scorrono anche con ◀ ▶.
  */
-export function cartaGrande(id: string, nota = ""): Promise<void> {
+export function cartaGrande(id: string, nota = "", aspetti?: SceltaAspetto): Promise<void> {
   return new Promise((risolvi) => {
+    const scelte = aspetti && aspetti.posseduti.length > 1 ? aspetti : null;
+    let attuale = scelte ? Math.max(0, scelte.posseduti.findIndex((x) => chiaveAspetto(x.aspetto) === chiaveAspetto(scelte.scelto))) : -1;
+    const fila = scelte
+      ? `<div class="col-aspetti" aria-label="Aspetto della carta">${scelte.posseduti
+          .map(
+            (x, i) =>
+              `<button type="button" class="col-chip col-aspetto${x.aspetto.cromatico ? " col-aspetto--cromatico" : ""}" data-i="${i}" aria-pressed="${i === attuale}">${eBase(x.aspetto) ? "" : "✦ "}${esc(nomeAspetto(x.aspetto))}${eBase(x.aspetto) ? "" : ` <small>×${x.quante}</small>`}</button>`,
+          )
+          .join("")}</div>
+        <p class="col-aspetti-nota">Tutte le copie di questa carta, nei mazzi e nei duelli, si mostrano così.</p>`
+      : "";
     const velo = html(
       `<div class="col-velo col-velo-carta" role="dialog" aria-modal="true" aria-label="Carta">
-        <div class="col-carta-grande">${htmlCarta(id)}</div>
+        <div class="col-carta-grande">${htmlCarta(id, scelte ? { aspetto: scelte.posseduti[attuale].aspetto } : {})}</div>
         ${nota ? `<p class="col-carta-nota">${nota}</p>` : ""}
+        ${fila}
         <button type="button" class="bottone piccolo col-carta-chiudi">Chiudi</button>
       </div>`,
     );
     document.body.append(velo);
+    const scegli = (i: number) => {
+      if (!scelte || i === attuale || i < 0 || i >= scelte.posseduti.length) return;
+      attuale = i;
+      const a = scelte.posseduti[i].aspetto;
+      scelte.scegli(a);
+      velo.querySelector(".col-carta-grande")!.innerHTML = htmlCarta(id, { aspetto: a });
+      velo.querySelectorAll<HTMLElement>(".col-aspetto").forEach((b, k) => b.setAttribute("aria-pressed", String(k === i)));
+      suona(a.cromatico ? "carta-rara" : "cursore");
+    };
     let fatto = false;
     const fine = () => {
       if (fatto) return;
@@ -93,10 +128,16 @@ export function cartaGrande(id: string, nota = ""): Promise<void> {
     };
     const smetti = ascolta((t) => {
       if (t === "a" || t === "b" || t === "start") fine();
+      else if (scelte && (t === "sinistra" || t === "destra")) {
+        const n = scelte.posseduti.length;
+        scegli((attuale + (t === "destra" ? 1 : n - 1)) % n);
+      }
     });
     velo.addEventListener("click", (e) => {
       const t = e.target as HTMLElement;
-      if (t === velo || t.closest(".col-carta-chiudi")) fine();
+      const chip = t.closest<HTMLElement>(".col-aspetto");
+      if (chip) scegli(Number(chip.dataset.i));
+      else if (t === velo || t.closest(".col-carta-chiudi")) fine();
     });
     suona("pesca");
   });

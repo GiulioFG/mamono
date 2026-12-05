@@ -1,5 +1,9 @@
 import { CARTELLE, ESTENSIONI, catalogo, idDaPercorso, misuraDi, piuVicino, type Asset } from "./catalogo.ts";
+import { temi } from "../carte/aspetti.ts";
+import { GARANZIA_CROMATICO, PROBABILITA } from "../avventura/economia.ts";
 import { FILE_NOMI, NOME_LUNGO, type ProblemaNome } from "./nomi.ts";
+import { FILE_CSS, MANOPOLE } from "./stile-carte-modello.ts";
+import { FILE_ASPETTI } from "./temi.ts";
 
 /**
  * Il controllo della cartella `asset/`: quali voci hai sostituito, quali file il gioco non userà
@@ -26,7 +30,7 @@ export interface Esito {
 }
 
 /** File che stanno in `asset/` ma non sono asset: non vanno segnalati. */
-const DI_SERVIZIO = new Set(["LEGGIMI.md", "CREDITI.md", FILE_NOMI, ".gitkeep"]);
+const DI_SERVIZIO = new Set(["LEGGIMI.md", "CREDITI.md", FILE_NOMI, FILE_ASPETTI, FILE_CSS, ".gitkeep"]);
 
 export function eDiServizio(percorso: string): boolean {
   const nome = percorso.split("/").pop() ?? percorso;
@@ -204,6 +208,45 @@ export function leggimi(esito: Esito, nomi: StatoNomi = { cambiati: new Map(), p
     for (const p of nomi.problemi) r.push(`- riga ${p.riga}: ${p.perche}.`);
     r.push("");
   }
+
+  const percento = (x: number) => `${(x * 100).toLocaleString("it-IT", { maximumFractionDigits: 1 })}%`;
+  r.push(
+    "## Gli aspetti speciali: `asset/aspetti.txt` e `asset/aspetti/`",
+    "",
+    "Nelle buste ogni creatura può uscire, raramente, con un **aspetto speciale**: un tema (per",
+    "esempio Notturno) oppure **cromatica**, o tutte e due insieme. Le regole non cambiano: nell'album",
+    "scegli con quale aspetto mostrare ogni creatura, e tutte le sue copie (mazzi e duelli) si",
+    "vestono così.",
+    "",
+    `- Per ogni creatura che esce da una busta: tema **${percento(PROBABILITA.alternativo)}**, cromatica **${percento(PROBABILITA.cromatico)}**.`,
+    `  Dopo ${GARANZIA_CROMATICO} buste di fila senza cromatiche, la successiva ne ha una di sicuro.`,
+    "- I temi stanno in `asset/aspetti.txt`, uno per riga: `notturno = Notturno`. Una riga nuova",
+    "  aggiunge un tema a tutte le creature; `favillo/estate = Estate` lo aggiunge solo a Favillo.",
+    "  Cancellando una riga il tema sparisce: chi l'aveva trovato lo ritrova se la riga torna.",
+    "- Le immagini vanno in `asset/aspetti/`: `favillo-notturno.png` (il Notturno),",
+    "  `favillo-cromatico.png` (la cromatica), `favillo-notturno-cromatico.png` (tutte e due).",
+    "  Finché un'immagine manca, il gioco ricolora quella normale con un filtro.",
+    "",
+    `Temi in uso: ${temi().length ? temi().map((t) => `**${t.nome}** (\`${t.id}\`${t.solo ? `, solo ${t.solo.join(", ")}` : ""})`).join(", ") : "nessuno (solo le cromatiche)"}.`,
+    "",
+    "## Bordi e impaginazione delle carte: `asset/cornici/` e `asset/carte.css`",
+    "",
+    "Due modi, che si possono usare insieme:",
+    "",
+    "- **Cornici disegnate**: un'immagine 5:7 col centro trasparente in `asset/cornici/`, stesa",
+    "  sopra la carta (l'elenco è più sotto, e l'Officina ha un modello da scaricare). `carta.png`",
+    "  vale per tutte; le altre solo per alcune carte, e vince la più precisa: cromatica, poi rara,",
+    "  poi quella del tipo, degli aiuti o delle energie.",
+    "- **Regole CSS** in `asset/carte.css` (lo crea `npm run asset`, tutto commentato, e poi è tuo):",
+    "  colori, spessore del bordo, angoli, forma del riquadro dell'illustrazione e, se conosci un",
+    "  po' di CSS, l'impaginazione intera. Un errore lì dentro non rompe il gioco: il browser salta",
+    "  la regola sbagliata. Le manopole principali:",
+    "",
+    "| Manopola | Cosa cambia |",
+    "|---|---|",
+    ...MANOPOLE.map(([nome, cosa]) => `| \`${nome}\` | ${cosa} |`),
+    "",
+  );
 
   r.push(`## A che punto sei: ${tuoi} su ${voci.length}`, "", "| Cartella | Sostituiti |", "|---|---|");
   for (const c of conti) r.push(`| ${c.titolo} (\`${c.cartella}/\`) | ${c.tuoi} / ${c.totale} |`);

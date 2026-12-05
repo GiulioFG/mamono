@@ -3,7 +3,7 @@ import type { Lato, Posto, StatoDuello, InGioco } from "../duello/regole.ts";
 import { POSTI_PANCHINA, pvRimasti } from "../duello/regole.ts";
 import { coloreDi } from "../grafica/icone.ts";
 import { esc } from "./app.ts";
-import { htmlArte, htmlCarta, htmlDorso, htmlEnergia } from "./carta-vista.ts";
+import { aspettoDelLato, aspettoVisibile, htmlArte, htmlCarta, htmlDorso, htmlEnergia } from "./carta-vista.ts";
 import { condizioni, nomeCondizione } from "./duello-vista.ts";
 import { ricordaPosizioni } from "./duello-effetti.ts";
 
@@ -150,7 +150,9 @@ function aggiornaCreatura(el: HTMLElement, ig: InGioco, s: StatoDuello, lato: La
   if (el.dataset.carta !== ig.carta) {
     el.dataset.carta = ig.carta;
     el.style.setProperty("--tipo", coloreDi(c.tipo));
-    el.querySelector(".cr-arte")!.innerHTML = htmlArte(ig.carta);
+    // Le tue creature col tuo aspetto, quelle dell'avversario di base (vedi `aspettoDelLato`).
+    el.querySelector(".cr-arte")!.innerHTML = htmlArte(ig.carta, aspettoDelLato(lato));
+    el.classList.toggle("cr--cromatica", !!aspettoVisibile(ig.carta, aspettoDelLato(lato))?.cromatico);
     el.querySelector(".cr-nome")!.textContent = c.nome;
     el.querySelector(".cr-stadio")!.textContent = c.stadio === "base" ? (c.leggendaria ? "Legg." : "Base") : "Evol.";
   }
@@ -271,7 +273,7 @@ export function disegnaCampo(t: Tavolo, s: StatoDuello, o: OpzioniDisegno = {}):
       if (cima) {
         const c = carta(cima);
         box.style.setProperty("--tipo", c.genere === "aiuto" ? "#c9b48a" : coloreDi(c.tipo));
-        box.innerHTML = htmlArte(cima);
+        box.innerHTML = htmlArte(cima, aspettoDelLato(lato));
       } else box.innerHTML = "";
     }
     lt.scarti.querySelector(".du-conta")!.textContent = String(g.scarti.length);

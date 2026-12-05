@@ -21,7 +21,7 @@ import {
 } from "../duello/regole.ts";
 import { htmlRitrattoPersonaggio } from "../grafica/ritratto-personaggio.ts";
 import { esc, vai, type Dopo, type Schermata } from "./app.ts";
-import { htmlBusta, htmlCarta, htmlDorso, htmlEnergia, htmlSigillo } from "./carta-vista.ts";
+import { aspettoDelLato, htmlBusta, htmlCarta, htmlDorso, htmlEnergia, htmlSigillo } from "./carta-vista.ts";
 import { ZONE, creaTavolo, disegnaCampo, disegnaMano, elementoCreatura, elementoMano, type Disegno, type Tavolo, type Zona } from "./duello-campo.ts";
 import { FogliDuello, type Modo } from "./duello-fogli.ts";
 import { Trascinamento, type Meta, type Presa } from "./duello-trascina.ts";
@@ -534,7 +534,7 @@ class SchermoDuello {
         const el = nuove[0];
         if (el) {
           el.style.visibility = "hidden";
-          await vola(t.strato, htmlCarta(v.carta, { piccola: true }), this.rettangoloCarta(da, Math.min(da.width, 70)), el.getBoundingClientRect(), 360, "du-volo-carta");
+          await vola(t.strato, htmlCarta(v.carta, { piccola: true, aspetto: aspettoDelLato(lato) }), this.rettangoloCarta(da, Math.min(da.width, 70)), el.getBoundingClientRect(), 360, "du-volo-carta");
           el.style.visibility = "";
           void entra(el);
         }
@@ -543,7 +543,7 @@ class SchermoDuello {
       case "evolve": {
         if (lato === null) break;
         const el = elementoCreatura(t, lato, v.posto);
-        if (el) await vola(t.strato, htmlCarta(v.carta, { piccola: true }), this.rettangoloCarta(this.origine(lato, mossa), 56), el.getBoundingClientRect(), 380, "du-volo-carta");
+        if (el) await vola(t.strato, htmlCarta(v.carta, { piccola: true, aspetto: aspettoDelLato(lato) }), this.rettangoloCarta(this.origine(lato, mossa), 56), el.getBoundingClientRect(), 380, "du-volo-carta");
         applica();
         bagliore(elementoCreatura(t, lato, v.posto));
         break;

@@ -209,6 +209,24 @@
   height: 94%;
   object-fit: contain;
 }
+/* Una tua creatura cromatica: bordo arcobaleno e lo stesso riflesso delle carte (gioco.css). */
+.cr--cromatica .cr-arte {
+  position: relative;
+  border-color: transparent;
+  background:
+    radial-gradient(circle at 50% 38%, #fffdf4, color-mix(in srgb, var(--tipo) 45%, #fff8e6) 78%) padding-box,
+    linear-gradient(135deg, #f6d365, #fda085, #a18cd1, #84fab0, #8fd3f4) border-box;
+}
+.cr--cromatica .cr-arte::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, 0.55) 40%, rgba(170, 255, 236, 0.35) 47%, transparent 60%);
+  background-size: 300% 100%;
+  mix-blend-mode: overlay;
+  animation: riflesso-cromatico 4s linear infinite;
+  pointer-events: none;
+}
 .cr-testa {
   display: flex;
   align-items: baseline;

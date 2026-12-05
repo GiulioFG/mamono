@@ -1,3 +1,4 @@
+import { aspettiDi, eBase, idAssetAspetto, nomeAspetto } from "../carte/aspetti.ts";
 import { ID_AIUTI, ID_CREATURE_CARTE, carta } from "../carte/carte.ts";
 import { BUSTE } from "../carte/buste.ts";
 import { LUOGHI } from "../avventura/avversari.ts";
@@ -65,6 +66,16 @@ export const CARTELLE: Cartella[] = [
     consiglio: "Sfondo trasparente (PNG o WebP): dietro il gioco mette il colore del tipo. La creatura al centro, con un po' di margine.",
   },
   {
+    id: "aspetti",
+    titolo: "Aspetti speciali delle creature",
+    descrizione:
+      "Gli aspetti alternativi (un tema: Notturno, Cristallo, Antico… quelli di asset/aspetti.txt) e i cromatici, che si trovano raramente nelle buste. Finché manca il file, il gioco ricolora l'illustrazione normale.",
+    formato: "immagine",
+    misura: "256×256, quadrata",
+    consiglio:
+      "Stesse regole delle creature. «favillo-cromatico» è il Favillo cromatico; «favillo-notturno» il Notturno; «favillo-notturno-cromatico» il Notturno cromatico (se manca, il gioco ricolora il Notturno).",
+  },
+  {
     id: "aiuti",
     titolo: "Aiuti",
     descrizione: "L'illustrazione delle carte Aiuto (Borraccia, Bussola…).",
@@ -79,6 +90,16 @@ export const CARTELLE: Cartella[] = [
     formato: "immagine",
     misura: "64×64, quadrata",
     consiglio: "Si vede anche piccolissimo (16 px): forme semplici e contorno marcato. «incolore» è il simbolo dell'energia qualsiasi.",
+  },
+  {
+    id: "cornici",
+    titolo: "Cornici delle carte",
+    descrizione:
+      "Il bordo delle carte, disegnato da te e steso sopra la carta. Vince la più precisa: cromatica, poi rara, poi quella del tipo (o aiuto, energia), poi «carta», che vale per tutte.",
+    formato: "immagine",
+    misura: "500×700 (5:7), PNG col centro trasparente",
+    consiglio:
+      "Lascia trasparente tutto quello che non è bordo, o coprirai la carta. Se il tuo bordo è più spesso di quello del gioco, allarga --carta-spessore in asset/carte.css. Le carte piccole sono un po' più basse (5:6): la cornice si adatta.",
   },
   {
     id: "personaggi",
@@ -181,11 +202,25 @@ function voce(cartella: string, nome: string, etichetta: string): Asset {
 /** Tutti gli asset sostituibili, nell'ordine delle cartelle. */
 export function catalogo(): Asset[] {
   const personaggi = PERSONAGGI.map((p) => voce("personaggi", p.id, p.nome));
+  // Gli aspetti dipendono dai temi di `asset/aspetti.txt`: chi chiama il catalogo li ha già letti
+  // (nel gioco `dati/temi-tuoi.ts`, nello script `scripts/asset.ts`).
+  const aspetti = ID_CREATURE_CARTE.flatMap((id) =>
+    aspettiDi(id)
+      .filter((a) => !eBase(a))
+      .map((a) => voce("aspetti", idAssetAspetto(a).slice("aspetti/".length), `${carta(id).nome} · ${nomeAspetto(a)}`)),
+  );
   return [
     ...ID_CREATURE_CARTE.map((id) => voce("creature", id, carta(id).nome)),
+    ...aspetti,
     ...ID_AIUTI.map((id) => voce("aiuti", id, carta(id).nome)),
     ...TIPI.map((t) => voce("energie", t, NOMI_TIPO[t])),
     voce("energie", "incolore", "Incolore (energia qualsiasi)"),
+    voce("cornici", "carta", "Per tutte le carte"),
+    ...TIPI.map((t) => voce("cornici", t, `Creature ${NOMI_TIPO[t]}`)),
+    voce("cornici", "aiuto", "Aiuti"),
+    voce("cornici", "energia", "Energie"),
+    voce("cornici", "rara", "Rare (vince su tipo, aiuto ed energia)"),
+    voce("cornici", "cromatica", "Cromatiche (vince su tutte)"),
     ...personaggi,
     ...PERSONAGGI.map((p) => voce("ritratti", p.id, p.nome)),
     ...TILE.map((t) => voce("tile", t.id, t.nome)),

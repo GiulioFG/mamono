@@ -6,15 +6,23 @@
  * - segnala i file che il gioco NON userà (nome sbagliato, maiuscole, cartella sbagliata,
  *   estensione non ammessa) con il nome giusto quando si può indovinare;
  * - crea `asset/CREDITI.md` se manca (e poi non lo tocca più);
- * - crea `asset/nomi.txt` (i nomi delle creature, da cambiare lì) se manca, e lo controlla.
+ * - crea `asset/nomi.txt` (i nomi delle creature, da cambiare lì) se manca, e lo controlla;
+ * - crea `asset/aspetti.txt` (i temi degli aspetti speciali) se manca, e lo controlla: i suoi
+ *   temi decidono quali file aspetta `asset/aspetti/`;
+ * - crea `asset/carte.css` (le manopole delle carte, tutte commentate) se manca.
  *
  * Gira con Node 24 senza compilare niente (Node toglie da solo i tipi TypeScript). Non cambia mai
- * un file tuo: scrive solo LEGGIMI.md, CREDITI.md e nomi.txt (se mancano) e i .gitkeep.
+ * un file tuo: scrive solo LEGGIMI.md e, se mancano, CREDITI.md, nomi.txt, aspetti.txt,
+ * carte.css e i .gitkeep.
  */
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { CARTELLE } from "../src/asset/catalogo.ts";
+import { FILE_CSS, modelloCss } from "../src/asset/stile-carte-modello.ts";
+import { FILE_ASPETTI, leggiTemi, modelloTemi } from "../src/asset/temi.ts";
+import { TEMI_PREDEFINITI, impostaTemi, temi } from "../src/carte/aspetti.ts";
+import { ID_CREATURE_CARTE } from "../src/carte/carte.ts";
 import { CREDITI_VUOTO, analizza, leggimi, riepilogo } from "../src/asset/controllo.ts";
 import { FILE_NOMI, leggiNomi, modelloNomi } from "../src/asset/nomi.ts";
 import { nomeTipo } from "../src/carte/carte.ts";
@@ -63,6 +71,18 @@ if (nomiCreato) {
   }));
   writeFileSync(fileNomi, modelloNomi(gruppi), "utf8");
 }
+// I temi degli aspetti: vanno letti PRIMA di `analizza`, perché decidono quali voci ha la
+// cartella `aspetti/` (un file per un tema che non c'è più va segnalato, non contato).
+const fileAspetti = join(RADICE, FILE_ASPETTI);
+const aspettiCreato = !existsSync(fileAspetti);
+if (aspettiCreato) writeFileSync(fileAspetti, modelloTemi(TEMI_PREDEFINITI), "utf8");
+const temiLetti = leggiTemi(readFileSync(fileAspetti, "utf8"), ID_CREATURE_CARTE);
+impostaTemi(temiLetti.temi);
+
+const fileCss = join(RADICE, FILE_CSS);
+const cssCreato = !existsSync(fileCss);
+if (cssCreato) writeFileSync(fileCss, modelloCss(), "utf8");
+
 const originali = new Map(ID_CREATURE.map((id) => [id, CREATURE[id].nome]));
 const letti = leggiNomi(readFileSync(fileNomi, "utf8"), originali);
 const cambiati = new Map([...letti.nomi].filter(([id, nome]) => nome !== originali.get(id)));
@@ -95,6 +115,11 @@ if (esito.problemi.length || esito.doppioni.length) {
 console.log(`\nNomi delle creature cambiati in asset/${FILE_NOMI}: ${cambiati.size} su ${originali.size}${nomiCreato ? " (file appena creato: i nomi si cambiano lì)" : ""}`);
 for (const [id, nome] of cambiati) console.log(`  ${originali.get(id)} → ${nome}`);
 for (const p of letti.problemi) console.log(`  ✗ ${FILE_NOMI}, riga ${p.riga}: ${p.perche}.`);
+
+console.log(`
+Temi degli aspetti in asset/${FILE_ASPETTI}: ${temi().map((t) => t.nome).join(", ") || "nessuno (solo le cromatiche)"}${aspettiCreato ? " (file appena creato)" : ""}`);
+for (const p of temiLetti.problemi) console.log(`  ✗ ${FILE_ASPETTI}, riga ${p.riga}: ${p.perche}.`);
+if (cssCreato) console.log(`asset/${FILE_CSS} creato: le manopole delle carte, tutte commentate.`);
 
 const cambiato = scriviSeCambia(join(RADICE, "LEGGIMI.md"), leggimi(esito, { cambiati, problemi: letti.problemi }));
 console.log(`\nasset/LEGGIMI.md ${cambiato ? "aggiornato" : "già aggiornato"}: lì c'è l'elenco completo, con i nomi e le misure.\n`);

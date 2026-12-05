@@ -113,6 +113,30 @@
   font-size: 0.9rem;
 }
 
+/* La scelta dell'aspetto sotto la carta in grande: la carta si stringe per farle posto. */
+.col-velo-carta:has(.col-aspetti) .col-carta-grande .carta {
+  --w: min(86vw, 330px, calc((100dvh - 250px) / 1.4));
+}
+.col-aspetti {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  max-width: min(94vw, 34rem);
+}
+.col-aspetto small {
+  opacity: 0.75;
+}
+.col-aspetto--cromatico[aria-pressed="true"] {
+  background: linear-gradient(90deg, #f6d365, #fda085, #a18cd1, #84fab0);
+}
+.col-aspetti-nota {
+  margin: -6px 0 0;
+  color: var(--carta-2);
+  font-size: 0.78rem;
+  text-align: center;
+}
+
 .col-chip {
   border: 2px solid #0a0b16;
   background: var(--notte-3);
@@ -582,6 +606,40 @@
 }
 .buste-tavolo.rara:has(.girata) .buste-aura {
   opacity: 1;
+}
+/* L'aspetto speciale: aura fredda per i temi, arcobaleno per le cromatiche, e il nome sopra la carta. */
+.buste-tavolo.speciale .buste-aura {
+  background: repeating-conic-gradient(rgba(190, 225, 255, 0.45) 0 8deg, transparent 8deg 16deg);
+}
+.buste-tavolo.cromatica .buste-aura {
+  background: repeating-conic-gradient(rgba(255, 140, 160, 0.45) 0 6deg, rgba(255, 230, 120, 0.4) 6deg 12deg, rgba(130, 240, 190, 0.4) 12deg 18deg, rgba(140, 170, 255, 0.45) 18deg 24deg);
+}
+.buste-speciale {
+  position: absolute;
+  top: -0.9em;
+  left: 50%;
+  z-index: 2;
+  margin: 0;
+  transform: translateX(-50%) scale(0.6);
+  opacity: 0;
+  transition:
+    opacity 0.3s 0.45s,
+    transform 0.3s 0.45s cubic-bezier(0.3, 1.6, 0.5, 1);
+  background: var(--inchiostro);
+  color: #fff4c2;
+  border: 3px solid #fff4c2;
+  border-radius: 999px;
+  padding: 0.2em 0.9em;
+  font-weight: 800;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.buste-tavolo.cromatica .buste-speciale {
+  background: linear-gradient(90deg, #b0527c, #5a5ab8, #2f8f7f);
+}
+.buste-tavolo.girata .buste-speciale {
+  opacity: 1;
+  transform: translateX(-50%) scale(1);
 }
 .buste-tavolo.rara .buste-giro.girata .carta {
   animation: buste-bagliore 1.8s 0.45s ease-in-out infinite;
@@ -1165,6 +1223,9 @@
   margin: 6px 0 0;
   font-size: 0.85rem;
   color: var(--carta-2);
+}
+.album-progresso .album-aspetti {
+  color: #fff4c2;
 }
 .album-barra {
   height: 16px;

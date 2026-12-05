@@ -2,7 +2,7 @@ import { carta, cartaCreatura, scrittaDanno, tipoEnergia } from "../carte/carte.
 import { POSTI_PANCHINA, possibili, prendi, pvRimasti, type Azione, type Lato, type Posto, type StatoDuello } from "../duello/regole.ts";
 import { coloreDi } from "../grafica/icone.ts";
 import { esc } from "./app.ts";
-import { htmlArte, htmlCarta, htmlCosto, htmlEnergia } from "./carta-vista.ts";
+import { aspettoDelLato, htmlArte, htmlCarta, htmlCosto, htmlEnergia, type QualeAspetto } from "./carta-vista.ts";
 import { elementoCreatura, type Tavolo } from "./duello-campo.ts";
 import {
   condizioni,
@@ -117,10 +117,10 @@ export class FogliDuello {
     };
   }
 
-  /** Cambia la carta in anteprima nel foglio aperto. */
-  private anteprima(id: string): void {
+  /** Cambia la carta in anteprima nel foglio aperto (`lato`: di chi è, per l'aspetto). */
+  private anteprima(id: string, lato?: Lato): void {
     const box = this.c.t.sopra.querySelector(".du-foglio-anteprima");
-    if (box && (box.firstElementChild as HTMLElement | null)?.dataset.carta !== id) box.innerHTML = htmlCarta(id);
+    if (box && (box.firstElementChild as HTMLElement | null)?.dataset.carta !== id) box.innerHTML = htmlCarta(id, { aspetto: aspettoDelLato(lato) });
   }
 
   /** Illumina una creatura sul tavolo (quella di cui parla la voce scelta nel menu). */
@@ -179,13 +179,13 @@ export class FogliDuello {
     voci.push({ testo: "Indietro", azione: indietro });
     this.apriFoglio({
       titolo: `${esc(carta(aiuto).nome)}: su cosa?`,
-      anteprima: htmlCarta(bersagli[0].carta),
+      anteprima: htmlCarta(bersagli[0].carta, { aspetto: aspettoDelLato(bersagli[0].mira?.lato) }),
       voci,
       indietro,
       quandoScegli: (k) => {
         const b = bersagli[k];
         this.mira(b?.mira);
-        if (b) this.anteprima(b.carta);
+        if (b) this.anteprima(b.carta, b.mira?.lato);
       },
     });
   }
@@ -379,9 +379,9 @@ export class FogliDuello {
     } else this.dettaglioCarta(this.c.vista().giocatori[0].mano[Number(el.dataset.i)]);
   }
 
-  dettaglioCarta(id: string | undefined): void {
+  dettaglioCarta(id: string | undefined, aspetto?: QualeAspetto): void {
     if (!id) return;
-    const { box, chiudi } = this.modale(`<div class="du-dettaglio">${htmlCarta(id)}</div>`, { classe: "du-modale--carta" });
+    const { box, chiudi } = this.modale(`<div class="du-dettaglio">${htmlCarta(id, { aspetto })}</div>`, { classe: "du-modale--carta" });
     box.querySelector(".du-dettaglio")!.addEventListener("click", chiudi);
   }
 
@@ -400,7 +400,7 @@ export class FogliDuello {
       ig.sotto.length ? `<p>Si è evoluta da ${ig.sotto.map((x) => esc(carta(x).nome)).join(", ")}.</p>` : "",
       `<p class="du-dettaglio-piccolo">${lato === 0 ? "Tua" : `Di ${esc(g.nome)}`}, ${dove(posto)} · ${debolezzaResistenza(ig.carta)} · ritirata ${c.ritirata}</p>`,
     ];
-    const { box, chiudi } = this.modale(`<div class="du-dettaglio">${htmlCarta(ig.carta)}<div class="du-dettaglio-stato riquadro">${righe.join("")}</div></div>`, {
+    const { box, chiudi } = this.modale(`<div class="du-dettaglio">${htmlCarta(ig.carta, { aspetto: aspettoDelLato(lato) })}<div class="du-dettaglio-stato riquadro">${righe.join("")}</div></div>`, {
       classe: "du-modale--carta",
     });
     box.querySelector(".du-dettaglio")!.addEventListener("click", chiudi);
@@ -411,10 +411,10 @@ export class FogliDuello {
     const chi = lato === 0 ? "I tuoi scarti" : `Gli scarti di ${esc(g.nome)}`;
     const carte = [...g.scarti].reverse();
     const elenco = carte.length
-      ? `<div class="du-griglia">${carte.map((id) => `<button type="button" class="du-griglia-carta" data-carta="${id}">${htmlCarta(id, { piccola: true })}</button>`).join("")}</div>`
+      ? `<div class="du-griglia">${carte.map((id) => `<button type="button" class="du-griglia-carta" data-carta="${id}">${htmlCarta(id, { piccola: true, aspetto: aspettoDelLato(lato) })}</button>`).join("")}</div>`
       : `<p>La pila è vuota.</p>`;
     const { box } = this.modale(`<div class="riquadro du-elenco"><h2>${chi} <small>(${carte.length}, l'ultima per prima)</small></h2>${elenco}</div>`, { classe: "du-modale--elenco" });
-    box.querySelectorAll<HTMLElement>(".du-griglia-carta").forEach((b) => b.addEventListener("click", () => this.dettaglioCarta(b.dataset.carta)));
+    box.querySelectorAll<HTMLElement>(".du-griglia-carta").forEach((b) => b.addEventListener("click", () => this.dettaglioCarta(b.dataset.carta, aspettoDelLato(lato))));
   }
 
   apriRegistro(): void {

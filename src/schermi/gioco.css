@@ -221,24 +221,44 @@ canvas.pixel {
 
 /* ── La carta ──────────────────────────────────────────────────────────────────────────
  * Tutto in em: la larghezza `--w` decide la misura di ogni cosa dentro. */
+/*
+ * LA CARTA. Le manopole qui sotto (--carta-*) sono quelle che `asset/carte.css` può girare senza
+ * conoscere il resto del file: bordo, angoli, fondo, riquadro dell'illustrazione, colore del
+ * testo. Per cambiare l'impaginazione vera (spostare il nome, nascondere la descrizione…) lì si
+ * scrivono regole normali sulle classi .carta-*: quel file viene caricato DOPO questo.
+ */
 .carta {
   --w: 230px;
+  --carta-bordo: var(--inchiostro);
+  --carta-bordo-rara: linear-gradient(135deg, #3a2a08, #8a6a1a 40%, #3a2a08);
+  --carta-bordo-cromatica: linear-gradient(135deg, #f6d365, #fda085 22%, #a18cd1 45%, #84fab0 68%, #8fd3f4);
+  --carta-spessore: 0.35em;
+  --carta-angoli: 0.6em;
+  --carta-angoli-dentro: 0.4em;
+  --carta-fondo: linear-gradient(160deg, color-mix(in srgb, var(--tipo) 55%, #fff8e6), color-mix(in srgb, var(--tipo) 30%, #fff8e6) 60%);
+  --carta-fondo-aiuto: linear-gradient(160deg, #f6ecd0, #e3d3ab);
+  --carta-testo: var(--inchiostro);
+  --carta-arte-proporzioni: 16 / 11;
+  --carta-arte-bordo: 0.15em solid var(--inchiostro);
+  --carta-arte-angoli: 0.25em;
+  --carta-arte-fondo: radial-gradient(circle at 50% 35%, #fffdf4, color-mix(in srgb, var(--tipo) 40%, #fff8e6) 75%);
+  --carta-ombra: 0 0.25em 0 rgba(0, 0, 0, 0.45);
   width: var(--w);
   font-size: calc(var(--w) / 17);
   aspect-ratio: 5 / 7;
   position: relative;
-  border-radius: 0.6em;
-  background: var(--inchiostro);
-  padding: 0.35em;
-  color: var(--inchiostro);
-  box-shadow: 0 0.25em 0 rgba(0, 0, 0, 0.45);
+  border-radius: var(--carta-angoli);
+  background: var(--carta-bordo);
+  padding: var(--carta-spessore);
+  color: var(--carta-testo);
+  box-shadow: var(--carta-ombra);
   user-select: none;
   flex: none;
 }
 .carta-dentro {
   height: 100%;
-  border-radius: 0.4em;
-  background: linear-gradient(160deg, color-mix(in srgb, var(--tipo) 55%, #fff8e6), color-mix(in srgb, var(--tipo) 30%, #fff8e6) 60%);
+  border-radius: var(--carta-angoli-dentro);
+  background: var(--carta-fondo);
   padding: 0.4em 0.5em 0.3em;
   display: flex;
   flex-direction: column;
@@ -246,7 +266,7 @@ canvas.pixel {
   position: relative;
 }
 .carta--aiuto .carta-dentro {
-  background: linear-gradient(160deg, #f6ecd0, #e3d3ab);
+  background: var(--carta-fondo-aiuto);
 }
 .carta-testa {
   display: flex;
@@ -275,10 +295,11 @@ canvas.pixel {
 }
 .carta-arte {
   margin-top: 0.3em;
-  aspect-ratio: 16 / 11;
-  border: 0.15em solid var(--inchiostro);
-  border-radius: 0.25em;
-  background: radial-gradient(circle at 50% 35%, #fffdf4, color-mix(in srgb, var(--tipo) 40%, #fff8e6) 75%);
+  aspect-ratio: var(--carta-arte-proporzioni);
+  border: var(--carta-arte-bordo);
+  border-radius: var(--carta-arte-angoli);
+  background: var(--carta-arte-fondo);
+  position: relative;
   display: grid;
   place-items: center;
   overflow: hidden;
@@ -366,7 +387,7 @@ canvas.pixel {
   color: var(--oro-scuro);
 }
 .rarita-rara.carta {
-  background: linear-gradient(135deg, #3a2a08, #8a6a1a 40%, #3a2a08);
+  background: var(--carta-bordo-rara);
 }
 .carta-quante,
 .carta-nuova {
@@ -385,6 +406,106 @@ canvas.pixel {
   left: -0.4em;
   right: auto;
   background: var(--rosso);
+}
+.carta-quante,
+.carta-nuova {
+  z-index: 3;
+}
+
+/*
+ * LA CORNICE DISEGNATA DA TE (`asset/cornici/`): un'immagine 5:7 col centro trasparente, stesa
+ * SOPRA la carta. Il bordo scuro del gioco sparisce, perché sotto una cornice tua si vedrebbe
+ * dagli angoli; lo spessore resta quello di --carta-spessore (in carte.css lo allarghi se la tua
+ * cornice è più spessa).
+ */
+.carta.con-cornice {
+  background: transparent;
+  box-shadow: none;
+}
+.carta.con-cornice::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: var(--cornice) center / 100% 100% no-repeat;
+  pointer-events: none;
+}
+
+/*
+ * GLI ASPETTI SPECIALI. Il segno ✦ col nome nell'angolo dell'illustrazione; la cromatica ha il
+ * bordo arcobaleno e un riflesso che passa, come una carta olografica. Se l'immagine dell'aspetto
+ * non c'è ancora, l'illustrazione normale prende un filtro (`ripiego-*`): le variabili --f-tema e
+ * --f-cromatico si sommano, così un Notturno cromatico è scuro E ricolorato.
+ */
+.carta-aspetto {
+  position: absolute;
+  top: 0.2em;
+  left: 0.2em;
+  z-index: 1;
+  background: rgba(29, 27, 38, 0.82);
+  color: #fff4c2;
+  border-radius: 0.6em;
+  padding: 0.05em 0.45em;
+  font-size: 0.6em;
+  font-weight: 800;
+  line-height: 1.3;
+  pointer-events: none;
+}
+.carta--piccola .carta-aspetto > span {
+  display: none;
+}
+.carta.cromatica:not(.con-cornice) {
+  background: var(--carta-bordo-cromatica);
+}
+.carta.cromatica .carta-dentro::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, 0.55) 40%, rgba(170, 255, 236, 0.35) 47%, rgba(255, 190, 250, 0.3) 53%, transparent 63%);
+  background-size: 300% 100%;
+  mix-blend-mode: overlay;
+  animation: riflesso-cromatico 4s linear infinite;
+  pointer-events: none;
+}
+.carta.cromatica .carta-aspetto {
+  background: linear-gradient(90deg, #b0527c, #5a5ab8, #2f8f7f);
+}
+@keyframes riflesso-cromatico {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+.arte-aspetto {
+  filter: var(--f-tema, saturate(1)) var(--f-cromatico, saturate(1));
+}
+.ripiego-tema {
+  --f-tema: hue-rotate(var(--tono, 90deg)) saturate(1.2);
+}
+.ripiego-tema.tema-notturno {
+  --f-tema: brightness(0.78) saturate(0.7) contrast(1.15);
+}
+.ripiego-tema.tema-cristallo {
+  --f-tema: saturate(0.55) brightness(1.2) drop-shadow(0 0 0.25em #c8f4ff);
+}
+.ripiego-tema.tema-antico {
+  --f-tema: sepia(0.85) contrast(1.08) brightness(0.95);
+}
+.ripiego-cromatico {
+  --f-cromatico: hue-rotate(150deg) saturate(1.35);
+}
+/* Lo sfondo dell'illustrazione cambia col tema anche quando l'immagine è tua (di solito ha il fondo trasparente). */
+.aspetto-notturno {
+  --carta-arte-fondo: radial-gradient(circle at 72% 22%, #fffbe0 0 0.12em, transparent 0.16em), radial-gradient(circle at 22% 34%, #fff 0 0.08em, transparent 0.12em),
+    radial-gradient(circle at 84% 58%, #fff 0 0.07em, transparent 0.11em), radial-gradient(circle at 50% 40%, #3a4686, #10122c 78%);
+}
+.aspetto-cristallo {
+  --carta-arte-fondo: linear-gradient(125deg, transparent 40%, rgba(255, 255, 255, 0.7) 46%, transparent 52%), radial-gradient(circle at 50% 35%, #f4fdff, #9fd8ef 80%);
+}
+.aspetto-antico {
+  --carta-arte-fondo: radial-gradient(circle at 50% 35%, #f6e7c4, #c9a86a 82%);
 }
 
 .carta--piccola {

@@ -1,12 +1,13 @@
 import { suona } from "../audio/audio.ts";
-import { completezza } from "../avventura/partita.ts";
+import { aspettiPosseduti, aspettoMostrato, completezza, scegliAspetto } from "../avventura/partita.ts";
+import { aspettiDi, chiaveAspetto, eBase } from "../carte/aspetti.ts";
 import { ID_CARTE, carta } from "../carte/carte.ts";
 import { esc, html, torna, vai, type Dopo, type Schermata } from "./app.ts";
 import { htmlCarta } from "./carta-vista.ts";
 import { gruppiAlbum, statoAlbum } from "./collezione-calcoli.ts";
 import { ascoltaIndietro, cartaGrande, spostaInGriglia, testata } from "./collezione-comune.ts";
 import { avviso } from "./menu.ts";
-import { haPartita, partita } from "./stato.ts";
+import { aggiorna, haPartita, partita } from "./stato.ts";
 
 /**
  * L'album: tutte le carte, nell'ordine dell'album, divise per serie. Tre stati: tua (con quante
@@ -24,6 +25,9 @@ const album: Schermata = (sezione, dati) => {
   const p = partita();
   const c = completezza(p);
   const viste = ID_CARTE.filter((id) => statoAlbum(id, p.collezione, p.viste) !== "ignota").length;
+  // Gli aspetti speciali, contati a parte: non sono carte in più, e non spostano la completezza.
+  const aspettiTotali = ID_CARTE.reduce((n, id) => n + aspettiDi(id).filter((a) => !eBase(a)).length, 0);
+  const aspettiTrovati = ID_CARTE.reduce((n, id) => n + aspettiPosseduti(p, id).filter((a) => !eBase(a)).length, 0);
   sezione.append(testata("Album", () => torna(dopo), `<span class="album-totale"><b>${c.avute}</b>/${c.totale}</span>`));
 
   const numero = new Map(ID_CARTE.map((id, i) => [id, i + 1]));
@@ -31,6 +35,7 @@ const album: Schermata = (sezione, dati) => {
       <div class="album-progresso">
         <div class="album-barra" role="progressbar" aria-valuemin="0" aria-valuemax="${c.totale}" aria-valuenow="${c.avute}"><span style="width:${(100 * c.avute) / c.totale}%"></span></div>
         <p>Hai <b>${c.avute}</b> carte diverse su ${c.totale}${viste > c.avute ? `; altre ${viste - c.avute} le hai viste in mano agli avversari` : ""}.</p>
+        <p class="album-aspetti">✦ Aspetti speciali trovati: <b>${aspettiTrovati}</b> su ${aspettiTotali}${aspettiTrovati ? ". Tocca una carta per scegliere come mostrarla." : "."}</p>
       </div>
       ${gruppiAlbum()
         .map((g) => {
@@ -66,7 +71,17 @@ const album: Schermata = (sezione, dati) => {
       return;
     }
     const n = p.collezione[id] ?? 0;
-    void cartaGrande(id, stato === "posseduta" ? `N. ${numero.get(id)} · ne hai ${n}` : `N. ${numero.get(id)} · vista in un duello, ma non ancora tua`);
+    const ora = partita();
+    const posseduti = stato === "posseduta" ? aspettiPosseduti(ora, id).map((a) => ({ aspetto: a, quante: eBase(a) ? n : (ora.aspetti[chiaveAspetto(a)] ?? 0) })) : [];
+    void cartaGrande(
+      id,
+      stato === "posseduta" ? `N. ${numero.get(id)} · ne hai ${n}` : `N. ${numero.get(id)} · vista in un duello, ma non ancora tua`,
+      posseduti.length > 1 ? { posseduti, scelto: aspettoMostrato(ora, id), scegli: (a) => aggiorna((q) => scegliAspetto(q, a)) } : undefined,
+    ).then(() => {
+      // La griglia mostra l'aspetto scelto: si ridisegna la carta appena chiusa.
+      const vecchia = el.querySelector(".carta");
+      if (vecchia && stato === "posseduta") vecchia.outerHTML = htmlCarta(id, { piccola: true, quante: n });
+    });
   };
   corpo.addEventListener("click", (e) => {
     const el = (e.target as HTMLElement).closest<HTMLElement>(".album-carta");
