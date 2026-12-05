@@ -1,0 +1,407 @@
+/*
+ * Dove si guadagnano e si spendono le Conchiglie: le figure comuni (conchiglie, premi) e le
+ * schermate Bottega (bot-), sfide del giorno (sfi-) e obiettivi (obi-). Lo carica
+ * `premi-vista.ts`, quindi c'è anche nel menu di pausa e nell'esito del duello.
+ *
+ * I menu delle tre schermate stanno dentro un `.riquadro` color carta, come il menu di pausa:
+ * le voci ereditano l'inchiostro scuro e il cursore ▶ del menu comune.
+ */
+
+/* ── Figure comuni ──────────────────────────────────────────────────────────────────────── */
+
+.conchiglie {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.conchiglia-icona {
+  width: 1.15em;
+  height: 1.15em;
+  flex: none;
+  filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.35));
+}
+.solo-lettore {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.premio {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45em;
+  flex-wrap: wrap;
+}
+.premio-b {
+  display: inline-flex;
+}
+/* La bustina: solo il colore della serie, la scritta non ci starebbe. */
+.premio-busta {
+  width: 0.95em;
+  font-size: 0.95em;
+  border-width: 0.12em;
+  border-radius: 0.18em;
+  box-shadow: 0 0.12em 0 rgba(0, 0, 0, 0.45);
+}
+.premio-busta > :not(img) {
+  display: none;
+}
+
+/* Il saldo in alto a destra delle schermate (Bottega, sfide). */
+.bot-saldo {
+  font-size: 1.05rem;
+  color: var(--oro);
+}
+
+/* ── Le tre schermate: impaginazione comune ─────────────────────────────────────────────── */
+
+.bot-corpo,
+.sfi-corpo,
+.obi-corpo {
+  padding: 14px 14px 32px;
+  max-width: 760px;
+  width: 100%;
+  margin: 0 auto;
+  display: grid;
+  gap: 14px;
+  align-content: start;
+}
+.bot-intro,
+.sfi-intro,
+.obi-intro {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--carta-2);
+  line-height: 1.45;
+}
+.bot-scaffale,
+.sfi-lista,
+.obi-lista {
+  padding: 8px;
+}
+/* Nelle tre liste le voci sono schede, separate da un filo: allineate in alto, non al centro. */
+.bot-voci .voce-menu,
+.sfi-voci .voce-menu,
+.obi-voci .voce-menu {
+  align-items: flex-start;
+  padding-top: 0.6em;
+  padding-bottom: 0.6em;
+}
+.bot-voci > li + li,
+.sfi-voci > li + li,
+.obi-voci > li + li {
+  border-top: 2px solid var(--carta-3);
+}
+.bot-voci .voce-menu > span,
+.sfi-voci .voce-menu > span,
+.obi-voci .voce-menu > span {
+  flex: 1;
+  min-width: 0;
+}
+.bot-voci .voce-menu::before,
+.sfi-voci .voce-menu::before,
+.obi-voci .voce-menu::before {
+  top: 0.6em;
+}
+.bot-voci .voce-nota,
+.sfi-voci .voce-nota {
+  margin-top: 0.35em;
+  color: var(--inchiostro-2);
+}
+
+/* ── Bottega ────────────────────────────────────────────────────────────────────────────── */
+
+.bot-voce {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.bot-busta {
+  width: 52px;
+  font-size: 0.42rem;
+  flex: none;
+}
+.bot-busta--vuota {
+  filter: grayscale(1);
+  opacity: 0.35;
+}
+.bot-pila {
+  display: flex;
+  flex: none;
+}
+.bot-pila .bot-busta + .bot-busta {
+  margin-left: -38px;
+}
+.bot-info {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.bot-nome {
+  font-size: 1rem;
+}
+.bot-dentro {
+  font-size: 0.75rem;
+  color: var(--inchiostro-2);
+}
+.bot-prezzo {
+  font-weight: 700;
+  margin-top: 2px;
+}
+
+.bot-probabilita {
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+.bot-probabilita h2 {
+  margin: 0 0 6px;
+  font-size: 0.95rem;
+  color: var(--oro);
+}
+.bot-probabilita p {
+  margin: 6px 0;
+}
+.bot-probabilita ul {
+  margin: 6px 0;
+  padding-left: 1.2em;
+}
+.bot-probabilita b,
+.bot-probabilita strong {
+  color: var(--oro);
+}
+.bot-garanzia {
+  padding: 8px 10px;
+  border: 2px dashed var(--notte-3);
+  border-radius: 6px;
+}
+.bot-nota {
+  color: var(--carta-3);
+}
+
+/* ── Sfide del giorno ───────────────────────────────────────────────────────────────────── */
+
+.sfi-conto {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--carta-2);
+}
+.sfi-conto b {
+  color: var(--oro);
+}
+.sfi-voce {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  position: relative;
+}
+.sfi-ritratto {
+  width: 56px;
+  height: 56px;
+  flex: none;
+  border: 3px solid var(--inchiostro);
+  border-radius: 6px;
+  background: var(--carta-2);
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+}
+/* Il ritratto disegnato dal gioco porta già il suo `image-rendering: pixelated`; uno messo in
+   asset/ritratti/ può essere un disegno qualunque, e va lasciato liscio. */
+.sfi-ritratto > * {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+}
+.sfi-info {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.sfi-chi small {
+  color: var(--inchiostro-2);
+  font-size: 0.72rem;
+  font-weight: 400;
+}
+.sfi-regola {
+  font-size: 0.85rem;
+  line-height: 1.35;
+}
+.sfi-premio {
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+.sfi-voce--vinta .sfi-ritratto {
+  filter: grayscale(0.7);
+}
+.sfi-timbro {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%) rotate(-12deg);
+  font-size: 1.6rem;
+  font-weight: 800;
+  color: var(--verde);
+  border: 3px solid currentColor;
+  border-radius: 50%;
+  width: 1.6em;
+  height: 1.6em;
+  display: grid;
+  place-items: center;
+}
+/* Una sfida vinta resta leggibile: il menu comune la sbiadirebbe come una voce spenta. */
+.sfi-voci .voce-menu:disabled {
+  opacity: 0.75;
+  cursor: default;
+}
+.sfi-voce--vinta .sfi-info {
+  padding-right: 2.8rem;
+}
+.sfi-indietro {
+  max-width: 220px;
+}
+
+/* ── Obiettivi ──────────────────────────────────────────────────────────────────────────── */
+
+.obi-totale {
+  font-size: 1.05rem;
+  color: var(--carta-2);
+}
+.obi-totale b {
+  color: var(--oro);
+}
+.obi-tutti {
+  font-weight: 800;
+}
+.obi-voce {
+  display: grid;
+  gap: 4px;
+}
+.obi-testa {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.obi-stato {
+  font-size: 0.72rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.obi-voce--da-riscuotere .obi-stato {
+  color: #fff8e6;
+  background: var(--rosso);
+  padding: 1px 6px;
+  border-radius: 4px;
+  animation: obi-pulsa 1.2s ease-in-out infinite;
+}
+@keyframes obi-pulsa {
+  50% {
+    transform: scale(1.06);
+  }
+}
+.obi-voce--riscosso {
+  opacity: 0.6;
+}
+.obi-voce--riscosso .obi-stato {
+  color: var(--verde);
+}
+.obi-descrizione {
+  font-size: 0.78rem;
+  color: var(--inchiostro-2);
+  line-height: 1.35;
+}
+.obi-riga {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.8rem;
+}
+.obi-barra {
+  flex: 1;
+  height: 12px;
+  border: 2px solid var(--inchiostro);
+  border-radius: 6px;
+  background: var(--carta-2);
+  overflow: hidden;
+}
+.obi-barra span {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, var(--oro), #f0dc7a);
+}
+.obi-voce--da-riscuotere .obi-barra span,
+.obi-voce--riscosso .obi-barra span {
+  background: linear-gradient(90deg, var(--verde), #7fd08a);
+}
+.obi-conto {
+  font-variant-numeric: tabular-nums;
+  min-width: 3.5em;
+  text-align: right;
+}
+/* Il premio in una colonna di larghezza fissa: così le barre finiscono tutte allo stesso punto. */
+.obi-riga .premio {
+  min-width: 6.5em;
+  justify-content: flex-end;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .obi-voce--da-riscuotere .obi-stato {
+    animation: none;
+  }
+}
+
+@media (max-width: 480px) {
+  .bot-busta {
+    width: 44px;
+  }
+  .sfi-ritratto {
+    width: 46px;
+    height: 46px;
+  }
+  .obi-riga {
+    flex-wrap: wrap;
+  }
+  .obi-barra {
+    flex-basis: 60%;
+  }
+  /* Sul telefono il premio va a capo: sotto la barra, a sinistra, non a metà riga. */
+  .obi-riga .premio {
+    min-width: 0;
+    flex-basis: 100%;
+    justify-content: flex-start;
+  }
+}
+
+/* ── Nel menu di pausa e nell'esito del duello ──────────────────────────────────────────── */
+
+.pausa-chi .conchiglie {
+  font-size: 0.85rem;
+  color: var(--oro-scuro);
+}
+.du-esito-conchiglie,
+.du-esito-sfida {
+  margin: 6px 0;
+  font-weight: 700;
+}
+.du-esito-conchiglie {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 2px;
+}
+.du-esito-sfida {
+  font-size: 0.85rem;
+  font-weight: 400;
+}
+.du-esito-sfida--riuscita b {
+  color: var(--verde);
+}
+.du-esito-sfida--fallita b {
+  color: var(--rosso);
+}

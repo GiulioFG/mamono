@@ -56,8 +56,11 @@ export interface Partita extends ConSeme {
   /** Buste vinte con obiettivi, sfide e luccichii, che aspettano di essere aperte (dalla Bottega). */
   busteDaAprire: SerieBusta[];
   obiettiviRiscossi: Record<string, true>;
-  /** Le sfide del giorno già vinte: valgono solo per `giorno` (AAAA-MM-GG). */
-  sfide: { giorno: string; vinte: string[] };
+  /**
+   * Le sfide del giorno (vedi `sfide.ts`): `giorno` (AAAA-MM-GG) a cui valgono, gli sfidanti
+   * fissati la prima volta che le si guarda quel giorno, e gli id di quelle già vinte.
+   */
+  sfide: { giorno: string; avversari: string[]; vinte: string[] };
   /** I luccichii già raccolti nel mondo (id del luccichio). */
   trovati: Record<string, true>;
   contatori: Contatori;
@@ -102,7 +105,7 @@ function campiNuovi(): Pick<Partita, "conchiglie" | "aspetti" | "aspettoScelto" 
     aspettoScelto: {},
     busteDaAprire: [],
     obiettiviRiscossi: {},
-    sfide: { giorno: "", vinte: [] },
+    sfide: { giorno: "", avversari: [], vinte: [] },
     trovati: {},
     contatori: { busteSenzaCromatico: 0, busteComprate: 0, sfideVinte: 0, conchiglieGuadagnate: 0 },
   };
@@ -117,7 +120,10 @@ export function normalizzaPartita(p: Partita): Partita {
   const vuoti = campiNuovi();
   const q = { ...vuoti, ...p } as Partita;
   q.contatori = { ...vuoti.contatori, ...(p.contatori ?? {}) };
-  q.sfide = p.sfide && typeof p.sfide.giorno === "string" && Array.isArray(p.sfide.vinte) ? p.sfide : vuoti.sfide;
+  q.sfide =
+    p.sfide && typeof p.sfide.giorno === "string" && Array.isArray(p.sfide.vinte)
+      ? { ...p.sfide, avversari: Array.isArray(p.sfide.avversari) ? p.sfide.avversari : [] }
+      : vuoti.sfide;
   if (!Array.isArray(q.busteDaAprire)) q.busteDaAprire = [];
   if (typeof q.conchiglie !== "number" || !Number.isFinite(q.conchiglie)) q.conchiglie = 0;
   return q;

@@ -1,8 +1,10 @@
 import "./duello.css";
 import { musica, suona } from "../audio/audio.ts";
 import { avversario as cercaAvversario, type Avversario } from "../avventura/avversari.ts";
+import type { Premio } from "../avventura/economia.ts";
 import { esitoDuello, mazzoInUso, semeDuello } from "../avventura/partita.ts";
 import { spriteDi } from "../avventura/personaggi.ts";
+import { valutaSfida, vinciSfida, type Sfida } from "../avventura/sfide.ts";
 import { carta, nomeTipo, tipoEnergia } from "../carte/carte.ts";
 import { mossaIA, preparaIA } from "../duello/ia.ts";
 import {
@@ -42,10 +44,13 @@ import {
 } from "./duello-vista.ts";
 import { ascolta, type Tasto } from "./input.ts";
 import { avviso } from "./menu.ts";
+import { htmlConchiglie, htmlPremio } from "./premi-vista.ts";
 import { aggiorna, haPartita, partita, ritardoMosse } from "./stato.ts";
 
 /**
- * La schermata del DUELLO: `vai("duello", { avversario, dopo? })`.
+ * La schermata del DUELLO: `vai("duello", { avversario, dopo?, sfida? })`. Con `sfida` (una sfida
+ * del giorno, vedi `avventura/sfide.ts`) il duello è lo stesso; alla fine si guarda anche se la
+ * regola della sfida è stata rispettata, e se sì arriva il suo premio.
  *
  * Il flusso, dall'alto: presentazione e moneta → preparazione del campo → turni (i tuoi aspettano
  * una scelta; quelli dell'avversario chiamano `mossaIA` una mossa alla volta) → promozioni dopo un
@@ -72,6 +77,7 @@ import { aggiorna, haPartita, partita, ritardoMosse } from "./stato.ts";
 interface DatiDuello {
   avversario?: string;
   dopo?: Dopo;
+  sfida?: Sfida;
 }
 
 /** Come finisce l'attesa di una tua scelta: una mossa, la resa, o la schermata che se ne va. */
@@ -126,7 +132,9 @@ class SchermoDuello {
     sezione: HTMLElement,
     private readonly id: string,
     private readonly dopo: Dopo | undefined,
-    mazzo: string[],
+    /** Il mazzo con cui giochi: serve anche alla fine, per le sfide «di un tipo solo». */
+    private readonly mazzo: string[],
+    private readonly sfida: Sfida | undefined,
   ) {
     this.a = cercaAvversario(id);
     let seme = 0;
@@ -414,6 +422,20 @@ class SchermoDuello {
     // Si registra SUBITO: se chi gioca chiude la scheda sul riquadro finale, il risultato conta.
     const e = esitoDuello(partita(), this.id, esito);
     aggiorna(() => e.partita);
+    // La sfida del giorno: si valuta sullo stato FINALE (con la resa non c'è un vincitore, quindi
+    // non riesce) e si paga subito, per la stessa ragione dell'esito qui sopra.
+    let sfida = "";
+    if (this.sfida) {
+      const v = valutaSfida(this.sfida, this.s, this.mazzo);
+      let premio: Premio | null = null;
+      if (v.riuscita) {
+        const r = vinciSfida(partita(), this.sfida);
+        if (r.premio) aggiorna(() => r.partita);
+        premio = r.premio;
+      }
+      const coda = premio ? `<br>${htmlPremio(premio)}` : v.riuscita ? "<br>Nel frattempo però le sfide sono cambiate: questa non dà più premi." : "";
+      sfida = `<p class="du-esito-sfida du-esito-sfida--${v.riuscita ? "riuscita" : "fallita"}"><b>${v.riuscita ? "Sfida riuscita!" : "Sfida non riuscita."}</b> ${esc(v.perche)}${coda}</p>`;
+    }
     suona(esito === "vinto" ? "vittoria" : "sconfitta");
     musica(esito === "vinto" ? "vittoria" : "sconfitta");
 
@@ -427,6 +449,7 @@ class SchermoDuello {
     box.className = `du-esito du-esito--${esito}`;
     box.innerHTML = `<div class="du-velo"></div><div class="du-esito-box riquadro" role="dialog" aria-label="${titolo}">
         <h2>${titolo}</h2><p>${esc(motivo)}</p>${sigillo}${buste}
+        <p class="du-esito-conchiglie">+${htmlConchiglie(e.conchiglie)}</p>${sfida}
         <button type="button" class="bottone primario du-continua">Continua</button></div>`;
     this.t.sopra.append(box);
     const pulsante = box.querySelector<HTMLButtonElement>(".du-continua")!;
@@ -1108,7 +1131,9 @@ const duello: Schermata = (sezione, dati: DatiDuello | undefined) => {
   }
   const mazzo = mazzoInUso(partita());
   if (!mazzo) return nonSiPuo(sezione, "Ti serve un mazzo valido per duellare: sistemalo al terminale dell'Osservatorio.", dopo);
-  const d = new SchermoDuello(sezione, id, dopo, mazzo);
+  // Una sfida vale solo contro il suo sfidante: dati sbagliati non devono pagare un premio.
+  const sfida = dati?.sfida && dati.sfida.avversario === id ? dati.sfida : undefined;
+  const d = new SchermoDuello(sezione, id, dopo, mazzo, sfida);
   return () => d.smonta();
 };
 
