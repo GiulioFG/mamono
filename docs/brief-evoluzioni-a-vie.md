@@ -1,0 +1,397 @@
+# Brief: le evoluzioni a vie
+
+*06/12/2026. Viene dopo il brief delle partite veloci (`brief-partite-veloci.md`), che resta
+valido per tutto quello che qui non cambia.*
+
+## L'obiettivo
+
+Le evoluzioni smettono di essere carte. Nel mazzo c'è **una carta per creatura**, e la creatura
+**si evolve in partita**, scegliendo lì che strada prendere:
+
+- **Aggro**: pochi PV e tanti danni, per i mazzi che vogliono chiudere presto.
+- **Control**: tanti PV e danni bassi, con un effetto che rallenta l'avversario.
+- **Utility**: PV a metà, con un effetto che sposta, pesca o disturba.
+
+Nessuna via vince sempre su un'altra: non c'è un sasso-carta-forbice. Conta quale serve **in quel
+momento**, con quel mazzo e contro quel tavolo. È lì che sta l'abilità.
+
+Una partita, anche fra due mazzi lenti giocati con calma, dura **al massimo 10 minuti**. Non è una
+speranza: è una regola (sezione 7).
+
+Le decisioni prese il 06/12/2026:
+
+| Cosa | Deciso |
+|---|---|
+| Carte premio | 3, una per ogni KO (vedi `brief-partite-veloci.md` §16) |
+| Mazzo | **20 carte**, una copia ciascuna |
+| Evoluzione | fase 1 costa **2 mana**; dalla fase 1 alla 2 altri **4**; dalla base alla fase 2 in un colpo solo **6** |
+| Vie | **Aggro, Control, Utility**; la via si sceglie alla fase 1, la fase 2 resta nella stessa via |
+| Attacchi | **uno per creatura**, e costa sempre almeno 1 mana |
+| PV | da **50 a 250** |
+| Monete | **via tutte**: ogni effetto è certo |
+
+---
+
+## 1. Il mazzo
+
+- **20 carte, una copia ciascuna**: creature (una per specie, sempre la forma base), leggendarie
+  e aiuti.
+- Le evolute e le supreme di adesso **non sono più carte**: diventano forme che si scelgono in
+  partita (sezione 3).
+- **Almeno 6 basi** (adesso 4 creature). Ne consiglio **8 o 9**:
+
+  | Nel mazzo | Mano con almeno una base | Con almeno due |
+  |---|---|---|
+  | 9 basi | 97% | 78% |
+  | 8 basi e una leggendaria | 95% | 69% |
+  | 6 basi | 87% | 48% |
+
+  Chi non ha basi in mano rimescola e ripesca, come adesso.
+- **Al massimo una leggendaria** per mazzo, anche per gli sfidanti.
+- **La leggendaria non è una base**: non si sceglie come attiva iniziale, non evita il
+  rimescolamento e gli effetti che cercano basi non la trovano. Si gioca solo dalla mano, a 6 mana.
+- Le 3 carte premio si mettono da parte dopo le mani, come adesso. Con una copia per carta, ogni
+  carta ha il 15% di probabilità di finire fra i premi: per questo servono aiuti che cercano
+  (Bussola, Seme).
+
+## 2. Il tavolo e il mana
+
+Non cambiano:
+
+- un'attiva e 3 posti in panchina;
+- il mana parte da 1, sale di 1 a ogni tuo turno fino a 8 e si ricarica tutto a ogni turno;
+- il mana paga tutto: evocare, evolvere, aiuti, attacchi e ritirata;
+- un attacco per turno, e l'attacco chiude il turno; chi comincia non attacca nel suo primo turno;
+- la ritirata costa 1 mana, una volta per turno;
+- debolezza ×2, resistenza −20.
+
+Evocare una base costa **1** (fino a 60 PV) o **2** (da 70 PV in su). Una leggendaria costa **6**.
+
+## 3. Evolvere
+
+Tocchi una tua creatura in campo e scegli **Evolvi**. Si apre un foglio con le forme che puoi
+pagare, ognuna con PV, attacco ed effetto:
+
+| La creatura è | Puoi scegliere | Costo |
+|---|---|---|
+| base | una delle 3 forme di fase 1 (Aggro, Control, Utility) | 2 |
+| base, con almeno 6 mana | anche una delle 3 forme di fase 2, saltando la fase 1 | 6 |
+| fase 1 | la fase 2 della sua via | 4 |
+
+- **Nessun turno d'attesa**: si evolve anche una creatura appena entrata. Il limite è il mana.
+- I danni restano addosso; le condizioni si tolgono.
+- La via è un'informazione pubblica: in campo si vede la forma intera, con il segno della via.
+- Le leggendarie **non si evolvono**: entrano già a piena forza.
+- **Niente scorciatoie**: nessun aiuto rende le evoluzioni più economiche, e il mana in più della
+  Rete da pesca non le paga.
+
+**I tempi.** Andando per gradi, una fase 2 arriva al più presto al tuo 4° turno: fase 1 al 2° (2
+mana), fase 2 al 4° (4 mana), e in quei due turni non attacchi. Col salto da 6 arriva al 6° turno.
+I turni da 1 a 4 sono la finestra dell'Aggro: il mazzo veloce deve far male prima che arrivino i
+250 PV.
+
+## 4. I numeri di ogni forma
+
+Fasce di partenza, da tarare giocando. Dentro una fascia, chi parte da una base con più PV resta in
+alto. I danni sono **senza i bonus degli effetti**: chi ha un bonus grosso (Furia, Sovraccarico)
+sta in basso nella sua fascia.
+
+| | PV | Attacco: mana | Attacco: danni | Effetto |
+|---|---|---|---|---|
+| **Base** (la carta) | 50–90 | 1 (le più robuste 2) | 10–20 (con 2 mana: 30–40) | piccolo o nessuno |
+| **Aggro 1** | 80–110 | 1–2 | 40–70 | offensivo |
+| **Control 1** | 130–160 | 2 | 30–40 | difensivo |
+| **Utility 1** | 100–130 | 1–2 | 20–40 | di disturbo |
+| **Aggro 2** | 140–170 | 2–3 | 90–130 | offensivo |
+| **Control 2** | 210–250 | 3 | 60–80 | difensivo |
+| **Utility 2** | 170–200 | 2–3 | 60–90 | di disturbo |
+| **Leggendaria** | 180–200 | 3 | 100–120 | con un prezzo (Sovraccarico) |
+
+Quanti colpi servono per mandare KO una fase 2, senza debolezza e senza Tramonto:
+
+| Chi attacca ↓ · chi difende → | Aggro 2 | Control 2 | Utility 2 |
+|---|---|---|---|
+| **Aggro 2** | 2 | 2–3 | 2–3 |
+| **Control 2** | 2–3 | 3–5 | 3–4 |
+| **Utility 2** | 2–3 | 3–5 | 2–4 |
+
+Due Control si consumano lentamente: per questo esiste il Tramonto (sezione 7).
+
+## 5. Gli effetti
+
+Ogni attacco ha **al massimo un effetto**. Le basi hanno effetti piccoli; le vie hanno ciascuna la
+sua famiglia. Lo stesso effetto può comparire su più creature, con numeri diversi.
+
+**Basi**
+- **Pesca**: peschi 1 carta.
+- **Chiamata**: cerchi una base nel mazzo e la metti in panchina, se c'è posto.
+- **Schizzo**: 10 danni a una creatura della panchina avversaria.
+- **Veleno**: il difensore è avvelenato, e l'attacco fa pochi danni.
+
+**Aggro**
+- **Furia**: +30 se questa creatura ha già danni addosso.
+- **Colpo di grazia**: +40 se il difensore ha metà dei PV o meno.
+- **Carica**: costa 1 mana in meno se la creatura è entrata o si è evoluta in questo turno (mai
+  meno di 1: serve solo sugli attacchi da 2 o 3).
+- **Sfondamento**: ignora Corazza, Scudo e resistenza.
+- **Schegge**: anche 20 danni a una creatura della panchina avversaria, a scelta.
+- **Sovraccarico**: +40, ma nel tuo prossimo turno hai 1 mana in meno.
+
+**Control**
+- **Corazza**: fino al tuo prossimo turno questa creatura subisce 30 danni in meno.
+- **Rigenera**: si cura 30.
+- **Gelo**: l'avversario ha 1 mana in meno nel suo prossimo turno.
+- **Radici**: l'attiva avversaria non può ritirarsi nel suo prossimo turno.
+- **Contraccolpo**: chi attacca questa creatura nel prossimo turno subisce 20 danni.
+- **Peso**: il prossimo attacco avversario costa 1 mana in più.
+
+**Utility**
+- **Richiamo** (solo in fase 1, con danni fino a 30): prima di colpire scegli tu l'attiva
+  avversaria fra quelle in panchina.
+- **Regressione** (solo in fase 1, con danni fino a 30): l'attiva avversaria torna alla forma
+  precedente. Una fase 2 torna alla fase 1 della stessa via, anche se c'era arrivata col salto;
+  una fase 1 torna base, e da lì può rievolversi in un'altra via. I danni restano, ma la
+  Regressione **non manda KO**: se superano i nuovi PV, la creatura resta a 10. Su basi e
+  leggendarie non fa niente.
+- **Colpisci e torna**: dopo il colpo questa creatura si scambia, gratis, con una tua in panchina.
+- **Furto**: guardi la mano avversaria e scarti un aiuto.
+- **Studio**: peschi 2 carte.
+- **Veleno**, **Sonno**, **Confusione**: il difensore prende la condizione (sezione 6).
+
+**In che ordine si contano i danni**
+
+1. danno scritto, più il bonus dell'effetto;
+2. più Tramonto e Tamburo;
+3. per 2 con la debolezza;
+4. meno le riduzioni: Corazza, Scudo e resistenza, al massimo 30 in tutto;
+5. metà se l'attaccante è confuso, arrotondata alla decina per difetto (45 fa 40);
+6. un colpo fa sempre almeno 10.
+
+## 6. Regole senza fortuna
+
+**Via le monete.** Chi comincia lo decide ancora il gioco a caso; dentro il duello niente dipende
+dalla sorte.
+
+Le condizioni diventano tre, tutte certe:
+
+| Condizione | Cosa fa | Quando passa |
+|---|---|---|
+| Avvelenato | 10 danni alla fine di ogni turno, cioè 20 a giro; Corazza e Scudo non lo riducono | quando torna in panchina, si evolve o con le Erbe |
+| Addormentato | nel suo prossimo turno non attacca e non si ritira | da sola, alla fine di quel turno, o quando torna in panchina (per esempio col Fischietto) |
+| Confuso | il suo prossimo attacco fa metà danni | dopo quell'attacco |
+
+La paralisi si toglie: senza monete era uguale al sonno.
+
+**Le tre regole di sicurezza**
+
+1. **Una cura per turno**: al massimo un aiuto che toglie danni per turno (Borraccia, Acqua di
+   fonte). Le Erbe non contano: tolgono condizioni, non danni. Rigenera nemmeno: è un attacco e
+   chiude il turno.
+2. **Un tetto alle difese**: le riduzioni non superano 30 in tutto, e un colpo fa sempre almeno 10.
+3. **Niente catene**:
+   - una creatura che era addormentata nel suo ultimo turno non si può riaddormentare nel turno
+     avversario che segue;
+   - una creatura appena fatta regredire non può regredire di nuovo nel turno avversario che segue;
+   - un giocatore che nel suo ultimo turno ha subìto Gelo, Peso o Pugno di sabbia non ne subisce
+     nessuno nel turno avversario che segue.
+
+   Senza questa regola, due creature da Sonno bloccherebbero l'altro mazzo per sempre.
+
+## 7. Come finisce, e in quanto tempo
+
+Un **giro** è un tuo turno più uno dell'avversario.
+
+- **Si vince** prendendo l'ultimo premio, o quando l'avversario resta senza creature in campo.
+- **A mazzo vuoto non si perde più: si salta la pescata.** È un cambio rispetto a adesso. Con le
+  carte premio un duello su cinque finiva così, quasi sempre a un premio dalla fine. E con 20 carte, chi gioca per
+  secondo resterebbe senza carte un turno prima dell'altro: le partite lente le deciderebbe chi
+  comincia.
+- **Il Tramonto**: dal 9° giro ogni attacco fa danni in più, sempre di più. +30 al 9° giro, +60 al
+  10°, +90 all'11°, +120 al 12°. Il gioco lo annuncia con una scritta al primo turno del 9° giro.
+- **Fine al 12° giro.** Se nessuno ha vinto alla fine del 12° giro, la partita finisce: vince chi
+  ha preso più premi; a parità, chi ha più PV rimasti fra attiva e panchina; a parità anche lì, chi
+  ha giocato per secondo.
+
+**Il tempo, in conti.** Un tuo turno pensato dura 20–40 secondi; quello del gioco 5–8, animazioni
+comprese. Un giro dura quindi 25–48 secondi, e 12 giri fanno al massimo **9 minuti e mezzo**.
+
+| Partita | Dove finisce di solito (da confermare con le misure) | Durata |
+|---|---|---|
+| Aggro contro Aggro | 6°–7° giro | 3–5 minuti |
+| Aggro contro Control | 8°–9° giro | 4–7 minuti |
+| Control contro Control | 10°–12° giro, col Tramonto | 5–9 minuti |
+| Tetto | fine del 12° giro, con lo spareggio | al massimo 9 minuti e mezzo |
+
+## 8. Gli aiuti
+
+Costano tutti mana, da 1 a 3, e il costo dipende da cosa fanno, non più dalla rarità. Ne servono
+almeno **20**: con 11 o 12 aiuti per mazzo e 11 in tutta la collezione si finirebbe per metterli
+sempre tutti, e scegliere non sarebbe più una scelta. Gli 11 di adesso restano, con l'id di sempre
+(così i salvataggi tengono); se ne aggiungono 9.
+
+| Mana | Aiuto | Cosa fa | Rarità, busta | |
+|---|---|---|---|---|
+| 1 | Taccuino | peschi 2 carte | comune, Sorgente | c'è già |
+| 1 | Bussola | cerchi una creatura nel mazzo e la prendi in mano | non comune, Sorgente | c'è già |
+| 1 | Fischietto | scambi la tua attiva con una in panchina | non comune, Sorgente | c'è già |
+| 1 | Erbe | la tua attiva guarisce dalle condizioni | comune, Sorgente | c'è già |
+| 1 | Borraccia | togli 40 danni da una tua creatura | comune, Sorgente | c'è già (era 30) |
+| 1 | Rete da pesca | in questo turno hai 2 mana in più, ma non per evolvere | non comune, Abisso | c'è già |
+| 1 | Lente | guardi le prime 3 carte del mazzo e le rimetti nell'ordine che vuoi | comune, Sorgente | nuovo |
+| 1 | Ancora | fino al tuo prossimo turno l'avversario non può spostare la tua attiva | comune, Sorgente | nuovo |
+| 1 | Amuleto | fino al tuo prossimo turno la tua attiva ignora gli effetti degli attacchi avversari (i danni no) | non comune, Abisso | nuovo |
+| 1 | Clessidra | rimescoli nel mazzo 3 carte a scelta dei tuoi scarti (non sé stessa) | non comune, Sorgente | nuovo |
+| 2 | Ricordo | riprendi in mano una creatura dagli scarti | non comune, Abisso | c'è già |
+| 2 | Pugno di sabbia | l'avversario ha 2 mana in meno nel suo prossimo turno | rara, Abisso | c'è già |
+| 2 | Vento nuovo | rimescoli la mano nel mazzo e peschi 5 carte | rara, Abisso | c'è già |
+| 2 | Scudo | la tua attiva subisce 30 danni in meno fino al tuo prossimo turno | non comune, Sorgente | nuovo |
+| 2 | Seme | cerchi una base nel mazzo e la metti in panchina | non comune, Abisso | nuovo |
+| 2 | Tamburo | in questo turno l'attacco della tua attiva fa +30 | rara, Sorgente | nuovo |
+| 2 | Zaino | peschi finché hai 5 carte in mano | rara, Sorgente | nuovo |
+| 3 | Acqua di fonte | togli tutti i danni da una tua creatura; nel tuo prossimo turno hai 2 mana in meno | non comune, Abisso | c'è già |
+| 3 | Esca profumata | scegli tu l'attiva avversaria fra quelle in panchina | rara, Abisso | c'è già |
+| 3 | Nebbia | l'avversario rimescola la mano nel mazzo e pesca 3 carte | rara, Sorgente | nuovo |
+
+Esca è la chiave contro un muro da 250 PV: costa 3 perché sposta la partita. Sorgente e
+Abisso hanno tre aiuti rari ciascuna, così le rare di Sorgente non restano vuote quando le
+evolute se ne vanno.
+
+## 9. Le forme e i loro nomi
+
+Ogni specie ha **7 forme**: la base, 3 di fase 1 e 3 di fase 2. Le specie con un'evoluzione sono
+18; le 3 leggendarie non si evolvono. In tutto: **18 basi, 108 forme evolute, 3 leggendarie.**
+Le forme stanno in una tabella loro, fuori da `dati/creature.ts`: quella è della Spedizione e non
+cambia.
+
+**I nomi che hai già scritto restano.** Le 18 evolute di adesso, che in `nomi.txt` hanno già un
+tuo nome, diventano la **fase 1 di una via**: quella che va d'accordo con la loro descrizione. Le
+3 supreme diventano la fase 2 della stessa via. Gli id restano gli stessi, quindi nomi e disegni
+già fatti valgono ancora.
+
+| Tipo | Base → evoluta di adesso | Via proposta |
+|---|---|---|
+| Brace | Favillo → Fiammardo (→ Fiammagno) | Aggro |
+| | Tizzone → Tizzonante | Aggro |
+| | Cenerino → Ceneraccio | Utility |
+| Germoglio | Muschietto → Muschione (→ Selvarbo) | Control |
+| | Felcina → Frondosa | Utility |
+| | Ghiandino → Quercione | Control |
+| Pietra | Grevo → Grevone | Control |
+| | Basaltino → Basaltone | Utility |
+| | Ciottolo → Macigno | Aggro (Furia: «più lo colpisci, più si arrabbia») |
+| Tuono | Scattino → Saettone | Aggro |
+| | Volticchio → Anellampo | Utility |
+| | Nembino → Nembone | Control |
+| Marea | Ondina → Ondalta (→ Marosone) | Aggro |
+| | Corallina → Scogliera | Control |
+| | Medusella → Medusalta | Utility |
+| Ombra | Fosco → Foscuro | Aggro |
+| | Nebbiolo → Caligine | Utility |
+| | Penombra → Tenebrone | Control |
+
+Sei per via. Le 87 forme che mancano hanno un id nuovo, fatto sempre allo stesso modo:
+`<base>-<via>-<fase>`, per esempio `favillo-control-1` o `ondina-utility-2`.
+
+- **`nomi.txt`**: le righe nuove non le scrivo io dentro il tuo file. `npm run asset` le elenca
+  già raggruppate per creatura in `LEGGIMI.md`, pronte da copiare. Finché una riga manca, il gioco
+  usa l'id.
+- **Disegni**: `asset/carte/<id>.png`, come adesso.
+- **Cromatiche**: la cromatica è la carta, cioè la base: basta `<base>-cromatico.png`. Una forma
+  evoluta di una base cromatica usa `<forma>-cromatico.png` se c'è; se manca, usa il disegno
+  normale con il riflesso.
+- **`VALORI.md`** elenca tutte le 129 forme con i numeri da scrivere, divise per creatura.
+- Le carte che non disegni ancora usano la carta provvisoria, con il segno della via.
+
+Le supreme di adesso diventano forme che chiunque abbia la base può raggiungere. Finora erano la
+firma dei campioni; da qui la firma di un campione sono il suo piano e la sua leggendaria.
+
+## 10. Collezione, buste, salvataggi
+
+- **Le carte da collezionare** sono le basi, le leggendarie e gli aiuti: 18 + 3 + 20 = **41**.
+  Un mazzo è circa metà della collezione.
+- **Nell'album**, toccando una creatura si vedono le sue 7 forme: la base in cima, sotto le tre
+  vie con la fase 1 e la fase 2. Le forme non si trovano nelle buste: le hai tutte appena hai la
+  carta.
+- **Le buste** restano da 5 carte e perdono le evolute. Nessuna lista di una busta resta vuota.
+- **Salvataggi di prima**:
+  - le evolute e le supreme possedute diventano Conchiglie, come i doppioni;
+  - se manca la base della loro linea, la si dà al posto delle Conchiglie;
+  - i mazzi salvati perdono le evolute, e l'editor chiede di completarli.
+- **Obiettivi e sfide** che parlavano di evolute, supreme o «senza evoluzioni» si riscrivono sulle
+  vie. Per esempio «Porta una creatura alla fase 2», «Vinci usando tutte e tre le vie», «Vinci
+  senza evolvere oltre la fase 1».
+
+## 11. L'avversario
+
+- Ogni sfidante ha un **piano**: la via che preferisce. La Fucina gioca Aggro, la Serra Control e
+  così via. L'intelligenza del gioco valuta le forme che può pagare: i danni, i colpi che regge e
+  quanto vale l'effetto, come fa già con gli attacchi. Poi dà un **+15%** alla via del suo piano.
+  Così le palestre si riconoscono anche dal modo di giocare, non solo dal tipo.
+- **I mazzi degli sfidanti** si rifanno da 20 carte con 7–9 creature e al massimo una leggendaria,
+  Nico compreso. Con 3 basi per tipo, un mazzo usa tre tipi (9 basi), oppure due tipi e una
+  leggendaria (6 basi più la leggendaria).
+- **I tre mazzi iniziali** prendono due tipi interi (6 basi) e 14 aiuti. I secondi tipi cambiano
+  perché ogni coppia di mazzi abbia un vantaggio di tipo per parte: Favillo con Tuono, Muschietto
+  con Ombra, Ondina con Pietra. Adesso Favillo batte Muschietto 3 volte su 4.
+
+## 12. Cosa resta com'è
+
+La Spedizione (le sue creature, i suoi nomi, le sue evoluzioni) non cambia. Restano uguali anche
+regioni, palestre e Faro, le buste da 5, le Conchiglie, le carte immagine, la cromatica unica, le
+animazioni e la carta che si inclina.
+
+## 13. Ordine dei lavori
+
+Ogni fase finisce con il gioco giocabile e i test verdi.
+
+1. **Regole e numeri.**
+   - La tabella delle forme e delle vie, e le 129 forme scritte con un attacco ciascuna.
+   - Effetti e condizioni senza monete, l'ordine dei danni, le regole di sicurezza, il Tramonto e
+     la fine al 12° giro.
+   - I 20 aiuti con rarità e busta, le liste delle buste, le leggendarie.
+   - Le regole del mazzo (almeno 6 basi, una leggendaria).
+   - I mazzi da 20 per i tre iniziali e per tutti gli sfidanti, con il loro piano.
+   - La conversione dei salvataggi di prima, così nessuna partita salvata si rompe.
+   - L'intelligenza che sceglie la via; nel duello il foglio «Evolvi» e un segno semplice della
+     via sulla carta in campo.
+   - Un'intelligenza a via fissa, che serve solo alle misure, e le misure (sezione 14).
+2. **Collezione.**
+   - L'album con le 7 forme e l'editor che spiega le regole del mazzo nuove.
+   - La Bottega, gli obiettivi e le sfide del giorno.
+3. **Asset.**
+   - Gli id nuovi e l'elenco delle righe da copiare in `nomi.txt`.
+   - `VALORI.md` per forma, la carta provvisoria rifinita col segno della via, le cromatiche delle
+     forme.
+   - L'Officina con le forme.
+   - Come sempre, i file che hai già in `asset/` non li tocco.
+
+## 14. Come si misura
+
+Il gioco fa giocare l'intelligenza contro sé stessa, come già fa per le palestre. I test diventano
+rossi se:
+
+- un mazzo iniziale vince contro un altro meno del 35% o più del 65% delle volte;
+- **per ogni coppia di vie** (stesso mazzo, l'intelligenza a via fissa da una parte e dall'altra)
+  una vince fuori dal 40–60%. Si guarda coppia per coppia e non la media: 80% contro una via e
+  40% contro l'altra farebbe 60% di media, ed è proprio il sasso-carta-forbice che non vogliamo;
+- l'intelligenza libera sceglie una via meno del 20% delle volte: quella via non servirebbe a
+  niente;
+- più di una partita su cinque arriva allo spareggio del 12° giro: vorrebbe dire che le partite
+  finiscono per il tetto invece che per i KO;
+- un duello qualsiasi supera il 12° giro.
+
+## 15. Da decidere o da tarare giocando
+
+Le scelte qui sotto le ho fatte io; si cambiano prima della fase 1 o in un secondo momento.
+
+- **A mazzo vuoto non si perde**, e la partita finisce al 12° giro con lo spareggio sui premi.
+  Cambia una regola di adesso.
+- **Le leggendarie** non si evolvono, non sono basi, costano 6 e ce n'è al massimo una per mazzo.
+- **Il minimo nel mazzo** sale da 4 creature a 6 basi.
+- **Il Tramonto**: dal 9° giro, +30 in più a ogni giro.
+- **Quale via eredita ogni evoluta di adesso** (tabella della sezione 9).
+- **Più basi per tipo**: adesso sono 3. Con 5 per tipo (12 creature nuove, nomi e disegni tuoi) i
+  mazzi di un tipo solo diventerebbero possibili e la scelta delle creature più ricca. Si può fare
+  dopo, senza toccare le regole.
+- **Da tarare**: tutti i numeri delle sezioni 4, 5, 7 e 8, la resistenza (−20, forse −30 con i PV
+  più alti), il bonus del piano (15%). Come adesso, stanno in un solo file di numeri.
