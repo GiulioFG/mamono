@@ -6,8 +6,8 @@ import { CARTE, eBase } from "./carte.ts";
  *
  * Dal 06/12/2026: 20 carte, UNA copia di ciascuna, niente energie. Con 53 carte in tutto un mazzo
  * è circa un terzo della collezione completa, quindi costruirlo è una scelta vera; e con 20 carte
- * e una pescata a turno le partite restano corte. I KO per vincere dipendono dall'avversario
- * (vedi `avventura/avversari.ts`).
+ * e una pescata a turno le partite restano corte. Tre di queste carte sono i premi (`PREMI` in
+ * `duello/regole.ts`): se ne pescano 17.
  */
 export const CARTE_PER_MAZZO = 20;
 /** Copie massime della stessa carta. */

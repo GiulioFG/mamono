@@ -8,6 +8,7 @@ import {
   MANA_MASSIMO,
   MANO_INIZIALE,
   POSTI_PANCHINA,
+  PREMI,
   altro,
   basiInMano,
   esegui,
@@ -39,10 +40,9 @@ function tavolo(o: {
   turno?: number;
   seme?: number;
   mana?: number;
-  ko?: number;
 }): StatoDuello {
   const mazzo = MAZZI_INIZIALI[0].carte;
-  const s = nuovoDuello({ seme: o.seme ?? 7, mazzi: [mazzo, mazzo], nomi: ["Tu", "Rino"], ko: o.ko ?? 3 });
+  const s = nuovoDuello({ seme: o.seme ?? 7, mazzi: [mazzo, mazzo], nomi: ["Tu", "Rino"] });
   s.fase = "turno";
   s.turno = o.turno ?? 3;
   s.diTurno = 0;
@@ -56,6 +56,12 @@ function tavolo(o: {
   g.mano = o.manoMia ?? [];
   g.mana = g.manaMassimo = o.mana ?? MANA_MASSIMO;
   a.manaMassimo = 2;
+  return s;
+}
+
+/** Lascia a `lato` solo `n` premi da prendere (come se ne avesse già presi 3 − n). */
+function premiRimasti(s: StatoDuello, lato: Lato, n: number): StatoDuello {
+  s.giocatori[lato].premi = s.giocatori[lato].premi.slice(0, n);
   return s;
 }
 
@@ -138,15 +144,15 @@ describe("le carte", () => {
 });
 
 describe("inizio del duello", () => {
-  it("5 carte con almeno una Base, una in più a chi gioca per secondo, 20 in tutto", () => {
+  it("5 carte con almeno una Base, una in più a chi gioca per secondo, 20 in tutto coi premi", () => {
     let controllati = 0;
     for (let seme = 1; seme < 40; seme++) {
-      const s = nuovoDuello({ seme, mazzi: [MAZZI_INIZIALI[0].carte, MAZZI_INIZIALI[1].carte], nomi: ["Tu", "Rino"], ko: 3 });
+      const s = nuovoDuello({ seme, mazzi: [MAZZI_INIZIALI[0].carte, MAZZI_INIZIALI[1].carte], nomi: ["Tu", "Rino"] });
       const rimescolato = s.registro.some((v) => v.v === "messaggio" && /rimescolato/.test(v.testo));
       for (const l of [0, 1] as Lato[]) {
         const g = s.giocatori[l];
         expect(g.mano.some(eBase)).toBe(true);
-        expect(g.mano.length + g.mazzo.length).toBe(CARTE_PER_MAZZO);
+        expect(g.mano.length + g.mazzo.length + g.premi.length).toBe(CARTE_PER_MAZZO);
         if (!rimescolato) expect(g.mano).toHaveLength(MANO_INIZIALE + (l === s.primo ? 0 : 1));
       }
       if (!rimescolato) controllati++;
@@ -155,7 +161,7 @@ describe("inizio del duello", () => {
   });
 
   it("si sceglie solo l'attiva, ed è gratis; poi chi comincia ha 1 mana e pesca", () => {
-    let s = nuovoDuello({ seme: 5, mazzi: [MAZZI_INIZIALI[0].carte, MAZZI_INIZIALI[2].carte], nomi: ["Tu", "Rino"], ko: 3 });
+    let s = nuovoDuello({ seme: 5, mazzi: [MAZZI_INIZIALI[0].carte, MAZZI_INIZIALI[2].carte], nomi: ["Tu", "Rino"] });
     const nonBase = s.giocatori[0].mano.findIndex((id) => !eBase(id));
     if (nonBase >= 0) expect(() => prepara(s, 0, nonBase)).toThrow(/Base/);
     s = prepara(s, 0, basiInMano(s.giocatori[0])[0]);
@@ -171,9 +177,57 @@ describe("inizio del duello", () => {
   });
 });
 
+describe("le carte premio", () => {
+  it("dopo le mani si mettono da parte 3 carte del mazzo a testa: ne restano 17 da pescare", () => {
+    for (let seme = 1; seme < 40; seme++) {
+      const mazzi: [string[], string[]] = [MAZZI_INIZIALI[seme % 3].carte, MAZZI_INIZIALI[(seme + 1) % 3].carte];
+      const s = nuovoDuello({ seme, mazzi, nomi: ["Tu", "Rino"] });
+      for (const l of [0, 1] as Lato[]) {
+        const g = s.giocatori[l];
+        expect(PREMI).toBe(3);
+        expect(g.premi).toHaveLength(PREMI);
+        // Il mazzo ha 3 carte in meno di quelle che non sono in mano, e i premi vengono dal mazzo.
+        expect(g.mazzo).toHaveLength(CARTE_PER_MAZZO - g.mano.length - PREMI);
+        expect([...g.mano, ...g.mazzo, ...g.premi].sort()).toEqual([...mazzi[l]].sort());
+      }
+      // Niente voce nel registro: i premi sono sul tavolo fin dall'inizio, non succede niente da mostrare.
+      expect(s.registro.some((v) => v.v === "premio")).toBe(false);
+    }
+  });
+
+  it("ogni KO fa prendere in mano un premio a chi colpisce: una carta in più, un premio in meno", () => {
+    let s = tavolo({ mio: inGioco("fosco"), suo: inGioco("muschietto", 50), panchinaSua: [inGioco("felcina")], manoMia: ["taccuino"] });
+    const [primo, ...altri] = s.giocatori[0].premi;
+    const mazzo = s.giocatori[0].mazzo.length;
+    s = esegui(s, 0, { a: "attacca", attacco: 0 });
+    expect(s.giocatori[0].mano).toEqual(["taccuino", primo]);
+    expect(s.giocatori[0].premi).toEqual(altri);
+    expect(s.giocatori[0].mazzo).toHaveLength(mazzo);
+    // I premi di chi ha perso la creatura non si toccano.
+    expect(s.giocatori[1].premi).toHaveLength(PREMI);
+    const ko = s.registro.findIndex((v) => v.v === "ko");
+    expect(s.registro[ko + 1]).toMatchObject({ v: "premio", lato: 0, restano: 2, testo: "Prendi un premio. Ne restano 2." });
+    expect(s.fase).toBe("promozione");
+  });
+
+  it("chi prende l'ultimo premio vince, anche se l'altro ha ancora creature in panchina", () => {
+    let s = premiRimasti(tavolo({ mio: inGioco("fosco"), suo: inGioco("muschietto", 50), panchinaSua: [inGioco("felcina"), inGioco("tizzone")] }), 0, 1);
+    s = esegui(s, 0, { a: "attacca", attacco: 0 });
+    expect(s.registro.find((v) => v.v === "premio")?.testo).toBe("Prendi un premio. Era l'ultimo!");
+    expect([s.fase, s.vincitore, s.motivo]).toEqual(["fine", 0, "Hai preso tutti i premi."]);
+    expect(s.giocatori[0].premi).toEqual([]);
+    expect(s.giocatori[1].panchina).toHaveLength(2);
+    // Con due premi da prendere, lo stesso colpo non basta.
+    s = premiRimasti(tavolo({ mio: inGioco("fosco"), suo: inGioco("muschietto", 50), panchinaSua: [inGioco("felcina")] }), 0, 2);
+    s = esegui(s, 0, { a: "attacca", attacco: 0 });
+    expect(s.registro.find((v) => v.v === "premio")?.testo).toBe("Prendi un premio. Ne resta uno.");
+    expect(s.fase).toBe("promozione");
+  });
+});
+
 describe("il mana", () => {
   it("cresce di uno a ogni tuo turno fino a 8; fuori dal tuo turno è zero", () => {
-    let s = nuovoDuello({ seme: 9, mazzi: [MAZZI_INIZIALI[0].carte, MAZZI_INIZIALI[1].carte], nomi: ["Tu", "Rino"], ko: 3 });
+    let s = nuovoDuello({ seme: 9, mazzi: [MAZZI_INIZIALI[0].carte, MAZZI_INIZIALI[1].carte], nomi: ["Tu", "Rino"] });
     s = prepara(s, 0, basiInMano(s.giocatori[0])[0]);
     s = prepara(s, 1, basiInMano(s.giocatori[1])[0]);
     const visti: number[] = [];
@@ -285,11 +339,11 @@ describe("il turno", () => {
     expect(s.giocatori[1].attiva!.danni).toBe(20);
   });
 
-  it("KO: un punto a chi colpisce, l'altro sceglie la nuova attiva, poi tocca a lui", () => {
+  it("KO: chi colpisce prende un premio, l'altro sceglie la nuova attiva, poi tocca a lui", () => {
     let s = tavolo({ mio: inGioco("fosco"), suo: inGioco("muschietto", 50), panchinaSua: [inGioco("felcina"), inGioco("tizzone")] });
     s = esegui(s, 0, { a: "attacca", attacco: 0 });
-    expect(s.giocatori[0].koFatti).toBe(1);
-    expect(s.registro.some((v) => v.v === "punto" && v.lato === 0 && v.ko === 1 && v.servono === 3)).toBe(true);
+    expect(s.giocatori[0].premi).toHaveLength(PREMI - 1);
+    expect(s.registro.some((v) => v.v === "premio" && v.lato === 0 && v.restano === PREMI - 1)).toBe(true);
     expect(s.fase).toBe("promozione");
     expect(s.daPromuovere).toEqual([1]);
     s = esegui(s, 1, { a: "promuovi", panchina: 1 });
@@ -299,12 +353,11 @@ describe("il turno", () => {
     expect(mana(s, 1)).toBe(3);
   });
 
-  it("si vince coi KO che servono, col campo vuoto dell'altro, o quando l'altro non può pescare", () => {
-    let s = tavolo({ mio: inGioco("fosco"), suo: inGioco("muschietto", 50), panchinaSua: [inGioco("felcina")], ko: 2 });
-    s.giocatori[0].koFatti = 1;
+  it("si vince con l'ultimo premio, col campo vuoto dell'altro, o quando l'altro non può pescare", () => {
+    let s = premiRimasti(tavolo({ mio: inGioco("fosco"), suo: inGioco("muschietto", 50), panchinaSua: [inGioco("felcina")] }), 0, 1);
     s = esegui(s, 0, { a: "attacca", attacco: 0 });
     expect(s.vincitore).toBe(0);
-    expect(s.motivo).toMatch(/KO 2 creature/);
+    expect(s.motivo).toBe("Hai preso tutti i premi.");
 
     s = tavolo({ mio: inGioco("fosco"), suo: inGioco("muschietto", 50) });
     s = esegui(s, 0, { a: "attacca", attacco: 0 });
@@ -418,7 +471,7 @@ describe("il turno", () => {
 
 /** Un duello giocato con mosse a caso (ma legali), per cercare stati impossibili. */
 function duelloACaso(seme: number, mazzi: [string[], string[]]): StatoDuello {
-  let s = nuovoDuello({ seme, mazzi, nomi: ["Tu", "Rino"], ko: 3 });
+  let s = nuovoDuello({ seme, mazzi, nomi: ["Tu", "Rino"] });
   const dado = { seme: seme * 31 + 7 };
   for (const l of [0, 1] as Lato[]) {
     const basi = basiInMano(s.giocatori[l]);
@@ -431,11 +484,11 @@ function duelloACaso(seme: number, mazzi: [string[], string[]]): StatoDuello {
     for (const g of s.giocatori) {
       const inCampo = [g.attiva, ...g.panchina].filter(Boolean) as InGioco[];
       const carteInCampo = inCampo.reduce((n, ig) => n + 1 + ig.sotto.length, 0);
-      expect(g.mazzo.length + g.mano.length + g.scarti.length + carteInCampo).toBe(CARTE_PER_MAZZO);
+      expect(g.mazzo.length + g.mano.length + g.scarti.length + g.premi.length + carteInCampo).toBe(CARTE_PER_MAZZO);
       expect(g.panchina.length).toBeLessThanOrEqual(POSTI_PANCHINA);
       expect(g.mana).toBeGreaterThanOrEqual(0);
       expect(g.manaMassimo).toBeLessThanOrEqual(MANA_MASSIMO);
-      if (s.fase !== "fine") expect(g.koFatti).toBeLessThan(s.koPerVincere);
+      if (s.fase !== "fine") expect(g.premi.length).toBeGreaterThan(0);
     }
   }
   return s;
@@ -459,8 +512,8 @@ describe("partite intere", () => {
 });
 
 /** Due avversari guidati dal gioco uno contro l'altro. */
-export function duelloIA(seme: number, mazzi: [string[], string[]], livelli: [Livello, Livello], ko = 3): StatoDuello {
-  let s = nuovoDuello({ seme, mazzi, nomi: ["A", "B"], ko });
+export function duelloIA(seme: number, mazzi: [string[], string[]], livelli: [Livello, Livello]): StatoDuello {
+  let s = nuovoDuello({ seme, mazzi, nomi: ["A", "B"] });
   s = preparaIA(s, 0, livelli[0]);
   s = preparaIA(s, 1, livelli[1]);
   for (let passi = 0; passi < 400 && s.fase !== "fine"; passi++) {
@@ -534,16 +587,15 @@ describe("i KO che ci si fa da soli, e il mana quando l'attacco chiude il turno"
       panchinaMia: [inGioco("tizzone")],
       panchinaSua: [inGioco("tizzone")],
     });
-    s.giocatori[1].koFatti = koSuoi;
-    return s;
+    return premiRimasti(s, 1, PREMI - koSuoi);
   };
 
-  it("l'IA non usa un attacco che regala all'avversario il KO della vittoria", () => {
+  it("l'IA non usa un attacco che regala all'avversario l'ultimo premio", () => {
     // Controllo: quando il KO dato a sé non decide niente, Rogo (che manda KO Favillo) va bene.
     expect(mossaIA(rogo(0), 0, 2)).toEqual({ a: "attacca", attacco: 1 });
-    // Con due KO già fatti dall'avversario, il terzo glielo darebbe Tizzonante stesso.
+    // Con un premio solo da prendere per l'avversario, glielo darebbe Tizzonante stesso.
     for (const livello of [1, 2, 3] as Livello[]) expect(mossaIA(rogo(2), 0, livello), `livello ${livello}`).not.toEqual({ a: "attacca", attacco: 1 });
-    // Ed ecco perché: Favillo cade (un KO a testa), ma il terzo dell'avversario arriva prima del secondo nostro.
+    // Ed ecco perché: Favillo cade (un premio a testa), ma l'ultimo dell'avversario arriva prima del nostro secondo.
     const s = esegui(rogo(2), 0, { a: "attacca", attacco: 1 });
     expect([s.fase, s.vincitore]).toEqual(["fine", 1]);
   });
@@ -556,20 +608,18 @@ describe("i KO che ci si fa da soli, e il mana quando l'attacco chiude il turno"
         panchinaMia: [inGioco("grevo", 60)],
         panchinaSua: [inGioco("scattino")],
       });
-      s.giocatori[1].koFatti = koSuoi;
-      return s;
+      return premiRimasti(s, 1, PREMI - koSuoi);
     };
     expect(mossaIA(terremoto(0), 0, 2)).toEqual({ a: "attacca", attacco: 1 });
     expect(mossaIA(terremoto(2), 0, 2)).not.toEqual({ a: "attacca", attacco: 1 });
   });
 
   it("chi perde per un KO dato a sé non si sente dire che l'altro l'ha mandato KO", () => {
-    // Rogo su una creatura che non cade: l'unico KO è quello di Tizzonante, ed è l'ultimo che serviva.
-    const s0 = tavolo({ mio: inGioco("tizzonante", 70), suo: inGioco("tizzonante"), panchinaMia: [inGioco("tizzone")] });
-    s0.giocatori[1].koFatti = 2;
+    // Rogo su una creatura che non cade: l'unico KO è quello di Tizzonante, e dà all'altro l'ultimo premio.
+    const s0 = premiRimasti(tavolo({ mio: inGioco("tizzonante", 70), suo: inGioco("tizzonante"), panchinaMia: [inGioco("tizzone")] }), 1, 1);
     const s = esegui(s0, 0, { a: "attacca", attacco: 1 });
-    expect([s.fase, s.vincitore, s.motivo]).toEqual(["fine", 1, "Sono KO 3 delle tue creature."]);
-    expect(s.registro.find((v) => v.v === "punto")?.testo).toBe("Rino segna il KO numero 3. Era l'ultimo!");
+    expect([s.fase, s.vincitore, s.motivo]).toEqual(["fine", 1, "Rino ha preso tutti i premi."]);
+    expect(s.registro.find((v) => v.v === "premio")?.testo).toBe("Rino prende un premio. Era l'ultimo!");
   });
 
   it("il mana avanzato si perde quando l'attacco chiude il turno, anche se prima l'altro sceglie la nuova attiva", () => {
@@ -582,7 +632,7 @@ describe("i KO che ci si fa da soli, e il mana quando l'attacco chiude il turno"
 
   it("a duello finito non resta nessun mana né nessuna penalità per un turno che non verrà", () => {
     const s0 = tavolo({ mio: inGioco("tizzonante"), suo: inGioco("tizzone", 50), panchinaSua: [inGioco("tizzone")] });
-    s0.giocatori[0].koFatti = 2;
+    premiRimasti(s0, 0, 1);
     s0.giocatori[0].menoMana = 1;
     s0.giocatori[1].menoMana = 2;
     const s = esegui(s0, 0, { a: "attacca", attacco: 0 });

@@ -40,7 +40,8 @@ import {
  * delle volte, il 3 batte il 2 il 54% (chi gioca come «A» ne vince il 52% a parità di livello).
  * Prima del mana il livello 1 aveva solo «niente ritirate» e vinceva quanto il 2: è il passo
  * avanti che lo separa. Un duello dura 13-16 turni in tutto (7-8 a testa). La difficoltà vera
- * dell'avventura resta nei mazzi e nei KO da fare (`avventura/avversari.ts`).
+ * dell'avventura resta nei mazzi (`avventura/avversari.ts`): dal 06/12/2026 i premi da prendere
+ * sono tre con tutti.
  * Deterministico: niente Math.random, gli stessi stati danno le stesse mosse.
  */
 export type Livello = 1 | 2 | 3;
@@ -92,13 +93,14 @@ function valutaAttacco(s: StatoDuello, lato: Lato, indice: number): number {
   const danno = dannoAtteso(s, lato, a);
   const ko = danno >= pvRimasti(dif);
   // Le creature che l'attacco manda KO di sicuro dalla propria parte (danno a sé senza moneta,
-  // colpo alla propria panchina): ognuna è un punto all'avversario, che con quello può vincere.
+  // colpo alla propria panchina): ognuna è un premio all'avversario, che con quello può vincere.
   // Senza questo conto l'IA si faceva sconfiggere da sola pur di fare 20 danni.
   const cadeAttiva = a.effetti.some((e) => e.e === "danno-a-se" && !e.moneta && e.quanto >= pvRimasti(att));
   const colpoPanchina = a.effetti.reduce((n, e) => (e.e === "panchina-propria" ? n + e.quanto : n), 0);
   const cadePanchina = colpoPanchina ? g.panchina.filter((ig) => pvRimasti(ig) <= colpoPanchina).length : 0;
-  const vince = ko && g.koFatti + 1 >= s.koPerVincere;
-  const perde = av.koFatti + (cadeAttiva ? 1 : 0) + cadePanchina >= s.koPerVincere || (cadeAttiva && cadePanchina === g.panchina.length);
+  const vince = ko && g.premi.length <= 1;
+  const regalati = (cadeAttiva ? 1 : 0) + cadePanchina;
+  const perde = (regalati > 0 && regalati >= av.premi.length) || (cadeAttiva && cadePanchina === g.panchina.length);
   // Vincere e perdere insieme è un pareggio: meglio di una sconfitta, peggio di quasi tutto il resto.
   let punti = danno + (ko ? 50 : 0) + (vince && !perde ? 200 : 0) - (perde ? (vince ? 100 : 300) : 0);
   for (const e of a.effetti) {

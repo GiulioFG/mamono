@@ -53,6 +53,11 @@ export interface Sfida {
  * turni la metà delle volte (6 un quarto delle volte, 12 tre quarti), senza perdere creature 6
  * volte su 10. Senza aiuti lo fa 1 volta su 10, ma solo perché l'avversario automatico gioca ogni
  * aiuto che ha: una persona sceglie di non farlo. I premi seguono la fatica.
+ *
+ * Rimisurato il 06/12/2026 con le carte premio (3 a testa con tutti, prima 2 KO coi membri e 3 coi
+ * maestri), stesso avversario automatico, 540 duelli sui primi dodici sfidanti: delle 379 vittorie
+ * il 62% arriva entro 8 turni (prima 87%), il 23% entro 6 (53%), il 99% entro 10 (97%), e il 25%
+ * senza perdere creature (41%). I premi in Conchiglie non sono cambiati.
  */
 const REGOLE: Array<{ regola: Regola; conchiglie: number }> = [
   { regola: { r: "vinci" }, conchiglie: 30 },
@@ -62,7 +67,7 @@ const REGOLE: Array<{ regola: Regola; conchiglie: number }> = [
   { regola: { r: "senza-evoluzioni" }, conchiglie: 60 },
   { regola: { r: "senza-aiuti" }, conchiglie: 50 },
 ];
-/** In più per uno sfidante che conta (un maestro, un campione, Nico): sono duelli più lunghi. */
+/** In più per uno sfidante che conta (un maestro, un campione, Nico): sono duelli più duri. */
 const EXTRA_IMPORTANTE = 20;
 /** L'ultima sfida del giorno dà anche una busta: è il motivo per farle tutte e tre. */
 const BUSTA_DELL_ULTIMA = "sorgente" as const;

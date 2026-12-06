@@ -1,5 +1,5 @@
 import { carta, cartaCreatura, scrittaDanno } from "../carte/carte.ts";
-import { COSTO_RITIRATA, MANA_MASSIMO, POSTI_PANCHINA, possibili, prendi, pvRimasti, type Azione, type Lato, type Posto, type StatoDuello } from "../duello/regole.ts";
+import { COSTO_RITIRATA, MANA_MASSIMO, POSTI_PANCHINA, PREMI, possibili, prendi, pvRimasti, type Azione, type Lato, type Posto, type StatoDuello } from "../duello/regole.ts";
 import { coloreDi } from "../grafica/icone.ts";
 import { esc } from "./app.ts";
 import { aspettoDelLato, htmlArte, htmlCarta, htmlMana, type QualeAspetto } from "./carta-vista.ts";
@@ -52,13 +52,13 @@ export interface ContestoFogli {
 const REGOLE = `
   <h2>Regole in breve</h2>
   <ul class="du-regole">
-    <li><b>Come si vince.</b> Manda KO le creature che chiede l'avversario (i pallini accanto al mana), oppure lascialo senza creature in campo o senza carte da pescare.</li>
+    <li><b>Come si vince.</b> All'inizio ognuno mette da parte ${PREMI} carte del suo mazzo, coperte: sono i premi (i dorsi sotto il mana). Ogni creatura avversaria che va KO te ne fa prendere uno in mano: vince chi prende l'ultimo. Si vince anche lasciando l'avversario senza creature in campo o senza carte da pescare.</li>
     <li><b>Il mana.</b> Al tuo primo turno ne hai 1, poi uno in più a ogni turno, fino a ${MANA_MASSIMO}. Paga tutto, e quello che non spendi si perde.</li>
     <li><b>Il tuo turno.</b> Peschi una carta, poi nell'ordine che vuoi e finché hai mana: evochi creature in panchina (al massimo ${POSTI_PANCHINA}), evolvi, giochi aiuti, al massimo una ritirata. Il turno finisce quando attacchi o quando premi «Fine turno». Chi comincia non attacca nel suo primo turno.</li>
     <li><b>Evoluzioni.</b> Ogni creatura si può evocare da sola; giocata sopra quella da cui evolve costa solo la differenza, anche se è appena entrata.</li>
     <li><b>Attacchi.</b> Costano il mana scritto accanto. Sul punto debole i danni raddoppiano; la resistenza ne toglie 20.</li>
     <li><b>Ritirata.</b> Costa ${COSTO_RITIRATA} mana e scambia l'attiva con una della panchina.</li>
-    <li><b>KO.</b> Ogni KO è un punto per chi l'ha fatto; chi ha perso la creatura sceglie una nuova attiva dalla panchina.</li>
+    <li><b>KO.</b> Ogni KO fa prendere un premio all'avversario; chi ha perso la creatura sceglie una nuova attiva dalla panchina.</li>
     <li><b>Condizioni</b> (solo sull'attiva; tornare in panchina o evolvere le toglie): <i>Veleno</i> 10 danni a ogni fine turno · <i>Sonno</i> niente attacchi né ritirate, a fine turno una moneta può svegliarla · <i>Paralisi</i> ferma per un turno · <i>Confuso</i> quando attacca lancia una moneta: con croce si fa 20 danni e l'attacco salta.</li>
   </ul>`;
 

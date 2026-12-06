@@ -24,8 +24,10 @@ import type { Tipo } from "../motore/tipi.ts";
  *   anche se è appena entrata; aiuti; al massimo una ritirata. Il turno finisce con un attacco
  *   (che costa il suo mana) o passando. Chi comincia non attacca nel suo primo turno.
  * - Debolezza: danni ×2. Resistenza: −20. Valgono solo sull'attiva.
- * - Si vince mandando KO `koPerVincere` creature avversarie (lo decide l'avversario), o quando
- *   l'avversario resta senza creature in campo, o quando non può pescare.
+ * - Le CARTE PREMIO: dopo le mani iniziali ognuno mette da parte, coperte, le prime `PREMI` carte
+ *   del suo mazzo. Ogni creatura avversaria che va KO ti fa prendere un premio in mano.
+ * - Si vince prendendo l'ultimo premio, o quando l'avversario resta senza creature in campo, o
+ *   quando non può pescare.
  * - Condizioni (solo sull'attiva; passare in panchina o evolvere le toglie): AVVELENATO 10 danni a
  *   ogni fine turno; ADDORMENTATO non attacca né si ritira, a fine turno una moneta lo sveglia;
  *   PARALIZZATO non attacca né si ritira fino alla fine del suo prossimo turno; CONFUSO quando
@@ -37,6 +39,11 @@ import type { Tipo } from "../motore/tipi.ts";
  */
 
 export const MANO_INIZIALE = 5;
+/**
+ * Le carte premio di ognuno, uguali in ogni duello (dal 06/12/2026, brief §16: prima si vinceva con
+ * 2, 3 o 4 KO a seconda dell'avversario). Escono dal mazzo: di 20 carte se ne pescano 17.
+ */
+export const PREMI = 3;
 export const POSTI_PANCHINA = 3;
 /** Il mana non cresce oltre questo. Il brief diceva 6: Giulio l'ha portato a 8 (06/12/2026). */
 export const MANA_MASSIMO = 8;
@@ -91,8 +98,12 @@ export interface Giocatore {
   manaMassimo: number;
   /** Quanto mana in meno avrai nel tuo prossimo turno (sovraccarico, togli-mana). */
   menoMana: number;
-  /** Le creature avversarie cadute, comprese quelle cadute per un colpo dato a sé stesse. */
-  koFatti: number;
+  /**
+   * Le carte premio, coperte: le prime `PREMI` del mazzo dopo le mani iniziali. Ne prendi una in
+   * mano per ogni creatura avversaria che cade (anche per un colpo che si è data da sola); chi
+   * prende l'ultima vince. Non si pescano e nessun aiuto le cerca.
+   */
+  premi: string[];
 }
 
 type DatiVoce =
@@ -112,8 +123,11 @@ type DatiVoce =
   /** L'attiva di `lato` è cambiata (ritirata, scambio, promozione dopo un KO). */
   | { v: "scambio" }
   | { v: "ko"; carta: string; posto: Posto }
-  /** `lato` è chi ha fatto il KO: `ko` quanti ne ha fatti finora, `servono` per vincere. */
-  | { v: "punto"; ko: number; servono: number }
+  /**
+   * `lato` prende un premio (la prima carta dei suoi premi va in fondo alla mano): è chi ha davanti
+   * la creatura caduta. `restano` quanti premi gli restano dopo questo.
+   */
+  | { v: "premio"; restano: number }
   /**
    * Il mana di `lato` è cambiato: `mana` è quanto ne ha adesso, `meno` quanto ne avrà in meno nel
    * suo prossimo turno (sovraccarico, sabbia, fonte). Tutti e due, così lo schermo che rigioca le
@@ -139,8 +153,6 @@ export interface StatoDuello extends ConSeme {
   dopoPromozione: "fine-turno" | "inizio-turno" | null;
   vincitore: Lato | "pareggio" | null;
   motivo: string | null;
-  /** Quanti KO servono per vincere (uguale per tutti e due). */
-  koPerVincere: number;
   registro: Voce[];
   prossimoId: number;
 }
@@ -328,14 +340,13 @@ export interface OpzioniDuello {
   mazzi: [string[], string[]];
   /** [il tuo nome, quello dell'avversario]. */
   nomi: [string, string];
-  /** Quanti KO servono per vincere. */
-  ko: number;
 }
 
 /**
  * Prepara il tavolo: chi comincia (una moneta), il mazzo mescolato, le 5 carte (ripescate finché
  * c'è una Base), le carte in più per i rimescolamenti dell'altro e quella di chi gioca per
- * secondo. Poi si aspetta che entrambi scelgano l'attiva con `prepara`.
+ * secondo, poi le `PREMI` carte premio messe da parte. Poi si aspetta che entrambi scelgano
+ * l'attiva con `prepara`.
  */
 export function nuovoDuello(o: OpzioniDuello): StatoDuello {
   const vuoto = (nome: string): Giocatore => ({
@@ -349,7 +360,7 @@ export function nuovoDuello(o: OpzioniDuello): StatoDuello {
     mana: 0,
     manaMassimo: 0,
     menoMana: 0,
-    koFatti: 0,
+    premi: [],
   });
   const s: StatoDuello = {
     seme: o.seme,
@@ -363,7 +374,6 @@ export function nuovoDuello(o: OpzioniDuello): StatoDuello {
     dopoPromozione: null,
     vincitore: null,
     motivo: null,
-    koPerVincere: Math.max(1, o.ko),
     registro: [],
     prossimoId: 1,
   };
@@ -399,6 +409,9 @@ export function nuovoDuello(o: OpzioniDuello): StatoDuello {
     const extra = rimescolamenti[altro(l)] + (l === s.primo ? 0 : 1);
     if (extra) pesca(s, l, extra);
   }
+  // I premi dopo le carte in più: chi le pesca le prende dal mazzo, non dai premi, e il mazzo è
+  // già mescolato. Non c'è una voce nel registro: i dorsi sono sul tavolo fin dall'inizio.
+  for (const g of s.giocatori) g.premi = g.mazzo.splice(0, PREMI);
   return s;
 }
 
@@ -494,9 +507,9 @@ function fineTurno(s: StatoDuello): void {
 }
 
 /**
- * Toglie dal campo le creature KO (con gli stadi sotto), conta i KO, decide se qualcuno ha vinto
- * e chi deve scegliere una nuova attiva. Ogni creatura KO vale un punto a chi l'ha messa KO, anche
- * se è caduta per il veleno o per un colpo alla panchina.
+ * Toglie dal campo le creature KO (con gli stadi sotto), dà i premi, decide se qualcuno ha vinto e
+ * chi deve scegliere una nuova attiva. Ogni creatura KO fa prendere un premio a chi l'aveva
+ * davanti, anche se è caduta per il veleno, per un colpo alla panchina o per un colpo dato a sé.
  */
 function controllaKO(s: StatoDuello): void {
   for (const l of [altro(s.diTurno), s.diTurno]) {
@@ -505,16 +518,12 @@ function controllaKO(s: StatoDuello): void {
     const via = (ig: InGioco, posto: Posto) => {
       g.scarti.push(ig.carta, ...ig.sotto);
       registra(s, { v: "ko", lato: l, carta: ig.carta, posto, testo: `${chi(s, l, ig)} è KO!` });
-      avversario.koFatti++;
-      const mancano = s.koPerVincere - avversario.koFatti;
-      const coda = mancano <= 0 ? "Era l'ultimo!" : mancano === 1 ? "Ne manca uno." : `Ne mancano ${mancano}.`;
-      registra(s, {
-        v: "punto",
-        lato: altro(l),
-        ko: avversario.koFatti,
-        servono: s.koPerVincere,
-        testo: frase(s, altro(l), `KO numero ${avversario.koFatti}. ${coda}`, `segna il KO numero ${avversario.koFatti}. ${coda}`),
-      });
+      // Due KO nello stesso colpo con un premio solo: il secondo non dà niente, ha già vinto.
+      if (!avversario.premi.length) return;
+      avversario.mano.push(avversario.premi.shift()!);
+      const restano = avversario.premi.length;
+      const coda = restano === 0 ? "Era l'ultimo!" : restano === 1 ? "Ne resta uno." : `Ne restano ${restano}.`;
+      registra(s, { v: "premio", lato: altro(l), restano, testo: frase(s, altro(l), `Prendi un premio. ${coda}`, `prende un premio. ${coda}`) });
     };
     if (g.attiva && pvRimasti(g.attiva) === 0) {
       via(g.attiva, "attiva");
@@ -532,12 +541,11 @@ function controllaKO(s: StatoDuello): void {
   const ragione = ["", ""];
   for (const l of [0, 1] as Lato[]) {
     const g = s.giocatori[l];
-    if (g.koFatti >= s.koPerVincere) {
+    if (!g.premi.length) {
       vince[l] = true;
-      const n = s.koPerVincere;
-      // Il punto va a chi ha davanti la creatura caduta, anche se è caduta per un colpo dato a sé
-      // stessa: «hai mandato KO» sarebbe falso, quindi si dice di chi erano le creature.
-      ragione[l] = l === 0 ? `Sono KO ${n} creature di ${s.giocatori[1].nome}.` : `Sono KO ${n} delle tue creature.`;
+      // «Hai mandato KO» sarebbe falso quando l'ultima è caduta per un colpo dato a sé stessa: si
+      // dice solo dei premi.
+      ragione[l] = l === 0 ? "Hai preso tutti i premi." : `${g.nome} ha preso tutti i premi.`;
     }
     if (!g.attiva && !g.panchina.length) {
       vince[altro(l)] = true;

@@ -287,7 +287,7 @@ I suoni brevi: menu, carte, colpi, monete…
 | `suoni/colpo-forte.wav` | Un colpo sul punto debole | · dal codice |
 | `suoni/ko.wav` | Una creatura va KO | · dal codice |
 | `suoni/moneta.wav` | Lancio della moneta | · dal codice |
-| `suoni/premio.wav` | Mandi KO una creatura: un punto in più | · dal codice |
+| `suoni/premio.wav` | Dopo un KO si prende un premio | · dal codice |
 | `suoni/condizione.wav` | Veleno, sonno, paralisi o confusione | · dal codice |
 | `suoni/cura.wav` | Una creatura recupera PV | · dal codice |
 | `suoni/vittoria.wav` | Hai vinto il duello | · dal codice |

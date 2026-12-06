@@ -15,12 +15,14 @@ import { REGIONI, regione, sigilliDelCampione, type Regione } from "./regioni.ts
  * Faro c'è Nico. Prima c'erano anche Teo (il duello di prova) e un primo Nico all'Osservatorio, da
  * dove partiva il tutorial: se ne sono andati con lui.
  *
- * KO per vincere: 2 coi membri, 3 coi maestri, 4 coi campioni e con Nico.
+ * Si vince allo stesso modo con tutti: tre carte premio a testa (`PREMI` in `duello/regole.ts`), una
+ * per ogni creatura avversaria KO. Fino al 06/12/2026 i KO da fare cambiavano con l'avversario (2 coi
+ * membri, 3 coi maestri, 4 coi campioni e con Nico): ora la difficoltà sta nei mazzi e nel livello.
  *
  * I mazzi sono da 20 carte tutte diverse (`carte/mazzi.ts`): con sei creature per tipo un mazzo
  * di un tipo solo non ci arriva, quindi ogni sfidante ha il suo tipo e un secondo tipo, interi.
- * Membri e maestri si distinguono per il secondo tipo, per gli aiuti (i rari solo ai maestri),
- * per il livello e per i KO da fare.
+ * Membri e maestri si distinguono per il secondo tipo, per gli aiuti (i rari solo ai maestri) e
+ * per il livello.
  *
  * Le supreme delle iniziali (Fiammagno, Selvarbo, Marosone) le giocano solo i tre campioni, una
  * copia ciascuno: lì le si vede in campo per la prima volta, e prima un avversario con una carta da
@@ -58,8 +60,6 @@ export interface Avversario {
   /** Dove sta: la palestra (fucina…), o la regione per i campioni (ardenti…); Nico sta nel «faro». */
   luogo: string;
   livello: Livello;
-  /** Quanti KO servono, a te e a lui, per vincere. */
-  ko: number;
   mazzo: string[];
   /** Le buste della prima vittoria. */
   buste: SerieBusta[];
@@ -78,11 +78,10 @@ const A = (
   titolo: string,
   luogoId: string,
   livello: Livello,
-  ko: number,
   mazzo: string[],
   buste: SerieBusta[],
   extra: Partial<Avversario> = {},
-): Avversario => ({ id, nome, titolo, luogo: luogoId, livello, ko, mazzo, buste, rivincita: buste[0], ...extra });
+): Avversario => ({ id, nome, titolo, luogo: luogoId, livello, mazzo, buste, rivincita: buste[0], ...extra });
 
 /**
  * Le creature di un tipo, senza le supreme delle iniziali (quelle le giocano solo i campioni).
@@ -108,54 +107,54 @@ function dueTipi(principale: Tipo, secondo: Tipo, aiuti: string[], ...altre: str
 }
 
 /**
- * Un campione: livello 3, 4 KO, una busta Corona alla prima vittoria. Si sfida con i sigilli della
+ * Un campione: livello 3, una busta Corona alla prima vittoria. Si sfida con i sigilli della
  * sua regione, e il titolo porta il nome della regione (che è provvisorio e sta in `regioni.ts`).
  */
 function campione(id: string, nome: string, regioneId: string, mazzo: string[]): Avversario {
   const r = regione(regioneId);
-  return A(id, nome, `Campione · ${r.nome}`, r.id, 3, 4, mazzo, ["corona"], { sigilli: sigilliDelCampione(r) });
+  return A(id, nome, `Campione · ${r.nome}`, r.id, 3, mazzo, ["corona"], { sigilli: sigilliDelCampione(r) });
 }
 
 export const AVVERSARI: Avversario[] = [
   // ── Fucina (brace) ──
-  A("rocco", "Rocco", "Membro della Fucina", "fucina", 1, 2, dueTipi("brace", "germoglio", AIUTI_MEMBRO), ["sorgente"]),
-  A("lia", "Lia", "Membro della Fucina", "fucina", 1, 2, dueTipi("brace", "pietra", AIUTI_MEMBRO), ["sorgente"]),
-  A("brunilde", "Brunilde", "Maestra della Fucina", "fucina", 2, 3,
+  A("rocco", "Rocco", "Membro della Fucina", "fucina", 1, dueTipi("brace", "germoglio", AIUTI_MEMBRO), ["sorgente"]),
+  A("lia", "Lia", "Membro della Fucina", "fucina", 1, dueTipi("brace", "pietra", AIUTI_MEMBRO), ["sorgente"]),
+  A("brunilde", "Brunilde", "Maestra della Fucina", "fucina", 2,
     dueTipi("brace", "marea", [...AIUTI_MAESTRO, "erbe", "esca", "vento-nuovo"]),
     ["sorgente", "abisso"], { sigillo: "brace", richiede: ["rocco", "lia"], rivincita: "abisso" }),
 
   // ── Cava (pietra) ──
-  A("dante", "Dante", "Membro della Cava", "cava", 1, 2, dueTipi("pietra", "tuono", AIUTI_MEMBRO), ["sorgente"]),
-  A("olga", "Olga", "Membro della Cava", "cava", 1, 2, dueTipi("pietra", "ombra", AIUTI_MEMBRO), ["sorgente"]),
-  A("ardesio", "Ardesio", "Maestro della Cava", "cava", 2, 3,
+  A("dante", "Dante", "Membro della Cava", "cava", 1, dueTipi("pietra", "tuono", AIUTI_MEMBRO), ["sorgente"]),
+  A("olga", "Olga", "Membro della Cava", "cava", 1, dueTipi("pietra", "ombra", AIUTI_MEMBRO), ["sorgente"]),
+  A("ardesio", "Ardesio", "Maestro della Cava", "cava", 2,
     dueTipi("pietra", "brace", [...AIUTI_MAESTRO, "fonte", "ricordo", "sabbia"]),
     ["sorgente", "abisso"], { sigillo: "pietra", richiede: ["dante", "olga"], rivincita: "abisso" }),
 
   // ── Serra (germoglio) ──
-  A("gemma", "Gemma", "Membro della Serra", "serra", 1, 2, dueTipi("germoglio", "marea", AIUTI_MEMBRO), ["sorgente"]),
-  A("ugo", "Ugo", "Membro della Serra", "serra", 1, 2, dueTipi("germoglio", "tuono", AIUTI_MEMBRO), ["sorgente"]),
-  A("silvano", "Silvano", "Maestro della Serra", "serra", 2, 3,
+  A("gemma", "Gemma", "Membro della Serra", "serra", 1, dueTipi("germoglio", "marea", AIUTI_MEMBRO), ["sorgente"]),
+  A("ugo", "Ugo", "Membro della Serra", "serra", 1, dueTipi("germoglio", "tuono", AIUTI_MEMBRO), ["sorgente"]),
+  A("silvano", "Silvano", "Maestro della Serra", "serra", 2,
     dueTipi("germoglio", "ombra", [...AIUTI_MAESTRO, "erbe", "fonte", "ricordo"]),
     ["sorgente", "abisso"], { sigillo: "germoglio", richiede: ["gemma", "ugo"], rivincita: "abisso" }),
 
   // ── Torre dei Venti (tuono) ──
-  A("zeno", "Zeno", "Membro della Torre", "torre", 1, 2, dueTipi("tuono", "ombra", AIUTI_MEMBRO), ["sorgente"]),
-  A("vera", "Vera", "Membro della Torre", "torre", 1, 2, dueTipi("tuono", "marea", AIUTI_MEMBRO), ["sorgente"]),
-  A("folco", "Folco", "Maestro della Torre", "torre", 2, 3,
+  A("zeno", "Zeno", "Membro della Torre", "torre", 1, dueTipi("tuono", "ombra", AIUTI_MEMBRO), ["sorgente"]),
+  A("vera", "Vera", "Membro della Torre", "torre", 1, dueTipi("tuono", "marea", AIUTI_MEMBRO), ["sorgente"]),
+  A("folco", "Folco", "Maestro della Torre", "torre", 2,
     dueTipi("tuono", "germoglio", [...AIUTI_MAESTRO, "erbe", "esca", "sabbia"]),
     ["sorgente", "abisso"], { sigillo: "tuono", richiede: ["zeno", "vera"], rivincita: "abisso" }),
 
   // ── Porto (marea) ──
-  A("nadia", "Nadia", "Membro del Porto", "porto", 1, 2, dueTipi("marea", "germoglio", AIUTI_MEMBRO), ["sorgente"]),
-  A("remo", "Remo", "Membro del Porto", "porto", 1, 2, dueTipi("marea", "ombra", AIUTI_MEMBRO), ["sorgente"]),
-  A("marina", "Marina", "Maestra del Porto", "porto", 2, 3,
+  A("nadia", "Nadia", "Membro del Porto", "porto", 1, dueTipi("marea", "germoglio", AIUTI_MEMBRO), ["sorgente"]),
+  A("remo", "Remo", "Membro del Porto", "porto", 1, dueTipi("marea", "ombra", AIUTI_MEMBRO), ["sorgente"]),
+  A("marina", "Marina", "Maestra del Porto", "porto", 2,
     dueTipi("marea", "pietra", [...AIUTI_MAESTRO, "fonte", "ricordo", "vento-nuovo"]),
     ["sorgente", "abisso"], { sigillo: "marea", richiede: ["nadia", "remo"], rivincita: "abisso" }),
 
   // ── Biblioteca (ombra) ──
-  A("ettore", "Ettore", "Membro della Biblioteca", "biblioteca", 1, 2, dueTipi("ombra", "brace", AIUTI_MEMBRO), ["sorgente"]),
-  A("nives", "Nives", "Membro della Biblioteca", "biblioteca", 1, 2, dueTipi("ombra", "germoglio", AIUTI_MEMBRO), ["sorgente"]),
-  A("corvina", "Corvina", "Maestra della Biblioteca", "biblioteca", 2, 3,
+  A("ettore", "Ettore", "Membro della Biblioteca", "biblioteca", 1, dueTipi("ombra", "brace", AIUTI_MEMBRO), ["sorgente"]),
+  A("nives", "Nives", "Membro della Biblioteca", "biblioteca", 1, dueTipi("ombra", "germoglio", AIUTI_MEMBRO), ["sorgente"]),
+  A("corvina", "Corvina", "Maestra della Biblioteca", "biblioteca", 2,
     dueTipi("ombra", "tuono", [...AIUTI_MAESTRO, "erbe", "sabbia", "esca"]),
     ["sorgente", "abisso"], { sigillo: "ombra", richiede: ["ettore", "nives"], rivincita: "abisso" }),
 
@@ -168,7 +167,7 @@ export const AVVERSARI: Avversario[] = [
     componi(["marosone", ...TIPO.marea, ...TIPO.tuono, "taccuino", "borraccia", "fischietto", "bussola", "rete", "vento-nuovo", "esca"])),
 
   // ── In cima al Faro ──
-  A("nico-faro", "Nico", "In cima al Faro", "faro", 3, 4,
+  A("nico-faro", "Nico", "In cima al Faro", "faro", 3,
     componi(["tempestra", "vorago", ...TIPO.tuono, ...TIPO.ombra, "taccuino", "fischietto", "fonte", "vento-nuovo", "esca", "sabbia"]),
     ["corona", "corona"], { sigilli: [...TIPI], rivincita: "corona" }),
 ];
@@ -186,7 +185,7 @@ export const SIGILLI_PER_IL_FARO = 6;
 export const FINALE = "nico-faro";
 
 /**
- * Un duello che conta: maestri, campioni e Nico. Sono più lunghi, quindi danno qualche Conchiglia
+ * Un duello che conta: maestri, campioni e Nico. Sono più duri, quindi danno qualche Conchiglia
  * in più (`economia.ts`, `sfide.ts`) e hanno la musica del maestro.
  */
 export function importante(a: Avversario): boolean {

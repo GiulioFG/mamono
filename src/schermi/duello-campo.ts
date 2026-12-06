@@ -1,6 +1,6 @@
 import { carta, cartaCreatura } from "../carte/carte.ts";
 import type { Lato, Posto, StatoDuello, InGioco } from "../duello/regole.ts";
-import { MANA_MASSIMO, POSTI_PANCHINA, pvRimasti } from "../duello/regole.ts";
+import { MANA_MASSIMO, POSTI_PANCHINA, PREMI, pvRimasti } from "../duello/regole.ts";
 import { coloreDi } from "../grafica/icone.ts";
 import { esc } from "./app.ts";
 import { aspettoDelLato, aspettoVisibile, htmlArte, htmlCarta, htmlDorso } from "./carta-vista.ts";
@@ -19,7 +19,7 @@ import { ricordaPosizioni } from "./duello-effetti.ts";
  * Disposizione (telefono in verticale per primo): in alto l'avversario (panchina, poi attiva), in
  * mezzo la barra dei messaggi, sotto le tue creature (attiva, poi panchina), la mano e i comandi.
  * Le due file con l'attiva sono simmetriche: ai lati mazzo e scarti da una parte, il segnapunti
- * (mana e KO) dall'altra.
+ * (mana e premi) dall'altra.
  * Su schermi larghi a destra c'è il registro.
  */
 
@@ -33,8 +33,10 @@ export interface LatoTavolo {
   panchina: HTMLElement;
   mazzo: HTMLElement;
   scarti: HTMLElement;
-  /** Il segnapunti: le gemme del mana e i pallini dei KO. */
+  /** Il segnapunti: le gemme del mana e, sotto, i dorsi dei premi che restano da prendere. */
   punteggio: HTMLElement;
+  /** I dorsi dei premi (dentro il segnapunti): è da qui che parte il premio preso. */
+  premi: HTMLElement;
   /** Dove arrivano le carte pescate: la tua mano, o il ventaglio di dorsi dell'avversario. */
   mano: HTMLElement;
 }
@@ -62,8 +64,8 @@ function pile(lato: Lato, zona: Zona): string {
 
 function punteggio(lato: Lato): string {
   return `<div class="du-punteggio" data-lato="${lato}">
-      <span class="du-mana"><span class="du-mana-gemme"></span><span class="du-mana-scritta"><b></b> mana<small class="du-mana-meno"></small></span></span>
-      <span class="du-ko"><span class="du-ko-pallini"></span><small>KO</small></span>
+      <span class="du-mana" role="img"><span class="du-mana-gemme"></span><span class="du-mana-scritta"><b></b> mana<small class="du-mana-meno"></small></span></span>
+      <span class="du-premi" role="img"><span class="du-premi-carte"></span><small>Premi</small></span>
     </div>`;
 }
 
@@ -101,6 +103,7 @@ export function creaTavolo(sezione: HTMLElement, intestazione: string): Tavolo {
       mazzo: r.querySelector(".du-mazzo")!,
       scarti: r.querySelector(".du-scarti")!,
       punteggio: r.querySelector(".du-punteggio")!,
+      premi: r.querySelector(".du-premi")!,
       mano: l === 0 ? radice.querySelector<HTMLElement>(".du-mano")! : r.querySelector<HTMLElement>(".du-mano-avv")!,
     };
   };
@@ -271,7 +274,8 @@ export function disegnaCampo(t: Tavolo, s: StatoDuello, o: OpzioniDisegno = {}):
     lt.scarti.querySelector(".du-conta")!.textContent = String(g.scarti.length);
     lt.scarti.classList.toggle("vuota", g.scarti.length === 0);
     lt.scarti.setAttribute("aria-label", `Pila degli scarti: ${g.scarti.length} carte${cima ? `, in cima ${carta(cima).nome}` : ""}`);
-    aggiornaPunteggio(lt.punteggio, g.mana, g.manaMassimo, g.menoMana, g.koFatti, s.koPerVincere);
+    aggiornaPunteggio(lt.punteggio, g.mana, g.manaMassimo, g.menoMana);
+    aggiornaPremi(lt.premi, g.premi.length);
     if (lato === 1) {
       const n = g.mano.length;
       const m = lt.mano;
@@ -336,8 +340,8 @@ export function elementoMano(t: Tavolo, i: number): HTMLElement | null {
  * Così si vede a colpo d'occhio sia quanto puoi spendere sia quanto crescerai. Si riscrive solo se
  * cambia qualcosa (chiave nel `dataset`), per non far ripartire il `pop` delle gemme.
  */
-function aggiornaPunteggio(el: HTMLElement, mana: number, massimo: number, meno: number, ko: number, servono: number): void {
-  const chiave = `${mana}/${massimo}/${meno}/${ko}/${servono}`;
+function aggiornaPunteggio(el: HTMLElement, mana: number, massimo: number, meno: number): void {
+  const chiave = `${mana}/${massimo}/${meno}`;
   if (el.dataset.chiave === chiave) return;
   el.dataset.chiave = chiave;
   const gemme = Math.max(MANA_MASSIMO, mana);
@@ -349,6 +353,26 @@ function aggiornaPunteggio(el: HTMLElement, mana: number, massimo: number, meno:
   ).join("");
   el.querySelector(".du-mana-scritta b")!.textContent = String(mana);
   el.querySelector(".du-mana-meno")!.textContent = meno ? ` −${meno} al prossimo turno` : "";
-  el.querySelector(".du-ko-pallini")!.innerHTML = Array.from({ length: servono }, (_, i) => `<span class="du-ko-pallino ${i < ko ? "pieno" : ""}"></span>`).join("");
-  el.setAttribute("aria-label", `Mana ${mana} su ${massimo}${meno ? `, ${meno} in meno al prossimo turno` : ""}. KO ${ko} su ${servono}.`);
+  el.querySelector(".du-mana")!.setAttribute("aria-label", `Mana ${mana} su ${massimo}${meno ? `, ${meno} in meno al prossimo turno` : ""}.`);
+}
+
+/**
+ * I premi di un lato: `PREMI` posti, coperti quelli ancora da prendere e vuoti (un contorno) quelli
+ * già presi, così i dorsi rimasti non scivolano di posto e si vede quanti ne mancano. Si prendono da
+ * destra: il dorso che parte per la mano (`ultimoPremio`) è quello più a destra. Riscritti solo
+ * quando il numero cambia, come le gemme.
+ */
+function aggiornaPremi(el: HTMLElement, restano: number): void {
+  if (el.dataset.n === String(restano)) return;
+  el.dataset.n = String(restano);
+  el.querySelector(".du-premi-carte")!.innerHTML = Array.from({ length: Math.max(PREMI, restano) }, (_, i) =>
+    i < restano ? htmlDorso("du-premio") : '<span class="du-premio-preso"></span>',
+  ).join("");
+  el.setAttribute("aria-label", restano === 1 ? "Premi: ne resta uno da prendere" : `Premi: ne restano ${restano} da prendere`);
+}
+
+/** Il dorso del premio che un lato prenderà adesso (il più a destra), o null se non ne ha. */
+export function ultimoPremio(t: Tavolo, lato: Lato): HTMLElement | null {
+  const dorsi = t.lati[lato].premi.querySelectorAll<HTMLElement>(".du-premio");
+  return dorsi[dorsi.length - 1] ?? null;
 }

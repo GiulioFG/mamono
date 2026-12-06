@@ -358,18 +358,6 @@
   font-size: 0.78rem;
   color: var(--inchiostro-2);
 }
-.reg-ko {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-}
-.reg-ko-pallino {
-  width: 0.65em;
-  height: 0.65em;
-  border-radius: 50%;
-  background: var(--rosso);
-  border: 1px solid var(--inchiostro);
-}
 .reg-premio {
   display: inline-flex;
   align-items: center;

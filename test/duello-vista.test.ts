@@ -45,7 +45,7 @@ function firma(s: StatoDuello, soloQuante: [boolean, boolean], conMana: boolean)
       mana: conMana ? g.mana : null,
       manaMassimo: g.manaMassimo,
       menoMana: g.menoMana,
-      koFatti: g.koFatti,
+      premi: [...g.premi],
       scarti: [...g.scarti].sort(),
       attiva: creatura(g.attiva),
       panchina: g.panchina.map(creatura),
@@ -67,7 +67,7 @@ function rimescolati(voci: Voce[]): [boolean, boolean] {
  */
 function giocaDuello(seme: number, mazzi: [string[], string[]], controlla: (s: StatoDuello, lato: Lato) => void, dopo: (s0: StatoDuello, s1: StatoDuello, m: { lato: Lato; az: Azione }) => void): StatoDuello {
   const dado: ConSeme = { seme: seme * 7919 };
-  let s = nuovoDuello({ seme, mazzi, nomi: ["Tu", "Rino"], ko: 4 });
+  let s = nuovoDuello({ seme, mazzi, nomi: ["Tu", "Rino"] });
   s = preparaIA(s, 0, 2);
   s = preparaIA(s, 1, 2);
   for (let passi = 0; passi < 900 && s.fase !== "fine"; passi++) {
@@ -95,7 +95,7 @@ const COPPIE: Array<[string, string]> = [
 /** Un tavolo al turno 3, tocca a te: Favillo contro Muschietto, mano e mana li decide il test. */
 function tavoloVista(): StatoDuello {
   const mazzo = MAZZI_INIZIALI[0].carte;
-  const s = nuovoDuello({ seme: 3, mazzi: [mazzo, mazzo], nomi: ["Tu", "Rino"], ko: 3 });
+  const s = nuovoDuello({ seme: 3, mazzi: [mazzo, mazzo], nomi: ["Tu", "Rino"] });
   s.fase = "turno";
   s.turno = 3;
   s.diTurno = 0;
@@ -132,7 +132,7 @@ describe("la vista del tavolo segue le voci del registro", () => {
   it("dopo la preparazione: tolti il primo turno, il primo mana e la prima pescata, le voci li rifanno uguali", () => {
     for (let seme = 1; seme <= 40; seme++) {
       const mazzo = MAZZI_INIZIALI[seme % 3].carte;
-      let s = nuovoDuello({ seme, mazzi: [mazzo, AVVERSARI[seme % AVVERSARI.length].mazzo], nomi: ["Tu", "Rino"], ko: 3 });
+      let s = nuovoDuello({ seme, mazzi: [mazzo, AVVERSARI[seme % AVVERSARI.length].mazzo], nomi: ["Tu", "Rino"] });
       s = preparaIA(s, 0, 1);
       const prima = s.registro.length;
       s = preparaIA(s, 1, 2);
@@ -307,7 +307,7 @@ describe("suoni e tempi", () => {
     expect(suonoDi(v({ v: "danno", posto: "attiva", quanto: 40, effetto: "debolezza" }))).toBe("colpo-forte");
     expect(suonoDi(v({ v: "ko", carta: "favillo", posto: "attiva" }))).toBe("ko");
     expect(suonoDi(v({ v: "moneta", testa: true }))).toBe("moneta");
-    expect(suonoDi(v({ v: "punto", ko: 1, servono: 3 }))).toBe("premio");
+    expect(suonoDi(v({ v: "premio", restano: 2 }))).toBe("premio");
     expect(suonoDi(v({ v: "condizione", condizione: "avvelenato" }))).toBe("condizione");
     expect(suonoDi(v({ v: "condizione", condizione: "guarita" }))).toBeNull();
     expect(suonoDi(v({ v: "cura", posto: "attiva", quanto: 30 }))).toBe("cura");

@@ -142,6 +142,10 @@ su Favillo (1) costa 2; Fiammagno (130 PV, costa 6) su Fiammardo (3) costa 3.
 
 ### Vincere
 
+> **Cambiato dopo la fase 4** (sezione 16): le carte premio sono tornate, **tre a testa con tutti
+> gli sfidanti**, e ogni KO te ne fa prendere una in mano. La tabella qui sotto è la regola di
+> prima, che non vale più.
+
 Niente carte premio da mettere da parte: si vince mandando KO un certo numero di creature.
 
 | Avversario | KO per vincere |
@@ -302,8 +306,8 @@ Ogni fase finisce con il gioco giocabile e i test verdi.
 
 ## 11. Da tarare giocando
 
-Tetto del mana (8), costi delle creature e degli attacchi, KO per vincere, posti in panchina (3),
-quante Conchiglie vale un doppione. Si cambiano tutti da un solo file di numeri.
+Tetto del mana (8), costi delle creature e degli attacchi, premi (3; prima i KO per vincere),
+posti in panchina (3), quante Conchiglie vale un doppione. Si cambiano tutti da un solo file di numeri.
 
 ## 12. Cosa è cambiato strada facendo (fase 1)
 
@@ -435,3 +439,61 @@ quante Conchiglie vale un doppione. Si cambiano tutti da un solo file di numeri.
     solo quello che cambia mentre si gioca, e in mano per stare fuori dal margine il segno sarebbe
     dovuto uscire dalla mano, che lo tagliava.
   - La carta con un'immagine non ha più bordo né fondo, e ha gli angoli della carta vuota.
+
+## 16. Dopo la fase 4: le carte premio
+
+Richiesta dopo aver provato la fase 4: «Carte premio rimettiamole, 3 e ogni KO ti dà una carta».
+Le carte e le evoluzioni non cambiano qui: sono una riprogettazione a parte, ancora da decidere.
+
+**Cosa cambia**
+
+- Dopo le mani iniziali (e dopo le carte in più dei rimescolamenti e di chi gioca per secondo)
+  ognuno mette da parte, coperte, le prime **3 carte** del suo mazzo: i **premi**. Sono tre con
+  tutti: membri, maestri, campioni e Nico. Il numero sta in `PREMI` (`duello/regole.ts`).
+- Ogni creatura avversaria che va KO ti fa prendere **un premio in mano**: anche se è caduta per
+  il veleno, per un colpo alla panchina o per un colpo che si è data da sola. Due KO nello stesso
+  colpo valgono due premi.
+- **Vinci quando prendi l'ultimo.** Restano le altre due vittorie: l'avversario senza creature in
+  campo, o senza carte da pescare.
+- I premi non si pescano e nessun aiuto li cerca: di 20 carte se ne pescano **17**.
+- I KO per vincere di ogni avversario (2 coi membri, 3 coi maestri, 4 coi campioni e con Nico)
+  non ci sono più: né nei dati degli sfidanti, né nelle schede della regione, né nella
+  presentazione del duello, che ora dice «3 premi a testa: uno per ogni KO».
+- **Sul tavolo** i pallini dei KO sono diventati i premi: tre dorsi piccoli sotto il mana, di
+  qua e di là. Quando ne prendi uno, il dorso più a destra vola in mano come una carta pescata
+  (stessa durata, 240 ms) e il suo posto resta segnato da un contorno tratteggiato, così si vede
+  quanti ne mancano senza che gli altri si spostino.
+- **L'avversario automatico** conta i premi invece dei KO: non usa un attacco che, mandando KO una
+  sua creatura, regala all'altro l'ultimo premio.
+
+**Perché così.** È la regola chiesta: un KO non è più solo un punto, è anche una carta in più, e
+per vincere serve la stessa cosa con tutti. La difficoltà degli sfidanti resta nei mazzi e nel
+livello dell'avversario automatico.
+
+**Il bilanciamento.** I tre mazzi iniziali giocati dall'avversario automatico di livello 2 contro
+ogni sfidante, con gli stessi semi del test «la curva di difficoltà» (12 duelli per mazzo e
+sfidante, 792 in tutto; fra parentesi con 40, 2.640 in tutto):
+
+| | Prima (2, 3 o 4 KO) | Con i premi |
+|---|---|---|
+| Membri (livello 1), media | 76% (75%) | 72% (71%) |
+| Il membro più duro | Gemma 61% | Lia 58% |
+| Maestri (livello 2), media | 56% (53%) | 50% (52%) |
+| Campioni e Nico (livello 3), media | 41% (44%) | 40% (44%) |
+| Turni per duello, in tutto | 14,0 (13,7) | 14,8 (14,7) |
+| Finiti a mazzo vuoto | 21 su 792 (38 su 2.640) | 181 su 792 (498 su 2.640) |
+
+Le soglie del test passano senza toccare né loro né i mazzi: i membri restano sopra il 65% in
+media e nessuno sotto il 45%, nessuno sfidante è un muro o una passeggiata. Le sfide del giorno
+si fanno più strette (avversario di livello 3, primi dodici sfidanti, 540 duelli): delle vittorie,
+quelle entro 8 turni passano dall'87% al 62%, quelle senza perdere creature dal 41% al 25%. I loro
+premi in Conchiglie non sono cambiati.
+
+**Da guardare: il mazzo vuoto.** Con 17 carte da pescare quasi un duello su cinque finisce perché
+qualcuno non può più pescare (prima fra l'1 e il 3%). Succede verso il turno 17-20, cioè 8-10 a
+testa: una pescata a turno più quelle degli aiuti e delle ricerche bastano a finire 17 carte. Quasi
+sempre i duelli erano vicini alla fine (in 395 dei 498 a qualcuno mancava un premio solo; in 204 a
+tutti e due), e capita più coi membri (26% dei duelli) che coi maestri (13%) e coi campioni e Nico (7%),
+perché coi membri prima bastavano 2 KO. Chi lo perde è diviso a metà (247 il giocatore, 251
+l'avversario). Non si è corretto qui: dipende da quante carte ha un mazzo, che è proprio una delle
+decisioni aperte della riprogettazione.

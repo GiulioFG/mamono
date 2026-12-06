@@ -141,19 +141,21 @@ interface DatiRegione {
   aperta?: string;
 }
 
-/** Una riga della scheda: chi è, cosa serve per vincere, cosa si vince, e se l'hai già battuto. */
+/**
+ * Una riga della scheda: chi è, cosa si vince, e se l'hai già battuto. Cosa serve per vincere non
+ * c'è più: dal 06/12/2026 è uguale con tutti (tre premi a testa, `PREMI` in `duello/regole.ts`).
+ */
 function voceSfidante(a: Avversario, dopo: (a: Avversario) => Dopo): Voce {
   const p = partita();
   const permesso = puoSfidare(p, a.id);
   const fatto = battuto(p, a.id);
   const premio = fatto ? htmlPremio({ buste: [a.rivincita] }) : htmlPremio({ buste: a.buste });
-  const ko = Array.from({ length: a.ko }, () => '<span class="reg-ko-pallino"></span>').join("");
   return {
     testo: `<span class="reg-sfidante${fatto ? " reg-sfidante--battuto" : ""}">
         <span class="reg-ritratto">${htmlRitrattoPersonaggio(a.id, "reg-ritratto-img")}</span>
         <span class="reg-info">
           <span class="reg-chi"><b>${esc(a.nome)}</b> <small>${esc(a.titolo)}</small></span>
-          <span class="reg-dettagli"><span class="reg-ko" title="KO per vincere">${ko} ${a.ko} KO</span><span class="reg-premio">${fatto ? "rivincita:" : "premio:"} ${premio}</span></span>
+          <span class="reg-dettagli"><span class="reg-premio">${fatto ? "rivincita:" : "premio:"} ${premio}</span></span>
         </span>
         ${fatto ? '<span class="reg-timbro" aria-label="Battuto">✓</span>' : ""}
       </span>`,

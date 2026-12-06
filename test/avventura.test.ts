@@ -157,8 +157,8 @@ describe("la strada dell'avventura", () => {
   });
 });
 
-function duello(seme: number, mazzi: [string[], string[]], livelli: [Livello, Livello], ko: number) {
-  let s = nuovoDuello({ seme, mazzi, nomi: ["giocatore", "avversario"], ko });
+function duello(seme: number, mazzi: [string[], string[]], livelli: [Livello, Livello]) {
+  let s = nuovoDuello({ seme, mazzi, nomi: ["giocatore", "avversario"] });
   s = preparaIA(s, 0, livelli[0]);
   s = preparaIA(s, 1, livelli[1]);
   for (let passi = 0; passi < 400 && s.fase !== "fine"; passi++) {
@@ -171,30 +171,40 @@ function duello(seme: number, mazzi: [string[], string[]], livelli: [Livello, Li
 describe("la curva di difficoltà", () => {
   /**
    * Ogni mazzo iniziale (giocato dall'avversario automatico di livello 2, al posto della persona)
-   * contro ogni avversario, con i suoi KO per vincere e il suo livello. Una persona gioca meglio, quindi
-   * sono pavimenti. Il controllo: i membri delle palestre (livello 1, il primo gradino ora che il
+   * contro ogni avversario, col suo livello. Una persona gioca meglio, quindi sono pavimenti. Il controllo: i membri delle palestre (livello 1, il primo gradino ora che il
    * duello di prova non c'è più) si battono in media almeno due volte su tre, nessuno di loro è un
    * ostacolo, e nessun avversario è un muro (né una passeggiata) in media sui tre mazzi.
    *
    * Misurato il 06/12/2026 (fase 2, mana fino a 8), su questi semi: i membri in media il 75%, il più
-   * duro (Gemma) il 58%. Le soglie stanno sotto con margine: 12 duelli per mazzo sono pochi, e la
-   * fortuna a 2 KO pesa.
+   * duro (Gemma) il 58%. Rimisurato lo stesso giorno con le carte premio (3 a testa con tutti invece
+   * di 2, 3 o 4 KO secondo l'avversario, brief §16): membri 72% (prima 76%, il più duro Lia col
+   * 58%), maestri 50% (56%), campioni e Nico 40% (41%). Le soglie non sono cambiate e i mazzi
+   * nemmeno. Le soglie stanno sotto con margine: 12 duelli per mazzo sono pochi.
+   *
+   * Si stampano anche i duelli finiti a mazzo vuoto: con tre carte in meno da pescare (17) sono
+   * passati da 21 a 181 su 792, quasi tutti a un premio dalla fine (vedi il brief, §16).
    */
   it("i membri delle palestre si battono, nessuno è un muro", () => {
     const N = 12;
     const righe: string[] = [];
     const medie = new Map<string, number>();
+    let mazzoVuoto = 0;
     for (const a of AVVERSARI) {
       const quote = MAZZI_INIZIALI.map((m, i) => {
         let vinte = 0;
-        for (let k = 1; k <= N; k++) if (duello(k * 7 + i, [m.carte, a.mazzo], [2, a.livello], a.ko).vincitore === 0) vinte++;
+        for (let k = 1; k <= N; k++) {
+          const s = duello(k * 7 + i, [m.carte, a.mazzo], [2, a.livello]);
+          if (s.vincitore === 0) vinte++;
+          if (/pescare/.test(s.motivo ?? "")) mazzoVuoto++;
+        }
         return vinte / N;
       });
       const media = quote.reduce((x, y) => x + y, 0) / quote.length;
       medie.set(a.id, media);
-      righe.push(`${a.nome.padEnd(9)} L${a.livello} ${a.ko} KO  ${quote.map((q) => `${Math.round(q * 100)}%`.padStart(5)).join("")}`);
+      righe.push(`${a.nome.padEnd(9)} L${a.livello}  ${quote.map((q) => `${Math.round(q * 100)}%`.padStart(5)).join("")}`);
     }
     console.log(`Vittorie dei mazzi iniziali (${MAZZI_INIZIALI.map((m) => m.nome).join(" / ")}):\n${righe.join("\n")}`);
+    console.log(`Finiti a mazzo vuoto: ${mazzoVuoto} su ${AVVERSARI.length * MAZZI_INIZIALI.length * N}`);
     const membri = AVVERSARI.filter((a) => a.livello === 1).map((a) => medie.get(a.id)!);
     expect(membri.reduce((x, y) => x + y, 0) / membri.length).toBeGreaterThanOrEqual(0.65);
     for (const m of membri) expect(m).toBeGreaterThanOrEqual(0.45);

@@ -14,6 +14,7 @@ import {
   nuovoDuello,
   possibili,
   prepara,
+  PREMI,
   type Azione,
   type InGioco,
   type Lato,
@@ -24,7 +25,7 @@ import {
 import { htmlRitrattoPersonaggio } from "../grafica/ritratto-personaggio.ts";
 import { esc, vai, type Dopo, type Schermata } from "./app.ts";
 import { aspettoDelLato, htmlBusta, htmlCarta, htmlDorso, htmlSigillo, urlCarta } from "./carta-vista.ts";
-import { ZONE, creaTavolo, disegnaCampo, disegnaMano, elementoCreatura, elementoMano, type Disegno, type Tavolo, type Zona } from "./duello-campo.ts";
+import { ZONE, creaTavolo, disegnaCampo, disegnaMano, elementoCreatura, elementoMano, ultimoPremio, type Disegno, type Tavolo, type Zona } from "./duello-campo.ts";
 import { FogliDuello, type Modo } from "./duello-fogli.ts";
 import { Trascinamento, type Meta, type Presa } from "./duello-trascina.ts";
 import { DURATE, bagliore, cartaInMostra, entra, moneta, movimentoRidotto, numero, pop, scossa, slancio, striscione, svanisci, vola } from "./duello-effetti.ts";
@@ -154,7 +155,7 @@ class SchermoDuello {
     });
     // Chi gioca non ha un nome (non si scrive più): i messaggi gli parlano in seconda persona, e
     // «Tu» si legge solo nella presentazione.
-    this.s = nuovoDuello({ seme, mazzi: [mazzo, this.a.mazzo], nomi: ["Tu", this.a.nome], ko: this.a.ko });
+    this.s = nuovoDuello({ seme, mazzi: [mazzo, this.a.mazzo], nomi: ["Tu", this.a.nome] });
     this.vista = structuredClone(this.s);
     const urls = [...mazzo.map((c) => urlCarta(c, aspettoDelLato(0))), ...this.a.mazzo.map((c) => urlCarta(c, aspettoDelLato(1)))];
     this.pronte = precaricaImmagini(urls.filter((u): u is string => !!u));
@@ -226,7 +227,7 @@ class SchermoDuello {
   private async intro(): Promise<void> {
     this.modo = "intro";
     this.disegnaComandi();
-    const pallini = Array.from({ length: this.a.ko }, () => '<span class="du-ko-pallino"></span>').join("");
+    const premi = Array.from({ length: PREMI }, () => htmlDorso("du-premio")).join("");
     const box = document.createElement("div");
     box.className = "du-intro";
     box.innerHTML = `
@@ -235,7 +236,7 @@ class SchermoDuello {
         <div class="du-vs-x" aria-hidden="true">VS</div>
         <div class="du-vs-lato du-vs-loro">${htmlRitrattoPersonaggio(spriteDi(this.id), "du-vs-ritratto")}<b>${esc(this.a.nome)}</b><small>${esc(this.a.titolo)}</small></div>
       </div>
-      <div class="du-vs-premi"><span class="du-ko-pallini">${pallini}</span><span>Vince chi manda KO ${this.a.ko} creature</span></div>
+      <div class="du-vs-premi"><span class="du-premi-carte">${premi}</span><span>${PREMI} premi a testa: uno per ogni KO</span></div>
       <p class="du-intro-testo">${esc(this.a.nome)} accetta la sfida!</p>
       <div class="du-intro-moneta"></div>
       <p class="du-intro-tocca">tocca per andare avanti</p>`;
@@ -655,11 +656,18 @@ class SchermoDuello {
         applica();
         break;
       }
-      case "punto": {
+      case "premio": {
         if (lato === null) break;
-        applica();
-        const pallini = t.lati[lato].punteggio.querySelectorAll(".du-ko-pallino.pieno");
-        pop(pallini[pallini.length - 1] ?? null);
+        // Come una carta pescata, ma dal posto del premio: il dorso lascia il suo posto vuoto e vola
+        // in mano, dalla misura di una carta del mazzo (dalla sua, piccola, crescerebbe anche il bordo).
+        const dorso = ultimoPremio(t, lato);
+        const prima = this.vista.giocatori[lato].mano.length;
+        if (dorso) {
+          const da = this.rettangoloCarta(dorso.getBoundingClientRect(), t.lati[lato].mazzo.getBoundingClientRect().width);
+          dorso.style.visibility = "hidden";
+          await vola(t.strato, htmlDorso(), da, this.arrivoInMano(lato), DURATE.pesca);
+        }
+        applica(lato === 0 ? prima : undefined);
         break;
       }
       case "mana": {

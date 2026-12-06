@@ -30,7 +30,7 @@ import {
  * una carta. Niente DOM qui dentro, così i test lo controllano a migliaia di mosse.
  *
  * Perché una vista separata dallo stato vero: `esegui` fa tutto in un colpo (un attacco tira le
- * monete, toglie i PV, manda KO, conta il punto, passa il turno e fa pescare l'altro), ma sul tavolo
+ * monete, toglie i PV, manda KO, dà il premio, passa il turno e fa pescare l'altro), ma sul tavolo
  * le cose devono succedere una dopo l'altra. Lo schermo parte dallo stato di prima, applica le
  * voci nuove con `applicaVoce` animandole, e alla fine si riallinea allo stato vero.
  */
@@ -212,9 +212,12 @@ export function applicaVoce(vista: StatoDuello, voce: Voce, mossa: Mossa | null)
       else g.panchina.splice(voce.posto, 1);
       break;
     }
-    case "punto":
-      g.koFatti = voce.ko;
+    case "premio": {
+      // La vista è una copia dello stato vero, premi compresi: la carta giusta va in mano.
+      const presa = g.premi.shift();
+      if (presa) g.mano.push(presa);
       break;
+    }
     case "mana":
       g.mana = voce.mana;
       g.menoMana = voce.meno;
@@ -288,7 +291,7 @@ export function suonoDi(v: Voce): IdSuono | null {
       return "ko";
     case "moneta":
       return "moneta";
-    case "punto":
+    case "premio":
       return "premio";
     case "condizione":
       return v.condizione === "guarita" ? null : "condizione";
@@ -318,7 +321,7 @@ export function durataVoce(v: Voce, mia: boolean): number {
     condizione: 1000,
     scambio: 900,
     ko: 1200,
-    punto: 1000,
+    premio: 1000,
     mana: 700,
     turno: 1100,
     fine: 700,

@@ -43,7 +43,7 @@ tutorial, niente dialoghi, niente da percorrere a piedi: dal titolo al primo due
   una regione si sfida con i due sigilli della regione; i campioni e Nico sono gli unici che
   giocano le supreme.
 - **La regione** è una mappa con un pulsante per palestra e uno per il campione: un tocco apre la
-  scheda con gli sfidanti, i loro KO per vincere, il premio e, se non si può ancora, il perché. In
+  scheda con gli sfidanti, il premio e, se non si può ancora, il perché. In
   alto le voci fisse: **Mazzi, Album, Bottega, Sfide del giorno, Obiettivi, Opzioni**.
 - Ogni vittoria vale **buste** da 5 carte e **Conchiglie**. La prima vittoria contro qualcuno vale
   di più (un maestro dà due buste); le **rivincite** si fanno quante volte vuoi. Perdere non costa
@@ -62,16 +62,18 @@ tutorial, niente dialoghi, niente da percorrere a piedi: dal titolo al primo due
 ### Il duello
 
 - 20 carte a testa, 5 in mano. Si sceglie l'**attiva** fra le creature Base in mano, gratis; chi
-  non ne ha rimescola e ripesca. Chi gioca per secondo pesca una carta in più. In campo l'attiva e
-  fino a 3 creature in **panchina**.
+  non ne ha rimescola e ripesca. Chi gioca per secondo pesca una carta in più. Poi ognuno mette da
+  parte, coperte, le prime **3 carte** del mazzo: i **premi**. In campo l'attiva e fino a 3
+  creature in **panchina**.
 - Il **mana**: 1 al tuo primo turno, poi +1 a ogni tuo turno, fino a 8. Si ricarica a ogni turno
   e non si accumula. Paga tutto: **evocare** una creatura (anche un'evoluta, da sola), farla
   **evolvere** sopra una della sua linea pagando solo la differenza (senza turni d'attesa), gli
   **aiuti** (0, 1 o 2), gli **attacchi** (da 0 a 3) e la **ritirata** (1).
 - Attacca solo l'attiva, una volta per turno, e l'attacco chiude il turno; chi comincia non
   attacca nel suo primo turno.
-- Si **vince** mandando KO un certo numero di creature: 2 coi membri, 3 coi maestri, 4 coi
-  campioni e con Nico. Oppure quando l'avversario resta senza creature in campo o non può pescare.
+- Ogni creatura avversaria che va KO ti fa prendere **un premio** in mano. Si **vince** prendendo
+  l'ultimo dei tre, con tutti gli sfidanti. Oppure quando l'avversario resta senza creature in
+  campo o non può pescare (i premi non si pescano: di 20 carte se ne pescano 17).
 - I tipi girano in cerchio: brace → germoglio → pietra → tuono → marea → ombra → brace. Ognuno
   batte il successivo: chi colpisce la sua **debolezza** fa danni **×2**; alcune creature hanno una
   **resistenza** (−20). Valgono solo sull'attiva.

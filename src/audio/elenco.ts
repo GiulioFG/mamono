@@ -17,7 +17,7 @@ export const SUONI = {
   "colpo-forte": "Un colpo sul punto debole",
   ko: "Una creatura va KO",
   moneta: "Lancio della moneta",
-  premio: "Mandi KO una creatura: un punto in più",
+  premio: "Dopo un KO si prende un premio",
   condizione: "Veleno, sonno, paralisi o confusione",
   cura: "Una creatura recupera PV",
   vittoria: "Hai vinto il duello",

@@ -32,7 +32,7 @@ function chiHaBattuto(...ids: string[]): Partita {
 
 /** Uno stato di fine duello con solo quello che `valutaSfida` guarda. */
 function finale(o: { vincitore?: Lato | "pareggio" | null; turno?: number; primo?: Lato; registro?: Array<Pick<Voce, "v" | "lato">> }): StatoDuello {
-  const s = nuovoDuello({ seme: 1, mazzi: [MAZZI_INIZIALI[0].carte, MAZZI_INIZIALI[1].carte], nomi: ["A", "B"], ko: 3 });
+  const s = nuovoDuello({ seme: 1, mazzi: [MAZZI_INIZIALI[0].carte, MAZZI_INIZIALI[1].carte], nomi: ["A", "B"] });
   s.fase = "fine";
   s.vincitore = o.vincitore === undefined ? 0 : o.vincitore;
   s.turno = o.turno ?? 9;
@@ -146,7 +146,7 @@ describe("com'è andata una sfida", () => {
   it("i tuoi turni contati così sono proprio quelli giocati (duelli veri fra due avversari automatici)", () => {
     const [a, b] = [MAZZI_INIZIALI[0].carte, avversario("rocco").mazzo];
     for (let seme = 1; seme <= 6; seme++) {
-      let s = nuovoDuello({ seme, mazzi: [a, b], nomi: ["A", "B"], ko: 3 });
+      let s = nuovoDuello({ seme, mazzi: [a, b], nomi: ["A", "B"] });
       s = preparaIA(s, 0, 2);
       s = preparaIA(s, 1, 2);
       for (let passi = 0; passi < 400 && s.fase !== "fine"; passi++) {
