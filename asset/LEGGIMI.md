@@ -3,7 +3,7 @@
 > Questo file lo riscrive `npm run asset` ogni volta che lo lanci: le modifiche a mano si perdono.
 
 Tutto quello che vedi e senti nel gioco ha già una versione **fatta dal codice**: le creature
-disegnate, la pixel art del mondo, i suoni sintetizzati, le musiche a 8 bit. Questa cartella
+disegnate, i ritratti a pixel, i suoni sintetizzati, le musiche a 8 bit. Questa cartella
 serve a **sostituirla**, una voce alla volta, con file tuoi. Quello che non sostituisci resta
 com'è: puoi cambiare una creatura sola e lasciare tutto il resto.
 
@@ -96,7 +96,7 @@ Due modi, che si possono usare insieme:
 | `--carta-arte-fondo` | lo sfondo dietro la creatura |
 | `--carta-ombra` | l'ombra sotto la carta |
 
-## A che punto sei: 0 su 516
+## A che punto sei: 0 su 433
 
 | Cartella | Sostituiti |
 |---|---|
@@ -105,13 +105,11 @@ Due modi, che si possono usare insieme:
 | Aiuti (`aiuti/`) | 0 / 11 |
 | Simboli dei tipi (`energie/`) | 0 / 6 |
 | Cornici delle carte (`cornici/`) | 0 / 10 |
-| Personaggi (sprite) (`personaggi/`) | 0 / 32 |
-| Ritratti (`ritratti/`) | 0 / 32 |
-| Tessere del mondo (tile) (`tile/`) | 0 / 33 |
-| Mappa dell'arcipelago (`mondo/`) | 0 / 9 |
+| Ritratti (`ritratti/`) | 0 / 23 |
+| Mappe delle regioni (`regioni/`) | 0 / 4 |
 | Interfaccia (`interfaccia/`) | 0 / 13 |
-| Effetti sonori (`suoni/`) | 0 / 23 |
-| Musica (`musica/`) | 0 / 10 |
+| Effetti sonori (`suoni/`) | 0 / 20 |
+| Musica (`musica/`) | 0 / 9 |
 | Carattere (`font/`) | 0 / 1 |
 
 ## Tutte le voci
@@ -534,52 +532,9 @@ Il bordo delle carte, disegnato da te e steso sopra la carta. Vince la più prec
 | `cornici/rara.png` | Rare (vince su tipo e aiuto) | · dal codice |
 | `cornici/cromatica.png` | Cromatiche (vince su tutte) | · dal codice |
 
-### Personaggi (sprite) — `asset/personaggi/`
-
-Chi cammina nel mondo: tu, la professoressa, i duellanti, gli abitanti.
-
-- **Misura:** foglio 32×64: 2 colonne × 4 righe di riquadri 16×16
-- **Formati:** .png .webp .gif
-- **Consiglio:** Righe dall'alto: guarda giù, su, sinistra, destra. Colonne: passo 1, passo 2. Va bene qualunque misura dei riquadri, purché il foglio sia alto il doppio di quanto è largo. Un'immagine con altre proporzioni vale come figura ferma, uguale in tutte le direzioni. Dall'Officina puoi scaricare il modello attuale e ridisegnarci sopra.
-
-| File | Cosa | Stato |
-|---|---|---|
-| `personaggi/giocatore.png` | Tu | · dal codice |
-| `personaggi/iride.png` | Prof. Iride | · dal codice |
-| `personaggi/teo.png` | Teo | · dal codice |
-| `personaggi/nico.png` | Nico | · dal codice |
-| `personaggi/rocco.png` | Rocco | · dal codice |
-| `personaggi/lia.png` | Lia | · dal codice |
-| `personaggi/brunilde.png` | Brunilde | · dal codice |
-| `personaggi/gemma.png` | Gemma | · dal codice |
-| `personaggi/ugo.png` | Ugo | · dal codice |
-| `personaggi/silvano.png` | Silvano | · dal codice |
-| `personaggi/dante.png` | Dante | · dal codice |
-| `personaggi/olga.png` | Olga | · dal codice |
-| `personaggi/ardesio.png` | Ardesio | · dal codice |
-| `personaggi/zeno.png` | Zeno | · dal codice |
-| `personaggi/vera.png` | Vera | · dal codice |
-| `personaggi/folco.png` | Folco | · dal codice |
-| `personaggi/nadia.png` | Nadia | · dal codice |
-| `personaggi/remo.png` | Remo | · dal codice |
-| `personaggi/marina.png` | Marina | · dal codice |
-| `personaggi/ettore.png` | Ettore | · dal codice |
-| `personaggi/nives.png` | Nives | · dal codice |
-| `personaggi/corvina.png` | Corvina | · dal codice |
-| `personaggi/aurelio.png` | Aurelio | · dal codice |
-| `personaggi/selene.png` | Selene | · dal codice |
-| `personaggi/gaspare.png` | Gaspare | · dal codice |
-| `personaggi/baldo.png` | Baldo | · dal codice |
-| `personaggi/fabbro.png` | Fabbro | · dal codice |
-| `personaggi/giardiniera.png` | Giardiniera | · dal codice |
-| `personaggi/minatore.png` | Minatore | · dal codice |
-| `personaggi/custode.png` | Custode | · dal codice |
-| `personaggi/pescatore.png` | Pescatore | · dal codice |
-| `personaggi/lettrice.png` | Lettrice | · dal codice |
-
 ### Ritratti — `asset/ritratti/`
 
-Il volto accanto ai dialoghi e nella presentazione dei duelli. Senza ritratto si usa lo sprite ingrandito.
+Il volto degli sfidanti nelle schede delle palestre e nella presentazione dei duelli (il tuo, «giocatore», solo nella presentazione). Senza ritratto il gioco disegna un mezzo busto a pixel.
 
 - **Misura:** 128×128, quadrata
 - **Formati:** .png .webp .gif .jpg .jpeg .svg .avif
@@ -588,8 +543,6 @@ Il volto accanto ai dialoghi e nella presentazione dei duelli. Senza ritratto si
 | File | Cosa | Stato |
 |---|---|---|
 | `ritratti/giocatore.png` | Tu | · dal codice |
-| `ritratti/iride.png` | Prof. Iride | · dal codice |
-| `ritratti/teo.png` | Teo | · dal codice |
 | `ritratti/nico.png` | Nico | · dal codice |
 | `ritratti/rocco.png` | Rocco | · dal codice |
 | `ritratti/lia.png` | Lia | · dal codice |
@@ -612,77 +565,21 @@ Il volto accanto ai dialoghi e nella presentazione dei duelli. Senza ritratto si
 | `ritratti/aurelio.png` | Aurelio | · dal codice |
 | `ritratti/selene.png` | Selene | · dal codice |
 | `ritratti/gaspare.png` | Gaspare | · dal codice |
-| `ritratti/baldo.png` | Baldo | · dal codice |
-| `ritratti/fabbro.png` | Fabbro | · dal codice |
-| `ritratti/giardiniera.png` | Giardiniera | · dal codice |
-| `ritratti/minatore.png` | Minatore | · dal codice |
-| `ritratti/custode.png` | Custode | · dal codice |
-| `ritratti/pescatore.png` | Pescatore | · dal codice |
-| `ritratti/lettrice.png` | Lettrice | · dal codice |
 
-### Tessere del mondo (tile) — `asset/tile/`
+### Mappe delle regioni — `asset/regioni/`
 
-I pezzi con cui sono costruiti gli interni: pavimenti, muri, mobili, acqua…
+Lo sfondo di ogni regione, con sopra i pulsanti delle palestre e del campione. Senza mappa il gioco mette il mare e un'isola col colore di ogni palestra.
 
-- **Misura:** 16×16, quadrata
+- **Misura:** 1200×900 (4:3)
 - **Formati:** .png .webp .gif .jpg .jpeg .svg .avif
-- **Consiglio:** Le tessere si affiancano: i bordi di pavimenti, erba e acqua devono combaciare con se stessi. Le tessere «solide» (muri, mobili) vanno disegnate piene, senza trasparenza.
+- **Consiglio:** I pulsanti stanno sempre negli stessi punti: le due palestre in basso a sinistra e a destra, il campione in alto al centro (dall'Officina scarichi il modello con i punti segnati). Lascia lì qualcosa di riconoscibile, un'isola o un edificio.
 
 | File | Cosa | Stato |
 |---|---|---|
-| `tile/pavimento.png` | Pavimento di legno | · dal codice |
-| `tile/pietra.png` | Pavimento di pietra | · dal codice |
-| `tile/tappeto.png` | Tappeto | · dal codice |
-| `tile/erba.png` | Erba | · dal codice |
-| `tile/fiori.png` | Fiori | · dal codice |
-| `tile/sabbia.png` | Sabbia | · dal codice |
-| `tile/sentiero.png` | Sentiero | · dal codice |
-| `tile/pontile.png` | Pontile di legno | · dal codice |
-| `tile/metallo.png` | Pavimento di rame | · dal codice |
-| `tile/scala.png` | Scala | · dal codice |
-| `tile/porta.png` | Porta (uscita) | · dal codice |
-| `tile/muro.png` | Muro | · dal codice |
-| `tile/muro-alto.png` | Cima del muro | · dal codice |
-| `tile/finestra.png` | Finestra | · dal codice |
-| `tile/acqua.png` | Acqua | · dal codice |
-| `tile/albero.png` | Albero | · dal codice |
-| `tile/vaso.png` | Pianta in vaso | · dal codice |
-| `tile/roccia.png` | Roccia | · dal codice |
-| `tile/cristallo.png` | Cristallo | · dal codice |
-| `tile/scaffale.png` | Scaffale di libri | · dal codice |
-| `tile/tavolo.png` | Tavolo | · dal codice |
-| `tile/forgia.png` | Forgia accesa | · dal codice |
-| `tile/incudine.png` | Incudine | · dal codice |
-| `tile/lava.png` | Lava | · dal codice |
-| `tile/ingranaggio.png` | Macchina a ingranaggi | · dal codice |
-| `tile/terminale.png` | Terminale dei mazzi | · dal codice |
-| `tile/bacheca.png` | Bacheca delle sfide | · dal codice |
-| `tile/lampada.png` | Lampada | · dal codice |
-| `tile/statua.png` | Statua | · dal codice |
-| `tile/bancone.png` | Bancone | · dal codice |
-| `tile/barile.png` | Barile | · dal codice |
-| `tile/cassa.png` | Cassa | · dal codice |
-| `tile/lanterna.png` | Grande lanterna del Faro | · dal codice |
-
-### Mappa dell'arcipelago — `asset/mondo/`
-
-«mappa» è lo sfondo della mappa del mondo; gli altri sono i simboli dei luoghi sopra la mappa.
-
-- **Misura:** mappa 320×240 (4:3); simboli dei luoghi 32×32
-- **Formati:** .png .webp .gif .jpg .jpeg .svg .avif
-- **Consiglio:** I luoghi stanno sempre negli stessi punti (vedi «Officina degli asset» → Mappa): disegna isole e coste attorno a quelle posizioni.
-
-| File | Cosa | Misura | Stato |
-|---|---|---|---|
-| `mondo/mappa.png` | Mappa dell'arcipelago | 320×240 (4:3) | · dal codice |
-| `mondo/osservatorio.png` | L'Osservatorio | 32×32 (simbolo sulla mappa) | · dal codice |
-| `mondo/fucina.png` | La Fucina | 32×32 (simbolo sulla mappa) | · dal codice |
-| `mondo/serra.png` | La Serra | 32×32 (simbolo sulla mappa) | · dal codice |
-| `mondo/cava.png` | La Cava | 32×32 (simbolo sulla mappa) | · dal codice |
-| `mondo/torre.png` | La Torre dei Venti | 32×32 (simbolo sulla mappa) | · dal codice |
-| `mondo/porto.png` | Il Porto | 32×32 (simbolo sulla mappa) | · dal codice |
-| `mondo/biblioteca.png` | La Biblioteca | 32×32 (simbolo sulla mappa) | · dal codice |
-| `mondo/faro.png` | Il Faro | 32×32 (simbolo sulla mappa) | · dal codice |
+| `regioni/ardenti.png` | Isole Ardenti | · dal codice |
+| `regioni/verdi.png` | Isole Verdi | · dal codice |
+| `regioni/scure.png` | Isole Scure | · dal codice |
+| `regioni/faro.png` | Il Faro | · dal codice |
 
 ### Interfaccia — `asset/interfaccia/`
 
@@ -721,9 +618,6 @@ I suoni brevi: menu, carte, colpi, monete…
 | `suoni/cursore.wav` | Il cursore si sposta in un menu | · dal codice |
 | `suoni/conferma.wav` | Scelta confermata (tasto A) | · dal codice |
 | `suoni/annulla.wav` | Indietro (tasto B) | · dal codice |
-| `suoni/testo.wav` | Una lettera che compare nei dialoghi (suona ogni tanto) | · dal codice |
-| `suoni/urto.wav` | Sbatti contro un muro | · dal codice |
-| `suoni/porta.wav` | Entri o esci da un luogo | · dal codice |
 | `suoni/pesca.wav` | Peschi una carta | · dal codice |
 | `suoni/carta.wav` | Giochi una carta sul tavolo | · dal codice |
 | `suoni/energia.wav` | Il mana si ricarica o cresce | · dal codice |
@@ -753,12 +647,11 @@ I brani di sottofondo, che ripartono da capo quando finiscono (tranne vittoria e
 | File | Cosa | Stato |
 |---|---|---|
 | `musica/titolo.mp3` | Schermata iniziale | · dal codice |
-| `musica/mondo.mp3` | Mappa dell'arcipelago | · dal codice |
-| `musica/osservatorio.mp3` | Dentro l'Osservatorio | · dal codice |
-| `musica/circolo.mp3` | Dentro i circoli | · dal codice |
-| `musica/faro.mp3` | Dentro il Faro | · dal codice |
-| `musica/duello.mp3` | Duello con un membro | · dal codice |
-| `musica/duello-maestro.mp3` | Duello con un maestro, un guardiano o Nico | · dal codice |
+| `musica/mondo.mp3` | La scelta della regione | · dal codice |
+| `musica/circolo.mp3` | Una regione, fra le palestre | · dal codice |
+| `musica/faro.mp3` | Il Faro | · dal codice |
+| `musica/duello.mp3` | Duello con un membro di una palestra | · dal codice |
+| `musica/duello-maestro.mp3` | Duello con un maestro, un campione o Nico | · dal codice |
 | `musica/vittoria.mp3` | Dopo una vittoria (breve, non ripete) | · dal codice |
 | `musica/sconfitta.mp3` | Dopo una sconfitta (breve, non ripete) | · dal codice |
 | `musica/finale.mp3` | I titoli di coda | · dal codice |
