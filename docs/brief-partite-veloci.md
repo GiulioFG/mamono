@@ -1,0 +1,301 @@
+# Brief: partite più veloci, gioco più leggero
+
+*Deciso il 06/12/2026. I numeri segnati «da tarare» sono un punto di partenza: si sistemano giocando.*
+
+## L'obiettivo
+
+Partite più frenetiche e un gioco più snello. Si toglie tutto quello che sta fra chi apre il gioco
+e il duello (tutorial, dialoghi, camminate), il duello si rifà da capo con un mazzo da 20 carte
+tutte diverse e un mana che cresce da solo, e le carte diventano immagini disegnate da te.
+
+Non si aggiunge niente che non serva a questo. Quello che non è nominato qui resta com'è.
+
+---
+
+## 1. Cosa si toglie
+
+| Via | Cosa voleva dire | Al suo posto |
+|---|---|---|
+| Tutorial | la professoressa Iride che spiega, il duello di prova con Teo | niente: si parte dalla scelta del mazzo |
+| Dialoghi | tutte le frasi dei personaggi, prima e dopo i duelli | l'avversario si presenta con nome, titolo e ritratto nella scheda di sfida |
+| Movimento del personaggio | camminare nel mondo e nei luoghi, le caselle, gli sprite che si muovono | si sceglie dove andare da un menu (regioni e palestre) |
+| Luccichii | le 16 buste nascoste nel mondo, la busta Corona al Faro | niente: senza camminare non si trovano. Le buste si vincono e si comprano |
+| Bacheca e Baldo | le sfide del giorno e la bottega stavano «in un posto» | voci di menu, raggiungibili da ogni schermata della regione |
+| Energie | carte energia, attaccarle, pagarci attacchi e ritirata | il mana (sezione 4) |
+| Aspetti a tema | Notturno, Cristallo, Antico e `asset/aspetti.txt` | una sola versione cromatica (sezione 6) |
+| Cornici e `asset/carte.css` | bordi e impaginazione delle carte disegnate dal gioco | le carte sono immagini tue (sezione 5) |
+
+Il codice del mondo a caselle (tessere, sprite che camminano, mappa disegnata a caselle,
+personaggi) se ne va con il movimento.
+
+**Le partite salvate di adesso non passano al nuovo gioco** (mazzi da 40, energie, collezione a
+copie): al primo avvio il gioco lo dice e si riparte da zero.
+
+---
+
+## 2. Il nuovo percorso
+
+```
+Titolo  ──►  Scegli il mazzo  ──►  Scegli la regione  ──►  Regione  ──►  Duello
+(Continua,   (3 mazzi iniziali,    (3 regioni +            (palestre,     │
+ Nuova,       uno per creatura     il Faro quando          menu)          ▼
+ Officina)    iniziale)            si apre)                  ▲        Esito, premi
+                                                             └──────────┘
+```
+
+- **Titolo**: Continua, Nuova partita, Officina degli asset, Opzioni. Niente nome da scrivere.
+- **Scegli il mazzo**: tre mazzi da 20, ognuno costruito attorno a una creatura iniziale con la
+  sua linea intera (base, evoluta, suprema):
+
+  | Mazzo | Creatura iniziale | Secondo tipo |
+  |---|---|---|
+  | Mazzo di Favillo | Favillo → Fiammardo → Fiammagno (brace) | pietra |
+  | Mazzo di Muschietto | Muschietto → Muschione → Selvarbo (germoglio) | tuono |
+  | Mazzo di Ondina | Ondina → Ondalta → Marosone (marea) | ombra |
+
+  Le 20 carte del mazzo scelto sono la collezione di partenza.
+- **Scegli la regione**: una schermata con le regioni come riquadri. Si va in quella che si vuole,
+  nell'ordine che si vuole, e si cambia quando si vuole.
+- **Regione**: la mappa della regione con le sue palestre; ogni palestra elenca i suoi sfidanti.
+  In alto le voci fisse: Mazzi, Album, Bottega, Sfide del giorno, Obiettivi, Opzioni.
+- **Duello → esito → di nuovo la regione**, senza passaggi in mezzo. Le buste vinte si aprono
+  subito o dopo, dalla Bottega.
+
+---
+
+## 3. Regioni e palestre
+
+Le sei palestre ci sono già (i circoli di adesso, uno per tipo, con due membri e un maestro).
+Si raggruppano in tre regioni da due palestre più un campione; il Faro resta la finale.
+
+| Regione | Palestre | Campione |
+|---|---|---|
+| Isole Ardenti | Fucina (brace), Cava (pietra) | il primo guardiano del Faro |
+| Isole Verdi | Serra (germoglio), Torre dei Venti (tuono) | il secondo guardiano |
+| Isole Scure | Porto (marea), Biblioteca (ombra) | il terzo guardiano |
+| **Il Faro** | si apre con i sei sigilli | Nico |
+
+- In ogni palestra si sfidano i due membri e poi il maestro, che dà il sigillo (come adesso).
+- Il campione di una regione si sfida con i due sigilli della regione. I campioni sono gli unici
+  avversari che giocano le supreme delle iniziali (come i guardiani adesso).
+- La mappa di una regione è un'immagine ferma: `asset/regioni/<id>.png`, con le palestre come
+  pulsanti sopra. Finché non c'è, il gioco mette uno sfondo semplice coi colori dei tipi.
+- I nomi delle regioni sono provvisori: si cambiano in un file.
+
+---
+
+## 4. Il nuovo duello
+
+### Mazzo
+
+- **20 carte, una sola copia di ciascuna.** Niente energie.
+- Almeno **4 creature Base** (servono per cominciare).
+- Le carte in tutto sono 53 (42 creature e 11 aiuti): un mazzo è circa un terzo della collezione
+  completa, quindi costruirlo è una scelta vera.
+
+### Il tavolo
+
+- Una creatura **attiva** e una **panchina da 3 posti** (adesso 5): meno cose da guardare, più
+  scontri diretti.
+- Si comincia con **5 carte** in mano. Si sceglie l'attiva fra le creature Base in mano, gratis;
+  chi non ne ha rimescola e ripesca (come adesso).
+- Chi gioca per secondo pesca una carta in più all'inizio.
+- Si pesca una carta all'inizio di ogni turno.
+
+### Il mana: cresce da solo ogni turno
+
+- Al tuo primo turno hai **1 mana**, poi **+1 a ogni tuo turno**, fino a un tetto di **6** (da tarare).
+- A ogni turno il mana si ricarica tutto; quello che non spendi non si accumula.
+- Il mana paga tutto: **evocare, evolvere, gli aiuti, gli attacchi e la ritirata.** La scelta di
+  ogni turno è fra mettere creature in campo e colpire forte.
+- Nessuna carta del mazzo produce mana: ogni carta pescata si gioca.
+
+### Evocare ed evolvere
+
+Ogni creatura ha un **costo** e si può evocare **da sola**, anche un'evoluta o una suprema: va in
+panchina (o attiva, se il posto è vuoto). Costi di partenza (da tarare), dai PV di adesso:
+
+| Stadio | Costo |
+|---|---|
+| Base | 1 fino a 50 PV, 2 da 60 PV in su |
+| Evoluta | 3 fino a 80 PV, 4 da 90 PV in su |
+| Suprema | 5 fino a 120 PV, 6 da 130 PV in su |
+| Leggendaria | 6 |
+
+**Evoluzione scontata**: un'evoluta si può giocare **sopra una creatura della sua linea** già in
+campo pagando solo la **differenza** fra i due costi (minimo 1). Esempio: Fiammardo (4) su Favillo
+(1) costa 3; Fiammagno (6) su Fiammardo (4) costa 2.
+- I danni che la creatura aveva addosso restano; le condizioni (veleno, sonno…) si tolgono, come adesso.
+- **Nessun turno d'attesa**: si può evolvere anche una creatura appena entrata. Il limite è il mana.
+- Con una copia sola per carta, così nessuna evoluta resta morta in mano se la sua base è in fondo
+  al mazzo.
+
+### Attaccare
+
+- Attacca solo l'attiva, **una volta per turno**, e l'attacco chiude il turno (come adesso).
+- Ogni attacco costa mana: le **energie che chiede adesso, meno una** (quindi da 0 a 3). Gli
+  attacchi da una energia diventano gratis: si picchia dal primo turno.
+- Chi comincia non attacca nel suo primo turno.
+- Restano debolezza (danni ×2), resistenza (−20), le quattro condizioni e le monete.
+- **Ritirata**: 1 mana, una volta per turno.
+
+### Vincere
+
+Niente carte premio da mettere da parte: si vince mandando KO un certo numero di creature.
+
+| Avversario | KO per vincere |
+|---|---|
+| Membro di palestra | 2 |
+| Maestro di palestra | 3 |
+| Campione di regione, Nico | 4 |
+
+Si vince anche se l'avversario resta senza creature in campo o non può pescare (come adesso).
+
+### Gli effetti che parlavano di energie
+
+| Adesso | Diventa |
+|---|---|
+| L'attaccante scarta energie (il prezzo dei colpi grossi) | **Sovraccarico**: nel tuo prossimo turno hai tanti mana in meno quante erano le energie |
+| Il difensore perde un'energia | l'avversario ha **1 mana in meno** nel suo prossimo turno (con la moneta se c'era) |
+| Danno in più per ogni energia oltre il costo | **Potenzia**: puoi spendere mana in più (fino allo stesso massimo), danno in più per ognuno |
+| Aiuto *Rete da pesca* (riprendi energie) | **+2 mana** in questo turno |
+| Aiuto *Acqua di fonte* (cura tutto, scarta le energie) | cura tutto, con Sovraccarico 2 |
+| Aiuto *Pugno di sabbia* (scarta un'energia avversaria) | l'avversario ha 1 mana in meno nel suo prossimo turno |
+| Aiuto *Vento nuovo* (rimescola e pesca 7) | rimescola e pesca 5 |
+| Aiuto *Bussola* (cerca una Base) | cerca una creatura qualsiasi |
+
+**Gli aiuti costano mana**: comuni 0, non comuni 1, rari 2.
+
+### L'avversario
+
+L'intelligenza del gioco si riscrive per le regole nuove (oggi ragiona su energie da attaccare).
+I mazzi di tutti gli avversari si rifanno da 20 carte, una copia ciascuna.
+
+---
+
+## 5. Le carte sono immagini tue
+
+Ogni carta è **un'unica immagine disegnata da te**: sprite, nome, costo, PV, attacchi, tutto.
+Il gioco la mostra così com'è e ci aggiunge sopra solo quello che cambia durante il duello.
+
+### La carta vuota
+
+- Formato standard delle carte collezionabili: **63 × 88 mm**, cioè **750 × 1050 px** a 300 dpi
+  (proporzione 5:7).
+- `asset/modelli/carta-vuota.png`: la carta vuota, con gli angoli arrotondati, pronta da riempire.
+- `asset/modelli/carta-vuota-guide.png`: la stessa con il margine di sicurezza (36 px dal bordo:
+  il gioco non ci mette niente sopra) e le zone suggerite (nome e costo in alto, illustrazione,
+  attacchi, PV e debolezza in basso). Le zone sono un consiglio: dentro il margine impagini come vuoi.
+- Si scaricano anche dall'Officina degli asset.
+
+### Nomi e disegni: si parte vuoti, li metti tu
+
+**Il gioco non mette niente nelle cartelle delle carte e dei nomi.**
+- `asset/carte/` parte **vuota**: ci sono solo le carte che ci metti tu.
+- `asset/nomi.txt` parte **senza nomi**: una riga per carta con l'identificativo e niente dopo
+  l'uguale (`favillo =`). Lo riempi tu. Il nome che scrivi lì è quello che il gioco usa nei
+  messaggi del duello («… attacca»), nell'album e nei mazzi; conviene che sia lo stesso scritto
+  sulla carta. Finché una riga è vuota, i messaggi usano l'identificativo.
+- Le carte che non hanno ancora un'immagine si giocano lo stesso con la carta provvisoria (sotto).
+
+### I file
+
+| File | Cosa |
+|---|---|
+| `asset/carte/<id>.png` | la carta (anche `.webp` o `.jpg`) |
+| `asset/carte/<id>-cromatico.png` | la sua versione cromatica (solo creature) |
+| `asset/nomi.txt` | i nomi, uno per carta |
+| `asset/regioni/<id>.png` | la mappa di una regione |
+
+Gli `<id>` sono in `nomi.txt` e nell'elenco dei valori, qui sotto. `npm run asset` controlla nomi
+dei file e misure, come adesso. Le cartelle `creature/`, `aiuti/`, `energie/`, `cornici/`,
+`aspetti/` e i file `aspetti.txt` e `carte.css` non servono più.
+
+### L'elenco dei valori
+
+Siccome i numeri li scrivi tu sull'immagine, `npm run asset` genera `asset/VALORI.md` (fuori
+dalla cartella delle carte): per ogni identificativo i numeri che il gioco usa davvero (costo, PV,
+attacchi con costo, danno ed effetto, debolezza, resistenza, ritirata, rarità). Se un numero
+cambia perché lo si tara, l'elenco segna quali carte sono cambiate, così sai quali ridisegnare.
+
+**Conviene disegnare dopo la fase 1** (sotto): è lì che i numeri si fissano. Prima si possono
+preparare sprite e impaginazione senza i numeri.
+
+### Durante il duello
+
+Il gioco aggiunge sopra la tua immagine solo: i danni subiti, le condizioni, la scritta
+«evolvi a N» quando una carta in mano può evolvere scontata, e un'evidenza sulle carte che puoi
+pagare. Lo fa fuori dal margine di sicurezza.
+
+### Finché un'immagine manca
+
+Il gioco usa la **carta vuota** con sopra solo i numeri per giocare (costo, PV, attacchi) e il
+nome da `nomi.txt`, se c'è. Niente disegno: così si gioca da subito e le tue carte arrivano una
+alla volta.
+
+---
+
+## 6. Una sola versione cromatica
+
+- Ogni creatura ha la sua versione normale e **una cromatica**. Gli aiuti non ne hanno.
+- Probabilità invariate rispetto a ieri: **0,3%** per ogni creatura che esce da una busta,
+  **garanzia** dopo 99 buste senza cromatici.
+- Nell'album, sulle creature di cui hai la cromatica, un interruttore sceglie quale usare.
+- Senza `<id>-cromatico.png` il gioco ricolora la carta normale e ci mette il riflesso, come adesso.
+
+---
+
+## 7. Motore grafico: un ritocco leggero
+
+- **Niente lampi**: all'inizio del duello le immagini delle carte del mazzo si caricano e si
+  decodificano prima di servire.
+- **Animazioni più rapide** (evocazione, attacco, KO tra 150 e 250 ms) e fatte solo di spostamenti
+  e dissolvenze, che sul telefono restano fluide.
+- **La carta reagisce**: sotto il mouse o il dito si inclina appena; il riflesso della cromatica
+  è un solo livello sopra l'immagine.
+- **Nitide** sugli schermi ad alta densità; nell'album si caricano solo le carte che si vedono.
+- Con «riduci movimento» attivo nel sistema, le animazioni si accorciano.
+
+---
+
+## 8. Collezione, buste, Conchiglie
+
+- **Una copia per carta anche nella collezione**: i doppioni diventano Conchiglie appena escono
+  (comune 5, non comune 10, rara 25), e il riepilogo della busta lo dice. Una cromatica si tiene
+  sempre.
+- **Buste senza energie**, 5 carte: Sorgente e Abisso 3 comuni, 1 non comune, 1 rara; Corona 2
+  comuni, 1 non comune, 2 rare. Prezzi invariati (100, 150, 300).
+- **Bottega, Sfide del giorno, Obiettivi** restano, come voci di menu.
+- **Obiettivi**: si tolgono quelli legati a cose che spariscono (luccichii, duello di prova,
+  camminare); «Giro dell'arcipelago» diventa «batti tutti gli sfidanti delle tre regioni».
+- Le Conchiglie si guadagnano come adesso (vittorie, sfide, obiettivi).
+
+---
+
+## 9. Cosa resta com'è
+
+- La **Spedizione** (`?modo=spedizione`), l'altro modo di gioco: non si tocca.
+- **Officina degli asset**, suoni e musica.
+- Le regole delle creature: tipi, debolezze, resistenze, attacchi (cambia solo cosa costano).
+
+---
+
+## 10. Ordine dei lavori
+
+Ogni fase finisce con il gioco giocabile e i test verdi.
+
+1. **Il duello nuovo.** Regole (mana, evocazione, evoluzione scontata, KO), effetti e aiuti
+   convertiti, mazzi da 20 per i tre iniziali e per tutti gli avversari, intelligenza del gioco.
+   Prima di tutto il resto perché fissa i numeri da scrivere sulle carte.
+2. **Il percorso corto.** Via tutorial, dialoghi, movimento, duello di prova e luccichii; titolo
+   → mazzo → regione → palestra → duello; regioni e Faro.
+3. **Le carte immagine.** Carta vuota e guide in `asset/modelli/`, `asset/carte/` e `nomi.txt`
+   che partono vuoti, `VALORI.md`, carta provvisoria, cromatica unica; via cornici, temi degli
+   aspetti, `carte.css`, energie dagli asset. I file che hai già in `asset/` non li tocco.
+4. **Rifiniture.** Buste da 5, doppioni in Conchiglie, obiettivi aggiornati, animazioni e ritocchi
+   grafici della sezione 7.
+
+## 11. Da tarare giocando
+
+Tetto del mana (6), costi delle creature e degli attacchi, KO per vincere, posti in panchina (3),
+quante Conchiglie vale un doppione. Si cambiano tutti da un solo file di numeri.
