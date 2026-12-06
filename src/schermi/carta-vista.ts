@@ -2,7 +2,7 @@ import { aspettoMostrato } from "../avventura/partita.ts";
 import { eBase, haAspetti, idAssetAspetto, nomeAspetto, type Aspetto } from "../carte/aspetti.ts";
 import { BUSTE, type SerieBusta } from "../carte/buste.ts";
 import { carta, nomeTipo, scrittaDanno, testoAttacco } from "../carte/carte.ts";
-import { FORME, NOMI_VIA } from "../carte/forme.ts";
+import { FORME, NOMI_VIA, VIE_IN_ORDINE, forma } from "../carte/forme.ts";
 import type { CartaAiuto, Creatura, Via } from "../carte/modello.ts";
 import { COSTO_RITIRATA, SCONTO_RESISTENZA } from "../duello/regole.ts";
 import { stileRitaglio } from "../grafica/carta-vuota.ts";
@@ -155,6 +155,45 @@ export function htmlSegnoVia(via: Via, fase: number, classe = ""): string {
   const nome = `${NOMI_VIA[via]}, fase ${fase}`;
   const pallini = fase === 2 ? [6.4, 15.8] : [11.2];
   return `<span class="segno-via segno-via--${via} ${classe}" role="img" aria-label="${nome}" title="${nome}"><svg viewBox="0 0 30 22" aria-hidden="true">${SAGOME_VIA[via]}<text x="11" y="${LETTERA_Y[via]}" text-anchor="middle">${NOMI_VIA[via][0]}</text>${pallini.map((y) => `<circle class="segno-via-fase" cx="26.4" cy="${y}" r="2.7"/>`).join("")}</svg></span>`;
+}
+
+/**
+ * Cosa fa ogni via, in poche parole (brief delle vie, l'obiettivo). Le stesse parole nel foglio
+ * «Evolvi» del duello e nelle forme dell'album: chi le ha lette in un posto le ritrova nell'altro.
+ */
+export const COSA_FA_LA_VIA: Record<Via, string> = {
+  aggro: "fa tanti danni e regge poco",
+  control: "regge tanto e rallenta",
+  utility: "sposta, pesca e disturba",
+};
+
+/** «<b>Aggro</b> fa tanti danni e regge poco, <b>Control</b> …, <b>Utility</b> ….» */
+export function htmlCosaFannoLeVie(): string {
+  return `${VIE_IN_ORDINE.map((v) => `<b>${NOMI_VIA[v]}</b> ${COSA_FA_LA_VIA[v]}`).join(", ")}.`;
+}
+
+/**
+ * Una creatura come TESSERA: la carta piccola e accanto, in caratteri che si leggono, il nome (col
+ * segno della via, se è una forma), via e fase (o «Base», «Leggendaria») coi PV, l'attacco col suo
+ * mana e i danni, l'effetto. In fondo `piede` (HTML): il foglio «Evolvi» del duello ci mette il
+ * prezzo o il perché adesso no, le forme dell'album quanto costa arrivarci. La carta è piccola
+ * apposta: i numeri li dice il testo, e sul telefono ce ne stanno di più senza scorrere.
+ *
+ * Le misure di base stanno in `gioco.css` (`.tessera-forma`), perché la usano due schermate; il
+ * duello e l'album le ritoccano solo per stare nel loro spazio. Per `aspetto` vedi `QualeAspetto`.
+ */
+export function htmlTesseraForma(id: string, piede: string, aspetto?: QualeAspetto): string {
+  const x = forma(id);
+  const a = x.attacco;
+  const effetto = testoAttacco(a);
+  const genere = x.via ? `${NOMI_VIA[x.via]} · fase ${x.fase}` : `${x.leggendaria ? "Leggendaria" : "Base"} · ${nomeTipo(x.tipo)}`;
+  return `<span class="tessera-forma"><span class="tessera-forma-carta">${htmlCarta(id, { aspetto, piccola: true })}</span><span class="tessera-forma-info">
+      <span class="tessera-forma-nome">${x.via ? htmlSegnoVia(x.via, x.fase) : ""}<b>${esc(x.nome)}</b></span>
+      <span class="tessera-forma-via">${genere} · <b>PV ${x.pv}</b></span>
+      <span class="tessera-forma-att">${htmlMana(a.costo, "costo")}<span class="tessera-forma-att-nome">${esc(a.nome)}</span><b>${scrittaDanno(a)}</b></span>
+      ${effetto ? `<span class="tessera-forma-effetto">${esc(effetto)}</span>` : ""}
+      ${piede}
+    </span></span>`;
 }
 
 /** Un costo in mana: una gemma col numero. Lo zero è grigio, perché «gratis» si legga a colpo d'occhio. */

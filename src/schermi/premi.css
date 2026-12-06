@@ -149,6 +149,15 @@
   font-size: 0.75rem;
   color: var(--inchiostro-2);
 }
+/* Cosa c'è dentro e quante te ne mancano: si legge come il resto della scheda, non come una nota. */
+.bot-cosa,
+.bot-mancano {
+  font-size: 0.8rem;
+  line-height: 1.35;
+}
+.bot-mancano b {
+  font-weight: 900;
+}
 .bot-prezzo {
   font-weight: 700;
   margin-top: 2px;

@@ -1,11 +1,11 @@
 import { suona } from "../audio/audio.ts";
 import { aspettiPosseduti, aspettoMostrato, completezza, scegliAspetto } from "../avventura/partita.ts";
-import { aspettiDi, eBase } from "../carte/aspetti.ts";
-import { ID_CARTE, carta } from "../carte/carte.ts";
+import { aspettiDi, eBase, type Aspetto } from "../carte/aspetti.ts";
+import { ID_CARTE, carta, eBase as eCartaBase } from "../carte/carte.ts";
 import { esc, html, torna, vai, type Dopo, type Schermata } from "./app.ts";
 import { htmlCarta } from "./carta-vista.ts";
 import { gruppiAlbum, statoAlbum } from "./collezione-calcoli.ts";
-import { ascoltaIndietro, cartaGrande, spostaInGriglia, testata } from "./collezione-comune.ts";
+import { ascoltaIndietro, cartaGrande, formeDellaBase, spostaInGriglia, testata } from "./collezione-comune.ts";
 import { avviso } from "./menu.ts";
 import { aggiorna, haPartita, partita } from "./stato.ts";
 
@@ -40,6 +40,7 @@ const album: Schermata = (sezione, dati) => {
         <div class="album-barra" role="progressbar" aria-valuemin="0" aria-valuemax="${c.totale}" aria-valuenow="${c.avute}"><span style="width:${(100 * c.avute) / c.totale}%"></span></div>
         <p>Hai <b>${c.avute}</b> carte diverse su ${c.totale}${viste > c.avute ? `; altre ${viste - c.avute} le hai viste in mano agli avversari` : ""}.</p>
         <p class="album-aspetti">✦ Cromatiche trovate: <b>${aspettiTrovati}</b> su ${aspettiTotali}${aspettiTrovati ? ". Tocca una carta per scegliere quale versione usare." : "."}</p>
+        <p class="album-forme">Tocca una base per vedere le sue 7 forme: le tre vie, con la fase 1 e la fase 2. Non sono carte da trovare: arrivano tutte con la base.</p>
       </div>
       ${gruppiAlbum()
         .map((g) => {
@@ -75,11 +76,15 @@ const album: Schermata = (sezione, dati) => {
     }
     const ora = partita();
     const posseduti = stato === "posseduta" ? aspettiPosseduti(ora, id) : [];
-    void cartaGrande(
-      id,
-      stato === "posseduta" ? `N. ${numero.get(id)} · è tua` : `N. ${numero.get(id)} · vista in un duello, ma non ancora tua`,
-      posseduti.length > 1 ? { posseduti, scelto: aspettoMostrato(ora, id), scegli: (a) => aggiorna((q) => scegliAspetto(q, a)) } : undefined,
-    ).then(() => {
+    const nota = stato === "posseduta" ? `N. ${numero.get(id)} · è tua` : `N. ${numero.get(id)} · vista in un duello, ma non ancora tua`;
+    const aspetti = posseduti.length > 1 ? { posseduti, scelto: aspettoMostrato(ora, id), scegli: (a: Aspetto) => aggiorna((q) => scegliAspetto(q, a)) } : undefined;
+    // Una base apre le sue 7 forme (con la scelta della cromatica sotto la base); una leggendaria
+    // lo dice, perché è l'unica creatura che non ne ha; gli aiuti restano la carta in grande.
+    const c = carta(id);
+    const vista = eCartaBase(id)
+      ? formeDellaBase(id, { nota, tua: stato === "posseduta", aspetti })
+      : cartaGrande(id, c.genere === "creatura" && c.leggendaria ? `${nota}<br>Leggendaria: non si evolve, entra già a piena forza.` : nota, aspetti);
+    void vista.then(() => {
       // La griglia mostra l'aspetto scelto: si ridisegna la carta appena chiusa.
       const vecchia = el.querySelector(".carta");
       if (vecchia && stato === "posseduta") vecchia.outerHTML = htmlCarta(id, { piccola: true });

@@ -759,3 +759,135 @@ Membri delle palestre dal 78% al 75% (il più duro, Ugo, dal 67% al 64%), livell
 67% al 64% sui 300 duelli. Maestri, campioni, mazzi iniziali, coppie di vie e mazzo vuoto restano
 quelli del passo B (le coppie di vie a mazzo vuoto 41 su 1080 invece di 38). Con la vittoria
 subito solo ai livelli 2 e 3 non si muoverebbe nessun numero.
+
+### Fase 2: la collezione
+
+*La fase 2 del 07/12/2026 (sezione 13, punto 2): album, editor, Bottega, obiettivi e sfide del
+giorno. Regole del duello, numeri e Spedizione non sono cambiati.*
+
+**Le 7 forme di una base** (`formeDellaBase` in `src/schermi/collezione-comune.ts`)
+
+- Nell'album, toccando una **base** si apre una finestra con le sue 7 forme: la base in cima,
+  sotto le tre vie, ognuna con la fase 1 e la fase 2. Una **leggendaria** apre la carta in grande
+  con la riga «Leggendaria: non si evolve, entra già a piena forza.». Gli **aiuti** restano come
+  prima.
+- Ogni forma è la **stessa tessera del foglio «Evolvi»** del duello: la funzione è una sola,
+  `htmlTesseraForma` in `src/schermi/carta-vista.ts`, e il duello ora la usa da lì (provato a
+  video prima e dopo: nel foglio le tessere hanno la stessa posizione e la stessa misura). Così una forma vista nell'album si
+  riconosce quando la si sceglie in partita. Al posto del prezzo c'è **quanto costa arrivarci**:
+  «Dalla base 2» per la fase 1, «Dalla fase 1 4 · col salto 6» per la fase 2. I numeri vengono da
+  `costoEvoluzione`, non sono scritti a mano. Sopra ogni via c'è cosa fa (Aggro fa tanti danni e
+  regge poco…), la stessa frase del foglio «Evolvi».
+- **Una base solo vista** (in mano a un avversario) mostra le forme lo stesso, con la nota
+  «Arrivano con la carta: quando la trovi, le hai tutte e sei.». Una base tua dice dove si
+  scelgono: in duello, toccando la creatura e «Evolvi».
+- **La cromatica** si sceglie sotto la base, coi pulsanti di prima: il tocco la sceglie subito e
+  tutte e sette le forme si ridisegnano con quella, perché la cromatica è della base.
+- **Sul telefono** è una colonna che scorre, con la testata ferma in cima; **dai 700 px** la base
+  sta sopra e le vie sono tre colonne, con le righe allineate (`subgrid`): un effetto più lungo
+  non sposta la fase 2 della colonna accanto.
+- **Tastiera e pad**: le frecce spostano il cursore fra le tessere e le cromatiche, A apre la
+  forma in grande (o sceglie la cromatica), B, Esc o un tocco fuori chiudono. Su e giù restano
+  nella colonna; di lato si passa alla stessa fase della via accanto. Per questo
+  `spostaInGriglia` ha un modo `perColonne`: gli elementi sono scritti via per via, e «il
+  successivo» non è il vicino di destra. Le altre griglie (album, editor, regioni) non lo usano e
+  si muovono come prima.
+- **Riduci movimento**: la finestra compare senza animazione, come tutte (la regola globale di
+  `gioco.css`; misurato a video).
+
+**L'editor dei mazzi** (`src/schermi/mazzi.ts`)
+
+- In cima alla colonna del mazzo, sopra il conto, quattro righe sempre in vista: **20 carte**, una
+  copia per carta; **almeno 6 basi**, meglio 8 o 9 (sezione 1); **le leggendarie** non sono basi,
+  non partono in campo e si giocano dalla mano a 6 mana; **le evoluzioni** non sono carte, si
+  scelgono in partita con la via. I numeri vengono dalle costanti (`CARTE_PER_MAZZO`,
+  `BASI_MINIME`, `COSTO_LEGGENDARIA`), tranne il consiglio «8 o 9», che è un consiglio.
+- La carta in grande di una base (la «i» nella collezione, o il nome nella lista del mazzo) ha
+  **«Le sue forme»**, che apre la stessa finestra dell'album; chiudendola si torna alla carta. A
+  la apre, B ed Esc chiudono.
+
+**La Bottega** (`dentroBusta`, `mancantiBusta` in `src/schermi/collezione-calcoli.ts`;
+`carteDellaBusta` in `src/carte/buste.ts`)
+
+- Per ogni busta una frase su cosa c'è, **contata dalle liste** della busta: «12 basi e 12 aiuti;
+  la non comune e la rara sono sempre aiuti.» (Sorgente), «6 basi e 11 aiuti; …» (Abisso), «18
+  basi, 3 leggendarie e 20 aiuti; la non comune è sempre un aiuto, e le leggendarie escono solo
+  al posto di una rara.» (Corona). Un posto è «sempre un aiuto» solo se la sua lista non ha
+  creature; le rare della Corona no, perché una può diventare leggendaria.
+- E **quante carte di quella busta ti mancano**: «Te ne mancano 11 su 24.», o «Le hai tutte e 24:
+  da qui escono solo doppioni.». Conta come mancante quello che l'album non segna come tuo.
+- In testa una riga: nelle buste ci sono basi, leggendarie e aiuti; le forme evolute non si
+  trovano, le hai tutte appena hai la base.
+
+**Obiettivi sulle vie** (`src/avventura/obiettivi.ts`, `vieDelDuello` in
+`src/avventura/partita.ts`)
+
+- Tre obiettivi nuovi: **Fino in fondo** (porta una creatura alla fase 2, 40 Conchiglie), **Tre
+  strade** (evolvi almeno una volta in ognuna delle tre vie, anche in duelli diversi, 50),
+  **Tutte le strade** (vinci un duello dopo aver evoluto in tutte e tre le vie in quel duello, una
+  Busta Sorgente).
+- I conti stanno nei **contatori della partita**: evoluzioni per via, arrivi alla fase 2,
+  vittorie con tre vie. Si aggiornano a fine duello dal registro (`esitoDuello` riceve il registro
+  da `src/schermi/duello.ts`), contando solo le voci «evolve» del giocatore. Un salto alla fase 2
+  è un'evoluzione sola. Le evoluzioni contano anche se il duello si perde; la vittoria con tre vie
+  solo se si vince.
+- **I salvataggi di prima** si leggono: i contatori nuovi partono da zero, e un conto per via a
+  metà (o rovinato) si completa via per via.
+
+**Sfide del giorno sulle vie** (`src/avventura/sfide.ts`)
+
+- «Senza evoluzioni» non esce più. Al suo posto **«Vinci senza portare nessuna creatura alla
+  fase 2.»** (le fasi 1 vanno bene, la fase 2 col salto no) e **«Vinci evolvendo solo nella via X,
+  almeno una volta.»**. La via la sceglie il seme del giorno (una variante per via), quindi è la
+  stessa per tutti.
+- **Almeno un'evoluzione serve**, e la regola lo dice: senza, sarebbe «vinci» e basta per chi
+  gioca con le basi. Se manca, l'esito dice «Hai vinto, ma senza evolvere: serviva almeno
+  un'evoluzione nella via X.».
+- Restano tre regole diverse al giorno, premi dalla data, il di più per gli sfidanti importanti e
+  la busta all'ultima. Una sfida «senza evoluzioni» rimasta in memoria (un duello aperto prima
+  dell'aggiornamento) si legge e si valuta come prima; una regola sconosciuta vale «vinci».
+
+**Le misure** (livello 3, i tre mazzi iniziali contro i primi dodici sfidanti, 540 duelli per due
+gruppi di semi; uno script di prova fuori dal repo, come per le altre)
+
+| | Primo gruppo | Secondo gruppo |
+|---|---|---|
+| L'IA libera vince | 62% | 65% |
+| … delle vittorie senza nessuna fase 2 | 5% | 5% |
+| … solo in Aggro / Control / Utility | 3% / 2% / 1% | 4% / 1% / 2% |
+| A via fissa Aggro / Control / Utility vince | 62% / 64% / 64% | 65% / 60% / 66% |
+| … e rispetta «solo quella via» | 100% delle vittorie | 99% delle vittorie |
+| Chi rifiuta la fase 2 (fa la mossa migliore che non evolve) vince | 32% | 29% |
+| Chi non evolve mai vince | 3% | 4% |
+| Duelli con una fase 2 / con tre vie | 92% / 44% | 92% / 39% |
+| Vittorie con tre vie nello stesso duello (sui duelli) | 27% | 25% |
+
+- **«Una via sola»: 40 Conchiglie.** L'IA libera la rispetta di rado, ma non la cerca; chi la
+  cerca vince come sempre e quasi sempre con un'evoluzione. Costa poco più di «vinci» (30).
+- **«Niente fase 2»: 70.** Chi la rispetta apposta vince la metà dei duelli. È la più dura, come
+  «entro 8 turni» (70).
+- Gli obiettivi: una fase 2 arriva quasi sempre (40, come la prima sfida), le tre vie anche in
+  duelli diversi un po' meno (50), la vittoria con tre vie in un duello su quattro (una busta, come
+  «Dieci vittorie»).
+
+**Scelte mie**
+
+- Le forme si vedono in una **finestra sopra l'album**, non in una schermata nuova: si apre e si
+  chiude come la carta in grande, e la cromatica si sceglie lì senza un passo in più.
+- Le tessere sono **le stesse del duello** e non una vista nuova: una sola cosa da tenere giusta,
+  e lo stesso aspetto dove la si sceglie davvero.
+- Le regole del mazzo stanno **sopra il conto**, non in un aiuto da aprire: sono quattro righe, e
+  il primo momento in cui servono è quando si costruisce il mazzo.
+- Nella sfida «una via» **serve almeno un'evoluzione**: senza, valeva anche un duello di sole
+  basi.
+
+**Cosa resta aperto**
+
+- Le regole di prima delle vie sono **più dure di quando furono pagate**: negli stessi duelli
+  entro 8 turni il 22–23% delle vittorie, entro 10 l'81–84%, senza perdite il 16–17%. I premi non
+  li ho toccati (non era il lavoro di questa fase), ma vanno rivisti.
+- Nell'editor la carta in grande si apre solo col tocco (la «i»), non da tastiera: era già così, e
+  la tastiera dell'editor mette le carte nel mazzo.
+- A 1280×800 la schermata dell'editor è più alta della finestra e scorre tutta, invece della sola
+  colonna del mazzo: era già così (1244 px di pagina senza le righe nuove, 1403 con), e le regole
+  stanno in cima, dove la pagina si apre.

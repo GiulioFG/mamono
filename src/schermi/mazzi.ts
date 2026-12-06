@@ -2,6 +2,7 @@ import { suona } from "../audio/audio.ts";
 import { POSTI_MAZZO, completezza, salvaMazzo, svuotaMazzo, usaMazzo } from "../avventura/partita.ts";
 import { CARTE, carta, cartaCreatura, eBase, nomeTipo } from "../carte/carte.ts";
 import { BASI_MINIME, CARTE_PER_MAZZO, problemiMazzo } from "../carte/mazzi.ts";
+import { COSTO_LEGGENDARIA } from "../carte/numeri.ts";
 import { coloreDi } from "../grafica/icone.ts";
 import { TIPI, type Tipo } from "../motore/tipi.ts";
 import { esc, html, torna, vai, type Dopo, type Schermata } from "./app.ts";
@@ -189,6 +190,12 @@ const editor: Schermata = (sezione, dati: DatiEditor) => {
         <div class="editor-griglia"></div>
       </section>
       <section class="editor-mazzo" aria-label="Il mazzo">
+        <ul class="editor-regole" aria-label="Le regole del mazzo">
+          <li><b>${CARTE_PER_MAZZO} carte</b>, una copia per carta.</li>
+          <li><b>Almeno ${BASI_MINIME} basi</b>; meglio 8 o 9, così la prima mano ne ha quasi sempre una.</li>
+          <li><b>Le leggendarie</b> non sono basi: non partono in campo, si giocano dalla mano a ${htmlMana(COSTO_LEGGENDARIA)}.</li>
+          <li><b>Le evoluzioni</b> non sono carte: le scegli in partita, con la via. Guarda una base per vederle.</li>
+        </ul>
         <div class="editor-stato"></div>
         <div class="editor-strumenti">
           <button type="button" class="bottone piccolo editor-togli-tutto">Togli tutto</button>
@@ -305,8 +312,9 @@ const editor: Schermata = (sezione, dati: DatiEditor) => {
     suona("annulla");
     aggiorna1();
   };
+  // Una base ha anche «Le sue forme»: nell'editor è l'unico posto dove vederle senza uscire.
   const guarda = (id: string) => {
-    void cartaGrande(id, carte.includes(id) ? "È nel mazzo." : "Non è nel mazzo.");
+    void cartaGrande(id, carte.includes(id) ? "È nel mazzo." : "Non è nel mazzo.", undefined, { tua: (collezione[id] ?? 0) > 0 });
   };
 
   griglia.addEventListener("click", (e) => {

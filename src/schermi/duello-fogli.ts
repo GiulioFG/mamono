@@ -1,4 +1,4 @@
-import { carta, scrittaDanno, testoAttacco } from "../carte/carte.ts";
+import { carta, scrittaDanno } from "../carte/carte.ts";
 import { forma, NOMI_VIA } from "../carte/forme.ts";
 import { COLPO_MINIMO, COSTO_EVOLUZIONE, DANNO_VELENO, TETTO_RIDUZIONI, TRAMONTO_DAL_GIRO, TRAMONTO_PER_GIRO } from "../carte/numeri.ts";
 import {
@@ -17,7 +17,7 @@ import {
   type StatoDuello,
 } from "../duello/regole.ts";
 import { esc } from "./app.ts";
-import { aspettoDelLato, coloreCarta, htmlArte, htmlCarta, htmlMana, htmlSegnoVia, type QualeAspetto } from "./carta-vista.ts";
+import { aspettoDelLato, coloreCarta, htmlArte, htmlCarta, htmlCosaFannoLeVie, htmlMana, htmlSegnoVia, htmlTesseraForma, type QualeAspetto } from "./carta-vista.ts";
 import { elementoCreatura, htmlCondizione, type Tavolo } from "./duello-campo.ts";
 import {
   condizioni,
@@ -313,10 +313,7 @@ export class FogliDuello {
     voci.push({ testo: "Chiudi", azione: () => this.chiudiFoglio() });
     const per = g.mana - g.manaRete;
     const quanto = `hai ${per === 1 ? "un mana" : `${per} mana`} per evolvere${g.manaRete ? " (la Rete non paga)" : ""}`;
-    const spiega =
-      c.fase === 0
-        ? "<b>Aggro</b> fa tanti danni e regge poco, <b>Control</b> regge tanto e rallenta, <b>Utility</b> sposta, pesca e disturba."
-        : `La fase 2 resta nella via ${NOMI_VIA[c.via!]}.`;
+    const spiega = c.fase === 0 ? htmlCosaFannoLeVie() : `La fase 2 resta nella via ${NOMI_VIA[c.via!]}.`;
     const resta = `${ig.danni ? ` I ${ig.danni} danni restano` : " I danni restano"}${condizioni(ig).length ? ", le condizioni se ne vanno." : "."}`;
     this.apriFoglio({
       titolo: `Evolvi ${esc(c.nome)} <small>${dove(posto)} · ${quanto}</small>`,
@@ -562,26 +559,15 @@ export class FogliDuello {
   }}
 
 /**
- * Una forma nel foglio «Evolvi»: la carta (il disegno se c'è, se no la provvisoria) e accanto, in
- * caratteri che si leggono anche sul telefono, quello che sulla carta in piccolo non si legge: via
- * e fase, PV, l'attacco col suo mana, i danni e l'effetto, e il costo dell'evoluzione, o perché
- * adesso no. La carta è col tuo aspetto (è la tua creatura che cambia forma) e piccola: i numeri
- * li dice già il testo accanto, e così sul telefono ci stanno tre forme senza scorrere troppo.
+ * Una forma nel foglio «Evolvi»: la tessera di `htmlTesseraForma` (la stessa delle forme
+ * nell'album), con in fondo il costo dell'evoluzione o perché adesso no. La carta è col tuo
+ * aspetto: è la tua creatura che cambia forma.
  */
 function tesseraForma(f: FormaEvolvi): string {
-  const x = forma(f.forma);
-  const a = x.attacco;
-  const effetto = testoAttacco(a);
   const costo = f.azione
     ? `<span class="du-evo-costo">Evolvi · ${htmlMana(f.costo)}</span>`
     : `<span class="du-evo-costo du-evo-costo--no">${htmlMana(f.costo)} ${esc(f.motivo ?? "")}</span>`;
-  return `<span class="du-evo"><span class="du-evo-carta">${htmlCarta(f.forma, { aspetto: aspettoDelLato(0), piccola: true })}</span><span class="du-evo-info">
-      <span class="du-evo-nome">${htmlSegnoVia(x.via!, x.fase)}<b>${esc(x.nome)}</b></span>
-      <span class="du-evo-via">${NOMI_VIA[x.via!]} · fase ${x.fase} · <b>PV ${x.pv}</b></span>
-      <span class="du-evo-att">${htmlMana(a.costo, "costo")}<span class="du-evo-att-nome">${esc(a.nome)}</span><b>${scrittaDanno(a)}</b></span>
-      ${effetto ? `<span class="du-evo-effetto">${esc(effetto)}</span>` : ""}
-      ${costo}
-    </span></span>`;
+  return htmlTesseraForma(f.forma, costo, aspettoDelLato(0));
 }
 
 /** Una stringa facoltativa, vuota se manca. */

@@ -1071,10 +1071,11 @@
 }
 
 /*
- * Il foglio «Evolvi» (brief delle vie, §3). Ogni forma è una voce del menu vestita da tessera:
- * sul telefono in fila, la carta a sinistra e i numeri accanto; dai 700 px in su una griglia di
- * tre colonne, che dalla base vuol dire una colonna per via (prima le fasi 1, poi le 2 col salto).
- * Le forme che non si pagano restano leggibili: carta spenta, motivo in rosso.
+ * Il foglio «Evolvi» (brief delle vie, §3). Ogni forma è una voce del menu vestita da tessera
+ * (`.tessera-forma`, in gioco.css: la stessa delle forme nell'album): sul telefono in fila, la
+ * carta a sinistra e i numeri accanto; dai 700 px in su una griglia di tre colonne, che dalla base
+ * vuol dire una colonna per via (prima le fasi 1, poi le 2 col salto). Le forme che non si pagano
+ * restano leggibili: carta spenta, motivo in rosso.
  */
 .du-foglio--evolvi .du-foglio {
   width: min(calc(100% - 12px), 980px);
@@ -1087,7 +1088,7 @@
 .du-foglio--evolvi .menu-voci > li:last-child {
   grid-column: 1 / -1;
 }
-.du-foglio--evolvi .voce-menu:has(.du-evo) {
+.du-foglio--evolvi .voce-menu:has(.tessera-forma) {
   height: 100%;
   align-items: stretch;
   padding: 6px 8px;
@@ -1095,11 +1096,11 @@
   border-radius: 8px;
   background: rgba(255, 255, 255, 0.5);
 }
-.du-foglio--evolvi .voce-menu:has(.du-evo)::before {
+.du-foglio--evolvi .voce-menu:has(.tessera-forma)::before {
   display: none;
 }
-.du-foglio--evolvi .voce-menu:has(.du-evo):not(:disabled):hover,
-.du-foglio--evolvi .voce-menu.scelta:has(.du-evo) {
+.du-foglio--evolvi .voce-menu:has(.tessera-forma):not(:disabled):hover,
+.du-foglio--evolvi .voce-menu.scelta:has(.tessera-forma) {
   background: #fff8e6;
   border-color: var(--oro-scuro);
   box-shadow: 0 0 0 2px var(--oro);
@@ -1109,69 +1110,9 @@
   border-style: dashed;
   background: rgba(0, 0, 0, 0.05);
 }
-.du-foglio--evolvi .voce-menu:disabled .du-evo-carta,
-.du-foglio--evolvi .voce-menu:disabled .du-evo-att {
+.du-foglio--evolvi .voce-menu:disabled .tessera-forma-carta,
+.du-foglio--evolvi .voce-menu:disabled .tessera-forma-att {
   opacity: 0.55;
-}
-.du-evo {
-  display: flex;
-  gap: 10px;
-  align-items: flex-start;
-  width: 100%;
-  min-width: 0;
-}
-/* In alto lascia il posto al segno della via, che sulla carta immagine sporge dal bordo. */
-.du-evo-carta {
-  flex: none;
-  padding-top: 6px;
-}
-.du-evo-carta .carta {
-  --w: 84px;
-}
-.du-evo-info {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  font-size: 0.8rem;
-  line-height: 1.25;
-}
-.du-evo-nome {
-  display: flex;
-  align-items: center;
-  gap: 0.35em;
-  font-size: 1.05rem;
-}
-.du-evo-nome .segno-via {
-  font-size: 1.15em;
-}
-.du-evo-nome b {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.du-evo-via {
-  color: var(--inchiostro-2);
-}
-.du-evo-att {
-  display: flex;
-  align-items: center;
-  gap: 0.35em;
-}
-.du-evo-att-nome {
-  flex: 1;
-  min-width: 0;
-  font-weight: 800;
-}
-.du-evo-att b {
-  font-weight: 900;
-  font-size: 1.1em;
-}
-.du-evo-effetto {
-  font-size: 0.72rem;
-  color: var(--inchiostro-2);
 }
 .du-evo-costo {
   margin-top: auto;
@@ -1200,18 +1141,18 @@
     grid-template-columns: minmax(0, 440px);
     justify-content: center;
   }
-  .du-foglio--evolvi:not(.du-foglio--una) .du-evo {
+  .du-foglio--evolvi:not(.du-foglio--una) .tessera-forma {
     flex-direction: column;
     align-items: stretch;
   }
-  .du-foglio--evolvi:not(.du-foglio--una) .du-evo-carta {
+  .du-foglio--evolvi:not(.du-foglio--una) .tessera-forma-carta {
     align-self: center;
   }
-  .du-foglio--evolvi .du-evo-carta .carta {
+  .du-foglio--evolvi .tessera-forma-carta .carta {
     --w: 112px;
   }
   /* In colonna le informazioni riempiono la tessera, così il costo sta in fondo a tutte. */
-  .du-foglio--evolvi:not(.du-foglio--una) .du-evo-info {
+  .du-foglio--evolvi:not(.du-foglio--una) .tessera-forma-info {
     flex: 1 0 auto;
   }
 }

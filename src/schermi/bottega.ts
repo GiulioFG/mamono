@@ -4,6 +4,7 @@ import { compraBusta, prendiBusteDaAprire } from "../avventura/partita.ts";
 import { BUSTE, type SerieBusta } from "../carte/buste.ts";
 import { esc, html, torna, vai, type Dopo, type Schermata } from "./app.ts";
 import { htmlBusta } from "./carta-vista.ts";
+import { dentroBusta, mancantiBusta } from "./collezione-calcoli.ts";
 import { conferma, testata } from "./collezione-comune.ts";
 import { avviso, menu, type Voce } from "./menu.ts";
 import { htmlConchiglie } from "./premi-vista.ts";
@@ -18,6 +19,11 @@ import { aggiorna, haPartita, partita } from "./stato.ts";
  * (`economia.ts`), non con una frase scritta a parte che un giorno non sarebbe più vera.
  *
  * Dopo una busta si torna qui (non alla regione): di solito se ne compra o apre più d'una.
+ *
+ * Per ogni busta anche COSA c'è dentro e quante di quelle carte ti mancano (dal 07/12/2026, brief
+ * delle vie §10): con le forme evolute uscite dalle buste, chi apre deve sapere che lì trova basi,
+ * leggendarie e aiuti, e se una busta ha ancora qualcosa da dargli. Anche questo si conta dalle
+ * liste delle buste (`dentroBusta`, `mancantiBusta`), mai a mano.
  */
 
 const SERIE: SerieBusta[] = ["sorgente", "abisso", "corona"];
@@ -62,7 +68,8 @@ const bottega: Schermata = (sezione, dati: { dopo?: Dopo } | undefined) => {
 
   sezione.append(testata("Bottega", () => torna(dopo), htmlConchiglie(p.conchiglie, "bot-saldo")));
   const corpo = html(`<div class="bot-corpo">
-      <p class="bot-intro">Buste fresche per chi ha Conchiglie da spendere. Quelle vinte, invece, si aprono gratis.</p>
+      <p class="bot-intro">Buste fresche per chi ha Conchiglie da spendere. Quelle vinte, invece, si aprono gratis.<br>
+        Nelle buste ci sono basi, leggendarie e aiuti. Le forme evolute non si trovano: le hai tutte appena hai la base.</p>
       <div class="bot-scaffale riquadro"></div>
       ${htmlProbabilita(p.contatori.busteSenzaCromatico)}
     </div>`);
@@ -103,12 +110,18 @@ const bottega: Schermata = (sezione, dati: { dopo?: Dopo } | undefined) => {
   const voci: Voce[] = SERIE.map((serie) => {
     const v = inVendita(p, serie);
     const mancano = PREZZI[serie] - p.conchiglie;
+    const carte = mancantiBusta(serie, p.collezione);
+    const tue = !carte.mancano
+      ? `Le hai tutte e ${carte.totale}: da qui escono solo doppioni.`
+      : `Te ne ${carte.mancano === 1 ? "manca <b>una</b>" : `mancano <b>${carte.mancano}</b>`} su ${carte.totale}.`;
     return {
       testo: `<span class="bot-voce">
           ${htmlBusta(serie, "bot-busta")}
           <span class="bot-info">
             <b class="bot-nome">${esc(BUSTE[serie].nome)}</b>
             <span class="bot-dentro">${dentro(serie)}</span>
+            <span class="bot-cosa">${esc(dentroBusta(serie).testo)}</span>
+            <span class="bot-mancano">${tue}</span>
             <span class="bot-prezzo">${htmlConchiglie(PREZZI[serie])}</span>
           </span>
         </span>`,

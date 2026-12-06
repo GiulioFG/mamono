@@ -58,9 +58,16 @@ tutorial, niente dialoghi, niente da percorrere a piedi: dal titolo al primo due
   si tiene sempre.
 - I **mazzi**: 20 carte, una copia per carta, almeno 6 basi (le leggendarie non contano come basi,
   e se ne possono mettere quante se ne hanno). Ci sono quattro posti; si gioca con quello «in
-  uso». L'**album** mostra le 41 carte (18 basi, 3 leggendarie, 20 aiuti): quelle che hai, quelle
-  solo viste (in mano a un avversario) e quelle ancora coperte. Le forme evolute non sono carte:
-  si hanno tutte appena si ha la base.
+  uso». L'editor ha le regole in cima alla colonna del mazzo, e la carta in grande di una base ha
+  «Le sue forme». L'**album** mostra le 41 carte (18 basi, 3 leggendarie, 20 aiuti): quelle che
+  hai, quelle solo viste (in mano a un avversario) e quelle ancora coperte. Le forme evolute non
+  sono carte: si hanno tutte appena si ha la base. Toccando una base si vedono le sue **7 forme**
+  (la base, e le tre vie con la fase 1 e la fase 2), con il costo per arrivarci e la scelta della
+  cromatica; anche per una base solo vista.
+- La **Bottega** dice per ogni busta cosa c'è dentro (contato dalle liste della busta) e quante di
+  quelle carte ti mancano. Le **sfide del giorno** hanno due regole sulle vie («niente fase 2» e
+  «solo nella via X», con almeno un'evoluzione); fra gli **obiettivi** ci sono la fase 2, le tre
+  vie e la vittoria dopo aver evoluto in tutte e tre.
 - La partita si **salva da sola**. Dalle opzioni si esporta e si reimporta come file.
 
 ### Il duello
@@ -260,7 +267,7 @@ test/
   avventura.test.ts     avversari, la strada fino in cima al Faro, buste, salvataggi, curva di difficoltà
   vie-mazzi.test.ts, vie-coppie.test.ts   le misure del brief delle vie (§14); vie.ts le fa per tutti e due
   regioni.test.ts       regioni e palestre, chi apre cosa, i salvataggi di prima, i ritratti
-  collezione.test.ts    editor dei mazzi, album, buste, Officina
+  collezione.test.ts    editor dei mazzi, album, buste, Bottega (cosa c'è, quante ne mancano), Officina
   asset.test.ts         catalogo, controllo della cartella, nomi.txt
   carte-immagine.test.ts  carta immagine e provvisoria, la cromatica, il ritaglio, VALORI.md
   grafica.test.ts       durata delle animazioni del duello, carta che si inclina, carte pronte prima del tavolo

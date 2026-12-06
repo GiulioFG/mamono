@@ -290,6 +290,72 @@ canvas.pixel {
   font-size: 1.15em;
 }
 
+/*
+ * La TESSERA di una creatura (`htmlTesseraForma` in carta-vista.ts): la carta piccola e accanto i
+ * numeri in caratteri che si leggono. La usano il foglio «Evolvi» del duello (duello.css la mette
+ * in griglia dai 700 px) e le forme dell'album (collezione.css). Su carta chiara: inchiostro scuro.
+ */
+.tessera-forma {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  width: 100%;
+  min-width: 0;
+}
+/* In alto lascia il posto al segno della via, che sulla carta immagine sporge dal bordo. */
+.tessera-forma-carta {
+  flex: none;
+  padding-top: 6px;
+}
+.tessera-forma-carta .carta {
+  --w: 84px;
+}
+.tessera-forma-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 0.8rem;
+  line-height: 1.25;
+}
+.tessera-forma-nome {
+  display: flex;
+  align-items: center;
+  gap: 0.35em;
+  font-size: 1.05rem;
+}
+.tessera-forma-nome .segno-via {
+  font-size: 1.15em;
+}
+.tessera-forma-nome b {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tessera-forma-via {
+  color: var(--inchiostro-2);
+}
+.tessera-forma-att {
+  display: flex;
+  align-items: center;
+  gap: 0.35em;
+}
+.tessera-forma-att-nome {
+  flex: 1;
+  min-width: 0;
+  font-weight: 800;
+}
+.tessera-forma-att b {
+  font-weight: 900;
+  font-size: 1.1em;
+}
+.tessera-forma-effetto {
+  font-size: 0.72rem;
+  color: var(--inchiostro-2);
+}
+
 /* ── La carta ──────────────────────────────────────────────────────────────────────────
  * Tutto in em: la larghezza `--w` decide la misura di ogni cosa dentro.
  *
