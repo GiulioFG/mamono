@@ -9,7 +9,6 @@ import { htmlArte, htmlCarta, htmlMana, htmlTipo } from "./carta-vista.ts";
 import {
   carteDellaCollezione,
   copertinaMazzo,
-  copieLibere,
   filtraCarte,
   puoAggiungere,
   raggruppaMazzo,
@@ -66,9 +65,8 @@ const mazzi: Schermata = (sezione, dati: DatiMazzi) => {
   const disegna = () => {
     const p = partita();
     const c = completezza(p);
-    const totale = Object.values(p.collezione).reduce((s, n) => s + n, 0);
-    corpo.querySelector(".mazzi-collezione")!.innerHTML =
-      `Collezione: <b>${totale}</b> carte, <b>${c.avute}</b>/${c.totale} diverse.`;
+    // Una copia per carta (brief, sezione 8): le carte che hai sono le carte diverse.
+    corpo.querySelector(".mazzi-collezione")!.innerHTML = `Collezione: <b>${c.avute}</b>/${c.totale} carte.`;
     posti.innerHTML = p.mazzi
       .map((m, i) => {
         const n = m.carte.length;
@@ -215,10 +213,10 @@ const editor: Schermata = (sezione, dati: DatiEditor) => {
       ? ids
           .map(
             (id) => `<div class="editor-tessera" data-id="${id}">
-              <button type="button" class="editor-aggiungi" aria-label="Aggiungi ${esc(carta(id).nome)}">${htmlCarta(id, { piccola: true })}<span class="editor-dentro" title="Copie nel mazzo"></span></button>
+              <button type="button" class="editor-aggiungi" aria-label="Aggiungi ${esc(carta(id).nome)}">${htmlCarta(id, { piccola: true })}<span class="editor-dentro" title="Nel mazzo"></span></button>
               <div class="editor-info">
                 <button type="button" class="editor-vedi" aria-label="Guarda ${esc(carta(id).nome)}">i</button>
-                <span class="editor-libere" title="Copie libere: possedute meno quelle già nel mazzo"></span>
+                <span class="editor-nel-mazzo"></span>
               </div>
             </div>`,
           )
@@ -231,13 +229,13 @@ const editor: Schermata = (sezione, dati: DatiEditor) => {
 
   const aggiornaGriglia = () => {
     for (const [id, el] of tessere) {
-      const libere = copieLibere(id, collezione, carte);
-      const dentro = carte.filter((x) => x === id).length;
+      // Una copia per carta: o è nel mazzo o no. Niente numeri di copie (brief, sezione 15).
+      const dentro = carte.includes(id);
       const puo = puoAggiungere(id, collezione, carte).si;
-      el.querySelector(".editor-libere")!.textContent = `${libere} ${libere === 1 ? "libera" : "libere"}`;
-      el.querySelector(".editor-dentro")!.textContent = dentro ? String(dentro) : "";
+      el.querySelector(".editor-nel-mazzo")!.textContent = dentro ? "nel mazzo" : "";
+      el.querySelector(".editor-dentro")!.textContent = dentro ? "✓" : "";
       el.classList.toggle("esaurita", !puo);
-      el.classList.toggle("usata", dentro > 0);
+      el.classList.toggle("usata", dentro);
     }
   };
 
@@ -310,10 +308,7 @@ const editor: Schermata = (sezione, dati: DatiEditor) => {
     aggiorna1();
   };
   const guarda = (id: string) => {
-    const avute = collezione[id] ?? 0;
-    const dentro = carte.filter((x) => x === id).length;
-    const nota = `Ne hai ${avute} · ${dentro ? "è nel mazzo" : "non è nel mazzo"}`;
-    void cartaGrande(id, nota);
+    void cartaGrande(id, carte.includes(id) ? "È nel mazzo." : "Non è nel mazzo.");
   };
 
   griglia.addEventListener("click", (e) => {

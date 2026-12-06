@@ -129,9 +129,9 @@ export function immagine(id: string): HTMLImageElement | null {
 }
 
 /**
- * Le immagini dell'ultimo duello, già scaricate e DECODIFICATE: le tiene vive questo elenco, così
- * il browser non le butta prima che il duello le mostri. Si svuota a ogni duello nuovo, sennò
- * crescerebbe di partita in partita (una carta decodificata, 750×1050, pesa circa 3 MB).
+ * Le immagini del duello in corso, già scaricate e DECODIFICATE: le tiene vive questo elenco, così
+ * il browser non le butta prima che il duello le mostri. Si svuota a fine duello (`lasciaImmagini`)
+ * e a ogni duello nuovo: una carta decodificata, 750×1050, pesa circa 3 MB.
  */
 let pronte = new Map<string, HTMLImageElement>();
 
@@ -143,18 +143,17 @@ let pronte = new Map<string, HTMLImageElement>();
  * errore: la carta resta quella provvisoria, come sempre.
  */
 export function precaricaImmagini(urls: Iterable<string>, limite = 2500): Promise<void> {
-  const vecchie = pronte;
+  // Sempre un'immagine nuova, e si aspetta sempre la sua decodifica: riusare quelle del duello di
+  // prima voleva dire non aspettarle, anche se erano ancora a metà (un duello lasciato subito) o il
+  // browser le aveva già buttate. Il file viene dalla cache; ridecodificarlo costa poco.
   pronte = new Map();
   const attese: Promise<unknown>[] = [];
   for (const url of urls) {
     if (pronte.has(url)) continue;
-    let img = vecchie.get(url);
-    if (!img) {
-      img = new Image();
-      img.decoding = "async";
-      img.src = url;
-      attese.push(img.decode().catch(() => undefined));
-    }
+    const img = new Image();
+    img.decoding = "async";
+    img.src = url;
+    attese.push(img.decode().catch(() => undefined));
     pronte.set(url, img);
   }
   if (!attese.length) return Promise.resolve();
@@ -165,6 +164,11 @@ export function precaricaImmagini(urls: Iterable<string>, limite = 2500): Promis
       fatto();
     });
   });
+}
+
+/** A fine duello: le immagini preparate non servono più a tenerle vive (vedi `pronte`). */
+export function lasciaImmagini(): void {
+  pronte = new Map();
 }
 
 /** Prova un file scelto dal computer al posto di un asset, fino alla chiusura della pagina. */

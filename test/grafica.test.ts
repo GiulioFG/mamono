@@ -5,8 +5,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
  * pronte prima di servire.
  */
 import { readFileSync } from "node:fs";
-import { precaricaImmagini } from "../src/asset/risorse.ts";
-import { DURATE, durata } from "../src/schermi/duello-effetti.ts";
+import { lasciaImmagini, precaricaImmagini } from "../src/asset/risorse.ts";
+import { DURATE, bagliore, durata, entra, pop, ricordaPosizioni, scossa, slancio, svanisci } from "../src/schermi/duello-effetti.ts";
 import { INCLINAZIONE_MASSIMA, inclinazione } from "../src/schermi/inclina.ts";
 
 const leggi = (percorso: string) => readFileSync(new URL(percorso, import.meta.url), "utf8");
@@ -24,7 +24,7 @@ describe("le animazioni del duello", () => {
     expect(durata(DURATE.ko, false)).toBe(DURATE.ko);
   });
 
-  it("muovono solo transform e opacity: nessun filter, che si ridisegna a ogni fotogramma", () => {
+  it("nel sorgente non c'è più nessun filter, che si ridisegna a ogni fotogramma", () => {
     expect(leggi("../src/schermi/duello-effetti.ts")).not.toMatch(/filter\s*:/);
   });
 
@@ -32,6 +32,76 @@ describe("le animazioni del duello", () => {
     const duello = leggi("../src/schermi/duello.ts");
     expect(duello).not.toMatch(/\b(360|380)\b, "du-volo-carta"/);
     expect(duello).toMatch(/DURATE\.evoca/);
+  });
+});
+
+/**
+ * Gli effetti provati davvero, su elementi finti che registrano cosa gli si chiede di animare: le
+ * proprietà dei fotogrammi e la durata. Niente DOM nei test, quindi `document` e `matchMedia`
+ * sono finti anche loro.
+ */
+describe("gli effetti del duello, uno per uno", () => {
+  interface Chiamata {
+    chi: string;
+    proprieta: string[];
+    durata: number;
+  }
+  let chiamate: Chiamata[] = [];
+  const finto = (chi: string, rettangoli: Array<{ left: number; top: number; width: number; height: number }> = [{ left: 0, top: 0, width: 100, height: 140 }]) => {
+    let k = 0;
+    return {
+      dataset: { k: chi },
+      style: { removeProperty() {}, transformOrigin: "" },
+      append() {},
+      remove() {},
+      getBoundingClientRect: () => rettangoli[Math.min(k++, rettangoli.length - 1)],
+      animate(fotogrammi: Keyframe[], o: KeyframeAnimationOptions) {
+        const proprieta = [...new Set(fotogrammi.flatMap((f) => Object.keys(f)))].filter((p) => !["offset", "easing", "composite"].includes(p));
+        chiamate.push({ chi, proprieta: proprieta.sort(), durata: Number(o.duration) });
+        return { finished: Promise.resolve() };
+      },
+    };
+  };
+  const tutti = async (ridotto: boolean) => {
+    chiamate = [];
+    vi.stubGlobal("matchMedia", () => ({ matches: ridotto }));
+    vi.stubGlobal("document", { createElement: () => finto("luce") });
+    const el = finto("creatura") as unknown as HTMLElement;
+    await slancio(el, -1);
+    scossa(finto("colpita") as unknown as HTMLElement, true);
+    await entra(finto("entra") as unknown as HTMLElement);
+    bagliore(finto("strato") as unknown as HTMLElement, el);
+    await svanisci(finto("ko") as unknown as HTMLElement);
+    pop(finto("gemma") as unknown as HTMLElement);
+    const spostata = finto("scambio", [
+      { left: 0, top: 0, width: 100, height: 140 },
+      { left: 200, top: 50, width: 100, height: 140 },
+    ]) as unknown as HTMLElement;
+    ricordaPosizioni([spostata], () => "x")([spostata]);
+    vi.unstubAllGlobals();
+    return Object.fromEntries(chiamate.map((c) => [c.chi, c]));
+  };
+
+  it("ognuno muove solo transform e opacity, con la durata di DURATE", async () => {
+    const c = await tutti(false);
+    for (const x of Object.values(c)) for (const p of x.proprieta) expect(["opacity", "transform"], `${x.chi}: ${p}`).toContain(p);
+    expect(Object.fromEntries(Object.entries(c).map(([k, x]) => [k, x.durata]))).toEqual({
+      creatura: DURATE.attacco,
+      colpita: DURATE.colpoForte,
+      entra: DURATE.entra,
+      luce: DURATE.luce,
+      ko: DURATE.ko,
+      gemma: DURATE.pop,
+      scambio: DURATE.scambio,
+    });
+  });
+
+  it("con «riduci movimento» restano solo le dissolvenze, a metà durata; il movimento puro salta", async () => {
+    const c = await tutti(true);
+    expect(Object.keys(c).sort()).toEqual(["entra", "ko", "luce"]);
+    expect(c.entra).toMatchObject({ proprieta: ["opacity"], durata: DURATE.entra / 2 });
+    expect(c.ko).toMatchObject({ proprieta: ["opacity"], durata: DURATE.ko / 2 });
+    expect(c.luce.durata).toBe(Math.round(DURATE.luce / 2));
   });
 });
 
@@ -57,8 +127,19 @@ describe("la carta reagisce", () => {
     expect(gioco).toMatch(/\.carta\.inclinata \{\s*transform: perspective\(calc\(var\(--w\) \* 5\)\)/);
     const collezione = leggi("../src/schermi/collezione.css");
     for (const sel of [".album-carta:hover .carta", ".editor-aggiungi:hover .carta", ".editor-aggiungi:active .carta"]) {
-      const regola = collezione.slice(collezione.indexOf(`${sel} {`)).split("}")[0];
-      expect(regola, sel).not.toMatch(/transform:/);
+      const da = collezione.indexOf(`${sel} {`);
+      // Senza questo, un selettore rinominato faceva passare il test sull'ultimo carattere del file.
+      expect(da, sel).toBeGreaterThanOrEqual(0);
+      expect(collezione.slice(da).split("}")[0], sel).toMatch(/(translate|scale):/);
+      expect(collezione.slice(da).split("}")[0], sel).not.toMatch(/transform:/);
+    }
+    // E nessun'altra regola sulle carte dei fogli del gioco usa `transform` (i segni e le
+    // decorazioni dentro la carta sì: hanno un selettore loro, che non finisce con «.carta»).
+    for (const [nome, css] of [["gioco.css", gioco], ["collezione.css", collezione], ["duello.css", leggi("../src/schermi/duello.css")]]) {
+      for (const [, sel, corpo] of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+        const sulleCarte = sel.split(",").some((s) => /\.carta(\.[\w-]+|:[\w-]+(\([^)]*\))?)*\s*$/.test(s.trim()));
+        if (sulleCarte && !sel.includes(".inclinata")) expect(corpo, `${nome}: ${sel.trim()}`).not.toMatch(/(^|[^-])transform\s*:/);
+      }
     }
   });
 
@@ -114,13 +195,17 @@ describe("le immagini del duello si preparano prima", () => {
     expect(finito).toBe(true);
   });
 
-  it("le immagini del duello di prima non si riscaricano, e quelle che non servono più si lasciano", async () => {
-    const create = finta("ok");
-    await precaricaImmagini(["x.png", "y.png"]);
-    await precaricaImmagini(["y.png", "z.png"]);
-    expect(create).toEqual(["x.png", "y.png", "z.png"]);
-    // x.png non è più fra le tenute: al giro dopo si riscarica.
-    await precaricaImmagini(["x.png"]);
-    expect(create).toEqual(["x.png", "y.png", "z.png", "x.png"]);
+  it("un'immagine già vista in un duello di prima si aspetta lo stesso", async () => {
+    // Il primo duello la lascia a metà (lo si abbandona subito); il secondo deve aspettarla.
+    vi.useFakeTimers();
+    finta("appesa");
+    void precaricaImmagini(["stessa.png"], 2500);
+    let finito = false;
+    void precaricaImmagini(["stessa.png"], 2500).then(() => (finito = true));
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(finito).toBe(false);
+    await vi.advanceTimersByTimeAsync(500);
+    expect(finito).toBe(true);
+    lasciaImmagini();
   });
 });

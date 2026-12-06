@@ -47,9 +47,14 @@ function lascia(): void {
   attuale = null;
 }
 
-/** La carta da inclinare sotto un evento, se ce n'è una che può. */
+/**
+ * La carta da inclinare sotto un evento, se ce n'è una che può. Col dito non vale `e.target`: il
+ * browser tiene il dito attaccato all'elemento toccato per primo, quindi scorrendo la mano del
+ * duello restava inclinata quella carta mentre il dito era già su un'altra.
+ */
 function cartaSotto(e: PointerEvent): HTMLElement | null {
-  const el = e.target instanceof Element ? e.target.closest<HTMLElement>(".carta") : null;
+  const sotto = e.pointerType === "touch" ? document.elementFromPoint(e.clientX, e.clientY) : e.target;
+  const el = sotto instanceof Element ? sotto.closest<HTMLElement>(".carta") : null;
   if (!el || el.classList.contains("carta--ignota") || el.closest(".trascinando")) return null;
   return el;
 }
@@ -59,8 +64,10 @@ function applica(): void {
   const e = ultimo;
   if (!e) return;
   const el = cartaSotto(e);
-  if (el !== attuale) lascia();
-  if (!el || movimentoRidotto()) return;
+  // Anche la carta già inclinata torna dritta se «riduci movimento» si accende sotto il puntatore.
+  const ridotto = movimentoRidotto();
+  if (el !== attuale || ridotto) lascia();
+  if (!el || ridotto) return;
   const r = el.getBoundingClientRect();
   if (!r.width || !r.height) return;
   const { rx, ry, luce } = inclinazione((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height);

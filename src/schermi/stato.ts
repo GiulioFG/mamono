@@ -15,6 +15,9 @@ let vecchio = false;
 /** Le Conchiglie dei doppioni di un salvataggio di prima, cambiati alla lettura (vedi `doppioniCambiati`). */
 let cambiati = 0;
 let corrente: Partita | null = leggi();
+// La conversione delle copie in più si scrive subito: sennò chi chiude senza giocare la rivede
+// (con lo stesso avviso) a ogni avvio, finché un `aggiorna` qualunque non salva.
+if (cambiati > 0) scrivi();
 
 function leggi(): Partita | null {
   try {
@@ -23,7 +26,7 @@ function leggi(): Partita | null {
     const p = JSON.parse(t) as unknown;
     vecchio = partitaVecchia(p);
     if (!partitaValida(p)) return null;
-    cambiati = valoreDoppioni(p.collezione);
+    cambiati = valoreDoppioni(p.collezione, p.aspetti);
     return normalizzaPartita(p);
   } catch {
     return null;
@@ -93,11 +96,15 @@ export function esportaPartita(): void {
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 
-/** Legge un salvataggio da file. null se il file non è una partita valida. */
-export async function leggiPartitaDaFile(file: File): Promise<Partita | null> {
+/**
+ * Legge un salvataggio da file. null se il file non è una partita valida. `doppioni`: le Conchiglie
+ * avute per le copie in più, se il file è di prima della collezione a una copia (da dire, come
+ * all'avvio: vedi `doppioniCambiati`).
+ */
+export async function leggiPartitaDaFile(file: File): Promise<{ partita: Partita; doppioni: number } | null> {
   try {
     const p = JSON.parse(await file.text()) as unknown;
-    return partitaValida(p) ? normalizzaPartita(p) : null;
+    return partitaValida(p) ? { partita: normalizzaPartita(p), doppioni: valoreDoppioni(p.collezione, p.aspetti) } : null;
   } catch {
     return null;
   }

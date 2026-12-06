@@ -130,7 +130,7 @@ export function normalizzaPartita(p: Partita): Partita {
   if (!Array.isArray(q.busteDaAprire)) q.busteDaAprire = [];
   if (typeof q.conchiglie !== "number" || !Number.isFinite(q.conchiglie)) q.conchiglie = 0;
   Object.assign(q, aspettiDiOggi(q));
-  const daiDoppioni = valoreDoppioni(q.collezione);
+  const daiDoppioni = valoreDoppioni(q.collezione, q.aspetti);
   if (daiDoppioni > 0) {
     q.collezione = Object.fromEntries(Object.entries(q.collezione).map(([id, n]) => [id, n > 1 ? 1 : n]));
     guadagna(q, daiDoppioni);
@@ -143,12 +143,24 @@ export function normalizzaPartita(p: Partita): Partita {
  * collezione a una copia le tengono ancora: `normalizzaPartita` le cambia come se fossero appena
  * uscite da una busta, e il titolo lo dice (`stato.ts`). Una carta che il gioco non conosce più non
  * vale niente.
+ *
+ * Prima ogni copia trovata contava nella collezione, cromatiche comprese, e le cromatiche anche in
+ * `aspetti` (coi temi di allora: si riportano a oggi). Una cromatica si tiene sempre, quindi le sue
+ * copie non sono doppioni: si tolgono dal conto. `Object.hasOwn`, non `CARTE[id]`: in un salvataggio
+ * rovinato «constructor» o «toString» sono chiavi, e `CARTE.constructor` esiste (dava NaN, e la
+ * conversione saltava per sempre).
  */
-export function valoreDoppioni(collezione: Record<string, number>): number {
+export function valoreDoppioni(collezione: Record<string, number>, aspetti: Record<string, number> = {}): number {
+  const cromatiche = new Map<string, number>();
+  for (const [k, n] of Object.entries(aspettiDiOggi({ aspetti, aspettoScelto: {} }).aspetti)) {
+    const a = leggiChiave(k);
+    if (a?.cromatico) cromatiche.set(a.carta, (cromatiche.get(a.carta) ?? 0) + n);
+  }
   let n = 0;
   for (const [id, quante] of Object.entries(collezione)) {
-    const c = CARTE[id];
-    if (c && typeof quante === "number" && quante > 1) n += Math.floor(quante - 1) * VALORE_DOPPIONE[c.rarita];
+    if (!Object.hasOwn(CARTE, id) || typeof quante !== "number") continue;
+    const inPiu = Math.floor(quante - 1 - (cromatiche.get(id) ?? 0));
+    if (inPiu > 0) n += inPiu * VALORE_DOPPIONE[CARTE[id].rarita];
   }
   return n;
 }
@@ -359,8 +371,8 @@ export interface BustaAperta {
  */
 export function apriBustaPartita(p0: Partita, serie: SerieBusta): BustaAperta {
   const p = copia(p0);
-  const carte = apriBusta(p, serie);
   const garantito = p.contatori.busteSenzaCromatico + 1 >= GARANZIA_CROMATICO;
+  const carte = apriBusta(p, serie, garantito);
   const aspetti = tiraAspetti(p, carte, garantito);
   const doppioni = carte.map((id, i) => {
     if (aspetti[i] || !((p.collezione[id] ?? 0) > 0)) {

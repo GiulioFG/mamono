@@ -982,6 +982,10 @@
 .editor-aggiungi:hover .carta {
   translate: 0 -2px;
 }
+/* La `transition` qui sopra vince su quella di `.carta.inclinata` (gioco.css): serve ridirlo. */
+.editor-aggiungi .carta.inclinata {
+  transition-duration: 0.08s, 0.08s, 0.06s;
+}
 .editor-aggiungi:active .carta {
   scale: 0.95;
 }
@@ -1281,6 +1285,9 @@
 }
 .album-carta:hover .carta {
   translate: 0 -2px;
+}
+.album-carta .carta.inclinata {
+  transition-duration: 0.08s, 0.06s;
 }
 .album-carta.vista .carta {
   filter: grayscale(0.85) brightness(0.8);

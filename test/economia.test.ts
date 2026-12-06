@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { aspettiDi, chiaveAspetto, chiaveDiOggi, haAspetti, idAssetAspetto, leggiChiave, nomeAspetto, nomeCompleto } from "../src/carte/aspetti.ts";
 import { BUSTE, CARTE_PER_BUSTA, apriBusta, type SerieBusta } from "../src/carte/buste.ts";
 import { CARTE, ID_AIUTI, ID_CARTE, ID_CREATURE_CARTE } from "../src/carte/carte.ts";
@@ -94,6 +94,24 @@ describe("la cromatica nelle buste", () => {
     expect(r.partita.contatori.busteSenzaCromatico).toBe(0);
     const dopo = apriBustaPartita(r.partita, "sorgente");
     expect(dopo.partita.contatori.busteSenzaCromatico).toBe(dopo.aspetti.some((a) => a?.cromatico) ? 0 : 1);
+  });
+
+  it("la garanzia tiene anche quando la busta Abisso esce senza creature", () => {
+    // Un seme con cui la busta Abisso è fatta di soli aiuti (con cinque carte succede circa 3 volte su 1000).
+    const creatura = (id: string) => CARTE[id].genere === "creatura";
+    let seme = 1;
+    while (apriBusta({ seme }, "abisso").some(creatura)) seme++;
+    // Senza garanzia nulla cambia; con la garanzia l'ultima carta diventa una creatura e le altre restano.
+    const senza = apriBusta({ seme }, "abisso");
+    const con = apriBusta({ seme }, "abisso", true);
+    expect(con.slice(0, -1)).toEqual(senza.slice(0, -1));
+    expect(creatura(con[con.length - 1])).toBe(true);
+    expect(apriBusta({ seme: seme + 1 }, "abisso", true)).toEqual(apriBusta({ seme: seme + 1 }, "abisso"));
+    // E nella partita: la promessa della Bottega («la prossima ne ha una») si mantiene.
+    const p = { ...conMazzo(), seme, contatori: { ...conMazzo().contatori, busteSenzaCromatico: GARANZIA_CROMATICO - 1 } };
+    const r = apriBustaPartita(p, "abisso");
+    expect(r.aspetti.some((a) => a?.cromatico)).toBe(true);
+    expect(r.partita.contatori.busteSenzaCromatico).toBe(0);
   });
 
   it("una cromatica trovata entra nella collezione e si mostra, se la creatura si mostrava normale", () => {
@@ -252,6 +270,46 @@ describe("i salvataggi di prima", () => {
     expect(vecchia.collezione[comune]).toBe(3);
     expect(normalizzaPartita(q)).toEqual(q);
     expect(valoreDoppioni(q.collezione)).toBe(0);
+  });
+
+  it("le copie cromatiche non sono doppioni: prima contavano anche nella collezione, ora si tengono", () => {
+    // favillo: una normale e una cromatica (con un tema di allora) → niente; ondina: due normali e una cromatica → un doppione.
+    const collezione = { favillo: 2, ondina: 3 };
+    const aspetti = { "favillo/notturno/cromatico": 1, "ondina/base/cromatico": 1 };
+    expect(valoreDoppioni(collezione, aspetti)).toBe(VALORE_DOPPIONE[CARTE.ondina.rarita]);
+    const q = normalizzaPartita({ ...conMazzo(), conchiglie: 0, collezione, aspetti });
+    expect(q.conchiglie).toBe(VALORE_DOPPIONE[CARTE.ondina.rarita]);
+    expect(Object.keys(q.aspetti)).toHaveLength(2);
+  });
+
+  it("una chiave come «constructor» in un salvataggio rovinato non vale niente e non blocca il resto", () => {
+    const comune = ID_CARTE.find((id) => CARTE[id].rarita === "comune")!;
+    expect(valoreDoppioni({ constructor: 2, toString: 5, [comune]: 3 })).toBe(2 * VALORE_DOPPIONE.comune);
+  });
+
+  it("all'avvio la conversione si scrive subito: l'avviso esce una volta, anche se chiudi senza giocare", async () => {
+    const CHIAVE = "gioco-creature:avventura";
+    const comune = ID_CARTE.find((id) => CARTE[id].rarita === "comune")!;
+    const disco = new Map([[CHIAVE, JSON.stringify({ ...conMazzo(), conchiglie: 0, collezione: { ...conMazzo().collezione, [comune]: 3 } })]]);
+    vi.stubGlobal("localStorage", {
+      getItem: (k: string) => disco.get(k) ?? null,
+      setItem: (k: string, v: string) => void disco.set(k, v),
+      removeItem: (k: string) => void disco.delete(k),
+    });
+    try {
+      vi.resetModules();
+      const primo = await import("../src/schermi/stato.ts");
+      expect(primo.doppioniCambiati()).toBe(2 * VALORE_DOPPIONE.comune);
+      expect((JSON.parse(disco.get(CHIAVE)!) as Partita).collezione[comune]).toBe(1);
+      // Nessun `aggiorna`: la pagina si chiude e si riapre.
+      vi.resetModules();
+      const secondo = await import("../src/schermi/stato.ts");
+      expect(secondo.doppioniCambiati()).toBe(0);
+      expect(secondo.partita().conchiglie).toBe(2 * VALORE_DOPPIONE.comune);
+    } finally {
+      vi.unstubAllGlobals();
+      vi.resetModules();
+    }
   });
 
   it("le cromatiche dei temi si tengono, i temi senza cromatica spariscono, le scelte restano solo se valgono", () => {

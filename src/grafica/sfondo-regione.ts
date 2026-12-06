@@ -77,18 +77,21 @@ quandoCambia(() => CACHE.clear());
 
 /**
  * Lo sfondo come immagine (data URL), largo quanto lo schermo in pixel VERI (larghezza per
- * densità: 2560 su un portatile da 1280 a doppia densità) fra 600 e 2000. A 600×450 fisso, come
- * prima, sugli schermi ad alta densità la mappa si allargava quattro volte e veniva sfocata.
- * Si disegna una volta per regione: sono ellissi e gradienti, un attimo anche alla misura grande.
+ * densità), fra 600 e 1600. A 600×450 fisso, come prima, sugli schermi ad alta densità la mappa si
+ * allargava quattro volte e veniva sfocata. In JPEG: è tutto opaco (il mare copre la tela), e un
+ * PNG così grande si codificava in un tempo che si vedeva. Uno per regione e per misura: se la
+ * finestra cambia, la regione dopo si ridisegna alla misura nuova.
  */
 export function urlSfondoRegione(r: Regione): string {
-  const noto = CACHE.get(r.id);
+  const w = Math.round(Math.min(1600, Math.max(600, innerWidth * (devicePixelRatio || 1))));
+  const chiave = `${r.id}@${w}`;
+  const noto = CACHE.get(chiave);
   if (noto) return noto;
   const c = document.createElement("canvas");
-  c.width = Math.round(Math.min(2000, Math.max(600, innerWidth * (devicePixelRatio || 1))));
-  c.height = Math.round((c.width * 3) / 4);
+  c.width = w;
+  c.height = Math.round((w * 3) / 4);
   disegnaSfondoRegione(c.getContext("2d")!, c.width, c.height, r);
-  const url = c.toDataURL();
-  CACHE.set(r.id, url);
+  const url = c.toDataURL("image/jpeg", 0.9);
+  CACHE.set(chiave, url);
   return url;
 }

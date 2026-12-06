@@ -388,15 +388,24 @@ quante Conchiglie vale un doppione. Si cambiano tutti da un solo file di numeri.
 
 - **Una copia per carta anche nei salvataggi di prima**: chi aveva più copie di una carta, al
   primo avvio le vede diventare Conchiglie (stessi valori dei doppioni: comune 5, non comune 10,
-  rara 25), e il titolo lo dice una volta. Il numero di copie sparisce da album, editor e buste:
-  una carta o ce l'hai o no. I valori stanno in `VALORE_DOPPIONE` (`avventura/economia.ts`).
+  rara 25), e il titolo lo dice una volta: il salvataggio convertito si riscrive subito, così chi
+  chiude senza giocare non rivede l'avviso. Le copie cromatiche non contano (prima finivano anche
+  nella collezione, ma una cromatica si tiene sempre). Caricando un salvataggio di prima da file,
+  lo dice il messaggio «Partita caricata». Le Conchiglie della conversione contano come
+  guadagnate, quindi possono completare l'obiettivo «Tesoretto». Il numero di copie sparisce da
+  album, editor e buste: una carta o ce l'hai o no («nel mazzo» nell'editor). I valori stanno in
+  `VALORE_DOPPIONE` (`avventura/economia.ts`).
+- **La cromatica garantita trova sempre una creatura**: con cinque carte una busta Abisso può
+  uscire di soli aiuti (circa 3 su 1000). Se è la busta della garanzia, la sua ultima carta
+  diventa una creatura rara della stessa serie; le altre buste non cambiano.
 - **Nel riepilogo della busta** i doppioni sono sbiaditi, con il «+N» delle Conchiglie che
   valgono; quando la carta si gira lo dice subito («Già tua · +5 Conchiglie»).
 - **Nell'album le immagini si scaricano quando stanno per vedersi** (`loading="lazy"`); nel duello
   mai: lì devono essere già pronte.
 - **Le carte del duello si preparano durante la presentazione**: quelle dei due mazzi (la tua
   cromatica compresa) si scaricano e si decodificano mentre scorrono il «VS» e la moneta, e il
-  tavolo si scopre quando sono pronte. Con un file lento si parte comunque dopo 2,5 secondi.
+  tavolo si scopre quando sono pronte. Con un file lento si parte comunque dopo 2,5 secondi;
+  arrendersi o uscire non aspetta. A fine duello le immagini si lasciano andare.
 - **Le animazioni** durano: evocazione 220 ms più 200 di arrivo, attacco 240, colpo 200 (250 sul
   punto debole), KO 250, evoluzione 240 più 250 di luce, pesca 240. Fatte solo di spostamenti e
   dissolvenze: il lampo bianco del colpo, il grigio del KO e il bagliore dell'evoluzione erano
@@ -411,7 +420,8 @@ quante Conchiglie vale un doppione. Si cambiano tutti da un solo file di numeri.
   finché lo tieni giù; nel duello, mentre trascini una carta, no.
 - **Nitide**: le carte sono immagini da 750 px, che bastano anche a tre volte la densità. Lo
   sfondo di ripiego delle regioni era disegnato a 600×450 e sugli schermi ad alta densità si
-  allargava quattro volte: ora si disegna largo quanto lo schermo in pixel veri (fino a 2000).
+  allargava quattro volte: ora si disegna largo quanto lo schermo in pixel veri (fino a 1600), in
+  JPEG perché è tutto opaco e un PNG così grande si codificava in un tempo che si vedeva.
 - **Correzioni della fase 3** venute dalla revisione:
   - `VALORI.md` ricorda il giorno **e l'ora** del cambio: un'immagine salvata la mattina con i
     valori cambiati il pomeriggio va ridisegnata. Le carte che il file non conosceva ancora

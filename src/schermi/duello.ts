@@ -1,5 +1,5 @@
 import "./duello.css";
-import { precaricaImmagini } from "../asset/risorse.ts";
+import { lasciaImmagini, precaricaImmagini } from "../asset/risorse.ts";
 import { musica, suona } from "../audio/audio.ts";
 import { FINALE, avversario as cercaAvversario, importante, type Avversario } from "../avventura/avversari.ts";
 import type { Premio } from "../avventura/economia.ts";
@@ -134,6 +134,8 @@ class SchermoDuello {
    * il tavolo si scopre solo quando sono pronte (o dopo 2,5 s), così nessuna carta arriva a lampi.
    */
   private readonly pronte: Promise<void>;
+  /** Smette di aspettare `pronte`: chi si arrende o esce non deve restare lì fino a 2,5 s. */
+  private smettiDiAspettare: (() => void) | null = null;
 
   constructor(
     sezione: HTMLElement,
@@ -173,6 +175,7 @@ class SchermoDuello {
         this.saltaAttesa();
         this.risolviScelta?.("resa");
         this.finePreparazione?.();
+        this.smettiDiAspettare?.();
       },
     });
     this.collegaComandi();
@@ -185,6 +188,8 @@ class SchermoDuello {
     this.salta?.();
     this.fogli.smonta();
     this.risolviScelta?.("via");
+    this.smettiDiAspettare?.();
+    lasciaImmagini();
     for (const f of this.pulizie.splice(0)) f();
   }
 
@@ -262,7 +267,10 @@ class SchermoDuello {
       this.saltato = false;
       await this.aspetta(1300 * R);
     }
-    if (!this.resa) await this.pronte;
+    // Un tocco qui non salta l'attesa (le carte arriverebbero a lampi), la resa e l'uscita sì.
+    if (!this.resa) await Promise.race([this.pronte, new Promise<void>((r) => (this.smettiDiAspettare = r))]);
+    this.smettiDiAspettare = null;
+    if (!this.vivo) return;
     box.classList.add("via");
     await new Promise((r) => setTimeout(r, 250));
     box.remove();

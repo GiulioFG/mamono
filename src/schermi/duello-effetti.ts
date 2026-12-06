@@ -305,13 +305,14 @@ export function ricordaPosizioni(elementi: Iterable<HTMLElement>, chiave: (el: H
       const dy = r0.top - r1.top;
       const sx = r0.width / r1.width;
       if (Math.abs(dx) < 1 && Math.abs(dy) < 1 && Math.abs(sx - 1) < 0.01) continue;
-      el.animate(
-        [
-          { transformOrigin: "0 0", transform: `translate(${dx}px, ${dy}px) scale(${sx})` },
-          { transformOrigin: "0 0", transform: "none" },
-        ],
-        { duration: DURATE.scambio, easing: "cubic-bezier(.3,.7,.3,1)" },
-      );
+      // L'origine nello stile, non nei fotogrammi: un `transformOrigin` animato porta tutta
+      // l'animazione fuori dalla scheda grafica, come un `filter`.
+      el.style.transformOrigin = "0 0";
+      const anim = el.animate([{ transform: `translate(${dx}px, ${dy}px) scale(${sx})` }, { transform: "none" }], {
+        duration: DURATE.scambio,
+        easing: "cubic-bezier(.3,.7,.3,1)",
+      });
+      void fine(anim).then(() => el.style.removeProperty("transform-origin"));
     }
   };
 }

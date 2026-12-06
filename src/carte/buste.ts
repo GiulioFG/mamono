@@ -74,8 +74,14 @@ function una(s: ConSeme, v: string[]): string {
 /**
  * Apre una busta: 5 carte, dalle comuni alla rara (l'ordine in cui le si scopre). Dentro la
  * stessa rarità niente doppioni, finché la lista basta.
+ *
+ * `conCreatura`: la busta deve avere almeno una creatura. La chiede la garanzia della cromatica
+ * (`avventura/economia.ts`), che la mette su una creatura: con cinque carte una busta Abisso può
+ * non averne nessuna (tre comuni che sono aiuti, e aiuti anche la non comune e la rara: circa
+ * 3 buste su 1000), e la promessa «la prossima ne ha una» sarebbe saltata. Allora l'ultima carta
+ * diventa una creatura rara della stessa serie. Le altre buste non cambiano di una carta.
  */
-export function apriBusta(s: ConSeme, serie: SerieBusta): string[] {
+export function apriBusta(s: ConSeme, serie: SerieBusta, conCreatura = false): string[] {
   const b = BUSTE[serie];
   const prendi = (lista: string[], quante: number): string[] => {
     const rimaste = [...lista];
@@ -91,9 +97,10 @@ export function apriBusta(s: ConSeme, serie: SerieBusta): string[] {
   };
   const rare = prendi(b.rare, b.schema.rare);
   if (b.leggendarie && casuale(s) < b.leggendarie.probabilita) rare[rare.length - 1] = una(s, b.leggendarie.carte);
-  return [
-    ...prendi(b.comuni, b.schema.comuni),
-    ...prendi(b.noncomuni, b.schema.noncomuni),
-    ...rare,
-  ];
+  const carte = [...prendi(b.comuni, b.schema.comuni), ...prendi(b.noncomuni, b.schema.noncomuni), ...rare];
+  if (conCreatura && !carte.some((id) => CARTE[id].genere === "creatura")) {
+    const creature = [b.rare, b.noncomuni, b.comuni].map((l) => l.filter((id) => CARTE[id].genere === "creatura")).find((l) => l.length);
+    if (creature) carte[carte.length - 1] = una(s, creature);
+  }
+  return carte;
 }

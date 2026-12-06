@@ -445,8 +445,8 @@ const opzioni: Schermata = (sezione, dati) => {
     const f = file.files?.[0];
     file.value = "";
     if (!f) return;
-    const p = await leggiPartitaDaFile(f);
-    if (!p) {
+    const letta = await leggiPartitaDaFile(f);
+    if (!letta) {
       await messaggio("Questo file non è un salvataggio dell'avventura, o è rovinato, o è delle regole di prima (con le energie). La partita attuale non è cambiata.");
       return;
     }
@@ -458,9 +458,9 @@ const opzioni: Schermata = (sezione, dati) => {
       });
       if (!si) return;
     }
-    impostaPartita(p);
+    impostaPartita(letta.partita);
     aggiornaSalvataggio();
-    avviso("Partita caricata.");
+    avviso(letta.doppioni ? `Partita caricata. Le copie in più sono diventate ${conchiglie(letta.doppioni)}.` : "Partita caricata.");
   });
 
   const indietro = () => {
