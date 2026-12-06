@@ -1,63 +1,79 @@
-# I NOMI DELLE CREATURE
+# I NOMI DELLE CARTE
 #
-# Cambia il nome DOPO l'uguale e salva: il gioco lo usa dappertutto (carte, album, duelli,
-# Spedizione). Con «npm run dev» acceso la pagina si ricarica da sola.
+# Scrivi il nome DOPO l'uguale e salva: il gioco lo usa nei messaggi del duello, nell'album e
+# nei mazzi. Conviene che sia lo stesso che hai scritto sulla carta. Con «npm run dev» acceso la
+# pagina si ricarica da sola. Finché una riga resta vuota, il gioco usa l'identificativo.
 #
 # Quello PRIMA dell'uguale non si tocca: è il nome del file dell'immagine
-# (asset/creature/favillo.png) e quello che c'è nei salvataggi.
+# (asset/carte/favillo.png) e quello che c'è nei salvataggi.
 #
 # Meglio nomi fino a 12 lettere: più lunghi, sulle carte piccole si vedono tagliati.
 # Lettere, spazi e apostrofi vanno bene; < > " & { } no.
-# Per tornare al nome di prima cancella la riga (o rimetti il nome che c'era).
 # Le righe che cominciano con # non contano. «npm run asset» controlla che sia tutto a posto.
 
 # ── Brace ──
-favillo = Favillo
-tizzone = Tizzone
-cenerino = Cenerino
-fornace = Fornace
-fiammardo = Fiammardo
-tizzonante = Tizzonante
-ceneraccio = Ceneraccio
+favillo =
+fiammardo =
+fiammagno =
+tizzone =
+tizzonante =
+cenerino =
+ceneraccio =
+fornace =
 
 # ── Germoglio ──
-muschietto = Muschietto
-felcina = Felcina
-ghiandino = Ghiandino
-muschione = Muschione
-frondosa = Frondosa
-quercione = Quercione
+muschietto =
+muschione =
+selvarbo =
+felcina =
+frondosa =
+ghiandino =
+quercione =
 
 # ── Pietra ──
-grevo = Grevo
-basaltino = Basaltino
-ciottolo = Ciottolo
-grevone = Grevone
-basaltone = Basaltone
-macigno = Macigno
+grevo =
+grevone =
+basaltino =
+basaltone =
+ciottolo =
+macigno =
 
 # ── Tuono ──
-scattino = Scattino
-volticchio = Volticchio
-nembino = Nembino
-tempestra = Tempestra
-saettone = Saettone
-anellampo = Anellampo
-nembone = Nembone
+scattino =
+saettone =
+volticchio =
+anellampo =
+nembino =
+nembone =
+tempestra =
 
 # ── Marea ──
-ondina = Ondina
-corallina = Corallina
-medusella = Medusella
-ondalta = Ondalta
-scogliera = Scogliera
-medusalta = Medusalta
+ondina =
+ondalta =
+marosone =
+corallina =
+scogliera =
+medusella =
+medusalta =
 
 # ── Ombra ──
-fosco = Fosco
-nebbiolo = Nebbiolo
-penombra = Penombra
-vorago = Vorago
-foscuro = Foscuro
-caligine = Caligine
-tenebrone = Tenebrone
+fosco =
+foscuro =
+nebbiolo =
+caligine =
+penombra =
+tenebrone =
+vorago =
+
+# ── Aiuti ──
+taccuino =
+borraccia =
+erbe =
+fischietto =
+bussola =
+rete =
+ricordo =
+fonte =
+sabbia =
+vento-nuovo =
+esca =

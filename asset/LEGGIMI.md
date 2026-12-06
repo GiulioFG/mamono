@@ -2,25 +2,60 @@
 
 > Questo file lo riscrive `npm run asset` ogni volta che lo lanci: le modifiche a mano si perdono.
 
-Tutto quello che vedi e senti nel gioco ha già una versione **fatta dal codice**: le creature
-disegnate, i ritratti a pixel, i suoni sintetizzati, le musiche a 8 bit. Questa cartella
-serve a **sostituirla**, una voce alla volta, con file tuoi. Quello che non sostituisci resta
-com'è: puoi cambiare una creatura sola e lasciare tutto il resto.
+Le **carte** le disegni tu: ognuna è un'immagine intera (illustrazione, nome, numeri) in
+`asset/carte/`. Finché una carta manca si gioca con la **carta provvisoria**: la carta vuota con
+sopra i numeri. Tutto il resto (ritratti, mappe, suoni, musiche) ha già una versione **fatta
+dal codice**, e questa cartella serve a sostituirla, una voce alla volta.
 
-## Come si sostituisce una cosa
+## Le carte: `asset/carte/`
 
-1. Cerca la voce nelle tabelle qui sotto, per esempio `creature/favillo`.
-2. Salva il tuo file **con quel nome**, dentro **quella cartella**: `asset/creature/favillo.png`.
+1. Parti da `asset/modelli/carta-vuota.png`: 750×1050, cioè 5:7, il formato delle carte
+   collezionabili (63×88 mm a 300 dpi). `asset/modelli/carta-vuota-guide.png` è la stessa con il
+   **margine di sicurezza** a 36 px dal bordo e le zone suggerite. Dentro il margine la carta è
+   tua e il gioco non ci copre niente; nella fascia fuori, durante il duello, mette i suoi segni.
+   Le zone sono un consiglio: dentro il margine impagini come vuoi. Tutte e due si scaricano
+   anche dall'Officina degli asset.
+2. Scrivi sulla carta i numeri di `asset/VALORI.md` (costo, PV, attacchi, debolezza…): sono quelli
+   che il gioco usa davvero. Quando un numero cambia, quel file ti dice quali carte ridisegnare.
+3. Salvala come `asset/carte/<id>.png` (va bene anche .webp o .jpg). La **cromatica**, solo per
+   le creature, è `asset/carte/<id>-cromatico.png`: finché manca, il gioco ricolora la carta
+   normale e ci mette il riflesso.
+
+Nel duello il gioco aggiunge alla tua immagine solo i danni, le condizioni, la scritta
+«evolvi a N» e la luce sulle carte che puoi pagare, fuori dal margine di sicurezza. Sul campo,
+dove lo spazio è poco, si vede la zona dell'illustrazione suggerita dalle guide.
+
+## I nomi: `asset/nomi.txt`
+
+Una riga per carta, che parte vuota: `favillo =`. Scrivi il nome **dopo** l'uguale e salva: il
+gioco lo usa nei messaggi del duello, nell'album e nei mazzi, quindi conviene che sia quello
+scritto sulla carta. Finché una riga è vuota il gioco usa l'identificativo. Quello **prima**
+dell'uguale non si tocca: è il nome del file e quello che c'è nei salvataggi. Meglio nomi fino a 12 lettere.
+
+Nomi scritti: **0** su 53.
+
+## La cromatica
+
+- Ogni creatura che esce da una busta ha il **0,3%** di essere cromatica.
+  Dopo 99 buste di fila senza cromatiche, la successiva ne ha una di sicuro.
+- Nell'album, sulle creature di cui hai la cromatica, scegli quale versione usare: tutte le sue
+  copie, nei mazzi e nei duelli, si vedono così. Gli aiuti non hanno la cromatica.
+
+## Come si sostituisce il resto
+
+1. Cerca la voce nelle tabelle qui sotto, per esempio `ritratti/rocco`.
+2. Salva il tuo file **con quel nome**, dentro **quella cartella**: `asset/ritratti/rocco.png`.
    L'estensione puoi sceglierla fra quelle ammesse per la cartella.
-3. Se il gioco è aperto con `npm run dev`, si ricarica da solo e la tua immagine è già lì.
+3. Se il gioco è aperto con `npm run dev`, si ricarica da solo e il tuo file è già lì.
 4. Lancia `npm run asset`: controlla i nomi (ti dice se un file non verrà usato, e come
    rinominarlo) e aggiorna le spunte qui sotto.
 
 Per **tornare** alla versione del codice basta cancellare il file.
 
-Per **provare** un'immagine prima di copiarla: nel gioco, dal titolo, apri **Officina degli
+Per **provare** un file prima di copiarlo: nel gioco, dal titolo, apri **Officina degli
 asset**, scegli la voce e «Prova un file». Vale finché non chiudi la pagina. Dall'Officina puoi
-anche **scaricare il modello** di uno sprite o di una tessera, per ridisegnarci sopra.
+anche **scaricare il modello** di una voce (la carta vuota, un ritratto, una mappa) e
+ridisegnarci sopra.
 
 ### Le regole dei nomi
 
@@ -37,74 +72,11 @@ anche **scaricare il modello** di uno sprite o di una tessera, per ridisegnarci 
 - Un'immagine gratuita non rende gratuito il **personaggio** che raffigura: niente creature,
   personaggi o loghi di altri giochi, anche se il disegno lo è.
 
-## I nomi delle creature: `asset/nomi.txt`
-
-Una riga per creatura: `favillo = Favillo`. Cambia il nome **dopo** l'uguale e salva: il gioco
-lo usa dappertutto (carte, album, duelli, Spedizione). Quello **prima** dell'uguale non si
-tocca: è il nome del file dell'immagine (`asset/creature/favillo.png`) e quello che c'è nei
-salvataggi. Meglio nomi fino a 12 lettere: più lunghi, sulle carte piccole si vedono tagliati.
-Per tornare al nome di prima basta cancellare la riga.
-
-Nomi cambiati: **0**.
-
-## Gli aspetti speciali: `asset/aspetti.txt` e `asset/aspetti/`
-
-Nelle buste ogni creatura può uscire, raramente, con un **aspetto speciale**: un tema (per
-esempio Notturno) oppure **cromatica**, o tutte e due insieme. Le regole non cambiano: nell'album
-scegli con quale aspetto mostrare ogni creatura, e tutte le sue copie (mazzi e duelli) si
-vestono così.
-
-- Per ogni creatura che esce da una busta: tema **4%**, cromatica **0,3%**.
-  Dopo 100 buste di fila senza cromatiche, la successiva ne ha una di sicuro.
-- I temi stanno in `asset/aspetti.txt`, uno per riga: `notturno = Notturno`. Una riga nuova
-  aggiunge un tema a tutte le creature; `favillo/estate = Estate` lo aggiunge solo a Favillo.
-  Cancellando una riga il tema sparisce: chi l'aveva trovato lo ritrova se la riga torna.
-- Le immagini vanno in `asset/aspetti/`: `favillo-notturno.png` (il Notturno),
-  `favillo-cromatico.png` (la cromatica), `favillo-notturno-cromatico.png` (tutte e due).
-  Finché un'immagine manca, il gioco ricolora quella normale con un filtro.
-
-Temi in uso: **Notturno** (`notturno`), **Cristallo** (`cristallo`), **Antico** (`antico`).
-
-## Bordi e impaginazione delle carte: `asset/cornici/` e `asset/carte.css`
-
-Due modi, che si possono usare insieme:
-
-- **Cornici disegnate**: un'immagine 5:7 col centro trasparente in `asset/cornici/`, stesa
-  sopra la carta (l'elenco è più sotto, e l'Officina ha un modello da scaricare). `carta.png`
-  vale per tutte; le altre solo per alcune carte, e vince la più precisa: cromatica, poi rara,
-  poi quella del tipo o degli aiuti.
-- **Regole CSS** in `asset/carte.css` (lo crea `npm run asset`, tutto commentato, e poi è tuo):
-  colori, spessore del bordo, angoli, forma del riquadro dell'illustrazione e, se conosci un
-  po' di CSS, l'impaginazione intera. Un errore lì dentro non rompe il gioco: il browser salta
-  la regola sbagliata. Le manopole principali:
-
-| Manopola | Cosa cambia |
-|---|---|
-| `--w` | larghezza della carta grande (tutto il resto scala con lei) |
-| `--carta-bordo` | il bordo esterno |
-| `--carta-bordo-rara` | il bordo delle rare |
-| `--carta-bordo-cromatica` | il bordo delle cromatiche |
-| `--carta-spessore` | quanto è spesso il bordo (allargalo se la tua cornice è più spessa) |
-| `--carta-angoli` | quanto sono tondi gli angoli fuori |
-| `--carta-angoli-dentro` | quanto sono tondi gli angoli dentro |
-| `--carta-fondo` | il fondo delle creature (var(--tipo) è il colore del tipo) |
-| `--carta-fondo-aiuto` | il fondo degli aiuti |
-| `--carta-testo` | il colore delle scritte |
-| `--carta-arte-proporzioni` | forma del riquadro dell'illustrazione (1 / 1 = quadrato) |
-| `--carta-arte-bordo` | il bordo del riquadro dell'illustrazione |
-| `--carta-arte-angoli` | gli angoli del riquadro dell'illustrazione |
-| `--carta-arte-fondo` | lo sfondo dietro la creatura |
-| `--carta-ombra` | l'ombra sotto la carta |
-
-## A che punto sei: 0 su 433
+## A che punto sei: 0 su 165
 
 | Cartella | Sostituiti |
 |---|---|
-| Creature (`creature/`) | 0 / 42 |
-| Aspetti speciali delle creature (`aspetti/`) | 0 / 294 |
-| Aiuti (`aiuti/`) | 0 / 11 |
-| Simboli dei tipi (`energie/`) | 0 / 6 |
-| Cornici delle carte (`cornici/`) | 0 / 10 |
+| Carte (`carte/`) | 0 / 95 |
 | Ritratti (`ritratti/`) | 0 / 23 |
 | Mappe delle regioni (`regioni/`) | 0 / 4 |
 | Interfaccia (`interfaccia/`) | 0 / 13 |
@@ -114,423 +86,111 @@ Due modi, che si possono usare insieme:
 
 ## Tutte le voci
 
-### Creature — `asset/creature/`
+### Carte — `asset/carte/`
 
-L'illustrazione di ogni creatura: sulle carte, nell'album, sul tavolo del duello.
+Ogni carta è un'immagine intera disegnata da te: illustrazione, nome, costo, PV, attacchi. Il gioco la mostra così com'è e ci aggiunge sopra solo quello che cambia nel duello (danni, condizioni, «evolvi a N», la luce sulle carte che puoi pagare). Finché manca, si gioca con la carta provvisoria: la carta vuota coi numeri. «<id>-cromatico» è la versione cromatica (solo creature): se manca, il gioco ricolora la carta normale e ci mette il riflesso.
 
-- **Misura:** 256×256, quadrata
+- **Misura:** 750×1050 (5:7, 63×88 mm a 300 dpi)
 - **Formati:** .png .webp .gif .jpg .jpeg .svg .avif
-- **Consiglio:** Sfondo trasparente (PNG o WebP): dietro il gioco mette il colore del tipo. La creatura al centro, con un po' di margine.
+- **Consiglio:** Parti da asset/modelli/carta-vuota.png, o da quella con le guide: testi e numeri dentro il margine di sicurezza (36 px dal bordo), dove il gioco non copre niente; la fascia fuori è dove mette i suoi segni durante il duello. I numeri giusti sono in asset/VALORI.md. Sul campo del duello si vede solo la zona dell'illustrazione suggerita dalle guide. PNG o WebP; il JPG va bene ma perde gli angoli trasparenti.
 
 | File | Cosa | Stato |
 |---|---|---|
-| `creature/favillo.png` | Favillo | · dal codice |
-| `creature/fiammardo.png` | Fiammardo | · dal codice |
-| `creature/fiammagno.png` | Fiammagno | · dal codice |
-| `creature/tizzone.png` | Tizzone | · dal codice |
-| `creature/tizzonante.png` | Tizzonante | · dal codice |
-| `creature/cenerino.png` | Cenerino | · dal codice |
-| `creature/ceneraccio.png` | Ceneraccio | · dal codice |
-| `creature/muschietto.png` | Muschietto | · dal codice |
-| `creature/muschione.png` | Muschione | · dal codice |
-| `creature/selvarbo.png` | Selvarbo | · dal codice |
-| `creature/felcina.png` | Felcina | · dal codice |
-| `creature/frondosa.png` | Frondosa | · dal codice |
-| `creature/ghiandino.png` | Ghiandino | · dal codice |
-| `creature/quercione.png` | Quercione | · dal codice |
-| `creature/grevo.png` | Grevo | · dal codice |
-| `creature/grevone.png` | Grevone | · dal codice |
-| `creature/basaltino.png` | Basaltino | · dal codice |
-| `creature/basaltone.png` | Basaltone | · dal codice |
-| `creature/ciottolo.png` | Ciottolo | · dal codice |
-| `creature/macigno.png` | Macigno | · dal codice |
-| `creature/scattino.png` | Scattino | · dal codice |
-| `creature/saettone.png` | Saettone | · dal codice |
-| `creature/volticchio.png` | Volticchio | · dal codice |
-| `creature/anellampo.png` | Anellampo | · dal codice |
-| `creature/nembino.png` | Nembino | · dal codice |
-| `creature/nembone.png` | Nembone | · dal codice |
-| `creature/ondina.png` | Ondina | · dal codice |
-| `creature/ondalta.png` | Ondalta | · dal codice |
-| `creature/marosone.png` | Marosone | · dal codice |
-| `creature/corallina.png` | Corallina | · dal codice |
-| `creature/scogliera.png` | Scogliera | · dal codice |
-| `creature/medusella.png` | Medusella | · dal codice |
-| `creature/medusalta.png` | Medusalta | · dal codice |
-| `creature/fosco.png` | Fosco | · dal codice |
-| `creature/foscuro.png` | Foscuro | · dal codice |
-| `creature/nebbiolo.png` | Nebbiolo | · dal codice |
-| `creature/caligine.png` | Caligine | · dal codice |
-| `creature/penombra.png` | Penombra | · dal codice |
-| `creature/tenebrone.png` | Tenebrone | · dal codice |
-| `creature/vorago.png` | Vorago | · dal codice |
-| `creature/fornace.png` | Fornace | · dal codice |
-| `creature/tempestra.png` | Tempestra | · dal codice |
-
-### Aspetti speciali delle creature — `asset/aspetti/`
-
-Gli aspetti alternativi (un tema: Notturno, Cristallo, Antico… quelli di asset/aspetti.txt) e i cromatici, che si trovano raramente nelle buste. Finché manca il file, il gioco ricolora l'illustrazione normale.
-
-- **Misura:** 256×256, quadrata
-- **Formati:** .png .webp .gif .jpg .jpeg .svg .avif
-- **Consiglio:** Stesse regole delle creature. «favillo-cromatico» è il Favillo cromatico; «favillo-notturno» il Notturno; «favillo-notturno-cromatico» il Notturno cromatico (se manca, il gioco ricolora il Notturno).
-
-| File | Cosa | Stato |
-|---|---|---|
-| `aspetti/favillo-cromatico.png` | Favillo · Cromatico | · dal codice |
-| `aspetti/favillo-notturno.png` | Favillo · Notturno | · dal codice |
-| `aspetti/favillo-notturno-cromatico.png` | Favillo · Notturno cromatico | · dal codice |
-| `aspetti/favillo-cristallo.png` | Favillo · Cristallo | · dal codice |
-| `aspetti/favillo-cristallo-cromatico.png` | Favillo · Cristallo cromatico | · dal codice |
-| `aspetti/favillo-antico.png` | Favillo · Antico | · dal codice |
-| `aspetti/favillo-antico-cromatico.png` | Favillo · Antico cromatico | · dal codice |
-| `aspetti/fiammardo-cromatico.png` | Fiammardo · Cromatico | · dal codice |
-| `aspetti/fiammardo-notturno.png` | Fiammardo · Notturno | · dal codice |
-| `aspetti/fiammardo-notturno-cromatico.png` | Fiammardo · Notturno cromatico | · dal codice |
-| `aspetti/fiammardo-cristallo.png` | Fiammardo · Cristallo | · dal codice |
-| `aspetti/fiammardo-cristallo-cromatico.png` | Fiammardo · Cristallo cromatico | · dal codice |
-| `aspetti/fiammardo-antico.png` | Fiammardo · Antico | · dal codice |
-| `aspetti/fiammardo-antico-cromatico.png` | Fiammardo · Antico cromatico | · dal codice |
-| `aspetti/fiammagno-cromatico.png` | Fiammagno · Cromatico | · dal codice |
-| `aspetti/fiammagno-notturno.png` | Fiammagno · Notturno | · dal codice |
-| `aspetti/fiammagno-notturno-cromatico.png` | Fiammagno · Notturno cromatico | · dal codice |
-| `aspetti/fiammagno-cristallo.png` | Fiammagno · Cristallo | · dal codice |
-| `aspetti/fiammagno-cristallo-cromatico.png` | Fiammagno · Cristallo cromatico | · dal codice |
-| `aspetti/fiammagno-antico.png` | Fiammagno · Antico | · dal codice |
-| `aspetti/fiammagno-antico-cromatico.png` | Fiammagno · Antico cromatico | · dal codice |
-| `aspetti/tizzone-cromatico.png` | Tizzone · Cromatico | · dal codice |
-| `aspetti/tizzone-notturno.png` | Tizzone · Notturno | · dal codice |
-| `aspetti/tizzone-notturno-cromatico.png` | Tizzone · Notturno cromatico | · dal codice |
-| `aspetti/tizzone-cristallo.png` | Tizzone · Cristallo | · dal codice |
-| `aspetti/tizzone-cristallo-cromatico.png` | Tizzone · Cristallo cromatico | · dal codice |
-| `aspetti/tizzone-antico.png` | Tizzone · Antico | · dal codice |
-| `aspetti/tizzone-antico-cromatico.png` | Tizzone · Antico cromatico | · dal codice |
-| `aspetti/tizzonante-cromatico.png` | Tizzonante · Cromatico | · dal codice |
-| `aspetti/tizzonante-notturno.png` | Tizzonante · Notturno | · dal codice |
-| `aspetti/tizzonante-notturno-cromatico.png` | Tizzonante · Notturno cromatico | · dal codice |
-| `aspetti/tizzonante-cristallo.png` | Tizzonante · Cristallo | · dal codice |
-| `aspetti/tizzonante-cristallo-cromatico.png` | Tizzonante · Cristallo cromatico | · dal codice |
-| `aspetti/tizzonante-antico.png` | Tizzonante · Antico | · dal codice |
-| `aspetti/tizzonante-antico-cromatico.png` | Tizzonante · Antico cromatico | · dal codice |
-| `aspetti/cenerino-cromatico.png` | Cenerino · Cromatico | · dal codice |
-| `aspetti/cenerino-notturno.png` | Cenerino · Notturno | · dal codice |
-| `aspetti/cenerino-notturno-cromatico.png` | Cenerino · Notturno cromatico | · dal codice |
-| `aspetti/cenerino-cristallo.png` | Cenerino · Cristallo | · dal codice |
-| `aspetti/cenerino-cristallo-cromatico.png` | Cenerino · Cristallo cromatico | · dal codice |
-| `aspetti/cenerino-antico.png` | Cenerino · Antico | · dal codice |
-| `aspetti/cenerino-antico-cromatico.png` | Cenerino · Antico cromatico | · dal codice |
-| `aspetti/ceneraccio-cromatico.png` | Ceneraccio · Cromatico | · dal codice |
-| `aspetti/ceneraccio-notturno.png` | Ceneraccio · Notturno | · dal codice |
-| `aspetti/ceneraccio-notturno-cromatico.png` | Ceneraccio · Notturno cromatico | · dal codice |
-| `aspetti/ceneraccio-cristallo.png` | Ceneraccio · Cristallo | · dal codice |
-| `aspetti/ceneraccio-cristallo-cromatico.png` | Ceneraccio · Cristallo cromatico | · dal codice |
-| `aspetti/ceneraccio-antico.png` | Ceneraccio · Antico | · dal codice |
-| `aspetti/ceneraccio-antico-cromatico.png` | Ceneraccio · Antico cromatico | · dal codice |
-| `aspetti/muschietto-cromatico.png` | Muschietto · Cromatico | · dal codice |
-| `aspetti/muschietto-notturno.png` | Muschietto · Notturno | · dal codice |
-| `aspetti/muschietto-notturno-cromatico.png` | Muschietto · Notturno cromatico | · dal codice |
-| `aspetti/muschietto-cristallo.png` | Muschietto · Cristallo | · dal codice |
-| `aspetti/muschietto-cristallo-cromatico.png` | Muschietto · Cristallo cromatico | · dal codice |
-| `aspetti/muschietto-antico.png` | Muschietto · Antico | · dal codice |
-| `aspetti/muschietto-antico-cromatico.png` | Muschietto · Antico cromatico | · dal codice |
-| `aspetti/muschione-cromatico.png` | Muschione · Cromatico | · dal codice |
-| `aspetti/muschione-notturno.png` | Muschione · Notturno | · dal codice |
-| `aspetti/muschione-notturno-cromatico.png` | Muschione · Notturno cromatico | · dal codice |
-| `aspetti/muschione-cristallo.png` | Muschione · Cristallo | · dal codice |
-| `aspetti/muschione-cristallo-cromatico.png` | Muschione · Cristallo cromatico | · dal codice |
-| `aspetti/muschione-antico.png` | Muschione · Antico | · dal codice |
-| `aspetti/muschione-antico-cromatico.png` | Muschione · Antico cromatico | · dal codice |
-| `aspetti/selvarbo-cromatico.png` | Selvarbo · Cromatico | · dal codice |
-| `aspetti/selvarbo-notturno.png` | Selvarbo · Notturno | · dal codice |
-| `aspetti/selvarbo-notturno-cromatico.png` | Selvarbo · Notturno cromatico | · dal codice |
-| `aspetti/selvarbo-cristallo.png` | Selvarbo · Cristallo | · dal codice |
-| `aspetti/selvarbo-cristallo-cromatico.png` | Selvarbo · Cristallo cromatico | · dal codice |
-| `aspetti/selvarbo-antico.png` | Selvarbo · Antico | · dal codice |
-| `aspetti/selvarbo-antico-cromatico.png` | Selvarbo · Antico cromatico | · dal codice |
-| `aspetti/felcina-cromatico.png` | Felcina · Cromatico | · dal codice |
-| `aspetti/felcina-notturno.png` | Felcina · Notturno | · dal codice |
-| `aspetti/felcina-notturno-cromatico.png` | Felcina · Notturno cromatico | · dal codice |
-| `aspetti/felcina-cristallo.png` | Felcina · Cristallo | · dal codice |
-| `aspetti/felcina-cristallo-cromatico.png` | Felcina · Cristallo cromatico | · dal codice |
-| `aspetti/felcina-antico.png` | Felcina · Antico | · dal codice |
-| `aspetti/felcina-antico-cromatico.png` | Felcina · Antico cromatico | · dal codice |
-| `aspetti/frondosa-cromatico.png` | Frondosa · Cromatico | · dal codice |
-| `aspetti/frondosa-notturno.png` | Frondosa · Notturno | · dal codice |
-| `aspetti/frondosa-notturno-cromatico.png` | Frondosa · Notturno cromatico | · dal codice |
-| `aspetti/frondosa-cristallo.png` | Frondosa · Cristallo | · dal codice |
-| `aspetti/frondosa-cristallo-cromatico.png` | Frondosa · Cristallo cromatico | · dal codice |
-| `aspetti/frondosa-antico.png` | Frondosa · Antico | · dal codice |
-| `aspetti/frondosa-antico-cromatico.png` | Frondosa · Antico cromatico | · dal codice |
-| `aspetti/ghiandino-cromatico.png` | Ghiandino · Cromatico | · dal codice |
-| `aspetti/ghiandino-notturno.png` | Ghiandino · Notturno | · dal codice |
-| `aspetti/ghiandino-notturno-cromatico.png` | Ghiandino · Notturno cromatico | · dal codice |
-| `aspetti/ghiandino-cristallo.png` | Ghiandino · Cristallo | · dal codice |
-| `aspetti/ghiandino-cristallo-cromatico.png` | Ghiandino · Cristallo cromatico | · dal codice |
-| `aspetti/ghiandino-antico.png` | Ghiandino · Antico | · dal codice |
-| `aspetti/ghiandino-antico-cromatico.png` | Ghiandino · Antico cromatico | · dal codice |
-| `aspetti/quercione-cromatico.png` | Quercione · Cromatico | · dal codice |
-| `aspetti/quercione-notturno.png` | Quercione · Notturno | · dal codice |
-| `aspetti/quercione-notturno-cromatico.png` | Quercione · Notturno cromatico | · dal codice |
-| `aspetti/quercione-cristallo.png` | Quercione · Cristallo | · dal codice |
-| `aspetti/quercione-cristallo-cromatico.png` | Quercione · Cristallo cromatico | · dal codice |
-| `aspetti/quercione-antico.png` | Quercione · Antico | · dal codice |
-| `aspetti/quercione-antico-cromatico.png` | Quercione · Antico cromatico | · dal codice |
-| `aspetti/grevo-cromatico.png` | Grevo · Cromatico | · dal codice |
-| `aspetti/grevo-notturno.png` | Grevo · Notturno | · dal codice |
-| `aspetti/grevo-notturno-cromatico.png` | Grevo · Notturno cromatico | · dal codice |
-| `aspetti/grevo-cristallo.png` | Grevo · Cristallo | · dal codice |
-| `aspetti/grevo-cristallo-cromatico.png` | Grevo · Cristallo cromatico | · dal codice |
-| `aspetti/grevo-antico.png` | Grevo · Antico | · dal codice |
-| `aspetti/grevo-antico-cromatico.png` | Grevo · Antico cromatico | · dal codice |
-| `aspetti/grevone-cromatico.png` | Grevone · Cromatico | · dal codice |
-| `aspetti/grevone-notturno.png` | Grevone · Notturno | · dal codice |
-| `aspetti/grevone-notturno-cromatico.png` | Grevone · Notturno cromatico | · dal codice |
-| `aspetti/grevone-cristallo.png` | Grevone · Cristallo | · dal codice |
-| `aspetti/grevone-cristallo-cromatico.png` | Grevone · Cristallo cromatico | · dal codice |
-| `aspetti/grevone-antico.png` | Grevone · Antico | · dal codice |
-| `aspetti/grevone-antico-cromatico.png` | Grevone · Antico cromatico | · dal codice |
-| `aspetti/basaltino-cromatico.png` | Basaltino · Cromatico | · dal codice |
-| `aspetti/basaltino-notturno.png` | Basaltino · Notturno | · dal codice |
-| `aspetti/basaltino-notturno-cromatico.png` | Basaltino · Notturno cromatico | · dal codice |
-| `aspetti/basaltino-cristallo.png` | Basaltino · Cristallo | · dal codice |
-| `aspetti/basaltino-cristallo-cromatico.png` | Basaltino · Cristallo cromatico | · dal codice |
-| `aspetti/basaltino-antico.png` | Basaltino · Antico | · dal codice |
-| `aspetti/basaltino-antico-cromatico.png` | Basaltino · Antico cromatico | · dal codice |
-| `aspetti/basaltone-cromatico.png` | Basaltone · Cromatico | · dal codice |
-| `aspetti/basaltone-notturno.png` | Basaltone · Notturno | · dal codice |
-| `aspetti/basaltone-notturno-cromatico.png` | Basaltone · Notturno cromatico | · dal codice |
-| `aspetti/basaltone-cristallo.png` | Basaltone · Cristallo | · dal codice |
-| `aspetti/basaltone-cristallo-cromatico.png` | Basaltone · Cristallo cromatico | · dal codice |
-| `aspetti/basaltone-antico.png` | Basaltone · Antico | · dal codice |
-| `aspetti/basaltone-antico-cromatico.png` | Basaltone · Antico cromatico | · dal codice |
-| `aspetti/ciottolo-cromatico.png` | Ciottolo · Cromatico | · dal codice |
-| `aspetti/ciottolo-notturno.png` | Ciottolo · Notturno | · dal codice |
-| `aspetti/ciottolo-notturno-cromatico.png` | Ciottolo · Notturno cromatico | · dal codice |
-| `aspetti/ciottolo-cristallo.png` | Ciottolo · Cristallo | · dal codice |
-| `aspetti/ciottolo-cristallo-cromatico.png` | Ciottolo · Cristallo cromatico | · dal codice |
-| `aspetti/ciottolo-antico.png` | Ciottolo · Antico | · dal codice |
-| `aspetti/ciottolo-antico-cromatico.png` | Ciottolo · Antico cromatico | · dal codice |
-| `aspetti/macigno-cromatico.png` | Macigno · Cromatico | · dal codice |
-| `aspetti/macigno-notturno.png` | Macigno · Notturno | · dal codice |
-| `aspetti/macigno-notturno-cromatico.png` | Macigno · Notturno cromatico | · dal codice |
-| `aspetti/macigno-cristallo.png` | Macigno · Cristallo | · dal codice |
-| `aspetti/macigno-cristallo-cromatico.png` | Macigno · Cristallo cromatico | · dal codice |
-| `aspetti/macigno-antico.png` | Macigno · Antico | · dal codice |
-| `aspetti/macigno-antico-cromatico.png` | Macigno · Antico cromatico | · dal codice |
-| `aspetti/scattino-cromatico.png` | Scattino · Cromatico | · dal codice |
-| `aspetti/scattino-notturno.png` | Scattino · Notturno | · dal codice |
-| `aspetti/scattino-notturno-cromatico.png` | Scattino · Notturno cromatico | · dal codice |
-| `aspetti/scattino-cristallo.png` | Scattino · Cristallo | · dal codice |
-| `aspetti/scattino-cristallo-cromatico.png` | Scattino · Cristallo cromatico | · dal codice |
-| `aspetti/scattino-antico.png` | Scattino · Antico | · dal codice |
-| `aspetti/scattino-antico-cromatico.png` | Scattino · Antico cromatico | · dal codice |
-| `aspetti/saettone-cromatico.png` | Saettone · Cromatico | · dal codice |
-| `aspetti/saettone-notturno.png` | Saettone · Notturno | · dal codice |
-| `aspetti/saettone-notturno-cromatico.png` | Saettone · Notturno cromatico | · dal codice |
-| `aspetti/saettone-cristallo.png` | Saettone · Cristallo | · dal codice |
-| `aspetti/saettone-cristallo-cromatico.png` | Saettone · Cristallo cromatico | · dal codice |
-| `aspetti/saettone-antico.png` | Saettone · Antico | · dal codice |
-| `aspetti/saettone-antico-cromatico.png` | Saettone · Antico cromatico | · dal codice |
-| `aspetti/volticchio-cromatico.png` | Volticchio · Cromatico | · dal codice |
-| `aspetti/volticchio-notturno.png` | Volticchio · Notturno | · dal codice |
-| `aspetti/volticchio-notturno-cromatico.png` | Volticchio · Notturno cromatico | · dal codice |
-| `aspetti/volticchio-cristallo.png` | Volticchio · Cristallo | · dal codice |
-| `aspetti/volticchio-cristallo-cromatico.png` | Volticchio · Cristallo cromatico | · dal codice |
-| `aspetti/volticchio-antico.png` | Volticchio · Antico | · dal codice |
-| `aspetti/volticchio-antico-cromatico.png` | Volticchio · Antico cromatico | · dal codice |
-| `aspetti/anellampo-cromatico.png` | Anellampo · Cromatico | · dal codice |
-| `aspetti/anellampo-notturno.png` | Anellampo · Notturno | · dal codice |
-| `aspetti/anellampo-notturno-cromatico.png` | Anellampo · Notturno cromatico | · dal codice |
-| `aspetti/anellampo-cristallo.png` | Anellampo · Cristallo | · dal codice |
-| `aspetti/anellampo-cristallo-cromatico.png` | Anellampo · Cristallo cromatico | · dal codice |
-| `aspetti/anellampo-antico.png` | Anellampo · Antico | · dal codice |
-| `aspetti/anellampo-antico-cromatico.png` | Anellampo · Antico cromatico | · dal codice |
-| `aspetti/nembino-cromatico.png` | Nembino · Cromatico | · dal codice |
-| `aspetti/nembino-notturno.png` | Nembino · Notturno | · dal codice |
-| `aspetti/nembino-notturno-cromatico.png` | Nembino · Notturno cromatico | · dal codice |
-| `aspetti/nembino-cristallo.png` | Nembino · Cristallo | · dal codice |
-| `aspetti/nembino-cristallo-cromatico.png` | Nembino · Cristallo cromatico | · dal codice |
-| `aspetti/nembino-antico.png` | Nembino · Antico | · dal codice |
-| `aspetti/nembino-antico-cromatico.png` | Nembino · Antico cromatico | · dal codice |
-| `aspetti/nembone-cromatico.png` | Nembone · Cromatico | · dal codice |
-| `aspetti/nembone-notturno.png` | Nembone · Notturno | · dal codice |
-| `aspetti/nembone-notturno-cromatico.png` | Nembone · Notturno cromatico | · dal codice |
-| `aspetti/nembone-cristallo.png` | Nembone · Cristallo | · dal codice |
-| `aspetti/nembone-cristallo-cromatico.png` | Nembone · Cristallo cromatico | · dal codice |
-| `aspetti/nembone-antico.png` | Nembone · Antico | · dal codice |
-| `aspetti/nembone-antico-cromatico.png` | Nembone · Antico cromatico | · dal codice |
-| `aspetti/ondina-cromatico.png` | Ondina · Cromatico | · dal codice |
-| `aspetti/ondina-notturno.png` | Ondina · Notturno | · dal codice |
-| `aspetti/ondina-notturno-cromatico.png` | Ondina · Notturno cromatico | · dal codice |
-| `aspetti/ondina-cristallo.png` | Ondina · Cristallo | · dal codice |
-| `aspetti/ondina-cristallo-cromatico.png` | Ondina · Cristallo cromatico | · dal codice |
-| `aspetti/ondina-antico.png` | Ondina · Antico | · dal codice |
-| `aspetti/ondina-antico-cromatico.png` | Ondina · Antico cromatico | · dal codice |
-| `aspetti/ondalta-cromatico.png` | Ondalta · Cromatico | · dal codice |
-| `aspetti/ondalta-notturno.png` | Ondalta · Notturno | · dal codice |
-| `aspetti/ondalta-notturno-cromatico.png` | Ondalta · Notturno cromatico | · dal codice |
-| `aspetti/ondalta-cristallo.png` | Ondalta · Cristallo | · dal codice |
-| `aspetti/ondalta-cristallo-cromatico.png` | Ondalta · Cristallo cromatico | · dal codice |
-| `aspetti/ondalta-antico.png` | Ondalta · Antico | · dal codice |
-| `aspetti/ondalta-antico-cromatico.png` | Ondalta · Antico cromatico | · dal codice |
-| `aspetti/marosone-cromatico.png` | Marosone · Cromatico | · dal codice |
-| `aspetti/marosone-notturno.png` | Marosone · Notturno | · dal codice |
-| `aspetti/marosone-notturno-cromatico.png` | Marosone · Notturno cromatico | · dal codice |
-| `aspetti/marosone-cristallo.png` | Marosone · Cristallo | · dal codice |
-| `aspetti/marosone-cristallo-cromatico.png` | Marosone · Cristallo cromatico | · dal codice |
-| `aspetti/marosone-antico.png` | Marosone · Antico | · dal codice |
-| `aspetti/marosone-antico-cromatico.png` | Marosone · Antico cromatico | · dal codice |
-| `aspetti/corallina-cromatico.png` | Corallina · Cromatico | · dal codice |
-| `aspetti/corallina-notturno.png` | Corallina · Notturno | · dal codice |
-| `aspetti/corallina-notturno-cromatico.png` | Corallina · Notturno cromatico | · dal codice |
-| `aspetti/corallina-cristallo.png` | Corallina · Cristallo | · dal codice |
-| `aspetti/corallina-cristallo-cromatico.png` | Corallina · Cristallo cromatico | · dal codice |
-| `aspetti/corallina-antico.png` | Corallina · Antico | · dal codice |
-| `aspetti/corallina-antico-cromatico.png` | Corallina · Antico cromatico | · dal codice |
-| `aspetti/scogliera-cromatico.png` | Scogliera · Cromatico | · dal codice |
-| `aspetti/scogliera-notturno.png` | Scogliera · Notturno | · dal codice |
-| `aspetti/scogliera-notturno-cromatico.png` | Scogliera · Notturno cromatico | · dal codice |
-| `aspetti/scogliera-cristallo.png` | Scogliera · Cristallo | · dal codice |
-| `aspetti/scogliera-cristallo-cromatico.png` | Scogliera · Cristallo cromatico | · dal codice |
-| `aspetti/scogliera-antico.png` | Scogliera · Antico | · dal codice |
-| `aspetti/scogliera-antico-cromatico.png` | Scogliera · Antico cromatico | · dal codice |
-| `aspetti/medusella-cromatico.png` | Medusella · Cromatico | · dal codice |
-| `aspetti/medusella-notturno.png` | Medusella · Notturno | · dal codice |
-| `aspetti/medusella-notturno-cromatico.png` | Medusella · Notturno cromatico | · dal codice |
-| `aspetti/medusella-cristallo.png` | Medusella · Cristallo | · dal codice |
-| `aspetti/medusella-cristallo-cromatico.png` | Medusella · Cristallo cromatico | · dal codice |
-| `aspetti/medusella-antico.png` | Medusella · Antico | · dal codice |
-| `aspetti/medusella-antico-cromatico.png` | Medusella · Antico cromatico | · dal codice |
-| `aspetti/medusalta-cromatico.png` | Medusalta · Cromatico | · dal codice |
-| `aspetti/medusalta-notturno.png` | Medusalta · Notturno | · dal codice |
-| `aspetti/medusalta-notturno-cromatico.png` | Medusalta · Notturno cromatico | · dal codice |
-| `aspetti/medusalta-cristallo.png` | Medusalta · Cristallo | · dal codice |
-| `aspetti/medusalta-cristallo-cromatico.png` | Medusalta · Cristallo cromatico | · dal codice |
-| `aspetti/medusalta-antico.png` | Medusalta · Antico | · dal codice |
-| `aspetti/medusalta-antico-cromatico.png` | Medusalta · Antico cromatico | · dal codice |
-| `aspetti/fosco-cromatico.png` | Fosco · Cromatico | · dal codice |
-| `aspetti/fosco-notturno.png` | Fosco · Notturno | · dal codice |
-| `aspetti/fosco-notturno-cromatico.png` | Fosco · Notturno cromatico | · dal codice |
-| `aspetti/fosco-cristallo.png` | Fosco · Cristallo | · dal codice |
-| `aspetti/fosco-cristallo-cromatico.png` | Fosco · Cristallo cromatico | · dal codice |
-| `aspetti/fosco-antico.png` | Fosco · Antico | · dal codice |
-| `aspetti/fosco-antico-cromatico.png` | Fosco · Antico cromatico | · dal codice |
-| `aspetti/foscuro-cromatico.png` | Foscuro · Cromatico | · dal codice |
-| `aspetti/foscuro-notturno.png` | Foscuro · Notturno | · dal codice |
-| `aspetti/foscuro-notturno-cromatico.png` | Foscuro · Notturno cromatico | · dal codice |
-| `aspetti/foscuro-cristallo.png` | Foscuro · Cristallo | · dal codice |
-| `aspetti/foscuro-cristallo-cromatico.png` | Foscuro · Cristallo cromatico | · dal codice |
-| `aspetti/foscuro-antico.png` | Foscuro · Antico | · dal codice |
-| `aspetti/foscuro-antico-cromatico.png` | Foscuro · Antico cromatico | · dal codice |
-| `aspetti/nebbiolo-cromatico.png` | Nebbiolo · Cromatico | · dal codice |
-| `aspetti/nebbiolo-notturno.png` | Nebbiolo · Notturno | · dal codice |
-| `aspetti/nebbiolo-notturno-cromatico.png` | Nebbiolo · Notturno cromatico | · dal codice |
-| `aspetti/nebbiolo-cristallo.png` | Nebbiolo · Cristallo | · dal codice |
-| `aspetti/nebbiolo-cristallo-cromatico.png` | Nebbiolo · Cristallo cromatico | · dal codice |
-| `aspetti/nebbiolo-antico.png` | Nebbiolo · Antico | · dal codice |
-| `aspetti/nebbiolo-antico-cromatico.png` | Nebbiolo · Antico cromatico | · dal codice |
-| `aspetti/caligine-cromatico.png` | Caligine · Cromatico | · dal codice |
-| `aspetti/caligine-notturno.png` | Caligine · Notturno | · dal codice |
-| `aspetti/caligine-notturno-cromatico.png` | Caligine · Notturno cromatico | · dal codice |
-| `aspetti/caligine-cristallo.png` | Caligine · Cristallo | · dal codice |
-| `aspetti/caligine-cristallo-cromatico.png` | Caligine · Cristallo cromatico | · dal codice |
-| `aspetti/caligine-antico.png` | Caligine · Antico | · dal codice |
-| `aspetti/caligine-antico-cromatico.png` | Caligine · Antico cromatico | · dal codice |
-| `aspetti/penombra-cromatico.png` | Penombra · Cromatico | · dal codice |
-| `aspetti/penombra-notturno.png` | Penombra · Notturno | · dal codice |
-| `aspetti/penombra-notturno-cromatico.png` | Penombra · Notturno cromatico | · dal codice |
-| `aspetti/penombra-cristallo.png` | Penombra · Cristallo | · dal codice |
-| `aspetti/penombra-cristallo-cromatico.png` | Penombra · Cristallo cromatico | · dal codice |
-| `aspetti/penombra-antico.png` | Penombra · Antico | · dal codice |
-| `aspetti/penombra-antico-cromatico.png` | Penombra · Antico cromatico | · dal codice |
-| `aspetti/tenebrone-cromatico.png` | Tenebrone · Cromatico | · dal codice |
-| `aspetti/tenebrone-notturno.png` | Tenebrone · Notturno | · dal codice |
-| `aspetti/tenebrone-notturno-cromatico.png` | Tenebrone · Notturno cromatico | · dal codice |
-| `aspetti/tenebrone-cristallo.png` | Tenebrone · Cristallo | · dal codice |
-| `aspetti/tenebrone-cristallo-cromatico.png` | Tenebrone · Cristallo cromatico | · dal codice |
-| `aspetti/tenebrone-antico.png` | Tenebrone · Antico | · dal codice |
-| `aspetti/tenebrone-antico-cromatico.png` | Tenebrone · Antico cromatico | · dal codice |
-| `aspetti/vorago-cromatico.png` | Vorago · Cromatico | · dal codice |
-| `aspetti/vorago-notturno.png` | Vorago · Notturno | · dal codice |
-| `aspetti/vorago-notturno-cromatico.png` | Vorago · Notturno cromatico | · dal codice |
-| `aspetti/vorago-cristallo.png` | Vorago · Cristallo | · dal codice |
-| `aspetti/vorago-cristallo-cromatico.png` | Vorago · Cristallo cromatico | · dal codice |
-| `aspetti/vorago-antico.png` | Vorago · Antico | · dal codice |
-| `aspetti/vorago-antico-cromatico.png` | Vorago · Antico cromatico | · dal codice |
-| `aspetti/fornace-cromatico.png` | Fornace · Cromatico | · dal codice |
-| `aspetti/fornace-notturno.png` | Fornace · Notturno | · dal codice |
-| `aspetti/fornace-notturno-cromatico.png` | Fornace · Notturno cromatico | · dal codice |
-| `aspetti/fornace-cristallo.png` | Fornace · Cristallo | · dal codice |
-| `aspetti/fornace-cristallo-cromatico.png` | Fornace · Cristallo cromatico | · dal codice |
-| `aspetti/fornace-antico.png` | Fornace · Antico | · dal codice |
-| `aspetti/fornace-antico-cromatico.png` | Fornace · Antico cromatico | · dal codice |
-| `aspetti/tempestra-cromatico.png` | Tempestra · Cromatico | · dal codice |
-| `aspetti/tempestra-notturno.png` | Tempestra · Notturno | · dal codice |
-| `aspetti/tempestra-notturno-cromatico.png` | Tempestra · Notturno cromatico | · dal codice |
-| `aspetti/tempestra-cristallo.png` | Tempestra · Cristallo | · dal codice |
-| `aspetti/tempestra-cristallo-cromatico.png` | Tempestra · Cristallo cromatico | · dal codice |
-| `aspetti/tempestra-antico.png` | Tempestra · Antico | · dal codice |
-| `aspetti/tempestra-antico-cromatico.png` | Tempestra · Antico cromatico | · dal codice |
-
-### Aiuti — `asset/aiuti/`
-
-L'illustrazione delle carte Aiuto (Borraccia, Bussola…).
-
-- **Misura:** 256×256, quadrata
-- **Formati:** .png .webp .gif .jpg .jpeg .svg .avif
-- **Consiglio:** Un oggetto solo, al centro, sfondo trasparente.
-
-| File | Cosa | Stato |
-|---|---|---|
-| `aiuti/taccuino.png` | Taccuino | · dal codice |
-| `aiuti/borraccia.png` | Borraccia | · dal codice |
-| `aiuti/erbe.png` | Erbe amare | · dal codice |
-| `aiuti/fischietto.png` | Fischietto | · dal codice |
-| `aiuti/bussola.png` | Bussola | · dal codice |
-| `aiuti/rete.png` | Rete da pesca | · dal codice |
-| `aiuti/ricordo.png` | Ricordo | · dal codice |
-| `aiuti/fonte.png` | Acqua di fonte | · dal codice |
-| `aiuti/sabbia.png` | Pugno di sabbia | · dal codice |
-| `aiuti/vento-nuovo.png` | Vento nuovo | · dal codice |
-| `aiuti/esca.png` | Esca profumata | · dal codice |
-
-### Simboli dei tipi — `asset/energie/`
-
-Il simbolo di ogni tipo: in testa alle creature, su debolezza e resistenza. La cartella si chiama ancora «energie» da quando c'erano le carte Energia.
-
-- **Misura:** 64×64, quadrata
-- **Formati:** .png .webp .gif .jpg .jpeg .svg .avif
-- **Consiglio:** Si vede anche piccolissimo (16 px): forme semplici e contorno marcato.
-
-| File | Cosa | Stato |
-|---|---|---|
-| `energie/brace.png` | Brace | · dal codice |
-| `energie/germoglio.png` | Germoglio | · dal codice |
-| `energie/pietra.png` | Pietra | · dal codice |
-| `energie/tuono.png` | Tuono | · dal codice |
-| `energie/marea.png` | Marea | · dal codice |
-| `energie/ombra.png` | Ombra | · dal codice |
-
-### Cornici delle carte — `asset/cornici/`
-
-Il bordo delle carte, disegnato da te e steso sopra la carta. Vince la più precisa: cromatica, poi rara, poi quella del tipo (o aiuto), poi «carta», che vale per tutte.
-
-- **Misura:** 500×700 (5:7), PNG col centro trasparente
-- **Formati:** .png .webp .gif .jpg .jpeg .svg .avif
-- **Consiglio:** Lascia trasparente tutto quello che non è bordo, o coprirai la carta. Se il tuo bordo è più spesso di quello del gioco, allarga --carta-spessore in asset/carte.css. Le carte piccole sono un po' più basse (5:6): la cornice si adatta.
-
-| File | Cosa | Stato |
-|---|---|---|
-| `cornici/carta.png` | Per tutte le carte | · dal codice |
-| `cornici/brace.png` | Creature Brace | · dal codice |
-| `cornici/germoglio.png` | Creature Germoglio | · dal codice |
-| `cornici/pietra.png` | Creature Pietra | · dal codice |
-| `cornici/tuono.png` | Creature Tuono | · dal codice |
-| `cornici/marea.png` | Creature Marea | · dal codice |
-| `cornici/ombra.png` | Creature Ombra | · dal codice |
-| `cornici/aiuto.png` | Aiuti | · dal codice |
-| `cornici/rara.png` | Rare (vince su tipo e aiuto) | · dal codice |
-| `cornici/cromatica.png` | Cromatiche (vince su tutte) | · dal codice |
+| `carte/favillo.png` | favillo — brace, base | · provvisoria |
+| `carte/favillo-cromatico.png` | favillo — cromatica | · provvisoria |
+| `carte/fiammardo.png` | fiammardo — brace, evoluta | · provvisoria |
+| `carte/fiammardo-cromatico.png` | fiammardo — cromatica | · provvisoria |
+| `carte/fiammagno.png` | fiammagno — brace, suprema | · provvisoria |
+| `carte/fiammagno-cromatico.png` | fiammagno — cromatica | · provvisoria |
+| `carte/tizzone.png` | tizzone — brace, base | · provvisoria |
+| `carte/tizzone-cromatico.png` | tizzone — cromatica | · provvisoria |
+| `carte/tizzonante.png` | tizzonante — brace, evoluta | · provvisoria |
+| `carte/tizzonante-cromatico.png` | tizzonante — cromatica | · provvisoria |
+| `carte/cenerino.png` | cenerino — brace, base | · provvisoria |
+| `carte/cenerino-cromatico.png` | cenerino — cromatica | · provvisoria |
+| `carte/ceneraccio.png` | ceneraccio — brace, evoluta | · provvisoria |
+| `carte/ceneraccio-cromatico.png` | ceneraccio — cromatica | · provvisoria |
+| `carte/muschietto.png` | muschietto — germoglio, base | · provvisoria |
+| `carte/muschietto-cromatico.png` | muschietto — cromatica | · provvisoria |
+| `carte/muschione.png` | muschione — germoglio, evoluta | · provvisoria |
+| `carte/muschione-cromatico.png` | muschione — cromatica | · provvisoria |
+| `carte/selvarbo.png` | selvarbo — germoglio, suprema | · provvisoria |
+| `carte/selvarbo-cromatico.png` | selvarbo — cromatica | · provvisoria |
+| `carte/felcina.png` | felcina — germoglio, base | · provvisoria |
+| `carte/felcina-cromatico.png` | felcina — cromatica | · provvisoria |
+| `carte/frondosa.png` | frondosa — germoglio, evoluta | · provvisoria |
+| `carte/frondosa-cromatico.png` | frondosa — cromatica | · provvisoria |
+| `carte/ghiandino.png` | ghiandino — germoglio, base | · provvisoria |
+| `carte/ghiandino-cromatico.png` | ghiandino — cromatica | · provvisoria |
+| `carte/quercione.png` | quercione — germoglio, evoluta | · provvisoria |
+| `carte/quercione-cromatico.png` | quercione — cromatica | · provvisoria |
+| `carte/grevo.png` | grevo — pietra, base | · provvisoria |
+| `carte/grevo-cromatico.png` | grevo — cromatica | · provvisoria |
+| `carte/grevone.png` | grevone — pietra, evoluta | · provvisoria |
+| `carte/grevone-cromatico.png` | grevone — cromatica | · provvisoria |
+| `carte/basaltino.png` | basaltino — pietra, base | · provvisoria |
+| `carte/basaltino-cromatico.png` | basaltino — cromatica | · provvisoria |
+| `carte/basaltone.png` | basaltone — pietra, evoluta | · provvisoria |
+| `carte/basaltone-cromatico.png` | basaltone — cromatica | · provvisoria |
+| `carte/ciottolo.png` | ciottolo — pietra, base | · provvisoria |
+| `carte/ciottolo-cromatico.png` | ciottolo — cromatica | · provvisoria |
+| `carte/macigno.png` | macigno — pietra, evoluta | · provvisoria |
+| `carte/macigno-cromatico.png` | macigno — cromatica | · provvisoria |
+| `carte/scattino.png` | scattino — tuono, base | · provvisoria |
+| `carte/scattino-cromatico.png` | scattino — cromatica | · provvisoria |
+| `carte/saettone.png` | saettone — tuono, evoluta | · provvisoria |
+| `carte/saettone-cromatico.png` | saettone — cromatica | · provvisoria |
+| `carte/volticchio.png` | volticchio — tuono, base | · provvisoria |
+| `carte/volticchio-cromatico.png` | volticchio — cromatica | · provvisoria |
+| `carte/anellampo.png` | anellampo — tuono, evoluta | · provvisoria |
+| `carte/anellampo-cromatico.png` | anellampo — cromatica | · provvisoria |
+| `carte/nembino.png` | nembino — tuono, base | · provvisoria |
+| `carte/nembino-cromatico.png` | nembino — cromatica | · provvisoria |
+| `carte/nembone.png` | nembone — tuono, evoluta | · provvisoria |
+| `carte/nembone-cromatico.png` | nembone — cromatica | · provvisoria |
+| `carte/ondina.png` | ondina — marea, base | · provvisoria |
+| `carte/ondina-cromatico.png` | ondina — cromatica | · provvisoria |
+| `carte/ondalta.png` | ondalta — marea, evoluta | · provvisoria |
+| `carte/ondalta-cromatico.png` | ondalta — cromatica | · provvisoria |
+| `carte/marosone.png` | marosone — marea, suprema | · provvisoria |
+| `carte/marosone-cromatico.png` | marosone — cromatica | · provvisoria |
+| `carte/corallina.png` | corallina — marea, base | · provvisoria |
+| `carte/corallina-cromatico.png` | corallina — cromatica | · provvisoria |
+| `carte/scogliera.png` | scogliera — marea, evoluta | · provvisoria |
+| `carte/scogliera-cromatico.png` | scogliera — cromatica | · provvisoria |
+| `carte/medusella.png` | medusella — marea, base | · provvisoria |
+| `carte/medusella-cromatico.png` | medusella — cromatica | · provvisoria |
+| `carte/medusalta.png` | medusalta — marea, evoluta | · provvisoria |
+| `carte/medusalta-cromatico.png` | medusalta — cromatica | · provvisoria |
+| `carte/fosco.png` | fosco — ombra, base | · provvisoria |
+| `carte/fosco-cromatico.png` | fosco — cromatica | · provvisoria |
+| `carte/foscuro.png` | foscuro — ombra, evoluta | · provvisoria |
+| `carte/foscuro-cromatico.png` | foscuro — cromatica | · provvisoria |
+| `carte/nebbiolo.png` | nebbiolo — ombra, base | · provvisoria |
+| `carte/nebbiolo-cromatico.png` | nebbiolo — cromatica | · provvisoria |
+| `carte/caligine.png` | caligine — ombra, evoluta | · provvisoria |
+| `carte/caligine-cromatico.png` | caligine — cromatica | · provvisoria |
+| `carte/penombra.png` | penombra — ombra, base | · provvisoria |
+| `carte/penombra-cromatico.png` | penombra — cromatica | · provvisoria |
+| `carte/tenebrone.png` | tenebrone — ombra, evoluta | · provvisoria |
+| `carte/tenebrone-cromatico.png` | tenebrone — cromatica | · provvisoria |
+| `carte/vorago.png` | vorago — ombra, base leggendaria | · provvisoria |
+| `carte/vorago-cromatico.png` | vorago — cromatica | · provvisoria |
+| `carte/fornace.png` | fornace — brace, base leggendaria | · provvisoria |
+| `carte/fornace-cromatico.png` | fornace — cromatica | · provvisoria |
+| `carte/tempestra.png` | tempestra — tuono, base leggendaria | · provvisoria |
+| `carte/tempestra-cromatico.png` | tempestra — cromatica | · provvisoria |
+| `carte/taccuino.png` | taccuino — aiuto | · provvisoria |
+| `carte/borraccia.png` | borraccia — aiuto | · provvisoria |
+| `carte/erbe.png` | erbe — aiuto | · provvisoria |
+| `carte/fischietto.png` | fischietto — aiuto | · provvisoria |
+| `carte/bussola.png` | bussola — aiuto | · provvisoria |
+| `carte/rete.png` | rete — aiuto | · provvisoria |
+| `carte/ricordo.png` | ricordo — aiuto | · provvisoria |
+| `carte/fonte.png` | fonte — aiuto | · provvisoria |
+| `carte/sabbia.png` | sabbia — aiuto | · provvisoria |
+| `carte/vento-nuovo.png` | vento-nuovo — aiuto | · provvisoria |
+| `carte/esca.png` | esca — aiuto | · provvisoria |
 
 ### Ritratti — `asset/ritratti/`
 
