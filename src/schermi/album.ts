@@ -1,6 +1,6 @@
 import { suona } from "../audio/audio.ts";
 import { aspettiPosseduti, aspettoMostrato, completezza, scegliAspetto } from "../avventura/partita.ts";
-import { aspettiDi, chiaveAspetto, eBase } from "../carte/aspetti.ts";
+import { aspettiDi, eBase } from "../carte/aspetti.ts";
 import { ID_CARTE, carta } from "../carte/carte.ts";
 import { esc, html, torna, vai, type Dopo, type Schermata } from "./app.ts";
 import { htmlCarta } from "./carta-vista.ts";
@@ -10,9 +10,13 @@ import { avviso } from "./menu.ts";
 import { aggiorna, haPartita, partita } from "./stato.ts";
 
 /**
- * L'album: tutte le carte, nell'ordine dell'album, divise per serie. Tre stati: tua (con quante
- * copie), vista ma non tua (sbiadita: l'hai incontrata in un duello), mai vista (una sagoma).
- * Il numero sotto ogni carta è la sua posizione nell'album: aiuta a dire «mi manca la 23».
+ * L'album: tutte le carte, nell'ordine dell'album, divise per serie. Tre stati: tua, vista ma non
+ * tua (sbiadita: l'hai incontrata in un duello), mai vista (una sagoma). Una copia per carta dal
+ * 06/12/2026, quindi niente numero di copie. Il numero sotto ogni carta è la sua posizione
+ * nell'album: aiuta a dire «mi manca la 23».
+ *
+ * Le immagini si caricano solo quando stanno per entrare nello schermo (`pigra`): con tutte le
+ * carte disegnate sono quasi cento immagini da 750×1050, e la prima riga deve arrivare subito.
  */
 
 const album: Schermata = (sezione, dati) => {
@@ -46,10 +50,9 @@ const album: Schermata = (sezione, dati) => {
             <div class="album-griglia">${g.ids
               .map((id) => {
                 const stato = statoAlbum(id, p.collezione, p.viste);
-                const n = p.collezione[id] ?? 0;
                 const nome = stato === "ignota" ? "Carta mai vista" : esc(carta(id).nome);
                 return `<button type="button" class="album-carta ${stato}" data-id="${id}" aria-label="${nome}">
-                  ${htmlCarta(id, { piccola: true, ignota: stato === "ignota", ...(stato === "posseduta" ? { quante: n } : {}) })}
+                  ${htmlCarta(id, { piccola: true, pigra: true, ignota: stato === "ignota" })}
                   <span class="album-numero">${String(numero.get(id)).padStart(2, "0")}</span>
                 </button>`;
               })
@@ -70,17 +73,16 @@ const album: Schermata = (sezione, dati) => {
       avviso("Questa non l'hai ancora vista: chissà chi ce l'ha nel mazzo.");
       return;
     }
-    const n = p.collezione[id] ?? 0;
     const ora = partita();
-    const posseduti = stato === "posseduta" ? aspettiPosseduti(ora, id).map((a) => ({ aspetto: a, quante: eBase(a) ? n : (ora.aspetti[chiaveAspetto(a)] ?? 0) })) : [];
+    const posseduti = stato === "posseduta" ? aspettiPosseduti(ora, id) : [];
     void cartaGrande(
       id,
-      stato === "posseduta" ? `N. ${numero.get(id)} · ne hai ${n}` : `N. ${numero.get(id)} · vista in un duello, ma non ancora tua`,
+      stato === "posseduta" ? `N. ${numero.get(id)} · è tua` : `N. ${numero.get(id)} · vista in un duello, ma non ancora tua`,
       posseduti.length > 1 ? { posseduti, scelto: aspettoMostrato(ora, id), scegli: (a) => aggiorna((q) => scegliAspetto(q, a)) } : undefined,
     ).then(() => {
       // La griglia mostra l'aspetto scelto: si ridisegna la carta appena chiusa.
       const vecchia = el.querySelector(".carta");
-      if (vecchia && stato === "posseduta") vecchia.outerHTML = htmlCarta(id, { piccola: true, quante: n });
+      if (vecchia && stato === "posseduta") vecchia.outerHTML = htmlCarta(id, { piccola: true });
     });
   };
   corpo.addEventListener("click", (e) => {

@@ -41,7 +41,7 @@ describe("editor dei mazzi", () => {
     if (!due.si) expect(due.perche).toMatch(/una copia sola/);
     const finite = puoAggiungere("muschietto", coll, []);
     expect(finite.si).toBe(false);
-    if (!finite.si) expect(finite.perche).toMatch(/altre copie/);
+    if (!finite.si) expect(finite.perche).toMatch(/non ce l'hai ancora/);
     const troppe = puoAggiungere("grevo", coll, MAZZI_INIZIALI[1].carte);
     expect(troppe.si).toBe(false);
     if (!troppe.si) expect(troppe.perche).toMatch(/pieno/);

@@ -72,8 +72,8 @@ export function messaggio(testo: string, bottone = "Va bene"): Promise<void> {
 
 /** Gli aspetti fra cui scegliere, per `cartaGrande`. */
 export interface SceltaAspetto {
-  /** Gli aspetti che hai di questa carta (quello di base compreso) e quante copie di ognuno. */
-  posseduti: Array<{ aspetto: Aspetto; quante: number }>;
+  /** Gli aspetti che hai di questa carta, quello di base compreso. */
+  posseduti: Aspetto[];
   scelto: Aspetto;
   /** Lo rende l'aspetto della carta, e salva. */
   scegli: (a: Aspetto) => void;
@@ -90,19 +90,19 @@ export interface SceltaAspetto {
 export function cartaGrande(id: string, nota = "", aspetti?: SceltaAspetto): Promise<void> {
   return new Promise((risolvi) => {
     const scelte = aspetti && aspetti.posseduti.length > 1 ? aspetti : null;
-    let attuale = scelte ? Math.max(0, scelte.posseduti.findIndex((x) => chiaveAspetto(x.aspetto) === chiaveAspetto(scelte.scelto))) : -1;
+    let attuale = scelte ? Math.max(0, scelte.posseduti.findIndex((x) => chiaveAspetto(x) === chiaveAspetto(scelte.scelto))) : -1;
     const fila = scelte
       ? `<div class="col-aspetti" aria-label="Aspetto della carta">${scelte.posseduti
           .map(
             (x, i) =>
-              `<button type="button" class="col-chip col-aspetto${x.aspetto.cromatico ? " col-aspetto--cromatico" : ""}" data-i="${i}" aria-pressed="${i === attuale}">${eBase(x.aspetto) ? "" : "✦ "}${esc(nomeAspetto(x.aspetto))}${eBase(x.aspetto) ? "" : ` <small>×${x.quante}</small>`}</button>`,
+              `<button type="button" class="col-chip col-aspetto${x.cromatico ? " col-aspetto--cromatico" : ""}" data-i="${i}" aria-pressed="${i === attuale}">${eBase(x) ? "" : "✦ "}${esc(nomeAspetto(x))}</button>`,
           )
           .join("")}</div>
-        <p class="col-aspetti-nota">Tutte le copie di questa carta, nei mazzi e nei duelli, si mostrano così.</p>`
+        <p class="col-aspetti-nota">Nei mazzi e nei duelli questa carta si mostra così.</p>`
       : "";
     const velo = html(
       `<div class="col-velo col-velo-carta" role="dialog" aria-modal="true" aria-label="Carta">
-        <div class="col-carta-grande">${htmlCarta(id, scelte ? { aspetto: scelte.posseduti[attuale].aspetto } : {})}</div>
+        <div class="col-carta-grande">${htmlCarta(id, scelte ? { aspetto: scelte.posseduti[attuale] } : {})}</div>
         ${nota ? `<p class="col-carta-nota">${nota}</p>` : ""}
         ${fila}
         <button type="button" class="bottone piccolo col-carta-chiudi">Chiudi</button>
@@ -112,7 +112,7 @@ export function cartaGrande(id: string, nota = "", aspetti?: SceltaAspetto): Pro
     const scegli = (i: number) => {
       if (!scelte || i === attuale || i < 0 || i >= scelte.posseduti.length) return;
       attuale = i;
-      const a = scelte.posseduti[i].aspetto;
+      const a = scelte.posseduti[i];
       scelte.scegli(a);
       velo.querySelector(".col-carta-grande")!.innerHTML = htmlCarta(id, { aspetto: a });
       velo.querySelectorAll<HTMLElement>(".col-aspetto").forEach((b, k) => b.setAttribute("aria-pressed", String(k === i)));

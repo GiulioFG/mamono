@@ -443,7 +443,6 @@ canvas.pixel {
   opacity: 0.22;
 }
 
-.carta-quante,
 .carta-nuova,
 .carta-aspetto {
   position: absolute;
@@ -456,17 +455,11 @@ canvas.pixel {
   line-height: 1.3;
   pointer-events: none;
 }
-.carta-quante,
 .carta-nuova {
   top: -0.5em;
-  right: -0.4em;
-  background: var(--inchiostro);
-  color: var(--carta);
-}
-.carta-nuova {
   left: -0.4em;
-  right: auto;
   background: var(--rosso);
+  color: var(--carta);
 }
 
 /*

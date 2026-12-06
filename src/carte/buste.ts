@@ -7,8 +7,11 @@ import type { Carta } from "./modello.ts";
  * gli aiuti più furbi), Corona (un po' di tutto, con più rare e le tre leggendarie).
  *
  * Le liste per rarità sono scritte qui e non ricavate dalla serie della carta: l'Abisso ha solo sei
- * creature comuni, e con cinque comuni a busta usciva quasi sempre la stessa. Così le comuni
- * dell'Abisso pescano anche dagli aiuti comuni della Sorgente.
+ * creature comuni, e ne usciva quasi sempre la stessa. Così le comuni dell'Abisso pescano anche
+ * dagli aiuti comuni della Sorgente.
+ *
+ * Cinque carte a busta dal 06/12/2026 (brief, sezione 8): con una copia per carta nella
+ * collezione, una busta grande era soprattutto doppioni da cambiare in Conchiglie.
  */
 export type SerieBusta = "sorgente" | "abisso" | "corona";
 
@@ -38,7 +41,7 @@ export const BUSTE: Record<SerieBusta, Busta> = {
     comuni: diSerie("sorgente", "comune"),
     noncomuni: diSerie("sorgente", "noncomune"),
     rare: diSerie("sorgente", "rara"),
-    schema: { comuni: 5, noncomuni: 2, rare: 1 },
+    schema: { comuni: 3, noncomuni: 1, rare: 1 },
   },
   abisso: {
     id: "abisso",
@@ -47,7 +50,7 @@ export const BUSTE: Record<SerieBusta, Busta> = {
     comuni: [...diSerie("abisso", "comune"), ...AIUTI_COMUNI],
     noncomuni: diSerie("abisso", "noncomune"),
     rare: diSerie("abisso", "rara"),
-    schema: { comuni: 5, noncomuni: 2, rare: 1 },
+    schema: { comuni: 3, noncomuni: 1, rare: 1 },
   },
   corona: {
     id: "corona",
@@ -56,20 +59,20 @@ export const BUSTE: Record<SerieBusta, Busta> = {
     comuni: tutte((c) => c.rarita === "comune"),
     noncomuni: tutte((c) => c.rarita === "noncomune"),
     rare: tutte((c) => c.rarita === "rara" && !(c.genere === "creatura" && c.leggendaria)),
-    schema: { comuni: 3, noncomuni: 3, rare: 2 },
+    schema: { comuni: 2, noncomuni: 1, rare: 2 },
     leggendarie: { carte: LEGGENDARIE, probabilita: 0.2 },
   },
 };
 
-/** Dal 06/12/2026 senza l'energia che chiudeva ogni busta (le energie non ci sono più). */
-export const CARTE_PER_BUSTA = 8;
+/** Uguale per le tre serie: lo controlla un test, perché il negozio e la busta lo danno per scontato. */
+export const CARTE_PER_BUSTA = 5;
 
 function una(s: ConSeme, v: string[]): string {
   return v[intero(s, v.length)];
 }
 
 /**
- * Apre una busta: 8 carte, dalle comuni alla rara (l'ordine in cui le si scopre). Dentro la
+ * Apre una busta: 5 carte, dalle comuni alla rara (l'ordine in cui le si scopre). Dentro la
  * stessa rarità niente doppioni, finché la lista basta.
  */
 export function apriBusta(s: ConSeme, serie: SerieBusta): string[] {

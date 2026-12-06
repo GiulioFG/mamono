@@ -632,6 +632,31 @@
   opacity: 1;
   transform: translateX(-50%) scale(1);
 }
+/* Un doppione: sotto la carta, le Conchiglie che è diventata. Arriva quando la carta ha finito di girarsi. */
+.buste-doppione {
+  position: absolute;
+  bottom: -0.9em;
+  left: 50%;
+  z-index: 2;
+  margin: 0;
+  transform: translateX(-50%) scale(0.6);
+  opacity: 0;
+  transition:
+    opacity 0.2s 0.4s,
+    transform 0.2s 0.4s ease-out;
+  background: var(--inchiostro);
+  color: var(--carta);
+  border: 3px solid var(--oro);
+  border-radius: 999px;
+  padding: 0.2em 0.9em;
+  font-weight: 800;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.buste-tavolo.girata .buste-doppione {
+  opacity: 1;
+  transform: translateX(-50%) scale(1);
+}
 .buste-tavolo.rara .buste-giro.girata .carta {
   animation: buste-bagliore 1.8s 0.45s ease-in-out infinite;
 }
@@ -692,10 +717,29 @@
   justify-items: center;
 }
 .buste-riepilogo-carta {
+  position: relative;
   border: 0;
   background: none;
   padding: 8px 4px 0;
   animation: buste-arriva 0.25s ease-out backwards;
+}
+/* Il doppione resta nella griglia, più tenue: non è entrato nella collezione, è diventato Conchiglie. */
+.buste-riepilogo-carta.doppione .carta {
+  opacity: 0.55;
+}
+.buste-piu {
+  position: absolute;
+  left: 50%;
+  bottom: -0.45em;
+  transform: translateX(-50%);
+  background: var(--oro);
+  color: var(--inchiostro);
+  border: 2px solid var(--inchiostro);
+  border-radius: 999px;
+  padding: 0.05em 0.6em;
+  font-weight: 800;
+  font-size: 0.85rem;
+  pointer-events: none;
 }
 .buste-riepilogo-carta .carta {
   --w: 104px;
@@ -711,18 +755,6 @@
 }
 .buste-riepilogo-carta:nth-child(5) {
   animation-delay: 0.12s;
-}
-.buste-riepilogo-carta:nth-child(6) {
-  animation-delay: 0.15s;
-}
-.buste-riepilogo-carta:nth-child(7) {
-  animation-delay: 0.18s;
-}
-.buste-riepilogo-carta:nth-child(8) {
-  animation-delay: 0.21s;
-}
-.buste-riepilogo-carta:nth-child(9) {
-  animation-delay: 0.24s;
 }
 
 /* ── I mazzi ────────────────────────────────────────────────────────────────────────────── */

@@ -1,5 +1,6 @@
 import { musica, suona } from "../audio/audio.ts";
 import { urlAsset } from "../asset/risorse.ts";
+import { conchiglie } from "../avventura/economia.ts";
 import { completezza, nuovaPartita } from "../avventura/partita.ts";
 import { html, torna, vai, type Dopo, type Schermata } from "./app.ts";
 import { htmlLogo } from "./carta-vista.ts";
@@ -14,6 +15,7 @@ import {
   impostazioni,
   leggiPartitaDaFile,
   partita,
+  doppioniCambiati,
   salvataggioVecchio,
   type Impostazioni,
 } from "./stato.ts";
@@ -355,6 +357,8 @@ const titolo: Schermata = (sezione) => {
   };
   apriMenu(haPartita() ? 0 : 1);
   if (salvataggioVecchio()) avviso("La partita salvata era delle regole di prima (energie, mazzi da 40): non si può continuare. Si ricomincia da capo.");
+  const cambiate = doppioniCambiati();
+  if (cambiate) avviso(`Adesso si tiene una copia per carta: le tue copie in più sono diventate ${conchiglie(cambiate)}.`);
   return () => {
     chiudiMenu();
     ferma();

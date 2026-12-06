@@ -5,7 +5,7 @@ import { mazzoIniziale, problemiMazzo } from "../carte/mazzi.ts";
 import { casuale, type ConSeme } from "../motore/casuale.ts";
 import type { Tipo } from "../motore/tipi.ts";
 import { AVVERSARI, FINALE, SIGILLI_PER_IL_FARO, avversario, importante as eImportante } from "./avversari.ts";
-import { GARANZIA_CROMATICO, PREZZI, conchiglie, conchiglieDuello, inVendita, tiraAspetti, type Premio } from "./economia.ts";
+import { GARANZIA_CROMATICO, PREZZI, VALORE_DOPPIONE, conchiglie, conchiglieDuello, inVendita, tiraAspetti, type Premio } from "./economia.ts";
 
 /**
  * Tutto quello che l'avventura ricorda: collezione, mazzi, sigilli, chi hai battuto, in che regione sei.
@@ -32,6 +32,10 @@ export const VERSIONE_PARTITA = 2;
 
 export interface Partita extends ConSeme {
   versione: typeof VERSIONE_PARTITA;
+  /**
+   * id della carta → 1 se ce l'hai. È ancora un numero perché fino al 06/12/2026 contava le copie:
+   * da allora una copia per carta, e i doppioni diventano Conchiglie (`VALORE_DOPPIONE`).
+   */
   collezione: Record<string, number>;
   /** Sempre `POSTI_MAZZO` posti; un posto vuoto ha zero carte. */
   mazzi: MazzoSalvato[];
@@ -126,7 +130,27 @@ export function normalizzaPartita(p: Partita): Partita {
   if (!Array.isArray(q.busteDaAprire)) q.busteDaAprire = [];
   if (typeof q.conchiglie !== "number" || !Number.isFinite(q.conchiglie)) q.conchiglie = 0;
   Object.assign(q, aspettiDiOggi(q));
+  const daiDoppioni = valoreDoppioni(q.collezione);
+  if (daiDoppioni > 0) {
+    q.collezione = Object.fromEntries(Object.entries(q.collezione).map(([id, n]) => [id, n > 1 ? 1 : n]));
+    guadagna(q, daiDoppioni);
+  }
   return q;
+}
+
+/**
+ * Quante Conchiglie valgono le copie in più di una collezione. I salvataggi di prima della
+ * collezione a una copia le tengono ancora: `normalizzaPartita` le cambia come se fossero appena
+ * uscite da una busta, e il titolo lo dice (`stato.ts`). Una carta che il gioco non conosce più non
+ * vale niente.
+ */
+export function valoreDoppioni(collezione: Record<string, number>): number {
+  let n = 0;
+  for (const [id, quante] of Object.entries(collezione)) {
+    const c = CARTE[id];
+    if (c && typeof quante === "number" && quante > 1) n += Math.floor(quante - 1) * VALORE_DOPPIONE[c.rarita];
+  }
+  return n;
 }
 
 /**
@@ -164,9 +188,10 @@ function copia(p: Partita): Partita {
   return structuredClone(p);
 }
 
+/** Una copia per carta: una carta che hai già non cambia niente qui (i doppioni li conta chi apre la busta). */
 function aggiungi(p: Partita, carte: string[]): void {
   for (const id of carte) {
-    p.collezione[id] = (p.collezione[id] ?? 0) + 1;
+    p.collezione[id] = 1;
     p.viste[id] = true;
   }
 }
@@ -317,19 +342,33 @@ export interface BustaAperta {
   carte: string[];
   /** La cromatica di ogni carta, nello stesso ordine (null = la carta normale). */
   aspetti: Array<Aspetto | null>;
+  /**
+   * Le Conchiglie di ogni carta, nello stesso ordine: più di zero se l'avevi già (anche perché è
+   * uscita prima nella stessa busta), e allora è un doppione e non entra nella collezione. Già
+   * sommate alle Conchiglie della partita.
+   */
+  doppioni: number[];
 }
 
 /**
- * Apre una busta: le carte (e le cromatiche trovate) entrano subito nella collezione. Una
- * cromatica trovata per una creatura che si mostrava normale diventa quella mostrata: è il premio,
- * si deve vedere. Chi preferisce l'altra lo cambia dall'album.
+ * Apre una busta: le carte nuove (e le cromatiche trovate) entrano subito nella collezione, quelle
+ * che avevi già diventano Conchiglie (`VALORE_DOPPIONE`). Una cromatica si tiene sempre, anche
+ * se la creatura ce l'hai: è il premio, non un doppione. Trovata per una creatura che si mostrava
+ * normale, diventa quella mostrata (si deve vedere); chi preferisce l'altra lo cambia dall'album.
  */
 export function apriBustaPartita(p0: Partita, serie: SerieBusta): BustaAperta {
   const p = copia(p0);
   const carte = apriBusta(p, serie);
   const garantito = p.contatori.busteSenzaCromatico + 1 >= GARANZIA_CROMATICO;
   const aspetti = tiraAspetti(p, carte, garantito);
-  aggiungi(p, carte);
+  const doppioni = carte.map((id, i) => {
+    if (aspetti[i] || !((p.collezione[id] ?? 0) > 0)) {
+      aggiungi(p, [id]);
+      return 0;
+    }
+    return VALORE_DOPPIONE[CARTE[id].rarita];
+  });
+  guadagna(p, doppioni.reduce((a, b) => a + b, 0));
   for (const a of aspetti) {
     if (!a) continue;
     const k = chiaveAspetto(a);
@@ -338,7 +377,7 @@ export function apriBustaPartita(p0: Partita, serie: SerieBusta): BustaAperta {
   }
   p.contatori.busteSenzaCromatico = aspetti.some((a) => a?.cromatico) ? 0 : p.contatori.busteSenzaCromatico + 1;
   p.busteAperte++;
-  return { partita: p, carte, aspetti };
+  return { partita: p, carte, aspetti, doppioni };
 }
 
 // ── Conchiglie, premi, buste da aprire ──────────────────────────────────────────────────────

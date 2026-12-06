@@ -66,7 +66,7 @@ export const OBIETTIVI: Obiettivo[] = [
   {
     id: "meta-album",
     titolo: "Mezzo album",
-    descrizione: "Metti insieme metà delle carte dell'album (una copia basta).",
+    descrizione: "Metti insieme metà delle carte dell'album.",
     misura: (p) => {
       const c = completezza(p);
       return { fatto: c.avute, totale: Math.ceil(c.totale / 2) };
@@ -76,7 +76,7 @@ export const OBIETTIVI: Obiettivo[] = [
   {
     id: "album-completo",
     titolo: "Album completo",
-    descrizione: "Ogni carta dell'album, almeno una copia.",
+    descrizione: "Metti insieme tutte le carte dell'album.",
     misura: (p) => {
       const c = completezza(p);
       return { fatto: c.avute, totale: c.totale };

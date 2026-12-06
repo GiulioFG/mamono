@@ -1,4 +1,4 @@
-import { normalizzaPartita, partitaValida, partitaVecchia, type Partita } from "../avventura/partita.ts";
+import { normalizzaPartita, partitaValida, partitaVecchia, valoreDoppioni, type Partita } from "../avventura/partita.ts";
 
 /**
  * La partita dell'avventura e le impostazioni, in localStorage (chiavi separate da quelle della
@@ -12,6 +12,8 @@ const CHIAVE_IMPOSTAZIONI = "gioco-creature:impostazioni";
 
 /** C'era un salvataggio delle regole di prima: il titolo lo dice una volta (vedi `salvataggioVecchio`). */
 let vecchio = false;
+/** Le Conchiglie dei doppioni di un salvataggio di prima, cambiati alla lettura (vedi `doppioniCambiati`). */
+let cambiati = 0;
 let corrente: Partita | null = leggi();
 
 function leggi(): Partita | null {
@@ -20,7 +22,9 @@ function leggi(): Partita | null {
     if (!t) return null;
     const p = JSON.parse(t) as unknown;
     vecchio = partitaVecchia(p);
-    return partitaValida(p) ? normalizzaPartita(p) : null;
+    if (!partitaValida(p)) return null;
+    cambiati = valoreDoppioni(p.collezione);
+    return normalizzaPartita(p);
   } catch {
     return null;
   }
@@ -44,6 +48,17 @@ export function salvataggioVecchio(): boolean {
   const v = vecchio;
   vecchio = false;
   return v;
+}
+
+/**
+ * Le Conchiglie avute alla lettura per le copie in più di un salvataggio di prima della collezione
+ * a una copia (06/12/2026). Come `salvataggioVecchio`, risponde UNA volta: poi zero. Senza
+ * avviso, chi riprendeva la partita si trovava Conchiglie in più senza sapere da dove.
+ */
+export function doppioniCambiati(): number {
+  const n = cambiati;
+  cambiati = 0;
+  return n;
 }
 
 export function haPartita(): boolean {

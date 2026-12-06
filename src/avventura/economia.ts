@@ -1,5 +1,6 @@
 import { haAspetti, type Aspetto } from "../carte/aspetti.ts";
 import { BUSTE, type SerieBusta } from "../carte/buste.ts";
+import type { Rarita } from "../carte/modello.ts";
 import { casuale, type ConSeme } from "../motore/casuale.ts";
 
 /**
@@ -67,11 +68,21 @@ export function conchiglieDuello(esito: "vinto" | "perso" | "pareggio", primaVit
   return importante ? GUADAGNI.primaVittoriaMaestro : GUADAGNI.primaVittoria;
 }
 
+// ── I doppioni ──────────────────────────────────────────────────────────────────────────────
+
+/**
+ * Una copia per carta anche nella collezione (dal 06/12/2026): una carta che hai già, appena esce
+ * da una busta, diventa questo numero di Conchiglie. Una cromatica no: quella si tiene sempre.
+ * Numeri del brief (sezione 8), da tarare giocando.
+ */
+export const VALORE_DOPPIONE: Record<Rarita, number> = { comune: 5, noncomune: 10, rara: 25 };
+
 // ── La cromatica nelle buste ────────────────────────────────────────────────────────────────
 
 /**
  * Ogni creatura che esce da una busta è CROMATICA con questa probabilità (tirata indipendente per
- * creatura). Con circa 5 creature a busta: una cromatica ogni 70 buste circa. Fino al 06/12/2026 c'era
+ * creatura). Con circa 3 creature a busta: una cromatica ogni 110 buste circa, quindi la garanzia
+ * qui sotto scatta spesso prima. Fino al 06/12/2026 c'era
  * anche il 4% di «aspetto alternativo» (i temi): la fase 3 l'ha tolto.
  */
 export const PROBABILITA = { cromatico: 0.003 } as const;

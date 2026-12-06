@@ -129,9 +129,9 @@ describe("la strada dell'avventura", () => {
     expect(a.carte).toEqual(b.carte);
     expect(a.carte).toHaveLength(CARTE_PER_BUSTA);
     expect(a.partita.busteAperte).toBe(1);
-    const prima = Object.values(p.collezione).reduce((n, x) => n + x, 0);
-    const dopo = Object.values(a.partita.collezione).reduce((n, x) => n + x, 0);
-    expect(dopo - prima).toBe(CARTE_PER_BUSTA);
+    // Una copia per carta: quelle della busta ora le hai una volta sola, e i doppioni sono già Conchiglie.
+    for (const id of a.carte) expect(a.partita.collezione[id], id).toBe(1);
+    expect(a.partita.conchiglie - p.conchiglie).toBe(a.doppioni.reduce((n, d) => n + d, 0));
     const seconda = apriBustaPartita(a.partita, "sorgente");
     expect(seconda.carte).not.toEqual(a.carte);
   });

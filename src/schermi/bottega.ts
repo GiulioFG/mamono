@@ -1,5 +1,5 @@
 import { suona } from "../audio/audio.ts";
-import { GARANZIA_CROMATICO, PREZZI, PROBABILITA, conchiglie, inVendita } from "../avventura/economia.ts";
+import { GARANZIA_CROMATICO, PREZZI, PROBABILITA, VALORE_DOPPIONE, conchiglie, inVendita } from "../avventura/economia.ts";
 import { compraBusta, prendiBusteDaAprire } from "../avventura/partita.ts";
 import { BUSTE, type SerieBusta } from "../carte/buste.ts";
 import { esc, html, torna, vai, type Dopo, type Schermata } from "./app.ts";
@@ -27,10 +27,10 @@ function percento(x: number): string {
   return `${(x * 100).toLocaleString("it-IT", { maximumFractionDigits: 2 })}%`;
 }
 
-/** Cosa c'è in una busta, in una riga: «5 comuni · 2 non comuni · 1 rara». */
+/** Cosa c'è in una busta, in una riga: «3 comuni · 1 non comune · 1 rara». */
 function dentro(serie: SerieBusta): string {
   const s = BUSTE[serie].schema;
-  const pezzi = [`${s.comuni} comuni`, `${s.noncomuni} non comuni`, `${s.rare} ${s.rare === 1 ? "rara" : "rare"}`];
+  const pezzi = [`${s.comuni} ${s.comuni === 1 ? "comune" : "comuni"}`, `${s.noncomuni} ${s.noncomuni === 1 ? "non comune" : "non comuni"}`, `${s.rare} ${s.rare === 1 ? "rara" : "rare"}`];
   return pezzi.join(" · ");
 }
 
@@ -43,6 +43,7 @@ function htmlProbabilita(senzaCromatico: number): string {
       <li>Ogni creatura che esce da una busta ha il <b>${percento(PROBABILITA.cromatico)}</b> di essere <b>cromatica</b> (circa 1 su ${Math.round(1 / PROBABILITA.cromatico)}), per conto suo. Gli aiuti non hanno la cromatica.</li>
       ${leggendarie ? `<li>Nella Busta Corona, <b>${percento(leggendarie.probabilita)}</b> che una rara sia leggendaria.</li>` : ""}
     </ul>
+    <p class="bot-nota">Una carta che hai già diventa subito Conchiglie: <b>${VALORE_DOPPIONE.comune}</b> una comune, <b>${VALORE_DOPPIONE.noncomune}</b> una non comune, <b>${VALORE_DOPPIONE.rara}</b> una rara. Una cromatica si tiene sempre.</p>
     <p class="bot-garanzia"><b>Garanzia:</b> dopo ${GARANZIA_CROMATICO - 1} buste di fila senza cromatiche, la successiva ne ha una di sicuro.
       ${mancano === 1 ? "<strong>La tua prossima busta ne ha una garantita.</strong>" : `Per te: una cromatica garantita al più tardi fra <strong>${mancano} buste</strong>.`}</p>
     <p class="bot-nota">Le Conchiglie si guadagnano nei duelli (anche perdendo, un po'), con le sfide del giorno e con gli obiettivi.</p>

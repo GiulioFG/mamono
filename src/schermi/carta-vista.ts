@@ -25,8 +25,9 @@ import { haPartita, partita } from "./stato.ts";
 
 const RARITA: Record<string, string> = { comune: "●", noncomune: "◆", rara: "★" };
 
-function img(url: string, alt: string, classe = "", stile = ""): string {
-  return `<img src="${url}" alt="${esc(alt)}" class="${classe}"${stile ? ` style="${stile}"` : ""} draggable="false" decoding="async">`;
+/** `pigra`: il browser la scarica solo quando sta per entrare nello schermo (vedi `OpzioniCarta`). */
+function img(url: string, alt: string, classe = "", stile = "", pigra = false): string {
+  return `<img src="${url}" alt="${esc(alt)}" class="${classe}"${stile ? ` style="${stile}"` : ""} draggable="false" decoding="async"${pigra ? ' loading="lazy"' : ""}>`;
 }
 
 /**
@@ -97,8 +98,11 @@ export function htmlMana(n: number, classe = ""): string {
 export interface OpzioniCarta {
   /** Per griglie e mani lunghe: la provvisoria mostra solo testa e tipo. */
   piccola?: boolean;
-  /** Mostra un numero in un angolo (copie possedute). */
-  quante?: number;
+  /**
+   * Per le griglie lunghe (l'album): l'immagine si scarica quando sta per vedersi. Mai nel duello,
+   * dove le carte devono essere già pronte (vedi `precaricaCarte`).
+   */
+  pigra?: boolean;
   /** Mostra l'etichetta «nuova!». */
   nuova?: boolean;
   /** Carta mai vista: sagoma scura senza testo (album). */
@@ -128,17 +132,16 @@ export function htmlCarta(id: string, o: OpzioniCarta = {}): string {
     .filter(Boolean)
     .join(" ");
   // I contrassegni del gioco stanno sugli angoli, a cavallo del bordo: fuori dal margine di sicurezza.
-  const angolo = o.quante !== undefined ? `<span class="carta-quante">×${o.quante}</span>` : "";
   const nuova = o.nuova ? `<span class="carta-nuova">nuova!</span>` : "";
   const segno = a ? `<span class="carta-aspetto" title="${esc(nomeAspetto(a))}">✦<span> ${esc(nomeAspetto(a))}</span></span>` : "";
   const colore = c.genere === "aiuto" ? "#c9b48a" : coloreDi(c.tipo);
   const attr = `class="${classi}" data-carta="${id}"${a ? ` data-aspetto="${esc(nomeAspetto(a))}"` : ""} style="--tipo:${colore}"`;
 
   if (o.ignota) {
-    return `<article ${attr}><div class="carta-dentro"><span class="carta-ignota-segno">?</span></div>${angolo}</article>`;
+    return `<article ${attr}><div class="carta-dentro"><span class="carta-ignota-segno">?</span></div></article>`;
   }
   if (im) {
-    return `<article ${attr}>${img(im.url, c.nome, `carta-img${im.ricolorata ? " ricolorata" : ""}`)}${segno}${angolo}${nuova}</article>`;
+    return `<article ${attr}>${img(im.url, c.nome, `carta-img${im.ricolorata ? " ricolorata" : ""}`, "", o.pigra)}${segno}${nuova}</article>`;
   }
 
   // La carta provvisoria: la carta vuota coi numeri.
@@ -148,7 +151,7 @@ export function htmlCarta(id: string, o: OpzioniCarta = {}): string {
       : `<header class="carta-testa">${htmlMana(c.costo, "carta-costo")}<span class="carta-nome">${esc(c.nome)}</span></header>`;
   const zona = `<div class="carta-arte">${htmlArte(id, null)}</div>`;
   if (o.piccola) {
-    return `<article ${attr}><div class="carta-dentro">${testa}${zona}</div>${segno}${angolo}${nuova}</article>`;
+    return `<article ${attr}><div class="carta-dentro">${testa}${zona}</div>${segno}${nuova}</article>`;
   }
 
   let corpo = "";
@@ -175,7 +178,7 @@ export function htmlCarta(id: string, o: OpzioniCarta = {}): string {
   } else {
     corpo = `<p class="carta-sotto">Aiuto</p><p class="carta-testo">${esc(c.testo)}</p>`;
   }
-  return `<article ${attr}><div class="carta-dentro">${testa}${zona}${corpo}<span class="carta-rarita" title="${c.rarita}">${RARITA[c.rarita]}</span></div>${segno}${angolo}${nuova}</article>`;
+  return `<article ${attr}><div class="carta-dentro">${testa}${zona}${corpo}<span class="carta-rarita" title="${c.rarita}">${RARITA[c.rarita]}</span></div>${segno}${nuova}</article>`;
 }
 
 /** Il retro di una carta (mazzo, mano avversaria). */

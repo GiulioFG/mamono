@@ -1,4 +1,5 @@
 import { ESTENSIONI, idDaPercorso, piuVicino, type Asset, type Formato } from "../asset/catalogo.ts";
+import { conchiglie } from "../avventura/economia.ts";
 import { CARTE, ID_CARTE, carta } from "../carte/carte.ts";
 import { CARTE_PER_MAZZO, COPIE_MASSIME, conteggi } from "../carte/mazzi.ts";
 import type { Carta, Serie } from "../carte/modello.ts";
@@ -29,7 +30,7 @@ export function puoAggiungere(id: string, collezione: Record<string, number>, ma
   if (mazzo.length >= CARTE_PER_MAZZO) return { si: false, perche: `Il mazzo è pieno: ${CARTE_PER_MAZZO} carte. Togline una prima.` };
   const dentro = mazzo.filter((x) => x === id).length;
   if (dentro >= COPIE_MASSIME) return { si: false, perche: `${c.nome} è già nel mazzo: una copia sola per carta.` };
-  if (copieLibere(id, collezione, mazzo) <= 0) return { si: false, perche: `Non hai altre copie di ${c.nome}.` };
+  if (copieLibere(id, collezione, mazzo) <= 0) return { si: false, perche: `${c.nome} non ce l'hai ancora: arriva dalle buste.` };
   return { si: true };
 }
 
@@ -254,4 +255,19 @@ export function proporzioniGiuste(a: Asset, larghezza: number, altezza: number):
 export function estensioneAccettata(nomeFile: string, formato: Formato): boolean {
   const m = /\.([a-z0-9]+)$/i.exec(nomeFile);
   return !!m && ESTENSIONI[formato].includes(m[1].toLowerCase());
+}
+
+/**
+ * Il riepilogo di una busta in una riga (HTML): «2 nuove per la collezione · 3 doppioni: +20
+ * Conchiglie · ✦ una cromatica.». `aspetti` conta solo se c'è (null = carta normale).
+ */
+export function testoRiepilogo(b: { nuove: boolean[]; aspetti: ReadonlyArray<unknown>; doppioni: number[] }): string {
+  const nuove = b.nuove.filter(Boolean).length;
+  const doppie = b.doppioni.filter((d) => d > 0).length;
+  const valore = b.doppioni.reduce((a, d) => a + d, 0);
+  const cromatiche = b.aspetti.filter(Boolean).length;
+  const pezzi = [nuove ? `<b>${nuove} ${nuove === 1 ? "nuova" : "nuove"}</b> per la collezione` : "Nessuna carta nuova"];
+  if (doppie) pezzi.push(`${doppie === 1 ? "un doppione" : `${doppie} doppioni`}: <b>+${conchiglie(valore)}</b>`);
+  if (cromatiche) pezzi.push(`<b>✦ ${cromatiche === 1 ? "una cromatica" : `${cromatiche} cromatiche`}</b>`);
+  return `${pezzi.join(" · ")}.`;
 }

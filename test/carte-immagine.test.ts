@@ -72,11 +72,17 @@ describe("la carta immagine", () => {
     expect(html).not.toMatch(/carta-attacchi|carta-testa|ricolorata/);
   });
 
-  it("i contrassegni del gioco stanno sugli angoli", () => {
+  it("i contrassegni del gioco stanno sugli angoli (le copie no: se ne tiene una)", () => {
     finte.set("carte/favillo", "u/favillo.png");
-    const html = htmlCarta("favillo", { aspetto: null, quante: 3, nuova: true });
-    expect(html).toContain('<span class="carta-quante">×3</span>');
+    const html = htmlCarta("favillo", { aspetto: null, nuova: true });
     expect(html).toContain('<span class="carta-nuova">nuova!</span>');
+    expect(html).not.toContain("carta-quante");
+  });
+
+  it("solo l'album la scarica quando serve: nel duello la carta dev'essere già pronta", () => {
+    finte.set("carte/favillo", "u/favillo.png");
+    expect(htmlCarta("favillo", { piccola: true, pigra: true })).toContain('loading="lazy"');
+    expect(htmlCarta("favillo", { piccola: true })).not.toContain("loading=");
   });
 
   it("la cromatica senza il suo file: la carta normale ricolorata, col riflesso e il segno ✦", () => {

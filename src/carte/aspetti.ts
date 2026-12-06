@@ -4,8 +4,8 @@ import { ID_CREATURE_CARTE, carta } from "./carte.ts";
  * GLI ASPETTI delle creature: la carta normale e, se sei fortunato, la sua versione CROMATICA
  * (colori diversi e un riflesso che luccica). Solo l'aspetto cambia: PV, attacchi e regole restano
  * quelli della carta, e nel mazzo una carta è sempre la stessa. Per ogni creatura di cui hai la
- * cromatica scegli dall'album quale delle due mostrare, e tutte le sue copie (mazzi e duelli) si
- * vedono così. Gli aiuti non hanno la cromatica.
+ * cromatica scegli dall'album quale delle due mostrare, e nei mazzi e nei duelli la carta si vede
+ * così. Gli aiuti non hanno la cromatica.
  *
  * Fino al 06/12/2026 c'erano anche i TEMI (Notturno, Cristallo, Antico, da `asset/aspetti.txt`):
  * li ha tolti la fase 3 del brief delle partite veloci. I salvataggi che li hanno si sistemano con

@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { aspettiDi, chiaveAspetto, chiaveDiOggi, haAspetti, idAssetAspetto, leggiChiave, nomeAspetto, nomeCompleto } from "../src/carte/aspetti.ts";
-import { ID_AIUTI, ID_CREATURE_CARTE } from "../src/carte/carte.ts";
-import { GARANZIA_CROMATICO, GUADAGNI, PREZZI, PROBABILITA, inVendita, tiraAspetti } from "../src/avventura/economia.ts";
+import { BUSTE, CARTE_PER_BUSTA, apriBusta, type SerieBusta } from "../src/carte/buste.ts";
+import { CARTE, ID_AIUTI, ID_CARTE, ID_CREATURE_CARTE } from "../src/carte/carte.ts";
+import { GARANZIA_CROMATICO, GUADAGNI, PREZZI, PROBABILITA, VALORE_DOPPIONE, inVendita, tiraAspetti } from "../src/avventura/economia.ts";
+import { testoRiepilogo } from "../src/schermi/collezione-calcoli.ts";
 import {
   apriBustaPartita,
   aspettiPosseduti,
@@ -15,6 +17,7 @@ import {
   prendiBusteDaAprire,
   scegliAspetto,
   scegliMazzoIniziale,
+  valoreDoppioni,
   type Partita,
 } from "../src/avventura/partita.ts";
 import { MAZZI_INIZIALI } from "../src/carte/mazzi.ts";
@@ -115,6 +118,74 @@ describe("la cromatica nelle buste", () => {
   });
 });
 
+/** Una partita che ha già tutte le carte: ogni carta normale di una busta è un doppione. */
+function conTutto(seme = 7): Partita {
+  const p = conMazzo(seme);
+  return { ...p, collezione: Object.fromEntries(ID_CARTE.map((id) => [id, 1])) };
+}
+
+describe("le buste da cinque e i doppioni", () => {
+  it("cinque carte: Sorgente e Abisso 3 comuni, 1 non comune, 1 rara; Corona 2, 1 e 2", () => {
+    const attese: Record<SerieBusta, [number, number, number]> = { sorgente: [3, 1, 1], abisso: [3, 1, 1], corona: [2, 1, 2] };
+    const s = { seme: 21 };
+    for (const serie of Object.keys(attese) as SerieBusta[]) {
+      expect(BUSTE[serie].schema.comuni + BUSTE[serie].schema.noncomuni + BUSTE[serie].schema.rare, serie).toBe(CARTE_PER_BUSTA);
+      for (let i = 0; i < 40; i++) {
+        const carte = apriBusta(s, serie);
+        const conta = (r: string) => carte.filter((id) => CARTE[id].rarita === r).length;
+        expect([conta("comune"), conta("noncomune"), conta("rara")], serie).toEqual(attese[serie]);
+        expect(carte.some((id) => CARTE[id].genere !== "creatura" && CARTE[id].genere !== "aiuto"), serie).toBe(false);
+      }
+    }
+  });
+
+  it("una carta che hai già diventa Conchiglie secondo la rarità, e la collezione resta a una copia", () => {
+    const p = conTutto();
+    const r = apriBustaPartita(p, "sorgente");
+    let atteso = 0;
+    r.carte.forEach((id, i) => {
+      const valore = r.aspetti[i] ? 0 : VALORE_DOPPIONE[CARTE[id].rarita];
+      expect(r.doppioni[i], id).toBe(valore);
+      atteso += valore;
+    });
+    expect(atteso).toBeGreaterThan(0);
+    expect(r.partita.conchiglie).toBe(p.conchiglie + atteso);
+    expect(r.partita.contatori.conchiglieGuadagnate).toBe(p.contatori.conchiglieGuadagnate + atteso);
+    expect(r.partita.collezione).toEqual(p.collezione);
+    expect(VALORE_DOPPIONE).toEqual({ comune: 5, noncomune: 10, rara: 25 });
+  });
+
+  it("una carta nuova entra nella collezione e non vale Conchiglie", () => {
+    const p = { ...conMazzo(), collezione: {} };
+    const r = apriBustaPartita(p, "sorgente");
+    r.carte.forEach((id, i) => {
+      expect(r.doppioni[i], id).toBe(r.carte.indexOf(id) === i ? 0 : VALORE_DOPPIONE[CARTE[id].rarita]);
+      expect(r.partita.collezione[id], id).toBe(1);
+    });
+  });
+
+  it("una cromatica si tiene sempre, anche di una creatura che hai già", () => {
+    const p = conTutto();
+    const garantita = { ...p, contatori: { ...p.contatori, busteSenzaCromatico: GARANZIA_CROMATICO - 1 } };
+    const r = apriBustaPartita(garantita, "sorgente");
+    const i = r.aspetti.findIndex(Boolean);
+    expect(i).toBeGreaterThanOrEqual(0);
+    expect(r.doppioni[i]).toBe(0);
+    expect(r.partita.aspetti[chiaveAspetto(r.aspetti[i]!)]).toBe(1);
+    expect(r.partita.collezione[r.carte[i]]).toBe(1);
+  });
+
+  it("il riepilogo dice le nuove, i doppioni con le loro Conchiglie e le cromatiche", () => {
+    expect(testoRiepilogo({ nuove: [true, true, false, false, false], aspetti: [null, null, null, null, null], doppioni: [0, 0, 5, 5, 10] })).toBe(
+      "<b>2 nuove</b> per la collezione · 3 doppioni: <b>+20 Conchiglie</b>.",
+    );
+    expect(testoRiepilogo({ nuove: [false, false, false, false, false], aspetti: [null, null, null, null, { carta: "favillo", cromatico: true }], doppioni: [25, 0, 0, 0, 0] })).toBe(
+      "Nessuna carta nuova · un doppione: <b>+25 Conchiglie</b> · <b>✦ una cromatica</b>.",
+    );
+    expect(testoRiepilogo({ nuove: [true, false], aspetti: [null, null], doppioni: [0, 0] })).toBe("<b>1 nuova</b> per la collezione.");
+  });
+});
+
 describe("le Conchiglie", () => {
   it("si guadagnano nei duelli: di più la prima volta e coi maestri, qualcosa anche perdendo", () => {
     const p = conMazzo();
@@ -164,6 +235,24 @@ describe("i salvataggi di prima", () => {
     expect(p.regione).toBeNull();
     // E una partita già completa resta com'è.
     expect(normalizzaPartita(nuova)).toEqual(nuova);
+  });
+
+  it("le copie in più diventano Conchiglie, una volta sola", () => {
+    const p = conMazzo();
+    const comune = ID_CARTE.find((id) => CARTE[id].rarita === "comune")!;
+    const noncomune = ID_CARTE.find((id) => CARTE[id].rarita === "noncomune")!;
+    const rara = ID_CARTE.find((id) => CARTE[id].rarita === "rara")!;
+    const vecchia = { ...p, conchiglie: 40, collezione: { ...p.collezione, [comune]: 3, [noncomune]: 2, [rara]: 1, "carta-sparita": 4 } };
+    const valore = 2 * VALORE_DOPPIONE.comune + VALORE_DOPPIONE.noncomune;
+    expect(valoreDoppioni(vecchia.collezione)).toBe(valore);
+    const q = normalizzaPartita(vecchia);
+    expect(q.conchiglie).toBe(40 + valore);
+    expect(q.contatori.conchiglieGuadagnate).toBe(p.contatori.conchiglieGuadagnate + valore);
+    expect([q.collezione[comune], q.collezione[noncomune], q.collezione[rara]]).toEqual([1, 1, 1]);
+    // Il salvataggio letto non si tocca, e rileggerlo non paga due volte.
+    expect(vecchia.collezione[comune]).toBe(3);
+    expect(normalizzaPartita(q)).toEqual(q);
+    expect(valoreDoppioni(q.collezione)).toBe(0);
   });
 
   it("le cromatiche dei temi si tengono, i temi senza cromatica spariscono, le scelte restano solo se valgono", () => {
