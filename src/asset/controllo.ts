@@ -66,7 +66,8 @@ export function analizza(percorsi: string[]): Esito {
   for (const percorso of [...percorsi].sort()) {
     if (eDiServizio(percorso)) continue;
     const parti = percorso.split("/");
-    if (parti.length > 1 && CARTELLE_DI_PRIMA[parti[0]]) {
+    // `hasOwn` e non `CARTELLE_DI_PRIMA[...]`: una cartella `constructor/` troverebbe quella dell'oggetto.
+    if (parti.length > 1 && Object.hasOwn(CARTELLE_DI_PRIMA, parti[0])) {
       diPrima.set(parti[0], (diPrima.get(parti[0]) ?? 0) + 1);
       continue;
     }

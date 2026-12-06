@@ -27,7 +27,7 @@ const RARITA: Record<string, string> = { comune: "●", noncomune: "◆", rara: 
 
 /** `pigra`: il browser la scarica solo quando sta per entrare nello schermo (vedi `OpzioniCarta`). */
 function img(url: string, alt: string, classe = "", stile = "", pigra = false): string {
-  return `<img src="${url}" alt="${esc(alt)}" class="${classe}"${stile ? ` style="${stile}"` : ""} draggable="false" decoding="async"${pigra ? ' loading="lazy"' : ""}>`;
+  return `<img src="${esc(url)}" alt="${esc(alt)}" class="${classe}"${stile ? ` style="${stile}"` : ""} draggable="false" decoding="async"${pigra ? ' loading="lazy"' : ""}>`;
 }
 
 /**

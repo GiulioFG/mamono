@@ -82,9 +82,8 @@ describe("la cromatica nelle buste", () => {
   });
 
   it("la garanzia cade sull'ultima creatura della busta", () => {
-    const fuori = tiraAspetti({ seme: 3 }, ["favillo", "bussola", "ondina", "rete"], true);
-    expect(fuori.filter(Boolean).length).toBeGreaterThanOrEqual(1);
-    if (fuori.filter(Boolean).length === 1) expect(fuori[2]).toEqual({ carta: "ondina", cromatico: true });
+    // Con questo seme nessuna esce da sola: la sola cromatica è quella della garanzia, sull'ultima creatura.
+    expect(tiraAspetti({ seme: 3 }, ["favillo", "bussola", "ondina", "rete"], true)).toEqual([null, null, { carta: "ondina", cromatico: true }, null]);
   });
 
   it(`la garanzia: dopo ${GARANZIA_CROMATICO - 1} buste senza cromatiche la prossima ne ha una`, () => {
@@ -267,5 +266,11 @@ describe("i salvataggi di prima", () => {
     expect(q.aspettoScelto).toEqual({ favillo: "favillo/base/cromatico" });
     expect(aspettoMostrato(q, "favillo")).toEqual({ carta: "favillo", cromatico: true });
     expect(aspettoMostrato(q, "ondina")).toEqual({ carta: "ondina", cromatico: false });
+  });
+
+  it("una scelta dell'album che punta a un'altra carta non vale (salvataggio rovinato)", () => {
+    const p = { ...conMazzo(), aspetti: { "ondina/base/cromatico": 1 }, aspettoScelto: { favillo: "ondina/base/cromatico" } };
+    expect(aspettoMostrato(p, "favillo")).toEqual({ carta: "favillo", cromatico: false });
+    expect(normalizzaPartita(p).aspettoScelto).toEqual({});
   });
 });

@@ -207,8 +207,7 @@ canvas.pixel {
   vertical-align: -0.2em;
   flex: none;
 }
-.energia svg,
-.energia img {
+.energia svg {
   width: 100%;
   height: 100%;
   display: block;
@@ -267,6 +266,8 @@ canvas.pixel {
   --carta-arte-angoli: 0.25em;
   --carta-arte-fondo: radial-gradient(circle at 50% 35%, #fffdf4, color-mix(in srgb, var(--tipo) 40%, #fff8e6) 75%);
   --carta-ombra: 0 0.25em 0 rgba(0, 0, 0, 0.45);
+  /* Il margine di sicurezza della carta vuota (36 px su 750) alla misura di questa carta. */
+  --carta-margine: calc(var(--w) * 36 / 750);
   width: var(--w);
   font-size: calc(var(--w) / 17);
   aspect-ratio: 5 / 7;
@@ -282,9 +283,12 @@ canvas.pixel {
 
 /*
  * LA CARTA IMMAGINE: il disegno intero, senza niente del gioco sopra (i contrassegni stanno sugli
- * angoli, a cavallo del bordo). Gli angoli sono quelli della carta vuota: 40 px su 750.
+ * angoli, a cavallo del bordo). Gli angoli sono quelli della carta vuota: 40 px su 750. Niente
+ * fondo nemmeno sulle rare: il loro bordo dorato si vedrebbe dalle parti trasparenti del disegno e
+ * mentre l'immagine si carica.
  */
-.carta.carta--immagine {
+.carta.carta--immagine,
+.carta.carta--immagine.rarita-rara {
   padding: 0;
   background: none;
   border-radius: calc(var(--w) * 40 / 750);
@@ -443,6 +447,12 @@ canvas.pixel {
   opacity: 0.22;
 }
 
+/*
+ * I SEGNI del gioco («nuova!», ✦) non entrano mai nella zona sicura del disegno: il loro bordo
+ * interno sta sulla linea del margine (`--carta-margine`), il resto esce dalla carta. La misura è
+ * in px della carta e non in em: la carta piccola ha il testo in proporzione quasi doppio, e un
+ * segno «mezzo em fuori» le copriva il nome e il costo.
+ */
 .carta-nuova,
 .carta-aspetto {
   position: absolute;
@@ -451,13 +461,14 @@ canvas.pixel {
   border-radius: 1em;
   padding: 0.05em 0.45em;
   font-weight: 800;
-  font-size: 0.9em;
   line-height: 1.3;
   pointer-events: none;
 }
 .carta-nuova {
-  top: -0.5em;
-  left: -0.4em;
+  top: var(--carta-margine);
+  left: calc(var(--carta-margine) * -1);
+  transform: translateY(-100%);
+  font-size: clamp(9px, calc(var(--w) / 15), 15px);
   background: var(--rosso);
   color: var(--carta);
 }
@@ -468,11 +479,12 @@ canvas.pixel {
  * olografica. Se `asset/carte/<id>-cromatico.png` non c'è, la carta normale si RICOLORA.
  */
 .carta-aspetto {
-  bottom: -0.5em;
-  left: -0.4em;
+  bottom: var(--carta-margine);
+  left: calc(var(--carta-margine) * -1);
+  transform: translateY(100%);
+  font-size: clamp(8px, calc(var(--w) / 17), 13px);
   background: linear-gradient(90deg, #b0527c, #5a5ab8, #2f8f7f);
   color: #fff4c2;
-  font-size: 0.7em;
 }
 .carta--piccola .carta-aspetto > span {
   display: none;

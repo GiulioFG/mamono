@@ -21,7 +21,7 @@ import { fileURLToPath } from "node:url";
 import { CARTELLE } from "../src/asset/catalogo.ts";
 import { CARTELLA_MODELLI, CREDITI_VUOTO, analizza, leggimi, riepilogo } from "../src/asset/controllo.ts";
 import { FILE_NOMI, leggiNomi, modelloNomi } from "../src/asset/nomi.ts";
-import { FILE_VALORI, leggiImpronte, testoValori, type ImmagineCarta } from "../src/asset/valori.ts";
+import { FILE_VALORI, fileDelleCarte, leggibile, leggiImpronte, testoValori, type ImmagineCarta } from "../src/asset/valori.ts";
 import { ID_AIUTI, ID_CARTE, ID_CREATURE_CARTE, cartaCreatura, nomeTipo } from "../src/carte/carte.ts";
 import { TIPI } from "../src/motore/tipi.ts";
 
@@ -38,15 +38,15 @@ function elenca(cartella: string, prefisso = ""): string[] {
   return fuori;
 }
 
+/**
+ * Riscrive solo se il testo è cambiato. Le fini riga non contano: con `core.autocrlf` git rimette
+ * CRLF nella copia di lavoro, il testo generato ha LF, e senza questo il file si riscriveva (e lo
+ * script diceva «aggiornato») a ogni giro.
+ */
 function scriviSeCambia(percorso: string, testo: string): boolean {
-  if (existsSync(percorso) && readFileSync(percorso, "utf8") === testo) return false;
+  if (existsSync(percorso) && readFileSync(percorso, "utf8").replace(/\r\n/g, "\n") === testo) return false;
   writeFileSync(percorso, testo, "utf8");
   return true;
-}
-
-/** AAAA-MM-GG nel fuso di chi lancia lo script: è il giorno in cui ha salvato il file. */
-function giorno(d: Date): string {
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
 mkdirSync(RADICE, { recursive: true });
@@ -102,30 +102,25 @@ if (esito.problemi.length || esito.doppioni.length) {
 console.log(`\nNomi scritti in asset/${FILE_NOMI}: ${letti.nomi.size} su ${ID_CARTE.length}${nomiCreato ? " (file appena creato: una riga per carta, il nome va dopo l'uguale)" : ""}`);
 for (const p of letti.problemi) console.log(`  ✗ ${FILE_NOMI}, riga ${p.riga}: ${p.perche}.`);
 
-// I valori delle carte, e quali immagini sono più vecchie dei loro numeri.
-const carte = new Set(ID_CARTE);
+// I valori delle carte, e quali immagini sono state salvate prima che i loro numeri cambiassero.
+// Solo i file che il gioco usa davvero (`esito.usati`): uno che ignora non si ridisegna.
 const immagini = new Map<string, ImmagineCarta[]>();
-const dirCarte = join(RADICE, "carte");
-for (const file of readdirSync(dirCarte)) {
-  const m = /^(.+?)(-cromatico)?\.(png|webp|jpe?g)$/.exec(file);
-  if (!m || !carte.has(m[1])) continue;
-  const elenco = immagini.get(m[1]) ?? [];
-  elenco.push({ file: `carte/${file}`, data: giorno(statSync(join(dirCarte, file)).mtime) });
-  immagini.set(m[1], elenco);
+for (const [id, file] of fileDelleCarte(esito.usati)) {
+  immagini.set(id, file.map((f) => ({ ...f, quando: statSync(join(RADICE, f.file)).mtimeMs })));
 }
 const fileValori = join(RADICE, FILE_VALORI);
 const prima = existsSync(fileValori) ? leggiImpronte(readFileSync(fileValori, "utf8")) : new Map();
-const valori = testoValori(prima, giorno(new Date()), immagini);
+const valori = testoValori(prima, Date.now(), immagini);
 const valoriCambiato = scriviSeCambia(fileValori, valori.testo);
 console.log(`\nasset/${FILE_VALORI} ${valoriCambiato ? "aggiornato" : "già aggiornato"}: i numeri da scrivere sulle carte.`);
 if (valori.cambiate.length) console.log(`  Valori cambiati dall'ultima volta: ${valori.cambiate.join(", ")}`);
 if (valori.daRidisegnare.length) {
   console.log(`  Da ridisegnare (${valori.daRidisegnare.length}):`);
-  for (const d of valori.daRidisegnare) console.log(`    ✏️  ${d.file}: valori del ${d.valori}, immagine del ${d.immagine}`);
+  for (const d of valori.daRidisegnare) console.log(`    ✏️  ${d.file}: valori cambiati il ${leggibile(d.valori)}, immagine del ${leggibile(d.immagine)}`);
 }
 
 if (!existsSync(join(RADICE, CARTELLA_MODELLI, "carta-vuota.png"))) {
-  console.log(`\nManca asset/${CARTELLA_MODELLI}/carta-vuota.png: la scarichi dall'Officina (voce di una carta, «Scarica la carta vuota»).`);
+  console.log(`\nManca asset/${CARTELLA_MODELLI}/carta-vuota.png: la scarichi dall'Officina (voce di una carta, «Scarica la carta vuota»), che la salva col nome della carta: rinominala carta-vuota.png.`);
 }
 
 const cambiato = scriviSeCambia(join(RADICE, "LEGGIMI.md"), leggimi(esito, { scritti: letti.nomi, problemi: letti.problemi }));

@@ -39,9 +39,9 @@ export const ZONA_ILLUSTRAZIONE = ZONE[1];
  * Lo stile che ritaglia la zona dell'illustrazione da una carta intera, per un `<img>` dentro un
  * contenitore di misura (`.arte-ritaglio` in `gioco.css`: `container-type: size`, `overflow: hidden`).
  * La zona COPRE il contenitore, come `object-fit: cover`: nel campo del duello (largo) prende
- * tutta la larghezza, in una miniatura quadrata tutta l'altezza e perde un po' ai lati. Mai un
- * vuoto, mai un pezzo di nome o di attacchi, finché il contenitore non è più alto della zona
- * intera della carta.
+ * tutta la larghezza, in una miniatura quadrata tutta l'altezza e perde i lati (ne resta circa
+ * il 63%). Mai un vuoto e mai un pezzo di nome o di attacchi: dentro il contenitore c'è sempre e
+ * solo la zona, o la sua parte centrale.
  *
  * Come: l'immagine è larga quanto basta perché la zona riempia la larghezza (cqw) E l'altezza
  * (cqh), cioè il massimo dei due; poi il centro della zona va al centro del contenitore.
@@ -61,34 +61,42 @@ function rettangoloTondo(ctx: CanvasRenderingContext2D, x: number, y: number, w:
 }
 
 /**
- * Il modello: la carta vuota, color crema con un filo scuro sul bordo e gli angoli arrotondati
- * (fuori dagli angoli è trasparente). Con `guide` ci sono sopra il margine di sicurezza e le zone,
- * da tenere in un livello a parte e spegnere prima di salvare.
+ * Il modello da scaricare. Senza `guide`: la carta vuota, color crema con un filo scuro sul bordo e
+ * gli angoli arrotondati (fuori dagli angoli è trasparente): ci si disegna sopra.
+ *
+ * Con `guide`: un livello TRASPARENTE da tenere SOPRA il disegno e spegnere prima di salvare, col
+ * bordo della carta, la fascia del margine di sicurezza (velata di rosso), le zone (solo il
+ * contorno e un velo leggero) e i loro nomi. Fino al 06/12/2026 aveva sotto il fondo crema: sopra
+ * il disegno lo copriva tutto, sotto spariva al primo colpo di pennello.
  */
 export function disegnaCartaVuota(guide: boolean): HTMLCanvasElement {
   const c = document.createElement("canvas");
   c.width = CARTA.larghezza;
   c.height = CARTA.altezza;
   const ctx = c.getContext("2d")!;
-  rettangoloTondo(ctx, 0, 0, CARTA.larghezza, CARTA.altezza, CARTA.angolo);
-  ctx.fillStyle = "#f7f1e1";
-  ctx.fill();
-  ctx.lineWidth = 4;
-  ctx.strokeStyle = "#cfc19c";
-  rettangoloTondo(ctx, 2, 2, CARTA.larghezza - 4, CARTA.altezza - 4, CARTA.angolo - 2);
-  ctx.stroke();
-  if (!guide) return c;
+  if (!guide) {
+    rettangoloTondo(ctx, 0, 0, CARTA.larghezza, CARTA.altezza, CARTA.angolo);
+    ctx.fillStyle = "#f7f1e1";
+    ctx.fill();
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = "#cfc19c";
+    rettangoloTondo(ctx, 2, 2, CARTA.larghezza - 4, CARTA.altezza - 4, CARTA.angolo - 2);
+    ctx.stroke();
+    return c;
+  }
 
-  // La fascia fuori dal margine: un velo rosso leggero, dove il gioco può mettere le sue cose.
+  // La fascia fuori dal margine: un velo rosso, dove il gioco può mettere le sue cose. Dentro resta vuoto.
   ctx.save();
   rettangoloTondo(ctx, 0, 0, CARTA.larghezza, CARTA.altezza, CARTA.angolo);
   ctx.clip();
-  ctx.fillStyle = "rgba(214, 76, 76, 0.16)";
+  ctx.fillStyle = "rgba(214, 76, 76, 0.22)";
   ctx.fillRect(0, 0, CARTA.larghezza, CARTA.altezza);
   ctx.clearRect(CARTA.margine, CARTA.margine, DENTRO, CARTA.altezza - 2 * CARTA.margine);
-  ctx.fillStyle = "#f7f1e1";
-  ctx.fillRect(CARTA.margine, CARTA.margine, DENTRO, CARTA.altezza - 2 * CARTA.margine);
   ctx.restore();
+  ctx.lineWidth = 4;
+  ctx.strokeStyle = "rgba(120, 96, 48, 0.75)";
+  rettangoloTondo(ctx, 2, 2, CARTA.larghezza - 4, CARTA.altezza - 4, CARTA.angolo - 2);
+  ctx.stroke();
   ctx.setLineDash([12, 8]);
   ctx.lineWidth = 3;
   ctx.strokeStyle = "#c0392b";
@@ -99,9 +107,9 @@ export function disegnaCartaVuota(guide: boolean): HTMLCanvasElement {
   ctx.textBaseline = "middle";
   for (const z of ZONE) {
     const illustrazione = z === ZONA_ILLUSTRAZIONE;
-    ctx.fillStyle = illustrazione ? "rgba(61, 123, 224, 0.2)" : "rgba(61, 123, 224, 0.1)";
+    ctx.fillStyle = illustrazione ? "rgba(61, 123, 224, 0.1)" : "rgba(61, 123, 224, 0.05)";
     ctx.fillRect(z.x + 6, z.y, z.w - 12, z.h);
-    ctx.strokeStyle = "rgba(29, 63, 138, 0.55)";
+    ctx.strokeStyle = "rgba(29, 63, 138, 0.7)";
     ctx.lineWidth = 2;
     ctx.strokeRect(z.x + 6, z.y, z.w - 12, z.h);
     ctx.fillStyle = "#1d3f8a";

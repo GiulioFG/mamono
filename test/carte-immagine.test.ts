@@ -16,8 +16,8 @@ vi.mock("../src/schermi/stato.ts", async (originale) => ({
 }));
 
 import { readFileSync } from "node:fs";
-import { CARTELLE_DI_PRIMA, CARTELLA_MODELLI } from "../src/asset/controllo.ts";
-import { impronta, leggiImpronte, testoValori, valoriDi, type ImmagineCarta } from "../src/asset/valori.ts";
+import { CARTELLE_DI_PRIMA, CARTELLA_MODELLI, analizza } from "../src/asset/controllo.ts";
+import { fileDelleCarte, impronta, istante, leggiImpronte, testoValori, valoriDi, type ImmagineCarta } from "../src/asset/valori.ts";
 import { ID_CARTE, carta, cartaCreatura } from "../src/carte/carte.ts";
 import { CARTA, ZONA_ILLUSTRAZIONE, ZONE, stileRitaglio } from "../src/grafica/carta-vuota.ts";
 import { htmlArte, htmlCarta } from "../src/schermi/carta-vista.ts";
@@ -46,7 +46,8 @@ describe("la carta provvisoria (finché l'immagine manca)", () => {
     expect(html).toContain("carta--provvisoria");
     expect(html).toContain('<span class="arte-vuota"></span>');
     const c = carta("bussola");
-    if (c.genere === "aiuto") expect(html).toContain(c.testo.slice(0, 20));
+    expect(c.genere).toBe("aiuto");
+    expect(html).toContain(c.genere === "aiuto" ? c.testo.slice(0, 20) : "non è un aiuto");
   });
 
   it("piccola: solo la testa e la zona dell'illustrazione", () => {
@@ -106,6 +107,8 @@ describe("la carta immagine", () => {
     const html = htmlCarta("favillo", { aspetto: CROMATICA });
     expect(html).toContain("carta--provvisoria");
     expect(html).toMatch(/\bcromatica\b/);
+    expect(html).toContain('<span class="carta-aspetto"');
+    expect(html).toContain("✦");
   });
 
   it("le carte dell'avversario (aspetto null) sono sempre normali; gli aiuti non hanno la cromatica", () => {
@@ -178,9 +181,18 @@ describe("la carta vuota", () => {
     expect(ZONE).toContain(ZONA_ILLUSTRAZIONE);
   });
 
-  it("la proporzione del riquadro della provvisoria è quella della zona dell'illustrazione", () => {
+  it("il CSS dice le stesse misure: proporzione della zona, angoli, margine dei segni", () => {
     const css = readFileSync(new URL("../src/schermi/gioco.css", import.meta.url), "utf8");
     expect(css).toContain(`--carta-arte-proporzioni: ${ZONA_ILLUSTRAZIONE.w} / ${ZONA_ILLUSTRAZIONE.h};`);
+    expect(css).toContain(`border-radius: calc(var(--w) * ${CARTA.angolo} / ${CARTA.larghezza});`);
+    expect(css).toContain(`--carta-margine: calc(var(--w) * ${CARTA.margine} / ${CARTA.larghezza});`);
+  });
+
+  it("il ritaglio è un contenitore di misura che taglia quello che esce: lo stile in cqw/cqh conta su questo", () => {
+    const css = readFileSync(new URL("../src/schermi/gioco.css", import.meta.url), "utf8");
+    const regola = /\.arte-ritaglio \{([^}]*)\}/.exec(css)?.[1] ?? "";
+    expect(regola).toContain("container-type: size;");
+    expect(regola).toContain("overflow: hidden;");
   });
 });
 
@@ -193,6 +205,9 @@ describe("le cartelle che il gioco non carica", () => {
 
 describe("VALORI.md", () => {
   const vuote = new Map<string, ImmagineCarta[]>();
+  const ORA = Date.UTC(2026, 11, 20, 17, 0);
+  const ore = (n: number) => n * 3_600_000;
+  const immagine = (file: string, quando: number): ImmagineCarta => ({ file, quando, cromatica: file.includes("-cromatico") });
 
   it("il nome non fa parte dei valori; i numeri sì, e due carte diverse hanno impronte diverse", () => {
     expect(valoriDi("favillo")).not.toHaveProperty("nome");
@@ -203,53 +218,71 @@ describe("VALORI.md", () => {
     expect(tutte.size).toBe(ID_CARTE.length);
   });
 
-  it("al primo giro ogni carta prende la data di oggi; al giro dopo la tiene, se i numeri non cambiano", () => {
-    const primo = testoValori(new Map(), "2026-12-06", vuote);
-    for (const id of ID_CARTE) expect(primo.testo, id).toContain(`<!-- valori ${id} ${impronta(valoriDi(id))} 2026-12-06 -->`);
+  it("al primo giro i valori sono «di partenza»; al giro dopo il file è identico, se i numeri non cambiano", () => {
+    const primo = testoValori(new Map(), ORA, vuote);
+    for (const id of ID_CARTE) expect(primo.testo, id).toContain(`<!-- valori ${id} ${impronta(valoriDi(id))} mai -->`);
+    expect(primo.testo).toContain("<sub>valori di partenza</sub>");
     expect(primo.cambiate).toEqual([]);
     expect(primo.daRidisegnare).toEqual([]);
     expect(primo.testo).toContain("Da ridisegnare: 0");
     expect(primo.testo).toContain(`Carte con un'immagine: **0** su ${ID_CARTE.length}`);
-
-    const secondo = testoValori(leggiImpronte(primo.testo), "2026-12-20", vuote);
-    expect(secondo.testo).toBe(primo.testo);
+    expect(testoValori(leggiImpronte(primo.testo), ORA + ore(24 * 14), vuote).testo).toBe(primo.testo);
   });
 
-  it("se i numeri di una carta cambiano, la sua data diventa oggi e le immagini più vecchie vanno ridisegnate", () => {
-    const prima = leggiImpronte(testoValori(new Map(), "2026-12-06", vuote).testo);
-    prima.set("favillo", { impronta: "00000000", data: "2026-12-06" });
-    const immagini = new Map<string, ImmagineCarta[]>([
-      [
-        "favillo",
-        [
-          { file: "carte/favillo.png", data: "2026-12-08" },
-          { file: "carte/favillo-cromatico.png", data: "2026-12-21" },
-        ],
-      ],
-      ["tizzone", [{ file: "carte/tizzone.png", data: "2026-12-09" }]],
+  it("valori di partenza: nessuna immagine è indietro, comunque sia datata (una copia tiene la data dell'originale)", () => {
+    const immagini = new Map([["favillo", [immagine("carte/favillo.png", Date.UTC(2025, 0, 1)), immagine("carte/favillo-cromatico.png", ORA)]]]);
+    const primo = testoValori(new Map(), ORA, immagini);
+    expect(primo.daRidisegnare).toEqual([]);
+    expect(testoValori(leggiImpronte(primo.testo), ORA + ore(48), immagini).daRidisegnare).toEqual([]);
+  });
+
+  it("se i numeri cambiano, conta l'ora: un'immagine dello stesso giorno ma di prima va ridisegnata", () => {
+    const prima = leggiImpronte(testoValori(new Map(), ORA, vuote).testo);
+    prima.set("favillo", { impronta: "00000000", cambio: "mai" });
+    const immagini = new Map([
+      ["favillo", [immagine("carte/favillo.png", ORA - ore(8)), immagine("carte/favillo-cromatico.png", ORA + ore(1))]],
+      ["tizzone", [immagine("carte/tizzone.png", ORA - ore(8))]],
     ]);
-    const esito = testoValori(prima, "2026-12-20", immagini);
+    const esito = testoValori(prima, ORA, immagini);
     expect(esito.cambiate).toEqual(["favillo"]);
-    expect(esito.daRidisegnare).toEqual([{ id: "favillo", file: "carte/favillo.png", immagine: "2026-12-08", valori: "2026-12-20" }]);
+    expect(esito.daRidisegnare).toEqual([{ id: "favillo", file: "carte/favillo.png", immagine: ORA - ore(8), valori: ORA }]);
     expect(esito.testo).toContain("Da ridisegnare: 1");
     expect(esito.testo).toContain("### `favillo` — ✏️ da ridisegnare");
-    expect(esito.testo).toContain(`<!-- valori favillo ${impronta(valoriDi("favillo"))} 2026-12-20 -->`);
+    expect(esito.testo).toContain(`<!-- valori favillo ${impronta(valoriDi("favillo"))} ${new Date(ORA).toISOString()} -->`);
     expect(esito.testo).toContain(`Carte con un'immagine: **2** su ${ID_CARTE.length}`);
+    // Il giro dopo tiene il momento del cambio: l'immagine resta indietro finché non la rifai.
+    const dopo = testoValori(leggiImpronte(esito.testo), ORA + ore(2), immagini);
+    expect(dopo.cambiate).toEqual([]);
+    expect(dopo.daRidisegnare.map((d) => d.file)).toEqual(["carte/favillo.png"]);
+    const rifatta = new Map([...immagini, ["favillo", [immagine("carte/favillo.png", ORA + ore(3))]]]);
+    expect(testoValori(leggiImpronte(esito.testo), ORA + ore(4), rifatta).daRidisegnare).toEqual([]);
   });
 
-  it("senza un file di prima, le immagini che ci sono valgono: nessuna da ridisegnare, neanche al giro dopo", () => {
-    const immagini = new Map<string, ImmagineCarta[]>([
-      [
-        "favillo",
-        [
-          { file: "carte/favillo.png", data: "2026-11-02" },
-          { file: "carte/favillo-cromatico.png", data: "2026-11-30" },
-        ],
-      ],
-    ]);
-    const primo = testoValori(new Map(), "2026-12-06", immagini);
-    expect(primo.daRidisegnare).toEqual([]);
-    expect(primo.testo).toContain(`<!-- valori favillo ${impronta(valoriDi("favillo"))} 2026-11-02 -->`);
-    expect(testoValori(leggiImpronte(primo.testo), "2026-12-07", immagini).daRidisegnare).toEqual([]);
+  it("i file di prima con la data del giorno si leggono ancora; «mai» non è un momento", () => {
+    expect(leggiImpronte("<!-- valori favillo 016f30a9 2026-12-06 -->").get("favillo")).toEqual({ impronta: "016f30a9", cambio: "2026-12-06" });
+    expect(istante("2026-12-06")).toBe(new Date(2026, 11, 6).getTime());
+    expect(istante("2026-12-06T17:42:10.000Z")).toBe(Date.UTC(2026, 11, 6, 17, 42, 10));
+    expect(istante("mai")).toBeNull();
+  });
+
+  it("contano solo i file che il gioco usa: niente cromatica degli aiuti, niente secondo formato, sì al .gif", () => {
+    const esito = analizza(["carte/favillo.png", "carte/favillo.webp", "carte/ondina-cromatico.png", "carte/bussola-cromatico.png", "carte/tizzone.gif", "carte/vento-nuovo.png"]);
+    const file = fileDelleCarte(esito.usati);
+    expect(file.get("favillo")).toEqual([{ file: "carte/favillo.png", cromatica: false }]);
+    expect(file.get("ondina")).toEqual([{ file: "carte/ondina-cromatico.png", cromatica: true }]);
+    expect(file.get("tizzone")).toEqual([{ file: "carte/tizzone.gif", cromatica: false }]);
+    expect(file.get("vento-nuovo")).toEqual([{ file: "carte/vento-nuovo.png", cromatica: false }]);
+    expect(file.has("bussola")).toBe(false);
+    // Solo la cromatica non basta: ogni copia normale si vede ancora come provvisoria.
+    const testo = testoValori(new Map(), ORA, new Map([["ondina", [immagine("carte/ondina-cromatico.png", ORA)]]])).testo;
+    expect(testo).toContain("### `ondina` — senza immagine");
+    expect(testo).toContain(`Carte con un'immagine: **0** su ${ID_CARTE.length}`);
+  });
+
+  it("il VALORI.md della cartella è allineato al codice: se si tarano i numeri, va rigenerato", () => {
+    const file = readFileSync(new URL("../asset/VALORI.md", import.meta.url), "utf8");
+    const prima = leggiImpronte(file);
+    expect(prima.size).toBe(ID_CARTE.length);
+    expect(testoValori(prima, ORA, vuote).cambiate).toEqual([]);
   });
 });

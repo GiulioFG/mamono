@@ -110,6 +110,9 @@ describe("controllo della cartella", () => {
     expect(Object.keys(per).sort()).toEqual(["aiuti/", "aspetti.txt", "carte.css", "creature/"]);
     expect(per["creature/"]).toMatch(/ci sono 2 file.*non si usa più.*carte\//);
     expect(per["aiuti/"]).toMatch(/c'è un file/);
+    // Una cartella che si chiama come una chiave degli oggetti non è «di prima».
+    const strana = analizza(["constructor/favillo.png"]).problemi.map((p) => p.perche).join(" ");
+    expect(strana).not.toMatch(/non si usa più|native code/);
     expect(per["carte.css"]).toMatch(/non serve più/);
   });
 

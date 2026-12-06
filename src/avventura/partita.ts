@@ -168,7 +168,8 @@ function aspettiDiOggi(p: Pick<Partita, "aspetti" | "aspettoScelto">): Pick<Part
   const aspettoScelto: Record<string, string> = {};
   for (const [id, k] of Object.entries(p.aspettoScelto ?? {})) {
     const nuova = typeof k === "string" ? chiaveDiOggi(k) : null;
-    if (nuova && aspetti[nuova]) aspettoScelto[id] = nuova;
+    // Solo se è della carta giusta: un salvataggio rovinato poteva vestire favillo con la cromatica di ondina.
+    if (nuova && aspetti[nuova] && leggiChiave(nuova)?.carta === id) aspettoScelto[id] = nuova;
   }
   return { aspetti, aspettoScelto };
 }
@@ -427,7 +428,7 @@ export function aspettiPosseduti(p: Partita, idCarta: string): Aspetto[] {
 export function aspettoMostrato(p: Pick<Partita, "aspettoScelto" | "aspetti">, idCarta: string): Aspetto {
   const k = p.aspettoScelto[idCarta];
   const a = k && (p.aspetti[k] ?? 0) > 0 ? leggiChiave(k) : null;
-  return a ?? aspettoBase(idCarta);
+  return a && a.carta === idCarta ? a : aspettoBase(idCarta);
 }
 
 /** Sceglie come mostrare una carta. Solo un aspetto che hai (o quello di base). */
