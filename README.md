@@ -11,7 +11,7 @@ npm install
 npm run dev      # http://localhost:5173 (anche dal telefono sulla stessa rete: --host è già attivo)
 npm test         # regole del duello, avventura, asset, Spedizione, equilibrio
 npm run build    # controllo dei tipi + build in dist/
-npm run asset    # controlla la cartella asset/ e riscrive asset/LEGGIMI.md
+npm run asset    # controlla la cartella asset/ e riscrive asset/LEGGIMI.md e asset/VALORI.md
 ```
 
 Se `npm test` dice «Cannot find native binding», npm ha saltato un pezzo di rolldown: cancella
@@ -114,49 +114,70 @@ appena sale prende la carta.
 Le **opzioni** (dal titolo o dalla regione): volumi di musica ed effetti, quanto aspetta
 l'avversario fra una mossa e l'altra, esporta e carica la partita.
 
-## Cambiare grafica, suoni e musica (la cartella `asset/`)
+## Le carte, la grafica, i suoni (la cartella `asset/`)
 
-Ogni cosa che si vede o si sente nel gioco ha una versione **fatta dal codice**: le creature
-disegnate in SVG, i ritratti a pixel, i suoni sintetizzati, le musiche a 8 bit composte per
-questo gioco. La cartella `asset/` serve a **sostituirle** con file tuoi, una alla volta, senza
-toccare il codice:
+Le **carte le disegni tu**: ognuna è un'immagine intera, illustrazione, nome e numeri, e il gioco
+la mostra così com'è. Tutto il resto (ritratti a pixel, mappe, suoni sintetizzati, musiche a 8
+bit) ha già una versione **fatta dal codice**, e la cartella `asset/` serve a **sostituirla** con
+file tuoi, una voce alla volta, senza toccare il codice:
 
 ```
-asset/creature/favillo.png       → l'illustrazione di Favillo, su carte, album e duelli
-asset/regioni/verdi.png          → la mappa delle Isole Verdi (1200×900)
-asset/ritratti/nico.png          → il ritratto di Nico, nelle schede e nella presentazione del duello
-asset/musica/duello.mp3          → la musica dei duelli
-asset/font/testo.woff2           → il carattere di tutto il gioco
+asset/carte/favillo.png            → la carta favillo, 750×1050 (5:7)
+asset/carte/favillo-cromatico.png  → la sua versione cromatica (solo le creature)
+asset/regioni/verdi.png            → la mappa delle Isole Verdi (1200×900)
+asset/ritratti/nico.png            → il ritratto di Nico, nelle schede e nella presentazione del duello
+asset/musica/duello.mp3            → la musica dei duelli
+asset/font/testo.woff2             → il carattere di tutto il gioco
 ```
 
-Sono **433 voci** in 11 cartelle: creature, aspetti speciali delle creature, aiuti, simboli dei
-tipi, cornici delle carte, ritratti, mappe delle regioni, interfaccia (logo, retro delle carte,
-buste, sigilli, sfondi), effetti sonori, musiche, carattere. Le mappe delle regioni hanno i
-pulsanti sempre negli stessi punti: dall'Officina si scarica il modello con i posti segnati.
+Sono **165 voci** in 7 cartelle: carte (53 carte e 42 cromatiche), ritratti, mappe delle
+regioni, interfaccia (logo, retro delle carte, buste, sigilli, sfondi), effetti sonori, musiche,
+carattere. Le mappe delle regioni hanno i pulsanti sempre negli stessi punti: dall'Officina si
+scarica il modello con i posti segnati.
 
 1. L'elenco completo, con il nome di ogni file, la misura consigliata e cosa hai già sostituito,
    è in **[`asset/LEGGIMI.md`](asset/LEGGIMI.md)**.
 2. Metti il file con il nome giusto nella cartella giusta. Con `npm run dev` acceso il gioco si
    ricarica da solo.
 3. **`npm run asset`** controlla i nomi: ti dice quali file il gioco non userà e perché (nome
-   sbagliato, maiuscole, cartella sbagliata, estensione non ammessa), con il nome giusto quando
-   lo indovina, e aggiorna `LEGGIMI.md`.
+   sbagliato, maiuscole, cartella sbagliata o che non si usa più, estensione non ammessa), con il
+   nome giusto quando lo indovina, e riscrive `LEGGIMI.md` e `VALORI.md`.
 4. Dentro il gioco, dal titolo, l'**Officina degli asset** mostra ogni voce con quello che il
    gioco sta usando, e permette di **provare** un file dal computer prima di copiarlo.
 
 Per tornare alla versione del codice basta cancellare il file. Se usi immagini o suoni presi da
 internet, annota autore e licenza in `asset/CREDITI.md` (per le licenze CC-BY è obbligatorio).
 
-### I nomi delle creature: `asset/nomi.txt`
+### Le carte: `asset/carte/`, `asset/modelli/`, `asset/VALORI.md`
 
-Una riga per creatura, `favillo = Favillo`: cambi il nome **dopo** l'uguale e il gioco lo usa
-dappertutto (carte, album, duelli, Spedizione). Quello **prima** dell'uguale resta com'è: è il
-nome del file dell'immagine (`asset/creature/favillo.png`) e quello che c'è nei salvataggi, quindi
-rinominare una creatura non rompe le partite salvate. Il file lo crea `npm run asset` la prima
-volta, con tutti i nomi di adesso; poi lo stesso comando lo controlla (righe senza «=», creature
-che non esistono, due creature con lo stesso nome, nomi oltre 12 lettere che sulle carte piccole
-si vedono tagliati). Una riga sbagliata si ignora da sola, le altre valgono. I test usano sempre
-i nomi del codice, quindi rinominare non li fa diventare rossi.
+- **Da dove partire**: `asset/modelli/carta-vuota.png` (750×1050, 63×88 mm a 300 dpi) e
+  `carta-vuota-guide.png`, la stessa col **margine di sicurezza** a 36 px dal bordo e le zone
+  suggerite. Dentro il margine la carta è tua: il gioco non ci copre niente. Le zone sono un
+  consiglio, tranne una: sul campo del duello, dove lo spazio è poco, si vede solo la zona
+  dell'illustrazione. Tutte e due si scaricano anche dall'Officina.
+- **I numeri da scrivere**: `asset/VALORI.md`, carta per carta (costo, PV, attacchi con costo,
+  danno ed effetto, debolezza, resistenza, ritirata, rarità). Lo riscrive `npm run asset`: se un
+  numero cambia perché lo si tara, la carta prende la data del cambio e, se la sua immagine è più
+  vecchia, finisce in «Da ridisegnare».
+- **Finché una carta manca** si gioca con la **carta provvisoria**: la carta vuota coi numeri e
+  il nome, senza disegno. Così si gioca da subito e le carte arrivano una alla volta.
+- **La cromatica** (`<id>-cromatico.png`): finché manca, il gioco ricolora la carta normale e ci
+  mette il riflesso.
+- Le cartelle di prima (`creature/`, `aspetti/`, `aiuti/`, `energie/`, `cornici/`) e i file
+  `aspetti.txt` e `carte.css` non si usano più: i file che ci sono restano lì, `npm run asset` lo
+  dice una volta per cartella e il gioco non li mette nella build.
+
+### I nomi delle carte: `asset/nomi.txt`
+
+Una riga per carta, che parte vuota: `favillo =`. Scrivi il nome **dopo** l'uguale e il gioco lo
+usa nei messaggi del duello, nell'album e nei mazzi (e per le creature anche nella Spedizione),
+quindi conviene che sia quello scritto sulla carta. Finché una riga è vuota, il gioco usa
+l'identificativo. Quello **prima** dell'uguale resta com'è: è il nome del file della carta
+(`asset/carte/favillo.png`) e quello che c'è nei salvataggi, quindi dare un nome non rompe le
+partite salvate. `npm run asset` crea il file se manca e lo controlla (righe senza «=», carte che
+non esistono, due carte con lo stesso nome, nomi oltre 12 lettere che sulle carte piccole si
+vedono tagliati). Una riga sbagliata si ignora da sola, le altre valgono. I test non leggono il
+file: lì le carte si chiamano col loro id e le creature della Spedizione col nome del codice.
 
 ## Com'è fatto
 
@@ -177,24 +198,29 @@ src/
     economia.ts, sfide.ts, obiettivi.ts   Conchiglie e buste, sfide del giorno, obiettivi
     personaggi.ts l'aspetto dei 23 personaggi, per i ritratti
   asset/        il sistema di sostituzione:
-    catalogo.ts   le 433 voci sostituibili, con cartelle, formati e misure (puro: lo usa anche lo script)
+    catalogo.ts   le 165 voci sostituibili, con cartelle, formati e misure (puro: lo usa anche lo script)
     risorse.ts    trova i file in asset/ e li dà al gioco; le prove dall'Officina
     controllo.ts  cosa è sostituito e cosa non va: lo usa `npm run asset`
+    valori.ts     asset/VALORI.md: i numeri delle carte e quali ridisegnare
+    nomi.ts       asset/nomi.txt: come si legge e il file di partenza
   audio/        effetti sintetizzati e musiche di ripiego (brani.ts: le partiture, note.ts: come si leggono)
-  grafica/      quello che disegna il codice: ritratti a pixel, sfondi delle regioni, icone
+  grafica/      quello che disegna il codice: la carta vuota e le sue zone, ritratti a pixel,
+                sfondi delle regioni, icone
   schermi/      le schermate (titolo, scelta del mazzo, regioni, duello, buste, mazzi, album,
                 Bottega, sfide, obiettivi, Officina, finale) più i pezzi comuni: comandi, menu,
                 la carta disegnata, il salvataggio
   motore/, dati/, ui/, stile.css   la Spedizione (vedi sotto)
 scripts/asset.ts  `npm run asset`
-asset/            i tuoi file (vuota = tutto dal codice); LEGGIMI.md e CREDITI.md
+asset/            i tuoi file (vuota = tutto dal codice); LEGGIMI.md, VALORI.md, nomi.txt, CREDITI.md;
+                  modelli/ con la carta vuota
 test/
   duello.test.ts        le regole del duello, 300 duelli a mosse casuali, l'avversario
   duello-vista.test.ts  il tavolo mostra sempre lo stato vero; i menu offrono solo mosse legali
   avventura.test.ts     avversari, la strada fino in cima al Faro, buste, salvataggi, curva di difficoltà
   regioni.test.ts       regioni e palestre, chi apre cosa, i salvataggi di prima, i ritratti
   collezione.test.ts    editor dei mazzi, album, buste, Officina
-  asset.test.ts         catalogo e controllo dei nomi
+  asset.test.ts         catalogo, controllo della cartella, nomi.txt
+  carte-immagine.test.ts  carta immagine e provvisoria, la cromatica, il ritaglio, VALORI.md
   audio.test.ts         le partiture delle musiche
   (gli altri)           la Spedizione
 ```

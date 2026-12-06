@@ -292,9 +292,10 @@ Ogni fase finisce con il gioco giocabile e i test verdi.
 2. **Il percorso corto.** *(Fatta il 06/12/2026.)* Via tutorial, dialoghi, movimento, duello di
    prova e luccichii; titolo → mazzo → regione → palestra → duello; regioni e Faro. Decisioni
    prese strada facendo (sezione 13).
-3. **Le carte immagine.** Carta vuota e guide in `asset/modelli/`, `asset/carte/` e `nomi.txt`
-   che partono vuoti, `VALORI.md`, carta provvisoria, cromatica unica; via cornici, temi degli
-   aspetti, `carte.css`, energie dagli asset. I file che hai già in `asset/` non li tocco.
+3. **Le carte immagine.** *(Fatta il 06/12/2026.)* Carta vuota e guide in `asset/modelli/`,
+   `asset/carte/` e `nomi.txt` che partono vuoti, `VALORI.md`, carta provvisoria, cromatica unica;
+   via cornici, temi degli aspetti, `carte.css`, energie dagli asset. I file che hai già in
+   `asset/` non li tocco. Decisioni prese strada facendo (sezione 14).
 4. **Rifiniture.** Buste da 5, doppioni in Conchiglie, obiettivi aggiornati, animazioni e ritocchi
    grafici della sezione 7.
 
@@ -351,3 +352,33 @@ quante Conchiglie vale un doppione. Si cambiano tutti da un solo file di numeri.
   circa tre volte su quattro, il più duro (Gemma) il 58%.
 - **Due correzioni trovate provando**: arrendersi durante la presentazione o la preparazione del
   campo ora chiude davvero il duello (prima restava fermo lì); Esc chiude schede e menu come B.
+
+## 14. Cosa è cambiato strada facendo (fase 3)
+
+- **Le carte sono 5:7 dappertutto**, anche piccole (mano, album, editor dei mazzi, buste): la
+  forma della carta vuota. Perché la mano del duello non diventi più alta, le carte in mano sono
+  più strette di un settimo: sul telefono la mano occupa la stessa altezza di prima.
+- **Sul campo del duello si vede la zona dell'illustrazione**, ritagliata dalla tua carta e
+  allargata quanto basta a riempire il riquadro (nelle miniature quadrate perde un po' ai lati).
+  È l'unica delle zone delle guide che conta davvero; le altre sono un consiglio.
+- **La carta provvisoria** ha la zona dell'illustrazione vuota, col simbolo del tipo appena
+  accennato (gli aiuti nemmeno quello): il tipo decide debolezze e resistenze, ma un disegno del
+  gioco no, i disegni sono tuoi.
+- **I segni del gioco stanno a cavallo del bordo**: il numero di copie, «nuova!», il segno ✦ della
+  cromatica (in basso a sinistra) e l'etichetta «Attiva/Panchina» della preparazione. La luce
+  sulle carte che puoi pagare è sotto la carta. Danni e condizioni stanno sulle creature in
+  campo, che mostrano il ritaglio e non la carta.
+- **La cromatica senza file** ricolora tutta la carta, non solo l'illustrazione: dove sta il
+  disegno lo decidi tu, quindi ricolorare una zona sola rischierebbe di prendere i numeri.
+- **I salvataggi con i temi** (Notturno, Cristallo, Antico) si continuano: un tema cromatico
+  diventa la cromatica (le copie si sommano), un tema senza cromatica sparisce, e una scelta
+  dell'album resta solo se è ancora buona. L'obiettivo «aspetto alternativo» se ne va con i temi.
+- **Nei messaggi, senza un nome in `nomi.txt`, c'è l'identificativo così com'è**, minuscolo
+  («favillo attacca»). La Spedizione tiene i nomi del codice.
+- **`VALORI.md` si fida delle immagini che trova la prima volta**: una carta che il file non
+  conosceva ancora prende la data della sua immagine più vecchia, così le carte già disegnate non
+  finiscono tutte in «Da ridisegnare» al primo giro (né se il file si cancella).
+- **Le cartelle di prima non entrano nella build** e l'Officina non le mostra; `npm run asset` le
+  segnala una volta per cartella. I file restano dove sono.
+- **Dall'Officina** ogni carta ha due download: la carta vuota, già col nome della carta, e quella
+  con le guide, che si chiama `carta-vuota-guide.png` perché non va nella cartella.

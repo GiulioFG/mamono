@@ -235,7 +235,7 @@ const buste: Schermata = (sezione, dati: DatiBuste) => {
     const ultima = k + 1 >= elenco.length;
     palco.innerHTML = `<div class="buste-riepilogo">
         <h2 class="buste-titolo">${esc(BUSTE[elenco[k]].nome)}</h2>
-        <p class="buste-nota">${carte.length} carte${quanteNuove ? `, <b>${quanteNuove} ${quanteNuove === 1 ? "nuova" : "nuove"}</b> per la collezione` : ", nessuna nuova: copie in più per i mazzi"}${speciali ? `, e <b>✦ ${speciali === 1 ? "un aspetto speciale" : `${speciali} aspetti speciali`}</b>` : ""}. Tocca una carta per guardarla.</p>
+        <p class="buste-nota">${carte.length} carte${quanteNuove ? `, <b>${quanteNuove} ${quanteNuove === 1 ? "nuova" : "nuove"}</b> per la collezione` : ", nessuna nuova: copie in più per i mazzi"}${speciali ? `, e <b>✦ ${speciali === 1 ? "una cromatica" : `${speciali} cromatiche`}</b>` : ""}. Tocca una carta per guardarla.</p>
         <div class="buste-griglia">${carte
           .map(
             (id, i) =>

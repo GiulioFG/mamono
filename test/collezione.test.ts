@@ -116,35 +116,38 @@ describe("officina", () => {
 
   it("normalizza e cerca senza accenti, con tutte le parole", () => {
     expect(normalizza("Città È")).toBe("citta e");
-    expect(corrisponde(voce("creature/favillo"), "FAV")).toBe(true);
+    expect(corrisponde(voce("carte/favillo"), "FAV")).toBe(true);
     expect(corrisponde(voce("regioni/verdi"), "regioni isole verdi")).toBe(true);
     expect(corrisponde(voce("regioni/verdi"), "regioni ardenti")).toBe(false);
     expect(corrisponde(voce("regioni/verdi"), "   ")).toBe(true);
   });
 
   it("il percorso usa l'estensione consigliata del formato", () => {
-    expect(percorsoAsset(voce("creature/favillo"))).toBe("asset/creature/favillo.png");
+    expect(percorsoAsset(voce("carte/favillo"))).toBe("asset/carte/favillo.png");
+    expect(percorsoAsset(voce("carte/favillo-cromatico"))).toBe("asset/carte/favillo-cromatico.png");
     expect(percorsoAsset(voce("suoni/busta"))).toBe("asset/suoni/busta.wav");
     expect(percorsoAsset(voce("musica/titolo"))).toBe("asset/musica/titolo.mp3");
     expect(percorsoAsset(voce("font/testo"))).toBe("asset/font/testo.woff2");
   });
 
   it("la diagnosi dei file sconosciuti suggerisce il nome giusto", () => {
-    const sbagliato = diagnosi("creature/favilo.png", voci);
-    expect(sbagliato.suggerimento).toBe("asset/creature/favillo.png");
+    const sbagliato = diagnosi("carte/favilo.png", voci);
+    expect(sbagliato.suggerimento).toBe("asset/carte/favillo.png");
     const formato = diagnosi("regioni/verdi.mp3", voci);
     expect(formato.problema).toMatch(/formato/);
     expect(formato.suggerimento).toBe("asset/regioni/verdi.png");
     expect(diagnosi("foto.png", voci).suggerimento).toBeNull();
-    expect(diagnosi("creature/sottocartella/favillo.png", voci).suggerimento).toBeNull();
-    expect(diagnosi("creature/zzzzzzzzzz.png", voci).suggerimento).toBeNull();
+    expect(diagnosi("carte/sottocartella/favillo.png", voci).suggerimento).toBeNull();
+    expect(diagnosi("carte/zzzzzzzzzz.png", voci).suggerimento).toBeNull();
     // Un suono con l'estensione di un'immagine: si propone quella giusta per i suoni.
     expect(diagnosi("suoni/bustaa.png", voci).suggerimento).toBe("asset/suoni/busta.wav");
   });
 
   it("proporzioni ed estensioni", () => {
-    expect(proporzioniGiuste(voce("creature/favillo"), 256, 256)).toBe(true);
-    expect(proporzioniGiuste(voce("creature/favillo"), 300, 200)).toBe(false);
+    // Le carte sono 5:7 (750×1050, o 63×88 mm a 300 dpi: 744×1039 sta nel 4%).
+    expect(proporzioniGiuste(voce("carte/favillo"), 750, 1050)).toBe(true);
+    expect(proporzioniGiuste(voce("carte/favillo-cromatico"), 744, 1039)).toBe(true);
+    expect(proporzioniGiuste(voce("carte/favillo"), 256, 256)).toBe(false);
     expect(proporzioniGiuste(voce("regioni/ardenti"), 1200, 900)).toBe(true);
     expect(proporzioniGiuste(voce("regioni/ardenti"), 1280, 720)).toBe(false);
     expect(proporzioniGiuste(voce("ritratti/nico"), 128, 128)).toBe(true);

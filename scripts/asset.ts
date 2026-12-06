@@ -1,32 +1,28 @@
 /**
- * `npm run asset`: controlla la cartella `asset/` e riscrive `asset/LEGGIMI.md`.
+ * `npm run asset`: controlla la cartella `asset/` e riscrive `asset/LEGGIMI.md` e `asset/VALORI.md`.
  *
  * - crea le sottocartelle che mancano (con un `.gitkeep`, così git le tiene anche vuote);
  * - dice quante voci hai sostituito, cartella per cartella;
- * - segnala i file che il gioco NON userà (nome sbagliato, maiuscole, cartella sbagliata,
- *   estensione non ammessa) con il nome giusto quando si può indovinare;
+ * - segnala i file che il gioco NON userà (nome sbagliato, maiuscole, cartella sbagliata o di
+ *   prima della fase 3, estensione non ammessa) con il nome giusto quando si può indovinare;
  * - crea `asset/CREDITI.md` se manca (e poi non lo tocca più);
- * - crea `asset/nomi.txt` (i nomi delle creature, da cambiare lì) se manca, e lo controlla;
- * - crea `asset/aspetti.txt` (i temi degli aspetti speciali) se manca, e lo controlla: i suoi
- *   temi decidono quali file aspetta `asset/aspetti/`;
- * - crea `asset/carte.css` (le manopole delle carte, tutte commentate) se manca.
+ * - crea `asset/nomi.txt` se manca, con una riga vuota per carta, e lo controlla;
+ * - riscrive `asset/VALORI.md`, i numeri da scrivere sulle carte, e dice quali carte vanno
+ *   ridisegnate perché i loro numeri sono cambiati dopo l'immagine (vedi `src/asset/valori.ts`).
  *
  * Gira con Node 24 senza compilare niente (Node toglie da solo i tipi TypeScript). Non cambia mai
- * un file tuo: scrive solo LEGGIMI.md e, se mancano, CREDITI.md, nomi.txt, aspetti.txt,
- * carte.css e i .gitkeep.
+ * un file tuo: scrive solo LEGGIMI.md, VALORI.md e, se mancano, CREDITI.md, nomi.txt e i .gitkeep.
+ * La carta vuota di `asset/modelli/` non la disegna (serve un browser): se manca, la si scarica
+ * dall'Officina.
  */
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { CARTELLE } from "../src/asset/catalogo.ts";
-import { FILE_CSS, modelloCss } from "../src/asset/stile-carte-modello.ts";
-import { FILE_ASPETTI, leggiTemi, modelloTemi } from "../src/asset/temi.ts";
-import { TEMI_PREDEFINITI, impostaTemi, temi } from "../src/carte/aspetti.ts";
-import { ID_CREATURE_CARTE } from "../src/carte/carte.ts";
-import { CREDITI_VUOTO, analizza, leggimi, riepilogo } from "../src/asset/controllo.ts";
+import { CARTELLA_MODELLI, CREDITI_VUOTO, analizza, leggimi, riepilogo } from "../src/asset/controllo.ts";
 import { FILE_NOMI, leggiNomi, modelloNomi } from "../src/asset/nomi.ts";
-import { nomeTipo } from "../src/carte/carte.ts";
-import { CREATURE, ID_CREATURE } from "../src/dati/creature.ts";
+import { FILE_VALORI, leggiImpronte, testoValori, type ImmagineCarta } from "../src/asset/valori.ts";
+import { ID_AIUTI, ID_CARTE, ID_CREATURE_CARTE, cartaCreatura, nomeTipo } from "../src/carte/carte.ts";
 import { TIPI } from "../src/motore/tipi.ts";
 
 const RADICE = fileURLToPath(new URL("../asset/", import.meta.url));
@@ -48,6 +44,11 @@ function scriviSeCambia(percorso: string, testo: string): boolean {
   return true;
 }
 
+/** AAAA-MM-GG nel fuso di chi lancia lo script: è il giorno in cui ha salvato il file. */
+function giorno(d: Date): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
 mkdirSync(RADICE, { recursive: true });
 const create: string[] = [];
 for (const c of CARTELLE) {
@@ -61,31 +62,17 @@ for (const c of CARTELLE) {
 }
 if (!existsSync(join(RADICE, "CREDITI.md"))) writeFileSync(join(RADICE, "CREDITI.md"), CREDITI_VUOTO, "utf8");
 
-// I nomi delle creature. Qui (con Node) `CREATURE` ha i nomi del codice: sono gli originali.
+// I nomi delle carte: il file nasce con una riga vuota per carta, raggruppate come nell'album.
 const fileNomi = join(RADICE, FILE_NOMI);
 const nomiCreato = !existsSync(fileNomi);
 if (nomiCreato) {
-  const gruppi = TIPI.map((t) => ({
-    titolo: nomeTipo(t),
-    creature: ID_CREATURE.filter((id) => CREATURE[id].tipo === t).map((id) => ({ id, nome: CREATURE[id].nome })),
-  }));
+  const gruppi = [
+    ...TIPI.map((t) => ({ titolo: nomeTipo(t), ids: ID_CREATURE_CARTE.filter((id) => cartaCreatura(id).tipo === t) })),
+    { titolo: "Aiuti", ids: ID_AIUTI },
+  ];
   writeFileSync(fileNomi, modelloNomi(gruppi), "utf8");
 }
-// I temi degli aspetti: vanno letti PRIMA di `analizza`, perché decidono quali voci ha la
-// cartella `aspetti/` (un file per un tema che non c'è più va segnalato, non contato).
-const fileAspetti = join(RADICE, FILE_ASPETTI);
-const aspettiCreato = !existsSync(fileAspetti);
-if (aspettiCreato) writeFileSync(fileAspetti, modelloTemi(TEMI_PREDEFINITI), "utf8");
-const temiLetti = leggiTemi(readFileSync(fileAspetti, "utf8"), ID_CREATURE_CARTE);
-impostaTemi(temiLetti.temi);
-
-const fileCss = join(RADICE, FILE_CSS);
-const cssCreato = !existsSync(fileCss);
-if (cssCreato) writeFileSync(fileCss, modelloCss(), "utf8");
-
-const originali = new Map(ID_CREATURE.map((id) => [id, CREATURE[id].nome]));
-const letti = leggiNomi(readFileSync(fileNomi, "utf8"), originali);
-const cambiati = new Map([...letti.nomi].filter(([id, nome]) => nome !== originali.get(id)));
+const letti = leggiNomi(readFileSync(fileNomi, "utf8"), ID_CARTE);
 
 const esito = analizza(elenca(RADICE));
 const conti = riepilogo(esito);
@@ -112,14 +99,34 @@ if (esito.problemi.length || esito.doppioni.length) {
   console.log("\nTutti i file hanno il nome giusto: il gioco li usa.");
 }
 
-console.log(`\nNomi delle creature cambiati in asset/${FILE_NOMI}: ${cambiati.size} su ${originali.size}${nomiCreato ? " (file appena creato: i nomi si cambiano lì)" : ""}`);
-for (const [id, nome] of cambiati) console.log(`  ${originali.get(id)} → ${nome}`);
+console.log(`\nNomi scritti in asset/${FILE_NOMI}: ${letti.nomi.size} su ${ID_CARTE.length}${nomiCreato ? " (file appena creato: una riga per carta, il nome va dopo l'uguale)" : ""}`);
 for (const p of letti.problemi) console.log(`  ✗ ${FILE_NOMI}, riga ${p.riga}: ${p.perche}.`);
 
-console.log(`
-Temi degli aspetti in asset/${FILE_ASPETTI}: ${temi().map((t) => t.nome).join(", ") || "nessuno (solo le cromatiche)"}${aspettiCreato ? " (file appena creato)" : ""}`);
-for (const p of temiLetti.problemi) console.log(`  ✗ ${FILE_ASPETTI}, riga ${p.riga}: ${p.perche}.`);
-if (cssCreato) console.log(`asset/${FILE_CSS} creato: le manopole delle carte, tutte commentate.`);
+// I valori delle carte, e quali immagini sono più vecchie dei loro numeri.
+const carte = new Set(ID_CARTE);
+const immagini = new Map<string, ImmagineCarta[]>();
+const dirCarte = join(RADICE, "carte");
+for (const file of readdirSync(dirCarte)) {
+  const m = /^(.+?)(-cromatico)?\.(png|webp|jpe?g)$/.exec(file);
+  if (!m || !carte.has(m[1])) continue;
+  const elenco = immagini.get(m[1]) ?? [];
+  elenco.push({ file: `carte/${file}`, data: giorno(statSync(join(dirCarte, file)).mtime) });
+  immagini.set(m[1], elenco);
+}
+const fileValori = join(RADICE, FILE_VALORI);
+const prima = existsSync(fileValori) ? leggiImpronte(readFileSync(fileValori, "utf8")) : new Map();
+const valori = testoValori(prima, giorno(new Date()), immagini);
+const valoriCambiato = scriviSeCambia(fileValori, valori.testo);
+console.log(`\nasset/${FILE_VALORI} ${valoriCambiato ? "aggiornato" : "già aggiornato"}: i numeri da scrivere sulle carte.`);
+if (valori.cambiate.length) console.log(`  Valori cambiati dall'ultima volta: ${valori.cambiate.join(", ")}`);
+if (valori.daRidisegnare.length) {
+  console.log(`  Da ridisegnare (${valori.daRidisegnare.length}):`);
+  for (const d of valori.daRidisegnare) console.log(`    ✏️  ${d.file}: valori del ${d.valori}, immagine del ${d.immagine}`);
+}
 
-const cambiato = scriviSeCambia(join(RADICE, "LEGGIMI.md"), leggimi(esito, { cambiati, problemi: letti.problemi }));
+if (!existsSync(join(RADICE, CARTELLA_MODELLI, "carta-vuota.png"))) {
+  console.log(`\nManca asset/${CARTELLA_MODELLI}/carta-vuota.png: la scarichi dall'Officina (voce di una carta, «Scarica la carta vuota»).`);
+}
+
+const cambiato = scriviSeCambia(join(RADICE, "LEGGIMI.md"), leggimi(esito, { scritti: letti.nomi, problemi: letti.problemi }));
 console.log(`\nasset/LEGGIMI.md ${cambiato ? "aggiornato" : "già aggiornato"}: lì c'è l'elenco completo, con i nomi e le misure.\n`);

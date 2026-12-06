@@ -21,7 +21,8 @@
 .duello {
   --slot-panca: clamp(50px, min(9.4dvh, calc((100vw - 48px) / 5)), 96px);
   --slot-attiva: clamp(100px, min(19dvh, 42vw), 172px);
-  --mano-w: clamp(58px, min(11.5dvh, 24vw), 100px);
+  /* Le carte in mano sono 5:7 (alte 1,4 volte la larghezza): misure di quando erano 5:6, per 6/7. */
+  --mano-w: clamp(50px, min(9.86dvh, 20.6vw), 86px);
   --pila-w: clamp(26px, 4.6dvh, 42px);
   position: relative;
   height: 100%;
@@ -202,12 +203,6 @@
 }
 .cr--attiva .cr-arte {
   aspect-ratio: 16 / 10;
-}
-.cr-arte > svg,
-.cr-arte > img {
-  width: 82%;
-  height: 94%;
-  object-fit: contain;
 }
 /* Una tua creatura cromatica: bordo arcobaleno e lo stesso riflesso delle carte (gioco.css). */
 .cr--cromatica .cr-arte {
@@ -638,7 +633,7 @@
   justify-content: safe center;
   align-items: center;
   gap: 6px;
-  min-height: calc(var(--mano-w) * 1.2 + 14px);
+  min-height: calc(var(--mano-w) * 1.4 + 14px);
   padding: 8px 8px 6px;
   overflow-x: auto;
   overflow-y: hidden;
@@ -695,12 +690,15 @@
   outline: 3px solid var(--oro);
   outline-offset: 1px;
 }
-/* L'etichetta sta in basso, sopra l'illustrazione: in alto coprirebbe il nome della carta. */
+/*
+ * L'etichetta sta a cavallo del bordo in basso: fuori dal margine di sicurezza della carta, perché
+ * dentro c'è il disegno di chi gioca (attacchi compresi). Sporge di quanto la mano lascia sotto.
+ */
 .du-etichetta {
   position: absolute;
-  bottom: 12%;
+  bottom: 0;
   left: 50%;
-  transform: translateX(-50%);
+  transform: translate(-50%, 40%);
   background: var(--oro);
   color: var(--inchiostro);
   font-size: 0.58rem;
@@ -967,12 +965,6 @@
   border: 2px solid var(--inchiostro);
   background: radial-gradient(circle, #fffdf4, color-mix(in srgb, var(--tipo) 50%, #fff8e6));
   overflow: hidden;
-}
-.du-mini > svg,
-.du-mini > img {
-  width: 92%;
-  height: 92%;
-  object-fit: contain;
 }
 
 .du-modale {
@@ -1442,7 +1434,7 @@
   .duello {
     --slot-panca: clamp(44px, 11dvh, 70px);
     --slot-attiva: clamp(84px, 22dvh, 120px);
-    --mano-w: clamp(52px, 14dvh, 76px);
+    --mano-w: clamp(45px, 12dvh, 65px);
   }
 }
 

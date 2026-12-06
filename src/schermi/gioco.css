@@ -244,12 +244,12 @@ canvas.pixel {
 }
 
 /* ── La carta ──────────────────────────────────────────────────────────────────────────
- * Tutto in em: la larghezza `--w` decide la misura di ogni cosa dentro. */
-/*
- * LA CARTA. Le manopole qui sotto (--carta-*) sono quelle che `asset/carte.css` può girare senza
- * conoscere il resto del file: bordo, angoli, fondo, riquadro dell'illustrazione, colore del
- * testo. Per cambiare l'impaginazione vera (spostare il nome, nascondere la descrizione…) lì si
- * scrivono regole normali sulle classi .carta-*: quel file viene caricato DOPO questo.
+ * Tutto in em: la larghezza `--w` decide la misura di ogni cosa dentro.
+ *
+ * Due carte diverse (vedi `carta-vista.ts`): la CARTA IMMAGINE (`.carta--immagine`), che è il
+ * file di `asset/carte/` mostrato com'è, e la CARTA PROVVISORIA (`.carta--provvisoria`), la carta
+ * vuota coi numeri finché l'immagine manca. Le manopole --carta-* qui sotto vestono la provvisoria.
+ * Entrambe sono 5:7, anche piccole: è la forma della carta vuota da disegnare (750×1050).
  */
 .carta {
   --w: 230px;
@@ -262,7 +262,7 @@ canvas.pixel {
   --carta-fondo: linear-gradient(160deg, color-mix(in srgb, var(--tipo) 55%, #fff8e6), color-mix(in srgb, var(--tipo) 30%, #fff8e6) 60%);
   --carta-fondo-aiuto: linear-gradient(160deg, #f6ecd0, #e3d3ab);
   --carta-testo: var(--inchiostro);
-  --carta-arte-proporzioni: 16 / 11;
+  --carta-arte-proporzioni: 678 / 430;
   --carta-arte-bordo: 0.15em solid var(--inchiostro);
   --carta-arte-angoli: 0.25em;
   --carta-arte-fondo: radial-gradient(circle at 50% 35%, #fffdf4, color-mix(in srgb, var(--tipo) 40%, #fff8e6) 75%);
@@ -279,6 +279,24 @@ canvas.pixel {
   user-select: none;
   flex: none;
 }
+
+/*
+ * LA CARTA IMMAGINE: il disegno intero, senza niente del gioco sopra (i contrassegni stanno sugli
+ * angoli, a cavallo del bordo). Gli angoli sono quelli della carta vuota: 40 px su 750.
+ */
+.carta.carta--immagine {
+  padding: 0;
+  background: none;
+  border-radius: calc(var(--w) * 40 / 750);
+}
+.carta-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: inherit;
+}
+
 .carta-dentro {
   height: 100%;
   border-radius: var(--carta-angoli-dentro);
@@ -328,15 +346,6 @@ canvas.pixel {
   place-items: center;
   overflow: hidden;
   flex: none;
-}
-.carta-arte > svg,
-.carta-arte > img {
-  width: 82%;
-  height: 92%;
-  object-fit: contain;
-}
-.carta--energia .carta-arte {
-  aspect-ratio: 1;
 }
 .carta-sotto {
   margin: 0.25em 0 0.1em;
@@ -394,13 +403,6 @@ canvas.pixel {
   font-size: 0.75em;
   color: var(--inchiostro-2);
 }
-.carta-descrizione {
-  margin: 0.2em 0 0;
-  font-size: 0.55em;
-  font-style: italic;
-  color: var(--inchiostro-2);
-  line-height: 1.2;
-}
 .carta-rarita {
   position: absolute;
   right: 0.45em;
@@ -413,86 +415,92 @@ canvas.pixel {
 .rarita-rara.carta {
   background: var(--carta-bordo-rara);
 }
+
+/*
+ * L'ILLUSTRAZIONE fuori dalla carta (campo del duello, miniature): `htmlArte` dà uno di questi
+ * due, grandi quanto il contenitore. Il ritaglio è un contenitore di misura (`container-type`):
+ * lo stile in linea dell'immagine (`grafica/carta-vuota.ts`) ragiona in cqw/cqh per COPRIRLO con
+ * la zona dell'illustrazione, che sia largo (il campo) o quadrato (le miniature).
+ */
+.arte-ritaglio {
+  display: block;
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: inherit;
+  container-type: size;
+}
+.arte-vuota {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+}
+.arte-vuota > svg {
+  width: 46%;
+  height: 46%;
+  opacity: 0.22;
+}
+
 .carta-quante,
-.carta-nuova {
+.carta-nuova,
+.carta-aspetto {
   position: absolute;
-  top: -0.5em;
-  right: -0.4em;
-  background: var(--inchiostro);
-  color: var(--carta);
+  z-index: 3;
   border: 0.12em solid var(--carta);
   border-radius: 1em;
   padding: 0.05em 0.45em;
   font-weight: 800;
   font-size: 0.9em;
+  line-height: 1.3;
+  pointer-events: none;
+}
+.carta-quante,
+.carta-nuova {
+  top: -0.5em;
+  right: -0.4em;
+  background: var(--inchiostro);
+  color: var(--carta);
 }
 .carta-nuova {
   left: -0.4em;
   right: auto;
   background: var(--rosso);
 }
-.carta-quante,
-.carta-nuova {
-  z-index: 3;
-}
 
 /*
- * LA CORNICE DISEGNATA DA TE (`asset/cornici/`): un'immagine 5:7 col centro trasparente, stesa
- * SOPRA la carta. Il bordo scuro del gioco sparisce, perché sotto una cornice tua si vedrebbe
- * dagli angoli; lo spessore resta quello di --carta-spessore (in carte.css lo allarghi se la tua
- * cornice è più spessa).
- */
-.carta.con-cornice {
-  background: transparent;
-  box-shadow: none;
-}
-.carta.con-cornice::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  background: var(--cornice) center / 100% 100% no-repeat;
-  pointer-events: none;
-}
-
-/*
- * GLI ASPETTI SPECIALI. Il segno ✦ col nome nell'angolo dell'illustrazione; la cromatica ha il
- * bordo arcobaleno e un riflesso che passa, come una carta olografica. Se l'immagine dell'aspetto
- * non c'è ancora, l'illustrazione normale prende un filtro (`ripiego-*`): le variabili --f-tema e
- * --f-cromatico si sommano, così un Notturno cromatico è scuro E ricolorato.
+ * LA CROMATICA. Il segno ✦ (col nome sulle carte grandi) in basso a sinistra, a cavallo del
+ * bordo; il bordo arcobaleno sulla provvisoria; e su tutte un riflesso che passa, come una carta
+ * olografica. Se `asset/carte/<id>-cromatico.png` non c'è, la carta normale si RICOLORA.
  */
 .carta-aspetto {
-  position: absolute;
-  top: 0.2em;
-  left: 0.2em;
-  z-index: 1;
-  background: rgba(29, 27, 38, 0.82);
+  bottom: -0.5em;
+  left: -0.4em;
+  background: linear-gradient(90deg, #b0527c, #5a5ab8, #2f8f7f);
   color: #fff4c2;
-  border-radius: 0.6em;
-  padding: 0.05em 0.45em;
-  font-size: 0.6em;
-  font-weight: 800;
-  line-height: 1.3;
-  pointer-events: none;
+  font-size: 0.7em;
 }
 .carta--piccola .carta-aspetto > span {
   display: none;
 }
-.carta.cromatica:not(.con-cornice) {
+.carta.cromatica {
   background: var(--carta-bordo-cromatica);
 }
-.carta.cromatica .carta-dentro::after {
+.carta.carta--immagine.cromatica {
+  background: none;
+}
+.carta.cromatica .carta-dentro::after,
+.carta.carta--immagine.cromatica::after {
   content: "";
   position: absolute;
   inset: 0;
+  border-radius: inherit;
   background: linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, 0.55) 40%, rgba(170, 255, 236, 0.35) 47%, rgba(255, 190, 250, 0.3) 53%, transparent 63%);
   background-size: 300% 100%;
   mix-blend-mode: overlay;
   animation: riflesso-cromatico 4s linear infinite;
   pointer-events: none;
-}
-.carta.cromatica .carta-aspetto {
-  background: linear-gradient(90deg, #b0527c, #5a5ab8, #2f8f7f);
 }
 @keyframes riflesso-cromatico {
   from {
@@ -502,40 +510,14 @@ canvas.pixel {
     background-position: -100% 0;
   }
 }
-.arte-aspetto {
-  filter: var(--f-tema, saturate(1)) var(--f-cromatico, saturate(1));
-}
-.ripiego-tema {
-  --f-tema: hue-rotate(var(--tono, 90deg)) saturate(1.2);
-}
-.ripiego-tema.tema-notturno {
-  --f-tema: brightness(0.78) saturate(0.7) contrast(1.15);
-}
-.ripiego-tema.tema-cristallo {
-  --f-tema: saturate(0.55) brightness(1.2) drop-shadow(0 0 0.25em #c8f4ff);
-}
-.ripiego-tema.tema-antico {
-  --f-tema: sepia(0.85) contrast(1.08) brightness(0.95);
-}
-.ripiego-cromatico {
-  --f-cromatico: hue-rotate(150deg) saturate(1.35);
-}
-/* Lo sfondo dell'illustrazione cambia col tema anche quando l'immagine è tua (di solito ha il fondo trasparente). */
-.aspetto-notturno {
-  --carta-arte-fondo: radial-gradient(circle at 72% 22%, #fffbe0 0 0.12em, transparent 0.16em), radial-gradient(circle at 22% 34%, #fff 0 0.08em, transparent 0.12em),
-    radial-gradient(circle at 84% 58%, #fff 0 0.07em, transparent 0.11em), radial-gradient(circle at 50% 40%, #3a4686, #10122c 78%);
-}
-.aspetto-cristallo {
-  --carta-arte-fondo: linear-gradient(125deg, transparent 40%, rgba(255, 255, 255, 0.7) 46%, transparent 52%), radial-gradient(circle at 50% 35%, #f4fdff, #9fd8ef 80%);
-}
-.aspetto-antico {
-  --carta-arte-fondo: radial-gradient(circle at 50% 35%, #f6e7c4, #c9a86a 82%);
+.ricolorata {
+  filter: hue-rotate(150deg) saturate(1.35);
 }
 
+/* Piccola: la provvisoria mostra solo la testa e la zona dell'illustrazione. */
 .carta--piccola {
   --w: 110px;
   font-size: calc(var(--w) / 9);
-  aspect-ratio: 5 / 6;
 }
 .carta--piccola .carta-arte {
   aspect-ratio: auto;
@@ -548,15 +530,13 @@ canvas.pixel {
 
 .carta--ignota .carta-dentro {
   background: #3a3a4a;
+  display: grid;
+  place-items: center;
 }
-.carta--ignota .carta-arte {
-  background: #2a2a38;
-  filter: brightness(0) opacity(0.5);
-}
-.carta--ignota .carta-nome {
-  color: #8a8aa0;
-  text-align: center;
+.carta-ignota-segno {
+  font-size: 3em;
   font-weight: 800;
+  color: #8a8aa0;
 }
 
 /* Il retro delle carte. */

@@ -495,9 +495,9 @@ class SchermoDuello {
     this.disegna();
   }
 
-  /** Un rettangolo grande come una carta piccola, centrato su `r` (per far partire un volo). */
+  /** Un rettangolo grande come una carta piccola (5:7), centrato su `r` (per far partire un volo). */
   private rettangoloCarta(r: DOMRect, w = 52): DOMRect {
-    return new DOMRect(r.left + r.width / 2 - w / 2, r.top + r.height / 2 - w * 0.6, w, w * 1.2);
+    return new DOMRect(r.left + r.width / 2 - w / 2, r.top + r.height / 2 - w * 0.7, w, w * 1.4);
   }
 
   /** Da dove parte una carta giocata da `lato`: la carta in mano (tua) o i dorsi dell'avversario. */

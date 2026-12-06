@@ -140,7 +140,7 @@ describe("la strada dell'avventura", () => {
     const p = conMazzo();
     const iniziale = p.mazzi[0].carte;
     const conUnaRara = [...iniziale.slice(0, CARTE_PER_MAZZO - 1), "vorago"];
-    expect(salvaMazzo(p, 1, "Prova", conUnaRara).problemi.join(" ")).toMatch(/Vorago/);
+    expect(salvaMazzo(p, 1, "Prova", conUnaRara).problemi.join(" ")).toMatch(/vorago/);
     const r = salvaMazzo(p, 1, "  ", [...iniziale].reverse());
     expect(r.problemi).toEqual([]);
     expect(r.partita.mazzi[1].nome).toBe("Mazzo 2");

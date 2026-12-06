@@ -1,9 +1,8 @@
 import { CARTELLE, ESTENSIONI, catalogo, idDaPercorso, misuraDi, piuVicino, type Asset } from "./catalogo.ts";
-import { temi } from "../carte/aspetti.ts";
 import { GARANZIA_CROMATICO, PROBABILITA } from "../avventura/economia.ts";
+import { ID_CARTE } from "../carte/carte.ts";
 import { FILE_NOMI, NOME_LUNGO, type ProblemaNome } from "./nomi.ts";
-import { FILE_CSS, MANOPOLE } from "./stile-carte-modello.ts";
-import { FILE_ASPETTI } from "./temi.ts";
+import { FILE_VALORI } from "./valori.ts";
 
 /**
  * Il controllo della cartella `asset/`: quali voci hai sostituito, quali file il gioco non userà
@@ -30,11 +29,28 @@ export interface Esito {
 }
 
 /** File che stanno in `asset/` ma non sono asset: non vanno segnalati. */
-const DI_SERVIZIO = new Set(["LEGGIMI.md", "CREDITI.md", FILE_NOMI, FILE_ASPETTI, FILE_CSS, ".gitkeep"]);
+const DI_SERVIZIO = new Set(["LEGGIMI.md", "CREDITI.md", FILE_NOMI, FILE_VALORI, ".gitkeep"]);
+
+/** La cartella dei modelli (carta vuota e guide): la scrive il gioco, non è una voce da sostituire. */
+export const CARTELLA_MODELLI = "modelli";
+
+/**
+ * Le cartelle che c'erano prima delle carte immagine (fase 3 del brief delle partite veloci, 06/12/2026):
+ * il gioco non le legge più. I file che ci sono restano lì (sono tuoi): il controllo lo dice una
+ * volta per cartella, non una volta per file.
+ */
+export const CARTELLE_DI_PRIMA: Record<string, string> = {
+  creature: "le illustrazioni delle creature",
+  aspetti: "gli aspetti speciali",
+  aiuti: "le illustrazioni degli aiuti",
+  energie: "i simboli dei tipi",
+  cornici: "le cornici",
+};
+const FILE_DI_PRIMA = new Set(["aspetti.txt", "carte.css"]);
 
 export function eDiServizio(percorso: string): boolean {
   const nome = percorso.split("/").pop() ?? percorso;
-  return DI_SERVIZIO.has(nome) || nome.startsWith(".");
+  return DI_SERVIZIO.has(nome) || nome.startsWith(".") || percorso.startsWith(`${CARTELLA_MODELLI}/`);
 }
 
 /** Analizza i file trovati in `asset/` (percorsi relativi, con «/»). */
@@ -45,10 +61,19 @@ export function analizza(percorsi: string[]): Esito {
   const cartelle = CARTELLE.map((c) => c.id);
   const candidati = new Map<string, Array<{ percorso: string; rango: number }>>();
   const problemi: Problema[] = [];
+  const diPrima = new Map<string, number>();
 
   for (const percorso of [...percorsi].sort()) {
     if (eDiServizio(percorso)) continue;
     const parti = percorso.split("/");
+    if (parti.length > 1 && CARTELLE_DI_PRIMA[parti[0]]) {
+      diPrima.set(parti[0], (diPrima.get(parti[0]) ?? 0) + 1);
+      continue;
+    }
+    if (parti.length === 1 && FILE_DI_PRIMA.has(percorso)) {
+      problemi.push({ percorso, perche: "non serve più: le carte adesso sono immagini intere, in carte/. Il gioco non lo legge, puoi cancellarlo" });
+      continue;
+    }
     const nomeFile = parti[parti.length - 1];
     const punto = nomeFile.lastIndexOf(".");
     const base = punto > 0 ? nomeFile.slice(0, punto) : nomeFile;
@@ -107,6 +132,13 @@ export function analizza(percorsi: string[]): Esito {
     candidati.set(a.id, lista);
   }
 
+  for (const [cartella, n] of diPrima) {
+    problemi.push({
+      percorso: `${cartella}/`,
+      perche: `${n === 1 ? "c'è un file" : `ci sono ${n} file`}, ma la cartella non si usa più (c'erano ${CARTELLE_DI_PRIMA[cartella]}): adesso ogni carta è un'immagine intera in carte/, 750×1050. I file restano lì finché non li sposti tu`,
+    });
+  }
+
   const usati = new Map<string, string>();
   const doppioni: Esito["doppioni"] = [];
   for (const [id, lista] of candidati) {
@@ -139,17 +171,18 @@ export function nomeSuggerito(a: Asset): string {
 
 const MISURE_PER_VOCE = new Set(["interfaccia"]);
 
-/** Com'è messo `asset/nomi.txt`: i nomi davvero cambiati (id → nome nuovo) e le righe da sistemare. */
+/** Com'è messo `asset/nomi.txt`: i nomi scritti (id → nome) e le righe da sistemare. */
 export interface StatoNomi {
-  cambiati: Map<string, string>;
+  scritti: Map<string, string>;
   problemi: ProblemaNome[];
 }
 
 /** Il testo di `asset/LEGGIMI.md`. */
-export function leggimi(esito: Esito, nomi: StatoNomi = { cambiati: new Map(), problemi: [] }): string {
+export function leggimi(esito: Esito, nomi: StatoNomi = { scritti: new Map(), problemi: [] }): string {
   const voci = catalogo();
   const conti = riepilogo(esito);
   const tuoi = conti.reduce((n, c) => n + c.tuoi, 0);
+  const percento = (x: number) => `${(x * 100).toLocaleString("it-IT", { maximumFractionDigits: 1 })}%`;
   const r: string[] = [];
 
   r.push(
@@ -157,25 +190,68 @@ export function leggimi(esito: Esito, nomi: StatoNomi = { cambiati: new Map(), p
     "",
     "> Questo file lo riscrive `npm run asset` ogni volta che lo lanci: le modifiche a mano si perdono.",
     "",
-    "Tutto quello che vedi e senti nel gioco ha già una versione **fatta dal codice**: le creature",
-    "disegnate, i ritratti a pixel, i suoni sintetizzati, le musiche a 8 bit. Questa cartella",
-    "serve a **sostituirla**, una voce alla volta, con file tuoi. Quello che non sostituisci resta",
-    "com'è: puoi cambiare una creatura sola e lasciare tutto il resto.",
+    "Le **carte** le disegni tu: ognuna è un'immagine intera (illustrazione, nome, numeri) in",
+    "`asset/carte/`. Finché una carta manca si gioca con la **carta provvisoria**: la carta vuota con",
+    "sopra i numeri. Tutto il resto (ritratti, mappe, suoni, musiche) ha già una versione **fatta",
+    "dal codice**, e questa cartella serve a sostituirla, una voce alla volta.",
     "",
-    "## Come si sostituisce una cosa",
+    "## Le carte: `asset/carte/`",
     "",
-    "1. Cerca la voce nelle tabelle qui sotto, per esempio `creature/favillo`.",
-    "2. Salva il tuo file **con quel nome**, dentro **quella cartella**: `asset/creature/favillo.png`.",
+    "1. Parti da `asset/modelli/carta-vuota.png`: 750×1050, cioè 5:7, il formato delle carte",
+    "   collezionabili (63×88 mm a 300 dpi). `asset/modelli/carta-vuota-guide.png` è la stessa con il",
+    "   **margine di sicurezza** a 36 px dal bordo e le zone suggerite. Dentro il margine la carta è",
+    "   tua e il gioco non ci copre niente; nella fascia fuori, durante il duello, mette i suoi segni.",
+    "   Le zone sono un consiglio: dentro il margine impagini come vuoi. Tutte e due si scaricano",
+    "   anche dall'Officina degli asset.",
+    `2. Scrivi sulla carta i numeri di \`asset/${FILE_VALORI}\` (costo, PV, attacchi, debolezza…): sono quelli`,
+    "   che il gioco usa davvero. Quando un numero cambia, quel file ti dice quali carte ridisegnare.",
+    "3. Salvala come `asset/carte/<id>.png` (va bene anche .webp o .jpg). La **cromatica**, solo per",
+    "   le creature, è `asset/carte/<id>-cromatico.png`: finché manca, il gioco ricolora la carta",
+    "   normale e ci mette il riflesso.",
+    "",
+    "Nel duello il gioco aggiunge alla tua immagine solo i danni, le condizioni, la scritta",
+    "«evolvi a N» e la luce sulle carte che puoi pagare, fuori dal margine di sicurezza. Sul campo,",
+    "dove lo spazio è poco, si vede la zona dell'illustrazione suggerita dalle guide.",
+    "",
+    "## I nomi: `asset/nomi.txt`",
+    "",
+    "Una riga per carta, che parte vuota: `favillo =`. Scrivi il nome **dopo** l'uguale e salva: il",
+    "gioco lo usa nei messaggi del duello, nell'album e nei mazzi, quindi conviene che sia quello",
+    "scritto sulla carta. Finché una riga è vuota il gioco usa l'identificativo. Quello **prima**",
+    `dell'uguale non si tocca: è il nome del file e quello che c'è nei salvataggi. Meglio nomi fino a ${NOME_LUNGO} lettere.`,
+    "",
+    `Nomi scritti: **${nomi.scritti.size}** su ${ID_CARTE.length}.`,
+    "",
+  );
+  if (nomi.problemi.length) {
+    r.push(`Da sistemare in \`${FILE_NOMI}\`:`, "");
+    for (const p of nomi.problemi) r.push(`- riga ${p.riga}: ${p.perche}.`);
+    r.push("");
+  }
+
+  r.push(
+    "## La cromatica",
+    "",
+    `- Ogni creatura che esce da una busta ha il **${percento(PROBABILITA.cromatico)}** di essere cromatica.`,
+    `  Dopo ${GARANZIA_CROMATICO - 1} buste di fila senza cromatiche, la successiva ne ha una di sicuro.`,
+    "- Nell'album, sulle creature di cui hai la cromatica, scegli quale versione usare: tutte le sue",
+    "  copie, nei mazzi e nei duelli, si vedono così. Gli aiuti non hanno la cromatica.",
+    "",
+    "## Come si sostituisce il resto",
+    "",
+    "1. Cerca la voce nelle tabelle qui sotto, per esempio `ritratti/rocco`.",
+    "2. Salva il tuo file **con quel nome**, dentro **quella cartella**: `asset/ritratti/rocco.png`.",
     "   L'estensione puoi sceglierla fra quelle ammesse per la cartella.",
-    "3. Se il gioco è aperto con `npm run dev`, si ricarica da solo e la tua immagine è già lì.",
+    "3. Se il gioco è aperto con `npm run dev`, si ricarica da solo e il tuo file è già lì.",
     "4. Lancia `npm run asset`: controlla i nomi (ti dice se un file non verrà usato, e come",
     "   rinominarlo) e aggiorna le spunte qui sotto.",
     "",
     "Per **tornare** alla versione del codice basta cancellare il file.",
     "",
-    "Per **provare** un'immagine prima di copiarla: nel gioco, dal titolo, apri **Officina degli",
+    "Per **provare** un file prima di copiarlo: nel gioco, dal titolo, apri **Officina degli",
     "asset**, scegli la voce e «Prova un file». Vale finché non chiudi la pagina. Dall'Officina puoi",
-    "anche **scaricare il modello** di uno sprite o di una tessera, per ridisegnarci sopra.",
+    "anche **scaricare il modello** di una voce (la carta vuota, un ritratto, una mappa) e",
+    "ridisegnarci sopra.",
     "",
     "### Le regole dei nomi",
     "",
@@ -191,60 +267,6 @@ export function leggimi(esito: Esito, nomi: StatoNomi = { cambiati: new Map(), p
     "  `asset/CREDITI.md` (lo script lo crea vuoto se manca, e non lo tocca più).",
     "- Un'immagine gratuita non rende gratuito il **personaggio** che raffigura: niente creature,",
     "  personaggi o loghi di altri giochi, anche se il disegno lo è.",
-    "",
-    "## I nomi delle creature: `asset/nomi.txt`",
-    "",
-    "Una riga per creatura: `favillo = Favillo`. Cambia il nome **dopo** l'uguale e salva: il gioco",
-    "lo usa dappertutto (carte, album, duelli, Spedizione). Quello **prima** dell'uguale non si",
-    "tocca: è il nome del file dell'immagine (`asset/creature/favillo.png`) e quello che c'è nei",
-    `salvataggi. Meglio nomi fino a ${NOME_LUNGO} lettere: più lunghi, sulle carte piccole si vedono tagliati.`,
-    "Per tornare al nome di prima basta cancellare la riga.",
-    "",
-    `Nomi cambiati: **${nomi.cambiati.size}**.${nomi.cambiati.size ? " Nella tabella delle creature qui sotto c'è il nome nuovo." : ""}`,
-    "",
-  );
-  if (nomi.problemi.length) {
-    r.push("Da sistemare in `nomi.txt`:", "");
-    for (const p of nomi.problemi) r.push(`- riga ${p.riga}: ${p.perche}.`);
-    r.push("");
-  }
-
-  const percento = (x: number) => `${(x * 100).toLocaleString("it-IT", { maximumFractionDigits: 1 })}%`;
-  r.push(
-    "## Gli aspetti speciali: `asset/aspetti.txt` e `asset/aspetti/`",
-    "",
-    "Nelle buste ogni creatura può uscire, raramente, con un **aspetto speciale**: un tema (per",
-    "esempio Notturno) oppure **cromatica**, o tutte e due insieme. Le regole non cambiano: nell'album",
-    "scegli con quale aspetto mostrare ogni creatura, e tutte le sue copie (mazzi e duelli) si",
-    "vestono così.",
-    "",
-    `- Per ogni creatura che esce da una busta: tema **${percento(PROBABILITA.alternativo)}**, cromatica **${percento(PROBABILITA.cromatico)}**.`,
-    `  Dopo ${GARANZIA_CROMATICO} buste di fila senza cromatiche, la successiva ne ha una di sicuro.`,
-    "- I temi stanno in `asset/aspetti.txt`, uno per riga: `notturno = Notturno`. Una riga nuova",
-    "  aggiunge un tema a tutte le creature; `favillo/estate = Estate` lo aggiunge solo a Favillo.",
-    "  Cancellando una riga il tema sparisce: chi l'aveva trovato lo ritrova se la riga torna.",
-    "- Le immagini vanno in `asset/aspetti/`: `favillo-notturno.png` (il Notturno),",
-    "  `favillo-cromatico.png` (la cromatica), `favillo-notturno-cromatico.png` (tutte e due).",
-    "  Finché un'immagine manca, il gioco ricolora quella normale con un filtro.",
-    "",
-    `Temi in uso: ${temi().length ? temi().map((t) => `**${t.nome}** (\`${t.id}\`${t.solo ? `, solo ${t.solo.join(", ")}` : ""})`).join(", ") : "nessuno (solo le cromatiche)"}.`,
-    "",
-    "## Bordi e impaginazione delle carte: `asset/cornici/` e `asset/carte.css`",
-    "",
-    "Due modi, che si possono usare insieme:",
-    "",
-    "- **Cornici disegnate**: un'immagine 5:7 col centro trasparente in `asset/cornici/`, stesa",
-    "  sopra la carta (l'elenco è più sotto, e l'Officina ha un modello da scaricare). `carta.png`",
-    "  vale per tutte; le altre solo per alcune carte, e vince la più precisa: cromatica, poi rara,",
-    "  poi quella del tipo o degli aiuti.",
-    "- **Regole CSS** in `asset/carte.css` (lo crea `npm run asset`, tutto commentato, e poi è tuo):",
-    "  colori, spessore del bordo, angoli, forma del riquadro dell'illustrazione e, se conosci un",
-    "  po' di CSS, l'impaginazione intera. Un errore lì dentro non rompe il gioco: il browser salta",
-    "  la regola sbagliata. Le manopole principali:",
-    "",
-    "| Manopola | Cosa cambia |",
-    "|---|---|",
-    ...MANOPOLE.map(([nome, cosa]) => `| \`${nome}\` | ${cosa} |`),
     "",
   );
 
@@ -282,9 +304,9 @@ export function leggimi(esito: Esito, nomi: StatoNomi = { cambiati: new Map(), p
     for (const a of qui) {
       const usato = esito.usati.get(a.id);
       const file = `\`${usato ?? nomeSuggerito(a)}\``;
-      const stato = usato ? "✅ tuo" : "· dal codice";
-      const nuovo = a.cartella === "creature" ? nomi.cambiati.get(a.nome) : undefined;
-      const cosa = nuovo ? `**${nuovo}** (era ${a.etichetta})` : a.etichetta;
+      const stato = usato ? "✅ tua" : c.id === "carte" ? "· provvisoria" : "· dal codice";
+      const nome = c.id === "carte" ? nomi.scritti.get(a.nome.replace(/-cromatico$/, "")) : undefined;
+      const cosa = nome ? `**${nome}** · ${a.etichetta}` : a.etichetta;
       r.push(conMisura ? `| ${file} | ${cosa} | ${misuraDi(a)} | ${stato} |` : `| ${file} | ${cosa} | ${stato} |`);
     }
     r.push("");

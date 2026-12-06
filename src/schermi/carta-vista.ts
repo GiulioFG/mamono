@@ -1,51 +1,52 @@
 import { aspettoMostrato } from "../avventura/partita.ts";
-import { eBase, haAspetti, idAssetAspetto, nomeAspetto, temi, type Aspetto } from "../carte/aspetti.ts";
+import { eBase, haAspetti, idAssetAspetto, nomeAspetto, type Aspetto } from "../carte/aspetti.ts";
 import { BUSTE, type SerieBusta } from "../carte/buste.ts";
 import { carta, costoEvoluzione, nomeTipo, scrittaDanno, testoAttacco } from "../carte/carte.ts";
-import type { Carta } from "../carte/modello.ts";
-import { creatura } from "../dati/creature.ts";
-import { coloreDi, svgAiuto, svgSigillo, svgTipo } from "../grafica/icone.ts";
+import { COSTO_RITIRATA } from "../duello/regole.ts";
+import { stileRitaglio } from "../grafica/carta-vuota.ts";
+import { coloreDi, svgSigillo, svgTipo } from "../grafica/icone.ts";
 import type { Tipo } from "../motore/tipi.ts";
-import { ritratto } from "../ui/ritratto.ts";
 import { urlAsset } from "../asset/risorse.ts";
 import { esc } from "./app.ts";
 import { haPartita, partita } from "./stato.ts";
 
 /**
  * Come si DISEGNA una carta, in un posto solo: duello, album, editor dei mazzi e buste usano
- * tutti queste funzioni. Ogni illustrazione passa da `urlAsset`: se in `asset/` c'è il file
- * giusto si vede quello, altrimenti la figura di ripiego (ritratti SVG della Spedizione per le
- * creature, icone di `grafica/icone.ts` per il resto).
+ * tutti queste funzioni.
+ *
+ * Dalla fase 3 del brief delle partite veloci una carta è UN'IMMAGINE INTERA disegnata da chi
+ * gioca (`asset/carte/<id>.png`, 750×1050): nome, numeri e illustrazione sono già lì, e il gioco
+ * la mostra così com'è, con sopra solo i suoi contrassegni. Finché l'immagine manca c'è la CARTA
+ * PROVVISORIA: la carta vuota coi numeri per giocare e il nome di `nomi.txt` (o l'id), senza
+ * nessun disegno. Il simbolo del tipo resta, perché decide debolezze e resistenze.
  *
  * Le misure stanno nel CSS (`.carta`, in em): per una carta più grande basta `--w` più grande.
- * Bordi e impaginazione si cambiano senza toccare il codice: `asset/cornici/` (immagini) e
- * `asset/carte.css` (regole CSS), vedi `asset/stile-carte.ts`.
  */
 
 const RARITA: Record<string, string> = { comune: "●", noncomune: "◆", rara: "★" };
 
-function img(url: string, alt: string, classe = ""): string {
-  return `<img src="${url}" alt="${esc(alt)}" class="${classe}" draggable="false" decoding="async">`;
+function img(url: string, alt: string, classe = "", stile = ""): string {
+  return `<img src="${url}" alt="${esc(alt)}" class="${classe}"${stile ? ` style="${stile}"` : ""} draggable="false" decoding="async">`;
 }
 
 /**
  * Con quale ASPETTO si disegna una creatura:
  * - `undefined` (il caso normale): quello che hai scelto tu nell'album, se ce l'hai;
- * - `null`: quello di base, sempre. Lo passano le carte dell'AVVERSARIO (il tuo Favillo Notturno
- *   non deve vestire anche il suo) e chi mostra la creatura «in generale» (l'Officina);
+ * - `null`: la carta normale, sempre. Lo passano le carte dell'AVVERSARIO (la tua cromatica non
+ *   deve vestire anche la sua) e chi mostra la carta «in generale» (l'Officina);
  * - un aspetto preciso: lo passa la busta, che fa vedere quello appena trovato.
  */
 export type QualeAspetto = Aspetto | null | undefined;
 
 /**
  * Sul tavolo del duello: le carte del lato 0 (le tue) col tuo aspetto, quelle dell'avversario
- * sempre di base. Da passare come `aspetto` a `htmlCarta`/`htmlArte`.
+ * sempre normali. Da passare come `aspetto` a `htmlCarta`/`htmlArte`.
  */
 export function aspettoDelLato(lato: 0 | 1 | undefined): QualeAspetto {
   return lato === 1 ? null : undefined;
 }
 
-/** L'aspetto speciale con cui si vedrà davvero una carta (null = quello di base). */
+/** La cromatica con cui si vedrà davvero una carta (null = quella normale). */
 export function aspettoVisibile(id: string, quale: QualeAspetto = undefined): Aspetto | null {
   return risolvi(id, quale);
 }
@@ -57,68 +58,35 @@ function risolvi(id: string, quale: QualeAspetto): Aspetto | null {
 }
 
 /**
- * Aggiunge classi (e uno stile) al PRIMO tag di un pezzo di HTML: serve a mettere il filtro del
- * ripiego sull'immagine o sull'SVG del ritratto senza avvolgerli in un altro elemento, che
- * romperebbe le misure scritte nel CSS come `.carta-arte > svg`.
+ * L'immagine di una carta, se c'è. Per la cromatica prima il suo file; se manca, quella normale
+ * da RICOLORARE (filtro in `gioco.css`, più il riflesso che la cromatica ha comunque).
  */
-function conClasse(html: string, classe: string, stile = ""): string {
-  return html.trimStart().replace(/^<(\w+)([^>]*)>/, (_, tag: string, attr: string) => {
-    let a = /\sclass="/.test(attr) ? attr.replace(/\sclass="([^"]*)"/, (_m, c: string) => ` class="${c} ${classe}"`) : `${attr} class="${classe}"`;
-    if (stile) a = /\sstyle="/.test(a) ? a.replace(/\sstyle="([^"]*)"/, (_m, v: string) => ` style="${v};${stile}"`) : `${a} style="${stile}"`;
-    return `<${tag}${a}>`;
-  });
-}
-
-/**
- * Un tono di colore per i temi inventati in `asset/aspetti.txt` (Notturno, Cristallo e Antico
- * hanno il loro ripiego nel CSS): diverso per ogni tema e sempre lo stesso per lo stesso tema.
- */
-function tono(tema: string): number {
-  const i = temi().findIndex((t) => t.id === tema);
-  return (Math.max(i, 0) * 67 + 40) % 360;
-}
-
-/**
- * L'illustrazione di un aspetto speciale. Prima il file preciso (`aspetti/favillo-notturno-cromatico`),
- * poi, se manca, quello del tema ricolorato, e alla fine l'illustrazione normale con un FILTRO
- * (classi `ripiego-tema` e `ripiego-cromatico`, vedi `gioco.css`): così un aspetto trovato si
- * riconosce subito anche prima che qualcuno ne disegni l'immagine.
- */
-function arteAspetto(id: string, nome: string, a: Aspetto): string {
-  const esatto = urlAsset(idAssetAspetto(a));
-  if (esatto) return img(esatto, nome, "arte-img");
-  if (a.tema && a.cromatico) {
-    const soloTema = urlAsset(idAssetAspetto({ ...a, cromatico: false }));
-    if (soloTema) return img(soloTema, nome, "arte-img arte-aspetto ripiego-cromatico");
+function immagineCarta(id: string, a: Aspetto | null): { url: string; ricolorata: boolean } | null {
+  if (a) {
+    const propria = urlAsset(idAssetAspetto(a));
+    if (propria) return { url: propria, ricolorata: false };
   }
-  const base = urlAsset(`creature/${id}`);
-  const html = base ? img(base, nome, "arte-img") : ritratto(creatura(id));
-  const classi = ["arte-aspetto", a.tema ? `ripiego-tema tema-${a.tema}` : "", a.cromatico ? "ripiego-cromatico" : ""].filter(Boolean).join(" ");
-  return conClasse(html, classi, a.tema ? `--tono:${tono(a.tema)}deg` : "");
+  const normale = urlAsset(`carte/${id}`);
+  return normale ? { url: normale, ricolorata: !!a } : null;
 }
 
-/** L'illustrazione di una carta, senza cornice. Per `aspetto` vedi `QualeAspetto`. */
+/**
+ * L'illustrazione di una carta, senza il resto: sul campo del duello, nelle miniature dei mazzi e
+ * dei menu. Con l'immagine è il RITAGLIO della zona dell'illustrazione (`grafica/carta-vuota.ts`);
+ * senza, un riquadro vuoto col simbolo del tipo (gli aiuti nemmeno quello). Per `aspetto` vedi
+ * `QualeAspetto`.
+ */
 export function htmlArte(id: string, aspetto?: QualeAspetto): string {
   const c = carta(id);
-  if (c.genere === "creatura") {
-    const a = risolvi(id, aspetto);
-    if (a) return arteAspetto(id, c.nome, a);
-    const url = urlAsset(`creature/${id}`);
-    return url ? img(url, c.nome, "arte-img") : ritratto(creatura(id));
-  }
-  const url = urlAsset(`aiuti/${id}`);
-  return url ? img(url, c.nome, "arte-img") : svgAiuto(id);
+  const a = risolvi(id, aspetto);
+  const im = immagineCarta(id, a);
+  if (im) return `<span class="arte-ritaglio">${img(im.url, c.nome, im.ricolorata ? "ricolorata" : "", stileRitaglio())}</span>`;
+  return `<span class="arte-vuota">${c.genere === "creatura" ? svgTipo(c.tipo) : ""}</span>`;
 }
 
-/**
- * Il simbolo di un tipo (piccolo: testa della carta, debolezza, resistenza). Il file si cerca
- * ancora in `asset/energie/`, dove stava quando i simboli erano quelli delle energie: la cartella
- * cambia con la fase delle carte immagine, insieme al resto degli asset.
- */
+/** Il simbolo di un tipo (piccolo: testa della carta, debolezza, resistenza, palestre). */
 export function htmlTipo(t: Tipo, classe = ""): string {
-  const url = urlAsset(`energie/${t}`);
-  const titolo = `Tipo ${nomeTipo(t)}`;
-  return `<span class="energia ${classe}" title="${titolo}">${url ? img(url, titolo) : svgTipo(t)}</span>`;
+  return `<span class="energia ${classe}" title="Tipo ${nomeTipo(t)}">${svgTipo(t)}</span>`;
 }
 
 /** Un costo in mana: una gemma col numero. Lo zero è grigio, perché «gratis» si legga a colpo d'occhio. */
@@ -127,7 +95,7 @@ export function htmlMana(n: number, classe = ""): string {
 }
 
 export interface OpzioniCarta {
-  /** Solo illustrazione, nome e PV: per griglie e mani lunghe. */
+  /** Per griglie e mani lunghe: la provvisoria mostra solo testa e tipo. */
   piccola?: boolean;
   /** Mostra un numero in un angolo (copie possedute). */
   quante?: number;
@@ -140,63 +108,47 @@ export interface OpzioniCarta {
   classe?: string;
 }
 
-/**
- * La CORNICE disegnata da te, se c'è: la più specifica vince. Cromatica > rara > del tipo (o
- * aiuto) > quella per tutte. Una carta mai vista usa solo quella per tutte, per non
- * tradire la rarità (vale anche per il bordo dorato, vedi sotto).
- */
-function cornice(c: Carta, a: Aspetto | null, ignota: boolean): string | null {
-  const voci = ignota
-    ? ["cornici/carta"]
-    : [a?.cromatico ? "cornici/cromatica" : "", c.rarita === "rara" ? "cornici/rara" : "", `cornici/${c.genere === "creatura" ? c.tipo : c.genere}`, "cornici/carta"];
-  for (const v of voci) {
-    const url = v ? urlAsset(v) : null;
-    if (url) return url;
-  }
-  return null;
-}
-
 /** Una carta intera, come HTML. */
 export function htmlCarta(id: string, o: OpzioniCarta = {}): string {
   const c = carta(id);
   const tipo = c.genere === "aiuto" ? "aiuto" : c.tipo;
   const a = o.ignota ? null : risolvi(id, o.aspetto);
-  const fuori = cornice(c, a, !!o.ignota);
-  // Una carta mai vista non deve tradire la rarità con la cornice dorata delle rare.
+  const im = o.ignota ? null : immagineCarta(id, a);
   const classi = [
     "carta",
     `carta--${c.genere}`,
     `tipo-${tipo}`,
+    // Una carta mai vista non deve tradire la rarità.
     o.ignota ? "" : `rarita-${c.rarita}`,
     o.piccola ? "carta--piccola" : "",
-    o.ignota ? "carta--ignota" : "",
-    a ? "con-aspetto" : "",
-    a?.tema ? `aspetto-${a.tema}` : "",
-    a?.cromatico ? "cromatica" : "",
-    fuori ? "con-cornice" : "",
+    o.ignota ? "carta--ignota" : im ? "carta--immagine" : "carta--provvisoria",
+    a ? "cromatica" : "",
     o.classe ?? "",
   ]
     .filter(Boolean)
     .join(" ");
+  // I contrassegni del gioco stanno sugli angoli, a cavallo del bordo: fuori dal margine di sicurezza.
   const angolo = o.quante !== undefined ? `<span class="carta-quante">×${o.quante}</span>` : "";
   const nuova = o.nuova ? `<span class="carta-nuova">nuova!</span>` : "";
-  const colore = c.genere === "aiuto" ? "#c9b48a" : coloreDi(c.tipo);
-  const attr = `class="${classi}" data-carta="${id}"${a ? ` data-aspetto="${esc(nomeAspetto(a))}"` : ""} style="--tipo:${colore}${fuori ? `;--cornice:url('${fuori}')` : ""}"`;
-  // Il segno dell'aspetto speciale, nell'angolo dell'illustrazione (sulle carte piccole solo ✦).
   const segno = a ? `<span class="carta-aspetto" title="${esc(nomeAspetto(a))}">✦<span> ${esc(nomeAspetto(a))}</span></span>` : "";
-  const arte = `<div class="carta-arte">${htmlArte(id, a)}${segno}</div>`;
+  const colore = c.genere === "aiuto" ? "#c9b48a" : coloreDi(c.tipo);
+  const attr = `class="${classi}" data-carta="${id}"${a ? ` data-aspetto="${esc(nomeAspetto(a))}"` : ""} style="--tipo:${colore}"`;
 
   if (o.ignota) {
-    return `<article ${attr}><div class="carta-dentro"><div class="carta-arte">${htmlArte(id, null)}</div><p class="carta-nome">???</p></div>${angolo}</article>`;
+    return `<article ${attr}><div class="carta-dentro"><span class="carta-ignota-segno">?</span></div>${angolo}</article>`;
+  }
+  if (im) {
+    return `<article ${attr}>${img(im.url, c.nome, `carta-img${im.ricolorata ? " ricolorata" : ""}`)}${segno}${angolo}${nuova}</article>`;
   }
 
+  // La carta provvisoria: la carta vuota coi numeri.
   const testa =
     c.genere === "creatura"
       ? `<header class="carta-testa">${htmlMana(c.costo, "carta-costo")}<span class="carta-nome">${esc(c.nome)}</span><span class="carta-pv"><small>PV</small>${c.pv}</span>${htmlTipo(c.tipo, "carta-tipo")}</header>`
       : `<header class="carta-testa">${htmlMana(c.costo, "carta-costo")}<span class="carta-nome">${esc(c.nome)}</span></header>`;
-
+  const zona = `<div class="carta-arte">${htmlArte(id, null)}</div>`;
   if (o.piccola) {
-    return `<article ${attr}><div class="carta-dentro">${testa}${arte}</div>${angolo}${nuova}</article>`;
+    return `<article ${attr}><div class="carta-dentro">${testa}${zona}</div>${segno}${angolo}${nuova}</article>`;
   }
 
   let corpo = "";
@@ -207,9 +159,9 @@ export function htmlCarta(id: string, o: OpzioniCarta = {}): string {
         : `Su ${esc(carta(c.evolveDa!).nome)} costa ${costoEvoluzione(id)}`;
     const attacchi = c.attacchi
       .map(
-        (a) => `<li class="attacco">
-          <div class="attacco-riga">${htmlMana(a.costo, "costo")}<span class="attacco-nome">${esc(a.nome)}</span><span class="attacco-danno">${scrittaDanno(a)}</span></div>
-          ${a.effetti.length ? `<p class="attacco-testo">${testoAttacco(a)}</p>` : ""}
+        (x) => `<li class="attacco">
+          <div class="attacco-riga">${htmlMana(x.costo, "costo")}<span class="attacco-nome">${esc(x.nome)}</span><span class="attacco-danno">${scrittaDanno(x)}</span></div>
+          ${x.effetti.length ? `<p class="attacco-testo">${testoAttacco(x)}</p>` : ""}
         </li>`,
       )
       .join("");
@@ -218,12 +170,12 @@ export function htmlCarta(id: string, o: OpzioniCarta = {}): string {
       <footer class="carta-piede">
         <span><small>debolezza</small>${htmlTipo(c.debolezza)}<b>×2</b></span>
         <span><small>resistenza</small>${c.resistenza ? `${htmlTipo(c.resistenza)}<b>−20</b>` : "<span>—</span>"}</span>
+        <span><small>ritirata</small>${htmlMana(COSTO_RITIRATA)}</span>
       </footer>`;
   } else {
     corpo = `<p class="carta-sotto">Aiuto</p><p class="carta-testo">${esc(c.testo)}</p>`;
   }
-  const descrizione = c.genere === "creatura" ? `<p class="carta-descrizione">${esc(c.descrizione)}</p>` : "";
-  return `<article ${attr}><div class="carta-dentro">${testa}${arte}${corpo}${descrizione}<span class="carta-rarita" title="${c.rarita}">${RARITA[c.rarita]}</span></div>${angolo}${nuova}</article>`;
+  return `<article ${attr}><div class="carta-dentro">${testa}${zona}${corpo}<span class="carta-rarita" title="${c.rarita}">${RARITA[c.rarita]}</span></div>${segno}${angolo}${nuova}</article>`;
 }
 
 /** Il retro di una carta (mazzo, mano avversaria). */

@@ -1,6 +1,16 @@
 import { creatura, radiceDi, stadioDi } from "../dati/creature.ts";
+import { nomeTuo } from "../dati/nomi-tuoi.ts";
 import { TIPI, type Tipo } from "../motore/tipi.ts";
 import type { Attacco, Carta, CartaAiuto, CartaCreatura, Condizione, Effetto, EffettoAiuto, Rarita, Serie, Stadio } from "./modello.ts";
+
+/**
+ * Il nome di una carta nell'avventura: quello scritto in `asset/nomi.txt` o, finché la riga è
+ * vuota, l'id. Le carte sono immagini disegnate da chi gioca, nome compreso (brief delle partite
+ * veloci, §5): il gioco non ne inventa uno. La Spedizione invece tiene i nomi del codice.
+ */
+export function nomeCarta(id: string): string {
+  return nomeTuo(id) ?? id;
+}
 
 /**
  * Tutte le carte dell'avventura: 42 creature e 11 aiuti. Niente energie: tutto si paga col mana
@@ -87,7 +97,7 @@ function cr(id: string, pv: number, attacchi: Attacco[], descrizione: string, o:
   const leggendaria = o.leggendaria ?? false;
   return {
     id,
-    nome: c.nome,
+    nome: nomeCarta(id),
     genere: "creatura",
     tipo: c.tipo,
     stadio,
@@ -222,8 +232,12 @@ export function nomeTipo(t: Tipo): string {
 /** Gli aiuti costano mana secondo la rarità: i comuni sono gratis, i rari ne chiedono 2. */
 const COSTO_AIUTO: Record<Rarita, number> = { comune: 0, noncomune: 1, rara: 2 };
 
-function aiuto(id: string, nome: string, effetto: EffettoAiuto, testo: string, rarita: Rarita, serie: Serie): CartaAiuto {
-  return { id, nome, genere: "aiuto", effetto, testo, rarita, serie, costo: COSTO_AIUTO[rarita] };
+/**
+ * `_nomeCodice` è il nome che la carta aveva prima della fase 3: resta scritto qui per dire a chi
+ * legge cos'è (`rete` è la Rete da pesca), ma nel gioco si chiama come in `nomi.txt`, o col suo id.
+ */
+function aiuto(id: string, _nomeCodice: string, effetto: EffettoAiuto, testo: string, rarita: Rarita, serie: Serie): CartaAiuto {
+  return { id, nome: nomeCarta(id), genere: "aiuto", effetto, testo, rarita, serie, costo: COSTO_AIUTO[rarita] };
 }
 
 /** Quanto mana toglie il Pugno di sabbia: 2, perché costa 2 (con 1 sarebbe stato uno scambio in perdita). */

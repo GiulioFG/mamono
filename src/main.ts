@@ -15,8 +15,6 @@ if (modo === "spedizione") {
 } else {
   await import("./schermi/gioco.css");
   const { avviaGioco } = await import("./gioco.ts");
-  // Dopo i fogli del gioco e delle schermate (arrivano con gioco.ts): così `asset/carte.css` vince.
-  (await import("./asset/stile-carte.ts")).applicaStileCarte();
   await avviaGioco(radice);
 }
 

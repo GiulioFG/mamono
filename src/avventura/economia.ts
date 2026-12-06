@@ -1,10 +1,10 @@
-import { haAspetti, temiPossibili, type Aspetto } from "../carte/aspetti.ts";
+import { haAspetti, type Aspetto } from "../carte/aspetti.ts";
 import { BUSTE, type SerieBusta } from "../carte/buste.ts";
-import { casuale, intero, type ConSeme } from "../motore/casuale.ts";
+import { casuale, type ConSeme } from "../motore/casuale.ts";
 
 /**
  * L'ECONOMIA dell'avventura, tutta qui: la valuta, quanto costano le buste e quando si possono
- * comprare, quanto si guadagna, e le PROBABILITÀ degli aspetti speciali. Per cambiare l'equilibrio
+ * comprare, quanto si guadagna, e la PROBABILITÀ delle cromatiche. Per cambiare l'equilibrio
  * del gioco si toccano questi numeri e basta (il negozio li mostra in chiaro, così chi gioca sa
  * cosa sta comprando).
  *
@@ -67,40 +67,31 @@ export function conchiglieDuello(esito: "vinto" | "perso" | "pareggio", primaVit
   return importante ? GUADAGNI.primaVittoriaMaestro : GUADAGNI.primaVittoria;
 }
 
-// ── Gli aspetti nelle buste ─────────────────────────────────────────────────────────────────
+// ── La cromatica nelle buste ────────────────────────────────────────────────────────────────
 
 /**
- * Per OGNI creatura che esce da una busta, tirate indipendenti:
- * - `alternativo`: ha uno dei temi (scelto a caso fra quelli della creatura);
- * - `cromatico`: è cromatica (anche insieme a un tema: un Notturno cromatico è il colpo grosso).
- *
- * Con circa 5 creature a busta: un aspetto alternativo in 1 busta su 5, un cromatico in 1 su 70.
+ * Ogni creatura che esce da una busta è CROMATICA con questa probabilità (tirata indipendente per
+ * creatura). Con circa 5 creature a busta: una cromatica ogni 70 buste circa. Fino al 06/12/2026 c'era
+ * anche il 4% di «aspetto alternativo» (i temi): la fase 3 l'ha tolto.
  */
-export const PROBABILITA = { alternativo: 0.04, cromatico: 0.003 } as const;
+export const PROBABILITA = { cromatico: 0.003 } as const;
 
 /**
- * La GARANZIA: dopo tante buste di fila senza nessun cromatico, la successiva ne ha uno di sicuro
- * (l'ultima creatura della busta). Il contatore riparte da zero a ogni cromatico, garantito o no.
+ * La GARANZIA: dopo tante buste di fila senza nessuna cromatica, la successiva ne ha una di sicuro
+ * (l'ultima creatura della busta). Il contatore riparte da zero a ogni cromatica, garantita o no:
+ * 100 vuol dire «dopo 99 buste senza», come dice il brief.
  */
 export const GARANZIA_CROMATICO = 100;
 
 /**
- * Gli aspetti delle carte di una busta (null = aspetto di base), nello stesso ordine delle carte.
- * `garantito`: questa busta deve avere un cromatico (vedi `GARANZIA_CROMATICO`).
+ * Gli aspetti delle carte di una busta (null = la carta normale), nello stesso ordine delle carte.
+ * `garantito`: questa busta deve avere una cromatica (vedi `GARANZIA_CROMATICO`).
  */
 export function tiraAspetti(s: ConSeme, carte: readonly string[], garantito: boolean): Array<Aspetto | null> {
-  const fuori = carte.map((id): Aspetto | null => {
-    if (!haAspetti(id)) return null;
-    const temi = temiPossibili(id);
-    // Sempre due tirate per creatura, anche senza temi: così le probabilità di una non dipendono dall'altra.
-    const alt = casuale(s) < PROBABILITA.alternativo;
-    const cromatico = casuale(s) < PROBABILITA.cromatico;
-    const tema = alt && temi.length ? temi[intero(s, temi.length)] : null;
-    return tema || cromatico ? { carta: id, tema, cromatico } : null;
-  });
+  const fuori = carte.map((id): Aspetto | null => (haAspetti(id) && casuale(s) < PROBABILITA.cromatico ? { carta: id, cromatico: true } : null));
   if (garantito && !fuori.some((a) => a?.cromatico)) {
     const ultima = carte.map((id, i) => (haAspetti(id) ? i : -1)).filter((i) => i >= 0).pop();
-    if (ultima !== undefined) fuori[ultima] = { carta: carte[ultima], tema: fuori[ultima]?.tema ?? null, cromatico: true };
+    if (ultima !== undefined) fuori[ultima] = { carta: carte[ultima], cromatico: true };
   }
   return fuori;
 }

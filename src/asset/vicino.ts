@@ -6,7 +6,7 @@
  */
 
 /** Null se nessuno è abbastanza vicino: un suggerimento sbagliato confonde più di nessuno. */
-export function piuVicino(id: string, ids: string[]): string | null {
+export function piuVicino(id: string, ids: readonly string[]): string | null {
   let meglio: string | null = null;
   let distanza = Infinity;
   for (const altro of ids) {

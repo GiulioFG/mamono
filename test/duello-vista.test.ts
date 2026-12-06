@@ -199,17 +199,18 @@ describe("i menu delle carte", () => {
     const g = s.giocatori[0];
     g.mano = ["fiammardo", "grevone", "borraccia", "fischietto"];
     g.mana = 1;
-    expect(motivoBloccata(s, 0, 0)).toBe("Su Favillo costa 2 mana: ne hai 1.");
+    // Nei test asset/nomi.txt non si legge: le carte si chiamano col loro id.
+    expect(motivoBloccata(s, 0, 0)).toBe("Su favillo costa 2 mana: ne hai 1.");
     expect(motivoBloccata(s, 0, 1)).toBe("Costa 4 mana: ne hai 1.");
     expect(motivoBloccata(s, 0, 2)).toBe("Nessuna tua creatura ha danni da togliere.");
     expect(motivoBloccata(s, 0, 3)).toBe("Non hai creature in panchina.");
     g.mana = 2;
     expect(motivoBloccata(s, 0, 0)).toBeNull();
-    expect(scelteMano(s, 0, 0).map((c) => c.testo)).toEqual(["Evolvi Favillo (attiva)"]);
+    expect(scelteMano(s, 0, 0).map((c) => c.testo)).toEqual(["Evolvi favillo (attiva)"]);
     g.mana = 3;
     expect(scelteMano(s, 0, 0).map((c) => [c.testo, c.nota])).toEqual([
       ["Evoca in panchina", "3 mana"],
-      ["Evolvi Favillo (attiva)", "2 mana · PV 50/50"],
+      ["Evolvi favillo (attiva)", "2 mana · PV 50/50"],
     ]);
     s.diTurno = 1;
     expect(motivoBloccata(s, 0, 0)).toMatch(/turno/);
@@ -286,11 +287,11 @@ describe("il trascinamento", () => {
     g.mano = ["fiammardo", "tizzone"];
     g.mana = 3;
     expect(rilasciMano(s, 0, 0)).toEqual([
-      { approdo: { su: "panchina" }, azione: { a: "panchina", mano: 0 }, testo: "Fiammardo va in panchina · 3 mana" },
-      { approdo: { su: "creatura", lato: 0, posto: "attiva" }, azione: { a: "evolvi", mano: 0, posto: "attiva" }, testo: "Favillo (attiva) si evolve in Fiammardo · 2 mana" },
+      { approdo: { su: "panchina" }, azione: { a: "panchina", mano: 0 }, testo: "fiammardo va in panchina · 3 mana" },
+      { approdo: { su: "creatura", lato: 0, posto: "attiva" }, azione: { a: "evolvi", mano: 0, posto: "attiva" }, testo: "favillo (attiva) si evolve in fiammardo · 2 mana" },
     ]);
-    expect(rilasciMano(s, 0, 1)).toEqual([{ approdo: { su: "panchina" }, azione: { a: "panchina", mano: 1 }, testo: "Tizzone va in panchina · 2 mana" }]);
-    expect(rilasciPanchina(s, 0, 0)).toEqual([{ approdo: { su: "attiva" }, azione: { a: "ritirata", panchina: 0 }, testo: "Ritirata: entra Muschietto · 1 mana" }]);
+    expect(rilasciMano(s, 0, 1)).toEqual([{ approdo: { su: "panchina" }, azione: { a: "panchina", mano: 1 }, testo: "tizzone va in panchina · 2 mana" }]);
+    expect(rilasciPanchina(s, 0, 0)).toEqual([{ approdo: { su: "attiva" }, azione: { a: "ritirata", panchina: 0 }, testo: "Ritirata: entra muschietto · 1 mana" }]);
   });
 });
 

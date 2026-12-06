@@ -60,15 +60,15 @@ describe("gli obiettivi", () => {
     expect(r.partita.busteDaAprire).toEqual(["sorgente"]);
   });
 
-  it("aspetti e cromatici si contano dalla collezione degli aspetti", () => {
+  it("le cromatiche si contano dalla collezione degli aspetti, e solo quelle buone", () => {
     const p = conMazzo();
-    expect(obiettivo("aspetto-alternativo").misura(p).fatto).toBe(0);
-    const conTema = { ...p, aspetti: { "favillo/notturno": 1, "carta-che-non-esiste/notturno": 3 } };
-    expect(statoObiettivo(conTema, obiettivo("aspetto-alternativo"))).toBe("da-riscuotere");
-    expect(statoObiettivo(conTema, obiettivo("cromatico"))).toBe("in-corso");
+    expect(obiettivo("cromatico").misura(p).fatto).toBe(0);
+    // Chiavi che non sono una cromatica (o di una carta che non c'è) non contano.
+    const niente = { ...p, aspetti: { "favillo/base": 1, "carta-che-non-esiste/base/cromatico": 3, "favillo/base/cromatico": 0 } };
+    expect(statoObiettivo(niente, obiettivo("cromatico"))).toBe("in-corso");
     const cromatica = { ...p, aspetti: { "favillo/base/cromatico": 1 } };
     expect(statoObiettivo(cromatica, obiettivo("cromatico"))).toBe("da-riscuotere");
-    expect(statoObiettivo(cromatica, obiettivo("aspetto-alternativo"))).toBe("in-corso");
+    expect(OBIETTIVI.some((o) => o.id === "aspetto-alternativo")).toBe(false);
   });
 
   it("anche sfide e Conchiglie guadagnate", () => {

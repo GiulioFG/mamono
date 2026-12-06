@@ -1,14 +1,14 @@
 import { piuVicino } from "./vicino.ts";
 
 /**
- * I NOMI DELLE CREATURE scelti da te: il file `asset/nomi.txt`, una riga per creatura.
+ * I NOMI DELLE CARTE scelti da te: il file `asset/nomi.txt`, una riga per carta.
  *
  *     favillo = Brucio
  *
  * Prima dell'uguale l'id, che non cambia mai (è anche il nome del file dell'immagine,
- * `asset/creature/favillo.png`, e quello che c'è nei salvataggi); dopo, il nome che si vede nel
- * gioco. Le righe vuote e quelle che cominciano con `#` non contano. Una riga che manca, o col
- * nome vuoto, lascia il nome del codice.
+ * `asset/carte/favillo.png`, e quello che c'è nei salvataggi); dopo, il nome che si vede nel gioco.
+ * Il file PARTE VUOTO (`favillo =`): finché una riga è vuota, l'avventura usa l'id, e la Spedizione
+ * il nome del codice. Le righe vuote e quelle che cominciano con `#` non contano.
  *
  * Un file di testo e non un JSON di proposito: lo modifica chi non programma, e un JSON si rompe
  * per una virgola o una virgoletta (e allora non vale più niente). Qui una riga sbagliata si
@@ -39,14 +39,16 @@ export interface NomiLetti {
 }
 
 /**
- * Legge il testo di `nomi.txt`. `originali` = id → nome del codice: dice quali id esistono e
- * serve a riconoscere due creature che finiscono per chiamarsi allo stesso modo.
+ * Legge il testo di `nomi.txt`. Con `ids` (le carte che esistono) controlla anche gli id
+ * sbagliati e due carte che finirebbero per chiamarsi allo stesso modo; senza, legge e basta (lo
+ * fa il gioco, che il controllo lo lascia a `npm run asset`). Nei `nomi` ci sono solo le righe
+ * col nome scritto: quelle vuote sono il punto di partenza, non un errore.
  */
-export function leggiNomi(testo: string, originali: ReadonlyMap<string, string>): NomiLetti {
+export function leggiNomi(testo: string, ids?: readonly string[]): NomiLetti {
   const nomi = new Map<string, string>();
   const rigaDi = new Map<string, number>();
   const problemi: ProblemaNome[] = [];
-  const ids = [...originali.keys()];
+  const esistono = ids ? new Set(ids) : null;
   testo
     .replace(/^﻿/, "")
     .split(/\r?\n/)
@@ -61,20 +63,17 @@ export function leggiNomi(testo: string, originali: ReadonlyMap<string, string>)
       }
       const id = r.slice(0, uguale).trim().toLowerCase();
       const nome = r.slice(uguale + 1).trim();
-      if (!originali.has(id)) {
-        const forse = piuVicino(id, ids);
-        problemi.push({ riga, perche: `«${id}» non è una creatura${forse ? `: forse «${forse}»?` : ""} (la parte prima di «=» non si cambia)` });
+      if (esistono && !esistono.has(id)) {
+        const forse = piuVicino(id, ids!);
+        problemi.push({ riga, perche: `«${id}» non è una carta${forse ? `: forse «${forse}»?` : ""} (la parte prima di «=» non si cambia)` });
         return;
       }
-      if (!nome) {
-        problemi.push({ riga, perche: `il nome di «${id}» è vuoto: resta «${originali.get(id)}»` });
-        return;
-      }
+      if (!nome) return;
       // I nomi finiscono dentro l'HTML (titoli, `aria-label="…"`) e nelle battute, dove `{nome}`
       // diventa il nome di chi gioca: questi segni romperebbero la pagina o la frase.
       const vietati = [...new Set(nome.match(VIETATI) ?? [])];
       if (vietati.length) {
-        problemi.push({ riga, perche: `«${nome}» contiene ${vietati.map((c) => `«${c}»`).join(" ")}, che nei nomi non si possono usare: resta «${originali.get(id)}»` });
+        problemi.push({ riga, perche: `«${nome}» contiene ${vietati.map((c) => `«${c}»`).join(" ")}, che nei nomi non si possono usare: resta «${id}»` });
         return;
       }
       if (nomi.has(id)) problemi.push({ riga, perche: `«${id}» compare anche alla riga ${rigaDi.get(id)}: vale questa` });
@@ -85,39 +84,41 @@ export function leggiNomi(testo: string, originali: ReadonlyMap<string, string>)
       rigaDi.set(id, riga);
     });
 
-  // Due creature con lo stesso nome: nel duello non si capirebbe più chi è chi.
-  const chi = new Map<string, string>();
-  for (const id of ids) {
-    const nome = (nomi.get(id) ?? originali.get(id)!).toLowerCase();
-    const altro = chi.get(nome);
-    if (altro !== undefined) {
-      const qui = rigaDi.get(id) ?? rigaDi.get(altro) ?? 0;
-      problemi.push({ riga: qui, perche: `«${altro}» e «${id}» si chiamerebbero tutti e due «${nomi.get(id) ?? originali.get(id)}»` });
-    } else chi.set(nome, id);
+  // Due carte con lo stesso nome (contando l'id di quelle senza): nel duello non si capirebbe più chi è chi.
+  if (ids) {
+    const chi = new Map<string, string>();
+    for (const id of ids) {
+      const nome = (nomi.get(id) ?? id).toLowerCase();
+      const altro = chi.get(nome);
+      if (altro !== undefined) {
+        const qui = rigaDi.get(id) ?? rigaDi.get(altro) ?? 0;
+        problemi.push({ riga: qui, perche: `«${altro}» e «${id}» si chiamerebbero tutti e due «${nomi.get(id) ?? id}»` });
+      } else chi.set(nome, id);
+    }
   }
   problemi.sort((a, b) => a.riga - b.riga);
   return { nomi, problemi };
 }
 
-/** Il file come lo crea `npm run asset` la prima volta: tutti i nomi del codice, per tipo. */
-export function modelloNomi(gruppi: Array<{ titolo: string; creature: Array<{ id: string; nome: string }> }>): string {
+/** Il file come lo crea `npm run asset` la prima volta: una riga vuota per carta, a gruppi. */
+export function modelloNomi(gruppi: Array<{ titolo: string; ids: readonly string[] }>): string {
   const r = [
-    "# I NOMI DELLE CREATURE",
+    "# I NOMI DELLE CARTE",
     "#",
-    "# Cambia il nome DOPO l'uguale e salva: il gioco lo usa dappertutto (carte, album, duelli,",
-    "# Spedizione). Con «npm run dev» acceso la pagina si ricarica da sola.",
+    "# Scrivi il nome DOPO l'uguale e salva: il gioco lo usa nei messaggi del duello, nell'album e",
+    "# nei mazzi. Conviene che sia lo stesso che hai scritto sulla carta. Con «npm run dev» acceso la",
+    "# pagina si ricarica da sola. Finché una riga resta vuota, il gioco usa l'identificativo.",
     "#",
     "# Quello PRIMA dell'uguale non si tocca: è il nome del file dell'immagine",
-    "# (asset/creature/favillo.png) e quello che c'è nei salvataggi.",
+    "# (asset/carte/favillo.png) e quello che c'è nei salvataggi.",
     "#",
     `# Meglio nomi fino a ${NOME_LUNGO} lettere: più lunghi, sulle carte piccole si vedono tagliati.`,
     "# Lettere, spazi e apostrofi vanno bene; < > \" & { } no.",
-    "# Per tornare al nome di prima cancella la riga (o rimetti il nome che c'era).",
     "# Le righe che cominciano con # non contano. «npm run asset» controlla che sia tutto a posto.",
   ];
   for (const g of gruppi) {
     r.push("", `# ── ${g.titolo} ──`);
-    for (const c of g.creature) r.push(`${c.id} = ${c.nome}`);
+    for (const id of g.ids) r.push(`${id} =`);
   }
   return r.join("\n") + "\n";
 }

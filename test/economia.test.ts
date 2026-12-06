@@ -1,16 +1,6 @@
 import { describe, expect, it } from "vitest";
-import {
-  TEMI_PREDEFINITI,
-  aspettiDi,
-  chiaveAspetto,
-  idAssetAspetto,
-  leggiChiave,
-  nomeAspetto,
-  temi,
-  temiPossibili,
-} from "../src/carte/aspetti.ts";
-import { ID_CREATURE_CARTE } from "../src/carte/carte.ts";
-import { leggiTemi, modelloTemi } from "../src/asset/temi.ts";
+import { aspettiDi, chiaveAspetto, chiaveDiOggi, haAspetti, idAssetAspetto, leggiChiave, nomeAspetto, nomeCompleto } from "../src/carte/aspetti.ts";
+import { ID_AIUTI, ID_CREATURE_CARTE } from "../src/carte/carte.ts";
 import { GARANZIA_CROMATICO, GUADAGNI, PREZZI, PROBABILITA, inVendita, tiraAspetti } from "../src/avventura/economia.ts";
 import {
   apriBustaPartita,
@@ -33,82 +23,68 @@ function conMazzo(seme = 7): Partita {
   return scegliMazzoIniziale(nuovaPartita(seme), MAZZI_INIZIALI[0].id);
 }
 
-describe("gli aspetti delle creature", () => {
-  it("nei test valgono i tre temi predefiniti, e ogni creatura ha 1 + 2 aspetti speciali per tema", () => {
-    expect(temi().map((t) => t.id)).toEqual(TEMI_PREDEFINITI.map((t) => t.id));
-    for (const id of ID_CREATURE_CARTE) expect(aspettiDi(id), id).toHaveLength(1 + 2 * temi().length);
-    expect(aspettiDi("energia-brace")).toEqual([]);
+describe("la cromatica delle creature", () => {
+  it("ogni creatura ne ha una, gli aiuti nessuna", () => {
+    for (const id of ID_CREATURE_CARTE) expect(aspettiDi(id), id).toEqual([{ carta: id, cromatico: true }]);
+    for (const id of ID_AIUTI) {
+      expect(haAspetti(id), id).toBe(false);
+      expect(aspettiDi(id), id).toEqual([]);
+    }
   });
 
-  it("la chiave va e torna per ogni aspetto, e una chiave sbagliata non diventa un aspetto", () => {
+  it("la chiave va e torna, e una chiave sbagliata non diventa un aspetto", () => {
     for (const id of ID_CREATURE_CARTE) for (const a of aspettiDi(id)) expect(leggiChiave(chiaveAspetto(a))).toEqual(a);
-    expect(chiaveAspetto({ carta: "favillo", tema: "notturno", cromatico: true })).toBe("favillo/notturno/cromatico");
-    for (const k of ["favillo", "favillo/carnevale", "favillo/notturno/lucido", "nessuno/base", "energia-brace/base/cromatico", "favillo/base/cromatico/x"]) {
+    expect(chiaveAspetto({ carta: "favillo", cromatico: true })).toBe("favillo/base/cromatico");
+    expect(chiaveAspetto({ carta: "favillo", cromatico: false })).toBe("favillo/base");
+    for (const k of ["favillo", "favillo/notturno", "favillo/notturno/cromatico", "favillo/base/lucido", "nessuno/base", "bussola/base/cromatico", "favillo/base/cromatico/x"]) {
       expect(leggiChiave(k), k).toBeNull();
     }
   });
 
-  it("nomi e file degli aspetti", () => {
-    expect(nomeAspetto({ carta: "favillo", tema: "notturno", cromatico: true })).toBe("Notturno cromatico");
-    expect(nomeAspetto({ carta: "favillo", tema: null, cromatico: true })).toBe("Cromatico");
-    expect(idAssetAspetto({ carta: "favillo", tema: "cristallo", cromatico: false })).toBe("aspetti/favillo-cristallo");
-    expect(idAssetAspetto({ carta: "favillo", tema: null, cromatico: true })).toBe("aspetti/favillo-cromatico");
-    expect(idAssetAspetto({ carta: "favillo", tema: null, cromatico: false })).toBe("creature/favillo");
+  it("le chiavi dei temi di prima: il tema cromatico diventa la cromatica, il tema e basta sparisce", () => {
+    expect(chiaveDiOggi("favillo/base/cromatico")).toBe("favillo/base/cromatico");
+    expect(chiaveDiOggi("favillo/notturno/cromatico")).toBe("favillo/base/cromatico");
+    expect(chiaveDiOggi("favillo/carnevale/cromatico")).toBe("favillo/base/cromatico");
+    expect(chiaveDiOggi("favillo/notturno")).toBeNull();
+    expect(chiaveDiOggi("bussola/notturno/cromatico")).toBeNull();
+    expect(chiaveDiOggi("nessuno/notturno/cromatico")).toBeNull();
+    expect(chiaveDiOggi("favillo/notturno/cromatico/x")).toBeNull();
+  });
+
+  it("nomi e file", () => {
+    expect(nomeAspetto({ carta: "favillo", cromatico: true })).toBe("Cromatica");
+    expect(nomeAspetto({ carta: "favillo", cromatico: false })).toBe("Normale");
+    // Nei test il nome della carta è il suo id (asset/nomi.txt non si legge).
+    expect(nomeCompleto({ carta: "favillo", cromatico: true })).toBe("favillo · Cromatica");
+    expect(idAssetAspetto({ carta: "favillo", cromatico: true })).toBe("carte/favillo-cromatico");
+    expect(idAssetAspetto({ carta: "favillo", cromatico: false })).toBe("carte/favillo");
   });
 });
 
-describe("il file dei temi (asset/aspetti.txt)", () => {
-  it("legge temi per tutti e aspetti di una creatura sola, e salta le righe sbagliate", () => {
-    const testo = [
-      "﻿# commento",
-      "notturno = Notturno",
-      "favillo/carnevale = Carnevale",
-      "tizzone/carnevale = Carnevale",
-      "Notte Fonda = X",
-      "base = Base",
-      "favilo/estate = Estate",
-      "senza uguale",
-      "notturno = Doppio",
-      "cristallo = <b>",
-    ].join("\r\n");
-    const { temi: t, problemi } = leggiTemi(testo, ID_CREATURE_CARTE);
-    expect(t).toEqual([
-      { id: "notturno", nome: "Notturno" },
-      { id: "carnevale", nome: "Carnevale", solo: ["favillo", "tizzone"] },
-    ]);
-    expect(problemi.map((p) => p.riga)).toEqual([5, 6, 7, 8, 9, 10]);
-    expect(problemi[2].perche).toMatch(/forse «favillo»/);
-  });
-
-  it("il modello creato la prima volta si rilegge uguale", () => {
-    const { temi: t, problemi } = leggiTemi(modelloTemi(TEMI_PREDEFINITI), ID_CREATURE_CARTE);
-    expect(problemi).toEqual([]);
-    expect(t).toEqual(TEMI_PREDEFINITI);
-  });
-});
-
-describe("gli aspetti nelle buste", () => {
-  it("escono con le probabilità dichiarate (misurate su 60.000 creature)", () => {
+describe("la cromatica nelle buste", () => {
+  it("esce con la probabilità dichiarata (misurata su 200.000 creature)", () => {
     const s = { seme: 12345 };
-    const carte = Array.from({ length: 60_000 }, (_, i) => ID_CREATURE_CARTE[i % ID_CREATURE_CARTE.length]);
+    const carte = Array.from({ length: 200_000 }, (_, i) => ID_CREATURE_CARTE[i % ID_CREATURE_CARTE.length]);
     const usciti = tiraAspetti(s, carte, false);
-    const alt = usciti.filter((a) => a?.tema).length / carte.length;
+    expect(usciti.every((a, i) => a === null || (a.cromatico && a.carta === carte[i]))).toBe(true);
     const cro = usciti.filter((a) => a?.cromatico).length / carte.length;
-    expect(alt).toBeGreaterThan(PROBABILITA.alternativo * 0.85);
-    expect(alt).toBeLessThan(PROBABILITA.alternativo * 1.15);
-    expect(cro).toBeGreaterThan(PROBABILITA.cromatico * 0.6);
-    expect(cro).toBeLessThan(PROBABILITA.cromatico * 1.4);
-    // Ogni tema esce, e solo temi della creatura.
-    const visti = new Set(usciti.map((a) => a?.tema).filter(Boolean));
-    expect([...visti].sort()).toEqual(temiPossibili("favillo").sort());
+    expect(cro).toBeGreaterThan(PROBABILITA.cromatico * 0.75);
+    expect(cro).toBeLessThan(PROBABILITA.cromatico * 1.25);
   });
 
-  it("aiuti ed energie non hanno aspetti", () => {
+  it("gli aiuti non hanno la cromatica, nemmeno con la garanzia", () => {
     const s = { seme: 1 };
-    expect(tiraAspetti(s, Array(500).fill("energia-brace"), false).every((a) => a === null)).toBe(true);
+    expect(tiraAspetti(s, Array(500).fill("bussola"), false).every((a) => a === null)).toBe(true);
+    expect(tiraAspetti(s, ["bussola", "rete"], true)).toEqual([null, null]);
   });
 
-  it(`la garanzia: dopo ${GARANZIA_CROMATICO - 1} buste senza cromatico la prossima ne ha uno`, () => {
+  it("la garanzia cade sull'ultima creatura della busta", () => {
+    const fuori = tiraAspetti({ seme: 3 }, ["favillo", "bussola", "ondina", "rete"], true);
+    expect(fuori.filter(Boolean).length).toBeGreaterThanOrEqual(1);
+    if (fuori.filter(Boolean).length === 1) expect(fuori[2]).toEqual({ carta: "ondina", cromatico: true });
+  });
+
+  it(`la garanzia: dopo ${GARANZIA_CROMATICO - 1} buste senza cromatiche la prossima ne ha una`, () => {
     let p = conMazzo();
     p = { ...p, contatori: { ...p.contatori, busteSenzaCromatico: GARANZIA_CROMATICO - 1 } };
     const r = apriBustaPartita(p, "sorgente");
@@ -118,7 +94,7 @@ describe("gli aspetti nelle buste", () => {
     expect(dopo.partita.contatori.busteSenzaCromatico).toBe(dopo.aspetti.some((a) => a?.cromatico) ? 0 : 1);
   });
 
-  it("un aspetto trovato entra nella collezione e si mostra, se la creatura si mostrava normale", () => {
+  it("una cromatica trovata entra nella collezione e si mostra, se la creatura si mostrava normale", () => {
     let p = conMazzo(99);
     let trovato = null;
     for (let i = 0; i < 400 && !trovato; i++) {
@@ -131,10 +107,11 @@ describe("gli aspetti nelle buste", () => {
     expect(p.aspetti[k]).toBeGreaterThan(0);
     expect(aspettoMostrato(p, trovato!.carta)).toEqual(trovato);
     expect(aspettiPosseduti(p, trovato!.carta)).toContainEqual(trovato);
-    // Tornare all'aspetto di base, e niente aspetti che non hai.
-    const base = scegliAspetto(p, { carta: trovato!.carta, tema: null, cromatico: false });
-    expect(aspettoMostrato(base, trovato!.carta)).toEqual({ carta: trovato!.carta, tema: null, cromatico: false });
-    expect(() => scegliAspetto(p, { carta: "favillo", tema: "antico", cromatico: true })).toThrow();
+    // Tornare alla carta normale, e niente cromatiche che non hai.
+    const base = scegliAspetto(p, { carta: trovato!.carta, cromatico: false });
+    expect(aspettoMostrato(base, trovato!.carta)).toEqual({ carta: trovato!.carta, cromatico: false });
+    const altra = ID_CREATURE_CARTE.find((id) => !p.aspetti[chiaveAspetto({ carta: id, cromatico: true })])!;
+    expect(() => scegliAspetto(p, { carta: altra, cromatico: true })).toThrow();
   });
 });
 
@@ -187,5 +164,19 @@ describe("i salvataggi di prima", () => {
     expect(p.regione).toBeNull();
     // E una partita già completa resta com'è.
     expect(normalizzaPartita(nuova)).toEqual(nuova);
+  });
+
+  it("le cromatiche dei temi si tengono, i temi senza cromatica spariscono, le scelte restano solo se valgono", () => {
+    const p = conMazzo();
+    const vecchia = {
+      ...p,
+      aspetti: { "favillo/notturno/cromatico": 1, "favillo/base/cromatico": 2, "favillo/notturno": 3, "ondina/cristallo": 1, "tizzone/antico/cromatico": 1, "bussola/base/cromatico": 1 },
+      aspettoScelto: { favillo: "favillo/notturno/cromatico", ondina: "ondina/cristallo", tizzone: "tizzone/base" },
+    };
+    const q = normalizzaPartita(vecchia);
+    expect(q.aspetti).toEqual({ "favillo/base/cromatico": 3, "tizzone/base/cromatico": 1 });
+    expect(q.aspettoScelto).toEqual({ favillo: "favillo/base/cromatico" });
+    expect(aspettoMostrato(q, "favillo")).toEqual({ carta: "favillo", cromatico: true });
+    expect(aspettoMostrato(q, "ondina")).toEqual({ carta: "ondina", cromatico: false });
   });
 });

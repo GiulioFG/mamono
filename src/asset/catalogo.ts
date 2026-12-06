@@ -1,5 +1,5 @@
-import { aspettiDi, eBase, idAssetAspetto, nomeAspetto } from "../carte/aspetti.ts";
-import { ID_AIUTI, ID_CREATURE_CARTE, carta } from "../carte/carte.ts";
+import { haAspetti } from "../carte/aspetti.ts";
+import { ID_CARTE, carta, nomeTipo } from "../carte/carte.ts";
 import { BUSTE } from "../carte/buste.ts";
 import { PERSONAGGI } from "../avventura/personaggi.ts";
 import { MISURA_MAPPA, REGIONI } from "../avventura/regioni.ts";
@@ -9,11 +9,11 @@ import { TIPI } from "../motore/tipi.ts";
 /**
  * IL CATALOGO DEGLI ASSET: ogni immagine, suono, musica e carattere che il gioco sa usare.
  *
- * Il gioco ha una grafica di ripiego per tutto (disegnata dal codice: ritratti SVG, pixel art,
- * suoni sintetizzati), quindi la cartella `asset/` può restare vuota. Per sostituire una cosa
- * basta mettere un file con il nome giusto nella cartella giusta:
+ * Il gioco ha un ripiego per tutto (la carta provvisoria coi numeri, ritratti a pixel, suoni
+ * sintetizzati), quindi la cartella `asset/` può restare vuota. Per sostituire una cosa basta
+ * mettere un file con il nome giusto nella cartella giusta:
  *
- *     asset/creature/favillo.png      → l'illustrazione di Favillo su carte, album e duelli
+ *     asset/carte/favillo.png         → la carta di favillo, intera: su album, mano e duelli
  *     asset/regioni/ardenti.png       → la mappa delle Isole Ardenti
  *     asset/musica/duello.mp3         → la musica dei duelli
  *
@@ -56,48 +56,14 @@ export const ESTENSIONI: Record<Formato, string[]> = {
 
 export const CARTELLE: Cartella[] = [
   {
-    id: "creature",
-    titolo: "Creature",
-    descrizione: "L'illustrazione di ogni creatura: sulle carte, nell'album, sul tavolo del duello.",
-    formato: "immagine",
-    misura: "256×256, quadrata",
-    consiglio: "Sfondo trasparente (PNG o WebP): dietro il gioco mette il colore del tipo. La creatura al centro, con un po' di margine.",
-  },
-  {
-    id: "aspetti",
-    titolo: "Aspetti speciali delle creature",
+    id: "carte",
+    titolo: "Carte",
     descrizione:
-      "Gli aspetti alternativi (un tema: Notturno, Cristallo, Antico… quelli di asset/aspetti.txt) e i cromatici, che si trovano raramente nelle buste. Finché manca il file, il gioco ricolora l'illustrazione normale.",
+      "Ogni carta è un'immagine intera disegnata da te: illustrazione, nome, costo, PV, attacchi. Il gioco la mostra così com'è e ci aggiunge sopra solo quello che cambia nel duello (danni, condizioni, «evolvi a N», la luce sulle carte che puoi pagare). Finché manca, si gioca con la carta provvisoria: la carta vuota coi numeri. «<id>-cromatico» è la versione cromatica (solo creature): se manca, il gioco ricolora la carta normale e ci mette il riflesso.",
     formato: "immagine",
-    misura: "256×256, quadrata",
+    misura: "750×1050 (5:7, 63×88 mm a 300 dpi)",
     consiglio:
-      "Stesse regole delle creature. «favillo-cromatico» è il Favillo cromatico; «favillo-notturno» il Notturno; «favillo-notturno-cromatico» il Notturno cromatico (se manca, il gioco ricolora il Notturno).",
-  },
-  {
-    id: "aiuti",
-    titolo: "Aiuti",
-    descrizione: "L'illustrazione delle carte Aiuto (Borraccia, Bussola…).",
-    formato: "immagine",
-    misura: "256×256, quadrata",
-    consiglio: "Un oggetto solo, al centro, sfondo trasparente.",
-  },
-  {
-    id: "energie",
-    titolo: "Simboli dei tipi",
-    descrizione: "Il simbolo di ogni tipo: in testa alle creature, su debolezza e resistenza. La cartella si chiama ancora «energie» da quando c'erano le carte Energia.",
-    formato: "immagine",
-    misura: "64×64, quadrata",
-    consiglio: "Si vede anche piccolissimo (16 px): forme semplici e contorno marcato.",
-  },
-  {
-    id: "cornici",
-    titolo: "Cornici delle carte",
-    descrizione:
-      "Il bordo delle carte, disegnato da te e steso sopra la carta. Vince la più precisa: cromatica, poi rara, poi quella del tipo (o aiuto), poi «carta», che vale per tutte.",
-    formato: "immagine",
-    misura: "500×700 (5:7), PNG col centro trasparente",
-    consiglio:
-      "Lascia trasparente tutto quello che non è bordo, o coprirai la carta. Se il tuo bordo è più spesso di quello del gioco, allarga --carta-spessore in asset/carte.css. Le carte piccole sono un po' più basse (5:6): la cornice si adatta.",
+      "Parti da asset/modelli/carta-vuota.png, o da quella con le guide: testi e numeri dentro il margine di sicurezza (36 px dal bordo), dove il gioco non copre niente; la fascia fuori è dove mette i suoi segni durante il duello. I numeri giusti sono in asset/VALORI.md. Sul campo del duello si vede solo la zona dell'illustrazione suggerita dalle guide. PNG o WebP; il JPG va bene ma perde gli angoli trasparenti.",
   },
   {
     id: "ritratti",
@@ -165,14 +131,13 @@ export function misuraDi(a: Asset): string {
   return CARTELLE.find((c) => c.id === a.cartella)?.misura ?? "";
 }
 
-const NOMI_TIPO: Record<string, string> = {
-  brace: "Brace",
-  germoglio: "Germoglio",
-  pietra: "Pietra",
-  tuono: "Tuono",
-  marea: "Marea",
-  ombra: "Ombra",
-};
+/** Cosa dice di una carta la colonna «Cosa»: il nome (o l'id) e che carta è. */
+function etichettaCarta(id: string): string {
+  const c = carta(id);
+  if (c.genere === "aiuto") return `${c.nome} — aiuto`;
+  const stadio = c.stadio === "base" ? (c.leggendaria ? "base leggendaria" : "base") : c.stadio;
+  return `${c.nome} — ${nomeTipo(c.tipo).toLowerCase()}, ${stadio}`;
+}
 
 function voce(cartella: string, nome: string, etichetta: string): Asset {
   const formato = CARTELLE.find((c) => c.id === cartella)!.formato;
@@ -181,23 +146,12 @@ function voce(cartella: string, nome: string, etichetta: string): Asset {
 
 /** Tutti gli asset sostituibili, nell'ordine delle cartelle. */
 export function catalogo(): Asset[] {
-  // Gli aspetti dipendono dai temi di `asset/aspetti.txt`: chi chiama il catalogo li ha già letti
-  // (nel gioco `dati/temi-tuoi.ts`, nello script `scripts/asset.ts`).
-  const aspetti = ID_CREATURE_CARTE.flatMap((id) =>
-    aspettiDi(id)
-      .filter((a) => !eBase(a))
-      .map((a) => voce("aspetti", idAssetAspetto(a).slice("aspetti/".length), `${carta(id).nome} · ${nomeAspetto(a)}`)),
-  );
   return [
-    ...ID_CREATURE_CARTE.map((id) => voce("creature", id, carta(id).nome)),
-    ...aspetti,
-    ...ID_AIUTI.map((id) => voce("aiuti", id, carta(id).nome)),
-    ...TIPI.map((t) => voce("energie", t, NOMI_TIPO[t])),
-    voce("cornici", "carta", "Per tutte le carte"),
-    ...TIPI.map((t) => voce("cornici", t, `Creature ${NOMI_TIPO[t]}`)),
-    voce("cornici", "aiuto", "Aiuti"),
-    voce("cornici", "rara", "Rare (vince su tipo e aiuto)"),
-    voce("cornici", "cromatica", "Cromatiche (vince su tutte)"),
+    // Nell'ordine dell'album, ogni creatura seguita dalla sua cromatica.
+    ...ID_CARTE.flatMap((id) => [
+      voce("carte", id, etichettaCarta(id)),
+      ...(haAspetti(id) ? [voce("carte", `${id}-cromatico`, `${carta(id).nome} — cromatica`)] : []),
+    ]),
     ...PERSONAGGI.map((p) => voce("ritratti", p.id, p.nome)),
     ...REGIONI.map((r) => voce("regioni", r.id, r.nome)),
     voce("interfaccia", "titolo", "Logo del titolo"),
@@ -205,14 +159,14 @@ export function catalogo(): Asset[] {
     voce("interfaccia", "sfondo-duello", "Sfondo del tavolo da duello"),
     voce("interfaccia", "dorso", "Retro delle carte"),
     ...Object.values(BUSTE).map((b) => voce("interfaccia", `busta-${b.id}`, b.nome)),
-    ...TIPI.map((t) => voce("interfaccia", `sigillo-${t}`, `Sigillo ${NOMI_TIPO[t]}`)),
+    ...TIPI.map((t) => voce("interfaccia", `sigillo-${t}`, `Sigillo ${nomeTipo(t)}`)),
     ...Object.keys(SUONI).map((id) => voce("suoni", id, SUONI[id as keyof typeof SUONI])),
     ...Object.keys(MUSICHE).map((id) => voce("musica", id, MUSICHE[id as keyof typeof MUSICHE])),
     voce("font", "testo", "Carattere del testo"),
   ];
 }
 
-/** Da un percorso dentro `asset/` («creature/favillo.png») all'id («creature/favillo»), o null. */
+/** Da un percorso dentro `asset/` («carte/favillo.png») all'id («carte/favillo»), o null. */
 export function idDaPercorso(percorso: string): { id: string; estensione: string } | null {
   const pulito = percorso.replace(/\\/g, "/").replace(/^\/?asset\//, "");
   const m = /^([^/]+)\/([^/]+)\.([a-z0-9]+)$/i.exec(pulito);

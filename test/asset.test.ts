@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { CARTELLE, catalogo, idDaPercorso, piuVicino } from "../src/asset/catalogo.ts";
 import { analizza, leggimi, riepilogo } from "../src/asset/controllo.ts";
-import { ID_AIUTI, ID_CREATURE_CARTE } from "../src/carte/carte.ts";
+import { ID_AIUTI, ID_CARTE, ID_CREATURE_CARTE, carta } from "../src/carte/carte.ts";
 import { PERSONAGGI } from "../src/avventura/personaggi.ts";
 import { REGIONI } from "../src/avventura/regioni.ts";
 import { MUSICHE, SUONI } from "../src/audio/elenco.ts";
 import { NOME_LUNGO, leggiNomi, modelloNomi } from "../src/asset/nomi.ts";
-import { CREATURE, ID_CREATURE } from "../src/dati/creature.ts";
+import { CREATURE } from "../src/dati/creature.ts";
 
 describe("catalogo degli asset", () => {
   const voci = catalogo();
@@ -21,9 +21,22 @@ describe("catalogo degli asset", () => {
     }
   });
 
-  it("tutto quello che il gioco disegna ha un posto dove essere sostituito", () => {
-    for (const id of ID_CREATURE_CARTE) expect(ids.has(`creature/${id}`), id).toBe(true);
-    for (const id of ID_AIUTI) expect(ids.has(`aiuti/${id}`), id).toBe(true);
+  it("ogni carta ha la sua immagine; la cromatica solo le creature", () => {
+    for (const id of ID_CARTE) expect(ids.has(`carte/${id}`), id).toBe(true);
+    for (const id of ID_CREATURE_CARTE) expect(ids.has(`carte/${id}-cromatico`), id).toBe(true);
+    for (const id of ID_AIUTI) expect(ids.has(`carte/${id}-cromatico`), id).toBe(false);
+    expect(voci.filter((a) => a.cartella === "carte")).toHaveLength(ID_CARTE.length + ID_CREATURE_CARTE.length);
+    // Nessun id di carta finisce in «-cromatico»: l'Officina e lo script lo tolgono per sapere di che carta è.
+    for (const id of ID_CARTE) expect(id.endsWith("-cromatico"), id).toBe(false);
+  });
+
+  it("le vecchie cartelle non ci sono più", () => {
+    for (const vecchia of ["creature", "aspetti", "aiuti", "energie", "cornici"]) {
+      expect(CARTELLE.some((c) => c.id === vecchia), vecchia).toBe(false);
+    }
+  });
+
+  it("tutto il resto che il gioco disegna ha un posto dove essere sostituito", () => {
     for (const p of PERSONAGGI) expect(ids.has(`ritratti/${p.id}`), p.id).toBe(true);
     for (const r of REGIONI) expect(ids.has(`regioni/${r.id}`), r.id).toBe(true);
     for (const s of Object.keys(SUONI)) expect(ids.has(`suoni/${s}`), s).toBe(true);
@@ -31,17 +44,18 @@ describe("catalogo degli asset", () => {
   });
 
   it("dal percorso all'id", () => {
-    expect(idDaPercorso("creature/favillo.png")).toEqual({ id: "creature/favillo", estensione: "png" });
+    expect(idDaPercorso("carte/favillo.png")).toEqual({ id: "carte/favillo", estensione: "png" });
+    expect(idDaPercorso("carte/favillo-cromatico.webp")).toEqual({ id: "carte/favillo-cromatico", estensione: "webp" });
     expect(idDaPercorso("/asset/musica/duello.MP3")).toEqual({ id: "musica/duello", estensione: "mp3" });
     expect(idDaPercorso(String.raw`asset\regioni\verdi.png`)).toEqual({ id: "regioni/verdi", estensione: "png" });
     expect(idDaPercorso("favillo.png")).toBeNull();
-    expect(idDaPercorso("creature/sotto/favillo.png")).toBeNull();
+    expect(idDaPercorso("carte/sotto/favillo.png")).toBeNull();
   });
 
   it("suggerisce il nome giusto solo se è vicino", () => {
     const tutti = [...ids];
-    expect(piuVicino("creature/favilo", tutti)).toBe("creature/favillo");
-    expect(piuVicino("creature/drago-gigante", tutti)).toBeNull();
+    expect(piuVicino("carte/favilo", tutti)).toBe("carte/favillo");
+    expect(piuVicino("carte/drago-gigante", tutti)).toBeNull();
   });
 });
 
@@ -50,97 +64,132 @@ describe("controllo della cartella", () => {
     const esito = analizza([
       "LEGGIMI.md",
       "CREDITI.md",
-      "creature/.gitkeep",
-      "creature/favillo.png",
-      "creature/favillo.webp",
-      "creature/Tizzone.png",
-      "creature/favilo.png",
-      "creature/sotto/ondina.png",
-      "creature/ondina.mp3",
+      "VALORI.md",
+      "carte/.gitkeep",
+      "carte/favillo.png",
+      "carte/favillo.webp",
+      "carte/favillo-cromatico.png",
+      "carte/Tizzone.png",
+      "carte/favilo.png",
+      "carte/sotto/ondina.png",
+      "carte/ondina.mp3",
       "musica/duello.ogg",
       "mostri/grevo.png",
       "ondina.png",
-      "creature/ondina",
+      "carte/ondina",
     ]);
-    expect(esito.usati.get("creature/favillo")).toBe("creature/favillo.png");
+    expect(esito.usati.get("carte/favillo")).toBe("carte/favillo.png");
+    expect(esito.usati.get("carte/favillo-cromatico")).toBe("carte/favillo-cromatico.png");
     expect(esito.usati.get("musica/duello")).toBe("musica/duello.ogg");
-    expect(esito.usati.size).toBe(2);
-    expect(esito.doppioni).toEqual([{ id: "creature/favillo", usato: "creature/favillo.png", ignorati: ["creature/favillo.webp"] }]);
+    expect(esito.usati.size).toBe(3);
+    expect(esito.doppioni).toEqual([{ id: "carte/favillo", usato: "carte/favillo.png", ignorati: ["carte/favillo.webp"] }]);
     const per = Object.fromEntries(esito.problemi.map((p) => [p.percorso, p]));
-    expect(per["creature/Tizzone.png"].prova).toBe("creature/tizzone.png");
-    expect(per["creature/favilo.png"].prova).toBe("creature/favillo.png");
-    expect(per["creature/sotto/ondina.png"].perche).toMatch(/sottocartella/);
-    expect(per["creature/ondina.mp3"].perche).toMatch(/\.png/);
-    expect(per["ondina.png"].prova).toBe("creature/ondina.png");
-    expect(per["creature/ondina"].perche).toMatch(/estensione/);
+    expect(per["carte/Tizzone.png"].prova).toBe("carte/tizzone.png");
+    expect(per["carte/favilo.png"].prova).toBe("carte/favillo.png");
+    expect(per["carte/sotto/ondina.png"].perche).toMatch(/sottocartella/);
+    expect(per["carte/ondina.mp3"].perche).toMatch(/\.png/);
+    expect(per["ondina.png"].prova).toBe("carte/ondina.png");
+    expect(per["carte/ondina"].perche).toMatch(/estensione/);
     expect(per["mostri/grevo.png"].perche).toMatch(/non esiste/);
     expect(esito.problemi).toHaveLength(7);
   });
 
+  it("i file delle cartelle di prima restano dove sono: un avviso per cartella, non per file", () => {
+    const esito = analizza([
+      "creature/favillo.png",
+      "creature/vecchio.png",
+      "aiuti/bussola.png",
+      "aspetti.txt",
+      "carte.css",
+      "modelli/carta-vuota.png",
+      "modelli/carta-vuota-guide.png",
+      "carte/favillo.png",
+    ]);
+    expect([...esito.usati.keys()]).toEqual(["carte/favillo"]);
+    const per = Object.fromEntries(esito.problemi.map((p) => [p.percorso, p.perche]));
+    expect(Object.keys(per).sort()).toEqual(["aiuti/", "aspetti.txt", "carte.css", "creature/"]);
+    expect(per["creature/"]).toMatch(/ci sono 2 file.*non si usa più.*carte\//);
+    expect(per["aiuti/"]).toMatch(/c'è un file/);
+    expect(per["carte.css"]).toMatch(/non serve più/);
+  });
+
   it("il LEGGIMI elenca ogni voce e il conto torna", () => {
-    const esito = analizza(["creature/favillo.png", "regioni/verdi.png"]);
+    const esito = analizza(["carte/favillo.png", "regioni/verdi.png"]);
     const testo = leggimi(esito);
     for (const a of catalogo()) expect(testo, a.id).toContain(`${a.id}.`);
     expect(testo).toContain(`2 su ${catalogo().length}`);
-    expect(riepilogo(esito).find((c) => c.cartella === "creature")?.tuoi).toBe(1);
+    expect(riepilogo(esito).find((c) => c.cartella === "carte")?.tuoi).toBe(1);
+    expect(testo).toContain("| `carte/favillo.png` | favillo — ");
+    expect(testo).toMatch(/\| `carte\/tizzone\.png` \| .* \| · provvisoria \|/);
     expect(testo).not.toContain("Da sistemare");
   });
 });
 
-describe("i nomi delle creature (asset/nomi.txt)", () => {
-  const originali = new Map(ID_CREATURE.map((id) => [id, CREATURE[id].nome]));
-
-  it("il file creato la prima volta contiene tutte le creature con i nomi di adesso, e non cambia niente", () => {
-    const testo = modelloNomi([{ titolo: "Tutte", creature: ID_CREATURE.map((id) => ({ id, nome: CREATURE[id].nome })) }]);
-    const { nomi, problemi } = leggiNomi(testo, originali);
+describe("i nomi delle carte (asset/nomi.txt)", () => {
+  it("il file creato la prima volta ha una riga vuota per carta, e non dà problemi", () => {
+    const testo = modelloNomi([{ titolo: "Tutte", ids: ID_CARTE }]);
+    for (const id of ID_CARTE) expect(testo, id).toContain(`\n${id} =\n`);
+    const { nomi, problemi } = leggiNomi(testo, ID_CARTE);
     expect(problemi).toEqual([]);
-    expect(nomi.size).toBe(ID_CREATURE.length);
-    for (const [id, nome] of nomi) expect(nome).toBe(originali.get(id));
+    expect(nomi.size).toBe(0);
   });
 
   it("legge «id = Nome», salta commenti e righe vuote, tiene le altre righe anche se una è sbagliata", () => {
-    const testo = ["\uFEFF# commento", "", "  Favillo   =  Brucio  ", "ondina=Goccia", "riga senza uguale", "favilo = Scintilla", "grevo ="].join("\r\n");
-    const { nomi, problemi } = leggiNomi(testo, originali);
+    const testo = ["﻿# commento", "", "  Favillo   =  Brucio  ", "ondina=Goccia", "riga senza uguale", "favilo = Scintilla", "grevo ="].join("\r\n");
+    const { nomi, problemi } = leggiNomi(testo, ID_CARTE);
     expect([...nomi]).toEqual([
       ["favillo", "Brucio"],
       ["ondina", "Goccia"],
     ]);
-    expect(problemi.map((p) => p.riga)).toEqual([5, 6, 7]);
+    // «grevo =» non è un errore: è il punto di partenza.
+    expect(problemi.map((p) => p.riga)).toEqual([5, 6]);
     expect(problemi[0].perche).toMatch(/manca «=»/);
     expect(problemi[1].perche).toMatch(/forse «favillo»/);
-    expect(problemi[2].perche).toMatch(/vuoto: resta «Grevo»/);
   });
 
-  it("avvisa dei nomi troppo lunghi, delle righe doppie e di due creature con lo stesso nome", () => {
+  it("senza l'elenco delle carte legge e basta (è come lo legge il gioco)", () => {
+    const { nomi, problemi } = leggiNomi("sconosciuto = Chissà\nfavillo = Brucio\nondina =");
+    expect([...nomi]).toEqual([
+      ["sconosciuto", "Chissà"],
+      ["favillo", "Brucio"],
+    ]);
+    expect(problemi).toEqual([]);
+  });
+
+  it("avvisa dei nomi troppo lunghi, delle righe doppie e di due carte con lo stesso nome", () => {
     const lungo = "X".repeat(NOME_LUNGO + 1);
-    const { nomi, problemi } = leggiNomi(`favillo = ${lungo}\nfavillo = Brucio\ntizzone = brucio\nondina = Muschietto`, originali);
+    const { nomi, problemi } = leggiNomi(`favillo = ${lungo}\nfavillo = Brucio\ntizzone = brucio\nondina = Muschietto`, ID_CARTE);
     // Il nome lungo vale lo stesso (si vede tagliato, non è un errore); la riga doppia vince l'ultima.
     expect(nomi.get("favillo")).toBe("Brucio");
     const testi = problemi.map((p) => `${p.riga}: ${p.perche}`).join("\n");
     expect(testi).toMatch(/1: .*ha 13 lettere/);
     expect(testi).toMatch(/2: «favillo» compare anche alla riga 1/);
     expect(testi).toMatch(/«favillo» e «tizzone» si chiamerebbero tutti e due/);
+    // Anche con chi non ha ancora un nome: muschietto si chiama col suo id.
     expect(testi).toMatch(/«muschietto» e «ondina» si chiamerebbero tutti e due «Muschietto»/);
   });
 
   it("rifiuta i segni che romperebbero la pagina o le battute, e tiene gli apostrofi", () => {
-    const { nomi, problemi } = leggiNomi(`favillo = <b>Brucio\nondina = Goccia "blu"\ngrevo = {nome}\ntizzone = Dell'Arso`, originali);
+    const { nomi, problemi } = leggiNomi(`favillo = <b>Brucio\nondina = Goccia "blu"\ngrevo = {nome}\ntizzone = Dell'Arso`, ID_CARTE);
     expect([...nomi]).toEqual([["tizzone", "Dell'Arso"]]);
     expect(problemi.map((p) => p.riga)).toEqual([1, 2, 3]);
-    expect(problemi[0].perche).toMatch(/«<» «>».*resta «Favillo»/);
+    expect(problemi[0].perche).toMatch(/«<» «>».*resta «favillo»/);
     expect(problemi[2].perche).toMatch(/«\{» «\}»/);
   });
 
-  it("nei test i nomi restano quelli del codice, anche se asset/nomi.txt li cambia", () => {
+  it("nei test asset/nomi.txt non si legge: le carte si chiamano col loro id, la Spedizione coi nomi del codice", () => {
+    expect(carta("favillo").nome).toBe("favillo");
+    expect(carta("bussola").nome).toBe("bussola");
     expect(CREATURE.favillo.nome).toBe("Favillo");
   });
 
-  it("nomi.txt sta nella cartella senza essere un file fuori posto, e il LEGGIMI mostra i nomi nuovi", () => {
-    const esito = analizza(["nomi.txt", "LEGGIMI.md"]);
+  it("nomi.txt, VALORI.md e i modelli stanno nella cartella senza essere file fuori posto, e il LEGGIMI mostra i nomi", () => {
+    const esito = analizza(["nomi.txt", "LEGGIMI.md", "VALORI.md", "modelli/carta-vuota.png"]);
     expect(esito.problemi).toEqual([]);
-    const testo = leggimi(esito, { cambiati: new Map([["favillo", "Brucio"]]), problemi: [{ riga: 3, perche: "prova" }] });
-    expect(testo).toContain("| `creature/favillo.png` | **Brucio** (era Favillo) |");
+    const testo = leggimi(esito, { scritti: new Map([["favillo", "Brucio"]]), problemi: [{ riga: 3, perche: "prova" }] });
+    expect(testo).toContain("| `carte/favillo.png` | **Brucio** · favillo — ");
+    expect(testo).toContain("| `carte/favillo-cromatico.png` | **Brucio** · ");
     expect(testo).toContain("- riga 3: prova.");
-    expect(testo).toContain("Nomi cambiati: **1**");
+    expect(testo).toContain(`Nomi scritti: **1** su ${ID_CARTE.length}`);
   });
 });

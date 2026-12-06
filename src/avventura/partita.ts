@@ -1,4 +1,4 @@
-import { aspettoBase, chiaveAspetto, eBase, leggiChiave, type Aspetto } from "../carte/aspetti.ts";
+import { aspettoBase, chiaveAspetto, chiaveDiOggi, eBase, leggiChiave, type Aspetto } from "../carte/aspetti.ts";
 import { apriBusta, type SerieBusta } from "../carte/buste.ts";
 import { CARTE } from "../carte/carte.ts";
 import { mazzoIniziale, problemiMazzo } from "../carte/mazzi.ts";
@@ -50,7 +50,7 @@ export interface Partita extends ConSeme {
   // ── Dal 05/12/2026 (i salvataggi di prima li completa `normalizzaPartita`) ──
   /** La valuta (vedi `economia.ts`). */
   conchiglie: number;
-  /** Gli aspetti speciali trovati: chiave (`chiaveAspetto`) → copie trovate. */
+  /** Le cromatiche trovate: chiave (`chiaveAspetto`) → copie trovate. */
   aspetti: Record<string, number>;
   /** id della carta → chiave dell'aspetto da mostrare (assente = quello di base). */
   aspettoScelto: Record<string, string>;
@@ -125,7 +125,28 @@ export function normalizzaPartita(p: Partita): Partita {
       : vuoti.sfide;
   if (!Array.isArray(q.busteDaAprire)) q.busteDaAprire = [];
   if (typeof q.conchiglie !== "number" || !Number.isFinite(q.conchiglie)) q.conchiglie = 0;
+  Object.assign(q, aspettiDiOggi(q));
   return q;
+}
+
+/**
+ * Gli aspetti di un salvataggio riportati a oggi (vedi `chiaveDiOggi`): i temi spariscono, le
+ * cromatiche trovate con un tema diventano la cromatica e si sommano (un Notturno cromatico più
+ * un Antico cromatico = due copie della cromatica). La scelta dell'album segue: chi mostrava un
+ * tema cromatico mostra la cromatica, chi mostrava un tema e basta torna alla carta normale.
+ */
+function aspettiDiOggi(p: Pick<Partita, "aspetti" | "aspettoScelto">): Pick<Partita, "aspetti" | "aspettoScelto"> {
+  const aspetti: Record<string, number> = {};
+  for (const [k, n] of Object.entries(p.aspetti ?? {})) {
+    const nuova = typeof n === "number" && n > 0 ? chiaveDiOggi(k) : null;
+    if (nuova) aspetti[nuova] = (aspetti[nuova] ?? 0) + n;
+  }
+  const aspettoScelto: Record<string, string> = {};
+  for (const [id, k] of Object.entries(p.aspettoScelto ?? {})) {
+    const nuova = typeof k === "string" ? chiaveDiOggi(k) : null;
+    if (nuova && aspetti[nuova]) aspettoScelto[id] = nuova;
+  }
+  return { aspetti, aspettoScelto };
 }
 
 /**
@@ -294,14 +315,14 @@ function guadagna(p: Partita, n: number): void {
 export interface BustaAperta {
   partita: Partita;
   carte: string[];
-  /** L'aspetto speciale di ogni carta, nello stesso ordine (null = aspetto di base). */
+  /** La cromatica di ogni carta, nello stesso ordine (null = la carta normale). */
   aspetti: Array<Aspetto | null>;
 }
 
 /**
- * Apre una busta: le carte (e gli aspetti speciali trovati) entrano subito nella collezione. Un
- * aspetto trovato per una creatura che si mostrava normale diventa quello mostrato: è il premio,
- * si deve vedere. Chi preferisce l'altro lo cambia dall'album.
+ * Apre una busta: le carte (e le cromatiche trovate) entrano subito nella collezione. Una
+ * cromatica trovata per una creatura che si mostrava normale diventa quella mostrata: è il premio,
+ * si deve vedere. Chi preferisce l'altra lo cambia dall'album.
  */
 export function apriBustaPartita(p0: Partita, serie: SerieBusta): BustaAperta {
   const p = copia(p0);
@@ -363,7 +384,7 @@ export function aspettiPosseduti(p: Partita, idCarta: string): Aspetto[] {
   return fuori;
 }
 
-/** Come si mostra una tua carta: l'aspetto scelto, se ce l'hai ancora (un tema tolto dal file non c'è più). */
+/** Come si mostra una tua carta: l'aspetto scelto, se ce l'hai ancora (una chiave che non si legge più vale la carta normale). */
 export function aspettoMostrato(p: Pick<Partita, "aspettoScelto" | "aspetti">, idCarta: string): Aspetto {
   const k = p.aspettoScelto[idCarta];
   const a = k && (p.aspetti[k] ?? 0) > 0 ? leggiChiave(k) : null;

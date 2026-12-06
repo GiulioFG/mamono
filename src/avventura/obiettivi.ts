@@ -26,12 +26,8 @@ export interface Obiettivo {
 }
 
 const vittorie = (p: Partita) => Object.values(p.vittorie).reduce((a, b) => a + b, 0);
-/** Gli aspetti speciali trovati che rispettano `f` (le chiavi che non si leggono più non contano). */
-const aspetti = (p: Partita, f: (tema: string | null, cromatico: boolean) => boolean) =>
-  Object.entries(p.aspetti).filter(([k, n]) => {
-    const a = n > 0 ? leggiChiave(k) : null;
-    return !!a && f(a.tema, a.cromatico);
-  }).length;
+/** Le cromatiche trovate (le chiavi che non si leggono più non contano). */
+const cromatiche = (p: Partita) => Object.entries(p.aspetti).filter(([k, n]) => n > 0 && !!leggiChiave(k)?.cromatico).length;
 
 /** Un obiettivo «arriva a N» su un numero della partita. */
 function conta(id: string, titolo: string, descrizione: string, quanto: (p: Partita) => number, totale: number, premio: Premio): Obiettivo {
@@ -92,8 +88,7 @@ export const OBIETTIVI: Obiettivo[] = [
   conta("dieci-buste", "Strappa e guarda", "Apri 10 buste.", (p) => p.busteAperte, 10, { conchiglie: 60 }),
   conta("cinquanta-buste", "Collezionista", "Apri 50 buste.", (p) => p.busteAperte, 50, { buste: ["abisso"] }),
   conta("cinque-comprate", "Cliente affezionato", "Compra 5 buste in Bottega.", (p) => p.contatori.busteComprate, 5, { buste: ["sorgente"] }),
-  conta("aspetto-alternativo", "Un altro aspetto", "Trova in una busta una creatura con un aspetto alternativo.", (p) => aspetti(p, (tema) => tema !== null), 1, { conchiglie: 50 }),
-  conta("cromatico", "Che colori!", "Trova una creatura cromatica.", (p) => aspetti(p, (_, cromatico) => cromatico), 1, { conchiglie: 150 }),
+  conta("cromatico", "Che colori!", "Trova una creatura cromatica.", cromatiche, 1, { conchiglie: 150 }),
 
   // ── Sfide e Conchiglie ──
   conta("prima-sfida", "Accetto la sfida", "Vinci una sfida del giorno.", (p) => p.contatori.sfideVinte, 1, { conchiglie: 40 }),

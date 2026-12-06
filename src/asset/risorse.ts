@@ -1,6 +1,3 @@
-// Per primo: i temi di `asset/aspetti.txt` decidono quali voci ha il catalogo (le immagini degli
-// aspetti), e `CATALOGO` qui sotto si calcola appena il modulo si carica.
-import "../dati/temi-tuoi.ts";
 import { ESTENSIONI, catalogo, idDaPercorso, type Asset } from "./catalogo.ts";
 
 /**
@@ -15,11 +12,28 @@ import { ESTENSIONI, catalogo, idDaPercorso, type Asset } from "./catalogo.ts";
  * pensato per decidere se un'immagine va bene prima di metterla nella cartella.
  */
 
-const FILE = import.meta.glob("/asset/**/*.{png,webp,gif,jpg,jpeg,svg,avif,wav,mp3,ogg,m4a,woff2,woff,ttf,otf}", {
-  eager: true,
-  query: "?url",
-  import: "default",
-}) as Record<string, string>;
+/*
+ * Fuori: i modelli da scaricare (non sono voci) e le cartelle di prima delle carte immagine
+ * (`CARTELLE_DI_PRIMA` in `controllo.ts`, che `npm run asset` segnala una volta per cartella). I
+ * loro file restano dove sono, ma senza questi «!» Vite li metterebbe tutti nella build, inutili.
+ * Vite vuole i percorsi scritti per intero: un test controlla che l'elenco sia quello.
+ */
+const FILE = import.meta.glob(
+  [
+    "/asset/**/*.{png,webp,gif,jpg,jpeg,svg,avif,wav,mp3,ogg,m4a,woff2,woff,ttf,otf}",
+    "!/asset/modelli/**",
+    "!/asset/creature/**",
+    "!/asset/aspetti/**",
+    "!/asset/aiuti/**",
+    "!/asset/energie/**",
+    "!/asset/cornici/**",
+  ],
+  {
+    eager: true,
+    query: "?url",
+    import: "default",
+  },
+) as Record<string, string>;
 
 const CATALOGO = catalogo();
 const PER_ID = new Map<string, Asset>(CATALOGO.map((a) => [a.id, a]));

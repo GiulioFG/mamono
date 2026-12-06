@@ -25,7 +25,7 @@ const album: Schermata = (sezione, dati) => {
   const p = partita();
   const c = completezza(p);
   const viste = ID_CARTE.filter((id) => statoAlbum(id, p.collezione, p.viste) !== "ignota").length;
-  // Gli aspetti speciali, contati a parte: non sono carte in più, e non spostano la completezza.
+  // Le cromatiche, contate a parte: non sono carte in più, e non spostano la completezza.
   const aspettiTotali = ID_CARTE.reduce((n, id) => n + aspettiDi(id).filter((a) => !eBase(a)).length, 0);
   const aspettiTrovati = ID_CARTE.reduce((n, id) => n + aspettiPosseduti(p, id).filter((a) => !eBase(a)).length, 0);
   sezione.append(testata("Album", () => torna(dopo), `<span class="album-totale"><b>${c.avute}</b>/${c.totale}</span>`));
@@ -35,7 +35,7 @@ const album: Schermata = (sezione, dati) => {
       <div class="album-progresso">
         <div class="album-barra" role="progressbar" aria-valuemin="0" aria-valuemax="${c.totale}" aria-valuenow="${c.avute}"><span style="width:${(100 * c.avute) / c.totale}%"></span></div>
         <p>Hai <b>${c.avute}</b> carte diverse su ${c.totale}${viste > c.avute ? `; altre ${viste - c.avute} le hai viste in mano agli avversari` : ""}.</p>
-        <p class="album-aspetti">✦ Aspetti speciali trovati: <b>${aspettiTrovati}</b> su ${aspettiTotali}${aspettiTrovati ? ". Tocca una carta per scegliere come mostrarla." : "."}</p>
+        <p class="album-aspetti">✦ Cromatiche trovate: <b>${aspettiTrovati}</b> su ${aspettiTotali}${aspettiTrovati ? ". Tocca una carta per scegliere quale versione usare." : "."}</p>
       </div>
       ${gruppiAlbum()
         .map((g) => {

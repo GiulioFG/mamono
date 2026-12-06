@@ -2,19 +2,17 @@ import { CARTELLE, ESTENSIONI, misuraDi, type Asset } from "../asset/catalogo.ts
 import { annullaProva, conteggioPersonalizzati, fileSconosciuti, origine, provaFile, quandoCambia, tuttoIlCatalogo, urlAsset } from "../asset/risorse.ts";
 import { musica, suona } from "../audio/audio.ts";
 import type { IdMusica, IdSuono } from "../audio/elenco.ts";
-import { aspettiDi, eBase, idAssetAspetto, type Aspetto } from "../carte/aspetti.ts";
+import type { Aspetto } from "../carte/aspetti.ts";
 import { BUSTE, type SerieBusta } from "../carte/buste.ts";
-import { ID_AIUTI, ID_CREATURE_CARTE, carta } from "../carte/carte.ts";
 import { avversario, palestra } from "../avventura/avversari.ts";
 import { MISURA_MAPPA, POSTI, regione, type Regione } from "../avventura/regioni.ts";
-import { creatura } from "../dati/creature.ts";
-import { svgAiuto, svgSigillo, svgTipo } from "../grafica/icone.ts";
+import { CARTA, disegnaCartaVuota } from "../grafica/carta-vuota.ts";
+import { svgSigillo } from "../grafica/icone.ts";
 import { canvasVolto, htmlRitrattoPersonaggio } from "../grafica/ritratto-personaggio.ts";
 import { disegnaSfondoRegione, urlSfondoRegione } from "../grafica/sfondo-regione.ts";
-import { TIPI, type Tipo } from "../motore/tipi.ts";
-import { ritratto } from "../ui/ritratto.ts";
+import type { Tipo } from "../motore/tipi.ts";
 import { esc, torna, type Dopo, type Schermata } from "./app.ts";
-import { htmlArte, htmlBusta, htmlCarta, htmlDorso, htmlLogo, htmlSigillo, htmlTipo } from "./carta-vista.ts";
+import { htmlBusta, htmlCarta, htmlDorso, htmlLogo, htmlSigillo } from "./carta-vista.ts";
 import { corrisponde, diagnosi, estensioneAccettata, percorsoAsset, proporzioniGiuste } from "./collezione-calcoli.ts";
 import { ascoltaIndietro, copiaTesto } from "./collezione-comune.ts";
 import { avviso } from "./menu.ts";
@@ -134,48 +132,12 @@ function cornice(ctx: CanvasRenderingContext2D, w: number, h: number): void {
 }
 
 /**
- * Il modello di una CORNICE: il bordo scuro del gioco con un filo d'oro, e il centro trasparente.
- * Chi la ridisegna vede subito quanto spazio ha (lo spessore è quello di --carta-spessore).
+ * Una voce di `carte/`: di quale carta è e se è la cromatica («favillo-cromatico» → favillo,
+ * cromatica). Nessun id di carta finisce in «-cromatico», quindi il nome non è mai ambiguo.
  */
-function modelloCornice(): HTMLCanvasElement {
-  const c = tela(500, 700);
-  const ctx = c.getContext("2d")!;
-  ctx.lineWidth = 16;
-  ctx.strokeStyle = "#1d1b26";
-  ctx.beginPath();
-  ctx.roundRect(8, 8, 484, 684, 34);
-  ctx.stroke();
-  ctx.lineWidth = 3;
-  ctx.strokeStyle = "#e8c84a";
-  ctx.beginPath();
-  ctx.roundRect(18, 18, 464, 664, 24);
-  ctx.stroke();
-  return c;
-}
-
-/** L'aspetto di una voce di `aspetti/` («favillo-notturno» → Favillo nel tema Notturno). */
-function aspettoDiVoce(nome: string): Aspetto | null {
-  for (const id of ID_CREATURE_CARTE) {
-    for (const a of aspettiDi(id)) if (!eBase(a) && idAssetAspetto(a) === `aspetti/${nome}`) return a;
-  }
-  return null;
-}
-
-/** Su che carta si prova una cornice: una che la usa davvero (la cromatica, su un Favillo cromatico). */
-function esempioCornice(nome: string): { id: string; aspetto: Aspetto | null } {
-  const creatura = (f: (id: string) => boolean) => ID_CREATURE_CARTE.find(f) ?? ID_CREATURE_CARTE[0];
-  const c = (id: string) => carta(id);
-  if (nome === "aiuto") return { id: ID_AIUTI[0], aspetto: null };
-  if (nome === "rara") return { id: creatura((id) => c(id).rarita === "rara"), aspetto: null };
-  if (nome === "cromatica") {
-    const id = ID_CREATURE_CARTE[0];
-    return { id, aspetto: { carta: id, tema: null, cromatico: true } };
-  }
-  if ((TIPI as readonly string[]).includes(nome)) return { id: creatura((id) => {
-      const k = c(id);
-      return k.genere === "creatura" && k.rarita !== "rara" && k.tipo === nome;
-    }), aspetto: null };
-  return { id: creatura((id) => c(id).rarita === "comune"), aspetto: null };
+function cartaDiVoce(nome: string): { id: string; aspetto: Aspetto | null } {
+  const id = nome.replace(/-cromatico$/, "");
+  return { id, aspetto: id !== nome ? { carta: id, cromatico: true } : null };
 }
 
 /** Il retro delle carte come lo disegna il CSS di `gioco.css`. */
@@ -292,6 +254,11 @@ interface Modello {
   /** Una riga d'aiuto sul pulsante (misura in pixel). */
   titolo: string;
   disegna: () => HTMLCanvasElement | Promise<HTMLCanvasElement>;
+  /**
+   * Solo per un foglio d'aiuto che NON va nella cartella (la carta con le guide): il nome del file
+   * scaricato e cosa dirne. Senza, il file prende il nome della voce, pronto da rimettere al suo posto.
+   */
+  aiuto?: { file: string; avviso: string };
 }
 
 /** I modelli scaricabili di una voce (nessuno per suoni, musiche e carattere). */
@@ -303,19 +270,17 @@ function modelli(a: Asset): Modello[] {
     disegna,
   });
   switch (a.cartella) {
-    case "creature":
-      return [uno(256, 256, () => svgInCanvas(ritratto(creatura(n)), 256, 256))];
-    case "aspetti": {
-      // Il punto di partenza è la creatura normale: l'aspetto si ridisegna sopra di lei.
-      const a = aspettoDiVoce(n);
-      return a ? [uno(256, 256, () => svgInCanvas(ritratto(creatura(a.carta)), 256, 256), "Scarica la creatura normale")] : [];
+    case "carte": {
+      // La stessa carta vuota per tutte (è anche in asset/modelli/): i numeri sono in asset/VALORI.md.
+      const { larghezza: w, altezza: h } = CARTA;
+      const guide: Modello = {
+        etichetta: "Con le guide",
+        titolo: `${w}×${h} pixel: margine di sicurezza e zone, da tenere come livello sopra la carta`,
+        disegna: () => disegnaCartaVuota(true),
+        aiuto: { file: "carta-vuota-guide", avviso: "Scaricato carta-vuota-guide.png: tienilo come livello sopra il tuo disegno e spegnilo prima di salvare la carta." },
+      };
+      return [uno(w, h, () => disegnaCartaVuota(false), "Scarica la carta vuota"), guide];
     }
-    case "cornici":
-      return [uno(500, 700, modelloCornice)];
-    case "aiuti":
-      return [uno(256, 256, () => svgInCanvas(svgAiuto(n), 256, 256))];
-    case "energie":
-      return [uno(64, 64, () => svgInCanvas(svgTipo(n as Tipo), 64, 64))];
     case "ritratti":
       return [uno(128, 128, () => modelloRitratto(n))];
     case "regioni": {
@@ -370,23 +335,19 @@ function anteprima(box: HTMLElement, a: Asset): void {
   const url = urlAsset(a.id);
   const n = a.nome;
   switch (a.cartella) {
-    case "creature":
-    case "aiuti":
-      // `null`: qui si vede la creatura com'è, non l'aspetto che hai scelto nell'album.
-      box.innerHTML = `<div class="off-arte">${htmlArte(n, null)}</div>`;
-      return;
-    case "aspetti": {
-      // Sono più di duecento: ognuna si disegna quando arriva sullo schermo, non tutte all'apertura.
-      const a = aspettoDiVoce(n);
-      if (!a) return;
+    case "carte": {
+      // La carta com'è adesso: la tua immagine, o la provvisoria. `aspetto` esplicito: qui si vede
+      // la voce, non quello che hai scelto nell'album. Sono quasi cento: ognuna si disegna quando
+      // arriva sullo schermo, non tutte all'apertura.
+      const v = cartaDiVoce(n);
       const disegna = () => {
-        box.innerHTML = `<div class="off-arte">${htmlArte(a.carta, a)}</div>`;
+        box.innerHTML = htmlCarta(v.id, { aspetto: v.aspetto, classe: "off-carta" });
       };
       if (typeof IntersectionObserver === "undefined") disegna();
       else {
         const guarda = new IntersectionObserver(
-          (v) => {
-            if (!v.some((x) => x.isIntersecting)) return;
+          (x) => {
+            if (!x.some((y) => y.isIntersecting)) return;
             guarda.disconnect();
             disegna();
           },
@@ -396,20 +357,6 @@ function anteprima(box: HTMLElement, a: Asset): void {
       }
       return;
     }
-    case "cornici": {
-      // La carta d'esempio con QUESTA cornice, anche se ce n'è una più precisa che la batterebbe.
-      const e = esempioCornice(n);
-      box.innerHTML = htmlCarta(e.id, { piccola: true, aspetto: e.aspetto });
-      const el = box.firstElementChild as HTMLElement | null;
-      if (el && url) {
-        el.classList.add("con-cornice");
-        el.style.setProperty("--cornice", `url('${url}')`);
-      }
-      return;
-    }
-    case "energie":
-      box.innerHTML = htmlTipo(n as Tipo, "off-energia");
-      return;
     case "ritratti":
       box.innerHTML = htmlRitrattoPersonaggio(n, "off-ritratto");
       return;
@@ -477,7 +424,7 @@ const officina: Schermata = (sezione, dati) => {
         <summary>Metti i tuoi file in <code>asset/&lt;cartella&gt;/</code>, col nome scritto sotto ogni voce. <span class="off-intro-apri">Come funziona</span></summary>
         <p>Qui puoi sostituire <b>ogni immagine, suono e musica</b> del gioco con file tuoi: disegni, foto, o risorse libere da diritti (per esempio con licenza CC0). Come si fa:</p>
         <ol>
-          <li>Metti il file nella cartella <code>asset/&lt;cartella&gt;/</code> del progetto, <b>col nome indicato</b> sotto ogni voce (per esempio <code>asset/creature/favillo.png</code>).</li>
+          <li>Metti il file nella cartella <code>asset/&lt;cartella&gt;/</code> del progetto, <b>col nome indicato</b> sotto ogni voce (per esempio <code>asset/carte/favillo.png</code>).</li>
           <li>Con <code>npm run dev</code> acceso il gioco lo vede da solo: la pagina si ricarica e il file è già al suo posto.</li>
           <li><code>npm run asset</code> controlla che i nomi siano giusti; l'elenco completo, con misure e consigli, è in <code>asset/LEGGIMI.md</code>.</li>
         </ol>
@@ -685,6 +632,11 @@ const officina: Schermata = (sezione, dati) => {
 
   // ── Clic ──
   const daRidisegnare = new Set<string>();
+  // La cromatica senza file è la carta normale ricolorata: cambiando quella, cambia anche lei.
+  const segnaDaRidisegnare = (a: Asset) => {
+    daRidisegnare.add(a.id);
+    if (a.cartella === "carte" && perId.has(`${a.id}-cromatico`)) daRidisegnare.add(`${a.id}-cromatico`);
+  };
   sezioni.addEventListener("click", async (e) => {
     const t = e.target as HTMLElement;
     const el = t.closest<HTMLElement>(".off-voce");
@@ -697,14 +649,14 @@ const officina: Schermata = (sezione, dati) => {
     else if (t.closest(".off-prova")) el.querySelector<HTMLInputElement>(".off-input")!.click();
     else if (t.closest(".off-annulla")) {
       if (suonaOra === a.id) fermaSuono();
-      daRidisegnare.add(a.id);
+      segnaDaRidisegnare(a);
       annullaProva(a.id);
       avviso("Prova annullata: torna il disegno del gioco (o il file della cartella).");
     } else if (t.closest(".off-scarica")) {
       const m = modelli(a)[Number(t.closest<HTMLElement>(".off-scarica")!.dataset.modello)];
       try {
-        await scaricaCanvas(await m.disegna(), a.nome);
-        avviso(`Scaricato ${a.nome}.png: mettilo in asset/${a.cartella}/ quando è pronto.`);
+        await scaricaCanvas(await m.disegna(), m.aiuto?.file ?? a.nome);
+        avviso(m.aiuto?.avviso ?? `Scaricato ${a.nome}.png: mettilo in asset/${a.cartella}/ quando è pronto.`);
       } catch (err) {
         console.error(err);
         avviso("Non sono riuscito a preparare il modello di questa voce.");
@@ -724,7 +676,7 @@ const officina: Schermata = (sezione, dati) => {
       return;
     }
     if (suonaOra === a.id) fermaSuono();
-    daRidisegnare.add(a.id);
+    segnaDaRidisegnare(a);
     provaFile(a.id, file);
     suona("conferma");
     avviso("In prova fino alla chiusura della pagina. Per tenerlo, copialo nella cartella.");
