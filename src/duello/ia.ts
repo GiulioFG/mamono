@@ -1,7 +1,7 @@
 import { carta, eBase } from "../carte/carte.ts";
 import { forma } from "../carte/forme.ts";
 import type { CartaAiuto, Via } from "../carte/modello.ts";
-import { COLPO_MINIMO, MANO_ZAINO, PESCA_TACCUINO, TRAMONTO_DAL_GIRO } from "../carte/numeri.ts";
+import { COLPO_MINIMO, DANNO_FIONDA, MANO_ZAINO, PESCA_TACCUINO, TRAMONTO_DAL_GIRO } from "../carte/numeri.ts";
 import {
   altro,
   basiInMano,
@@ -47,7 +47,7 @@ import {
  * Tre livelli: 1 gioca onesto e ingenuo (spende il mana senza il passo avanti, niente ritirate,
  * niente aiuti «cattivi» come la sabbia, la nebbia o l'esca); 2 usa tutto; 3 in più legge i tipi
  * (manda avanti chi colpisce la debolezza avversaria, ritira chi la subisce), riempie la panchina
- * e cura prima.
+ * e cura prima. Tutti e tre, se una mossa vince il duello subito, fanno quella.
  *
  * Deterministico: niente Math.random, gli stessi stati danno le stesse mosse.
  */
@@ -411,15 +411,24 @@ function valutaAiuto(s: StatoDuello, lato: Lato, mossa: Extract<Azione, { a: "ai
       return dannoAtteso(s, altro(lato), av.attiva, att) >= 40 ? 20 : -1;
     }
     case "fionda": {
+      // Il KO in panchina dà un premio, e se è l'ultimo che manca la Fionda vince il duello: vale
+      // più di qualunque altra mossa. `mossaIA` la fa già prima di guardare i punti (la prova con
+      // `esegui`), ma il punteggio lo dice lo stesso: prima valeva 60 anche allora, e un'evoluzione
+      // o un attacco le passavano davanti (revisione della fase 1).
       const ig = prendi(av, b!.avversario!)!;
-      return pvRimasti(ig) <= 20 ? 60 : 10;
+      if (pvRimasti(ig) > DANNO_FIONDA) return 10;
+      return g.premiPresi + 1 >= PREMI ? 300 : 60;
     }
     case "seme":
       // Anche la base del Seme esce dal mazzo (vedi `scorta`).
       return g.panchina.length < POSTI_PANCHINA ? valorePesca(s, lato, 1, 35 - g.panchina.length * 5) : -1;
     case "tamburo":
-      // Il passo avanti dice da solo se i 30 in più valgono il mana; l'ingenuo non ci pensa.
-      return livello === 1 ? -1 : 1;
+      // Il passo avanti dice da solo se i 30 in più valgono il mana; l'ingenuo non ci pensa. Le
+      // regole lo offrono solo se dopo resta il mana per l'attacco, ma l'attacco può non servire
+      // (uno che regala l'ultimo premio vale 0 in `attaccoMigliore`): allora il Tamburo è una
+      // carta rara buttata, e non si gioca (revisione della fase 1).
+      if (livello === 1) return -1;
+      return attaccoMigliore(esegui(s, lato, mossa), lato) > 0 ? 1 : -1;
     case "togli-mana":
       if (livello === 1) return -1;
       return av.manaMassimo >= 3 ? 30 : 12;
@@ -536,6 +545,7 @@ function perLaPanchina(s: StatoDuello, lato: Lato, m: Azione): boolean {
  * La prossima mossa dell'avversario (deve toccare a lui: turno, promozione o scarto). `piano` è la
  * via che preferisce (`Avversario.piano`): le sue forme valgono il `BONUS_PIANO` in più. Con
  * `fissa` evolve solo in quella via: serve alle misure delle vie (brief §14), non agli sfidanti.
+ * Prima di dare punti guarda se una mossa vince subito: quella si fa, a ogni livello.
  */
 export function mossaIA(s: StatoDuello, lato: Lato, livello: Livello, piano?: Via, fissa = false): Azione {
   const mosse = possibili(s, lato);
@@ -557,6 +567,28 @@ export function mossaIA(s: StatoDuello, lato: Lato, livello: Livello, piano?: Vi
     );
   }
 
+  // Una mossa che vince adesso si fa e basta, qualunque sia: un attacco, la Fionda sull'ultimo
+  // premio, ogni mossa a cui l'IA sta pensando. Il passo avanti qui sotto non la vedrebbe: a duello
+  // finito `attaccoMigliore` vale 0, quindi una mossa che vince sembrava costare l'attacco che non
+  // serve più, e l'IA evolveva o attaccava invece di vincere (revisione della fase 1). Vale anche
+  // per il livello 1: è ingenuo nello spendere, non cieco davanti alla vittoria; una vittoria
+  // lasciata lì non lo rende più facile da battere in un modo che si capisca, sembra solo un guasto.
+  // Si provano gli attacchi e le mosse candidate (quelle che valgono qualcosa: la Fionda c'è
+  // sempre), con lo stesso `esegui` del passo avanti. Non il passo: quello che fa vincere passando
+  // (il veleno a fine turno, il mazzo vuoto dell'altro) arriva comunque quando il turno finisce.
+  // Né le mosse che l'IA non farebbe: provarle tutte, a ogni mossa, raddoppiava il tempo delle
+  // misure (gli aiuti tenuti in mano, gli ordini della Lente, le evoluzioni che non convengono).
+  const dopo = new Map<Azione, StatoDuello>();
+  const statoDopo = (m: Azione) => {
+    if (!dopo.has(m)) dopo.set(m, esegui(s, lato, m));
+    return dopo.get(m)!;
+  };
+  const vince = (m: Azione) => {
+    const d = statoDopo(m);
+    return d.fase === "fine" && d.vincitore === lato;
+  };
+  for (const m of mosse) if (m.a === "attacca" && vince(m)) return m;
+
   // Ogni spesa si confronta con l'attacco che lascia: una mossa che toglie il colpo del turno
   // deve valere più del colpo. Il passo avanti è `esegui` stesso, quindi vale anche per la
   // ritirata verso un attaccante migliore o per la rete che sblocca un attacco più caro.
@@ -567,12 +599,13 @@ export function mossaIA(s: StatoDuello, lato: Lato, livello: Livello, piano?: Vi
     if (m.a === "attacca" || m.a === "passa") continue;
     const base = valoreMossa(s, lato, m, livello, piano, fissa);
     if (base <= 0) continue;
+    if (vince(m)) return m;
     // Il livello 1 è ingenuo: spende come gli viene, senza chiedersi se poi gli resta il colpo.
     // Una cosa sola la sa: la panchina (evolverla, o riempirla quando c'è già qualcuno) si fa col
     // mana che avanza dall'attacco, non con quello. Senza, evolveva tutta la panchina e passava
     // turno dopo turno, e i suoi duelli finivano a mazzo vuoto invece che coi KO (passo B).
-    if (livello === 1 && primaAttacco > 0 && perLaPanchina(s, lato, m) && !attaccoMigliore(esegui(s, lato, m), lato)) continue;
-    const v = livello === 1 ? base : base + attaccoMigliore(esegui(s, lato, m), lato) - primaAttacco;
+    if (livello === 1 && primaAttacco > 0 && perLaPanchina(s, lato, m) && !attaccoMigliore(statoDopo(m), lato)) continue;
+    const v = livello === 1 ? base : base + attaccoMigliore(statoDopo(m), lato) - primaAttacco;
     if (v > punti) {
       migliore = m;
       punti = v;

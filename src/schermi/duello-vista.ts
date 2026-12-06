@@ -544,7 +544,14 @@ function motivoAiuto(s: StatoDuello, lato: Lato, c: CartaAiuto): string {
     case "rimescola":
       return "Non hai altre carte in mano.";
     case "tamburo":
-      return !puoAttaccareOra(s) ? "Chi comincia non attacca nel suo primo turno." : g.tamburoAlTurno === s.turno ? "Il tamburo l'hai già suonato." : "Non hai una creatura attiva.";
+      // Le condizioni di `bersagliAiuto`, una per una: dalla revisione della fase 1 si spegne anche
+      // se l'attiva dorme o se, pagato il Tamburo, non resta il mana per l'attacco, e va detto quale.
+      if (!puoAttaccareOra(s)) return "Chi comincia non attacca nel suo primo turno.";
+      if (g.tamburoAlTurno === s.turno) return "Il tamburo l'hai già suonato.";
+      if (!g.attiva) return "Non hai una creatura attiva.";
+      if (!puoMuoversi(g.attiva)) return "La tua creatura attiva dorme: in questo turno non attacca.";
+      if (!av.attiva) return "L'avversario non ha una creatura attiva.";
+      return `Pagato il tamburo, ti resterebbero ${g.mana - c.costo} mana: l'attacco ne costa ${costoAttacco(s, lato)}.`;
     case "nebbia":
       return "L'avversario non ha carte in mano.";
     case "richiama":

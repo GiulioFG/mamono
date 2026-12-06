@@ -966,7 +966,8 @@ function permutazioni(n: number): number[][] {
 }
 
 /**
- * I bersagli possibili di un aiuto (il mana lo controlla `possibili`). `[undefined]` = si gioca
+ * I bersagli possibili di un aiuto (il mana della carta lo controlla `possibili`; il Tamburo guarda
+ * anche quello che deve restare per l'attacco). `[undefined]` = si gioca
  * senza scegliere niente; `[]` = ora non si può giocare (giocarlo non farebbe niente, o una
  * regola lo vieta, ed è meglio non sprecarlo per sbaglio).
  */
@@ -1017,8 +1018,13 @@ export function bersagliAiuto(s: StatoDuello, lato: Lato, c: CartaAiuto): Array<
       return g.mano.length > 1 ? [undefined] : [];
     case "seme":
       return g.panchina.length < POSTI_PANCHINA ? primiPerCarta(g.mazzo, eBase) : [];
-    case "tamburo":
-      return g.attiva && puoAttaccareOra(s) && g.tamburoAlTurno !== s.turno ? [undefined] : [];
+    case "tamburo": {
+      // Solo se l'attiva colpirà davvero in questo turno: sveglia, con un'attiva avversaria davanti
+      // e, pagato il Tamburo, ancora col mana del suo attacco. Se no il Tamburo è una carta rara e
+      // 2 mana buttati: lo si giocava anche con l'attiva addormentata (revisione della fase 1).
+      const colpira = g.attiva && puoMuoversi(g.attiva) && puoAttaccareOra(s) && av.attiva && costoAttacco(s, lato) <= g.mana - c.costo;
+      return colpira && g.tamburoAlTurno !== s.turno ? [undefined] : [];
+    }
     case "zaino":
       return g.mazzo.length && g.mano.length - 1 < MANO_ZAINO ? [undefined] : [];
     case "nebbia":

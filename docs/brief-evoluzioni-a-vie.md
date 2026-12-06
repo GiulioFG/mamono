@@ -466,6 +466,8 @@ l'intelligenza e gli avversari sono arrivati col passo B, più sotto.*
   turno dopo che non ne passa nessuno.
 - **La Fionda** conta il KO subito, col premio: se no una creatura a 0 PV restava in panchina fino
   a fine turno, e un Fischietto poteva perfino mandarla in campo.
+- **Il Contraccolpo vale anche sul KO**: chi manda KO la creatura col Contraccolpo subisce i 20 lo
+  stesso, perché la creatura colpisce mentre cade (deciso nella revisione della fase 1).
 - **Il Tramonto** vale solo sull'attacco all'attiva. Per ora si annuncia con una riga del
   registro; la scritta è del passo C.
 - **La Rete da pesca**: le evoluzioni si pagano solo col mana tuo; le altre spese consumano prima
@@ -722,3 +724,38 @@ da `opzioneEvolvi` in `src/schermi/duello-vista.ts`)
   come in ogni menu del gioco: un menu a griglia è un lavoro di `menu.ts`, per tutti i fogli.
 - Il segno della via sulla carta col disegno si è provato con un disegno di prova: le carte delle
   forme non hanno ancora un'immagine vera.
+
+### Revisione della fase 1
+
+*Le correzioni della revisione dei passi A, B e C, il 06/12/2026.*
+
+- **L'intelligenza fa la mossa che vince subito** (`mossaIA` in `src/duello/ia.ts`). Cosa: prima di
+  dare punti prova gli attacchi e le mosse candidate (quelle che valgono qualcosa: la Fionda c'è
+  sempre) e, se una la fa vincere, fa quella; la Fionda che prende l'ultimo premio vale anche più
+  di ogni altra mossa nel punteggio. Perché: con l'ultimo premio da prendere, la Fionda su una
+  creatura a 10 PV e un'attiva avversaria che non cadeva, ai livelli 2 e 3 l'IA evolveva o
+  attaccava. Il passo avanti confronta l'attacco prima e dopo una mossa, e a duello finito
+  l'attacco vale 0: la mossa che vinceva sembrava costare il colpo. **Vale anche per il livello
+  1**: è ingenuo nello spendere il mana, non cieco davanti alla vittoria. Una vittoria lasciata lì
+  non lo rende più facile in un modo che si capisca, sembra un guasto (evolveva coi 2 mana
+  dell'attacco che chiudeva il duello). Non si prova il passo, perché quello che fa vincere
+  passando (il veleno a fine turno, il mazzo vuoto dell'altro) arriva comunque a fine turno, né le
+  mosse che l'IA non farebbe: provarle tutte, a ogni mossa, raddoppiava la durata dei test (da 41
+  a 86 secondi, e tre misure passavano il minuto e fallivano). Così la suite resta a 41 secondi.
+- **Il Tamburo si suona solo se l'attiva attacca davvero** (`bersagliAiuto` in
+  `src/duello/regole.ts`). Cosa: serve un'attiva sveglia, un'attiva avversaria davanti e, pagato il
+  Tamburo, il mana del suo attacco; spento, il foglio dice perché («La tua creatura attiva dorme…»,
+  «Pagato il tamburo, ti resterebbero 2 mana: l'attacco ne costa 3.»). L'IA in più non lo suona
+  se l'attacco che resta non le conviene (uno che regala l'ultimo premio). Perché: bastava avere
+  un'attiva dal secondo turno, e l'IA lo giocava con l'attiva addormentata, buttando una carta rara
+  e 2 mana.
+- **Il Contraccolpo vale anche sul KO** (deciso, il codice non cambia). Cosa: chi manda KO la
+  creatura col Contraccolpo subisce i 20 lo stesso, e l'IA lo mette nel conto; un test lo fissa.
+  Perché: la creatura colpisce mentre cade, e la regola resta quella che si legge sulla carta,
+  senza eccezioni.
+
+Le misure, coi semi dei test: si muove solo il livello 1, che ora prende le vittorie che lasciava.
+Membri delle palestre dal 78% al 75% (il più duro, Ugo, dal 67% al 64%), livello 2 contro 1 dal
+67% al 64% sui 300 duelli. Maestri, campioni, mazzi iniziali, coppie di vie e mazzo vuoto restano
+quelli del passo B (le coppie di vie a mazzo vuoto 41 su 1080 invece di 38). Con la vittoria
+subito solo ai livelli 2 e 3 non si muoverebbe nessun numero.

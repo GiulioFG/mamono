@@ -230,6 +230,21 @@ describe("i menu delle carte", () => {
     expect(motivoBloccata(s, 0, 0)).toMatch(/turno/);
   });
 
+  it("dice perché il Tamburo non si suona: l'attiva dorme, o pagato il Tamburo non resta il mana dell'attacco", () => {
+    // Revisione della fase 1: il Tamburo si spegne in due casi nuovi, e prima con l'attiva
+    // addormentata il motivo era «Non hai una creatura attiva.».
+    const s = tavoloVista();
+    const g = s.giocatori[0];
+    g.mano = ["tamburo"];
+    g.attiva = { ...g.attiva!, carta: "fiammagno" };
+    g.mana = 4;
+    expect(motivoBloccata(s, 0, 0)).toBe("Pagato il tamburo, ti resterebbero 2 mana: l'attacco ne costa 3.");
+    g.mana = 5;
+    expect(motivoBloccata(s, 0, 0)).toBeNull();
+    g.attiva.stato = "addormentato";
+    expect(motivoBloccata(s, 0, 0)).toBe("La tua creatura attiva dorme: in questo turno non attacca.");
+  });
+
   it("il foglio «Evolvi» di una base: le tre fasi 1 da 2 mana, spente col motivo finché il mana non basta", () => {
     const s = tavoloVista();
     const g = s.giocatori[0];

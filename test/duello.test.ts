@@ -863,6 +863,27 @@ describe("gli aiuti (brief delle vie, §8)", () => {
     expect(dannoAtteso(s, 0)).toBe(50);
     expect(giocate(s, "tamburo")).toEqual([]);
     expect(giocate(tavolo({ mio: inGioco("favillo"), suo: inGioco("grevo"), manoMia: ["tamburo"], turno: 1 }), "tamburo")).toEqual([]);
+
+    // Revisione della fase 1: non con l'attiva addormentata, né quando, pagato il Tamburo (2 mana),
+    // non resta il mana dell'attacco. Fiammagno attacca con 3: col Tamburo ne servono 5.
+    const fiammagno = (mana: number, stato: InGioco["stato"] = null) =>
+      tavolo({ mio: { ...inGioco("fiammagno"), stato }, suo: inGioco("grevo"), manoMia: ["tamburo"], mana, turno: 6 });
+    expect(giocate(fiammagno(8, "addormentato"), "tamburo")).toEqual([]);
+    expect(giocate(fiammagno(3), "tamburo")).toEqual([]);
+    expect(giocate(fiammagno(4), "tamburo")).toEqual([]);
+    expect(giocate(fiammagno(5), "tamburo")).toEqual([{ a: "aiuto", mano: 0 }]);
+    for (const livello of [1, 2, 3] as Livello[]) expect(mossaIA(fiammagno(3, "addormentato"), 0, livello), `livello ${livello}`).toEqual({ a: "passa" });
+
+    // E l'IA non lo suona per un attacco che non farà: Fiammagno a 10 PV contro il contraccolpo di
+    // Grevo regalerebbe a Rino l'ultimo premio. Il Tamburo le regole lo offrono, ma resta in mano.
+    const inutile = premiRimasti(
+      tavolo({ mio: inGioco("fiammagno", 140), suo: inGioco("grevo"), panchinaSua: [inGioco("tizzone")], manoMia: ["tamburo"], mana: 5, turno: 6 }),
+      1,
+      1,
+    );
+    inutile.giocatori[1].attiva!.contraccolpo = { quanto: 20, fino: inutile.turno };
+    expect(giocate(inutile, "tamburo")).toEqual([{ a: "aiuto", mano: 0 }]);
+    for (const livello of [2, 3] as Livello[]) expect(mossaIA(inutile, 0, livello), `livello ${livello}`).toEqual({ a: "passa" });
   });
 
   it("Zaino: peschi finché hai 5 carte in mano", () => {
@@ -922,6 +943,24 @@ describe("gli effetti delle forme (brief delle vie, §5)", () => {
     let s = esegui(tavolo({ mio: inGioco("ciottolo-control-1"), suo: inGioco("fosco") }), 0, { a: "attacca" });
     s = esegui(s, 1, { a: "attacca" });
     expect(s.giocatori[1].attiva!.danni).toBe(30 + 20);
+  });
+
+  it("Contraccolpo: chi la manda KO subisce i 20 lo stesso (colpisce mentre cade), e l'IA lo mette nel conto", () => {
+    // Deciso nella revisione della fase 1 (brief, §16): il KO non ferma il contraccolpo.
+    let s = tavolo({ mio: inGioco("fosco"), suo: inGioco("grevo", 70), panchinaSua: [inGioco("tizzone")] });
+    s.giocatori[1].attiva!.contraccolpo = { quanto: 20, fino: s.turno };
+    s = esegui(s, 0, { a: "attacca" });
+    expect([s.fase, s.giocatori[1].attiva, s.giocatori[0].premiPresi, s.giocatori[0].attiva!.danni]).toEqual(["promozione", null, 1, 20]);
+    expect(messaggi(s)).toContain("grevo di Rino ricambia il colpo.");
+    // Con 10 PV Fosco manderebbe KO Grevo (un premio dei tre) e il contraccolpo darebbe a Rino l'ultimo.
+    const ultimo = premiRimasti(
+      tavolo({ mio: inGioco("fosco", 50), suo: inGioco("grevo", 70), panchinaMia: [inGioco("tizzone")], panchinaSua: [inGioco("tizzone")], mana: 1 }),
+      1,
+      1,
+    );
+    ultimo.giocatori[1].attiva!.contraccolpo = { quanto: 20, fino: ultimo.turno };
+    for (const livello of [1, 2, 3] as Livello[]) expect(mossaIA(ultimo, 0, livello), `livello ${livello}`).toEqual({ a: "passa" });
+    expect(esegui(ultimo, 0, { a: "attacca" })).toMatchObject({ fase: "fine", vincitore: 1 });
   });
 
   it("Richiamo: si può tirare in campo una creatura della panchina avversaria prima del colpo", () => {
@@ -1160,6 +1199,32 @@ describe("l'avversario guidato dal gioco", () => {
     expect(evoluzioniViste).toBeGreaterThan(10);
     expect(fasi2).toBeGreaterThan(0);
   }, 30_000);
+
+  it("una mossa che vince subito si fa: la Fionda sull'ultimo premio, con qualunque attiva", () => {
+    // Revisione della fase 1: manca un premio, in mano c'è solo la Fionda e nella panchina di Rino
+    // una creatura a 10 PV; Grevo Control 2 (230 PV) non va KO in questo turno. A duello finito
+    // l'attacco migliore vale 0, quindi la Fionda sembrava costare l'attacco: ai livelli 2 e 3
+    // l'IA evolveva (Favillo, Ondina) o attaccava (Fiammardo) invece di vincere.
+    for (const [attiva, mana] of [["favillo", 5], ["fiammardo", 3], ["ondina", 2]] as const) {
+      const s = premiRimasti(
+        tavolo({ mio: inGioco(attiva), suo: inGioco("grevo-control-2"), panchinaSua: [inGioco("felcina", 40)], manoMia: ["fionda"], mana }),
+        0,
+        1,
+      );
+      for (const livello of [1, 2, 3] as Livello[]) {
+        const m = mossaIA(s, 0, livello);
+        expect(m, `${attiva}, livello ${livello}`).toEqual({ a: "aiuto", mano: 0, bersaglio: { avversario: 0 } });
+        expect(esegui(s, 0, m)).toMatchObject({ fase: "fine", vincitore: 0 });
+      }
+    }
+  });
+
+  it("anche il livello 1 prende la vittoria che ha davanti, invece di spendere il mana dell'attacco", () => {
+    // Muschietto ha 10 PV e manca l'ultimo premio. Il livello 1 evolveva Favillo coi suoi 2 mana
+    // e poi non poteva più attaccare: ingenuo nello spendere sì, cieco davanti alla vittoria no.
+    const s = premiRimasti(tavolo({ mio: inGioco("favillo"), suo: inGioco("muschietto", 60), panchinaSua: [inGioco("tizzone")], mana: 2 }), 0, 1);
+    for (const livello of [1, 2, 3] as Livello[]) expect(mossaIA(s, 0, livello), `livello ${livello}`).toEqual({ a: "attacca" });
+  });
 });
 
 describe("i KO che ci si fa da soli, e il mana quando l'attacco chiude il turno", () => {
