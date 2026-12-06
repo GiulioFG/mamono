@@ -38,8 +38,8 @@ Nomi scritti: **0** su 53.
 
 - Ogni creatura che esce da una busta ha il **0,3%** di essere cromatica.
   Dopo 99 buste di fila senza cromatiche, la successiva ne ha una di sicuro.
-- Nell'album, sulle creature di cui hai la cromatica, scegli quale versione usare: tutte le sue
-  copie, nei mazzi e nei duelli, si vedono così. Gli aiuti non hanno la cromatica.
+- Nell'album, sulle creature di cui hai la cromatica, scegli quale versione usare: nei mazzi e
+  nei duelli la carta si vede così. Gli aiuti non hanno la cromatica.
 
 ## Come si sostituisce il resto
 

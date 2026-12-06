@@ -4,14 +4,14 @@
 
 I numeri che il gioco usa davvero, carta per carta: sono quelli da scrivere sulle tue carte
 (`asset/carte/<id>.png`, 750×1050). Il nome non c'è perché lo decidi tu, in `asset/nomi.txt`.
-Quando un numero cambia perché lo si tara, qui la carta prende la data del cambio, e se la sua
-immagine è più vecchia finisce nell'elenco «Da ridisegnare» qui sotto.
+Quando un numero cambia perché lo si tara, qui la carta prende il giorno e l'ora del cambio, e
+se una sua immagine è stata salvata prima finisce nell'elenco «Da ridisegnare» qui sotto.
 
 Carte con un'immagine: **0** su 53.
 
 ## Da ridisegnare: 0
 
-Nessuna: ogni immagine è più recente dei valori della sua carta (o è dello stesso giorno).
+Nessuna: ogni immagine è stata salvata dopo l'ultimo cambio dei valori della sua carta.
 
 ## Brace
 
@@ -26,8 +26,8 @@ Base · Brace · comune · costo **1** · PV **50** · ritirata 1
 
 Debolezza: Ombra (×2) · Resistenza: nessuna
 
-<!-- valori favillo 016f30a9 2026-12-06 -->
-<sub>valori del 2026-12-06</sub>
+<!-- valori favillo 016f30a9 mai -->
+<sub>valori di partenza</sub>
 
 ### `fiammardo` — senza immagine
 
@@ -42,8 +42,8 @@ Evolve da `favillo`: sopra di lei costa **2** (da sola 3).
 
 Debolezza: Ombra (×2) · Resistenza: Germoglio (−20)
 
-<!-- valori fiammardo 441db4ad 2026-12-06 -->
-<sub>valori del 2026-12-06</sub>
+<!-- valori fiammardo 441db4ad mai -->
+<sub>valori di partenza</sub>
 
 ### `fiammagno` — senza immagine
 
@@ -58,8 +58,8 @@ Evolve da `fiammardo`: sopra di lei costa **3** (da sola 6).
 
 Debolezza: Ombra (×2) · Resistenza: Germoglio (−20)
 
-<!-- valori fiammagno 1d415c9d 2026-12-06 -->
-<sub>valori del 2026-12-06</sub>
+<!-- valori fiammagno 1d415c9d mai -->
+<sub>valori di partenza</sub>
 
 ### `tizzone` — senza immagine
 
@@ -72,8 +72,8 @@ Base · Brace · comune · costo **2** · PV **60** · ritirata 1
 
 Debolezza: Ombra (×2) · Resistenza: nessuna
 
-<!-- valori tizzone 6186cd55 2026-12-06 -->
-<sub>valori del 2026-12-06</sub>
+<!-- valori tizzone 6186cd55 mai -->
+<sub>valori di partenza</sub>
 
 ### `tizzonante` — senza immagine
 
@@ -88,8 +88,8 @@ Evolve da `tizzone`: sopra di lei costa **2** (da sola 4).
 
 Debolezza: Ombra (×2) · Resistenza: Germoglio (−20)
 
-<!-- valori tizzonante 69c964a5 2026-12-06 -->
-<sub>valori del 2026-12-06</sub>
+<!-- valori tizzonante 69c964a5 mai -->
+<sub>valori di partenza</sub>
 
 ### `cenerino` — senza immagine
 
@@ -102,8 +102,8 @@ Base · Brace · comune · costo **1** · PV **40** · ritirata 1
 
 Debolezza: Ombra (×2) · Resistenza: nessuna
 
-<!-- valori cenerino fe1020c3 2026-12-06 -->
-<sub>valori del 2026-12-06</sub>
+<!-- valori cenerino fe1020c3 mai -->
+<sub>valori di partenza</sub>
 
 ### `ceneraccio` — senza immagine
 
@@ -118,8 +118,8 @@ Evolve da `cenerino`: sopra di lei costa **2** (da sola 3).
 
 Debolezza: Ombra (×2) · Resistenza: Germoglio (−20)
 
-<!-- valori ceneraccio 955c277f 2026-12-06 -->
-<sub>valori del 2026-12-06</sub>
+<!-- valori ceneraccio 955c277f mai -->
+<sub>valori di partenza</sub>
 
 ### `fornace` — senza immagine
 
@@ -132,8 +132,8 @@ Base leggendaria · Brace · rara · costo **6** · PV **120** · ritirata 1
 
 Debolezza: Ombra (×2) · Resistenza: Germoglio (−20)
 
-<!-- valori fornace 1715312b 2026-12-06 -->
-<sub>valori del 2026-12-06</sub>
+<!-- valori fornace 1715312b mai -->
+<sub>valori di partenza</sub>
 
 ## Germoglio
 
@@ -148,8 +148,8 @@ Base · Germoglio · comune · costo **2** · PV **60** · ritirata 1
 
 Debolezza: Brace (×2) · Resistenza: nessuna
 
-<!-- valori muschietto 28a4258e 2026-12-06 -->
-<sub>valori del 2026-12-06</sub>
+<!-- valori muschietto 28a4258e mai -->
+<sub>valori di partenza</sub>
 
 ### `muschione` — senza immagine
 
@@ -164,8 +164,8 @@ Evolve da `muschietto`: sopra di lei costa **2** (da sola 4).
 
 Debolezza: Brace (×2) · Resistenza: Pietra (−20)
 
-<!-- valori muschione df1c82fd 2026-12-06 -->
-<sub>valori del 2026-12-06</sub>
+<!-- valori muschione df1c82fd mai -->
+<sub>valori di partenza</sub>
 
 ### `selvarbo` — senza immagine
 
@@ -180,8 +180,8 @@ Evolve da `muschione`: sopra di lei costa **2** (da sola 6).
 
 Debolezza: Brace (×2) · Resistenza: Pietra (−20)
 
-<!-- valori selvarbo 6182d595 2026-12-06 -->
-<sub>valori del 2026-12-06</sub>
+<!-- valori selvarbo 6182d595 mai -->
+<sub>valori di partenza</sub>
 
 ### `felcina` — senza immagine
 
@@ -194,8 +194,8 @@ Base · Germoglio · comune · costo **1** · PV **40** · ritirata 1
 
 Debolezza: Brace (×2) · Resistenza: nessuna
 
-<!-- valori felcina 6bdb01a4 2026-12-06 -->
-<sub>valori del 2026-12-06</sub>
+<!-- valori felcina 6bdb01a4 mai -->
+<sub>valori di partenza</sub>
 
 ### `frondosa` — senza immagine
 
@@ -210,8 +210,8 @@ Evolve da `felcina`: sopra di lei costa **2** (da sola 3).
 
 Debolezza: Brace (×2) · Resistenza: Pietra (−20)
 
-<!-- valori frondosa 579d4fde 2026-12-06 -->
-<sub>valori del 2026-12-06</sub>
+<!-- valori frondosa 579d4fde mai -->
+<sub>valori di partenza</sub>
 
 ### `ghiandino` — senza immagine
 
@@ -224,8 +224,8 @@ Base · Germoglio · comune · costo **1** · PV **50** · ritirata 1
 
 Debolezza: Brace (×2) · Resistenza: nessuna
 
-<!-- valori ghiandino 9eb12a9d 2026-12-06 -->
-<sub>valori del 2026-12-06</sub>
+<!-- valori ghiandino 9eb12a9d mai -->
+<sub>valori di partenza</sub>
 
 ### `quercione` — senza immagine
 
@@ -240,8 +240,8 @@ Evolve da `ghiandino`: sopra di lei costa **3** (da sola 4).
 
 Debolezza: Brace (×2) · Resistenza: Pietra (−20)
 
-<!-- valori quercione 2f492917 2026-12-06 -->
-<sub>valori del 2026-12-06</sub>
+<!-- valori quercione 2f492917 mai -->
+<sub>valori di partenza</sub>
 
 ## Pietra
 
@@ -256,8 +256,8 @@ Base · Pietra · comune · costo **2** · PV **70** · ritirata 1
 
 Debolezza: Germoglio (×2) · Resistenza: Tuono (−20)
 
-<!-- valori grevo 524f7b6f 2026-12-06 -->
-<sub>valori del 2026-12-06</sub>
+<!-- valori grevo 524f7b6f mai -->
+<sub>valori di partenza</sub>
 
 ### `grevone` — senza immagine
 
@@ -272,8 +272,8 @@ Evolve da `grevo`: sopra di lei costa **2** (da sola 4).
 
 Debolezza: Germoglio (×2) · Resistenza: Tuono (−20)
 
-<!-- valori grevone a735aa3e 2026-12-06 -->
-<sub>valori del 2026-12-06</sub>
+<!-- valori grevone a735aa3e mai -->
+<sub>valori di partenza</sub>
 
 ### `basaltino` — senza immagine
 
@@ -286,8 +286,8 @@ Base · Pietra · comune · costo **2** · PV **60** · ritirata 1
 
 Debolezza: Germoglio (×2) · Resistenza: nessuna
 
-<!-- valori basaltino ea6dc6be 2026-12-06 -->
-<sub>valori del 2026-12-06</sub>
+<!-- valori basaltino ea6dc6be mai -->
+<sub>valori di partenza</sub>
 
 ### `basaltone` — senza immagine
 
@@ -302,8 +302,8 @@ Evolve da `basaltino`: sopra di lei costa **2** (da sola 4).
 
 Debolezza: Germoglio (×2) · Resistenza: Tuono (−20)
 
-<!-- valori basaltone 959ecc7e 2026-12-06 -->
-<sub>valori del 2026-12-06</sub>
+<!-- valori basaltone 959ecc7e mai -->
+<sub>valori di partenza</sub>
 
 ### `ciottolo` — senza immagine
 
@@ -316,8 +316,8 @@ Base · Pietra · comune · costo **1** · PV **40** · ritirata 1
 
 Debolezza: Germoglio (×2) · Resistenza: nessuna
 
-<!-- valori ciottolo bc6b9c34 2026-12-06 -->
-<sub>valori del 2026-12-06</sub>
+<!-- valori ciottolo bc6b9c34 mai -->
+<sub>valori di partenza</sub>
 
 ### `macigno` — senza immagine
 
@@ -332,8 +332,8 @@ Evolve da `ciottolo`: sopra di lei costa **3** (da sola 4).
 
 Debolezza: Germoglio (×2) · Resistenza: Tuono (−20)
 
-<!-- valori macigno 57e21a79 2026-12-06 -->
-<sub>valori del 2026-12-06</sub>
+<!-- valori macigno 57e21a79 mai -->
+<sub>valori di partenza</sub>
 
 ## Tuono
 
@@ -348,8 +348,8 @@ Base · Tuono · comune · costo **1** · PV **40** · ritirata 1
 
 Debolezza: Pietra (×2) · Resistenza: nessuna
 
-<!-- valori scattino 0d80acae 2026-12-06 -->
-<sub>valori del 2026-12-06</sub>
+<!-- valori scattino 0d80acae mai -->
+<sub>valori di partenza</sub>
 
 ### `saettone` — senza immagine
 
@@ -364,8 +364,8 @@ Evolve da `scattino`: sopra di lei costa **2** (da sola 3).
 
 Debolezza: Pietra (×2) · Resistenza: Marea (−20)
 
-<!-- valori saettone fc68ce5b 2026-12-06 -->
-<sub>valori del 2026-12-06</sub>
+<!-- valori saettone fc68ce5b mai -->
+<sub>valori di partenza</sub>
 
 ### `volticchio` — senza immagine
 
@@ -378,8 +378,8 @@ Base · Tuono · comune · costo **1** · PV **50** · ritirata 1
 
 Debolezza: Pietra (×2) · Resistenza: nessuna
 
-<!-- valori volticchio 5e5ac009 2026-12-06 -->
-<sub>valori del 2026-12-06</sub>
+<!-- valori volticchio 5e5ac009 mai -->
+<sub>valori di partenza</sub>
 
 ### `anellampo` — senza immagine
 
@@ -394,8 +394,8 @@ Evolve da `volticchio`: sopra di lei costa **2** (da sola 3).
 
 Debolezza: Pietra (×2) · Resistenza: Marea (−20)
 
-<!-- valori anellampo a1542792 2026-12-06 -->
-<sub>valori del 2026-12-06</sub>
+<!-- valori anellampo a1542792 mai -->
+<sub>valori di partenza</sub>
 
 ### `nembino` — senza immagine
 
@@ -408,8 +408,8 @@ Base · Tuono · comune · costo **1** · PV **50** · ritirata 1
 
 Debolezza: Pietra (×2) · Resistenza: nessuna
 
-<!-- valori nembino 53bf684c 2026-12-06 -->
-<sub>valori del 2026-12-06</sub>
+<!-- valori nembino 53bf684c mai -->
+<sub>valori di partenza</sub>
 
 ### `nembone` — senza immagine
 
@@ -424,8 +424,8 @@ Evolve da `nembino`: sopra di lei costa **2** (da sola 3).
 
 Debolezza: Pietra (×2) · Resistenza: Marea (−20)
 
-<!-- valori nembone b9fefaa3 2026-12-06 -->
-<sub>valori del 2026-12-06</sub>
+<!-- valori nembone b9fefaa3 mai -->
+<sub>valori di partenza</sub>
 
 ### `tempestra` — senza immagine
 
@@ -438,8 +438,8 @@ Base leggendaria · Tuono · rara · costo **6** · PV **110** · ritirata 1
 
 Debolezza: Pietra (×2) · Resistenza: Marea (−20)
 
-<!-- valori tempestra a63d63e2 2026-12-06 -->
-<sub>valori del 2026-12-06</sub>
+<!-- valori tempestra a63d63e2 mai -->
+<sub>valori di partenza</sub>
 
 ## Marea
 
@@ -454,8 +454,8 @@ Base · Marea · comune · costo **1** · PV **50** · ritirata 1
 
 Debolezza: Tuono (×2) · Resistenza: nessuna
 
-<!-- valori ondina 33da2736 2026-12-06 -->
-<sub>valori del 2026-12-06</sub>
+<!-- valori ondina 33da2736 mai -->
+<sub>valori di partenza</sub>
 
 ### `ondalta` — senza immagine
 
@@ -470,8 +470,8 @@ Evolve da `ondina`: sopra di lei costa **3** (da sola 4).
 
 Debolezza: Tuono (×2) · Resistenza: Ombra (−20)
 
-<!-- valori ondalta d8e26d00 2026-12-06 -->
-<sub>valori del 2026-12-06</sub>
+<!-- valori ondalta d8e26d00 mai -->
+<sub>valori di partenza</sub>
 
 ### `marosone` — senza immagine
 
@@ -486,8 +486,8 @@ Evolve da `ondalta`: sopra di lei costa **2** (da sola 6).
 
 Debolezza: Tuono (×2) · Resistenza: Ombra (−20)
 
-<!-- valori marosone 45d852d5 2026-12-06 -->
-<sub>valori del 2026-12-06</sub>
+<!-- valori marosone 45d852d5 mai -->
+<sub>valori di partenza</sub>
 
 ### `corallina` — senza immagine
 
@@ -500,8 +500,8 @@ Base · Marea · comune · costo **2** · PV **60** · ritirata 1
 
 Debolezza: Tuono (×2) · Resistenza: Ombra (−20)
 
-<!-- valori corallina aed3a40f 2026-12-06 -->
-<sub>valori del 2026-12-06</sub>
+<!-- valori corallina aed3a40f mai -->
+<sub>valori di partenza</sub>
 
 ### `scogliera` — senza immagine
 
@@ -516,8 +516,8 @@ Evolve da `corallina`: sopra di lei costa **2** (da sola 4).
 
 Debolezza: Tuono (×2) · Resistenza: Ombra (−20)
 
-<!-- valori scogliera 6aab2b26 2026-12-06 -->
-<sub>valori del 2026-12-06</sub>
+<!-- valori scogliera 6aab2b26 mai -->
+<sub>valori di partenza</sub>
 
 ### `medusella` — senza immagine
 
@@ -530,8 +530,8 @@ Base · Marea · comune · costo **1** · PV **40** · ritirata 1
 
 Debolezza: Tuono (×2) · Resistenza: nessuna
 
-<!-- valori medusella d56cb464 2026-12-06 -->
-<sub>valori del 2026-12-06</sub>
+<!-- valori medusella d56cb464 mai -->
+<sub>valori di partenza</sub>
 
 ### `medusalta` — senza immagine
 
@@ -546,8 +546,8 @@ Evolve da `medusella`: sopra di lei costa **2** (da sola 3).
 
 Debolezza: Tuono (×2) · Resistenza: Ombra (−20)
 
-<!-- valori medusalta 1a8973be 2026-12-06 -->
-<sub>valori del 2026-12-06</sub>
+<!-- valori medusalta 1a8973be mai -->
+<sub>valori di partenza</sub>
 
 ## Ombra
 
@@ -562,8 +562,8 @@ Base · Ombra · comune · costo **1** · PV **50** · ritirata 1
 
 Debolezza: Marea (×2) · Resistenza: nessuna
 
-<!-- valori fosco 4fa68a58 2026-12-06 -->
-<sub>valori del 2026-12-06</sub>
+<!-- valori fosco 4fa68a58 mai -->
+<sub>valori di partenza</sub>
 
 ### `foscuro` — senza immagine
 
@@ -578,8 +578,8 @@ Evolve da `fosco`: sopra di lei costa **2** (da sola 3).
 
 Debolezza: Marea (×2) · Resistenza: Brace (−20)
 
-<!-- valori foscuro fe9b9be2 2026-12-06 -->
-<sub>valori del 2026-12-06</sub>
+<!-- valori foscuro fe9b9be2 mai -->
+<sub>valori di partenza</sub>
 
 ### `nebbiolo` — senza immagine
 
@@ -592,8 +592,8 @@ Base · Ombra · comune · costo **1** · PV **40** · ritirata 1
 
 Debolezza: Marea (×2) · Resistenza: nessuna
 
-<!-- valori nebbiolo 3709afd3 2026-12-06 -->
-<sub>valori del 2026-12-06</sub>
+<!-- valori nebbiolo 3709afd3 mai -->
+<sub>valori di partenza</sub>
 
 ### `caligine` — senza immagine
 
@@ -608,8 +608,8 @@ Evolve da `nebbiolo`: sopra di lei costa **2** (da sola 3).
 
 Debolezza: Marea (×2) · Resistenza: Brace (−20)
 
-<!-- valori caligine 1e802847 2026-12-06 -->
-<sub>valori del 2026-12-06</sub>
+<!-- valori caligine 1e802847 mai -->
+<sub>valori di partenza</sub>
 
 ### `penombra` — senza immagine
 
@@ -622,8 +622,8 @@ Base · Ombra · comune · costo **1** · PV **50** · ritirata 1
 
 Debolezza: Marea (×2) · Resistenza: nessuna
 
-<!-- valori penombra b6eec001 2026-12-06 -->
-<sub>valori del 2026-12-06</sub>
+<!-- valori penombra b6eec001 mai -->
+<sub>valori di partenza</sub>
 
 ### `tenebrone` — senza immagine
 
@@ -638,8 +638,8 @@ Evolve da `penombra`: sopra di lei costa **3** (da sola 4).
 
 Debolezza: Marea (×2) · Resistenza: Brace (−20)
 
-<!-- valori tenebrone 9e51e939 2026-12-06 -->
-<sub>valori del 2026-12-06</sub>
+<!-- valori tenebrone 9e51e939 mai -->
+<sub>valori di partenza</sub>
 
 ### `vorago` — senza immagine
 
@@ -652,8 +652,8 @@ Base leggendaria · Ombra · rara · costo **6** · PV **120** · ritirata 1
 
 Debolezza: Marea (×2) · Resistenza: Brace (−20)
 
-<!-- valori vorago a0373efd 2026-12-06 -->
-<sub>valori del 2026-12-06</sub>
+<!-- valori vorago a0373efd mai -->
+<sub>valori di partenza</sub>
 
 ## Aiuti
 
@@ -663,8 +663,8 @@ Aiuto · comune · costo **0**
 
 > Pesca 2 carte.
 
-<!-- valori taccuino 1d3d8ca9 2026-12-06 -->
-<sub>valori del 2026-12-06</sub>
+<!-- valori taccuino 1d3d8ca9 mai -->
+<sub>valori di partenza</sub>
 
 ### `borraccia` — senza immagine
 
@@ -672,8 +672,8 @@ Aiuto · comune · costo **0**
 
 > Togli 30 danni da una tua creatura.
 
-<!-- valori borraccia 1f173d74 2026-12-06 -->
-<sub>valori del 2026-12-06</sub>
+<!-- valori borraccia 1f173d74 mai -->
+<sub>valori di partenza</sub>
 
 ### `erbe` — senza immagine
 
@@ -681,8 +681,8 @@ Aiuto · comune · costo **0**
 
 > La tua creatura attiva guarisce da veleno, sonno, paralisi e confusione.
 
-<!-- valori erbe 203d6d84 2026-12-06 -->
-<sub>valori del 2026-12-06</sub>
+<!-- valori erbe 203d6d84 mai -->
+<sub>valori di partenza</sub>
 
 ### `fischietto` — senza immagine
 
@@ -690,8 +690,8 @@ Aiuto · non comune · costo **1**
 
 > Scambia la tua creatura attiva con una della tua panchina.
 
-<!-- valori fischietto b23869ef 2026-12-06 -->
-<sub>valori del 2026-12-06</sub>
+<!-- valori fischietto b23869ef mai -->
+<sub>valori di partenza</sub>
 
 ### `bussola` — senza immagine
 
@@ -699,8 +699,8 @@ Aiuto · non comune · costo **1**
 
 > Cerca nel tuo mazzo una creatura e prendila in mano. Poi rimescola il mazzo.
 
-<!-- valori bussola c36f9842 2026-12-06 -->
-<sub>valori del 2026-12-06</sub>
+<!-- valori bussola c36f9842 mai -->
+<sub>valori di partenza</sub>
 
 ### `rete` — senza immagine
 
@@ -708,8 +708,8 @@ Aiuto · non comune · costo **1**
 
 > In questo turno hai 2 mana in più.
 
-<!-- valori rete f85c93ac 2026-12-06 -->
-<sub>valori del 2026-12-06</sub>
+<!-- valori rete f85c93ac mai -->
+<sub>valori di partenza</sub>
 
 ### `ricordo` — senza immagine
 
@@ -717,8 +717,8 @@ Aiuto · non comune · costo **1**
 
 > Riprendi in mano una creatura dalla tua pila degli scarti.
 
-<!-- valori ricordo 371f90bd 2026-12-06 -->
-<sub>valori del 2026-12-06</sub>
+<!-- valori ricordo 371f90bd mai -->
+<sub>valori di partenza</sub>
 
 ### `fonte` — senza immagine
 
@@ -726,8 +726,8 @@ Aiuto · non comune · costo **1**
 
 > Togli tutti i danni da una tua creatura. Nel tuo prossimo turno hai 2 mana in meno.
 
-<!-- valori fonte f446919c 2026-12-06 -->
-<sub>valori del 2026-12-06</sub>
+<!-- valori fonte f446919c mai -->
+<sub>valori di partenza</sub>
 
 ### `sabbia` — senza immagine
 
@@ -735,8 +735,8 @@ Aiuto · rara · costo **2**
 
 > Nel suo prossimo turno l'avversario ha 2 mana in meno.
 
-<!-- valori sabbia fd11650a 2026-12-06 -->
-<sub>valori del 2026-12-06</sub>
+<!-- valori sabbia fd11650a mai -->
+<sub>valori di partenza</sub>
 
 ### `vento-nuovo` — senza immagine
 
@@ -744,8 +744,8 @@ Aiuto · rara · costo **2**
 
 > Rimescola la tua mano nel mazzo e pesca 5 carte.
 
-<!-- valori vento-nuovo 0085e9e3 2026-12-06 -->
-<sub>valori del 2026-12-06</sub>
+<!-- valori vento-nuovo 0085e9e3 mai -->
+<sub>valori di partenza</sub>
 
 ### `esca` — senza immagine
 
@@ -753,5 +753,5 @@ Aiuto · rara · costo **2**
 
 > Scegli una creatura nella panchina avversaria: prende il posto della sua creatura attiva.
 
-<!-- valori esca e4f7c99a 2026-12-06 -->
-<sub>valori del 2026-12-06</sub>
+<!-- valori esca e4f7c99a mai -->
+<sub>valori di partenza</sub>
