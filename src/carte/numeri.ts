@@ -58,10 +58,15 @@ export const COSTO_EVOLUZIONE = { fase1: 2, fase2: 4, salto: 6 } as const;
  * I PV di ogni forma evoluta, [minimo, massimo] per via e fase (brief delle vie, §4). Dove cade
  * una forma dentro la fascia lo decide la sua base: quella da 50 PV sta in fondo, quella da 90 in
  * cima (`pvForma` in `forme.ts`). La fase 0 non c'è: le basi hanno i PV scritti in `carte.ts`.
+ *
+ * La Control 2 è scesa da 210–250 a 190–230 nel passo B: con 250 PV la via Control vinceva il 65%
+ * dei duelli contro l'Aggro e contro l'Utility (stesso mazzo, IA a via fissa, brief §14), e i
+ * duelli fra due muri arrivavano a mazzo vuoto. La Corazza e il Rigenera a 20 invece di 30 non
+ * spostavano quasi niente: il vantaggio era nei PV.
  */
 export const PV_FORME: Record<Via, { 1: [number, number]; 2: [number, number] }> = {
   aggro: { 1: [80, 110], 2: [140, 170] },
-  control: { 1: [130, 160], 2: [210, 250] },
+  control: { 1: [130, 160], 2: [190, 230] },
   utility: { 1: [100, 130], 2: [170, 200] },
 };
 /** I PV delle basi vanno da qui a qui: servono a mettere ogni forma al suo posto nella fascia. */
@@ -99,6 +104,11 @@ export type Firma =
  * Sovraccarico) sta in basso nella fascia; chi costa 1 in meno appena entrato (Carica) costa 1 in
  * più degli altri. Le fasce del brief (§4) le rispetta un test; la tabella dei colpi per KO la
  * rispetta un altro.
+ *
+ * Gli attacchi Utility (tranne Richiamo e Regressione, che il brief tiene a 30 al massimo) fanno
+ * 10 in più dal passo B, in cima alla fascia: a via fissa l'Utility perdeva il 59% contro l'Aggro,
+ * e l'IA libera la sceglieva una volta su cinque, al limite del brief (§14). Con 10 in più le
+ * coppie di vie stanno fra il 46% e il 55%, e l'IA libera sceglie l'Utility una volta su tre.
  */
 export const ATTACCHI_FORME: Record<Firma, { 1: [number, number] | null; 2: [number, number] | null }> = {
   furia: { 1: [1, 40], 2: [2, 90] },
@@ -115,12 +125,12 @@ export const ATTACCHI_FORME: Record<Firma, { 1: [number, number] | null; 2: [num
   peso: { 1: [2, 30], 2: [3, 70] },
   richiamo: { 1: [1, 20], 2: null },
   regressione: { 1: [2, 20], 2: null },
-  "colpisci-e-torna": { 1: [1, 30], 2: [2, 70] },
-  furto: { 1: [1, 30], 2: [2, 70] },
-  studio: { 1: [1, 30], 2: [2, 60] },
-  veleno: { 1: [1, 30], 2: [2, 70] },
-  sonno: { 1: [2, 30], 2: [3, 70] },
-  confusione: { 1: [1, 30], 2: [2, 70] },
+  "colpisci-e-torna": { 1: [1, 40], 2: [2, 80] },
+  furto: { 1: [1, 40], 2: [2, 80] },
+  studio: { 1: [1, 40], 2: [2, 70] },
+  veleno: { 1: [1, 40], 2: [2, 80] },
+  sonno: { 1: [2, 40], 2: [3, 80] },
+  confusione: { 1: [1, 40], 2: [2, 80] },
 };
 
 // ── Gli effetti degli attacchi ─────────────────────────────────────────────────────────────────
@@ -148,9 +158,16 @@ export const STUDIO = 4;
 export const TETTO_RIDUZIONI = 30;
 /** Un colpo all'attiva fa sempre almeno tanto, anche contro un muro. */
 export const COLPO_MINIMO = 10;
-/** Il Tramonto: dal giro indicato ogni attacco all'attiva fa tanto in più, e poi ancora a ogni giro. */
-export const TRAMONTO_DAL_GIRO = 9;
-export const TRAMONTO_PER_GIRO = 30;
+/**
+ * Il Tramonto: dal giro indicato ogni attacco all'attiva fa tanto in più, e poi ancora a ogni giro.
+ * Dal passo B comincia all'8° giro e sale di 40 (+40, +80, +120…): partendo dal 9° con +30 un
+ * duello su quattro fra i mazzi iniziali, e più di uno su tre nelle palestre, finiva a mazzo
+ * vuoto, e il brief (§14) ne vuole meno di uno su dieci. Dal 7° con +30 bastava per i mazzi
+ * iniziali ma non per le palestre, e regalava di più alla via Control: un bonus fisso aiuta chi
+ * fa pochi danni e ha tanti PV.
+ */
+export const TRAMONTO_DAL_GIRO = 8;
+export const TRAMONTO_PER_GIRO = 40;
 
 // ── Gli aiuti ──────────────────────────────────────────────────────────────────────────────────
 

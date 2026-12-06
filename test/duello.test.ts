@@ -570,11 +570,12 @@ describe("il mana e l'evoluzione", () => {
 
 describe("il conto dei danni (brief delle vie, §5)", () => {
   it("scritto + effetto, + Tramonto e Tamburo, ×2 con la debolezza: tutto nell'ordine", () => {
-    // Agguato di Foscuro: 40, +40 di Grazia (Favillo è a metà), +30 di Tramonto (9° giro), +30 di
-    // Tamburo = 140; Favillo è debole all'ombra: 280. Con la debolezza prima dei bonus sarebbe 220.
+    // Agguato di Foscuro: 40, +40 di Grazia (Favillo è a metà), +80 di Tramonto (9° giro: 40
+    // dall'8°, 40 in più al 9°), +30 di Tamburo = 190; Favillo è debole all'ombra: 380. Con la
+    // debolezza prima dei bonus sarebbe 270.
     const s = tavolo({ mio: inGioco("foscuro"), suo: inGioco("favillo", 30), turno: 17 });
     s.giocatori[0].tamburoAlTurno = 17;
-    expect(calcolaColpo(s, 0, s.giocatori[0].attiva!, s.giocatori[1].attiva!)).toEqual({ danno: 280, effetto: "debolezza" });
+    expect(calcolaColpo(s, 0, s.giocatori[0].attiva!, s.giocatori[1].attiva!)).toEqual({ danno: 380, effetto: "debolezza" });
   });
 
   it("Corazza, Scudo e resistenza insieme tolgono al massimo 30; il colpo fa sempre almeno 10", () => {
@@ -625,15 +626,15 @@ describe("il conto dei danni (brief delle vie, §5)", () => {
 });
 
 describe("il Tramonto (brief delle vie, §7)", () => {
-  it("dal 9° giro ogni attacco fa 30 in più, e 30 in più a ogni giro", () => {
-    expect([16, 17, 18, 19, 21, 23].map(bonusTramonto)).toEqual([0, 30, 30, 60, 90, 120]);
+  it("dall'8° giro ogni attacco fa 40 in più, e 40 in più a ogni giro", () => {
+    expect([14, 15, 16, 17, 19, 21, 23].map(bonusTramonto)).toEqual([0, 40, 40, 80, 120, 160, 200]);
   });
 
-  it("si annuncia una volta sola, all'inizio del 9° giro", () => {
-    let s = tavolo({ mio: inGioco("fosco"), suo: inGioco("muschietto"), turno: 16 });
+  it("si annuncia una volta sola, all'inizio dell'8° giro", () => {
+    let s = tavolo({ mio: inGioco("fosco"), suo: inGioco("muschietto"), turno: 14 });
     s = esegui(s, 0, { a: "passa" });
     expect(s.registro.filter((v) => v.v === "tramonto")).toEqual([
-      expect.objectContaining({ lato: null, bonus: 30, testo: expect.stringMatching(/Tramonta il sole/) }),
+      expect.objectContaining({ lato: null, bonus: 40, testo: expect.stringMatching(/Tramonta il sole/) }),
     ]);
     s = esegui(s, 1, { a: "passa" });
     s = esegui(s, 0, { a: "passa" });
@@ -954,7 +955,7 @@ describe("gli effetti delle forme (brief delle vie, §5)", () => {
   it("Studio: dopo il colpo peschi finché hai 4 carte", () => {
     const s = esegui(tavolo({ mio: inGioco("favillo-utility-2"), suo: inGioco("grevo"), manoMia: ["taccuino"] }), 0, { a: "attacca" });
     expect(s.giocatori[0].mano).toHaveLength(4);
-    expect(s.giocatori[1].attiva!.danni).toBe(60);
+    expect(s.giocatori[1].attiva!.danni).toBe(70);
   });
 
   it("Schegge: 20 anche a una creatura della panchina avversaria", () => {
@@ -1061,7 +1062,7 @@ function duelloACaso(seme: number, mazzi: [string[], string[]]): StatoDuello {
     }
   }
   expect(s.registro.filter((v) => v.v === "moneta")).toHaveLength(1);
-  expect(s.registro.filter((v) => v.v === "tramonto")).toHaveLength(s.turno >= 17 ? 1 : 0);
+  expect(s.registro.filter((v) => v.v === "tramonto")).toHaveLength(s.turno >= 15 ? 1 : 0);
   return s;
 }
 

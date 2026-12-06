@@ -74,7 +74,8 @@ export {
  * - Regole di sicurezza (brief §6): una cura per turno; le riduzioni non superano 30; niente
  *   catene (chi ha appena dormito non si riaddormenta, chi è appena regredito non regredisce, chi
  *   ha appena subìto Gelo, Peso o Sabbia non ne subisce un altro nel turno dopo).
- * - Il TRAMONTO: dal 9° giro ogni attacco all'attiva fa 30 danni in più, e 30 in più a ogni giro.
+ * - Il TRAMONTO: dall'8° giro ogni attacco all'attiva fa 40 danni in più, e 40 in più a ogni giro
+ *   (i numeri, da tarare, sono in `numeri.ts`).
  * - Le CARTE PREMIO: ogni creatura avversaria KO ti fa prendere un premio. Si vince prendendo
  *   l'ultimo premio, o quando l'avversario resta senza creature in campo, o quando deve pescare e
  *   il suo mazzo è vuoto.
@@ -594,8 +595,9 @@ export function giroDi(turno: number): number {
 }
 
 /**
- * Il Tramonto (brief §7): quanto fa in più un attacco all'attiva nel turno `turno`. Zero fino
- * all'8° giro, poi `TRAMONTO_PER_GIRO` al 9° e altrettanto in più a ogni giro.
+ * Il Tramonto (brief §7): quanto fa in più un attacco all'attiva nel turno `turno`. Zero prima
+ * del giro `TRAMONTO_DAL_GIRO`, poi `TRAMONTO_PER_GIRO` in quel giro e altrettanto in più a ogni
+ * giro dopo.
  */
 export function bonusTramonto(turno: number): number {
   return Math.max(0, giroDi(turno) - TRAMONTO_DAL_GIRO + 1) * TRAMONTO_PER_GIRO;

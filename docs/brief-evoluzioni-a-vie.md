@@ -106,7 +106,7 @@ sta in basso nella sua fascia.
 | **Control 1** | 130–160 | 2 | 30–40 | difensivo |
 | **Utility 1** | 100–130 | 1–2 | 20–40 | di disturbo |
 | **Aggro 2** | 140–170 | 2–3 | 90–130 | offensivo |
-| **Control 2** | 210–250 | 3 | 60–80 | difensivo |
+| **Control 2** | 190–230 | 3 | 60–80 | difensivo |
 | **Utility 2** | 170–200 | 2–3 | 60–90 | di disturbo |
 | **Leggendaria** | 180–200 | 3 | 100–120 | con un prezzo (Sovraccarico) |
 
@@ -119,6 +119,10 @@ Quanti colpi servono per mandare KO una fase 2, senza debolezza e senza Tramonto
 | **Utility 2** | 2–3 | 3–5 | 2–4 |
 
 Due Control si consumano lentamente: per questo esiste il Tramonto (sezione 7).
+
+La Control 2 partiva da 210–250 PV: nel passo B è scesa a 190–230, perché con l'intelligenza vera
+la via Control vinceva il 65% dei duelli contro l'Aggro e contro l'Utility (sezione 16). Con i PV
+nuovi una Control 2 ne manda KO un'altra in 3–4 colpi, dentro la tabella qui sopra.
 
 ## 5. Gli effetti
 
@@ -211,9 +215,11 @@ Un **giro** è un tuo turno più uno dell'avversario.
   chi comincia al 13°. **Nessun aiuto rimette carte nel mazzo**, così il conto non si allunga.
 - **Pescare ha un prezzo**: ogni carta pescata con un aiuto o con un attacco avvicina la fine del
   tuo mazzo. Saperlo dosare è parte dell'abilità, e l'intelligenza del gioco ne tiene conto.
-- **Il Tramonto**: dal 9° giro ogni attacco fa danni in più, sempre di più. +30 al 9° giro, +60 al
-  10°, +90 all'11°, +120 al 12°. Il gioco lo annuncia con una scritta al primo turno del 9° giro.
-  Serve a far finire le partite con i KO prima che finiscano i mazzi.
+- **Il Tramonto**: dall'8° giro ogni attacco fa danni in più, sempre di più. +40 all'8° giro, +80
+  al 9°, +120 al 10°, +160 all'11°, +200 al 12°. Il gioco lo annuncia con una scritta al primo
+  turno dell'8° giro. Serve a far finire le partite con i KO prima che finiscano i mazzi. (Il
+  brief partiva dal 9° giro con +30 a giro: misurato nel passo B, un duello su quattro finiva
+  ancora a mazzo vuoto; vedi la sezione 16.)
 
 Il prezzo della sconfitta a mazzo vuoto: in una partita che arriva al fondo, chi gioca per
 secondo resta senza carte un turno prima dell'altro. Il Tramonto serve a non arrivarci, e la
@@ -223,12 +229,19 @@ misura della sezione 14 controlla che succeda di rado.
 comprese. Un giro dura quindi 25–48 secondi. La partita più lunga possibile finisce al 12° turno
 di chi gioca per secondo, cioè dopo 11 giri e mezzo: al massimo **9 minuti e 12 secondi**.
 
-| Partita | Dove finisce di solito (da confermare con le misure) | Durata |
+| Partita | Dove finisce di solito (misurato nel passo B) | Durata |
 |---|---|---|
-| Aggro contro Aggro | 6°–7° giro | 3–5 minuti |
-| Aggro contro Control | 8°–9° giro | 4–7 minuti |
-| Control contro Control | 10°–11° giro, col Tramonto | 5–9 minuti |
+| Aggro contro Aggro | 7° giro in media, quasi sempre entro l'8° | 3–6 minuti |
+| Aggro contro Utility | 8°–9° giro | 4–7 minuti |
+| Aggro contro Control | 9° giro in media, quasi sempre entro il 10° | 4–8 minuti |
+| Utility contro Utility | 10° giro | 4–8 minuti |
+| Control contro Utility | 10°–11° giro, col Tramonto | 4–9 minuti |
+| Control contro Control | 11° giro, col Tramonto; tre su dieci arrivano al mazzo vuoto | 5–9 minuti |
 | Tetto | 12° turno di chi gioca per secondo: resta senza carte e perde | al massimo 9 minuti e 12 secondi |
+
+Le righe vengono da 180 duelli per coppia (i tre mazzi iniziali, l'intelligenza a via fissa di
+livello 2). Con l'intelligenza libera, che non resta su una via sola, un duello fra mazzi iniziali
+dura in media 16 turni, cioè 8 giri, e uno su cento arriva al mazzo vuoto.
 
 ## 8. Gli aiuti
 
@@ -394,7 +407,7 @@ Le scelte qui sotto le ho fatte io; si cambiano prima della fase 1 o in un secon
 - **Le leggendarie non sono basi**: non si scelgono come attiva iniziale e si giocano solo dalla
   mano, a 6 mana. Senza questa regola si giocherebbero gratis al primo turno.
 - **Il minimo nel mazzo** sale da 4 creature a 6 basi.
-- **Il Tramonto**: dal 9° giro, +30 in più a ogni giro.
+- **Il Tramonto**: dall'8° giro, +40 in più a ogni giro (nel passo B; il brief partiva dal 9° con +30).
 - **Più basi per tipo**: adesso sono 3. Con 5 per tipo (12 creature nuove, nomi e disegni tuoi) i
   mazzi di un tipo solo diventerebbero possibili e la scelta delle creature più ricca. Si può fare
   dopo, senza toccare le regole.
@@ -404,7 +417,8 @@ Le scelte qui sotto le ho fatte io; si cambiano prima della fase 1 o in un secon
 ## 16. Cosa è cambiato strada facendo (fase 1)
 
 *Il passo A del 06/12/2026: regole e numeri. Il foglio «Evolvi», il segno della via disegnato
-bene, la scritta del Tramonto e l'intelligenza col +15% (passi B e C) non ci sono ancora.*
+bene, la scritta del Tramonto e l'intelligenza col +15% (passi B e C) non c'erano ancora:
+l'intelligenza e gli avversari sono arrivati col passo B, più sotto.*
 
 **Le carte e le forme**
 
@@ -510,3 +524,123 @@ Il punto aperto è il mazzo vuoto: la sezione 14 ne vuole meno di uno su dieci, 
 quattro fra i mazzi iniziali e più di uno su tre nelle palestre. Il mazzo di Muschietto soffre i
 maestri e i campioni (Folco, Selene e Aurelio 1 su 12, Nico 0 su 12). Tutte e due le cose sono
 del passo B, con l'intelligenza vera e la taratura.
+
+### Passo B: l'intelligenza, gli avversari, le misure
+
+*Il passo B del 06/12/2026. Restano al passo C il foglio «Evolvi», il segno della via disegnato
+bene, la scritta del Tramonto e le prove nel browser.*
+
+**L'intelligenza** (`src/duello/ia.ts`)
+
+- **Valuta una forma come un giocatore**: quanti colpi le servono per mandare KO l'attiva
+  avversaria (col danno vero: debolezza, resistenza, bonus dell'effetto), quanti colpi regge
+  prima di cadere (fino a cinque contano), e quanto vale il suo effetto su quel tavolo. Il Veleno
+  vale su chi non è già avvelenato, Corazza e Rigenera valgono il danno che tolgono (niente contro
+  Sfondamento), Gelo e Peso valgono molto solo se l'attacco avversario diventa impagabile, il
+  Richiamo vale se in panchina c'è una creatura che quel colpo manda KO. Evolvere vale la
+  differenza fra la forma nuova e quella di adesso.
+- **Il piano vale il +15% della sezione 11** (`BONUS_PIANO`; nel passo A era mezzo punto, cioè solo
+  a parità). Nei duelli del test delle palestre gli sfidanti evolvono nella via del loro piano la
+  metà delle volte (Aggro) o due volte su tre (Control, Utility); l'intelligenza libera sceglie
+  l'Aggro il 27% delle volte, il Control il 40%, l'Utility il 33%.
+- **Guarda il mazzo prima di pescare**: conta quante carte le servono per arrivare all'11° giro
+  (`ORIZZONTE`, la durata dei duelli lunghi) e fa pagare ogni carta pescata di troppo. Taccuino,
+  Zaino, Bussola, Seme, Studio, Pesca e Chiamata valgono tanto a inizio duello e poco o niente
+  quando le carte servono per arrivare in fondo. Con un orizzonte di un giro più corto i mazzi
+  finivano più spesso.
+- **L'intelligenza a via fissa** (`fissa`): evolve solo nella via del piano. Serve solo alle
+  misure; nel gioco non c'è.
+- **Il livello 1 resta ingenuo**: evolve ed evoca appena può, ma non spende per la panchina il
+  mana del suo attacco. Con le valutazioni nuove passava turni interi a far crescere la panchina
+  senza mai attaccare. Il 2 batte l'1 il 63% delle volte sui 60 duelli del test (67% su 300 coi
+  lati alternati).
+- **Il livello 3 gioca quasi come il 2** (48% su 300 duelli; nel passo A era il 52%). Le sue
+  differenze sono il tipo nella scelta dell'attiva, negli scambi e nelle ritirate, la Borraccia un
+  po' prima e la panchina riempita di più: togliendo le ultime due, o il danno dalla scelta
+  dell'attiva, il risultato resta lo stesso. Farlo giocare davvero meglio, per esempio guardando
+  due turni avanti, è un lavoro a parte.
+
+**I numeri** (`src/carte/numeri.ts`; le leve vietate dal compito non si sono toccate)
+
+- **Il Tramonto dall'8° giro, +40 a giro** (era dal 9° con +30). Col Tramonto di prima e
+  l'intelligenza nuova i duelli a mazzo vuoto restavano troppi. Dal 7° giro con +30: mazzi
+  iniziali al 7%, ma palestre al 15%, e la via Control vinceva il 64% contro l'Utility (un bonus
+  fisso aiuta chi ha tanti PV e pochi danni). Dall'8° con +30, insieme agli altri ritocchi:
+  palestre al 6%, ma Control contro Utility al 62%. Dall'8° con +40: 1% e 1%.
+- **La Control 2 da 210–250 PV a 190–230** (sezione 4). Con 250 PV la via Control vinceva il 65%
+  dei duelli contro le altre due, a via fissa. Corazza e Rigenera a 20 invece di 30 non spostavano
+  quasi niente: il vantaggio era nei PV.
+- **Gli attacchi Utility fanno 10 in più**, fase 1 e fase 2, tranne Richiamo e Regressione (che
+  restano a 20). Stanno in cima alle loro fasce, che non cambiano. Solo con la fase 2 l'Aggro
+  scendeva dal 59% al 52% contro l'Utility, ma l'intelligenza libera sceglieva l'Utility una
+  volta su cinque, al limite; con anche la fase 1, una su tre.
+
+**Gli avversari** (`src/avventura/avversari.ts`): i mazzi sono quelli definitivi.
+
+- **I tipi li decide la palestra** (il suo tipo e altri due, come nel passo A); **gli aiuti li
+  decide il piano**. I membri hanno 11 dei 14 aiuti comuni e non comuni. L'Aggro lascia fuori le
+  tre cure e tiene Rete e Fionda. Il Control lascia fuori Rete, Fionda e Ricordo e tiene le cure,
+  lo Scudo, l'Ancora e l'Amuleto. L'Utility lascia fuori Borraccia, Acqua di fonte e Scudo, e delle
+  cure tiene solo le Erbe.
+- **I membri Control si curano di nuovo**: nel passo A le cure portavano i duelli fino al mazzo
+  vuoto, ma col Tramonto dall'8° giro i duelli finiscono coi KO. I membri Control restano quelli
+  con più duelli a mazzo vuoto (da 4 a 7 su 72 con il doppio dei duelli del test), sotto la
+  soglia.
+- **I maestri** hanno 8 aiuti comuni e non comuni e 3 rari, scelti col piano: l'Aggro Tamburo,
+  Esca e Sabbia per vincere la corsa; il Control Sabbia, Zaino ed Esca per il duello lungo;
+  l'Utility Nebbia, Vento nuovo ed Esca per disturbare, più il Tamburo al posto dell'Amuleto.
+  Misurato mettendo un raro alla volta nel mazzo di Favillo, Tamburo ed Esca valgono 6–7 punti di
+  vittorie, gli altri rari quasi niente. Senza il Tamburo i due maestri Utility si battevano 6
+  volte su 10, contro le 5 degli altri maestri.
+- **I campioni** hanno la loro leggendaria, i due tipi della regione e 13 aiuti del loro piano, e
+  tutti Tamburo ed Esca. Selene senza (con Amuleto e Zaino) era la più facile dei quattro, battuta
+  6 volte su 10.
+- **Il mazzo di Muschietto** contro maestri e campioni: prima Folco, Selene e Aurelio 1 su 12,
+  Nico 0 su 12; ora Folco 4, Selene 4, Aurelio 6, Nico 8 su 12. I tre mazzi iniziali restano
+  quelli del passo A.
+
+**Le misure** (sezione 14)
+
+- `test/vie-mazzi.test.ts`: i mazzi iniziali fra loro (400 duelli a coppia, metà per ordine), le
+  vie scelte dall'intelligenza libera, il mazzo vuoto e il turno più lungo.
+- `test/vie-coppie.test.ts`: le coppie di vie, 360 duelli a coppia (60 per mazzo e per lato).
+  Coppia per coppia, sommando i tre mazzi: con un mazzo solo pesano i tipi più delle vie (l'Aggro
+  di Ondina vince il 63% contro l'Utility di Ondina, quello di Favillo il 47%).
+- `test/avventura.test.ts` controlla anche il mazzo vuoto e il turno più lungo nelle palestre. Le
+  sue soglie, e quelle dei mazzi iniziali in `duello.test.ts`, non sono cambiate.
+- `scripts/misure-vie.ts` fa le stesse misure con altri semi e più duelli: i test ne guardano un
+  gruppo solo, per stare sotto il minuto (la suite intera dura 38 secondi).
+
+| | Dopo il passo A | Dopo il passo B |
+|---|---|---|
+| Mazzi iniziali fra loro, 200 duelli per ordine | dal 38% al 59% | dal 38% al 62% |
+| Mazzi iniziali a coppia, 400 duelli (altri semi) | — | 40%, 41%, 48% |
+| Coppie di vie a via fissa, 360 duelli | — (non c'era la via fissa) | Aggro–Control 49%, Aggro–Utility 55%, Control–Utility 53% |
+| Vie scelte dall'intelligenza libera | Aggro 47%, Control 52%, Utility 1% | 27%, 40%, 33% |
+| Mazzi iniziali: finiti a mazzo vuoto | 315 su 1200 (26%) | 12 su 1200 (1%) |
+| Turni di un duello (somma dei due) | 16,7 in media, al più 24 | 16,0 in media, al più 23 |
+| Livello 2 contro livello 1 (60 duelli; 300) | 63%; 70% | 63%; 67% |
+| Livello 3 contro livello 2 (300 duelli) | 52% | 48% |
+| Membri delle palestre | 67% (il più duro 61%) | 78% (il più duro Ugo, 67%) |
+| Maestri | 42% (il più duro 33%) | 54% (la più dura Brunilde, 39%) |
+| Campioni e Nico | 44% (il più duro 39%) | 50% (la più dura Selene, 42%) |
+| Palestre: finiti a mazzo vuoto | 290 su 792 (37%) | 6 su 792 (1%) |
+| Palestre: turni medi, il più lungo | 18,5, 24 | 17,3, 23 |
+
+Con altri tre gruppi di semi: i mazzi iniziali a coppia fra il 38% e il 48% (la più vicina al
+bordo è Favillo contro Ondina: la marea batte il fuoco), le coppie di vie fra il 46% e il 55%,
+l'intelligenza libera Aggro 26–27%, Control 40%, Utility 33–34%, il mazzo vuoto fra l'1% e il 2%.
+Con altri due e il doppio dei duelli le palestre danno membri 74–75%, maestri 49–50%, campioni e
+Nico 45–48%, mazzo vuoto 2%, e un duello arriva al 24° turno: il tetto, non oltre.
+
+**Cosa resta aperto**
+
+- **I campioni non sono più duri dei maestri** (50% contro 54% coi semi del test, 45–48% contro
+  49–50% con altri): il livello 3 gioca come il 2, e dargli più rari li ha spostati di pochi
+  punti. Il brief non mette una soglia; prima delle vie erano al 42% e i maestri al 49%.
+- **Control contro Control**, a via fissa: tre duelli su dieci arrivano al mazzo vuoto (sezione
+  7). Le misure del §14 non lo vedono, perché l'intelligenza libera raramente resta Control da
+  tutte e due le parti, e le palestre Control contro i mazzi iniziali finiscono a mazzo vuoto
+  al più una volta su venti. Lo vedrà chi costruisce un mazzo tutto Control contro la Cava o Selene. Se
+  giocando pesa, la leva è il Tramonto (dal 7° giro) o i PV della Control 2, pagando un po' di
+  equilibrio fra le vie.

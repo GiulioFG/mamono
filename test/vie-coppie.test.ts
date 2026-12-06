@@ -1,0 +1,41 @@
+import { beforeAll, describe, expect, it } from "vitest";
+import { ULTIMO_TURNO, misuraVie, type MisuraVie } from "./vie.ts";
+
+/**
+ * Le misure del brief delle vie (§14) sulle coppie di vie: lo stesso mazzo iniziale dalle due
+ * parti, l'intelligenza a via fissa di livello 2, 60 duelli per mazzo e per lato, cioè 360 per
+ * coppia. Si guarda coppia per coppia e non la media: 80% contro una via e 40% contro l'altra
+ * farebbe 60% di media, ed è proprio il sasso-carta-forbice che il brief non vuole.
+ *
+ * Misurato il 06/12/2026, dopo il passo B: Aggro contro Control 49%, Aggro contro Utility 55%,
+ * Control contro Utility 53%; 38 duelli su 1080 a mazzo vuoto, il più lungo al 23° turno. Con
+ * altri tre gruppi di semi (`scripts/misure-vie.ts`) le coppie restano fra il 46% e il 55%.
+ * Prima del passo B il Control vinceva il 65% contro le altre due: i suoi PV di fase 2 sono scesi
+ * (`carte/numeri.ts`) e gli attacchi Utility sono saliti di 10.
+ */
+describe("le misure delle vie: le coppie di vie", () => {
+  let m: MisuraVie;
+  beforeAll(() => {
+    m = misuraVie(60, 0);
+    const pct = (x: number) => `${Math.round(x * 100)}%`;
+    console.log(
+      [
+        ...m.coppie.map((c) => `${c.a} contro ${c.b}: ${pct(c.vinteA / c.duelli)} (${Object.entries(c.perMazzo).map(([id, q]) => `${id} ${pct(q)}`).join(", ")})`),
+        `Finiti a mazzo vuoto: ${m.fine.mazzoVuoto} su ${m.fine.duelli}; turni medi ${(m.fine.turni / m.fine.duelli).toFixed(1)}, al massimo ${m.fine.turnoMassimo}`,
+      ].join("\n"),
+    );
+  }, 60_000);
+
+  it("in ogni coppia di vie, a parità di mazzo, nessuna vince fuori dal 40–60%", () => {
+    for (const c of m.coppie) {
+      expect(c.vinteA / c.duelli, `${c.a} contro ${c.b}`).toBeGreaterThanOrEqual(0.4);
+      expect(c.vinteA / c.duelli, `${c.a} contro ${c.b}`).toBeLessThanOrEqual(0.6);
+    }
+  });
+
+  it("al più un duello su dieci finisce a mazzo vuoto, e nessuno va oltre il 12° turno di chi gioca per secondo", () => {
+    expect(m.fine.nonFiniti).toBe(0);
+    expect(m.fine.mazzoVuoto / m.fine.duelli).toBeLessThanOrEqual(0.1);
+    expect(m.fine.turnoMassimo).toBeLessThanOrEqual(ULTIMO_TURNO);
+  });
+});

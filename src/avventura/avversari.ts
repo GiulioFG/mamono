@@ -26,14 +26,18 @@ import { REGIONI, regione, sigilliDelCampione, type Regione } from "./regioni.ts
  * tipi e la loro leggendaria (7 creature), Nico due tipi e due leggendarie. Membri e maestri si
  * distinguono per i tipi, per gli aiuti (i rari solo ai maestri) e per il livello.
  *
- * QUESTI MAZZI SONO PROVVISORI: li ho rifatti nel passo A del brief solo perché fossero validi con
- * le regole nuove e tenessero verdi le misure delle palestre (`test/avventura.test.ts`). La
- * taratura vera, con l'intelligenza che sceglie la via, è del passo B.
+ * Ogni sfidante ha un PIANO: la via che preferisce quando evolve (`ia.ts` dà il 15% in più alle
+ * forme di quella via, `BONUS_PIANO`). Due palestre per via, così le palestre si riconoscono anche
+ * dal modo di giocare: Fucina e Torre Aggro, Cava e Serra Control, Porto e Biblioteca Utility.
+ * I membri e il maestro hanno il piano della loro palestra; Gaspare Aggro, Selene Control, Aurelio
+ * Utility, Nico Control.
  *
- * Ogni sfidante ha un PIANO: la via che preferisce quando evolve (`ia.ts` le dà un piccolo
- * vantaggio). Due palestre per via, così le palestre si riconoscono anche dal modo di giocare:
- * Fucina e Torre Aggro, Cava e Serra Control, Porto e Biblioteca Utility. I membri hanno il piano
- * della loro palestra.
+ * I mazzi del passo B (brief delle vie, §16) sono quelli definitivi: i tipi li decide la palestra
+ * (il suo tipo più due), gli aiuti li decide il piano (`AIUTI_MEMBRO`, `AIUTI_MAESTRO`, e quelli
+ * scritti per ogni campione). Prima, nel passo A, erano provvisori: tutti con gli stessi aiuti e i
+ * membri senza cure. Misurati coi mazzi iniziali (`test/avventura.test.ts`): i membri si battono
+ * tre volte su quattro, i maestri e i campioni una volta su due. Che i campioni non siano più duri
+ * dei maestri è un limite noto: il livello 3 gioca quasi come il 2 (vedi il brief, §16).
  *
  * Le supreme di prima (Fiammagno, Selvarbo, Marosone) erano la firma dei campioni; adesso sono
  * forme che chiunque raggiunge evolvendo la base. La firma di un campione è la sua leggendaria e il
@@ -110,16 +114,38 @@ const TIPO: Record<Tipo, string[]> = {
 };
 
 /**
- * Gli aiuti dei membri: 11 dei 14 comuni e non comuni, niente rari. Restano fuori le tre cure
- * (Borraccia, Erbe, Fonte), e non per gusto: con le regole delle vie un membro vince quasi solo
- * quando a chi lo sfida finisce il mazzo (misurato nel passo A: 179 vittorie su 185 così), e ogni
- * cura allunga il duello verso quella fine. Con le cure i membri si battevano il 58% delle volte,
- * sotto la soglia di `test/avventura.test.ts`; senza, il 67%. Scudo e Ancora a un livello 1
- * servono poco: restano perché il mazzo arrivi a 20 senza rari.
+ * Gli aiuti dei membri, secondo il piano della loro palestra: 11 dei 14 comuni e non comuni, niente
+ * rari. Ogni piano lascia fuori i tre aiuti che non gli servono:
+ * - Aggro (Fucina, Torre) le tre cure: chi vuole chiudere presto non si ferma a curarsi, e ha la
+ *   Rete e la Fionda per colpire di più e prima;
+ * - Control (Cava, Serra) Rete, Fionda e Ricordo: tiene le cure, lo Scudo, l'Ancora e l'Amuleto,
+ *   e vince durando;
+ * - Utility (Porto, Biblioteca) Borraccia, Acqua di fonte e Scudo: cerca, scambia e rimescola, e
+ *   delle cure tiene solo le Erbe, contro le condizioni.
+ * Nel passo A i membri giocavano tutti senza cure, perché ogni cura allungava il duello fino al
+ * mazzo vuoto; col Tramonto dall'8° giro (passo B) i duelli finiscono coi KO anche con le cure, e
+ * le palestre Control possono curarsi come il loro piano chiede.
  */
-const AIUTI_MEMBRO = ["taccuino", "lente", "ancora", "bussola", "fischietto", "rete", "ricordo", "scudo", "amuleto", "fionda", "seme"];
-/** Gli otto aiuti di ogni maestro; gli altri tre li sceglie lui, ed è lì che stanno i rari. */
-const AIUTI_MAESTRO = ["taccuino", "borraccia", "lente", "ancora", "bussola", "fischietto", "rete", "scudo"];
+const AIUTI_MEMBRO: Record<Via, string[]> = {
+  aggro: ["taccuino", "lente", "ancora", "bussola", "fischietto", "rete", "ricordo", "scudo", "amuleto", "fionda", "seme"],
+  control: ["taccuino", "erbe", "borraccia", "lente", "ancora", "bussola", "fischietto", "amuleto", "scudo", "seme", "fonte"],
+  utility: ["taccuino", "erbe", "lente", "ancora", "bussola", "fischietto", "rete", "amuleto", "fionda", "ricordo", "seme"],
+};
+
+/**
+ * Gli aiuti dei maestri: comuni, non comuni e rari, tutti scelti col piano. L'Aggro ha il
+ * Tamburo, l'Esca e la Sabbia per vincere la corsa; il Control la Sabbia, lo Zaino e l'Esca per il
+ * duello lungo (l'Esca è la chiave contro un muro, anche contro quello di un altro); l'Utility la
+ * Nebbia, il Vento nuovo e l'Esca per disturbare, più il Tamburo al posto dell'Amuleto. Misurato
+ * il 06/12/2026 mettendo un raro alla volta in un mazzo iniziale: Tamburo ed Esca valgono 6–7
+ * punti di vittorie, gli altri quasi niente; senza il Tamburo i due maestri Utility si battevano
+ * 6 volte su 10, contro le 5 degli altri maestri.
+ */
+const AIUTI_MAESTRO: Record<Via, string[]> = {
+  aggro: ["taccuino", "borraccia", "lente", "bussola", "fischietto", "rete", "fionda", "seme", "tamburo", "esca", "sabbia"],
+  control: ["borraccia", "erbe", "lente", "bussola", "scudo", "ancora", "fonte", "seme", "sabbia", "zaino", "esca"],
+  utility: ["taccuino", "erbe", "lente", "bussola", "fischietto", "ricordo", "seme", "nebbia", "tamburo", "vento-nuovo", "esca"],
+};
 
 /**
  * Un mazzo da tre tipi interi (9 basi) più gli aiuti indicati (11): 20 carte, controllate da
@@ -145,60 +171,62 @@ function campione(id: string, nome: string, regioneId: string, piano: Via, legge
 }
 
 export const AVVERSARI: Avversario[] = [
-  // ── Fucina (brace) ──
-  A("rocco", "Rocco", "Membro della Fucina", "fucina", 1, "aggro", treTipi("brace", "germoglio", "ombra", AIUTI_MEMBRO), ["sorgente"]),
-  A("lia", "Lia", "Membro della Fucina", "fucina", 1, "aggro", treTipi("brace", "pietra", "tuono", AIUTI_MEMBRO), ["sorgente"]),
+  // ── Fucina (brace): Aggro, il fuoco che chiude presto ──
+  A("rocco", "Rocco", "Membro della Fucina", "fucina", 1, "aggro", treTipi("brace", "germoglio", "ombra", AIUTI_MEMBRO.aggro), ["sorgente"]),
+  A("lia", "Lia", "Membro della Fucina", "fucina", 1, "aggro", treTipi("brace", "pietra", "tuono", AIUTI_MEMBRO.aggro), ["sorgente"]),
   A("brunilde", "Brunilde", "Maestra della Fucina", "fucina", 2, "aggro",
-    treTipi("brace", "marea", "pietra", [...AIUTI_MAESTRO, "tamburo", "esca", "vento-nuovo"]),
+    treTipi("brace", "marea", "pietra", AIUTI_MAESTRO.aggro),
     ["sorgente", "abisso"], { sigillo: "brace", richiede: ["rocco", "lia"], rivincita: "abisso" }),
 
-  // ── Cava (pietra) ──
-  A("dante", "Dante", "Membro della Cava", "cava", 1, "control", treTipi("pietra", "tuono", "marea", AIUTI_MEMBRO), ["sorgente"]),
-  A("olga", "Olga", "Membro della Cava", "cava", 1, "control", treTipi("pietra", "ombra", "tuono", AIUTI_MEMBRO), ["sorgente"]),
+  // ── Cava (pietra): Control, la roccia che non si sposta ──
+  A("dante", "Dante", "Membro della Cava", "cava", 1, "control", treTipi("pietra", "tuono", "marea", AIUTI_MEMBRO.control), ["sorgente"]),
+  A("olga", "Olga", "Membro della Cava", "cava", 1, "control", treTipi("pietra", "ombra", "tuono", AIUTI_MEMBRO.control), ["sorgente"]),
   A("ardesio", "Ardesio", "Maestro della Cava", "cava", 2, "control",
-    treTipi("pietra", "brace", "ombra", [...AIUTI_MAESTRO, "fonte", "ricordo", "sabbia"]),
+    treTipi("pietra", "brace", "ombra", AIUTI_MAESTRO.control),
     ["sorgente", "abisso"], { sigillo: "pietra", richiede: ["dante", "olga"], rivincita: "abisso" }),
 
-  // ── Serra (germoglio) ──
-  A("gemma", "Gemma", "Membro della Serra", "serra", 1, "control", treTipi("germoglio", "pietra", "brace", AIUTI_MEMBRO), ["sorgente"]),
-  A("ugo", "Ugo", "Membro della Serra", "serra", 1, "control", treTipi("germoglio", "tuono", "pietra", AIUTI_MEMBRO), ["sorgente"]),
+  // ── Serra (germoglio): Control, radici che non mollano ──
+  A("gemma", "Gemma", "Membro della Serra", "serra", 1, "control", treTipi("germoglio", "pietra", "brace", AIUTI_MEMBRO.control), ["sorgente"]),
+  A("ugo", "Ugo", "Membro della Serra", "serra", 1, "control", treTipi("germoglio", "tuono", "pietra", AIUTI_MEMBRO.control), ["sorgente"]),
   A("silvano", "Silvano", "Maestro della Serra", "serra", 2, "control",
-    treTipi("germoglio", "ombra", "marea", [...AIUTI_MAESTRO, "erbe", "fonte", "ricordo"]),
+    treTipi("germoglio", "ombra", "marea", AIUTI_MAESTRO.control),
     ["sorgente", "abisso"], { sigillo: "germoglio", richiede: ["gemma", "ugo"], rivincita: "abisso" }),
 
-  // ── Torre dei Venti (tuono) ──
-  A("zeno", "Zeno", "Membro della Torre", "torre", 1, "aggro", treTipi("tuono", "ombra", "brace", AIUTI_MEMBRO), ["sorgente"]),
-  A("vera", "Vera", "Membro della Torre", "torre", 1, "aggro", treTipi("tuono", "marea", "germoglio", AIUTI_MEMBRO), ["sorgente"]),
+  // ── Torre dei Venti (tuono): Aggro, il fulmine che arriva per primo ──
+  A("zeno", "Zeno", "Membro della Torre", "torre", 1, "aggro", treTipi("tuono", "ombra", "brace", AIUTI_MEMBRO.aggro), ["sorgente"]),
+  A("vera", "Vera", "Membro della Torre", "torre", 1, "aggro", treTipi("tuono", "marea", "germoglio", AIUTI_MEMBRO.aggro), ["sorgente"]),
   A("folco", "Folco", "Maestro della Torre", "torre", 2, "aggro",
-    treTipi("tuono", "germoglio", "brace", [...AIUTI_MAESTRO, "tamburo", "esca", "sabbia"]),
+    treTipi("tuono", "germoglio", "brace", AIUTI_MAESTRO.aggro),
     ["sorgente", "abisso"], { sigillo: "tuono", richiede: ["zeno", "vera"], rivincita: "abisso" }),
 
-  // ── Porto (marea) ──
-  A("nadia", "Nadia", "Membro del Porto", "porto", 1, "utility", treTipi("marea", "pietra", "ombra", AIUTI_MEMBRO), ["sorgente"]),
-  A("remo", "Remo", "Membro del Porto", "porto", 1, "utility", treTipi("marea", "ombra", "tuono", AIUTI_MEMBRO), ["sorgente"]),
+  // ── Porto (marea): Utility, le correnti che spostano tutto ──
+  A("nadia", "Nadia", "Membro del Porto", "porto", 1, "utility", treTipi("marea", "pietra", "ombra", AIUTI_MEMBRO.utility), ["sorgente"]),
+  A("remo", "Remo", "Membro del Porto", "porto", 1, "utility", treTipi("marea", "ombra", "tuono", AIUTI_MEMBRO.utility), ["sorgente"]),
   A("marina", "Marina", "Maestra del Porto", "porto", 2, "utility",
-    treTipi("marea", "pietra", "tuono", [...AIUTI_MAESTRO, "fonte", "ricordo", "vento-nuovo"]),
+    treTipi("marea", "pietra", "tuono", AIUTI_MAESTRO.utility),
     ["sorgente", "abisso"], { sigillo: "marea", richiede: ["nadia", "remo"], rivincita: "abisso" }),
 
-  // ── Biblioteca (ombra) ──
-  A("ettore", "Ettore", "Membro della Biblioteca", "biblioteca", 1, "utility", treTipi("ombra", "brace", "marea", AIUTI_MEMBRO), ["sorgente"]),
-  A("nives", "Nives", "Membro della Biblioteca", "biblioteca", 1, "utility", treTipi("ombra", "germoglio", "pietra", AIUTI_MEMBRO), ["sorgente"]),
+  // ── Biblioteca (ombra): Utility, chi sa dove guardare ──
+  A("ettore", "Ettore", "Membro della Biblioteca", "biblioteca", 1, "utility", treTipi("ombra", "brace", "marea", AIUTI_MEMBRO.utility), ["sorgente"]),
+  A("nives", "Nives", "Membro della Biblioteca", "biblioteca", 1, "utility", treTipi("ombra", "germoglio", "pietra", AIUTI_MEMBRO.utility), ["sorgente"]),
   A("corvina", "Corvina", "Maestra della Biblioteca", "biblioteca", 2, "utility",
-    treTipi("ombra", "tuono", "germoglio", [...AIUTI_MAESTRO, "nebbia", "sabbia", "esca"]),
+    treTipi("ombra", "tuono", "germoglio", AIUTI_MAESTRO.utility),
     ["sorgente", "abisso"], { sigillo: "ombra", richiede: ["ettore", "nives"], rivincita: "abisso" }),
 
-  // ── I campioni: ognuno con la leggendaria di uno dei due tipi della sua regione ──
+  // ── I campioni: ognuno con la leggendaria di uno dei due tipi della sua regione e gli aiuti del
+  // suo piano, rari compresi. Tutti hanno Tamburo ed Esca, i due rari che pesano davvero: Selene
+  // senza (con Amuleto e Zaino) era la più facile dei quattro, battuta 6 volte su 10 ──
   campione("gaspare", "Gaspare", "ardenti", "aggro", "fornace",
-    ["taccuino", "borraccia", "erbe", "lente", "bussola", "fischietto", "rete", "scudo", "fonte", "tamburo", "esca", "sabbia", "vento-nuovo"]),
+    ["taccuino", "borraccia", "lente", "bussola", "fischietto", "rete", "fionda", "seme", "scudo", "tamburo", "esca", "sabbia", "zaino"]),
   campione("selene", "Selene", "verdi", "control", "tempestra",
-    ["taccuino", "borraccia", "erbe", "lente", "ancora", "bussola", "fischietto", "scudo", "seme", "fonte", "ricordo", "sabbia", "nebbia"]),
+    ["taccuino", "borraccia", "erbe", "lente", "ancora", "bussola", "fischietto", "scudo", "seme", "fonte", "sabbia", "tamburo", "esca"]),
   campione("aurelio", "Aurelio", "scure", "utility", "vorago",
-    ["taccuino", "borraccia", "lente", "amuleto", "bussola", "fischietto", "rete", "scudo", "fonte", "vento-nuovo", "esca", "zaino", "nebbia"]),
+    ["taccuino", "borraccia", "erbe", "lente", "bussola", "fischietto", "amuleto", "ricordo", "seme", "nebbia", "vento-nuovo", "esca", "tamburo"]),
 
-  // ── In cima al Faro: due leggendarie ──
+  // ── In cima al Faro: due leggendarie, e un po' di tutto quello che ha visto per strada ──
   A("nico-faro", "Nico", "In cima al Faro", "faro", 3, "control",
     componi(["tempestra", "vorago", ...TIPO.tuono, ...TIPO.ombra,
-      "taccuino", "borraccia", "lente", "bussola", "fischietto", "scudo", "fonte", "tamburo", "vento-nuovo", "esca", "sabbia", "zaino"]),
+      "taccuino", "borraccia", "lente", "bussola", "fischietto", "scudo", "seme", "fonte", "tamburo", "esca", "sabbia", "nebbia"]),
     ["corona", "corona"], { sigilli: [...TIPI], rivincita: "corona" }),
 ];
 

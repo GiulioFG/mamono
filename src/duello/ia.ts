@@ -1,7 +1,7 @@
 import { carta, eBase } from "../carte/carte.ts";
 import { forma } from "../carte/forme.ts";
-import type { CartaAiuto, Effetto, Via } from "../carte/modello.ts";
-import { MANO_ZAINO } from "../carte/numeri.ts";
+import type { CartaAiuto, Via } from "../carte/modello.ts";
+import { COLPO_MINIMO, MANO_ZAINO, PESCA_TACCUINO, TRAMONTO_DAL_GIRO } from "../carte/numeri.ts";
 import {
   altro,
   basiInMano,
@@ -13,6 +13,7 @@ import {
   manaPrevisto,
   MANA_RETE,
   possibili,
+  POSTI_PANCHINA,
   PREMI,
   prendi,
   prepara,
@@ -36,11 +37,12 @@ import {
  * passo avanti (`esegui` sulla mossa) e confronta l'attacco migliore prima e dopo. Così non evolve
  * col mana che le serviva per colpire, a meno che la forma nuova valga di più del colpo.
  *
- * Dal 06/12/2026 (brief delle vie, fase 1) sa evolvere: per ogni forma che può pagare guarda quanto
- * colpirebbe l'attiva avversaria, quanti colpi reggerebbe e quanto vale il suo effetto; a parità
- * sceglie la via del suo `piano`. Niente monete: i danni che prevede sono esatti (`calcolaColpo`).
- * La valutazione fine delle forme, il +15% al piano, l'attenzione al mazzo prima di pescare e l'IA
- * a via fissa per le misure sono del passo B.
+ * Dal 06/12/2026 (brief delle vie, §11) sa evolvere: per ogni forma che può pagare guarda quanti
+ * colpi le servono per mandare KO l'attiva avversaria, quanti colpi suoi regge e cosa fa il suo
+ * effetto su QUEL tavolo (`valoreForma`), e dà il 15% in più alla via del suo `piano`. Prima di
+ * pescare guarda il mazzo (`scorta`): a mazzo vuoto si perde, e una carta pescata in più è un turno
+ * in meno. Per le misure c'è anche l'IA a via fissa, che evolve solo nella via del piano. Niente
+ * monete: i danni che prevede sono esatti (`calcolaColpo`).
  *
  * Tre livelli: 1 gioca onesto e ingenuo (spende il mana senza il passo avanti, niente ritirate,
  * niente aiuti «cattivi» come la sabbia, la nebbia o l'esca); 2 usa tutto; 3 in più legge i tipi
@@ -86,50 +88,149 @@ export function preparaIA(s: StatoDuello, lato: Lato, livello: Livello): StatoDu
 }
 
 /**
- * Quanto vale un effetto, in punti, quando l'IA sceglie una forma: una stima ferma, non legata al
- * tavolo (quella la fa `valutaAttacco` al momento di attaccare). Il Sovraccarico costa.
+ * Il turno entro cui un duello lungo è finito: tre giri dopo l'inizio del Tramonto, quando ogni
+ * attacco fa già 90 in più e le creature cadono in un colpo. Il mazzo deve bastare fin lì: è
+ * l'orizzonte con cui l'IA decide se può permettersi di pescare (brief delle vie, §7 e §11). Non
+ * è la durata media ma quella dei duelli lunghi, perché è in quelli che il mazzo finisce: con due
+ * giri invece di tre i mazzi si vuotavano di più (misurato nel passo B). Se il Tramonto si sposta,
+ * l'orizzonte lo segue da solo.
  */
-function valoreEffetto(e: Effetto | null): number {
-  if (!e) return 0;
-  const punti: Record<Effetto["e"], number> = {
-    pesca: 5,
-    chiamata: 8,
-    panchina: 12,
-    condizione: 12,
-    furia: 10,
-    grazia: 10,
-    carica: 5,
-    sfondamento: 8,
-    sovraccarico: -5,
-    corazza: 15,
-    rigenera: 12,
-    gelo: 12,
-    radici: 5,
-    contraccolpo: 10,
-    peso: 10,
-    richiamo: 10,
-    regressione: 15,
-    "colpisci-e-torna": 8,
-    furto: 8,
-    studio: 8,
-  };
-  return punti[e.e];
+const ORIZZONTE = 2 * (TRAMONTO_DAL_GIRO + 3);
+
+/**
+ * Quanto costa, in punti, togliere dal mazzo una carta che servirebbe a pescare prima della fine:
+ * più di qualunque carta in mano, perché quella carta è un turno in meno prima di perdere.
+ */
+const PREZZO_CARTA_DI_TROPPO = 25;
+
+/**
+ * Quante carte `lato` può togliere dal mazzo, oltre alla pesca di ogni turno, senza restare a secco
+ * prima dell'`ORIZZONTE`: le carte del mazzo meno le pesche dei suoi turni che mancano fin lì. Zero
+ * o meno vuol dire che ogni carta tolta adesso anticipa la sconfitta a mazzo vuoto. Passato
+ * l'orizzonte il duello non è finito per forza: si tengono comunque le pesche dei prossimi due
+ * turni, se no l'IA crederebbe di avere carte da buttare proprio quando il mazzo sta finendo.
+ */
+function scorta(s: StatoDuello, lato: Lato): number {
+  const prossimo = s.fase === "turno" && s.diTurno === lato ? s.turno + 2 : s.turno + 1;
+  const fine = Math.max(ORIZZONTE, prossimo + 2);
+  const pesche = Math.floor((fine - prossimo) / 2) + 1;
+  return s.giocatori[lato].mazzo.length - pesche;
 }
 
 /**
- * Quanto vale `ig` se fosse la forma `id`, al posto `posto`: il colpo sull'attiva avversaria, quanti
- * colpi suoi reggerebbe (fino a 6) e il suo effetto. In panchina il colpo conta la metà: lì serve
- * dopo. È il metro con cui l'IA sceglie fra le forme (brief delle vie, §11: danni, colpi retti,
- * effetto).
+ * Quanto vale togliere `quante` carte dal mazzo (pescarle, cercarle, metterle in panchina):
+ * `perCarta` punti ciascuna finché la `scorta` regge, e un prezzo per ognuna oltre. Il brief (§7):
+ * «pescare ha un prezzo», e prima l'IA pescava a prescindere (+5 a carta).
+ */
+function valorePesca(s: StatoDuello, lato: Lato, quante: number, perCarta: number): number {
+  if (quante <= 0) return 0;
+  const libere = Math.max(0, Math.min(quante, scorta(s, lato)));
+  return libere * perCarta - (quante - libere) * PREZZO_CARTA_DI_TROPPO;
+}
+
+/**
+ * Quanti colpi servono per togliere `pv` PV. Il colpo conta almeno `COLPO_MINIMO`, come nelle
+ * regole: senza, contro un muro che riduce tutto il conto andrebbe all'infinito.
+ */
+function colpiPer(pv: number, colpo: number): number {
+  return Math.max(1, Math.ceil(pv / Math.max(COLPO_MINIMO, colpo)));
+}
+
+/** Quanti colpi conta al massimo la tenuta di una forma: oltre, il Tramonto la butta giù comunque. */
+const TENUTA_MASSIMA = 5;
+
+/**
+ * Quanto vale `ig` se fosse la forma `id`, in punti, contro l'attiva avversaria di adesso: è il
+ * metro con cui l'IA sceglie fra le forme (brief delle vie, §11: i danni, i colpi che regge,
+ * l'effetto).
+ *
+ * Non somma danni e PV alla cieca: conta i COLPI. Quanti ne servono per mandare KO l'avversaria
+ * (100 punti divisi per i colpi: un KO in un colpo vale 100, in due 50) e quanti ne regge prima di
+ * cadere (fino a `TENUTA_MASSIMA`). Così 10 danni in più valgono tanto solo quando fanno saltare un
+ * colpo, come al tavolo. L'effetto entra nello stesso conto, dove si può: la Corazza e il Rigenera
+ * tolgono danni a ogni colpo subito, il Veleno e il Contraccolpo ne aggiungono a ogni giro, Sonno,
+ * Gelo e Peso fanno saltare colpi avversari (al massimo uno ogni due, per le regole contro le
+ * catene); gli altri valgono punti, come in `valutaAttacco`. In panchina il colpo conta la metà: lì
+ * la forma servirà dopo, contro un'attiva che non si conosce.
  */
 function valoreForma(s: StatoDuello, lato: Lato, ig: InGioco, id: string, attiva: boolean): number {
+  const g = s.giocatori[lato];
+  const av = s.giocatori[altro(lato)];
+  const dif = av.attiva;
   const ipotetica: InGioco = { ...ig, carta: id, veleno: false, stato: null };
   const f = forma(id);
-  const dif = s.giocatori[altro(lato)].attiva;
-  const colpo = dif ? dannoAtteso(s, lato, ipotetica, dif) : 0;
-  const subito = dif ? dannoAtteso(s, altro(lato), dif, ipotetica) : 30;
-  const regge = Math.max(0, f.pv - ig.danni) / Math.max(10, subito);
-  return colpo * (attiva ? 1 : 0.5) + Math.min(regge, 6) * 15 + valoreEffetto(f.attacco.effetto);
+  const pv = pvRimasti(ipotetica);
+  if (!dif) return 15 * Math.min(TENUTA_MASSIMA, pv / 40);
+  const e = f.attacco.effetto;
+  const suo = forma(dif.carta).attacco.effetto;
+  let colpo = dannoAtteso(s, lato, ipotetica, dif);
+  let subito = dannoAtteso(s, altro(lato), dif, ipotetica);
+  let punti = 0;
+  // Le riduzioni contano solo se l'avversaria non le sfonda.
+  const riduce = (quanto: number) => (suo?.e === "sfondamento" ? subito : Math.max(COLPO_MINIMO, subito - quanto));
+  switch (e?.e) {
+    case "furia":
+      // Al primo colpo subito diventa vera: da lì in poi fa il danno in più.
+      if (!ipotetica.danni) colpo += e.danno / 2;
+      break;
+    case "grazia":
+      if (pvRimasti(dif) * 2 > forma(dif.carta).pv) colpo += e.danno / 2;
+      break;
+    case "contraccolpo":
+      colpo += e.quanto;
+      break;
+    case "condizione":
+      if (e.condizione === "avvelenato") colpo += dif.veleno ? 0 : 2 * DANNO_VELENO;
+      else subito *= e.condizione === "addormentato" ? 0.6 : 0.8;
+      break;
+    case "corazza":
+    case "rigenera":
+      subito = riduce(e.quanto);
+      break;
+    case "gelo":
+    case "peso": {
+      // Fa saltare un colpo se l'attacco avversario non si paga più con un mana in meno.
+      const morde = costoAttacco(s, altro(lato), dif) > manaPrevisto(s, altro(lato)) - e.mana;
+      if (morde && !rallentamentoBloccato(s, altro(lato))) subito *= 0.7;
+      else punti += 4;
+      break;
+    }
+    case "sovraccarico":
+      punti -= 7 * e.mana;
+      break;
+    case "panchina":
+      punti += av.panchina.length ? e.quanto * 0.6 : 0;
+      break;
+    case "radici":
+      punti += 4;
+      break;
+    case "richiamo":
+      punti += av.panchina.some((x) => pvRimasti(x) <= colpo) ? 25 : av.panchina.length ? 8 : 0;
+      break;
+    case "regressione":
+      punti += forma(dif.carta).fase > 0 ? 15 + 15 * forma(dif.carta).fase : 0;
+      break;
+    case "colpisci-e-torna":
+      punti += g.panchina.length ? 8 : 0;
+      break;
+    case "furto":
+      punti += av.mano.some((x) => carta(x).genere === "aiuto") ? 8 : 0;
+      break;
+    case "studio":
+      punti += valorePesca(s, lato, Math.max(0, e.finche - g.mano.length), 5);
+      break;
+    case "pesca":
+      punti += valorePesca(s, lato, e.quante, 5);
+      break;
+    case "chiamata":
+      punti += g.panchina.length < POSTI_PANCHINA && g.mazzo.some(eBase) ? valorePesca(s, lato, 1, 12) : 0;
+      break;
+    default:
+      break;
+  }
+  const servono = colpiPer(pvRimasti(dif), colpo);
+  const regge = colpiPer(pv, subito);
+  return (attiva ? 100 : 50) / servono + 15 * Math.min(regge, TENUTA_MASSIMA) + punti;
 }
 
 /**
@@ -204,13 +305,13 @@ function valutaAttacco(s: StatoDuello, lato: Lato, bersaglio: number | undefined
       punti += bersaglio !== undefined ? 10 : 0;
       break;
     case "studio":
-      punti += g.mazzo.length > 3 ? 5 * Math.max(0, e.finche - g.mano.length) : 0;
+      punti += vince ? 0 : valorePesca(s, lato, Math.max(0, e.finche - g.mano.length), 5);
       break;
     case "pesca":
-      punti += g.mazzo.length > 3 ? 5 * e.quante : 0;
+      punti += vince ? 0 : valorePesca(s, lato, e.quante, 5);
       break;
     case "chiamata":
-      punti += g.panchina.length < 3 && g.mazzo.some(eBase) ? 15 : 0;
+      punti += !vince && g.panchina.length < POSTI_PANCHINA && g.mazzo.some(eBase) ? valorePesca(s, lato, 1, 15) : 0;
       break;
     default:
       break;
@@ -251,11 +352,14 @@ function valutaAiuto(s: StatoDuello, lato: Lato, mossa: Extract<Azione, { a: "ai
   const att = g.attiva;
   const effettoSuo = av.attiva ? forma(av.attiva.carta).attacco.effetto?.e : undefined;
   switch (c.effetto) {
-    case "pesca-2":
-      return g.mano.length <= 4 && g.mazzo.length > 6 ? 25 : g.mano.length <= 2 && g.mazzo.length > 3 ? 30 : -1;
+    case "pesca-2": {
+      // Con la mano vuota si pesca volentieri, ma mai oltre la scorta del mazzo (vedi `scorta`).
+      const voglia = g.mano.length <= 2 ? 15 : g.mano.length <= 4 ? 12 : 0;
+      return voglia ? valorePesca(s, lato, PESCA_TACCUINO, voglia) : -1;
+    }
     case "zaino": {
       const quante = MANO_ZAINO - (g.mano.length - 1);
-      return quante >= 2 && g.mazzo.length > quante + 4 ? 12 * quante : -1;
+      return quante >= 2 ? valorePesca(s, lato, quante, 12) : -1;
     }
     case "rimescola": {
       const creature = g.mano.filter((id) => carta(id).genere === "creatura").length;
@@ -281,8 +385,9 @@ function valutaAiuto(s: StatoDuello, lato: Lato, mossa: Extract<Azione, { a: "ai
       return -1;
     }
     case "cerca-creatura": {
+      // La creatura cercata esce dal mazzo: come una carta pescata, avvicina il mazzo vuoto.
       const inMano = g.mano.filter((id) => carta(id).genere === "creatura").length;
-      return inMano <= 1 || g.panchina.length < 2 ? 25 : -1;
+      return inMano <= 1 || g.panchina.length < 2 ? valorePesca(s, lato, 1, 25) : -1;
     }
     case "mana-2": {
       // Conviene se col mana in più si gioca qualcosa che adesso non si può pagare (non un'evoluzione).
@@ -310,7 +415,8 @@ function valutaAiuto(s: StatoDuello, lato: Lato, mossa: Extract<Azione, { a: "ai
       return pvRimasti(ig) <= 20 ? 60 : 10;
     }
     case "seme":
-      return g.panchina.length < 3 ? 35 - g.panchina.length * 5 : -1;
+      // Anche la base del Seme esce dal mazzo (vedi `scorta`).
+      return g.panchina.length < POSTI_PANCHINA ? valorePesca(s, lato, 1, 35 - g.panchina.length * 5) : -1;
     case "tamburo":
       // Il passo avanti dice da solo se i 30 in più valgono il mana; l'ingenuo non ci pensa.
       return livello === 1 ? -1 : 1;
@@ -366,19 +472,30 @@ function valutaRitirata(s: StatoDuello, lato: Lato, mossa: Extract<Azione, { a: 
 }
 
 /**
- * Quanto vale evolvere: la forma nuova contro quella di adesso (`valoreForma`), più una spinta
- * fissa (una forma evoluta è comunque un passo avanti). La via del piano vince solo a parità: è
- * mezzo punto, non una preferenza (quella, il +15%, è del passo B).
+ * Quanto conta in più la via del piano dello sfidante (brief delle vie, §11): il 15% basta perché
+ * gli sfidanti evolvano nel loro piano da metà a due terzi delle volte, e lascia spazio alla forma
+ * migliore quando il tavolo la chiede.
  */
-function valutaEvoluzione(s: StatoDuello, lato: Lato, m: Extract<Azione, { a: "evolvi" }>, piano: Via | undefined): number {
+export const BONUS_PIANO = 0.15;
+
+/**
+ * Quanto vale evolvere: la forma nuova contro quella di adesso (`valoreForma`), più una spinta
+ * fissa (una forma evoluta è comunque un passo avanti). La forma nuova vale il `BONUS_PIANO` in più
+ * se è della via del piano: così una palestra Control sceglie Control anche quando un'altra via è
+ * appena meglio, ma non quando è molto peggio. Con `fissa` le altre vie non si prendono affatto:
+ * è l'IA delle misure (brief §14), che deve giocare una via sola anche quando non le conviene.
+ */
+function valutaEvoluzione(s: StatoDuello, lato: Lato, m: Extract<Azione, { a: "evolvi" }>, piano: Via | undefined, fissa: boolean): number {
+  const via = forma(m.forma).via;
+  if (fissa && piano && via !== piano) return -1;
   const ig = prendi(s.giocatori[lato], m.posto)!;
   const attiva = m.posto === "attiva";
-  const v = 20 + valoreForma(s, lato, ig, m.forma, attiva) - valoreForma(s, lato, ig, ig.carta, attiva);
-  return v + (piano && forma(m.forma).via === piano ? 0.5 : 0);
+  const nuova = valoreForma(s, lato, ig, m.forma, attiva) * (piano && via === piano ? 1 + BONUS_PIANO : 1);
+  return 20 + nuova - valoreForma(s, lato, ig, ig.carta, attiva);
 }
 
 /** Quanto vale la mossa in sé, prima di guardare cosa toglie all'attacco. -1 = non farla. */
-function valoreMossa(s: StatoDuello, lato: Lato, m: Azione, livello: Livello, piano: Via | undefined): number {
+function valoreMossa(s: StatoDuello, lato: Lato, m: Azione, livello: Livello, piano: Via | undefined, fissa: boolean): number {
   const g = s.giocatori[lato];
   switch (m.a) {
     case "panchina": {
@@ -389,7 +506,7 @@ function valoreMossa(s: StatoDuello, lato: Lato, m: Azione, livello: Livello, pi
       return 30 - g.panchina.length * (livello === 3 ? 2 : 5) + c.pv / 10;
     }
     case "evolvi":
-      return valutaEvoluzione(s, lato, m, piano);
+      return valutaEvoluzione(s, lato, m, piano, fissa);
     case "aiuto":
       return valutaAiuto(s, lato, m, livello);
     case "ritirata":
@@ -407,10 +524,20 @@ function valoreInMano(id: string): number {
 }
 
 /**
- * La prossima mossa dell'avversario (deve toccare a lui: turno, promozione o scarto). `piano` è la
- * via che preferisce (`Avversario.piano`): conta solo a parità fra due forme.
+ * Una spesa che serve alla panchina e non all'attiva: evolvere chi aspetta, o evocare quando in
+ * panchina c'è già qualcuno (la prima creatura no: senza, un KO chiude la partita).
  */
-export function mossaIA(s: StatoDuello, lato: Lato, livello: Livello, piano?: Via): Azione {
+function perLaPanchina(s: StatoDuello, lato: Lato, m: Azione): boolean {
+  if (m.a === "evolvi") return m.posto !== "attiva";
+  return m.a === "panchina" && s.giocatori[lato].panchina.length > 0;
+}
+
+/**
+ * La prossima mossa dell'avversario (deve toccare a lui: turno, promozione o scarto). `piano` è la
+ * via che preferisce (`Avversario.piano`): le sue forme valgono il `BONUS_PIANO` in più. Con
+ * `fissa` evolve solo in quella via: serve alle misure delle vie (brief §14), non agli sfidanti.
+ */
+export function mossaIA(s: StatoDuello, lato: Lato, livello: Livello, piano?: Via, fissa = false): Azione {
   const mosse = possibili(s, lato);
   if (!mosse.length) throw new Error("Non tocca all'avversario.");
   const g = s.giocatori[lato];
@@ -438,9 +565,13 @@ export function mossaIA(s: StatoDuello, lato: Lato, livello: Livello, piano?: Vi
   let punti = 0;
   for (const m of mosse) {
     if (m.a === "attacca" || m.a === "passa") continue;
-    const base = valoreMossa(s, lato, m, livello, piano);
+    const base = valoreMossa(s, lato, m, livello, piano, fissa);
     if (base <= 0) continue;
     // Il livello 1 è ingenuo: spende come gli viene, senza chiedersi se poi gli resta il colpo.
+    // Una cosa sola la sa: la panchina (evolverla, o riempirla quando c'è già qualcuno) si fa col
+    // mana che avanza dall'attacco, non con quello. Senza, evolveva tutta la panchina e passava
+    // turno dopo turno, e i suoi duelli finivano a mazzo vuoto invece che coi KO (passo B).
+    if (livello === 1 && primaAttacco > 0 && perLaPanchina(s, lato, m) && !attaccoMigliore(esegui(s, lato, m), lato)) continue;
     const v = livello === 1 ? base : base + attaccoMigliore(esegui(s, lato, m), lato) - primaAttacco;
     if (v > punti) {
       migliore = m;
@@ -468,12 +599,12 @@ export function mossaIA(s: StatoDuello, lato: Lato, livello: Livello, piano?: Vi
  * anche quando la mossa passa la parola all'altro (la Nebbia lo fa scartare): chi chiama guarda
  * `chiTocca` e riprende.
  */
-export function turnoIA(s0: StatoDuello, lato: Lato, livello: Livello, piano?: Via): StatoDuello {
+export function turnoIA(s0: StatoDuello, lato: Lato, livello: Livello, piano?: Via, fissa = false): StatoDuello {
   let s = s0;
   for (let passi = 0; passi < 60; passi++) {
     if (!possibili(s, lato).length) return s;
     const turno = s.turno;
-    s = esegui(s, lato, mossaIA(s, lato, livello, piano));
+    s = esegui(s, lato, mossaIA(s, lato, livello, piano, fissa));
     if (s.turno !== turno || s.fase === "fine") return s;
   }
   return esegui(s, lato, { a: "passa" });

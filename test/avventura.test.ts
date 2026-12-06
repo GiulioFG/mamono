@@ -18,6 +18,7 @@ import { chiTocca, esegui, nuovoDuello } from "../src/duello/regole.ts";
 import { mossaIA, preparaIA, turnoIA, type Livello } from "../src/duello/ia.ts";
 import type { Via } from "../src/carte/modello.ts";
 import { TIPI } from "../src/motore/tipi.ts";
+import { ULTIMO_TURNO, finitoAMazzoVuoto } from "./vie.ts";
 
 describe("gli avversari", () => {
   it("hanno mazzi validi, un posto (palestra o regione) e richieste che portano da qualche parte", () => {
@@ -203,19 +204,28 @@ describe("la curva di difficoltà", () => {
    * (`avventura/avversari.ts`): membri 67% (il più duro, Ugo, 61%), maestri 42%, campioni e Nico
    * 44%. I duelli a mazzo vuoto sono 290 su 792, turni medi 18,5 (prima 15,1): portarli sotto il
    * 10% è il lavoro del passo B (brief delle vie, §14).
+   *
+   * Dopo il passo B (l'intelligenza che conta i colpi e guarda il mazzo, il Tramonto dall'8° giro
+   * a +40, i mazzi degli sfidanti rifatti col piano, stesse soglie e stessi semi): membri 78% (il
+   * più duro Ugo, 67%), maestri 54% (Brunilde 39%), campioni e Nico 50% (Selene 42%). A mazzo
+   * vuoto 6 duelli su 792, turni medi 17,3, il più lungo al 23° turno: da qui il test controlla
+   * anche le ultime due righe del §14. Con altri semi e il doppio dei duelli
+   * (`scripts/misure-vie.ts`) i membri stanno al 74–75%, i maestri al 49–50%, i campioni al 45–48%.
    */
   it("i membri delle palestre si battono, nessuno è un muro", () => {
     const N = 12;
     const righe: string[] = [];
     const medie = new Map<string, number>();
     let mazzoVuoto = 0;
+    let turnoMassimo = 0;
     for (const a of AVVERSARI) {
       const quote = MAZZI_INIZIALI.map((m, i) => {
         let vinte = 0;
         for (let k = 1; k <= N; k++) {
           const s = duello(k * 7 + i, [m.carte, a.mazzo], [2, a.livello], a.piano);
           if (s.vincitore === 0) vinte++;
-          if (/pescare/.test(s.motivo ?? "")) mazzoVuoto++;
+          if (finitoAMazzoVuoto(s)) mazzoVuoto++;
+          turnoMassimo = Math.max(turnoMassimo, s.turno);
         }
         return vinte / N;
       });
@@ -224,7 +234,8 @@ describe("la curva di difficoltà", () => {
       righe.push(`${a.nome.padEnd(9)} L${a.livello}  ${quote.map((q) => `${Math.round(q * 100)}%`.padStart(5)).join("")}`);
     }
     console.log(`Vittorie dei mazzi iniziali (${MAZZI_INIZIALI.map((m) => m.nome).join(" / ")}):\n${righe.join("\n")}`);
-    console.log(`Finiti a mazzo vuoto: ${mazzoVuoto} su ${AVVERSARI.length * MAZZI_INIZIALI.length * N}`);
+    const duelli = AVVERSARI.length * MAZZI_INIZIALI.length * N;
+    console.log(`Finiti a mazzo vuoto: ${mazzoVuoto} su ${duelli}; il duello più lungo al ${turnoMassimo}° turno`);
     const membri = AVVERSARI.filter((a) => a.livello === 1).map((a) => medie.get(a.id)!);
     expect(membri.reduce((x, y) => x + y, 0) / membri.length).toBeGreaterThanOrEqual(0.65);
     for (const m of membri) expect(m).toBeGreaterThanOrEqual(0.45);
@@ -232,5 +243,8 @@ describe("la curva di difficoltà", () => {
       expect(m, id).toBeGreaterThan(0.15);
       expect(m, id).toBeLessThan(0.95);
     }
+    // Le ultime due righe del brief delle vie, §14, valgono anche nelle palestre.
+    expect(mazzoVuoto / duelli).toBeLessThanOrEqual(0.1);
+    expect(turnoMassimo).toBeLessThanOrEqual(ULTIMO_TURNO);
   }, 60_000);
 });

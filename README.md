@@ -91,7 +91,7 @@ Le regole complete, coi perché, sono in `docs/brief-evoluzioni-a-vie.md`.
 - **Il conto dei danni**: il danno scritto più l'effetto, più Tramonto e Tamburo, ×2 con la
   debolezza, meno le difese (Corazza, Scudo e resistenza insieme tolgono al massimo 30); un colpo
   fa sempre almeno 10.
-- **Il Tramonto**: dal 9° giro ogni attacco all'attiva fa 30 in più, e 30 in più a ogni giro. Fa
+- **Il Tramonto**: dall'8° giro ogni attacco all'attiva fa 40 in più, e 40 in più a ogni giro. Fa
   finire le partite lente con i KO prima che finiscano i mazzi.
 - **Niente monete**: dentro il duello niente dipende dalla sorte. Le **condizioni** (solo
   sull'attiva; tornare in panchina o evolvere le toglie) sono tre: **avvelenata** 10 danni a ogni
@@ -216,7 +216,9 @@ src/
     regole.ts     preparazione, turni, mana, evocazione ed evoluzione, attacchi ed effetti, il
                   conto dei danni, condizioni, Tramonto, KO, vittoria; il registro con una frase
                   per ogni cosa successa
-    ia.ts         l'avversario a punteggi, tre livelli, una mossa alla volta, col suo piano
+    ia.ts         l'avversario a punteggi, tre livelli, una mossa alla volta: conta i colpi per
+                  il KO e quelli che regge, guarda il mazzo prima di pescare, dà il 15% in più
+                  alle forme del suo piano; a via fissa solo per le misure
   avventura/    le regioni e i progressi:
     regioni.ts    le quattro regioni (i nomi provvisori stanno qui) e i posti dei pulsanti sulla mappa
     avversari.ts  le sei palestre e i 22 sfidanti, con mazzi, piani, premi, buste e chi va battuto prima
@@ -237,12 +239,14 @@ src/
                 la carta disegnata, il salvataggio
   motore/, dati/, ui/, stile.css   la Spedizione (vedi sotto)
 scripts/asset.ts  `npm run asset`
+scripts/misure-vie.ts  le misure del brief delle vie con altri semi e più duelli (`node scripts/misure-vie.ts`)
 asset/            i tuoi file (vuota = tutto dal codice); LEGGIMI.md, VALORI.md, nomi.txt, CREDITI.md;
                   modelli/ con la carta vuota
 test/
   duello.test.ts        le regole del duello, 300 duelli a mosse casuali, l'avversario
   duello-vista.test.ts  il tavolo mostra sempre lo stato vero; i menu offrono solo mosse legali
   avventura.test.ts     avversari, la strada fino in cima al Faro, buste, salvataggi, curva di difficoltà
+  vie-mazzi.test.ts, vie-coppie.test.ts   le misure del brief delle vie (§14); vie.ts le fa per tutti e due
   regioni.test.ts       regioni e palestre, chi apre cosa, i salvataggi di prima, i ritratti
   collezione.test.ts    editor dei mazzi, album, buste, Officina
   asset.test.ts         catalogo, controllo della cartella, nomi.txt
@@ -257,22 +261,44 @@ motore le mosse possibili e mostra quello che riceve.
 
 ### Equilibrio dell'avventura
 
-`test/avventura.test.ts` fa giocare ogni mazzo iniziale contro ognuno dei 22 avversari (12 duelli
-a coppia), con l'avversario automatico al posto della persona. Il test è rosso se i membri delle
-palestre si battono in media meno di due volte su tre (o uno di loro meno del 45%), o se un
-avversario si batte meno del 15% o più del 95% in media.
+Tre misure, tutte con l'avversario automatico al posto della persona e con semi fissi (a parità di
+codice escono sempre gli stessi numeri):
 
-Quello che è venuto fuori misurando (dicembre 2026, con le vie e i mazzi degli sfidanti ancora
-provvisori):
+- `test/avventura.test.ts` fa giocare ogni mazzo iniziale contro ognuno dei 22 avversari (12
+  duelli a coppia). È rosso se i membri delle palestre si battono in media meno di due volte su tre
+  (o uno di loro meno del 45%), se un avversario si batte meno del 15% o più del 95% in media, se
+  più di un duello su dieci finisce a mazzo vuoto o se uno va oltre il 12° turno di chi gioca per
+  secondo.
+- `test/vie-mazzi.test.ts`: i tre mazzi iniziali fra loro, 400 duelli a coppia. È rosso se un
+  mazzo ne batte un altro meno del 35% o più del 65% delle volte, se l'intelligenza libera sceglie
+  una via meno di una volta su cinque, o per il mazzo vuoto e i turni come sopra.
+- `test/vie-coppie.test.ts`: le coppie di vie, lo stesso mazzo dalle due parti e l'intelligenza a
+  via fissa, 360 duelli a coppia. È rosso se una via ne batte un'altra fuori dal 40–60%.
 
-- I **membri** delle palestre si battono due volte su tre (67%); il più duro è Ugo (61%).
-- I **maestri** fra il 33% (Brunilde e Corvina) e il 53% (Ardesio); i **campioni** e Nico fra il
-  39% (Selene) e il 53% (Gaspare).
-- Un maestro o un campione del tipo sbagliato può essere un muro per un mazzo nudo (il mazzo di
-  Muschietto contro Folco, Selene e Aurelio: 1 su 12; contro Nico: 0 su 12). Le buste servono a
-  quello.
-- Più di un duello su tre finisce perché a qualcuno si vuota il mazzo: il brief ne vuole meno di
-  uno su dieci, ed è il prossimo lavoro di taratura.
+Le stesse misure con altri semi e più duelli: `node scripts/misure-vie.ts [iniziali|vie|livelli|palestre] [semi] [scala]`.
+
+Quello che è venuto fuori misurando (6 dicembre 2026, dopo il passo B del brief delle vie):
+
+| | Prima (passo A) | Adesso |
+|---|---|---|
+| Mazzi iniziali fra loro (`duello.test.ts`, 200 duelli per ordine) | dal 38% al 59% | dal 38% al 62% |
+| Mazzi iniziali a coppia (`vie-mazzi.test.ts`) | — | Favillo–Muschietto 40%, Favillo–Ondina 41%, Muschietto–Ondina 48% |
+| Coppie di vie a via fissa | — | Aggro–Control 49%, Aggro–Utility 55%, Control–Utility 53% |
+| Vie scelte dall'intelligenza libera | Aggro 47%, Control 52%, Utility 1% | 27%, 40%, 33% |
+| Mazzi iniziali: finiti a mazzo vuoto | 26% | 1% |
+| Turni per duello (i due insieme) | 16,7 in media, al più 24 | 16,0 in media, al più 23 |
+| Livello 2 contro livello 1 | 63% | 63% |
+| Membri delle palestre | 67% (il più duro 61%) | 78% (il più duro Ugo, 67%) |
+| Maestri | 42% (il più duro 33%) | 54% (la più dura Brunilde, 39%) |
+| Campioni e Nico | 44% (il più duro 39%) | 50% (la più dura Selene, 42%) |
+| Palestre: finiti a mazzo vuoto | 37% | 1% |
+
+- Con altri due gruppi di semi e il doppio dei duelli i membri stanno al 74–75%, i maestri al
+  49–50%, i campioni e Nico al 45–48%; le coppie di vie fra il 46% e il 55%.
+- I campioni non sono più duri dei maestri: il livello 3 gioca quasi come il 2 (vince il 48%).
+  È un limite noto, scritto nel brief delle vie (§16).
+- Il mazzo di Muschietto, che prima batteva Folco, Selene e Aurelio 1 volta su 12 e Nico mai, ora
+  li batte da 4 a 8 volte su 12.
 - Una persona gioca meglio dell'avversario automatico, quindi questi numeri sono pavimenti.
 
 ## La Spedizione (il gioco di prima)
