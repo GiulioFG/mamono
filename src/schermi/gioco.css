@@ -242,6 +242,54 @@ canvas.pixel {
   font-size: 1.05em;
 }
 
+/*
+ * Il SEGNO DELLA VIA (`htmlSegnoVia` in carta-vista.ts): la sagoma della via con l'iniziale e un
+ * pallino per fase. In em, come la gemma del mana: segue il testo intorno. Il colore aiuta e
+ * basta: Aggro rosso, Control blu, Utility verde, con luminosità diverse; chi non distingue i
+ * colori legge la sagoma (triangolo, scudo, cerchio) e la lettera. Il contorno scuro lo stacca sia
+ * dalla carta chiara sia dal tavolo scuro.
+ */
+.segno-via {
+  --via: #8a90a2;
+  display: inline-block;
+  width: 1.55em;
+  height: 1.14em;
+  flex: none;
+  vertical-align: middle;
+}
+.segno-via--aggro {
+  --via: #e0533c;
+}
+.segno-via--control {
+  --via: #3d78db;
+}
+.segno-via--utility {
+  --via: #2e9d64;
+}
+.segno-via svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.segno-via-sagoma,
+.segno-via-fase {
+  fill: var(--via);
+  stroke: #12111a;
+  stroke-width: 1.7;
+  stroke-linejoin: round;
+}
+.segno-via text {
+  fill: #fff;
+  font-size: 11px;
+  font-weight: 900;
+  font-family: inherit;
+}
+/* Sulla carta provvisoria, al posto della gemma del costo: grande quanto lei. */
+.carta-via {
+  font-size: 1.15em;
+}
+
 /* ── La carta ──────────────────────────────────────────────────────────────────────────
  * Tutto in em: la larghezza `--w` decide la misura di ogni cosa dentro.
  *
@@ -483,6 +531,34 @@ canvas.pixel {
   font-size: clamp(9px, calc(var(--w) / 15), 15px);
   background: var(--rosso);
   color: var(--carta);
+}
+/*
+ * La via di una forma sulla CARTA IMMAGINE: in alto a destra, a cavallo del bordo, come «nuova!»
+ * a sinistra (le due non capitano mai insieme: le forme non si trovano nelle buste). Il fondo è
+ * scuro perché il segno si legga sopra qualunque disegno. Sulle carte piccole resta solo il segno.
+ */
+.carta-segno-via {
+  position: absolute;
+  z-index: 3;
+  top: var(--carta-margine);
+  right: calc(var(--carta-margine) * -1);
+  transform: translateY(-100%);
+  display: flex;
+  align-items: center;
+  gap: 0.2em;
+  padding: 0.12em 0.45em 0.12em 0.3em;
+  border: 0.12em solid var(--carta);
+  border-radius: 1em;
+  background: var(--inchiostro);
+  color: var(--carta);
+  font-size: clamp(9px, calc(var(--w) / 15), 15px);
+  font-weight: 800;
+  line-height: 1.2;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.carta--piccola .carta-segno-via > span:last-child {
+  display: none;
 }
 
 /*

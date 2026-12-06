@@ -21,7 +21,8 @@ import { fileDelleCarte, impronta, istante, leggiImpronte, testoValori, valoriDi
 import { ID_CARTE, carta, cartaCreatura } from "../src/carte/carte.ts";
 import { forma } from "../src/carte/forme.ts";
 import { CARTA, ZONA_ILLUSTRAZIONE, ZONE, stileRitaglio } from "../src/grafica/carta-vuota.ts";
-import { htmlArte, htmlCarta } from "../src/schermi/carta-vista.ts";
+import { coloreCarta, htmlArte, htmlCarta } from "../src/schermi/carta-vista.ts";
+import { coloreDi } from "../src/grafica/icone.ts";
 
 const CROMATICA = { carta: "favillo", cromatico: true } as const;
 
@@ -42,12 +43,23 @@ describe("la carta provvisoria (finché l'immagine manca)", () => {
     expect(html).not.toMatch(/carta-descrizione|con-cornice|aspetto-|ripiego-/);
   });
 
-  it("una forma evoluta: la via e la fase nell'angolo al posto del costo, e il suo attacco", () => {
+  it("una forma evoluta: il segno della via e della fase nell'angolo al posto del costo, e il suo attacco", () => {
     const html = htmlCarta("fiammardo", { aspetto: null });
     expect(html).toContain("carta--forma via-aggro");
-    expect(html).toContain(`<span class="carta-via" title="Aggro, fase 1">A1</span>`);
+    // Il segno, non più «A1»: sagoma, lettera e pallini, e il nome intero per chi legge lo schermo.
+    expect(html).toMatch(/<span class="segno-via segno-via--aggro carta-via" role="img" aria-label="Aggro, fase 1" title="Aggro, fase 1">/);
+    expect(html).not.toContain(">A1<");
     expect(html).toContain(forma("fiammardo").attacco.nome);
     expect(html).not.toContain("carta-costo");
+    // Anche piccola (il foglio «Evolvi», le griglie) la testa tiene il segno.
+    expect(htmlCarta("favillo-control-2", { aspetto: null, piccola: true })).toContain("segno-via--control carta-via");
+  });
+
+  it("il colore di fondo: quello del tipo, anche per una forma (le miniature dei menu del duello); beige per gli aiuti", () => {
+    expect(coloreCarta("favillo")).toBe(coloreDi("brace"));
+    expect(coloreCarta("favillo-control-1")).toBe(coloreDi(forma("favillo-control-1").tipo));
+    expect(coloreCarta("fiammagno")).toBe(coloreDi("brace"));
+    expect(coloreCarta("bussola")).toBe("#c9b48a");
   });
 
   it("un aiuto: il suo testo, e la zona dell'illustrazione vuota (nemmeno il simbolo)", () => {
@@ -80,6 +92,16 @@ describe("la carta immagine", () => {
     expect(html).toContain("carta--immagine");
     expect(html).toContain('src="u/favillo.png"');
     expect(html).not.toMatch(/carta-attacchi|carta-testa|ricolorata/);
+  });
+
+  it("una forma col suo disegno porta comunque il segno della via, a cavallo del bordo", () => {
+    finte.set("carte/fiammardo", "u/fiammardo.png");
+    const html = htmlCarta("fiammardo", { aspetto: null });
+    expect(html).toContain("carta--immagine");
+    expect(html).toMatch(/<span class="carta-segno-via"><span class="segno-via segno-via--aggro "[^>]*title="Aggro, fase 1">.*<\/span><span> Aggro 1<\/span><\/span>/);
+    // Le carte che non sono forme non hanno il segno.
+    finte.set("carte/favillo", "u/favillo.png");
+    expect(htmlCarta("favillo", { aspetto: null })).not.toContain("segno-via");
   });
 
   it("i contrassegni del gioco stanno sugli angoli (le copie no: se ne tiene una)", () => {

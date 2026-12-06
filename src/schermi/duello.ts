@@ -29,7 +29,7 @@ import { aspettoDelLato, htmlBusta, htmlCarta, htmlDorso, htmlSigillo, urlCarta 
 import { ZONE, creaTavolo, disegnaCampo, disegnaMano, elementoCreatura, elementoMano, ultimoPremio, type Disegno, type Tavolo, type Zona } from "./duello-campo.ts";
 import { FogliDuello, type Modo } from "./duello-fogli.ts";
 import { Trascinamento, type Meta, type Presa } from "./duello-trascina.ts";
-import { DURATE, bagliore, cartaInMostra, entra, moneta, movimentoRidotto, numero, pop, scossa, slancio, striscione, svanisci, vola } from "./duello-effetti.ts";
+import { DURATE, annuncio, bagliore, cartaInMostra, entra, moneta, numero, pop, scossa, slancio, striscione, svanisci, vola } from "./duello-effetti.ts";
 import {
   applicaVoce,
   durataVoce,
@@ -40,6 +40,7 @@ import {
   primaDelleVoci,
   rilasciMano,
   rilasciPanchina,
+  scrittaTramonto,
   suonoDi,
   type Mossa,
   type Rilascio,
@@ -610,12 +611,25 @@ class SchermoDuello {
       }
       case "evolve":
       case "regressione": {
-        // Si evolve dal campo, non dalla mano: niente carta che vola, la creatura cambia sul posto.
-        // Quella dell'avversario si mostra in grande, perché la forma nuova si possa leggere.
+        // Si evolve dal campo, non dalla mano: la tua creatura cambia sul posto (la forma l'hai
+        // appena scelta nel foglio). Quella dell'avversario prima si mostra in grande, perché si
+        // legga quale via ha preso, poi la carta vola sulla creatura e la creatura diventa lei.
         if (lato === null) break;
+        const el = elementoCreatura(t, lato, v.posto);
+        if (lato === 1 && v.v === "evolve" && el) {
+          const html = htmlCarta(v.carta, { aspetto: aspettoDelLato(lato) });
+          const mostra = Math.max(800, durata * 0.6);
+          const grande = cartaInMostra(t.strato, html, mostra);
+          await this.aspetta(mostra * 0.8);
+          const da = grande.getBoundingClientRect();
+          grande.remove();
+          // Ripreso dopo l'attesa: nel frattempo lo schermo può aver cambiato misura.
+          const arrivo = (elementoCreatura(t, lato, v.posto) ?? el).getBoundingClientRect();
+          await vola(t.strato, html, da, arrivo, DURATE.evolve, "du-volo-carta");
+        }
         applica();
         bagliore(t.strato, elementoCreatura(t, lato, v.posto));
-        if (lato === 1) cartaInMostra(t.strato, htmlCarta(v.carta, { aspetto: aspettoDelLato(lato) }), Math.max(900, durata * 0.95));
+        if (lato === 1 && v.v === "regressione") cartaInMostra(t.strato, htmlCarta(v.carta, { aspetto: aspettoDelLato(lato) }), Math.max(900, durata * 0.95));
         break;
       }
       case "aiuto":
@@ -630,16 +644,13 @@ class SchermoDuello {
         applica();
         break;
       }
-      case "moneta": {
-        // Il risultato si scrive quando la moneta è ferma, non mentre gira: sennò lo si legge prima.
-        const ms = Math.max(700, durata - 100);
-        const giro = movimentoRidotto() ? 0 : Math.min(900, ms * 0.6);
-        this.t.testo.textContent = "La moneta gira…";
-        const ferma = window.setTimeout(() => this.vivo && this.mostraTesto(v.testo, v.lato), giro);
-        await moneta(t.strato, v.testa, ms);
-        clearTimeout(ferma);
-        this.mostraTesto(v.testo, v.lato);
+      case "tramonto": {
+        // Una volta sola: la scritta grande con quanto vale. Da lì il bonus resta scritto nel giro,
+        // accanto alla barra dei messaggi, che si fa notare mentre la scritta se ne va.
+        const sc = scrittaTramonto(v.bonus);
+        annuncio(t.strato, sc.titolo, sc.sotto, "du-annuncio--tramonto", Math.max(1400, durata));
         applica();
+        pop(t.giro);
         break;
       }
       case "danno": {

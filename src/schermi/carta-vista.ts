@@ -3,7 +3,7 @@ import { eBase, haAspetti, idAssetAspetto, nomeAspetto, type Aspetto } from "../
 import { BUSTE, type SerieBusta } from "../carte/buste.ts";
 import { carta, nomeTipo, scrittaDanno, testoAttacco } from "../carte/carte.ts";
 import { FORME, NOMI_VIA } from "../carte/forme.ts";
-import type { CartaAiuto, Creatura } from "../carte/modello.ts";
+import type { CartaAiuto, Creatura, Via } from "../carte/modello.ts";
 import { COSTO_RITIRATA, SCONTO_RESISTENZA } from "../duello/regole.ts";
 import { stileRitaglio } from "../grafica/carta-vuota.ts";
 import { coloreDi, svgSigillo, svgTipo } from "../grafica/icone.ts";
@@ -26,8 +26,10 @@ import { haPartita, partita } from "./stato.ts";
  *
  * Dal 06/12/2026 (brief delle vie) qui passano anche le FORME evolute, che non sono carte: niente
  * costo da evocare né rarità. Il disegno è `asset/carte/<forma>.png` come per le carte; finché
- * manca, la provvisoria porta al posto del costo il segno della via. La cromatica è quella della
- * base (`<forma>-cromatico.png` se c'è, se no la forma ricolorata). Rifinirla è del passo C.
+ * manca, la provvisoria porta al posto del costo il SEGNO DELLA VIA (`htmlSegnoVia`). Sulla carta
+ * immagine il segno sta sull'angolo in alto a destra, a cavallo del bordo come «nuova!»: il
+ * disegno di chi gioca la via non ce l'ha, e la via è un'informazione pubblica (§3). La cromatica
+ * è quella della base (`<forma>-cromatico.png` se c'è, se no la forma ricolorata).
  */
 
 const RARITA: Record<string, string> = { comune: "●", noncomune: "◆", rara: "★" };
@@ -115,9 +117,44 @@ function daDisegnare(id: string): { nome: string; cr: Creatura | null; c: Return
   return { nome: c.nome, cr: c.genere === "creatura" ? c : null, c };
 }
 
+/**
+ * Il colore di fondo di una carta o di una forma: quello del suo tipo, o il beige degli aiuti.
+ * Passa da `daDisegnare` perché `carta()` le forme non le conosce: le miniature dei menu del
+ * duello lo chiamavano su una forma in panchina, e promozione e ritirata si inceppavano.
+ */
+export function coloreCarta(id: string): string {
+  const { cr } = daDisegnare(id);
+  return cr ? coloreDi(cr.tipo) : "#c9b48a";
+}
+
 /** Il simbolo di un tipo (piccolo: testa della carta, debolezza, resistenza, palestre). */
 export function htmlTipo(t: Tipo, classe = ""): string {
   return `<span class="energia ${classe}" title="Tipo ${nomeTipo(t)}">${svgTipo(t)}</span>`;
+}
+
+/**
+ * Le forme del segno della via: triangolo (Aggro, la punta), scudo (Control), cerchio (Utility).
+ * Tre sagome che si distinguono anche in bianco e nero e anche minuscole, in panchina: il colore
+ * aiuta, ma chi non lo distingue legge la sagoma e la lettera dentro.
+ */
+const SAGOME_VIA: Record<Via, string> = {
+  aggro: '<path class="segno-via-sagoma" d="M11 1.6 L21 20.2 H1 Z"/>',
+  control: '<path class="segno-via-sagoma" d="M2 2.2 H20 V10 C20 15.4 15.8 18.9 11 20.6 C6.2 18.9 2 15.4 2 10 Z"/>',
+  utility: '<circle class="segno-via-sagoma" cx="11" cy="11.2" r="9.6"/>',
+};
+/** Dove sta la lettera dentro la sagoma: nel triangolo va in basso, dove c'è spazio. */
+const LETTERA_Y: Record<Via, number> = { aggro: 17.4, control: 14.6, utility: 15 };
+
+/**
+ * Il SEGNO DELLA VIA di una forma: la sagoma della via con l'iniziale dentro e, accanto, un pallino
+ * per fase (uno per la fase 1, due per la fase 2). Sta al posto del costo sulla carta provvisoria,
+ * sull'angolo della carta immagine e sulle creature in campo. Il nome intero («Aggro, fase 1») è
+ * nel `title` e nell'`aria-label`: lo leggono il puntatore e chi usa un lettore di schermo.
+ */
+export function htmlSegnoVia(via: Via, fase: number, classe = ""): string {
+  const nome = `${NOMI_VIA[via]}, fase ${fase}`;
+  const pallini = fase === 2 ? [6.4, 15.8] : [11.2];
+  return `<span class="segno-via segno-via--${via} ${classe}" role="img" aria-label="${nome}" title="${nome}"><svg viewBox="0 0 30 22" aria-hidden="true">${SAGOME_VIA[via]}<text x="11" y="${LETTERA_Y[via]}" text-anchor="middle">${NOMI_VIA[via][0]}</text>${pallini.map((y) => `<circle class="segno-via-fase" cx="26.4" cy="${y}" r="2.7"/>`).join("")}</svg></span>`;
 }
 
 /** Un costo in mana: una gemma col numero. Lo zero è grigio, perché «gratis» si legga a colpo d'occhio. */
@@ -166,18 +203,19 @@ export function htmlCarta(id: string, o: OpzioniCarta = {}): string {
   // I contrassegni del gioco stanno sugli angoli, a cavallo del bordo: fuori dal margine di sicurezza.
   const nuova = o.nuova ? `<span class="carta-nuova">nuova!</span>` : "";
   const segno = a ? `<span class="carta-aspetto" title="${esc(nomeAspetto(a))}">✦<span> ${esc(nomeAspetto(a))}</span></span>` : "";
-  const colore = cr ? coloreDi(cr.tipo) : "#c9b48a";
+  const colore = coloreCarta(id);
   const attr = `class="${classi}" data-carta="${id}"${a ? ` data-aspetto="${esc(nomeAspetto(a))}"` : ""} style="--tipo:${colore}"`;
 
   if (o.ignota) {
     return `<article ${attr}><div class="carta-dentro"><span class="carta-ignota-segno">?</span></div></article>`;
   }
   if (im) {
-    return `<article ${attr}>${img(im.url, nome, `carta-img${im.ricolorata ? " ricolorata" : ""}`, "", o.pigra)}${segno}${nuova}</article>`;
+    const via = f ? `<span class="carta-segno-via">${htmlSegnoVia(f.via!, f.fase)}<span> ${NOMI_VIA[f.via!]} ${f.fase}</span></span>` : "";
+    return `<article ${attr}>${img(im.url, nome, `carta-img${im.ricolorata ? " ricolorata" : ""}`, "", o.pigra)}${via}${segno}${nuova}</article>`;
   }
 
-  // La carta provvisoria: la carta vuota coi numeri. Una forma al posto del costo ha la via.
-  const angolo = f ? `<span class="carta-via" title="${NOMI_VIA[f.via!]}, fase ${f.fase}">${NOMI_VIA[f.via!][0]}${f.fase}</span>` : htmlMana(c!.costo, "carta-costo");
+  // La carta provvisoria: la carta vuota coi numeri. Una forma al posto del costo ha il segno della via.
+  const angolo = f ? htmlSegnoVia(f.via!, f.fase, "carta-via") : htmlMana(c!.costo, "carta-costo");
   const testa = cr
     ? `<header class="carta-testa">${angolo}<span class="carta-nome">${esc(nome)}</span><span class="carta-pv"><small>PV</small>${cr.pv}</span>${htmlTipo(cr.tipo, "carta-tipo")}</header>`
     : `<header class="carta-testa">${angolo}<span class="carta-nome">${esc(nome)}</span></header>`;

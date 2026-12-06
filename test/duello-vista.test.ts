@@ -16,10 +16,14 @@ import {
   type Voce,
 } from "../src/duello/regole.ts";
 import { casuale, type ConSeme } from "../src/motore/casuale.ts";
+import { DANNO_VELENO, TRAMONTO_DAL_GIRO, TRAMONTO_PER_GIRO } from "../src/carte/numeri.ts";
+import { htmlSegnoVia } from "../src/schermi/carta-vista.ts";
 import {
   applicaVoce,
   durataVoce,
+  indicatoreGiro,
   motivoBloccata,
+  opzioneEvolvi,
   opzioneRitirata,
   opzioniAttacco,
   primaDelleVoci,
@@ -27,6 +31,8 @@ import {
   rilasciPanchina,
   scelteMano,
   scelteSuCreatura,
+  scrittaTramonto,
+  spiegaCondizione,
   suonoDi,
 } from "../src/schermi/duello-vista.ts";
 
@@ -183,13 +189,15 @@ describe("i menu delle carte", () => {
             for (const m of r.mosse) dalMenu.push(m.azione);
             if (!r.mosse.length) expect(r.motivo).toBeTruthy();
           }
-          // Toccare una creatura propone solo mosse legali; le evoluzioni si trovano solo lì (gli aiuti
-          // su di lei sono gli stessi del menu della mano, e non si contano due volte).
+          // Toccare una creatura propone solo mosse legali (gli aiuti su di lei sono gli stessi del
+          // menu della mano, e non si contano due volte); le evoluzioni stanno nel foglio «Evolvi», e
+          // lì una forma senza mossa è spenta col suo motivo.
           const g = s.giocatori[lato];
           for (const posto of [...(g.attiva ? (["attiva"] as const) : []), ...g.panchina.map((_, i) => i)]) {
-            for (const c of scelteSuCreatura(s, lato, posto)) {
-              expect(legali.some((m) => stessaAzione(m, c.azione!))).toBe(true);
-              if (c.azione?.a === "evolvi") dalMenu.push(c.azione);
+            for (const c of scelteSuCreatura(s, lato, posto)) expect(legali.some((m) => stessaAzione(m, c.azione!))).toBe(true);
+            for (const f of opzioneEvolvi(s, lato, posto)?.forme ?? []) {
+              if (f.azione) dalMenu.push(f.azione);
+              else expect(f.motivo).toBeTruthy();
             }
           }
           expect(dalMenu).toHaveLength(legali.length);
@@ -222,29 +230,86 @@ describe("i menu delle carte", () => {
     expect(motivoBloccata(s, 0, 0)).toMatch(/turno/);
   });
 
-  it("si evolve dal menu della creatura: una voce per forma, col costo, la via, i PV e l'attacco", () => {
+  it("il foglio «Evolvi» di una base: le tre fasi 1 da 2 mana, spente col motivo finché il mana non basta", () => {
     const s = tavoloVista();
     const g = s.giocatori[0];
     g.mana = 1;
+    g.manaMassimo = 3;
+    const poco = opzioneEvolvi(s, 0, "attiva")!;
+    expect(poco.forme.map((f) => [f.forma, f.costo, f.azione, f.motivo])).toEqual([
+      ["fiammardo", 2, undefined, "Costa 2 mana: ne hai 1."],
+      ["favillo-control-1", 2, undefined, "Costa 2 mana: ne hai 1."],
+      ["favillo-utility-1", 2, undefined, "Costa 2 mana: ne hai 1."],
+    ]);
+    expect(poco.si).toBe(false);
+    expect(poco.nota).toBe("Aggro, Control o Utility · 2 mana · Costa 2 mana: ne hai 1.");
+    // Le evoluzioni non stanno più nel menu della creatura: lì c'è solo la voce che apre il foglio.
     expect(scelteSuCreatura(s, 0, "attiva")).toEqual([]);
     g.mana = 2;
-    const nota = (id: string, costo: number, via: string) => `${costo} mana · ${via} · PV ${forma(id).pv} · ${forma(id).attacco.nome}`;
-    expect(scelteSuCreatura(s, 0, "attiva").map((c) => [c.testo, c.nota, c.azione])).toEqual([
-      ["Evolvi in fiammardo", nota("fiammardo", 2, "Aggro 1"), { a: "evolvi", posto: "attiva", forma: "fiammardo" }],
-      ["Evolvi in favillo-control-1", nota("favillo-control-1", 2, "Control 1"), { a: "evolvi", posto: "attiva", forma: "favillo-control-1" }],
-      ["Evolvi in favillo-utility-1", nota("favillo-utility-1", 2, "Utility 1"), { a: "evolvi", posto: "attiva", forma: "favillo-utility-1" }],
+    const si = opzioneEvolvi(s, 0, "attiva")!;
+    expect(si.forme.map((f) => f.azione)).toEqual([
+      { a: "evolvi", posto: "attiva", forma: "fiammardo" },
+      { a: "evolvi", posto: "attiva", forma: "favillo-control-1" },
+      { a: "evolvi", posto: "attiva", forma: "favillo-utility-1" },
     ]);
-    // Con 6 mana anche il salto alla fase 2.
+    expect(si).toMatchObject({ si: true, nota: "Aggro, Control o Utility · 2 mana" });
+  });
+
+  it("dal mana del salto anche le tre fasi 2, dopo le fasi 1: accese con 6 mana, spente col Gelo o con la Rete", () => {
+    const s = tavoloVista();
+    const g = s.giocatori[0];
+    g.manaMassimo = 6;
     g.mana = 6;
-    expect(scelteSuCreatura(s, 0, "attiva").map((c) => c.testo)).toEqual([
-      "Evolvi in fiammardo",
-      "Evolvi in fiammagno",
-      "Evolvi in favillo-control-1",
-      "Evolvi in favillo-control-2",
-      "Evolvi in favillo-utility-1",
-      "Evolvi in favillo-utility-2",
+    const pieno = opzioneEvolvi(s, 0, "attiva")!;
+    expect(pieno.forme.map((f) => [f.forma, f.costo, !!f.azione])).toEqual([
+      ["fiammardo", 2, true],
+      ["favillo-control-1", 2, true],
+      ["favillo-utility-1", 2, true],
+      ["fiammagno", 6, true],
+      ["favillo-control-2", 6, true],
+      ["favillo-utility-2", 6, true],
     ]);
-    expect(scelteSuCreatura(s, 0, "attiva")[1].nota).toBe(nota("fiammagno", 6, "Aggro 2"));
+    expect(pieno.nota).toBe("Aggro, Control o Utility · 2 mana · fase 2 col salto: 6");
+    // Un Gelo ha tolto mana a questo turno: il massimo è 6, quindi il salto si vede, ma spento.
+    g.mana = 4;
+    expect(opzioneEvolvi(s, 0, "attiva")!.forme.slice(3).map((f) => f.motivo)).toEqual(Array(3).fill("Costa 6 mana: ne hai 4."));
+    // La Rete dà mana che le evoluzioni non prendono: il motivo lo dice.
+    g.mana = 6;
+    g.manaRete = 2;
+    const rete = opzioneEvolvi(s, 0, "attiva")!;
+    expect(rete.forme.filter((f) => f.azione).map((f) => f.forma)).toEqual(["fiammardo", "favillo-control-1", "favillo-utility-1"]);
+    expect(rete.forme[3].motivo).toBe("Costa 6 mana: per evolvere ne hai 4, la Rete non paga.");
+    // Sotto il salto, sia il mana di adesso sia quello del turno: le fasi 2 non si mostrano.
+    g.manaRete = 0;
+    g.manaMassimo = 5;
+    g.mana = 5;
+    expect(opzioneEvolvi(s, 0, "attiva")!.forme).toHaveLength(3);
+  });
+
+  it("una fase 1 va solo alla fase 2 della sua via, a 4 mana; le fasi 2 e le leggendarie non hanno foglio", () => {
+    const s = tavoloVista();
+    const g = s.giocatori[0];
+    g.attiva!.carta = "favillo-control-1";
+    g.mana = 3;
+    const fase1 = opzioneEvolvi(s, 0, "attiva")!;
+    expect(fase1.forme.map((f) => [f.forma, f.costo, f.motivo])).toEqual([["favillo-control-2", 4, "Costa 4 mana: ne hai 3."]]);
+    expect(fase1.nota).toBe("Control 2 · 4 mana · Costa 4 mana: ne hai 3.");
+    g.mana = 4;
+    expect(opzioneEvolvi(s, 0, "attiva")!.forme[0].azione).toEqual({ a: "evolvi", posto: "attiva", forma: "favillo-control-2" });
+    g.attiva!.carta = "favillo-control-2";
+    expect(opzioneEvolvi(s, 0, "attiva")).toBeNull();
+    g.attiva!.carta = "vorago";
+    expect(opzioneEvolvi(s, 0, "attiva")).toBeNull();
+    expect(opzioneEvolvi(s, 0, 0)).toBeNull();
+  });
+
+  it("fuori dal tuo turno il foglio si apre lo stesso, tutto spento: «Non è il tuo turno.»", () => {
+    const s = tavoloVista();
+    s.giocatori[0].mana = 6;
+    s.diTurno = 1;
+    const o = opzioneEvolvi(s, 0, "attiva")!;
+    expect(o.si).toBe(false);
+    expect(o.forme.every((f) => !f.azione && f.motivo === "Non è il tuo turno.")).toBe(true);
   });
 
   it("l'attacco dice quanto farà e quanto mana manca; se chiede un bersaglio, li elenca", () => {
@@ -369,5 +434,74 @@ describe("suoni e tempi", () => {
     // La Rete con una penalità già in sospeso porta `meno` > 0, ma non annuncia niente: va svelta.
     const rete = v({ v: "mana", mana: 5, meno: 1 });
     expect(durataVoce(rete, true)).toBeLessThan(durataVoce(rete, false));
+  });
+});
+
+describe("i segni del duello a video", () => {
+  it("il segno della via: sagoma, lettera e pallini diversi per via e fase, e il nome intero per chi non vede i colori", () => {
+    const sagoma = (h: string) => h.match(/<(path|circle) class="segno-via-sagoma"[^>]*>/)![0];
+    const pallini = (h: string) => h.match(/segno-via-fase/g)!.length;
+    const segni = (["aggro", "control", "utility"] as const).map((via) => htmlSegnoVia(via, 1));
+    expect(new Set(segni.map(sagoma)).size).toBe(3);
+    expect(segni.map((h) => h.match(/>(\w)<\/text>/)![1])).toEqual(["A", "C", "U"]);
+    expect(segni.map((h) => h.match(/title="([^"]+)"/)![1])).toEqual(["Aggro, fase 1", "Control, fase 1", "Utility, fase 1"]);
+    expect(pallini(segni[0])).toBe(1);
+    const fase2 = htmlSegnoVia("control", 2, "cr-via");
+    expect(pallini(fase2)).toBe(2);
+    expect(fase2).toContain('class="segno-via segno-via--control cr-via" role="img" aria-label="Control, fase 2"');
+  });
+
+  it("le condizioni si spiegano in una riga: cosa fanno e quando passano", () => {
+    expect(spiegaCondizione("avvelenato")).toBe(`Avvelenata: perde ${DANNO_VELENO} PV alla fine di ogni turno, finché non torna in panchina, si evolve o prende le Erbe.`);
+    expect(spiegaCondizione("addormentato")).toMatch(/non attacca e non si ritira.*si sveglia/);
+    expect(spiegaCondizione("confuso")).toMatch(/prossimo attacco fa metà danni/);
+  });
+
+  it("il giro e il Tramonto: prima solo il giro, dal giro del Tramonto il bonus, che cresce a ogni giro", () => {
+    const inizio = 2 * TRAMONTO_DAL_GIRO - 1;
+    expect(indicatoreGiro(0)).toBeNull();
+    expect(indicatoreGiro(1)).toMatchObject({ giro: 1, bonus: 0 });
+    expect(indicatoreGiro(inizio - 1)).toEqual({
+      giro: TRAMONTO_DAL_GIRO - 1,
+      bonus: 0,
+      titolo: `Giro ${TRAMONTO_DAL_GIRO - 1}. Il Tramonto comincia col giro ${TRAMONTO_DAL_GIRO}.`,
+    });
+    expect(indicatoreGiro(inizio)).toEqual({
+      giro: TRAMONTO_DAL_GIRO,
+      bonus: TRAMONTO_PER_GIRO,
+      titolo: `Giro ${TRAMONTO_DAL_GIRO}. Tramonto: ogni attacco fa ${TRAMONTO_PER_GIRO} danni in più, e ${TRAMONTO_PER_GIRO} in più a ogni giro.`,
+    });
+    // Il turno dopo è lo stesso giro (tocca all'altro); quello dopo ancora, il bonus sale.
+    expect(indicatoreGiro(inizio + 1)!.bonus).toBe(TRAMONTO_PER_GIRO);
+    expect(indicatoreGiro(inizio + 2)).toMatchObject({ giro: TRAMONTO_DAL_GIRO + 1, bonus: 2 * TRAMONTO_PER_GIRO });
+    expect(scrittaTramonto(TRAMONTO_PER_GIRO)).toEqual({
+      titolo: "Tramonto",
+      sotto: `Ogni attacco fa ${TRAMONTO_PER_GIRO} danni in più, e ${TRAMONTO_PER_GIRO} in più a ogni giro.`,
+    });
+  });
+
+  it("il Tramonto arriva nel registro una volta sola, al suo primo turno, col bonus; e non cambia il tavolo", () => {
+    let s = tavoloVista();
+    s.turno = 2 * TRAMONTO_DAL_GIRO - 2;
+    s.giocatori[0].attiva!.danni = 0;
+    const prima = s.registro.length;
+    s = esegui(s, 0, { a: "passa" });
+    const tramonti = s.registro.slice(prima).filter((v) => v.v === "tramonto");
+    expect(tramonti).toEqual([expect.objectContaining({ v: "tramonto", bonus: TRAMONTO_PER_GIRO })]);
+    const vista = structuredClone(s);
+    applicaVoce(vista, tramonti[0], null);
+    expect(vista).toEqual(s);
+    const dopo = s.registro.length;
+    s = esegui(s, 1, { a: "passa" });
+    expect(s.registro.slice(dopo).some((v) => v.v === "tramonto")).toBe(false);
+  });
+
+  it("un'evoluzione nel registro dice la via e la fase: anche quella dell'avversario si legge", () => {
+    const s = tavoloVista();
+    s.giocatori[0].mana = 2;
+    const prima = s.registro.length;
+    const dopo = esegui(s, 0, { a: "evolvi", posto: "attiva", forma: "favillo-utility-1" });
+    const v = dopo.registro.slice(prima).find((x) => x.v === "evolve")!;
+    expect(v.testo).toMatch(new RegExp(` si evolve in ${forma("favillo-utility-1").nome}: via Utility, fase 1!$`));
   });
 });

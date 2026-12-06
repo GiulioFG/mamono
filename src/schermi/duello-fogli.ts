@@ -1,5 +1,5 @@
-import { carta, scrittaDanno } from "../carte/carte.ts";
-import { forma } from "../carte/forme.ts";
+import { carta, scrittaDanno, testoAttacco } from "../carte/carte.ts";
+import { forma, NOMI_VIA } from "../carte/forme.ts";
 import { COLPO_MINIMO, COSTO_EVOLUZIONE, DANNO_VELENO, TETTO_RIDUZIONI, TRAMONTO_DAL_GIRO, TRAMONTO_PER_GIRO } from "../carte/numeri.ts";
 import {
   COSTO_RITIRATA,
@@ -16,21 +16,21 @@ import {
   type Posto,
   type StatoDuello,
 } from "../duello/regole.ts";
-import { coloreDi } from "../grafica/icone.ts";
 import { esc } from "./app.ts";
-import { aspettoDelLato, htmlArte, htmlCarta, htmlMana, type QualeAspetto } from "./carta-vista.ts";
-import { elementoCreatura, type Tavolo } from "./duello-campo.ts";
+import { aspettoDelLato, coloreCarta, htmlArte, htmlCarta, htmlMana, htmlSegnoVia, type QualeAspetto } from "./carta-vista.ts";
+import { elementoCreatura, htmlCondizione, type Tavolo } from "./duello-campo.ts";
 import {
   condizioni,
   debolezzaResistenza,
   difese,
   dove,
-  nomeCondizione,
+  opzioneEvolvi,
   opzioneRitirata,
   opzioniAttacco,
   scelteMano,
   scelteSuCreatura,
-  segnoVia,
+  spiegaCondizione,
+  type FormaEvolvi,
   type Mira,
   type SceltaBersaglio,
 } from "./duello-vista.ts";
@@ -75,7 +75,7 @@ const REGOLE = `
     <li><b>Il tuo turno.</b> Peschi una carta, poi nell'ordine che vuoi e finché hai mana: evochi basi in panchina (al massimo ${POSTI_PANCHINA}), evolvi, giochi aiuti, al massimo una ritirata. Il turno finisce quando attacchi o quando premi «Fine turno». Chi comincia non attacca nel suo primo turno.</li>
     <li><b>Evolvere.</b> Tocca una tua creatura in campo e scegli la forma: tre vie (Aggro, Control, Utility), due fasi ciascuna. Dalla base alla fase 1 costa ${COSTO_EVOLUZIONE.fase1} mana, dalla fase 1 alla fase 2 ${COSTO_EVOLUZIONE.fase2}, dalla base dritta alla fase 2 ${COSTO_EVOLUZIONE.salto}. Si può anche appena entrata; i danni restano, le condizioni se ne vanno. Il mana della Rete non paga le evoluzioni.</li>
     <li><b>Attacchi.</b> Uno per creatura, mai gratis. Sul punto debole i danni raddoppiano; resistenza (−${SCONTO_RESISTENZA}), Corazza e Scudo insieme non tolgono più di ${TETTO_RIDUZIONI}; un colpo fa sempre almeno ${COLPO_MINIMO}.</li>
-    <li><b>Il Tramonto.</b> Dal ${TRAMONTO_DAL_GIRO}° giro ogni attacco fa ${TRAMONTO_PER_GIRO} danni in più, e ${TRAMONTO_PER_GIRO} in più a ogni giro dopo.</li>
+    <li><b>Il Tramonto.</b> Dal giro ${TRAMONTO_DAL_GIRO} ogni attacco fa ${TRAMONTO_PER_GIRO} danni in più, e ${TRAMONTO_PER_GIRO} in più a ogni giro dopo. Il giro, e dal Tramonto il bonus, si leggono accanto alla barra dei messaggi.</li>
     <li><b>Ritirata.</b> Costa ${COSTO_RITIRATA} mana e scambia l'attiva con una della panchina.</li>
     <li><b>KO.</b> Ogni KO fa prendere un premio all'avversario; chi ha perso la creatura sceglie una nuova attiva dalla panchina.</li>
     <li><b>Condizioni</b> (solo sull'attiva; tornare in panchina o evolvere le toglie; niente monete): <i>Veleno</i> ${DANNO_VELENO} danni a ogni fine turno · <i>Sonno</i> salta il suo prossimo turno (niente attacchi né ritirate), poi si sveglia e per un giro non si riaddormenta · <i>Confuso</i> il suo prossimo attacco fa metà danni.</li>
@@ -111,10 +111,12 @@ export class FogliDuello {
 
   /**
    * Un foglio dal basso con un'anteprima (una carta) e un menu. Il menu prende i tasti finché è
-   * aperto; B, un tocco fuori o la voce «Chiudi» lo chiudono.
+   * aperto; B, un tocco fuori o la voce «Chiudi» lo chiudono. `nota`: una riga sotto il titolo
+   * (HTML già protetto), per quello che chi sceglie deve sapere prima delle voci.
    */
   private apriFoglio(o: {
     titolo: string;
+    nota?: string;
     anteprima?: string;
     voci: VoceMenu[];
     indietro: () => void;
@@ -126,7 +128,7 @@ export class FogliDuello {
     const box = document.createElement("div");
     box.className = `du-foglio-scena ${o.classe ?? ""}`;
     box.innerHTML = `<div class="du-velo"></div><div class="du-foglio riquadro" role="dialog" aria-label="${esc(o.titolo.replace(/<[^>]+>/g, ""))}">
-        <h2 class="du-foglio-titolo">${o.titolo}</h2>
+        <h2 class="du-foglio-titolo">${o.titolo}</h2>${o.nota ? `<p class="du-foglio-nota">${o.nota}</p>` : ""}
         <div class="du-foglio-corpo">${o.anteprima !== undefined ? `<div class="du-foglio-anteprima">${o.anteprima}</div>` : ""}<div class="du-foglio-menu"></div></div>
       </div>`;
     this.c.t.sopra.append(box);
@@ -150,10 +152,13 @@ export class FogliDuello {
     if (m) elementoCreatura(this.c.t, m.lato, m.posto)?.classList.add("mirino");
   }
 
-  /** Una voce di menu con la miniatura della carta davanti al nome (`testo` va già protetto). */
+  /**
+   * Una voce di menu con la miniatura della carta davanti al nome (`testo` va già protetto). `id`
+   * può essere una forma (la panchina nella promozione e nella ritirata, i bersagli degli aiuti):
+   * per questo il colore passa da `coloreCarta`, che le forme le conosce.
+   */
   private conMini(id: string, testo: string): string {
-    const c = carta(id);
-    return `<span class="du-con-mini"><span class="du-mini" style="--tipo:${c.genere === "aiuto" ? "#c9b48a" : coloreDi(c.tipo)}">${htmlArte(id)}</span><span>${testo}</span></span>`;
+    return `<span class="du-con-mini"><span class="du-mini" style="--tipo:${coloreCarta(id)}">${htmlArte(id)}</span><span>${testo}</span></span>`;
   }
 
   apriMenuMano(i: number): void {
@@ -251,6 +256,15 @@ export class FogliDuello {
         });
       }
     }
+    const ev = opzioneEvolvi(this.c.stato(), 0, posto);
+    if (ev) {
+      // Sempre accesa, anche senza il mana: il foglio fa vedere le forme spente e quanto manca.
+      voci.push({
+        testo: `<span class="du-att"><span class="du-att-nome">Evolvi…</span></span>`,
+        nota: ev.si ? esc(ev.nota) : `<span class="du-mancano">${esc(ev.nota)}</span>`,
+        azione: () => this.apriEvolvi(posto),
+      });
+    }
     for (const sc of scelteSuCreatura(this.c.stato(), 0, posto)) {
       voci.push({
         testo: esc(sc.testo),
@@ -262,12 +276,54 @@ export class FogliDuello {
     }
     voci.push({ testo: "Dettagli", azione: () => this.dettaglioCreatura(0, posto) });
     voci.push({ testo: "Chiudi", azione: () => this.chiudiFoglio() });
+    // Le condizioni si spiegano qui, al tocco: in campo c'è posto solo per il segno.
+    const conds = condizioni(ig);
     this.apriFoglio({
-      titolo: `${esc(c.nome)} <small>${dove(posto)}${c.via ? ` · ${segnoVia(ig.carta)}` : ""} · PV ${pvRimasti(ig)}/${c.pv}</small>`,
+      titolo: `${c.via ? `${htmlSegnoVia(c.via, c.fase)} ` : ""}${esc(c.nome)} <small>${dove(posto)} · PV ${pvRimasti(ig)}/${c.pv}</small>`,
+      nota: conds.length ? conds.map((k) => `${htmlCondizione(k)} ${esc(spiegaCondizione(k))}`).join("<br>") : undefined,
       anteprima: htmlCarta(ig.carta),
       voci,
       indietro: () => this.chiudiFoglio(),
       classe: posto === "attiva" ? "du-foglio--attacchi" : "",
+    });
+    this.mira({ lato: 0, posto });
+  }
+
+  /**
+   * Il foglio «Evolvi» (brief delle vie, §3): le forme di una tua creatura, ognuna come una carta
+   * con PV, attacco e costo; quelle che adesso non si pagano spente, col motivo. Un tocco (o A) su
+   * una forma la sceglie; B, Esc, un tocco fuori o «Chiudi» chiudono il foglio. Le forme sono le
+   * voci di un menu qualunque (`menu.ts`), così frecce, A e B fanno quello che fanno altrove; il
+   * CSS le mette in fila sul telefono e in griglia (una colonna per via) sugli schermi larghi.
+   */
+  apriEvolvi(posto: Posto): void {
+    const s = this.c.stato();
+    const g = s.giocatori[0];
+    const ig = prendi(g, posto);
+    const o = opzioneEvolvi(s, 0, posto);
+    if (!ig || !o) return;
+    const c = forma(ig.carta);
+    const voci: VoceMenu[] = o.forme.map((f) => ({
+      testo: tesseraForma(f),
+      spenta: !f.azione,
+      azione: () => {
+        if (f.azione) this.c.decidi(f.azione);
+      },
+    }));
+    voci.push({ testo: "Chiudi", azione: () => this.chiudiFoglio() });
+    const per = g.mana - g.manaRete;
+    const quanto = `hai ${per === 1 ? "un mana" : `${per} mana`} per evolvere${g.manaRete ? " (la Rete non paga)" : ""}`;
+    const spiega =
+      c.fase === 0
+        ? "<b>Aggro</b> fa tanti danni e regge poco, <b>Control</b> regge tanto e rallenta, <b>Utility</b> sposta, pesca e disturba."
+        : `La fase 2 resta nella via ${NOMI_VIA[c.via!]}.`;
+    const resta = `${ig.danni ? ` I ${ig.danni} danni restano` : " I danni restano"}${condizioni(ig).length ? ", le condizioni se ne vanno." : "."}`;
+    this.apriFoglio({
+      titolo: `Evolvi ${esc(c.nome)} <small>${dove(posto)} · ${quanto}</small>`,
+      nota: spiega + resta,
+      voci,
+      indietro: () => this.chiudiFoglio(),
+      classe: `du-foglio--evolvi${o.forme.length === 1 ? " du-foglio--una" : ""}`,
     });
     this.mira({ lato: 0, posto });
   }
@@ -444,9 +500,9 @@ export class FogliDuello {
     const conds = condizioni(ig);
     const righe = [
       `<p><b>PV ${pvRimasti(ig)}/${c.pv}</b>${ig.danni ? ` · ${ig.danni} danni addosso` : ""}</p>`,
-      conds.length ? `<p>Condizioni: ${conds.map((k) => `<span class="cr-stato cr-stato--${k}">${nomeCondizione(k)}</span>`).join(" ")}</p>` : "",
+      ...conds.map((k) => `<p>${htmlCondizione(k)} ${esc(spiegaCondizione(k))}</p>`),
       ...difese(ig, this.c.vista().turno).map(([nome, spiega]) => `<p><span class="cr-stato cr-stato--protetta">${nome}</span> ${esc(spiega)}, fino al prossimo turno.</p>`),
-      c.via ? `<p>${segnoVia(ig.carta)}: si è evoluta da ${esc(carta(c.linea).nome)}.</p>` : "",
+      c.via ? `<p>${htmlSegnoVia(c.via, c.fase)} <b>${NOMI_VIA[c.via]}, fase ${c.fase}</b>: si è evoluta da ${esc(carta(c.linea).nome)}.</p>` : "",
       `<p class="du-dettaglio-piccolo">${lato === 0 ? "Tua" : `Di ${esc(g.nome)}`}, ${dove(posto)} · ${debolezzaResistenza(ig.carta)}</p>`,
     ];
     const { box, chiudi } = this.modale(`<div class="du-dettaglio">${htmlCarta(ig.carta, { aspetto: aspettoDelLato(lato) })}<div class="du-dettaglio-stato riquadro">${righe.join("")}</div></div>`, {
@@ -504,6 +560,29 @@ export class FogliDuello {
       { testo: "No, continuo", azione: chiudi },
     ]);
   }}
+
+/**
+ * Una forma nel foglio «Evolvi»: la carta (il disegno se c'è, se no la provvisoria) e accanto, in
+ * caratteri che si leggono anche sul telefono, quello che sulla carta in piccolo non si legge: via
+ * e fase, PV, l'attacco col suo mana, i danni e l'effetto, e il costo dell'evoluzione, o perché
+ * adesso no. La carta è col tuo aspetto (è la tua creatura che cambia forma) e piccola: i numeri
+ * li dice già il testo accanto, e così sul telefono ci stanno tre forme senza scorrere troppo.
+ */
+function tesseraForma(f: FormaEvolvi): string {
+  const x = forma(f.forma);
+  const a = x.attacco;
+  const effetto = testoAttacco(a);
+  const costo = f.azione
+    ? `<span class="du-evo-costo">Evolvi · ${htmlMana(f.costo)}</span>`
+    : `<span class="du-evo-costo du-evo-costo--no">${htmlMana(f.costo)} ${esc(f.motivo ?? "")}</span>`;
+  return `<span class="du-evo"><span class="du-evo-carta">${htmlCarta(f.forma, { aspetto: aspettoDelLato(0), piccola: true })}</span><span class="du-evo-info">
+      <span class="du-evo-nome">${htmlSegnoVia(x.via!, x.fase)}<b>${esc(x.nome)}</b></span>
+      <span class="du-evo-via">${NOMI_VIA[x.via!]} · fase ${x.fase} · <b>PV ${x.pv}</b></span>
+      <span class="du-evo-att">${htmlMana(a.costo, "costo")}<span class="du-evo-att-nome">${esc(a.nome)}</span><b>${scrittaDanno(a)}</b></span>
+      ${effetto ? `<span class="du-evo-effetto">${esc(effetto)}</span>` : ""}
+      ${costo}
+    </span></span>`;
+}
 
 /** Una stringa facoltativa, vuota se manca. */
 function s0(x: string | undefined): string {

@@ -266,8 +266,12 @@ export function striscione(strato: HTMLElement, testo: string, classe = "", ms =
   void fine(anim).then(() => el.remove());
 }
 
-/** Una carta giocata, mostrata in grande al centro per qualche istante (gli aiuti). */
-export function cartaInMostra(strato: HTMLElement, contenuto: string, ms: number): void {
+/**
+ * Una carta giocata, mostrata in grande al centro per qualche istante (gli aiuti, la forma in cui
+ * l'avversario si evolve). Restituisce l'elemento: chi vuole farla volare altrove prima della fine
+ * ne prende il posto e lo toglie.
+ */
+export function cartaInMostra(strato: HTMLElement, contenuto: string, ms: number): HTMLElement {
   const el = document.createElement("div");
   el.className = "du-in-mostra";
   el.innerHTML = contenuto;
@@ -280,6 +284,34 @@ export function cartaInMostra(strato: HTMLElement, contenuto: string, ms: number
           { transform: "translate(-50%, -50%) scale(1) rotate(0)", opacity: 1, offset: 0.15 },
           { transform: "translate(-50%, -50%) scale(1)", opacity: 1, offset: 0.85 },
           { transform: "translate(-50%, -60%) scale(.9)", opacity: 0 },
+        ],
+    { duration: ms, easing: "ease-out" },
+  );
+  void fine(anim).then(() => el.remove());
+  return el;
+}
+
+/**
+ * Una scritta grande attraverso il tavolo, con una riga sotto: il Tramonto quando comincia. Come lo
+ * striscione si apre in altezza e si chiude, ma resta `ms` (la si deve leggere: dice quanto vale);
+ * con «riduci movimento» compare e scompare soltanto.
+ */
+export function annuncio(strato: HTMLElement, titolo: string, sotto: string, classe: string, ms: number): void {
+  const el = document.createElement("div");
+  el.className = `du-annuncio ${classe}`;
+  el.innerHTML = `<span class="du-annuncio-titolo"></span><span class="du-annuncio-sotto"></span>`;
+  el.querySelector(".du-annuncio-titolo")!.textContent = titolo;
+  el.querySelector(".du-annuncio-sotto")!.textContent = sotto;
+  strato.append(el);
+  const anim = el.animate(
+    movimentoRidotto()
+      ? [{ opacity: 0 }, { opacity: 1, offset: 0.1 }, { opacity: 1, offset: 0.88 }, { opacity: 0 }]
+      : [
+          { transform: "translate(-50%, -50%) scaleY(0)", opacity: 0 },
+          { transform: "translate(-50%, -50%) scaleY(1.06)", opacity: 1, offset: 0.08 },
+          { transform: "translate(-50%, -50%) scaleY(1)", opacity: 1, offset: 0.12 },
+          { transform: "translate(-50%, -50%) scaleY(1)", opacity: 1, offset: 0.88 },
+          { transform: "translate(-50%, -50%) scaleY(0)", opacity: 0 },
         ],
     { duration: ms, easing: "ease-out" },
   );

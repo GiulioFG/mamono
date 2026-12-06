@@ -644,3 +644,81 @@ Nico 45–48%, mazzo vuoto 2%, e un duello arriva al 24° turno: il tetto, non o
   al più una volta su venti. Lo vedrà chi costruisce un mazzo tutto Control contro la Cava o Selene. Se
   giocando pesa, la leva è il Tramonto (dal 7° giro) o i PV della Control 2, pagando un po' di
   equilibrio fra le vie.
+
+### Passo C: il duello a video
+
+*Il passo C del 06/12/2026: quello che si vede. Regole, numeri e intelligenza sono quelli del
+passo B; nelle regole è cambiata solo la frase del registro quando una creatura si evolve.*
+
+**Il foglio «Evolvi»** (`apriEvolvi` in `src/schermi/duello-fogli.ts`; le forme, spente o no,
+da `opzioneEvolvi` in `src/schermi/duello-vista.ts`)
+
+- Tocchi una tua creatura e il menu ha la voce **Evolvi…**, con la via e il prezzo sotto (o
+  perché adesso no). La voce è accesa anche quando il mana non basta: il foglio mostra le forme
+  che non paghi spente, col motivo («Costa 2 mana: ne hai 1.», «… per evolvere ne hai 4, la Rete
+  non paga.», «Non è il tuo turno.»). Si vede dove si può arrivare e quanto manca, che è quello
+  che serve per decidere se tenere il mana.
+- **Le fasi 2 col salto compaiono da quando il mana arriva a 6**: quello del turno o quello che
+  hai adesso, Rete compresa. Prima sarebbero tre carte spente in più in un foglio che sul telefono
+  deve stare in uno schermo; dopo restano anche spente (un Gelo, la Rete), perché dicono cosa si
+  potrà fare.
+- **L'ordine**: prima le fasi 1, poi le fasi 2, e dentro Aggro, Control, Utility. Sul telefono le
+  tessere sono in fila e le scelte da 2 mana vengono prima; dai 700 px in su sono una griglia da
+  tre, cioè una colonna per via.
+- Ogni forma è una **tessera**: la carta piccola (il disegno se c'è, se no la provvisoria) e
+  accanto, in caratteri che si leggono, via e fase, PV, l'attacco col suo mana, i danni,
+  l'effetto e il costo dell'evoluzione. La carta è piccola apposta: i numeri li dice il testo.
+- Le tessere sono le voci di un menu come gli altri (`menu.ts`): tocco o A sceglie, le frecce
+  spostano (in ordine, anche nella griglia), B, Esc, un tocco fuori o «Chiudi» chiudono.
+- Sotto il titolo: cosa fanno le tre vie (da una base) o che la fase 2 resta nella via, e che i
+  danni restano e le condizioni se ne vanno.
+
+**Il segno della via** (`htmlSegnoVia` in `src/schermi/carta-vista.ts`)
+
+- Una **sagoma** per via (triangolo Aggro, scudo Control, cerchio Utility) con l'**iniziale**
+  dentro e **uno o due pallini** per la fase. Rosso, blu e verde aiutano, ma la sagoma e la
+  lettera bastano; il nome intero sta nel `title` e nell'`aria-label`.
+- Dove sta: in campo nell'angolo in basso a destra del disegno (le condizioni sono in alto a
+  sinistra, il ×2 e il −20 in alto a destra); sulla provvisoria al posto del costo, dove c'era
+  «A1»; sulla carta col disegno in una pillola scura a cavallo del bordo, in alto a destra, che si
+  legge sopra qualunque disegno («Aggro 1» scritto sulle carte grandi, solo il segno sulle
+  piccole); e nel foglio «Evolvi», nel menu della creatura e nel dettaglio.
+
+**Il Tramonto**
+
+- Al suo primo turno una **scritta grande** al centro: «Tramonto», e sotto quanto vale. Una volta
+  sola: viene dalla voce `tramonto` del registro, che le regole scrivevano già. Con «riduci
+  movimento» compare e sparisce senza muoversi.
+- **Accanto alla barra dei messaggi** c'è sempre il giro; dal Tramonto si colora e il numero
+  grande diventa il bonus (+40, +80…), col giro in piccolo sopra. Lì e non accanto al mana: il
+  mana è di un lato solo, il Tramonto vale per tutti e due, e la barra la si guarda comunque.
+
+**Le condizioni**
+
+- In campo un'etichetta col **segno** (goccia il Veleno, zeta il Sonno, spirale la Confusione) e
+  la parola; in panchina, dove non c'è posto, solo il segno. Cosa fa e quando passa: nel `title`,
+  in testa al foglio della creatura (al tocco) e nel dettaglio.
+- Della Paralisi non resta niente, nemmeno nel CSS. La moneta è solo quella del sorteggio di chi
+  comincia, nella presentazione: l'animazione della moneta a metà duello non c'è più.
+
+**L'avversario che evolve**
+
+- La forma nuova si mostra **grande** per circa un secondo, poi **vola** sulla creatura
+  (`DURATE.evolve`) e lì si accende. Le evoluzioni avversarie durano 2 secondi al ritmo normale,
+  un po' più delle altre voci: è la mossa che cambia il duello.
+- Il registro dice la via: «… si evolve in …: via Aggro, fase 1!». È una frase di `regole.ts`, e
+  l'unica cosa toccata lì.
+
+**Un guasto trovato provando**
+
+- Con una forma in panchina, la **promozione** e la **ritirata** (e un aiuto su una forma)
+  fermavano il duello con «Qualcosa si è inceppato»: la miniatura delle voci chiedeva la carta a
+  `carta()`, che le forme non le conosce. Ora il colore passa da `coloreCarta` (`carta-vista.ts`),
+  lo stesso di `htmlCarta`. I test delle regole non potevano vederlo: il guasto era solo a video.
+
+**Cosa resta aperto**
+
+- Le frecce nel foglio vanno in ordine anche nella griglia (destra e giù fanno lo stesso passo),
+  come in ogni menu del gioco: un menu a griglia è un lavoro di `menu.ts`, per tutti i fogli.
+- Il segno della via sulla carta col disegno si è provato con un disegno di prova: le carte delle
+  forme non hanno ancora un'immagine vera.

@@ -1,11 +1,12 @@
 import { carta } from "../carte/carte.ts";
 import { forma } from "../carte/forme.ts";
+import type { Condizione } from "../carte/modello.ts";
 import type { Lato, Posto, StatoDuello, InGioco } from "../duello/regole.ts";
 import { MANA_MASSIMO, POSTI_PANCHINA, PREMI, pvRimasti } from "../duello/regole.ts";
 import { coloreDi } from "../grafica/icone.ts";
 import { esc } from "./app.ts";
-import { aspettoDelLato, aspettoVisibile, htmlArte, htmlCarta, htmlDorso } from "./carta-vista.ts";
-import { condizioni, difese as difeseDi, nomeCondizione, segnoVia } from "./duello-vista.ts";
+import { aspettoDelLato, aspettoVisibile, htmlArte, htmlCarta, htmlDorso, htmlSegnoVia } from "./carta-vista.ts";
+import { condizioni, difese as difeseDi, indicatoreGiro, nomeCondizione, segnoVia, spiegaCondizione } from "./duello-vista.ts";
 import { ricordaPosizioni } from "./duello-effetti.ts";
 
 /**
@@ -20,7 +21,8 @@ import { ricordaPosizioni } from "./duello-effetti.ts";
  * Disposizione (telefono in verticale per primo): in alto l'avversario (panchina, poi attiva), in
  * mezzo la barra dei messaggi, sotto le tue creature (attiva, poi panchina), la mano e i comandi.
  * Le due file con l'attiva sono simmetriche: ai lati mazzo e scarti da una parte, il segnapunti
- * (mana e premi) dall'altra.
+ * (mana e premi) dall'altra. Accanto alla barra dei messaggi, sopra il tuo mana, il GIRO: dal
+ * Tramonto in poi dice anche quanti danni in più fa ogni attacco.
  * Su schermi larghi a destra c'è il registro.
  */
 
@@ -47,6 +49,8 @@ export interface Tavolo {
   lati: [LatoTavolo, LatoTavolo];
   messaggio: HTMLElement;
   testo: HTMLElement;
+  /** L'indicatore del giro e del Tramonto (vedi `aggiornaGiro`). */
+  giro: HTMLElement;
   mano: HTMLElement;
   comandi: HTMLElement;
   registro: HTMLElement;
@@ -81,6 +85,7 @@ export function creaTavolo(sezione: HTMLElement, intestazione: string): Tavolo {
         <div class="du-riga">${pile(1, "loro-riga")}<div class="du-posto-attiva"></div>${punteggio(1)}</div>
       </div>
       <div class="du-centro">
+        <div class="du-giro" role="img" hidden><span class="du-giro-sole" aria-hidden="true"></span><small></small><b></b></div>
         <div class="du-messaggio" role="status" aria-live="polite"><p class="du-testo"></p><span class="du-avanti" aria-hidden="true">▼</span></div>
       </div>
       <div class="du-lato du-lato--0">
@@ -113,6 +118,7 @@ export function creaTavolo(sezione: HTMLElement, intestazione: string): Tavolo {
     lati: [lato(0), lato(1)],
     messaggio: radice.querySelector(".du-messaggio")!,
     testo: radice.querySelector(".du-testo")!,
+    giro: radice.querySelector(".du-giro")!,
     mano: radice.querySelector(".du-mano")!,
     comandi: radice.querySelector(".du-comandi")!,
     registro: radice.querySelector(".du-registro-voci")!,
@@ -138,6 +144,27 @@ function nuovoElementoCreatura(ig: InGioco): HTMLElement {
   return el;
 }
 
+/**
+ * I segni delle condizioni: una goccia (veleno), due zeta (sonno), una spirale (confusione). Una
+ * forma per condizione oltre al colore e alla parola, perché sull'attiva piccola del telefono la
+ * parola si legge a fatica e il colore da solo non basta a tutti.
+ */
+const ICONA_CONDIZIONE: Record<Condizione, string> = {
+  avvelenato: '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 .8C6 .8 2 5.6 2 8a4 4 0 0 0 8 0C10 5.6 6 .8 6 .8Z" fill="currentColor"/></svg>',
+  addormentato:
+    '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1 1.5h4.6L1 7.2h4.6M6.4 5h4.4L6.4 10.6h4.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>',
+  confuso:
+    '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6.2 6.3a.9.9 0 1 1 .9-1.1 2.2 2.2 0 1 1-2.7 2.4 3.5 3.5 0 1 1 6.1-2.9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>',
+};
+
+/**
+ * L'etichetta di una condizione: il segno, la parola e, nel `title`, cosa fa e quando passa. La
+ * usano il campo e il dettaglio della creatura, così il segno è lo stesso dappertutto.
+ */
+export function htmlCondizione(k: Condizione): string {
+  return `<span class="cr-stato cr-stato--${k}" title="${esc(spiegaCondizione(k))}">${ICONA_CONDIZIONE[k]}${nomeCondizione(k)}</span>`;
+}
+
 /** Il PV in tre fasce di colore: la barra diventa gialla sotto metà e rossa sotto un quarto. */
 function fasciaPV(frazione: number): string {
   return frazione > 0.5 ? "alto" : frazione > 0.25 ? "medio" : "basso";
@@ -158,8 +185,9 @@ function aggiornaCreatura(el: HTMLElement, ig: InGioco, s: StatoDuello, lato: La
   if (el.dataset.carta !== ig.carta) {
     el.dataset.carta = ig.carta;
     el.style.setProperty("--tipo", coloreDi(c.tipo));
-    // Le tue creature col tuo aspetto, quelle dell'avversario di base (vedi `aspettoDelLato`).
-    el.querySelector(".cr-arte")!.innerHTML = htmlArte(ig.carta, aspettoDelLato(lato));
+    // Le tue creature col tuo aspetto, quelle dell'avversario di base (vedi `aspettoDelLato`). Una
+    // forma porta il segno della via nell'angolo dell'illustrazione: la via è pubblica (brief §3).
+    el.querySelector(".cr-arte")!.innerHTML = htmlArte(ig.carta, aspettoDelLato(lato)) + (c.via ? htmlSegnoVia(c.via, c.fase, "cr-via") : "");
     el.classList.toggle("cr--cromatica", !!aspettoVisibile(ig.carta, aspettoDelLato(lato))?.cromatico);
     el.querySelector(".cr-nome")!.textContent = c.nome;
     el.querySelector(".cr-stadio")!.textContent = c.via ? segnoVia(ig.carta) : c.leggendaria ? "Legg." : "Base";
@@ -178,7 +206,7 @@ function aggiornaCreatura(el: HTMLElement, ig: InGioco, s: StatoDuello, lato: La
   if (el.dataset.stati !== chiaveStati) {
     el.dataset.stati = chiaveStati;
     el.querySelector(".cr-stati")!.innerHTML =
-      conds.map((k) => `<span class="cr-stato cr-stato--${k}" title="${nomeCondizione(k)}">${nomeCondizione(k)}</span>`).join("") +
+      conds.map(htmlCondizione).join("") +
       difese.map(([nome, spiega]) => `<span class="cr-stato cr-stato--protetta" title="${spiega}">${nome}</span>`).join("");
   }
   el.classList.toggle("cr--protetta", !!(ig.corazza && ig.corazza.fino >= s.turno) || !!(ig.scudo && ig.scudo.fino >= s.turno));
@@ -194,7 +222,8 @@ function aggiornaCreatura(el: HTMLElement, ig: InGioco, s: StatoDuello, lato: La
   if (notaEl.innerHTML !== nota) notaEl.innerHTML = nota;
 
   const condTesto = conds.length ? `, ${conds.map(nomeCondizione).join(", ")}` : "";
-  el.setAttribute("aria-label", `${c.nome}, ${posto === "attiva" ? "attiva" : "in panchina"}, PV ${rimasti} su ${c.pv}${condTesto}`);
+  const via = c.via ? `, ${segnoVia(ig.carta)}` : "";
+  el.setAttribute("aria-label", `${c.nome}${via}, ${posto === "attiva" ? "attiva" : "in panchina"}, PV ${rimasti} su ${c.pv}${condTesto}`);
 }
 
 export interface Disegno {
@@ -290,8 +319,28 @@ export function disegnaCampo(t: Tavolo, s: StatoDuello, o: OpzioniDisegno = {}):
     }
     lt.radice.classList.toggle("di-turno", s.fase === "turno" && s.diTurno === lato);
   }
+  aggiornaGiro(t.giro, s.turno);
   scorri(tutte());
   return { nuove };
+}
+
+/**
+ * L'indicatore del giro, sempre visibile accanto alla barra dei messaggi: prima del Tramonto «giro
+ * 3»; dal Tramonto il sole che tramonta e il bonus in corso («+40», giro 8), che sale a ogni giro.
+ * Discreto apposta: la scritta grande arriva una volta sola, quando il Tramonto comincia; da lì
+ * basta poterlo ritrovare con un'occhiata. Riscritto solo quando il turno cambia.
+ */
+function aggiornaGiro(el: HTMLElement, turno: number): void {
+  if (el.dataset.turno === String(turno)) return;
+  el.dataset.turno = String(turno);
+  const g = indicatoreGiro(turno);
+  el.hidden = !g;
+  if (!g) return;
+  el.classList.toggle("tramonto", g.bonus > 0);
+  el.querySelector("small")!.textContent = g.bonus ? `giro ${g.giro}` : "giro";
+  el.querySelector("b")!.textContent = g.bonus ? `+${g.bonus}` : String(g.giro);
+  el.title = g.titolo;
+  el.setAttribute("aria-label", g.titolo);
 }
 
 /** L'elemento di una creatura in campo (null se il posto è vuoto). */

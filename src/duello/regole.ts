@@ -1,5 +1,5 @@
 import { carta, eBase } from "../carte/carte.ts";
-import { costoEvoluzione, evoluzioniDi, forma, formaPrecedente } from "../carte/forme.ts";
+import { costoEvoluzione, evoluzioniDi, forma, formaPrecedente, NOMI_VIA } from "../carte/forme.ts";
 import type { CartaAiuto, Condizione } from "../carte/modello.ts";
 import {
   BONUS_TAMBURO,
@@ -1275,7 +1275,9 @@ export function esegui(s0: StatoDuello, lato: Lato, az: Azione): StatoDuello {
       ig.entrataAlTurno = s.turno;
       ig.veleno = false;
       ig.stato = null;
-      registra(s, { v: "evolve", lato, carta: az.forma, posto: az.posto, costo, testo: `${prima} si evolve in ${forma(az.forma).nome}!` });
+      // La via nella frase: è un'informazione pubblica (brief §3), e nel registro resta anche dopo.
+      const nuova = forma(az.forma);
+      registra(s, { v: "evolve", lato, carta: az.forma, posto: az.posto, costo, testo: `${prima} si evolve in ${nuova.nome}: via ${NOMI_VIA[nuova.via!]}, fase ${nuova.fase}!` });
       break;
     }
     case "aiuto":

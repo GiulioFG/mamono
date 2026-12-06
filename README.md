@@ -92,11 +92,13 @@ Le regole complete, coi perché, sono in `docs/brief-evoluzioni-a-vie.md`.
   debolezza, meno le difese (Corazza, Scudo e resistenza insieme tolgono al massimo 30); un colpo
   fa sempre almeno 10.
 - **Il Tramonto**: dall'8° giro ogni attacco all'attiva fa 40 in più, e 40 in più a ogni giro. Fa
-  finire le partite lente con i KO prima che finiscano i mazzi.
+  finire le partite lente con i KO prima che finiscano i mazzi. Quando comincia lo dice una
+  scritta grande; accanto alla barra dei messaggi c'è sempre il giro, e dal Tramonto il bonus.
 - **Niente monete**: dentro il duello niente dipende dalla sorte. Le **condizioni** (solo
   sull'attiva; tornare in panchina o evolvere le toglie) sono tre: **avvelenata** 10 danni a ogni
   fine turno; **addormentata** non attacca né si ritira nel suo prossimo turno, poi si sveglia;
-  **confusa** il prossimo attacco fa metà danni.
+  **confusa** il prossimo attacco fa metà danni. In campo ognuna ha il suo segno (goccia, zeta,
+  spirale); cosa fa lo dice il foglio della creatura.
 - **Niente catene**: una cura per turno (Borraccia o Acqua di fonte); chi si è appena svegliato
   non si riaddormenta subito, chi è appena regredito non regredisce di nuovo, e chi è appena
   stato rallentato (Gelo, Peso, Pugno di sabbia) non lo è di nuovo nel turno dopo.
@@ -114,8 +116,17 @@ Fuori dal duello Esc torna indietro come B; nel duello apre la pausa (riprendi, 
 
 Nel duello si gioca anche col dito o col mouse: si tocca una carta della mano o una creatura in
 campo e compare cosa ci si può fare; tenendo premuto si vede la carta per intero. Si **evolve**
-così: tocchi una tua creatura in campo e il menu ha una voce per ogni forma che puoi pagare, col
-costo. Il menu del duello ha il registro di tutto quello che è successo, gli scarti e le regole.
+così: tocchi una tua creatura in campo, scegli **Evolvi…** e si apre un foglio con le sue forme,
+ognuna come una carta con PV, attacco e costo; quelle che adesso non paghi restano spente, col
+motivo. Da una base sono le tre fasi 1 e, da quando il mana arriva a 6, anche le tre fasi 2 col
+salto; da una fase 1 la fase 2 della sua via. Il menu del duello ha il registro di tutto quello
+che è successo, gli scarti e le regole.
+
+Le forme portano il **segno della via**: triangolo Aggro, scudo Control, cerchio Utility, con
+l'iniziale dentro e uno o due pallini per la fase. Si vede in campo, sulle carte (al posto del
+costo sulla provvisoria, a cavallo del bordo su quella col disegno) e nei fogli, anche senza
+distinguere i colori. Quando l'avversario evolve, la forma nuova si mostra grande e poi vola sulla
+creatura; il registro dice la via.
 
 Le carte si possono anche **trascinare** dove vanno, senza passare dal menu: appena la prendi si
 illuminano i posti dove può andare, e la barra dei messaggi dice cosa succede lasciandola lì.
@@ -244,7 +255,8 @@ asset/            i tuoi file (vuota = tutto dal codice); LEGGIMI.md, VALORI.md,
                   modelli/ con la carta vuota
 test/
   duello.test.ts        le regole del duello, 300 duelli a mosse casuali, l'avversario
-  duello-vista.test.ts  il tavolo mostra sempre lo stato vero; i menu offrono solo mosse legali
+  duello-vista.test.ts  il tavolo mostra sempre lo stato vero; i menu offrono solo mosse legali;
+                        il foglio «Evolvi», il segno della via, i testi del Tramonto e delle condizioni
   avventura.test.ts     avversari, la strada fino in cima al Faro, buste, salvataggi, curva di difficoltà
   vie-mazzi.test.ts, vie-coppie.test.ts   le misure del brief delle vie (§14); vie.ts le fa per tutti e due
   regioni.test.ts       regioni e palestre, chi apre cosa, i salvataggi di prima, i ritratti

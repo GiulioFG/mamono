@@ -1,13 +1,24 @@
 import type { IdSuono } from "../audio/elenco.ts";
 import { carta, nomeTipo, testoAttacco } from "../carte/carte.ts";
-import { costoEvoluzione, forma, NOMI_VIA } from "../carte/forme.ts";
+import { costoEvoluzione, evoluzioniDi, forma, NOMI_VIA } from "../carte/forme.ts";
 import type { Attacco, CartaAiuto, Condizione } from "../carte/modello.ts";
-import { CARTE_LENTE, MANO_ZAINO, RIDUZIONE_SCUDO, SCARTI_NEBBIA } from "../carte/numeri.ts";
+import {
+  CARTE_LENTE,
+  COSTO_EVOLUZIONE,
+  DANNO_VELENO,
+  MANO_ZAINO,
+  RIDUZIONE_SCUDO,
+  SCARTI_NEBBIA,
+  TRAMONTO_DAL_GIRO,
+  TRAMONTO_PER_GIRO,
+} from "../carte/numeri.ts";
 import {
   altro,
+  bonusTramonto,
   calcolaColpo,
   costoAttacco,
   COSTO_RITIRATA,
+  giroDi,
   MANA_MASSIMO,
   MANA_RETE,
   manaPrevisto,
@@ -299,6 +310,8 @@ export function applicaVoce(vista: StatoDuello, voce: Voce, mossa: Mossa | null)
     case "attacco":
       if (dalla) spesa(g, voce.costo);
       break;
+    // La moneta è solo il sorteggio di chi comincia, che si mostra nella presentazione: dentro il
+    // duello non ce ne sono più. Il Tramonto non cambia niente sul tavolo: il bonus si legge dal turno.
     case "messaggio":
     case "moneta":
     case "tramonto":
@@ -364,7 +377,9 @@ export function suonoDi(v: Voce): IdSuono | null {
  * Quanto resta a schermo una voce, in millisecondi, al ritmo «normale» (700 ms fra una mossa e
  * l'altra dell'avversario). Lo schermo la scala col ritmo scelto nelle impostazioni. Le tue mosse
  * semplici (giocare una carta) vanno più svelte: le hai appena decise, non serve leggerle. Il
- * Tramonto resta più a lungo: cambia il resto della partita, e capita una volta sola.
+ * Tramonto resta più a lungo: cambia il resto della partita, capita una volta sola e la sua
+ * scritta va letta. Anche l'evoluzione dell'AVVERSARIO resta di più: la forma nuova si mostra in
+ * grande prima di volare sulla creatura, perché si legga quale via ha preso.
  */
 export function durataVoce(v: Voce, mia: boolean): number {
   const base: Record<Voce["v"], number> = {
@@ -384,7 +399,7 @@ export function durataVoce(v: Voce, mia: boolean): number {
     ko: 1200,
     premio: 1000,
     mana: 700,
-    tramonto: 1800,
+    tramonto: 2600,
     turno: 1100,
     fine: 700,
   };
@@ -392,8 +407,12 @@ export function durataVoce(v: Voce, mia: boolean): number {
   // legge. Conta il segno della voce, non `meno`: la Rete con una penalità già segnata ha `meno` > 0.
   const manaSvelto = v.v === "mana" && !v.penalita;
   const svelta = mia && (v.v === "in-campo" || manaSvelto || v.v === "pesca" || v.v === "aiuto" || v.v === "evolve" || v.v === "scambio");
-  return Math.round(base[v.v] * (svelta ? 0.6 : 1));
+  const ms = v.v === "evolve" && !mia ? EVOLUZIONE_AVVERSARIA : base[v.v];
+  return Math.round(ms * (svelta ? 0.6 : 1));
 }
+
+/** Vedi `durataVoce`: la carta in grande, il volo sulla creatura e la luce, con il tempo di leggerla. */
+const EVOLUZIONE_AVVERSARIA = 2000;
 
 // ─────────────────────────────────────────────────────────────────────────────────────────────
 // Le voci dei menu: cosa si può fare con una carta, e perché no
@@ -432,6 +451,19 @@ const NOMI_CONDIZIONE: Record<Condizione, string> = {
 };
 export function nomeCondizione(c: Condizione): string {
   return NOMI_CONDIZIONE[c];
+}
+
+/**
+ * Cosa fa una condizione e quando passa, in una riga (brief delle vie, §6): la leggono il
+ * dettaglio della creatura e il foglio che si apre toccandola, accanto al segno in campo.
+ */
+const SPIEGA_CONDIZIONE: Record<Condizione, string> = {
+  avvelenato: `Avvelenata: perde ${DANNO_VELENO} PV alla fine di ogni turno, finché non torna in panchina, si evolve o prende le Erbe.`,
+  addormentato: "Addormentata: nel suo prossimo turno non attacca e non si ritira, poi si sveglia da sola.",
+  confuso: "Confusa: il suo prossimo attacco fa metà danni.",
+};
+export function spiegaCondizione(c: Condizione): string {
+  return SPIEGA_CONDIZIONE[c];
 }
 
 /** Le condizioni di una creatura in campo, nell'ordine in cui si mostrano. */
@@ -586,9 +618,9 @@ export function scelteMano(s: StatoDuello, lato: Lato, mano: number): Scelta[] {
 }
 
 /**
- * Le mosse che riguardano una creatura in campo (per il menu che si apre toccandola): le sue
- * evoluzioni, una voce per forma col costo, e gli aiuti della mano che si giocano su di lei.
- * Evolvere si fa SOLO da qui: le forme non sono carte, in mano non c'è niente da trascinare.
+ * Gli aiuti della mano che si giocano su una creatura in campo, per il menu che si apre toccandola
+ * (una voce per carta: due Borracce sono una scelta sola). Le evoluzioni stanno nel foglio
+ * «Evolvi» (`opzioneEvolvi`), che lo stesso menu apre.
  */
 export function scelteSuCreatura(s: StatoDuello, lato: Lato, posto: Posto): Scelta[] {
   const g = s.giocatori[lato];
@@ -596,20 +628,94 @@ export function scelteSuCreatura(s: StatoDuello, lato: Lato, posto: Posto): Scel
   if (!ig) return [];
   const scelte: Scelta[] = [];
   for (const m of possibili(s, lato)) {
-    if (m.a === "evolvi" && m.posto === posto) {
-      const f = forma(m.forma);
-      scelte.push({
-        testo: `Evolvi in ${f.nome}`,
-        nota: `${costoEvoluzione(ig.carta, m.forma)} mana · ${segnoVia(m.forma)} · PV ${f.pv} · ${f.attacco.nome}`,
-        azione: m,
-      });
-    } else if (m.a === "aiuto" && m.bersaglio?.posto === posto) {
+    if (m.a === "aiuto" && m.bersaglio?.posto === posto) {
       const id = g.mano[m.mano];
       if (scelte.some((x) => x.azione?.a === "aiuto" && g.mano[(x.azione as typeof m).mano] === id)) continue;
       scelte.push({ testo: `Usa ${carta(id).nome}`, nota: (carta(id) as CartaAiuto).testo, azione: m });
     }
   }
   return scelte;
+}
+
+/** Una forma nel foglio «Evolvi»: quanto costa e la mossa, se adesso si paga; se no, perché no. */
+export interface FormaEvolvi {
+  forma: string;
+  costo: number;
+  azione?: Azione;
+  motivo?: string;
+}
+
+export interface OpzioneEvolvi {
+  forme: FormaEvolvi[];
+  /** Almeno una forma si paga adesso. */
+  si: boolean;
+  /** La riga piccola sotto la voce «Evolvi» del menu della creatura: le vie e quanto costano. */
+  nota: string;
+}
+
+/**
+ * Il foglio «Evolvi» di una creatura in campo (brief delle vie, §3): le forme in cui può evolvere,
+ * comprese quelle che adesso non si pagano (spente, col motivo), così chi gioca vede dove può
+ * arrivare e quanto gli manca. Null per chi non si evolve più (le fasi 2 e le leggendarie). Le
+ * mosse vengono da `possibili`: il foglio non ne inventa.
+ *
+ * Una base mostra le tre fasi 1 e, da quando il mana arriva al costo del salto (quello del turno o
+ * quello che hai adesso, Rete compresa), anche le tre fasi 2. Prima sarebbero tre carte spente in
+ * più, in un foglio che sul telefono deve stare in uno schermo; dopo, anche spente (un Gelo, la
+ * Rete che non paga le evoluzioni) dicono cosa si potrà fare. L'ordine: prima le fasi 1, poi le
+ * fasi 2, e dentro Aggro, Control, Utility. Sul telefono le scelte da 2 mana vengono prima; sugli
+ * schermi larghi la griglia da tre ha una colonna per via.
+ */
+export function opzioneEvolvi(s: StatoDuello, lato: Lato, posto: Posto): OpzioneEvolvi | null {
+  const g = s.giocatori[lato];
+  const ig = prendi(g, posto);
+  if (!ig) return null;
+  const da = forma(ig.carta);
+  const salto = Math.max(g.mana, g.manaMassimo) >= COSTO_EVOLUZIONE.salto;
+  const ids = evoluzioniDi(ig.carta)
+    .filter((id) => da.fase === 1 || forma(id).fase === 1 || salto)
+    .sort((x, y) => forma(x).fase - forma(y).fase);
+  if (!ids.length) return null;
+  const mosse = possibili(s, lato).filter((m): m is Extract<Azione, { a: "evolvi" }> => m.a === "evolvi" && m.posto === posto);
+  const tuo = s.fase === "turno" && s.diTurno === lato;
+  const perEvolvere = g.mana - g.manaRete;
+  const forme = ids.map((id): FormaEvolvi => {
+    const costo = costoEvoluzione(ig.carta, id);
+    const azione = mosse.find((m) => m.forma === id);
+    if (azione) return { forma: id, costo, azione };
+    let motivo = "Adesso non si può.";
+    if (!tuo) motivo = "Non è il tuo turno.";
+    else if (costo > perEvolvere) {
+      motivo = g.manaRete ? `Costa ${costo} mana: per evolvere ne hai ${perEvolvere}, la Rete non paga.` : `Costa ${costo} mana: ne hai ${perEvolvere}.`;
+    }
+    return { forma: id, costo, motivo };
+  });
+  const si = forme.some((f) => f.azione);
+  const prezzi =
+    da.fase === 1
+      ? `${segnoVia(ids[0])} · ${COSTO_EVOLUZIONE.fase2} mana`
+      : `Aggro, Control o Utility · ${COSTO_EVOLUZIONE.fase1} mana${salto ? ` · fase 2 col salto: ${COSTO_EVOLUZIONE.salto}` : ""}`;
+  return { forme, si, nota: si ? prezzi : `${prezzi} · ${forme[0].motivo}` };
+}
+
+/**
+ * Il giro e il Tramonto nel turno `turno`, per l'indicatore sempre visibile vicino al mana: il
+ * giro, il bonus del Tramonto (0 prima che cominci) e una frase per il `title`. Null prima del
+ * primo turno (la preparazione), quando un giro non c'è ancora.
+ */
+export function indicatoreGiro(turno: number): { giro: number; bonus: number; titolo: string } | null {
+  if (turno < 1) return null;
+  const giro = giroDi(turno);
+  const bonus = bonusTramonto(turno);
+  const titolo = bonus
+    ? `Giro ${giro}. Tramonto: ogni attacco fa ${bonus} danni in più, e ${TRAMONTO_PER_GIRO} in più a ogni giro.`
+    : `Giro ${giro}. Il Tramonto comincia col giro ${TRAMONTO_DAL_GIRO}.`;
+  return { giro, bonus, titolo };
+}
+
+/** La scritta grande di quando il Tramonto comincia (una volta sola): il titolo e quanto vale. */
+export function scrittaTramonto(bonus: number): { titolo: string; sotto: string } {
+  return { titolo: "Tramonto", sotto: `Ogni attacco fa ${bonus} danni in più, e ${TRAMONTO_PER_GIRO} in più a ogni giro.` };
 }
 
 // ─────────────────────────────────────────────────────────────────────────────────────────────

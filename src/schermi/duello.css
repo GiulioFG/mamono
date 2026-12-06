@@ -159,6 +159,7 @@
   min-height: 50px;
   display: flex;
   align-items: center;
+  gap: 6px;
 }
 
 /* ── Una creatura in campo ──────────────────────────────────────────────────────────── */
@@ -193,6 +194,7 @@
   filter: brightness(1.08);
 }
 .cr-arte {
+  position: relative;
   aspect-ratio: 16 / 11;
   border-radius: 0.35em;
   border: 0.12em solid #0a0b16;
@@ -221,6 +223,20 @@
   mix-blend-mode: overlay;
   animation: riflesso-cromatico 4s linear infinite;
   pointer-events: none;
+}
+/* Il segno della via di una forma (carta-vista.ts), nell'angolo in basso a destra del disegno:
+   lì non copre né le condizioni (in alto a sinistra) né il ×2/−20 (in alto a destra). Sopra il
+   riflesso della cromatica, che è un ::after dello stesso riquadro. */
+.cr-via {
+  position: absolute;
+  right: 0.12em;
+  bottom: 0.1em;
+  z-index: 1;
+  font-size: 1.25em;
+  pointer-events: none;
+}
+.cr--attiva .cr-via {
+  font-size: 1.6em;
 }
 .cr-testa {
   display: flex;
@@ -307,7 +323,9 @@
   z-index: 1;
 }
 .cr-stato {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25em;
   font-size: 0.6em;
   font-weight: 800;
   text-transform: uppercase;
@@ -321,6 +339,21 @@
 }
 .cr:not(.cr--attiva) .cr-stato {
   font-size: 0.75em;
+}
+/* Il segno della condizione (goccia, zeta, spirale): c'è anche senza distinguere i colori. */
+.cr-stato svg {
+  flex: none;
+  width: 1.05em;
+  height: 1.05em;
+}
+/* In panchina c'è posto solo per il segno: la parola resta nel title e nel foglio della creatura. */
+.cr:not(.cr--attiva) .cr-stato:has(svg) {
+  font-size: 0;
+  padding: 0.12rem;
+}
+.cr:not(.cr--attiva) .cr-stato:has(svg) svg {
+  width: max(10px, calc(var(--w) / 8));
+  height: max(10px, calc(var(--w) / 8));
 }
 .cr-stato--avvelenato {
   background: #c58aff;
@@ -601,6 +634,66 @@
 }
 .du-messaggio.nuovo .du-testo {
   animation: testo-entra 0.22s ease-out;
+}
+/*
+ * Il giro, e dal Tramonto il bonus ai danni (brief delle vie, §7): accanto alla barra dei
+ * messaggi, dove l'occhio va comunque. Prima del Tramonto dice solo a che giro siamo; dopo si
+ * colora di tramonto e il numero grande diventa il bonus, col giro in piccolo sopra.
+ */
+.du-giro {
+  flex: none;
+  align-self: center;
+  min-height: 52px;
+  min-width: 46px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 4px 6px;
+  border: 3px solid var(--inchiostro);
+  border-radius: 6px;
+  background: var(--notte-2);
+  color: var(--carta);
+  box-shadow: 0 3px 0 var(--inchiostro);
+  line-height: 1;
+  text-align: center;
+  cursor: default;
+}
+.du-giro[hidden] {
+  display: none;
+}
+.du-giro small {
+  font-size: 0.6rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  opacity: 0.8;
+}
+.du-giro b {
+  font-size: 1.1rem;
+  font-weight: 900;
+}
+.du-giro-sole {
+  display: none;
+}
+.du-giro.tramonto {
+  background: linear-gradient(180deg, #ffd56b, #f0763c);
+  color: #1b0f1f;
+}
+.du-giro.tramonto small {
+  opacity: 1;
+}
+/* Il mezzo sole che tramonta: un semicerchio sopra la riga dell'orizzonte. */
+.du-giro.tramonto .du-giro-sole {
+  display: block;
+  width: 16px;
+  height: 8px;
+  border-radius: 8px 8px 0 0;
+  background: #fff3b0;
+  border: 2px solid #1b0f1f;
+  border-bottom-width: 0;
+  box-shadow: 0 2px 0 -0.5px #1b0f1f;
 }
 @keyframes testo-entra {
   from {
@@ -977,6 +1070,152 @@
   overflow: hidden;
 }
 
+/*
+ * Il foglio «Evolvi» (brief delle vie, §3). Ogni forma è una voce del menu vestita da tessera:
+ * sul telefono in fila, la carta a sinistra e i numeri accanto; dai 700 px in su una griglia di
+ * tre colonne, che dalla base vuol dire una colonna per via (prima le fasi 1, poi le 2 col salto).
+ * Le forme che non si pagano restano leggibili: carta spenta, motivo in rosso.
+ */
+.du-foglio--evolvi .du-foglio {
+  width: min(calc(100% - 12px), 980px);
+  max-height: min(90dvh, 780px);
+}
+.du-foglio--evolvi .menu-voci {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+}
+.du-foglio--evolvi .menu-voci > li:last-child {
+  grid-column: 1 / -1;
+}
+.du-foglio--evolvi .voce-menu:has(.du-evo) {
+  height: 100%;
+  align-items: stretch;
+  padding: 6px 8px;
+  border: 2px solid var(--inchiostro);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.5);
+}
+.du-foglio--evolvi .voce-menu:has(.du-evo)::before {
+  display: none;
+}
+.du-foglio--evolvi .voce-menu:has(.du-evo):not(:disabled):hover,
+.du-foglio--evolvi .voce-menu.scelta:has(.du-evo) {
+  background: #fff8e6;
+  border-color: var(--oro-scuro);
+  box-shadow: 0 0 0 2px var(--oro);
+}
+.du-foglio--evolvi .voce-menu:disabled {
+  opacity: 1;
+  border-style: dashed;
+  background: rgba(0, 0, 0, 0.05);
+}
+.du-foglio--evolvi .voce-menu:disabled .du-evo-carta,
+.du-foglio--evolvi .voce-menu:disabled .du-evo-att {
+  opacity: 0.55;
+}
+.du-evo {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  width: 100%;
+  min-width: 0;
+}
+/* In alto lascia il posto al segno della via, che sulla carta immagine sporge dal bordo. */
+.du-evo-carta {
+  flex: none;
+  padding-top: 6px;
+}
+.du-evo-carta .carta {
+  --w: 84px;
+}
+.du-evo-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 0.8rem;
+  line-height: 1.25;
+}
+.du-evo-nome {
+  display: flex;
+  align-items: center;
+  gap: 0.35em;
+  font-size: 1.05rem;
+}
+.du-evo-nome .segno-via {
+  font-size: 1.15em;
+}
+.du-evo-nome b {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.du-evo-via {
+  color: var(--inchiostro-2);
+}
+.du-evo-att {
+  display: flex;
+  align-items: center;
+  gap: 0.35em;
+}
+.du-evo-att-nome {
+  flex: 1;
+  min-width: 0;
+  font-weight: 800;
+}
+.du-evo-att b {
+  font-weight: 900;
+  font-size: 1.1em;
+}
+.du-evo-effetto {
+  font-size: 0.72rem;
+  color: var(--inchiostro-2);
+}
+.du-evo-costo {
+  margin-top: auto;
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+  padding: 2px 8px 2px 10px;
+  border-radius: 1em;
+  background: var(--inchiostro);
+  color: var(--carta);
+  font-weight: 800;
+}
+.du-evo-costo--no {
+  padding: 0;
+  background: none;
+  color: #7a1f1f;
+  font-weight: 700;
+  font-size: 0.72rem;
+}
+@media (min-width: 700px) {
+  .du-foglio--evolvi .menu-voci {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .du-foglio--evolvi.du-foglio--una .menu-voci {
+    grid-template-columns: minmax(0, 440px);
+    justify-content: center;
+  }
+  .du-foglio--evolvi:not(.du-foglio--una) .du-evo {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .du-foglio--evolvi:not(.du-foglio--una) .du-evo-carta {
+    align-self: center;
+  }
+  .du-foglio--evolvi .du-evo-carta .carta {
+    --w: 112px;
+  }
+  /* In colonna le informazioni riempiono la tessera, così il costo sta in fondo a tutte. */
+  .du-foglio--evolvi:not(.du-foglio--una) .du-evo-info {
+    flex: 1 0 auto;
+  }
+}
+
 .du-modale {
   position: absolute;
   inset: 0;
@@ -1001,6 +1240,8 @@
   flex-direction: column;
   align-items: center;
   gap: 10px;
+  /* Il posto per i segni a cavallo del bordo della carta (la via di una forma col disegno). */
+  padding-top: 14px;
 }
 .du-dettaglio .carta {
   --w: min(70vw, 300px, calc(60dvh * 5 / 7));
@@ -1335,9 +1576,6 @@
 .du-numero.cond-addormentato {
   color: #b0dcff;
 }
-.du-numero.cond-paralizzato {
-  color: #ffe066;
-}
 .du-numero.cond-confuso {
   color: #ffb0e0;
 }
@@ -1443,6 +1681,51 @@
 }
 .du-moneta-esito.visto {
   opacity: 1;
+}
+
+/*
+ * La scritta grande di un momento del duello (`annuncio` in duello-effetti.ts): una fascia al
+ * centro dello schermo, sopra il tavolo e sotto i fogli. Il transform qui è quello di partenza;
+ * l'animazione lo ripete in ogni fotogramma, e con «riduci movimento» resta questo.
+ */
+.du-annuncio {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(94vw, 620px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 14px 18px 16px;
+  border: 3px solid #0a0b16;
+  border-radius: 10px;
+  box-shadow: 0 6px 0 #0a0b16;
+  text-align: center;
+  pointer-events: none;
+}
+.du-annuncio-titolo {
+  font-size: clamp(2rem, 9vw, 3.4rem);
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  line-height: 1;
+}
+.du-annuncio-sotto {
+  font-size: clamp(0.9rem, 3.6vw, 1.15rem);
+  font-weight: 700;
+  line-height: 1.3;
+}
+.du-annuncio--tramonto {
+  background: linear-gradient(180deg, #ffd56b, #f0763c 60%, #b2477a);
+  color: #1b0f1f;
+}
+.du-annuncio--tramonto .du-annuncio-titolo {
+  color: #fff8e6;
+  text-shadow:
+    0 3px 0 #1b0f1f,
+    0 0 2px #1b0f1f;
 }
 
 /* Schermi bassi (telefono in orizzontale): si stringe tutto e il tavolo scorre. */

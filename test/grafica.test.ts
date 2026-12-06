@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
  */
 import { readFileSync } from "node:fs";
 import { lasciaImmagini, precaricaImmagini } from "../src/asset/risorse.ts";
-import { DURATE, bagliore, durata, entra, pop, ricordaPosizioni, scossa, slancio, svanisci } from "../src/schermi/duello-effetti.ts";
+import { DURATE, annuncio, bagliore, durata, entra, pop, ricordaPosizioni, scossa, slancio, svanisci } from "../src/schermi/duello-effetti.ts";
 import { INCLINAZIONE_MASSIMA, inclinazione } from "../src/schermi/inclina.ts";
 
 const leggi = (percorso: string) => readFileSync(new URL(percorso, import.meta.url), "utf8");
@@ -102,6 +102,21 @@ describe("gli effetti del duello, uno per uno", () => {
     expect(c.entra).toMatchObject({ proprieta: ["opacity"], durata: DURATE.entra / 2 });
     expect(c.ko).toMatchObject({ proprieta: ["opacity"], durata: DURATE.ko / 2 });
     expect(c.luce.durata).toBe(Math.round(DURATE.luce / 2));
+  });
+
+  // La scritta del Tramonto dura quanto serve a leggerla (la decide chi la chiama), non è un
+  // effetto di DURATE: qui conta che si muova solo per transform e opacity, e che con «riduci
+  // movimento» compaia e sparisca e basta.
+  it("la scritta grande (il Tramonto): transform e opacity; con «riduci movimento» solo la dissolvenza", () => {
+    for (const ridotto of [false, true]) {
+      chiamate = [];
+      vi.stubGlobal("matchMedia", () => ({ matches: ridotto }));
+      const el = { ...finto("annuncio"), className: "", innerHTML: "", querySelector: () => ({ textContent: "" }) };
+      vi.stubGlobal("document", { createElement: () => el });
+      annuncio(finto("strato") as unknown as HTMLElement, "Tramonto", "Ogni attacco fa 40 danni in più", "du-annuncio--tramonto", 2600);
+      vi.unstubAllGlobals();
+      expect(chiamate).toEqual([{ chi: "annuncio", proprieta: ridotto ? ["opacity"] : ["opacity", "transform"], durata: 2600 }]);
+    }
   });
 });
 
