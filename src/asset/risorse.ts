@@ -97,7 +97,7 @@ export function conteggioPersonalizzati(): Map<string, { fatti: number; totale: 
 }
 
 /**
- * L'immagine già caricata, per chi disegna su canvas (mondo, sprite, tessere). null se non c'è
+ * L'immagine già caricata, per chi disegna su canvas. null se non c'è
  * un file o se non ha ancora finito di caricarsi: chi disegna usa il ripiego e riprova al
  * fotogramma dopo.
  */
@@ -114,11 +114,15 @@ export function immagine(id: string): HTMLImageElement | null {
   return null;
 }
 
-/** Carica in anticipo le immagini personalizzate di alcune cartelle (o di tutte). */
+/**
+ * Carica in anticipo le immagini personalizzate di alcune cartelle (o di tutte). Dal 06/12/2026
+ * non la chiama nessuno (precaricava gli sprite del mondo a caselle): resta per le carte immagine,
+ * che vanno caricate prima del duello perché non compaiano a lampi (brief, sezione 7).
+ */
 export function precarica(cartelle?: string[]): Promise<void> {
   const attese: Promise<void>[] = [];
   for (const a of CATALOGO) {
-    if (a.formato !== "immagine" && a.formato !== "foglio") continue;
+    if (a.formato !== "immagine") continue;
     if (cartelle && !cartelle.includes(a.cartella)) continue;
     if (!urlAsset(a.id)) continue;
     immagine(a.id);

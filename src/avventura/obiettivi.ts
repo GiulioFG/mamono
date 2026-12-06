@@ -1,5 +1,5 @@
 import { leggiChiave } from "../carte/aspetti.ts";
-import { AVVERSARI, SIGILLI_PER_IL_FARO } from "./avversari.ts";
+import { REGIONI_CON_PALESTRE, SIGILLI_PER_IL_FARO, sfidantiDellaRegione } from "./avversari.ts";
 import type { Premio } from "./economia.ts";
 import { completezza, dai, type Partita } from "./partita.ts";
 
@@ -46,19 +46,22 @@ export const OBIETTIVI: Obiettivo[] = [
   {
     id: "tutti-gli-sfidanti",
     titolo: "Giro dell'arcipelago",
-    descrizione: "Batti almeno una volta ogni sfidante dell'arcipelago, guardiani del Faro compresi.",
-    misura: (p) => ({ fatto: AVVERSARI.filter((a) => (p.vittorie[a.id] ?? 0) > 0).length, totale: AVVERSARI.length }),
+    descrizione: "Batti almeno una volta tutti gli sfidanti delle tre regioni, campioni compresi.",
+    misura: (p) => {
+      const tutti = REGIONI_CON_PALESTRE.flatMap(sfidantiDellaRegione);
+      return { fatto: tutti.filter((a) => (p.vittorie[a.id] ?? 0) > 0).length, totale: tutti.length };
+    },
     premio: { buste: ["corona"] },
   },
 
   // ── Sigilli e Faro ──
-  conta("primo-sigillo", "Il primo sigillo", "Batti un maestro di circolo e prendi il suo sigillo.", (p) => p.sigilli.length, 1, { conchiglie: 80 }),
+  conta("primo-sigillo", "Il primo sigillo", "Batti il maestro di una palestra e prendi il suo sigillo.", (p) => p.sigilli.length, 1, { conchiglie: 80 }),
   conta("tre-sigilli", "A metà strada", "Raccogli 3 sigilli.", (p) => p.sigilli.length, 3, { buste: ["abisso"] }),
   conta("tutti-i-sigilli", "Le porte del Faro", "Raccogli tutti i sigilli: il Faro si apre.", (p) => p.sigilli.length, SIGILLI_PER_IL_FARO, { conchiglie: 200 }),
   {
     id: "cima-del-faro",
     titolo: "In cima al Faro",
-    descrizione: "Sali fino in cima al Faro e vinci l'ultimo duello.",
+    descrizione: "Batti Nico in cima al Faro.",
     misura: (p) => ({ fatto: p.storia["finale"] ? 1 : 0, totale: 1 }),
     premio: { conchiglie: 300, buste: ["corona"] },
   },
@@ -92,10 +95,9 @@ export const OBIETTIVI: Obiettivo[] = [
   conta("aspetto-alternativo", "Un altro aspetto", "Trova in una busta una creatura con un aspetto alternativo.", (p) => aspetti(p, (tema) => tema !== null), 1, { conchiglie: 50 }),
   conta("cromatico", "Che colori!", "Trova una creatura cromatica.", (p) => aspetti(p, (_, cromatico) => cromatico), 1, { conchiglie: 150 }),
 
-  // ── Sfide, luccichii, Conchiglie ──
+  // ── Sfide e Conchiglie ──
   conta("prima-sfida", "Accetto la sfida", "Vinci una sfida del giorno.", (p) => p.contatori.sfideVinte, 1, { conchiglie: 40 }),
   conta("dieci-sfide", "Sfidante di professione", "Vinci 10 sfide del giorno.", (p) => p.contatori.sfideVinte, 10, { buste: ["abisso"] }),
-  conta("cinque-luccichii", "Occhio fino", "Raccogli 5 luccichii sparsi per l'arcipelago.", (p) => Object.keys(p.trovati).length, 5, { conchiglie: 60 }),
   conta("mille-conchiglie", "Tesoretto", "Guadagna 1000 Conchiglie in tutto (contano anche quelle già spese).", (p) => p.contatori.conchiglieGuadagnate, 1000, { buste: ["corona"] }),
 ];
 
@@ -113,7 +115,7 @@ export function statoObiettivo(p: Partita, o: Obiettivo): StatoObiettivo {
   return m.fatto >= m.totale ? "da-riscuotere" : "in-corso";
 }
 
-/** Quanti obiettivi aspettano solo di essere riscossi (il numerino nel menu di pausa). */
+/** Quanti obiettivi aspettano solo di essere riscossi (il numerino sulla voce «Obiettivi» della regione). */
 export function daRiscuotere(p: Partita): number {
   return OBIETTIVI.filter((o) => statoObiettivo(p, o) === "da-riscuotere").length;
 }

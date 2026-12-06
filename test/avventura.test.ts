@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { AVVERSARI, LUOGHI, MAESTRI, SIGILLI_PER_IL_FARO, avversario } from "../src/avventura/avversari.ts";
+import { AVVERSARI, MAESTRI, PALESTRE, SIGILLI_PER_IL_FARO, avversario, sfidantiDi } from "../src/avventura/avversari.ts";
+import { REGIONI } from "../src/avventura/regioni.ts";
 import {
   apriBustaPartita,
   esitoDuello,
@@ -18,20 +19,21 @@ import { mossaIA, preparaIA, turnoIA, type Livello } from "../src/duello/ia.ts";
 import { TIPI } from "../src/motore/tipi.ts";
 
 describe("gli avversari", () => {
-  it("hanno mazzi validi, luoghi esistenti e richieste che portano da qualche parte", () => {
+  it("hanno mazzi validi, un posto (palestra o regione) e richieste che portano da qualche parte", () => {
     const ids = new Set(AVVERSARI.map((a) => a.id));
     expect(ids.size).toBe(AVVERSARI.length);
     for (const a of AVVERSARI) {
       expect(problemiMazzo(a.mazzo), a.id).toEqual([]);
-      expect(LUOGHI.some((l) => l.id === a.luogo), a.id).toBe(true);
+      expect(PALESTRE.some((x) => x.id === a.luogo) || REGIONI.some((r) => r.id === a.luogo), a.id).toBe(true);
       for (const r of a.richiede ?? []) expect(ids.has(r), `${a.id} richiede ${r}`).toBe(true);
       expect(a.buste.length, a.id).toBeGreaterThan(0);
     }
   });
 
-  it("ogni circolo ha due membri e un maestro che dà il sigillo del suo tipo", () => {
-    for (const l of LUOGHI.filter((x) => x.tipo)) {
-      const qui = AVVERSARI.filter((a) => a.luogo === l.id);
+  it("ogni palestra ha due membri e un maestro che dà il sigillo del suo tipo", () => {
+    for (const l of PALESTRE) {
+      const qui = sfidantiDi(l.id);
+      expect(qui, l.id).toHaveLength(3);
       const maestri = qui.filter((a) => a.sigillo);
       expect(maestri, l.id).toHaveLength(1);
       expect(maestri[0].sigillo).toBe(l.tipo);
@@ -58,31 +60,44 @@ function giocaTutto(p0: Partita): { partita: Partita; ordine: string[] } {
 }
 
 describe("la strada dell'avventura", () => {
-  const conMazzo = () => scegliMazzoIniziale(nuovaPartita("Prova", 7), "ondina");
+  const conMazzo = () => scegliMazzoIniziale(nuovaPartita(7), "ondina");
 
   it("senza un mazzo non si sfida nessuno", () => {
-    const p = nuovaPartita("Prova", 7);
-    const r = puoSfidare(p, "teo");
+    const p = nuovaPartita(7);
+    const r = puoSfidare(p, "rocco");
     expect(r.si).toBe(false);
+    if (!r.si) expect(r.perche).toMatch(/Mazzi/);
   });
 
-  it("il maestro aspetta i suoi membri, il Faro aspetta i sei sigilli, Nico aspetta i guardiani", () => {
+  it("il maestro aspetta i suoi membri, il campione i due sigilli della regione, Nico tutti e sei", () => {
     const p = conMazzo();
     expect(puoSfidare(p, "rocco").si).toBe(true);
     const no = puoSfidare(p, "brunilde");
     expect(no.si).toBe(false);
     if (!no.si) expect(no.perche).toMatch(/Rocco e Lia/);
-    const faro = puoSfidare(p, "aurelio");
-    expect(faro.si).toBe(false);
-    if (!faro.si) expect(faro.perche).toMatch(/6 sigilli/);
+    const campione = puoSfidare(p, "gaspare");
+    expect(campione.si).toBe(false);
+    if (!campione.si) expect(campione.perche).toBe("Servono i 2 sigilli della regione: ne hai 0.");
+    const nico = puoSfidare(p, "nico-faro");
+    expect(nico.si).toBe(false);
+    if (!nico.si) expect(nico.perche).toBe("Servono tutti e sei i sigilli: ne hai 0.");
     let q = esitoDuello(p, "rocco", "vinto").partita;
     q = esitoDuello(q, "lia", "vinto").partita;
     expect(puoSfidare(q, "brunilde").si).toBe(true);
+    q = esitoDuello(q, "brunilde", "vinto").partita;
+    const mezzo = puoSfidare(q, "gaspare");
+    if (!mezzo.si) expect(mezzo.perche).toBe("Servono i 2 sigilli della regione: ne hai 1.");
+    expect(mezzo.si).toBe(false);
+    // Un campione chiede i sigilli della SUA regione: quelli delle altre non bastano.
+    q = { ...q, sigilli: ["brace", "germoglio", "marea", "tuono", "ombra"] };
+    expect(puoSfidare(q, "gaspare").si).toBe(false);
+    expect(puoSfidare(q, "selene").si).toBe(true);
+    expect(puoSfidare(q, "nico-faro").si).toBe(false);
   });
 
   it("si può arrivare fino in cima: sei sigilli, il Faro si apre, il finale si segna", () => {
     const { partita, ordine } = giocaTutto(conMazzo());
-    expect(ordine.slice(-4)).toEqual(["aurelio", "selene", "gaspare", "nico-faro"]);
+    expect(ordine.slice(-4)).toEqual(["gaspare", "selene", "aurelio", "nico-faro"]);
     expect([...partita.sigilli].sort()).toEqual([...TIPI].sort());
     expect(partita.storia["faro-aperto"]).toBe(true);
     expect(partita.storia["finale"]).toBe(true);
@@ -157,15 +172,15 @@ describe("la curva di difficoltà", () => {
   /**
    * Ogni mazzo iniziale (giocato dall'avversario automatico di livello 2, al posto della persona)
    * contro ogni avversario, con i suoi KO per vincere e il suo livello. Una persona gioca meglio, quindi
-   * sono pavimenti. Il controllo: Teo (il duello di prova) si vince almeno due volte su tre, e
-   * nessun avversario è un muro (né una passeggiata) in media sui tre mazzi.
+   * sono pavimenti. Il controllo: i membri delle palestre (livello 1, il primo gradino ora che il
+   * duello di prova non c'è più) si battono in media almeno due volte su tre, nessuno di loro è un
+   * ostacolo, e nessun avversario è un muro (né una passeggiata) in media sui tre mazzi.
    *
-   * Con le energie la soglia di Teo era il 70%. Col mana (06/12/2026), anche con gli aiuti alleggeriti,
-   * su 240 duelli lo si batte il 71% delle volte (69/80/63 coi tre mazzi) e su questi semi il 69%:
-   * a 2 KO la partita è corta e la fortuna pesa di più. 65% è il pavimento onesto finché non si
-   * tara giocando; sotto, Teo smetterebbe di essere una prova.
+   * Misurato il 06/12/2026 (fase 2, mana fino a 8), su questi semi: i membri in media il 75%, il più
+   * duro (Gemma) il 58%. Le soglie stanno sotto con margine: 12 duelli per mazzo sono pochi, e la
+   * fortuna a 2 KO pesa.
    */
-  it("Teo è una prova, nessuno è un muro", () => {
+  it("i membri delle palestre si battono, nessuno è un muro", () => {
     const N = 12;
     const righe: string[] = [];
     const medie = new Map<string, number>();
@@ -180,7 +195,9 @@ describe("la curva di difficoltà", () => {
       righe.push(`${a.nome.padEnd(9)} L${a.livello} ${a.ko} KO  ${quote.map((q) => `${Math.round(q * 100)}%`.padStart(5)).join("")}`);
     }
     console.log(`Vittorie dei mazzi iniziali (${MAZZI_INIZIALI.map((m) => m.nome).join(" / ")}):\n${righe.join("\n")}`);
-    expect(medie.get("teo")!).toBeGreaterThanOrEqual(0.65);
+    const membri = AVVERSARI.filter((a) => a.livello === 1).map((a) => medie.get(a.id)!);
+    expect(membri.reduce((x, y) => x + y, 0) / membri.length).toBeGreaterThanOrEqual(0.65);
+    for (const m of membri) expect(m).toBeGreaterThanOrEqual(0.45);
     for (const [id, m] of medie) {
       expect(m, id).toBeGreaterThan(0.15);
       expect(m, id).toBeLessThan(0.95);

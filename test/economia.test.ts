@@ -25,13 +25,12 @@ import {
   prendiBusteDaAprire,
   scegliAspetto,
   scegliMazzoIniziale,
-  segnaTrovato,
   type Partita,
 } from "../src/avventura/partita.ts";
 import { MAZZI_INIZIALI } from "../src/carte/mazzi.ts";
 
 function conMazzo(seme = 7): Partita {
-  return scegliMazzoIniziale(nuovaPartita("Prova", seme), MAZZI_INIZIALI[0].id);
+  return scegliMazzoIniziale(nuovaPartita(seme), MAZZI_INIZIALI[0].id);
 }
 
 describe("gli aspetti delle creature", () => {
@@ -142,14 +141,14 @@ describe("gli aspetti nelle buste", () => {
 describe("le Conchiglie", () => {
   it("si guadagnano nei duelli: di più la prima volta e coi maestri, qualcosa anche perdendo", () => {
     const p = conMazzo();
-    expect(esitoDuello(p, "teo", "vinto").conchiglie).toBe(GUADAGNI.primaVittoria);
-    const dopo = esitoDuello(p, "teo", "vinto").partita;
+    expect(esitoDuello(p, "rocco", "vinto").conchiglie).toBe(GUADAGNI.primaVittoria);
+    const dopo = esitoDuello(p, "rocco", "vinto").partita;
     expect(dopo.conchiglie).toBe(GUADAGNI.primaVittoria);
-    expect(esitoDuello(dopo, "teo", "vinto").conchiglie).toBe(GUADAGNI.rivincita);
-    expect(esitoDuello(p, "teo", "perso").conchiglie).toBe(GUADAGNI.sconfitta);
-    expect(esitoDuello(p, "teo", "pareggio").conchiglie).toBe(GUADAGNI.pareggio);
+    expect(esitoDuello(dopo, "rocco", "vinto").conchiglie).toBe(GUADAGNI.rivincita);
+    expect(esitoDuello(p, "rocco", "perso").conchiglie).toBe(GUADAGNI.sconfitta);
+    expect(esitoDuello(p, "rocco", "pareggio").conchiglie).toBe(GUADAGNI.pareggio);
     expect(esitoDuello(p, "brunilde", "vinto").conchiglie).toBe(GUADAGNI.primaVittoriaMaestro);
-    expect(esitoDuello(dopo, "teo", "vinto").partita.contatori.conchiglieGuadagnate).toBe(GUADAGNI.primaVittoria + GUADAGNI.rivincita);
+    expect(esitoDuello(dopo, "rocco", "vinto").partita.contatori.conchiglieGuadagnate).toBe(GUADAGNI.primaVittoria + GUADAGNI.rivincita);
   });
 
   it("si spendono in buste: servono abbastanza Conchiglie e la busta in vendita", () => {
@@ -161,7 +160,7 @@ describe("le Conchiglie", () => {
     const r = compraBusta(ricco, "sorgente");
     expect("partita" in r && r.partita.conchiglie).toBe(1000 - PREZZI.sorgente);
     expect("partita" in r && r.partita.contatori.busteComprate).toBe(1);
-    expect(inVendita(nuovaPartita("X", 1), "sorgente").si).toBe(false);
+    expect(inVendita(nuovaPartita(1), "sorgente").si).toBe(false);
   });
 
   it("i premi: le buste vanno fra quelle da aprire e si prendono tutte insieme", () => {
@@ -171,9 +170,6 @@ describe("le Conchiglie", () => {
     const r = prendiBusteDaAprire(p);
     expect(r.buste).toEqual(["sorgente", "abisso"]);
     expect(r.partita.busteDaAprire).toEqual([]);
-    p = segnaTrovato(r.partita, "fucina-1");
-    expect(p.trovati["fucina-1"]).toBe(true);
-    expect(segnaTrovato(p, "fucina-1")).toBe(p);
   });
 });
 
@@ -181,13 +177,14 @@ describe("i salvataggi di prima", () => {
   it("si completano senza perdere niente", () => {
     const nuova = conMazzo();
     const vecchia = structuredClone(nuova) as Partial<Partita>;
-    for (const k of ["conchiglie", "aspetti", "aspettoScelto", "busteDaAprire", "obiettiviRiscossi", "sfide", "trovati", "contatori"] as const) delete vecchia[k];
+    for (const k of ["conchiglie", "aspetti", "aspettoScelto", "busteDaAprire", "obiettiviRiscossi", "sfide", "regione", "contatori"] as const) delete vecchia[k];
     expect(partitaValida(vecchia)).toBe(true);
     const p = normalizzaPartita(vecchia as Partita);
     expect(p.conchiglie).toBe(0);
     expect(p.contatori).toEqual(nuova.contatori);
     expect(p.collezione).toEqual(nuova.collezione);
     expect(p.mazzi).toEqual(nuova.mazzi);
+    expect(p.regione).toBeNull();
     // E una partita già completa resta com'è.
     expect(normalizzaPartita(nuova)).toEqual(nuova);
   });

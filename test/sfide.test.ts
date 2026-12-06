@@ -20,7 +20,7 @@ import { esegui, nuovoDuello, type Lato, type StatoDuello, type Voce } from "../
 const GIORNO = "2026-12-05";
 
 function conMazzo(seme = 3): Partita {
-  return scegliMazzoIniziale(nuovaPartita("Prova", seme), MAZZI_INIZIALI[0].id);
+  return scegliMazzoIniziale(nuovaPartita(seme), MAZZI_INIZIALI[0].id);
 }
 
 /** Una partita che ha già battuto questi sfidanti. */
@@ -41,7 +41,7 @@ function finale(o: { vincitore?: Lato | "pareggio" | null; turno?: number; primo
   return s;
 }
 
-const sfida = (regola: Regola): Sfida => ({ id: `${GIORNO}/0`, giorno: GIORNO, avversario: "teo", regola, premio: { conchiglie: 40 } });
+const sfida = (regola: Regola): Sfida => ({ id: `${GIORNO}/0`, giorno: GIORNO, avversario: "rocco", regola, premio: { conchiglie: 40 } });
 
 describe("le sfide del giorno", () => {
   it("la data è quella dell'orologio di chi gioca, non UTC", () => {
@@ -57,13 +57,13 @@ describe("le sfide del giorno", () => {
   });
 
   it("sono tre, con regole diverse, contro sfidanti già battuti, e l'ultima dà anche una busta", () => {
-    const p = chiHaBattuto("teo", "nico", "rocco", "lia");
+    const p = chiHaBattuto("rocco", "lia", "dante", "olga");
     const elenco = sfideDelGiorno(p, GIORNO);
     expect(elenco).toHaveLength(SFIDE_AL_GIORNO);
     expect(elenco.map((s) => s.id)).toEqual([`${GIORNO}/0`, `${GIORNO}/1`, `${GIORNO}/2`]);
     expect(new Set(elenco.map((s) => s.regola.r)).size).toBe(SFIDE_AL_GIORNO);
     for (const s of elenco) {
-      expect(["teo", "nico", "rocco", "lia"]).toContain(s.avversario);
+      expect(["rocco", "lia", "dante", "olga"]).toContain(s.avversario);
       expect(s.premio.conchiglie).toBeGreaterThan(0);
     }
     expect(new Set(elenco.map((s) => s.avversario)).size).toBe(SFIDE_AL_GIORNO);
@@ -72,7 +72,7 @@ describe("le sfide del giorno", () => {
   });
 
   it("dipendono dalla data: stesso giorno stesse sfide, e le regole sono uguali per tutti", () => {
-    const a = chiHaBattuto("teo", "nico", "rocco");
+    const a = chiHaBattuto("rocco", "lia", "zeno");
     const b = chiHaBattuto("gemma", "ugo", "dante", "olga");
     expect(sfideDelGiorno(a, GIORNO)).toEqual(sfideDelGiorno(structuredClone(a), GIORNO));
     expect(sfideDelGiorno(a, GIORNO).map((s) => s.regola)).toEqual(sfideDelGiorno(b, GIORNO).map((s) => s.regola));
@@ -90,23 +90,23 @@ describe("le sfide del giorno", () => {
   });
 
   it("con un solo sfidante battuto le tre sfide sono contro di lui", () => {
-    const elenco = sfideDelGiorno(chiHaBattuto("teo"), GIORNO);
-    expect(elenco.map((s) => s.avversario)).toEqual(["teo", "teo", "teo"]);
+    const elenco = sfideDelGiorno(chiHaBattuto("rocco"), GIORNO);
+    expect(elenco.map((s) => s.avversario)).toEqual(["rocco", "rocco", "rocco"]);
   });
 
-  it("uno sfidante importante (maestro, guardiano) vale qualcosa in più", () => {
+  it("uno sfidante importante (maestro, campione) vale qualcosa in più", () => {
     // Stessa data, stesse regole: cambia solo lo sfidante.
-    const facile = sfideDelGiorno(chiHaBattuto("teo"), GIORNO);
+    const facile = sfideDelGiorno(chiHaBattuto("rocco"), GIORNO);
     const maestro = sfideDelGiorno(chiHaBattuto("brunilde"), GIORNO);
     for (let i = 0; i < SFIDE_AL_GIORNO; i++) expect(maestro[i].premio.conchiglie!).toBeGreaterThan(facile[i].premio.conchiglie!);
   });
 
   it("una volta fissate non cambiano se a metà giornata batti qualcun altro; il giorno dopo ripartono", () => {
-    let p = fissaGiorno(chiHaBattuto("teo"), GIORNO);
+    let p = fissaGiorno(chiHaBattuto("rocco"), GIORNO);
     expect(fissaGiorno(p, GIORNO)).toBe(p);
     const prima = sfideDelGiorno(p, GIORNO);
-    p = esitoDuello(p, "nico", "vinto").partita;
-    p = esitoDuello(p, "rocco", "vinto").partita;
+    p = esitoDuello(p, "lia", "vinto").partita;
+    p = esitoDuello(p, "dante", "vinto").partita;
     expect(fissaGiorno(p, GIORNO)).toBe(p);
     expect(sfideDelGiorno(p, GIORNO)).toEqual(prima);
 
@@ -121,9 +121,9 @@ describe("le sfide del giorno", () => {
 
   it("se ieri non avevi battuto nessuno, appena vinci le sfide di oggi compaiono", () => {
     let p = fissaGiorno(conMazzo(), GIORNO);
-    p = esitoDuello(p, "teo", "vinto").partita;
+    p = esitoDuello(p, "rocco", "vinto").partita;
     const q = fissaGiorno(p, GIORNO);
-    expect(q.sfide.avversari).toEqual(["teo", "teo", "teo"]);
+    expect(q.sfide.avversari).toEqual(["rocco", "rocco", "rocco"]);
   });
 });
 
@@ -179,7 +179,7 @@ describe("com'è andata una sfida", () => {
 
 describe("il premio di una sfida", () => {
   it("si prende una volta sola, solo nel suo giorno, e conta fra le sfide vinte", () => {
-    const p = fissaGiorno(chiHaBattuto("teo"), GIORNO);
+    const p = fissaGiorno(chiHaBattuto("rocco"), GIORNO);
     const [s] = sfideDelGiorno(p, GIORNO);
     const r = vinciSfida(p, s);
     expect(r.premio).toEqual(s.premio);
@@ -195,7 +195,7 @@ describe("il premio di una sfida", () => {
   });
 
   it("l'ultima sfida mette la busta fra quelle da aprire", () => {
-    const p = fissaGiorno(chiHaBattuto("teo"), GIORNO);
+    const p = fissaGiorno(chiHaBattuto("rocco"), GIORNO);
     const ultima = sfideDelGiorno(p, GIORNO)[SFIDE_AL_GIORNO - 1];
     expect(vinciSfida(p, ultima).partita.busteDaAprire).toEqual(["sorgente"]);
   });

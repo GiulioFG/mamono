@@ -43,7 +43,7 @@ const sfide: Schermata = (sezione, dati: { dopo?: Dopo } | undefined) => {
 
   sezione.append(testata("Sfide del giorno", () => torna(dopo), htmlConchiglie(p.conchiglie, "bot-saldo")));
   const vuota = !p.storia["mazzo-scelto"]
-    ? "Prima ti serve un mazzo: la professoressa Iride te ne dà uno all'Osservatorio."
+    ? "Prima ti serve un mazzo."
     : !candidati(p).length
       ? "Le sfide del giorno sono rivincite: batti il tuo primo sfidante e torna qui."
       : "";
@@ -63,7 +63,7 @@ const sfide: Schermata = (sezione, dati: { dopo?: Dopo } | undefined) => {
     const mazzo = mazzoInUso(q);
     if (!mazzo) {
       suona("annulla");
-      avviso("Ti serve un mazzo valido: sistemalo al terminale dell'Osservatorio.");
+      avviso("Ti serve un mazzo valido: sistemalo in «Mazzi».");
       return;
     }
     vai("duello", { avversario: s.avversario, sfida: s, dopo: { schermo: "sfide", dati: { dopo } } });

@@ -32,7 +32,7 @@ export const BRANI: Record<IdMusica, Brano> = {
     basso: due(`C3 . C3 C4 C3 . C3 C4 | A2 . A2 A3 A2 . A2 A3 | F2 . F2 F3 F2 . F2 F3 | G2 . G2 G3 G2 . G2 G3`),
     ritmo: "k h s h k k s h",
   },
-  /** Fa maggiore, passo di camminata: la mappa dell'arcipelago. */
+  /** Fa maggiore, passo di camminata: la mappa dell'arcipelago, dove si sceglie la regione. */
   mondo: {
     bpm: 112,
     melodia: `A4 - C5 - F5 - E5 D5 | E5 - - - C5 - - . | D5 - F5 - A5 - G5 F5 | G5 - - - D5 - - . |
@@ -41,17 +41,7 @@ export const BRANI: Record<IdMusica, Brano> = {
             F2 - C3 - F3 - C3 - | C3 - G2 - C3 - G2 - | Bb2 - F2 - Bb2 - F2 - | C3 - G2 - E2 - G2 -`,
     ritmo: "k . h . s . h .",
   },
-  /** Sol maggiore, calmo, con un arpeggio sotto: casa. */
-  osservatorio: {
-    bpm: 92,
-    melodia: `B4 - - - D5 - G5 - | G5 - F#5 - E5 - - - | E5 - - - C5 - E5 - | F#5 - - - - - . . |
-              B4 - - - D5 - G5 - | B5 - A5 - G5 - - - | E5 - G5 - A5 - F#5 - | G5 - - - - - . .`,
-    basso: due(`G2 - - - D3 - - - | E2 - - - B2 - - - | C3 - - - G2 - - - | D3 - - - A2 - - -`),
-    controcanto: due(
-      `G4 B4 D5 B4 G4 B4 D5 B4 | E4 G4 B4 G4 E4 G4 B4 G4 | C4 E4 G4 E4 C4 E4 G4 E4 | D4 F#4 A4 F#4 D4 F#4 A4 F#4`,
-    ),
-  },
-  /** Re minore, con il basso che saltella: dentro un circolo. */
+  /** Re minore, con il basso che saltella: una regione, fra le palestre (i circoli di un tempo). */
   circolo: {
     bpm: 120,
     melodia: `D5 . F5 . A5 - G5 F5 | D5 - - - Bb4 - . . | C5 . E5 . G5 - F5 E5 | C#5 - - - A4 - . . |
@@ -59,7 +49,7 @@ export const BRANI: Record<IdMusica, Brano> = {
     basso: due(`D3 D3 . D3 D4 . D3 . | Bb2 Bb2 . Bb2 Bb3 . Bb2 . | C3 C3 . C3 C4 . C3 . | A2 A2 . A2 A3 . A2 .`),
     ritmo: "k . h k s . h .",
   },
-  /** Mi minore, lento e alto: la salita del Faro. */
+  /** Mi minore, lento e alto: il Faro. */
   faro: {
     bpm: 100,
     melodia: `E5 - - - B4 - - - | C5 - D5 - E5 - G5 - | A5 - - - E5 - - - | D#5 - - - F#5 - B5 - |

@@ -134,12 +134,6 @@ const SINTESI: Record<IdSuono, (a: Audio) => void> = {
   cursore: (a) => nota(a, 1320, 0.035, { volume: 0.12 }),
   conferma: (a) => arpeggio(a, [988, 1480], 0.045, 0.07, "square", 0.14),
   annulla: (a) => arpeggio(a, [740, 494], 0.045, 0.07, "square", 0.12),
-  testo: (a) => nota(a, 880 + Math.random() * 60, 0.025, { volume: 0.05 }),
-  urto: (a) => nota(a, 110, 0.09, { onda: "square", fino: 70, volume: 0.18 }),
-  porta: (a) => {
-    rumore(a, 0.18, { filtro: 600, volume: 0.25 });
-    arpeggio(a, [392, 523], 0.08, 0.12, "triangle", 0.2);
-  },
   pesca: (a) => rumore(a, 0.08, { filtro: 3600, volume: 0.22 }),
   carta: (a) => {
     rumore(a, 0.06, { filtro: 2400, volume: 0.25 });
@@ -189,7 +183,7 @@ const SINTESI: Record<IdSuono, (a: Audio) => void> = {
 
 /** L'ultimo istante in cui ogni suono è partito: lo stesso suono a raffica fa solo rumore. */
 const ULTIMO = new Map<IdSuono, number>();
-const INTERVALLO_MINIMO: Partial<Record<IdSuono, number>> = { testo: 45, cursore: 30, urto: 220, pesca: 60 };
+const INTERVALLO_MINIMO: Partial<Record<IdSuono, number>> = { cursore: 30, pesca: 60 };
 
 /** Suona un effetto (il file personalizzato se c'è, altrimenti quello sintetizzato). */
 export function suona(id: IdSuono): void {

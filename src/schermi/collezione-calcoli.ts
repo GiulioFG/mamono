@@ -231,9 +231,8 @@ export function diagnosi(percorso: string, voci: Asset[]): Diagnosi {
  * un'immagine storta. null = nessuna attesa (suoni, caratteri, logo).
  */
 export function proporzioneAttesa(a: Asset): number | null {
-  if (a.formato === "foglio") return 1 / 2;
   if (a.formato !== "immagine") return null;
-  if (a.cartella === "mondo") return a.nome === "mappa" ? 4 / 3 : 1;
+  if (a.cartella === "regioni") return 4 / 3;
   if (a.cartella === "cornici") return 5 / 7;
   if (a.cartella === "interfaccia") {
     if (a.nome === "dorso" || a.nome.startsWith("busta-")) return 5 / 7;

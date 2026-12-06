@@ -3,7 +3,7 @@ import { scegliMazzoIniziale } from "../avventura/partita.ts";
 import { carta, nomeTipo } from "../carte/carte.ts";
 import { CARTE_PER_MAZZO, MAZZI_INIZIALI } from "../carte/mazzi.ts";
 import { coloreDi } from "../grafica/icone.ts";
-import { esc, html, torna, vai, type Dopo, type Schermata } from "./app.ts";
+import { esc, html, vai, type Schermata } from "./app.ts";
 import { htmlArte, htmlMana, htmlTipo } from "./carta-vista.ts";
 import { ascoltaIndietro, conferma, messaggio, testata } from "./collezione-comune.ts";
 import { avviso } from "./menu.ts";
@@ -13,21 +13,24 @@ import { aggiorna, haPartita, partita } from "./stato.ts";
  * La scelta del primo mazzo: tre «scatole», ognuna con la creatura di copertina, i due tipi, una
  * riga di descrizione e le creature che contiene. I tre mazzi stanno in un ciclo (ognuno ne batte
  * uno e soffre l'altro): lo diciamo, così la scelta è di gusto e non una trappola.
+ *
+ * È il primo passo di una partita nuova (dal titolo, senza nome da scrivere); dopo si va alla
+ * scelta della regione. «Indietro» riporta al titolo: senza mazzo non c'è altro dove andare.
  */
 
-const sceltaMazzo: Schermata = (sezione, dati) => {
-  const dopo: Dopo | undefined = dati?.dopo;
+const sceltaMazzo: Schermata = (sezione) => {
+  const indietro = () => vai("titolo");
   if (!haPartita()) {
     // Mai `vai` dentro il montaggio: `app.ts` perderebbe lo smontaggio della schermata nuova.
     setTimeout(() => vai("titolo"));
     return;
   }
   if (partita().storia["mazzo-scelto"]) {
-    void messaggio("Il primo mazzo l'hai già scelto. Gli altri tipi li trovi nelle buste.").then(() => torna(dopo));
+    void messaggio("Il primo mazzo l'hai già scelto. Gli altri tipi li trovi nelle buste.").then(() => vai("regioni"));
     return;
   }
 
-  sezione.append(testata("Scegli il tuo primo mazzo", () => torna(dopo)));
+  sezione.append(testata("Scegli il tuo primo mazzo", indietro));
   const corpo = html(`<div class="scelta-corpo">
       <p class="scelta-intro">Ogni mazzo ha due tipi e ${CARTE_PER_MAZZO} carte tutte diverse, pronte per duellare. Ognuno ha il vantaggio su uno degli altri due e soffre il terzo: nessuno è più forte, cambia lo stile.</p>
       <div class="scelta-scatole"></div>
@@ -79,8 +82,8 @@ const sceltaMazzo: Schermata = (sezione, dati) => {
     occupato = false;
     if (!si) return;
     aggiorna((p) => scegliMazzoIniziale(p, m.id));
-    avviso(`Hai il mazzo ${m.nome}!`);
-    torna(dopo);
+    avviso(`Hai il ${m.nome}!`);
+    vai("regioni");
   };
   elementi.forEach((el, i) => {
     el.addEventListener("pointerenter", () => {
@@ -96,7 +99,7 @@ const sceltaMazzo: Schermata = (sezione, dati) => {
     });
   });
   const smetti = ascoltaIndietro(
-    () => torna(dopo),
+    indietro,
     (t, ripetuto) => {
       if (occupato) return;
       if (t === "sinistra" || t === "su") scelta = Math.max(0, scelta - 1);

@@ -4,7 +4,7 @@ import { ascolta, type Tasto } from "./input.ts";
 
 /**
  * Un menu a voci verticale, usabile con le frecce + A/B, col mouse e col dito. Serve a titolo,
- * menu di pausa, scelte nei dialoghi, azioni sulle carte nel duello.
+ * schede delle palestre, opzioni, azioni sulle carte nel duello.
  *
  *   const chiudi = menu(contenitore, [
  *     { testo: "Nuova partita", azione: () => … },
@@ -87,7 +87,9 @@ export function menu(contenitore: HTMLElement, voci: Voce[], o: OpzioniMenu = {}
     else if (t === "giu") sposta(1);
     else if (ripetuto) return;
     else if (t === "a") conferma(scelta);
-    else if (t === "b" && o.indietro) {
+    // Esc (START) torna indietro come B, come in `ascoltaIndietro`: su un PC è il tasto che si
+    // prova per chiudere una scheda o un riquadro, e qui sopra non avrebbe altro da fare.
+    else if ((t === "b" || t === "start") && o.indietro) {
       suona("annulla");
       o.indietro();
     }

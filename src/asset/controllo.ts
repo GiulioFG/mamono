@@ -137,7 +137,7 @@ export function nomeSuggerito(a: Asset): string {
   return `${a.id}.${ESTENSIONI[a.formato][0]}`;
 }
 
-const MISURE_PER_VOCE = new Set(["interfaccia", "mondo"]);
+const MISURE_PER_VOCE = new Set(["interfaccia"]);
 
 /** Com'è messo `asset/nomi.txt`: i nomi davvero cambiati (id → nome nuovo) e le righe da sistemare. */
 export interface StatoNomi {
@@ -158,7 +158,7 @@ export function leggimi(esito: Esito, nomi: StatoNomi = { cambiati: new Map(), p
     "> Questo file lo riscrive `npm run asset` ogni volta che lo lanci: le modifiche a mano si perdono.",
     "",
     "Tutto quello che vedi e senti nel gioco ha già una versione **fatta dal codice**: le creature",
-    "disegnate, la pixel art del mondo, i suoni sintetizzati, le musiche a 8 bit. Questa cartella",
+    "disegnate, i ritratti a pixel, i suoni sintetizzati, le musiche a 8 bit. Questa cartella",
     "serve a **sostituirla**, una voce alla volta, con file tuoi. Quello che non sostituisci resta",
     "com'è: puoi cambiare una creatura sola e lasciare tutto il resto.",
     "",

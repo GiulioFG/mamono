@@ -5,7 +5,7 @@ import "./premi.css";
 
 /**
  * Come si DISEGNANO le Conchiglie e i premi, per tutte le schermate che ne parlano (Bottega,
- * sfide, obiettivi, menu di pausa, esito del duello). Il foglio `premi.css` arriva insieme: chi
+ * sfide, obiettivi, regione, esito del duello). Il foglio `premi.css` arriva insieme: chi
  * usa queste funzioni ha già lo stile, anche se non è una delle tre schermate.
  */
 

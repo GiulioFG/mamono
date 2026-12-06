@@ -19,49 +19,61 @@ Se `npm test` dice «Cannot find native binding», npm ha saltato un pezzo di ro
 
 ## L'avventura
 
-### La storia, in breve
+### Il percorso
 
-- Si parte dall'**Osservatorio** della professoressa Iride. Lì scegli il primo mazzo fra tre:
-  **Fiamma e Foglia**, **Roccia e Fulmine**, **Onda e Ombra**. Ognuno batte uno degli altri due e
-  perde col terzo, come carta-forbice-sasso. Poi il duello di prova con Teo, il suo assistente.
-- Sulla **mappa dell'arcipelago** ci sono sei **circoli**, uno per tipo: la Fucina (Brace), la
-  Serra (Germoglio), la Cava (Pietra), la Torre dei Venti (Tuono), il Porto (Marea), la Biblioteca
-  (Ombra). In ognuno due **membri** e un **maestro**: il maestro accetta la sfida dopo che hai
-  battuto i suoi due membri, e se lo batti ti dà il **sigillo** del circolo. L'ordine dei circoli
-  lo scegli tu.
-- Con i sei sigilli si apre il **Faro**: tre guardiani in fila e, in cima, Nico, il tuo rivale.
-- Ogni vittoria vale **buste** da 9 carte. La prima vittoria contro qualcuno vale di più (un
-  maestro dà due buste); le **rivincite** si fanno quante volte vuoi e danno una busta. Perdere
-  non costa niente.
+**Titolo → scegli il mazzo → scegli la regione → regione → duello → di nuovo la regione.** Niente
+tutorial, niente dialoghi, niente da percorrere a piedi: dal titolo al primo duello sono tre tocchi.
+
+- **Nuova partita**: si sceglie uno dei tre mazzi iniziali da 20 carte, ognuno attorno a una
+  creatura iniziale con la sua linea intera: **Favillo** (brace e pietra), **Muschietto**
+  (germoglio e tuono), **Ondina** (marea e ombra). Ognuno batte uno degli altri due e perde col
+  terzo, come carta-forbice-sasso.
+- **Le regioni**, nell'ordine che vuoi e cambiandole quando vuoi:
+
+  | Regione | Palestre | Campione |
+  |---|---|---|
+  | Isole Ardenti | la Fucina (Brace), la Cava (Pietra) | Gaspare, con Fiammagno |
+  | Isole Verdi | la Serra (Germoglio), la Torre dei Venti (Tuono) | Selene, con Selvarbo |
+  | Isole Scure | il Porto (Marea), la Biblioteca (Ombra) | Aurelio, con Marosone |
+  | **Il Faro** | si apre con i sei sigilli | Nico, il tuo rivale |
+
+  I nomi sono provvisori e stanno tutti in `src/avventura/regioni.ts`.
+- **In una palestra** due **membri** e un **maestro**: il maestro accetta la sfida dopo che hai
+  battuto i suoi due membri, e se lo batti ti dà il **sigillo** del suo tipo. Il **campione** di
+  una regione si sfida con i due sigilli della regione; i campioni e Nico sono gli unici che
+  giocano le supreme.
+- **La regione** è una mappa con un pulsante per palestra e uno per il campione: un tocco apre la
+  scheda con gli sfidanti, i loro KO per vincere, il premio e, se non si può ancora, il perché. In
+  alto le voci fisse: **Mazzi, Album, Bottega, Sfide del giorno, Obiettivi, Opzioni**.
+- Ogni vittoria vale **buste** da 8 carte e **Conchiglie**. La prima vittoria contro qualcuno vale
+  di più (un maestro dà due buste); le **rivincite** si fanno quante volte vuoi. Perdere non costa
+  niente. Le buste si aprono subito o **più tardi**, dalla Bottega.
 - Tre serie di buste: **Sorgente** (le carte di base), **Abisso** (sei creature nuove e gli aiuti
-  più cattivi), **Corona** (più rare, e una volta su cinque una leggendaria: si vincono al Faro).
-- Il **mazzo**: 40 carte, al massimo 3 copie della stessa carta. Le **energie** sono illimitate:
-  non si collezionano, si aggiungono e basta. Ci sono quattro posti per i mazzi; si gioca con
-  quello scelto come «in uso».
-- L'**album** mostra le 59 carte: quelle che hai, quelle solo viste (in mano a un avversario) e
-  quelle ancora coperte.
-- Le tre creature iniziali (Favillo, Muschietto, Ondina) hanno un **terzo stadio**, la suprema:
-  **Fiammagno**, **Selvarbo**, **Marosone**. Si gioca sopra l'evoluta, mai nello stesso turno in
-  cui l'evoluta è arrivata; sono rare, escono dalle buste Sorgente e Corona, e al Faro ogni
-  guardiano ne gioca una.
+  più cattivi), **Corona** (più rare, e una volta su cinque una leggendaria: in vendita quando il
+  Faro si apre).
+- I **mazzi**: 20 carte, una copia per carta, almeno 4 creature Base. Ci sono quattro posti; si
+  gioca con quello «in uso». L'**album** mostra le 53 carte: quelle che hai, quelle solo viste (in
+  mano a un avversario) e quelle ancora coperte.
 - La partita si **salva da sola**. Dalle opzioni si esporta e si reimporta come file.
 
 ### Il duello
 
-- 40 carte a testa. Si pescano 7 carte; chi non ha creature **Base** rimescola e ripesca, e
-  l'altro pesca una carta in più per ogni volta.
-- Si mettono da parte i **premi** coperti: 2 nel duello di prova, 3 coi membri, 4 coi maestri, 5
-  coi guardiani, 6 in cima al Faro. Ogni creatura avversaria messa KO vale un premio.
-- Si **vince** prendendo l'ultimo premio, o quando l'avversario resta senza creature in campo, o
-  quando all'inizio del suo turno non può pescare.
-- In campo: una creatura **attiva** e fino a 5 in **panchina**.
-- Nel tuo turno peschi una carta, poi in qualunque ordine: metti creature Base in panchina, fai
-  **evolvere** (mai nel primo turno di nessuno dei due, né una creatura entrata in questo turno),
-  attacchi **una energia**, giochi quanti **aiuti** vuoi, ti **ritiri** al massimo una volta
-  (scartando tante energie quanto il costo di ritirata). Poi **attacchi**, e il turno finisce.
+- 20 carte a testa, 5 in mano. Si sceglie l'**attiva** fra le creature Base in mano, gratis; chi
+  non ne ha rimescola e ripesca. Chi gioca per secondo pesca una carta in più. In campo l'attiva e
+  fino a 3 creature in **panchina**.
+- Il **mana**: 1 al tuo primo turno, poi +1 a ogni tuo turno, fino a 8. Si ricarica a ogni turno
+  e non si accumula. Paga tutto: **evocare** una creatura (anche un'evoluta, da sola), farla
+  **evolvere** sopra una della sua linea pagando solo la differenza (senza turni d'attesa), gli
+  **aiuti** (0, 1 o 2), gli **attacchi** (da 0 a 3) e la **ritirata** (1).
+- Attacca solo l'attiva, una volta per turno, e l'attacco chiude il turno; chi comincia non
+  attacca nel suo primo turno.
+- Si **vince** mandando KO un certo numero di creature: 2 coi membri, 3 coi maestri, 4 coi
+  campioni e con Nico. Oppure quando l'avversario resta senza creature in campo o non può pescare.
 - I tipi girano in cerchio: brace → germoglio → pietra → tuono → marea → ombra → brace. Ognuno
   batte il successivo: chi colpisce la sua **debolezza** fa danni **×2**; alcune creature hanno una
   **resistenza** (−20). Valgono solo sull'attiva.
+- Gli attacchi più forti hanno un **Sovraccarico** (il turno dopo hai meno mana), alcuni si
+  **Potenziano** spendendo mana in più, altri tolgono mana all'avversario per il suo turno.
 - **Condizioni** (solo sull'attiva; tornare in panchina o evolvere le toglie): **avvelenata** 10
   danni a ogni fine turno; **addormentata** non attacca né si ritira, e a fine turno una moneta la
   sveglia; **paralizzata** non attacca né si ritira fino alla fine del suo prossimo turno;
@@ -71,12 +83,14 @@ Se `npm test` dice «Cannot find native binding», npm ha saltato un pezzo di ro
 
 ### Comandi
 
-| | Tastiera | Telefono |
+| | Tastiera | Telefono e mouse |
 |---|---|---|
-| Muoversi, scegliere | frecce o WASD | la croce sullo schermo; sulla mappa si tocca il luogo |
-| A (parla, conferma) | Z, J, Spazio o Invio | il tasto rosso |
-| B (indietro) | X, K o Backspace | il tasto viola |
-| START (menu) | Esc, M o P | START |
+| Muoversi, scegliere | frecce o WASD | si tocca |
+| A (conferma) | Z, J, Spazio o Invio | si tocca |
+| B (indietro) | X, K, Backspace o Esc | «Indietro» in alto, la ✕ delle schede |
+| START (pausa del duello) | Esc, M o P | il tasto ☰ |
+
+Fuori dal duello Esc torna indietro come B; nel duello apre la pausa (riprendi, regole, arrenditi).
 
 Nel duello si gioca anche col dito o col mouse: si tocca una carta della mano o una creatura in
 campo e compare cosa ci si può fare; tenendo premuto si vede la carta per intero. Il menu del
@@ -85,41 +99,40 @@ duello ha il registro di tutto quello che è successo, gli scarti e le regole.
 Le carte si possono anche **trascinare** dove vanno, senza passare dal menu: appena la prendi si
 illuminano i posti dove può andare, e la barra dei messaggi dice cosa succede lasciandola lì.
 
-- un'energia o un'evoluzione sulla creatura che la riceve, e così un aiuto che agisce su una
-  creatura (tua o avversaria);
-- una creatura Base in panchina;
+- un'evoluzione sulla creatura della sua linea, e così un aiuto che agisce su una creatura (tua o
+  avversaria);
+- una creatura in panchina;
 - un aiuto che non chiede un bersaglio in un punto qualunque del campo;
-- una creatura dalla tua panchina al posto dell'attiva: ritirata (la barra dice quante energie
-  scarti) o, dopo un KO, la nuova attiva;
-- in preparazione, le Base sul posto dell'attiva o in panchina (e dal campo di nuovo in mano).
+- una creatura dalla tua panchina al posto dell'attiva: ritirata o, dopo un KO, la nuova attiva;
+- in preparazione, una Base sul posto dell'attiva.
 
 Lasciata fuori dalle luci, o di nuovo sopra la mano, la carta torna in mano; e un tocco un po'
 storto non gioca niente. Una carta che adesso non si può giocare non si
 stacca: la barra dice perché. Sul telefono un gesto quasi orizzontale fa scorrere la mano,
 appena sale prende la carta.
 
-Dall'Osservatorio, Iride spiega le regole e dà un consiglio su dove andare; il terminale accanto
-agli scaffali apre i mazzi. Nel menu di pausa (START) ci sono mazzi, album, Officina degli asset,
-opzioni (volumi, velocità del testo e dell'avversario, esporta/importa) e il ritorno al titolo.
+Le **opzioni** (dal titolo o dalla regione): volumi di musica ed effetti, quanto aspetta
+l'avversario fra una mossa e l'altra, esporta e carica la partita.
 
 ## Cambiare grafica, suoni e musica (la cartella `asset/`)
 
 Ogni cosa che si vede o si sente nel gioco ha una versione **fatta dal codice**: le creature
-disegnate in SVG, la pixel art del mondo, i suoni sintetizzati, le musiche a 8 bit composte per
+disegnate in SVG, i ritratti a pixel, i suoni sintetizzati, le musiche a 8 bit composte per
 questo gioco. La cartella `asset/` serve a **sostituirle** con file tuoi, una alla volta, senza
 toccare il codice:
 
 ```
 asset/creature/favillo.png       → l'illustrazione di Favillo, su carte, album e duelli
-asset/personaggi/giocatore.png   → il tuo personaggio che cammina nel mondo
-asset/tile/erba.png              → la tessera d'erba degli interni
+asset/regioni/verdi.png          → la mappa delle Isole Verdi (1200×900)
+asset/ritratti/nico.png          → il ritratto di Nico, nelle schede e nella presentazione del duello
 asset/musica/duello.mp3          → la musica dei duelli
 asset/font/testo.woff2           → il carattere di tutto il gioco
 ```
 
-Sono **207 voci** in 11 cartelle: creature, aiuti, simboli delle energie, personaggi (sprite),
-ritratti, tessere del mondo, mappa e simboli dei luoghi, interfaccia (logo, retro delle carte,
-buste, sigilli, sfondi), effetti sonori, musiche, carattere.
+Sono **433 voci** in 11 cartelle: creature, aspetti speciali delle creature, aiuti, simboli dei
+tipi, cornici delle carte, ritratti, mappe delle regioni, interfaccia (logo, retro delle carte,
+buste, sigilli, sfondi), effetti sonori, musiche, carattere. Le mappe delle regioni hanno i
+pulsanti sempre negli stessi punti: dall'Officina si scarica il modello con i posti segnati.
 
 1. L'elenco completo, con il nome di ogni file, la misura consigliata e cosa hai già sostituito,
    è in **[`asset/LEGGIMI.md`](asset/LEGGIMI.md)**.
@@ -151,25 +164,27 @@ i nomi del codice, quindi rinominare non li fa diventare rossi.
 src/
   main.ts       sceglie il gioco: l'avventura, o la Spedizione con ?modo=spedizione
   gioco.ts      l'avventura: registra le schermate e parte dal titolo
-  carte/        le carte: 42 creature con i loro attacchi, 6 energie, 11 aiuti; i mazzi iniziali;
+  carte/        le carte: 42 creature con i loro attacchi e 11 aiuti; i mazzi iniziali da 20;
                 le tre serie di buste
   duello/       le regole del duello, pure e deterministiche (stesso seme, stessa partita):
-    regole.ts     preparazione, turni, attacchi, debolezze, condizioni, premi, vittoria; il
-                  registro con una frase per ogni cosa successa
+    regole.ts     preparazione, turni, mana, evocazione ed evoluzione, attacchi, debolezze,
+                  condizioni, KO, vittoria; il registro con una frase per ogni cosa successa
     ia.ts         l'avversario a punteggi, tre livelli, una mossa alla volta
-  avventura/    il mondo e i progressi:
-    avversari.ts  i 24 avversari con mazzi, premi, buste e chi va battuto prima
-    luoghi.ts     le stanze (mappa a caselle), chi ci sta, cosa dice
-    partita.ts    collezione, mazzi, sigilli, vittorie, storia: funzioni pure
-    personaggi.ts l'aspetto dei 31 personaggi
+  avventura/    le regioni e i progressi:
+    regioni.ts    le quattro regioni (i nomi provvisori stanno qui) e i posti dei pulsanti sulla mappa
+    avversari.ts  le sei palestre e i 22 sfidanti, con mazzi, premi, buste e chi va battuto prima
+    partita.ts    collezione, mazzi, sigilli, vittorie, regione: funzioni pure
+    economia.ts, sfide.ts, obiettivi.ts   Conchiglie e buste, sfide del giorno, obiettivi
+    personaggi.ts l'aspetto dei 23 personaggi, per i ritratti
   asset/        il sistema di sostituzione:
-    catalogo.ts   le 207 voci sostituibili, con cartelle, formati e misure (puro: lo usa anche lo script)
+    catalogo.ts   le 433 voci sostituibili, con cartelle, formati e misure (puro: lo usa anche lo script)
     risorse.ts    trova i file in asset/ e li dà al gioco; le prove dall'Officina
     controllo.ts  cosa è sostituito e cosa non va: lo usa `npm run asset`
   audio/        effetti sintetizzati e musiche di ripiego (brani.ts: le partiture, note.ts: come si leggono)
-  grafica/      la pixel art disegnata dal codice: sprite, tessere, mappa, ritratti, icone
-  schermi/      le schermate (titolo, luogo, mondo, duello, buste, mazzi, album, Officina, finale)
-                più i pezzi comuni: comandi, menu, dialoghi, la carta disegnata, il salvataggio
+  grafica/      quello che disegna il codice: ritratti a pixel, sfondi delle regioni, icone
+  schermi/      le schermate (titolo, scelta del mazzo, regioni, duello, buste, mazzi, album,
+                Bottega, sfide, obiettivi, Officina, finale) più i pezzi comuni: comandi, menu,
+                la carta disegnata, il salvataggio
   motore/, dati/, ui/, stile.css   la Spedizione (vedi sotto)
 scripts/asset.ts  `npm run asset`
 asset/            i tuoi file (vuota = tutto dal codice); LEGGIMI.md e CREDITI.md
@@ -177,7 +192,7 @@ test/
   duello.test.ts        le regole del duello, 300 duelli a mosse casuali, l'avversario
   duello-vista.test.ts  il tavolo mostra sempre lo stato vero; i menu offrono solo mosse legali
   avventura.test.ts     avversari, la strada fino in cima al Faro, buste, salvataggi, curva di difficoltà
-  mondo.test.ts         stanze percorribili, porte, chi sta dove, la mappa
+  regioni.test.ts       regioni e palestre, chi apre cosa, i salvataggi di prima, i ritratti
   collezione.test.ts    editor dei mazzi, album, buste, Officina
   asset.test.ts         catalogo e controllo dei nomi
   audio.test.ts         le partiture delle musiche
@@ -189,21 +204,18 @@ motore le mosse possibili e mostra quello che riceve.
 
 ### Equilibrio dell'avventura
 
-`test/avventura.test.ts` fa giocare ogni mazzo iniziale contro ognuno dei 24 avversari (12 duelli
-a coppia), con l'avversario automatico al posto della persona. Il test è rosso se Teo, il duello
-di prova, si vince meno del 70% delle volte, o se un avversario si batte meno del 15% o più del
-95% in media.
+`test/avventura.test.ts` fa giocare ogni mazzo iniziale contro ognuno dei 22 avversari (12 duelli
+a coppia), con l'avversario automatico al posto della persona. Il test è rosso se i membri delle
+palestre si battono in media meno di due volte su tre (o uno di loro meno del 45%), o se un
+avversario si batte meno del 15% o più del 95% in media.
 
-Quello che è venuto fuori misurando (dicembre 2026):
+Quello che è venuto fuori misurando (dicembre 2026, col mana):
 
-- I **tre mazzi iniziali** si battono a carta-forbice-sasso (da 50/50 a 70/30 secondo la
-  coppia, a favore di chi ha il tipo giusto). Con coppie di tipi opposte un mazzo batteva l'altro su tutti e due i tipi.
-- Il **livello** dell'avversario cambia come gioca, quasi niente quanto vince: contro il livello
-  2, l'1 vince il 55%, il 2 il 53%, il 3 il 54% (504 duelli ciascuno, mazzi diversi). Pesano il
-  mazzo, la mano e le monete. Per questo la difficoltà sta nei mazzi e nei premi.
-- Con un mazzo iniziale nudo si vince fra il 25% e il 95% in media contro ognuno: nessuno è un
-  muro, ma un maestro del tipo sbagliato sì (Brunilde contro Fiamma e Foglia: 8%). Le buste servono
-  a quello.
+- I **membri** delle palestre si battono circa tre volte su quattro; il più duro è Gemma (58%).
+- I **maestri** fra il 44% (Brunilde) e il 75% (Corvina); i **campioni** intorno al 43%, Nico al
+  31%. Un maestro o un campione del tipo sbagliato può essere un muro per un mazzo nudo (Gaspare
+  contro il mazzo di Muschietto: 0 su 12). Le buste servono a quello.
+- Una persona gioca meglio dell'avversario automatico, quindi questi numeri sono pavimenti.
 
 ## La Spedizione (il gioco di prima)
 
@@ -373,3 +385,4 @@ che deve durare.
 | 4 | Grafica vera delle creature, suoni, animazioni, consigli della prima run, Rifugio | fatta |
 | 5 | Sfida del giorno con seme comune, storico, serie e risultato da condividere (in locale: niente classifica online) | **fatta** |
 | 6 | L'avventura: un gioco di carte collezionabili con mondo da esplorare, sei circoli, il Faro, buste, mazzi, album; la cartella `asset/` per sostituire grafica, suoni e musica | **fatta** |
+| 7 | Partite più veloci ([brief](docs/brief-partite-veloci.md)): il duello col mana e i mazzi da 20 (fase 1), il percorso corto per regioni al posto del mondo da esplorare (fase 2); poi le carte immagine e le rifiniture | fasi 1 e 2 **fatte** |

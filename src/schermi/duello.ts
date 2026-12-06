@@ -1,6 +1,6 @@
 import "./duello.css";
 import { musica, suona } from "../audio/audio.ts";
-import { avversario as cercaAvversario, type Avversario } from "../avventura/avversari.ts";
+import { FINALE, avversario as cercaAvversario, importante, type Avversario } from "../avventura/avversari.ts";
 import type { Premio } from "../avventura/economia.ts";
 import { esitoDuello, mazzoInUso, semeDuello } from "../avventura/partita.ts";
 import { spriteDi } from "../avventura/personaggi.ts";
@@ -53,7 +53,8 @@ import { aggiorna, haPartita, partita, ritardoMosse } from "./stato.ts";
  *
  * Il flusso, dall'alto: presentazione e moneta → preparazione del campo → turni (i tuoi aspettano
  * una scelta; quelli dell'avversario chiamano `mossaIA` una mossa alla volta) → promozioni dopo un
- * KO → fine, con l'esito registrato nella partita e il passaggio alle buste o al luogo.
+ * KO → fine, con l'esito registrato nella partita e il passaggio alle buste o alla regione (dopo la
+ * prima vittoria su Nico in cima al Faro, prima i titoli di coda).
  *
  * Le regole non stanno qui: ogni scelta offerta viene da `possibili` (attraverso i menu di
  * `duello-vista.ts`) e ogni mossa passa da `esegui`. Quello che `esegui` restituisce si MOSTRA
@@ -138,12 +139,14 @@ class SchermoDuello {
   ) {
     this.a = cercaAvversario(id);
     let seme = 0;
-    const p = aggiorna((p0) => {
+    aggiorna((p0) => {
       const r = semeDuello(p0);
       seme = r.seme;
       return r.partita;
     });
-    this.s = nuovoDuello({ seme, mazzi: [mazzo, this.a.mazzo], nomi: [p.nome, this.a.nome], ko: this.a.ko });
+    // Chi gioca non ha un nome (non si scrive più): i messaggi gli parlano in seconda persona, e
+    // «Tu» si legge solo nella presentazione.
+    this.s = nuovoDuello({ seme, mazzi: [mazzo, this.a.mazzo], nomi: ["Tu", this.a.nome], ko: this.a.ko });
     this.vista = structuredClone(this.s);
 
     const intestazione = `<span class="du-ritratto">${htmlRitrattoPersonaggio(spriteDi(id), "du-ritratto-img")}</span><span class="du-chi"><b>${esc(this.a.nome)}</b><small>${esc(this.a.titolo)}</small></span>`;
@@ -154,14 +157,18 @@ class SchermoDuello {
       vista: () => this.vista,
       modo: () => this.modo,
       decidi: (az) => this.decidi(az),
+      // La resa può arrivare in qualunque momento in cui la pausa si apre: durante una tua scelta,
+      // ma anche nella presentazione o mentre prepari il campo. Lì non c'è una scelta in attesa
+      // da risolvere, quindi va sbloccata anche la preparazione (e `gioca` non la comincia).
       arrenditi: () => {
         this.resa = true;
         this.saltaAttesa();
         this.risolviScelta?.("resa");
+        this.finePreparazione?.();
       },
     });
     this.collegaComandi();
-    musica(this.a.sigillo || this.a.luogo === "faro" || id.startsWith("nico") ? "duello-maestro" : "duello");
+    musica(importante(this.a) ? "duello-maestro" : "duello");
     void this.gioca().catch((e: unknown) => this.guasto(e));
   }
 
@@ -180,7 +187,7 @@ class SchermoDuello {
   private async gioca(): Promise<void> {
     await this.intro();
     if (!this.vivo) return;
-    await this.preparazione();
+    if (!this.resa) await this.preparazione();
     while (this.vivo && !this.resa && this.s.fase !== "fine") {
       const s = this.s;
       if (s.fase === "promozione") {
@@ -200,7 +207,7 @@ class SchermoDuello {
     if (!this.vivo) return;
     this.modo = "fine";
     this.t.sopra.innerHTML = `<div class="du-modale"><div class="du-velo"></div><div class="du-modale-box riquadro"><p>Qualcosa si è inceppato nel duello: questo duello non conta.</p><button type="button" class="bottone primario">Torna indietro</button></div></div>`;
-    this.t.sopra.querySelector("button")!.addEventListener("click", () => vai(this.dopo?.schermo ?? "luogo", this.dopo?.dati));
+    this.t.sopra.querySelector("button")!.addEventListener("click", () => vai(this.dopo?.schermo ?? "regione", this.dopo?.dati));
   }
 
   private async intro(): Promise<void> {
@@ -227,18 +234,21 @@ class SchermoDuello {
     if (!this.vivo) return;
 
     const [lancio, ...altre] = this.s.registro;
+    // Arreso durante la presentazione: niente moneta e niente frasi, si va dritti all'esito.
+    if (this.resa) altre.length = 0;
     testo.textContent = "Una moneta decide chi comincia…";
     this.saltato = false;
-    if (lancio?.v === "moneta") {
+    if (lancio?.v === "moneta" && !this.resa) {
       suona("moneta");
       await moneta(box.querySelector<HTMLElement>(".du-intro-moneta")!, lancio.testa, 1300 * R, "du-moneta-intro");
       testo.textContent = lancio.testo;
       this.registra(lancio);
       this.saltato = false;
-      await this.aspetta(1300 * R);
+      if (!this.resa) await this.aspetta(1300 * R);
     }
     for (const v of altre) {
       if (!this.vivo) return;
+      if (this.resa) break;
       testo.textContent = v.testo;
       this.registra(v);
       this.saltato = false;
@@ -460,7 +470,9 @@ class SchermoDuello {
     });
     if (!this.vivo) return;
     const prima = this.dopo?.dati && typeof this.dopo.dati === "object" ? (this.dopo.dati as Record<string, unknown>) : {};
-    const meta: Dopo = { schermo: this.dopo?.schermo ?? "luogo", dati: { ...prima, dopoDuello: { avversario: this.id, esito } } };
+    let meta: Dopo = { schermo: this.dopo?.schermo ?? "regione", dati: { ...prima, dopoDuello: { avversario: this.id, esito } } };
+    // La prima vittoria su Nico in cima al Faro: dopo le buste, i titoli di coda; poi si torna qui.
+    if (e.primaVittoria && this.id === FINALE) meta = { schermo: "finale", dati: { dopo: meta } };
     if (e.buste.length) vai("buste", { buste: e.buste, sigillo: e.sigillo, dopo: meta });
     else vai(meta.schermo, meta.dati);
   }
@@ -1086,7 +1098,7 @@ function fantasmaCreatura(el: HTMLElement): string {
 /** Il riquadro di quando il duello non può cominciare (niente partita, niente mazzo valido…). */
 function nonSiPuo(sezione: HTMLElement, testo: string, dopo: Dopo | undefined): void {
   sezione.innerHTML = `<div class="du-nonsipuo"><div class="riquadro"><p>${esc(testo)}</p><button type="button" class="bottone primario">Torna indietro</button></div></div>`;
-  sezione.querySelector("button")!.addEventListener("click", () => vai(dopo?.schermo ?? (haPartita() ? "luogo" : "titolo"), dopo?.dati));
+  sezione.querySelector("button")!.addEventListener("click", () => vai(dopo?.schermo ?? (haPartita() ? "regione" : "titolo"), dopo?.dati));
 }
 
 const duello: Schermata = (sezione, dati: DatiDuello | undefined) => {
@@ -1099,7 +1111,7 @@ const duello: Schermata = (sezione, dati: DatiDuello | undefined) => {
     return nonSiPuo(sezione, "Questo sfidante non esiste.", dopo);
   }
   const mazzo = mazzoInUso(partita());
-  if (!mazzo) return nonSiPuo(sezione, "Ti serve un mazzo valido per duellare: sistemalo al terminale dell'Osservatorio.", dopo);
+  if (!mazzo) return nonSiPuo(sezione, "Ti serve un mazzo valido per duellare: sistemalo in «Mazzi».", dopo);
   // Una sfida vale solo contro il suo sfidante: dati sbagliati non devono pagare un premio.
   const sfida = dati?.sfida && dati.sfida.avversario === id ? dati.sfida : undefined;
   const d = new SchermoDuello(sezione, id, dopo, mazzo, sfida);

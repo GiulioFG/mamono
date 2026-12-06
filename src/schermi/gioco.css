@@ -1,6 +1,6 @@
 /*
- * Lo stile comune dell'avventura: colori, riquadri, pulsanti, la carta, la pulsantiera.
- * Ogni schermata ha il suo foglio (mondo.css, duello.css, …) e usa questi token.
+ * Lo stile comune dell'avventura: colori, riquadri, pulsanti, la carta.
+ * Ogni schermata ha il suo foglio (regioni.css, duello.css, …) e usa questi token.
  *
  * Il tono: una console portatile di una volta, ma nitida. Riquadri color carta con un doppio bordo
  * scuro (come i box di testo dei giochi di ruolo), ombre «a gradino» invece che sfumate, carattere
@@ -679,84 +679,6 @@ canvas.pixel {
   97% {
     transform: scaleY(0.1);
   }
-}
-
-/* ── La pulsantiera a schermo ─────────────────────────────────────────────────────────── */
-
-.pad {
-  display: none;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 10px 16px calc(14px + env(safe-area-inset-bottom));
-  user-select: none;
-  touch-action: none;
-}
-@media (pointer: coarse), (max-width: 700px) {
-  .pad {
-    display: flex;
-  }
-}
-.pad button {
-  border: var(--bordo) solid #0a0b16;
-  background: var(--notte-3);
-  color: var(--carta);
-  box-shadow: 0 4px 0 #0a0b16;
-  touch-action: none;
-}
-.pad button.giu {
-  transform: translateY(3px);
-  box-shadow: 0 1px 0 #0a0b16;
-}
-.pad-croce {
-  display: grid;
-  grid-template-columns: repeat(3, 46px);
-  grid-template-rows: repeat(3, 46px);
-}
-.pad-croce button {
-  border-radius: 6px;
-  font-size: 1rem;
-}
-.pad-croce [data-tasto="su"] {
-  grid-area: 1 / 2;
-}
-.pad-croce [data-tasto="sinistra"] {
-  grid-area: 2 / 1;
-}
-.pad-croce [data-tasto="destra"] {
-  grid-area: 2 / 3;
-}
-.pad-croce [data-tasto="giu"] {
-  grid-area: 3 / 2;
-}
-.pad-start {
-  border-radius: 999px;
-  padding: 6px 12px;
-  font-size: 0.7rem;
-  letter-spacing: 0.1em;
-  align-self: flex-end;
-}
-.pad-ab {
-  display: flex;
-  gap: 14px;
-  align-items: center;
-}
-.pad-ab button {
-  width: 60px;
-  height: 60px;
-  border-radius: 50%;
-  font-weight: 800;
-  font-size: 1.2rem;
-}
-.pad-a {
-  background: var(--rosso) !important;
-  transform: translateY(-14px);
-}
-.pad-a.giu {
-  transform: translateY(-11px) !important;
-}
-.pad-b {
-  background: #8a3a6a !important;
 }
 
 /* Un avviso breve che compare e sparisce («Partita salvata»). */

@@ -1,6 +1,6 @@
 /**
  * Due giochi in una pagina:
- *   - l'AVVENTURA (il gioco di carte con il mondo da esplorare): quello che parte normalmente;
+ *   - l'AVVENTURA (il gioco di carte con le regioni dell'arcipelago): quello che parte normalmente;
  *   - la SPEDIZIONE (il roguelike delle fasi 0-5): con `?modo=spedizione` nell'indirizzo, o dal
  *     titolo dell'avventura.
  * Ognuno carica il suo foglio di stile, quindi i due non si pestano i piedi.

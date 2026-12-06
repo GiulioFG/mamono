@@ -1,9 +1,9 @@
 /*
  * Dove si guadagnano e si spendono le Conchiglie: le figure comuni (conchiglie, premi) e le
  * schermate Bottega (bot-), sfide del giorno (sfi-) e obiettivi (obi-). Lo carica
- * `premi-vista.ts`, quindi c'è anche nel menu di pausa e nell'esito del duello.
+ * `premi-vista.ts`, quindi c'è anche nella regione e nell'esito del duello.
  *
- * I menu delle tre schermate stanno dentro un `.riquadro` color carta, come il menu di pausa:
+ * I menu delle tre schermate stanno dentro un `.riquadro` color carta, come la scheda di una palestra:
  * le voci ereditano l'inchiostro scuro e il cursore ▶ del menu comune.
  */
 
@@ -378,12 +378,8 @@
   }
 }
 
-/* ── Nel menu di pausa e nell'esito del duello ──────────────────────────────────────────── */
+/* ── Nell'esito del duello ────────────────────────────────────────────────────────────── */
 
-.pausa-chi .conchiglie {
-  font-size: 0.85rem;
-  color: var(--oro-scuro);
-}
 .du-esito-conchiglie,
 .du-esito-sfida {
   margin: 6px 0;

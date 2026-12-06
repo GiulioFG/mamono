@@ -117,9 +117,9 @@ describe("officina", () => {
   it("normalizza e cerca senza accenti, con tutte le parole", () => {
     expect(normalizza("Città È")).toBe("citta e");
     expect(corrisponde(voce("creature/favillo"), "FAV")).toBe(true);
-    expect(corrisponde(voce("tile/muro"), "tile muro")).toBe(true);
-    expect(corrisponde(voce("tile/muro"), "tile acqua")).toBe(false);
-    expect(corrisponde(voce("tile/muro"), "   ")).toBe(true);
+    expect(corrisponde(voce("regioni/verdi"), "regioni isole verdi")).toBe(true);
+    expect(corrisponde(voce("regioni/verdi"), "regioni ardenti")).toBe(false);
+    expect(corrisponde(voce("regioni/verdi"), "   ")).toBe(true);
   });
 
   it("il percorso usa l'estensione consigliata del formato", () => {
@@ -132,9 +132,9 @@ describe("officina", () => {
   it("la diagnosi dei file sconosciuti suggerisce il nome giusto", () => {
     const sbagliato = diagnosi("creature/favilo.png", voci);
     expect(sbagliato.suggerimento).toBe("asset/creature/favillo.png");
-    const formato = diagnosi("personaggi/giocatore.jpg", voci);
+    const formato = diagnosi("regioni/verdi.mp3", voci);
     expect(formato.problema).toMatch(/formato/);
-    expect(formato.suggerimento).toBe("asset/personaggi/giocatore.png");
+    expect(formato.suggerimento).toBe("asset/regioni/verdi.png");
     expect(diagnosi("foto.png", voci).suggerimento).toBeNull();
     expect(diagnosi("creature/sottocartella/favillo.png", voci).suggerimento).toBeNull();
     expect(diagnosi("creature/zzzzzzzzzz.png", voci).suggerimento).toBeNull();
@@ -145,9 +145,9 @@ describe("officina", () => {
   it("proporzioni ed estensioni", () => {
     expect(proporzioniGiuste(voce("creature/favillo"), 256, 256)).toBe(true);
     expect(proporzioniGiuste(voce("creature/favillo"), 300, 200)).toBe(false);
-    expect(proporzioniGiuste(voce("personaggi/giocatore"), 32, 64)).toBe(true);
-    expect(proporzioniGiuste(voce("personaggi/giocatore"), 64, 64)).toBe(false);
-    expect(proporzioniGiuste(voce("mondo/mappa"), 640, 480)).toBe(true);
+    expect(proporzioniGiuste(voce("regioni/ardenti"), 1200, 900)).toBe(true);
+    expect(proporzioniGiuste(voce("regioni/ardenti"), 1280, 720)).toBe(false);
+    expect(proporzioniGiuste(voce("ritratti/nico"), 128, 128)).toBe(true);
     expect(proporzioniGiuste(voce("interfaccia/titolo"), 999, 10)).toBe(true);
     expect(estensioneAccettata("Disegno.PNG", "immagine")).toBe(true);
     expect(estensioneAccettata("disegno.png", "suono")).toBe(false);

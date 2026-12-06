@@ -4,24 +4,15 @@ import { CARTE } from "../carte/carte.ts";
 import { mazzoIniziale, problemiMazzo } from "../carte/mazzi.ts";
 import { casuale, type ConSeme } from "../motore/casuale.ts";
 import type { Tipo } from "../motore/tipi.ts";
-import { SIGILLI_PER_IL_FARO, avversario } from "./avversari.ts";
+import { AVVERSARI, FINALE, SIGILLI_PER_IL_FARO, avversario, importante as eImportante } from "./avversari.ts";
 import { GARANZIA_CROMATICO, PREZZI, conchiglie, conchiglieDuello, inVendita, tiraAspetti, type Premio } from "./economia.ts";
 
 /**
- * Tutto quello che l'avventura ricorda: collezione, mazzi, sigilli, chi hai battuto, dove sei.
+ * Tutto quello che l'avventura ricorda: collezione, mazzi, sigilli, chi hai battuto, in che regione sei.
  * Funzioni pure come nel resto del motore: prendono una partita e ne restituiscono una nuova.
  * Il seme dentro la partita fa da dado per le buste e per i semi dei duelli, così una partita
  * salvata e ricaricata apre le stesse buste.
  */
-
-export type Direzione = "giu" | "su" | "sinistra" | "destra";
-
-export interface Posizione {
-  luogo: string;
-  x: number;
-  y: number;
-  direzione: Direzione;
-}
 
 export interface MazzoSalvato {
   nome: string;
@@ -32,12 +23,15 @@ export interface MazzoSalvato {
  * La versione del salvataggio. 2 dal 06/12/2026: col duello a mana i mazzi salvati (40 carte, con
  * energie e copie ripetute) non valgono più, e una collezione con le energie dentro non ha senso.
  * Un salvataggio della 1 non si converte: si ricomincia (`partitaVecchia` serve a dirlo).
+ *
+ * Il percorso corto (sempre 06/12/2026) non ha cambiato versione: un salvataggio della 2 fatto col
+ * mondo a caselle ha in più posizione, nome e luccichii, che `normalizzaPartita` toglie, e gli
+ * manca la regione, che vale «nessuna» (si riparte dalla scelta della regione).
  */
 export const VERSIONE_PARTITA = 2;
 
 export interface Partita extends ConSeme {
   versione: typeof VERSIONE_PARTITA;
-  nome: string;
   collezione: Record<string, number>;
   /** Sempre `POSTI_MAZZO` posti; un posto vuoto ha zero carte. */
   mazzi: MazzoSalvato[];
@@ -45,9 +39,9 @@ export interface Partita extends ConSeme {
   sigilli: Tipo[];
   vittorie: Record<string, number>;
   sconfitte: Record<string, number>;
-  /** Dove sei: un luogo («mondo» = la mappa dell'arcipelago) e la casella. */
-  posizione: Posizione;
-  /** Le tappe della storia già viste (benvenuto, mazzo scelto, faro aperto, finale…). */
+  /** La regione in cui eri l'ultima volta (id in `regioni.ts`): «Continua» riparte da lì. Null = nessuna. */
+  regione: string | null;
+  /** Le tappe della storia (mazzo scelto, faro aperto, finale…). */
   storia: Record<string, boolean>;
   busteAperte: number;
   /** Carte viste almeno una volta (anche in mano agli avversari): l'album le mostra in chiaro. */
@@ -60,7 +54,7 @@ export interface Partita extends ConSeme {
   aspetti: Record<string, number>;
   /** id della carta → chiave dell'aspetto da mostrare (assente = quello di base). */
   aspettoScelto: Record<string, string>;
-  /** Buste vinte con obiettivi, sfide e luccichii, che aspettano di essere aperte (dalla Bottega). */
+  /** Buste vinte (obiettivi, sfide, o duelli aperti «più tardi»), che aspettano di essere aperte dalla Bottega. */
   busteDaAprire: SerieBusta[];
   obiettiviRiscossi: Record<string, true>;
   /**
@@ -68,8 +62,6 @@ export interface Partita extends ConSeme {
    * fissati la prima volta che le si guarda quel giorno, e gli id di quelle già vinte.
    */
   sfide: { giorno: string; avversari: string[]; vinte: string[] };
-  /** I luccichii già raccolti nel mondo (id del luccichio). */
-  trovati: Record<string, true>;
   contatori: Contatori;
 }
 
@@ -83,21 +75,18 @@ export interface Contatori {
 }
 
 export const POSTI_MAZZO = 4;
-/** Dove si comincia: nell'Osservatorio, davanti alla porta. Le coordinate le decide la mappa. */
-export const PARTENZA: Posizione = { luogo: "osservatorio", x: 7, y: 9, direzione: "su" };
 
-export function nuovaPartita(nome: string, seme: number): Partita {
+/** Una partita appena cominciata: niente nome da scrivere, si parte dalla scelta del mazzo. */
+export function nuovaPartita(seme: number): Partita {
   return {
     versione: VERSIONE_PARTITA,
     seme,
-    nome: nome.trim() || "Ale",
     collezione: {},
     mazzi: Array.from({ length: POSTI_MAZZO }, (_, i) => ({ nome: `Mazzo ${i + 1}`, carte: [] })),
     mazzoAttivo: 0,
     sigilli: [],
     vittorie: {},
     sconfitte: {},
-    posizione: { ...PARTENZA },
     storia: {},
     busteAperte: 0,
     viste: {},
@@ -105,7 +94,7 @@ export function nuovaPartita(nome: string, seme: number): Partita {
   };
 }
 
-function campiNuovi(): Pick<Partita, "conchiglie" | "aspetti" | "aspettoScelto" | "busteDaAprire" | "obiettiviRiscossi" | "sfide" | "trovati" | "contatori"> {
+function campiNuovi(): Pick<Partita, "conchiglie" | "aspetti" | "aspettoScelto" | "busteDaAprire" | "obiettiviRiscossi" | "sfide" | "regione" | "contatori"> {
   return {
     conchiglie: 0,
     aspetti: {},
@@ -113,7 +102,7 @@ function campiNuovi(): Pick<Partita, "conchiglie" | "aspetti" | "aspettoScelto" 
     busteDaAprire: [],
     obiettiviRiscossi: {},
     sfide: { giorno: "", avversari: [], vinte: [] },
-    trovati: {},
+    regione: null,
     contatori: { busteSenzaCromatico: 0, busteComprate: 0, sfideVinte: 0, conchiglieGuadagnate: 0 },
   };
 }
@@ -121,19 +110,33 @@ function campiNuovi(): Pick<Partita, "conchiglie" | "aspetti" | "aspettoScelto" 
 /**
  * Completa un salvataggio di prima delle Conchiglie e degli aspetti (o a cui manca qualche campo):
  * quello che c'è resta, quello che manca prende il valore di una partita nuova. Da chiamare su
- * ogni partita letta da fuori, dopo `partitaValida`.
+ * ogni partita letta da fuori, dopo `partitaValida`. Toglie anche i campi del mondo a caselle
+ * (posizione, nome, luccichii), che non servono più a niente.
  */
 export function normalizzaPartita(p: Partita): Partita {
   const vuoti = campiNuovi();
   const q = { ...vuoti, ...p } as Partita;
+  for (const vecchio of ["posizione", "nome", "trovati"]) delete (q as unknown as Record<string, unknown>)[vecchio];
+  if (typeof q.regione !== "string") q.regione = null;
   q.contatori = { ...vuoti.contatori, ...(p.contatori ?? {}) };
   q.sfide =
     p.sfide && typeof p.sfide.giorno === "string" && Array.isArray(p.sfide.vinte)
-      ? { ...p.sfide, avversari: Array.isArray(p.sfide.avversari) ? p.sfide.avversari : [] }
+      ? { ...p.sfide, avversari: sfidantiAncoraVeri(p.sfide.avversari) }
       : vuoti.sfide;
   if (!Array.isArray(q.busteDaAprire)) q.busteDaAprire = [];
   if (typeof q.conchiglie !== "number" || !Number.isFinite(q.conchiglie)) q.conchiglie = 0;
   return q;
+}
+
+/**
+ * Gli sfidanti delle sfide di oggi, se esistono ancora tutti; se no, nessuno, e `fissaGiorno` li
+ * ripesca. Un salvataggio del mondo a caselle fissava spesso Teo o il primo Nico, che non ci sono
+ * più: rimasti lì, la regione si apriva su un errore fino a mezzanotte.
+ */
+function sfidantiAncoraVeri(ids: unknown): string[] {
+  if (!Array.isArray(ids)) return [];
+  const veri = new Set(AVVERSARI.map((a) => a.id));
+  return ids.every((id) => typeof id === "string" && veri.has(id)) ? (ids as string[]) : [];
 }
 
 function copia(p: Partita): Partita {
@@ -174,9 +177,11 @@ export function segnaStoria(p0: Partita, tappa: string): Partita {
   return p;
 }
 
-export function sposta(p0: Partita, posizione: Posizione): Partita {
+/** Ricorda in che regione sei (per «Continua»). La stessa partita se non cambia niente. */
+export function scegliRegione(p0: Partita, id: string): Partita {
+  if (p0.regione === id) return p0;
   const p = copia(p0);
-  p.posizione = { ...posizione };
+  p.regione = id;
   return p;
 }
 
@@ -213,11 +218,18 @@ export function usaMazzo(p0: Partita, posto: number): Partita {
 
 export type Permesso = { si: true } | { si: false; perche: string };
 
-/** Si può sfidare? Il «perché no» è una frase per il dialogo. */
+/** Si può sfidare? Il «perché no» è una frase da mostrare sotto il nome dello sfidante. */
 export function puoSfidare(p: Partita, id: string): Permesso {
   const a = avversario(id);
-  if (!mazzoInUso(p)) return { si: false, perche: "Ti serve un mazzo valido: sistemalo al terminale dell'Osservatorio." };
-  if (a.sigilli && p.sigilli.length < a.sigilli) return { si: false, perche: `Servono ${a.sigilli} sigilli: ne hai ${p.sigilli.length}.` };
+  if (!mazzoInUso(p)) return { si: false, perche: "Ti serve un mazzo valido: sistemalo in «Mazzi»." };
+  const sigilliMancanti = (a.sigilli ?? []).filter((t) => !p.sigilli.includes(t));
+  if (sigilliMancanti.length) {
+    const servono = a.sigilli!.length;
+    return {
+      si: false,
+      perche: servono === SIGILLI_PER_IL_FARO ? `Servono tutti e sei i sigilli: ne hai ${p.sigilli.length}.` : `Servono i ${servono} sigilli della regione: ne hai ${servono - sigilliMancanti.length}.`,
+    };
+  }
   const mancano = (a.richiede ?? []).filter((r) => !p.vittorie[r]);
   if (mancano.length) {
     const nomi = mancano.map((r) => avversario(r).nome).join(" e ");
@@ -253,7 +265,7 @@ export function esitoDuello(p0: Partita, id: string, esito: "vinto" | "perso" | 
   const a = avversario(id);
   const p = copia(p0);
   for (const c of a.mazzo) p.viste[c] = true;
-  const importante = !!a.sigillo || a.luogo === "faro";
+  const importante = eImportante(a);
   if (esito !== "vinto") {
     p.sconfitte[id] = (p.sconfitte[id] ?? 0) + 1;
     const n = conchiglieDuello(esito, false, importante);
@@ -268,7 +280,7 @@ export function esitoDuello(p0: Partita, id: string, esito: "vinto" | "perso" | 
     p.sigilli.push(a.sigillo);
   }
   if (p.sigilli.length >= SIGILLI_PER_IL_FARO) p.storia["faro-aperto"] = true;
-  if (id === "nico-faro") p.storia["finale"] = true;
+  if (id === FINALE) p.storia["finale"] = true;
   const n = conchiglieDuello("vinto", primaVittoria, importante);
   guadagna(p, n);
   return { partita: p, buste: primaVittoria ? [...a.buste] : [a.rivincita], sigillo, primaVittoria, conchiglie: n };
@@ -338,14 +350,6 @@ export function prendiBusteDaAprire(p0: Partita): { partita: Partita; buste: Ser
   return { partita: p, buste };
 }
 
-/** Segna un luccichio come raccolto (una volta sola: la seconda non cambia niente). */
-export function segnaTrovato(p0: Partita, id: string): Partita {
-  if (p0.trovati[id]) return p0;
-  const p = copia(p0);
-  p.trovati[id] = true;
-  return p;
-}
-
 // ── Gli aspetti ─────────────────────────────────────────────────────────────────────────────
 
 /** Gli aspetti di una carta che hai (quello di base, se hai la carta, per primo). */
@@ -391,14 +395,11 @@ export function partitaValida(x: unknown): x is Partita {
   return (
     p.versione === VERSIONE_PARTITA &&
     typeof p.seme === "number" &&
-    typeof p.nome === "string" &&
     !!p.collezione &&
     typeof p.collezione === "object" &&
     Array.isArray(p.mazzi) &&
     p.mazzi.length === POSTI_MAZZO &&
     Array.isArray(p.sigilli) &&
-    !!p.posizione &&
-    typeof p.posizione.luogo === "string" &&
     !!p.storia &&
     !!p.vittorie
   );

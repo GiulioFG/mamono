@@ -1,7 +1,7 @@
 import { musica, suona } from "../audio/audio.ts";
 import { urlAsset } from "../asset/risorse.ts";
 import { completezza, nuovaPartita } from "../avventura/partita.ts";
-import { esc, html, torna, vai, type Dopo, type Schermata } from "./app.ts";
+import { html, torna, vai, type Dopo, type Schermata } from "./app.ts";
 import { htmlLogo } from "./carta-vista.ts";
 import { ascoltaIndietro, conferma, messaggio } from "./collezione-comune.ts";
 import type { Tasto } from "./input.ts";
@@ -14,14 +14,14 @@ import {
   impostazioni,
   leggiPartitaDaFile,
   partita,
-  ritardoTesto,
   salvataggioVecchio,
   type Impostazioni,
 } from "./stato.ts";
 import "./titolo.css";
 
 /**
- * La schermata iniziale, la scelta del nome e le opzioni.
+ * La schermata iniziale e le opzioni. Niente nome da scrivere (dal 06/12/2026): «Nuova partita»
+ * porta dritta alla scelta del mazzo.
  *
  * Lo sfondo è `asset/interfaccia/sfondo-titolo` se c'è; altrimenti un cielo notturno sul mare con
  * un faro, disegnato qui su un canvas a BASSA risoluzione (un terzo dello schermo, ingrandito
@@ -286,9 +286,19 @@ function montaSfondo(sezione: HTMLElement): () => void {
 
 // ── Titolo ─────────────────────────────────────────────────────────────────────────────────
 
+/** Dove si riprende: la scelta del mazzo se manca, la regione in cui eri, o la scelta della regione. */
 function continua(): void {
-  if (partita().posizione.luogo === "mondo") vai("mondo");
-  else vai("luogo");
+  const p = partita();
+  if (!p.storia["mazzo-scelto"]) vai("scelta-mazzo");
+  else if (p.regione) vai("regione", { id: p.regione });
+  else vai("regioni");
+}
+
+/** Un seme a 31 bit: lo stesso dado per buste e duelli per tutta la partita. */
+function semeNuovo(): number {
+  const v = new Uint32Array(1);
+  crypto.getRandomValues(v);
+  return v[0] & 0x7fffffff;
 }
 
 const titolo: Schermata = (sezione) => {
@@ -305,14 +315,14 @@ const titolo: Schermata = (sezione) => {
   if (haPartita()) {
     const p = partita();
     const c = completezza(p);
-    notaContinua = `${esc(p.nome)} · ${p.sigilli.length} sigilli · ${c.avute}/${c.totale} carte`;
+    notaContinua = `${p.sigilli.length} sigilli · ${c.avute}/${c.totale} carte`;
   }
   let chiudiMenu: () => void = () => {};
   const nuova = async () => {
     if (haPartita()) {
       chiudiMenu();
       const si = await conferma(
-        `C'è già la partita di <b>${esc(partita().nome)}</b>. Una nuova la cancella: collezione, mazzi e sigilli spariscono.<br><small>Per tenerla, prima esportala dalle Opzioni.</small>`,
+        `C'è già una partita salvata. Una nuova la cancella: collezione, mazzi e sigilli spariscono.<br><small>Per tenerla, prima esportala dalle Opzioni.</small>`,
         { si: "Ricomincia da capo", no: "No, tienila", pericolo: true },
       );
       if (!si) {
@@ -320,7 +330,9 @@ const titolo: Schermata = (sezione) => {
         return;
       }
     }
-    vai("nome");
+    suona("conferma");
+    impostaPartita(nuovaPartita(semeNuovo()));
+    vai("scelta-mazzo");
   };
   const apriMenu = (scelta: number) => {
     chiudiMenu = menu(
@@ -349,99 +361,13 @@ const titolo: Schermata = (sezione) => {
   };
 };
 
-// ── Nome ───────────────────────────────────────────────────────────────────────────────────
-
-/** Nomi da proporre: corti, e diversi da quelli dei personaggi del mondo. */
-const NOMI = ["Ale", "Sami", "Noa", "Mel", "Ivo", "Zoe", "Elia", "Nina", "Leo", "Bea", "Tito", "Viola", "Ada", "Pio", "Rita", "Max"];
-const NOME_MASSIMO = 12;
-
-function nomeACaso(diverso = ""): string {
-  const scelti = NOMI.filter((n) => n !== diverso);
-  return scelti[Math.floor(Math.random() * scelti.length)];
-}
-
-/** Un seme a 31 bit: lo stesso dado per buste e duelli per tutta la partita. */
-function semeNuovo(): number {
-  const v = new Uint32Array(1);
-  crypto.getRandomValues(v);
-  return v[0] & 0x7fffffff;
-}
-
-const nome: Schermata = (sezione) => {
-  musica("titolo");
-  const ferma = montaSfondo(sezione);
-  const suggerito = nomeACaso();
-  const box = html<HTMLFormElement>(`<form class="nome-box riquadro" autocomplete="off">
-      <h2>Come ti chiami?</h2>
-      <p class="nome-spiega">Così ti chiameranno la professoressa, il tuo rivale e tutti i duellanti dell'arcipelago.</p>
-      <div class="nome-campo">
-        <input id="nome-input" type="text" maxlength="${NOME_MASSIMO}" value="${esc(suggerito)}" aria-label="Il tuo nome" spellcheck="false" enterkeyhint="go">
-        <button type="button" class="bottone piccolo nome-caso" title="Proponi un altro nome">Un altro</button>
-      </div>
-      <p class="nome-conta"><span>${suggerito.length}</span>/${NOME_MASSIMO}</p>
-      <div class="nome-azioni">
-        <button type="button" class="bottone nome-indietro">◀ Indietro</button>
-        <button type="submit" class="bottone primario">Comincia ▶</button>
-      </div>
-    </form>`);
-  const centro = html(`<div class="titolo-contenuto titolo-contenuto--centro"></div>`);
-  centro.append(box);
-  sezione.append(centro);
-  const input = box.querySelector<HTMLInputElement>("input")!;
-  const conta = box.querySelector<HTMLElement>(".nome-conta span")!;
-  input.addEventListener("input", () => (conta.textContent = String(input.value.length)));
-  box.querySelector(".nome-caso")!.addEventListener("click", () => {
-    suona("cursore");
-    input.value = nomeACaso(input.value);
-    conta.textContent = String(input.value.length);
-    input.focus();
-  });
-  const indietro = () => {
-    suona("annulla");
-    vai("titolo");
-  };
-  box.querySelector(".nome-indietro")!.addEventListener("click", indietro);
-  input.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") indietro();
-  });
-  box.addEventListener("submit", (e) => {
-    e.preventDefault();
-    const scelto = input.value.trim().slice(0, NOME_MASSIMO) || suggerito;
-    suona("conferma");
-    impostaPartita(nuovaPartita(scelto, semeNuovo()));
-    vai("luogo");
-  });
-  // Quando il campo non ha il fuoco (dopo un tocco altrove) i tasti tornano ai comandi.
-  const smetti = ascoltaIndietro(
-    () => vai("titolo"),
-    (t) => {
-      if (t === "a") box.requestSubmit();
-    },
-  );
-  const fuoco = setTimeout(() => {
-    input.focus();
-    input.select();
-  }, 60);
-  return () => {
-    clearTimeout(fuoco);
-    smetti();
-    ferma();
-  };
-};
-
 // ── Opzioni ────────────────────────────────────────────────────────────────────────────────
 
-const TESTO: Array<[Impostazioni["testo"], string]> = [
-  ["lento", "Lento"],
-  ["normale", "Normale"],
-  ["veloce", "Veloce"],
-];
 const RITMO: Array<[Impostazioni["ritmo"], string]> = [
   ["calmo", "Calmo"],
   ["normale", "Normale"],
   ["svelto", "Svelto"],
 ];
-const FRASE_PROVA = "Così scorrono le parole nei dialoghi.";
 
 const opzioni: Schermata = (sezione, dati) => {
   const dopo: Dopo = dati?.dopo ?? { schermo: "titolo" };
@@ -455,7 +381,6 @@ const opzioni: Schermata = (sezione, dati) => {
       <h2>Opzioni</h2>
       <div class="opz-riga" data-riga="musica"><label for="opz-musica">Musica</label><input id="opz-musica" type="range" min="0" max="100" step="5" value="${Math.round(i.musica * 100)}"><output>${Math.round(i.musica * 100)}%</output></div>
       <div class="opz-riga" data-riga="effetti"><label for="opz-effetti">Effetti</label><input id="opz-effetti" type="range" min="0" max="100" step="5" value="${Math.round(i.effetti * 100)}"><output>${Math.round(i.effetti * 100)}%</output></div>
-      <div class="opz-riga opz-riga--alta" data-riga="testo"><span class="opz-etichetta">Testo</span>${scelte("Velocità del testo", TESTO, i.testo)}<p class="opz-prova" aria-live="polite"></p></div>
       <div class="opz-riga opz-riga--alta" data-riga="ritmo"><span class="opz-etichetta">Avversario</span>${scelte("Ritmo dell'avversario", RITMO, i.ritmo)}<p class="opz-nota">quanto aspetta fra una mossa e l'altra nel duello</p></div>
       <h3>Salvataggio</h3>
       <p class="opz-nota opz-chi"></p>
@@ -488,24 +413,9 @@ const opzioni: Schermata = (sezione, dati) => {
     });
   }
 
-  let battitura = 0;
-  const provaTesto = () => {
-    clearTimeout(battitura);
-    const p = box.querySelector<HTMLElement>(".opz-prova")!;
-    let n = 0;
-    const passo = () => {
-      p.textContent = FRASE_PROVA.slice(0, ++n);
-      if (n < FRASE_PROVA.length) battitura = window.setTimeout(passo, ritardoTesto());
-    };
-    passo();
-  };
   const scegli = (gruppo: HTMLElement, valore: string) => {
     gruppo.querySelectorAll<HTMLElement>(".opz-scelta").forEach((b) => b.setAttribute("aria-checked", String(b.dataset.valore === valore)));
-    const riga = gruppo.closest<HTMLElement>("[data-riga]")!.dataset.riga!;
-    if (riga === "testo") {
-      cambiaImpostazioni({ testo: valore as Impostazioni["testo"] });
-      provaTesto();
-    } else cambiaImpostazioni({ ritmo: valore as Impostazioni["ritmo"] });
+    cambiaImpostazioni({ ritmo: valore as Impostazioni["ritmo"] });
   };
   box.querySelectorAll<HTMLElement>(".opz-scelte").forEach((g) =>
     g.addEventListener("click", (e) => {
@@ -515,12 +425,11 @@ const opzioni: Schermata = (sezione, dati) => {
       scegli(g, b.dataset.valore!);
     }),
   );
-  provaTesto();
 
   const aggiornaSalvataggio = () => {
     const c = haPartita();
     box.querySelector<HTMLElement>(".opz-chi")!.innerHTML = c
-      ? `La partita di <b>${esc(partita().nome)}</b> si salva da sola a ogni passo. Qui puoi farne una copia in un file, o caricarne una.`
+      ? "La partita si salva da sola a ogni passo. Qui puoi farne una copia in un file, o caricarne una."
       : "Nessuna partita salvata. Puoi caricarne una da un file esportato prima.";
     box.querySelector<HTMLButtonElement>('[data-riga="esporta"]')!.disabled = !c;
     box.querySelector<HTMLButtonElement>('[data-riga="cancella"]')!.disabled = !c;
@@ -538,7 +447,7 @@ const opzioni: Schermata = (sezione, dati) => {
       return;
     }
     if (haPartita()) {
-      const si = await conferma(`Sostituire la partita di <b>${esc(partita().nome)}</b> con quella di <b>${esc(p.nome)}</b> del file?`, {
+      const si = await conferma("Sostituire la partita salvata con quella del file?", {
         si: "Sì, carica",
         no: "No",
         pericolo: true,
@@ -547,11 +456,11 @@ const opzioni: Schermata = (sezione, dati) => {
     }
     impostaPartita(p);
     aggiornaSalvataggio();
-    avviso(`Partita di ${p.nome} caricata.`);
+    avviso("Partita caricata.");
   });
 
   const indietro = () => {
-    // Senza partita (appena cancellata) non c'è un luogo in cui tornare: si va al titolo.
+    // Senza partita (appena cancellata) non c'è una regione in cui tornare: si va al titolo.
     if (!haPartita() && dopo.schermo !== "titolo" && dopo.schermo !== "officina") vai("titolo");
     else torna(dopo);
   };
@@ -563,8 +472,7 @@ const opzioni: Schermata = (sezione, dati) => {
     importa: () => file.click(),
     cancella: async () => {
       if (!haPartita()) return;
-      const nomeP = esc(partita().nome);
-      if (!(await conferma(`Cancellare la partita di <b>${nomeP}</b>? Collezione, mazzi e sigilli spariscono.`, { si: "Cancella", no: "No", pericolo: true }))) return;
+      if (!(await conferma("Cancellare la partita? Collezione, mazzi e sigilli spariscono.", { si: "Cancella", no: "No", pericolo: true }))) return;
       const sicuro = await conferma("Proprio sicuro? Non si torna indietro.<br><small>Se vuoi tenerne una copia, prima «Esporta in un file».</small>", {
         si: "Sì, cancella per sempre",
         no: "No, aspetta",
@@ -621,13 +529,11 @@ const opzioni: Schermata = (sezione, dati) => {
   mostraCursore();
   return () => {
     smetti();
-    clearTimeout(battitura);
     ferma();
   };
 };
 
 export const SCHERMATE: Record<string, Schermata> = {
   "titolo": titolo,
-  "nome": nome,
   "opzioni": opzioni,
 };

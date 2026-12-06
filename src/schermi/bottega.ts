@@ -11,13 +11,13 @@ import { aggiorna, haPartita, partita } from "./stato.ts";
 
 /**
  * La BOTTEGA: `vai("bottega", { dopo })`. Si spendono le Conchiglie in buste e si aprono le buste
- * vinte (obiettivi, sfide, luccichii), che aspettano qui finché non le apri.
+ * vinte (obiettivi, sfide, duelli lasciati «per dopo»), che aspettano qui finché non le apri.
  *
  * Sotto, in chiaro, le probabilità degli aspetti speciali e quanto manca alla garanzia del
  * cromatico: chi spende deve sapere cosa compra, con gli stessi numeri che usa il gioco
  * (`economia.ts`), non con una frase scritta a parte che un giorno non sarebbe più vera.
  *
- * Dopo una busta si torna qui (non al mondo): di solito se ne compra o apre più d'una.
+ * Dopo una busta si torna qui (non alla regione): di solito se ne compra o apre più d'una.
  */
 
 const SERIE: SerieBusta[] = ["sorgente", "abisso", "corona"];
@@ -127,7 +127,7 @@ const bottega: Schermata = (sezione, dati: { dopo?: Dopo } | undefined) => {
           <span class="bot-dentro">${vinte.length ? `${vinte.length} da aprire, gratis` : "Nessuna, per ora"}</span>
         </span>
       </span>`,
-    nota: vinte.length ? "Aprile tutte adesso" : "Le vinci con gli obiettivi, le sfide del giorno e i luccichii",
+    nota: vinte.length ? "Aprile tutte adesso" : "Le vinci nei duelli, con gli obiettivi e con le sfide del giorno",
     spenta: !vinte.length,
     azione: apriVinte,
   });

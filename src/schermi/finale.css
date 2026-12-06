@@ -1,0 +1,155 @@
+/*
+ * I titoli di coda (`finale.ts`): il cielo, il rullo che scorre e il riquadro di fine.
+ */
+
+/* ── I titoli di coda ─────────────────────────────────────────────────────────────────── */
+
+.schermo-finale {
+  background:
+    radial-gradient(1px 1px at 12% 18%, #fff8 50%, transparent),
+    radial-gradient(1px 1px at 72% 12%, #fff8 50%, transparent),
+    radial-gradient(1px 1px at 40% 64%, #fff6 50%, transparent),
+    radial-gradient(1px 1px at 86% 48%, #fff6 50%, transparent),
+    radial-gradient(1px 1px at 22% 84%, #fff5 50%, transparent),
+    radial-gradient(1px 1px at 60% 90%, #fff5 50%, transparent),
+    linear-gradient(#070818, var(--notte) 60%, var(--notte-2));
+  height: 100dvh;
+  overflow: hidden;
+}
+
+.finale-cielo {
+  position: relative;
+  flex: 1;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.finale-rullo {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: min(560px, 88%);
+  text-align: center;
+  line-height: 1.6;
+  transform: translate(-50%, 100vh);
+}
+.finale-rullo.scorre {
+  animation-name: titoli;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
+@keyframes titoli {
+  from {
+    transform: translate(-50%, var(--da));
+  }
+  to {
+    transform: translate(-50%, var(--a));
+  }
+}
+.finale-rullo h2 {
+  color: var(--oro);
+  font-size: 1.5rem;
+  margin: 0 0 1.6em;
+}
+.finale-rullo h3 {
+  color: var(--oro);
+  font-size: 1.3rem;
+  margin: 2.4em 0 0.8em;
+}
+.finale-rullo p {
+  margin: 0 0 1.4em;
+}
+
+.finale-numeri {
+  display: grid;
+  gap: 6px;
+  margin: 0 auto 1.4em;
+  max-width: 320px;
+}
+.finale-numeri div {
+  display: flex;
+  justify-content: space-between;
+  border-bottom: 1px dashed var(--notte-3);
+}
+.finale-numeri dt {
+  color: var(--carta-3);
+}
+.finale-numeri dd {
+  margin: 0;
+  font-weight: 700;
+}
+
+.finale-sigilli {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 2em;
+}
+.finale-sigilli .sigillo {
+  width: 2em;
+  height: 2em;
+}
+
+.finale-grazie {
+  color: var(--oro);
+}
+
+.finale-fine {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: min(380px, 88%);
+  transform: translate(-50%, -40%);
+  text-align: center;
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity 0.6s,
+    transform 0.6s;
+  cursor: default;
+}
+.finale-fine p {
+  margin: 0 0 0.8em;
+}
+.finale-cielo.finito .finale-fine {
+  opacity: 1;
+  transform: translate(-50%, -50%);
+  pointer-events: auto;
+}
+.finale-cielo.finito .finale-rullo {
+  opacity: 0;
+  transition: opacity 0.5s;
+}
+
+/* Chi ha chiesto meno movimento legge i titoli fermi e scorre da sé. */
+@media (prefers-reduced-motion: reduce) {
+  .finale-cielo {
+    overflow: auto;
+  }
+  .finale-rullo,
+  .finale-rullo.scorre {
+    position: static;
+    margin: 24px auto 220px;
+    transform: none;
+    animation: none !important;
+  }
+  .finale-cielo.finito .finale-rullo {
+    opacity: 1;
+  }
+  .finale-fine {
+    position: sticky;
+    top: auto;
+    bottom: 16px;
+    margin: 0 auto 16px;
+    transform: none;
+    left: auto;
+  }
+  .finale-cielo.finito .finale-fine {
+    transform: none;
+  }
+}
+
+.finale-sigillo--manca {
+  filter: grayscale(1) brightness(0.6);
+  opacity: 0.3;
+}

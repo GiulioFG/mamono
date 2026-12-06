@@ -48,9 +48,9 @@ export function vai(nome: string, dati?: unknown): void {
   smonta = s(sezione, dati) || null;
 }
 
-/** Torna dove dice `dopo`, o al luogo in cui si trova il personaggio. */
+/** Torna dove dice `dopo`, o alla regione in cui sei (che, senza una regione, manda alla scelta). */
 export function torna(dopo?: Dopo | null): void {
-  vai(dopo?.schermo ?? "luogo", dopo?.dati);
+  vai(dopo?.schermo ?? "regione", dopo?.dati);
 }
 
 export function avvia(el: HTMLElement, prima: string): void {

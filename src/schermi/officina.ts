@@ -5,12 +5,12 @@ import type { IdMusica, IdSuono } from "../audio/elenco.ts";
 import { aspettiDi, eBase, idAssetAspetto, type Aspetto } from "../carte/aspetti.ts";
 import { BUSTE, type SerieBusta } from "../carte/buste.ts";
 import { ID_AIUTI, ID_CREATURE_CARTE, carta } from "../carte/carte.ts";
+import { avversario, palestra } from "../avventura/avversari.ts";
+import { MISURA_MAPPA, POSTI, regione, type Regione } from "../avventura/regioni.ts";
 import { creatura } from "../dati/creature.ts";
 import { svgAiuto, svgSigillo, svgTipo } from "../grafica/icone.ts";
-import { POSIZIONI, canvasIconaLuogo, canvasMappa } from "../grafica/mappa-mondo.ts";
-import { htmlRitrattoPersonaggio } from "../grafica/ritratto-personaggio.ts";
-import { foglioPersonaggio } from "../grafica/sprite.ts";
-import { canvasTile } from "../grafica/tile.ts";
+import { canvasVolto, htmlRitrattoPersonaggio } from "../grafica/ritratto-personaggio.ts";
+import { disegnaSfondoRegione, urlSfondoRegione } from "../grafica/sfondo-regione.ts";
 import { TIPI, type Tipo } from "../motore/tipi.ts";
 import { ritratto } from "../ui/ritratto.ts";
 import { esc, torna, type Dopo, type Schermata } from "./app.ts";
@@ -30,7 +30,7 @@ import "./officina.css";
  * nella cartella.
  *
  * Ogni anteprima e ogni modello passa da un `try`: le figure di ripiego le disegnano altri moduli
- * (sprite, tessere, mappa), e un errore in una di quelle deve rompere una voce, non l'Officina.
+ * (ritratti, sfondi delle regioni, cielo), e un errore in una di quelle deve rompere una voce, non l'Officina.
  */
 
 // ── Disegnare i modelli ─────────────────────────────────────────────────────────────────────
@@ -69,15 +69,6 @@ async function svgInCanvas(svg: string, w: number, h: number): Promise<HTMLCanva
   } finally {
     URL.revokeObjectURL(url);
   }
-}
-
-/** Ingrandisce senza sfumare (pixel art): ogni pixel diventa un quadrato `k`×`k`. */
-function ingrandisci(sorgente: HTMLCanvasElement, k: number): HTMLCanvasElement {
-  const c = tela(sorgente.width * k, sorgente.height * k);
-  const ctx = c.getContext("2d")!;
-  ctx.imageSmoothingEnabled = false;
-  ctx.drawImage(sorgente, 0, 0, c.width, c.height);
-  return c;
 }
 
 /** Il logo scritto, come lo mostra il gioco senza immagine, su fondo trasparente. */
@@ -249,56 +240,51 @@ function modelloBusta(serie: SerieBusta): HTMLCanvasElement {
   return c;
 }
 
-/** La mappa con i luoghi segnati: la base su cui ridisegnare isole e coste. */
-function mappaConLuoghi(): HTMLCanvasElement {
-  const c = ingrandisci(canvasMappa(), 2);
+/** Dove stanno i pulsanti sulla mappa di `r`, coi nomi che ci compaiono sopra. */
+function postiDi(r: Regione): Array<{ x: number; y: number; nome: string }> {
+  return [
+    ...r.palestre.map((id, i) => ({ ...POSTI.palestre[i], nome: palestra(id).nome })),
+    { ...POSTI.campione, nome: avversario(r.campione).nome },
+  ];
+}
+
+/**
+ * La mappa di una regione alla misura consigliata: lo sfondo che il gioco disegna, e se `segnata`
+ * anche il posto e la misura indicativa di ogni pulsante. È la base da ridisegnare: chi la usa sa
+ * dove non mettere i dettagli, perché lì sopra ci va un pulsante.
+ */
+function modelloRegione(id: string, segnata: boolean): HTMLCanvasElement {
+  const r = regione(id);
+  const { larghezza: w, altezza: h } = MISURA_MAPPA;
+  const c = tela(w, h);
   const ctx = c.getContext("2d")!;
-  ctx.font = 'bold 12px ui-monospace, Consolas, monospace';
+  disegnaSfondoRegione(ctx, w, h, r);
+  if (!segnata) return c;
+  ctx.font = 'bold 26px ui-monospace, "Cascadia Mono", Consolas, monospace';
   ctx.textAlign = "center";
-  for (const [id, { x, y }] of Object.entries(POSIZIONI)) {
-    ctx.fillStyle = "#d8433c";
-    ctx.strokeStyle = "#fff";
-    ctx.lineWidth = 2;
+  ctx.textBaseline = "middle";
+  for (const p of postiDi(r)) {
+    const x = (p.x / 100) * w;
+    const y = (p.y / 100) * h;
+    ctx.setLineDash([14, 8]);
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = "#ffffff";
     ctx.beginPath();
-    ctx.arc(x * 2, y * 2, 6, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.roundRect(x - 170, y - 40, 340, 80, 40);
     ctx.stroke();
-    ctx.lineWidth = 3;
+    ctx.setLineDash([]);
+    ctx.lineWidth = 6;
     ctx.strokeStyle = "rgba(0,0,0,0.75)";
-    ctx.strokeText(id, x * 2, y * 2 - 10);
-    ctx.fillStyle = "#fff";
-    ctx.fillText(id, x * 2, y * 2 - 10);
+    ctx.strokeText(p.nome, x, y);
+    ctx.fillStyle = "#ffffff";
+    ctx.fillText(p.nome, x, y);
   }
   return c;
 }
 
-/**
- * Il modello di un ritratto: il ripiego di `htmlRitrattoPersonaggio` se è un'immagine o un SVG;
- * altrimenti lo sprite di fronte ingrandito (è quello che il gioco usa al posto del ritratto).
- */
-async function modelloRitratto(id: string): Promise<HTMLCanvasElement> {
-  if (origine(`ritratti/${id}`) === "ripiego") {
-    const box = document.createElement("div");
-    box.innerHTML = htmlRitrattoPersonaggio(id);
-    const svg = box.querySelector("svg");
-    if (svg) return svgInCanvas(svg.outerHTML, 128, 128);
-    const img = box.querySelector("img");
-    if (img?.getAttribute("src")) {
-      const i = await caricaImmagine(img.getAttribute("src")!);
-      const c = tela(128, 128);
-      const ctx = c.getContext("2d")!;
-      ctx.imageSmoothingEnabled = false;
-      ctx.drawImage(i, 0, 0, 128, 128);
-      return c;
-    }
-  }
-  const foglio = foglioPersonaggio(id);
-  const lato = Math.floor(foglio.width / 2);
-  const c = tela(128, 128);
-  const ctx = c.getContext("2d")!;
-  ctx.imageSmoothingEnabled = false;
-  ctx.drawImage(foglio, 0, 0, lato, lato, 0, 0, 128, 128);
-  return c;
+/** Il modello di un ritratto: il mezzo busto a pixel che il gioco disegna quando il file non c'è. */
+function modelloRitratto(id: string): HTMLCanvasElement {
+  return canvasVolto(id, 128) ?? tela(128, 128);
 }
 
 interface Modello {
@@ -330,19 +316,12 @@ function modelli(a: Asset): Modello[] {
       return [uno(256, 256, () => svgInCanvas(svgAiuto(n), 256, 256))];
     case "energie":
       return [uno(64, 64, () => svgInCanvas(svgTipo(n as Tipo), 64, 64))];
-    case "personaggi":
-      return [
-        uno(128, 256, () => ingrandisci(foglioPersonaggio(n), 4), "Modello ×4"),
-        uno(32, 64, () => foglioPersonaggio(n), "Modello 1×"),
-      ];
     case "ritratti":
       return [uno(128, 128, () => modelloRitratto(n))];
-    case "tile":
-      return [uno(64, 64, () => ingrandisci(canvasTile(n, 16), 4), "Modello ×4"), uno(16, 16, () => canvasTile(n, 16), "Modello 1×")];
-    case "mondo":
-      return n === "mappa"
-        ? [uno(320, 240, () => canvasMappa()), uno(640, 480, mappaConLuoghi, "Con i luoghi segnati")]
-        : [uno(128, 128, () => ingrandisci(canvasIconaLuogo(n), 4), "Modello ×4"), uno(32, 32, () => canvasIconaLuogo(n), "Modello 1×")];
+    case "regioni": {
+      const { larghezza: w, altezza: h } = MISURA_MAPPA;
+      return [uno(w, h, () => modelloRegione(n, false)), uno(w, h, () => modelloRegione(n, true), "Con i pulsanti segnati")];
+    }
     case "interfaccia":
       if (n === "titolo") return [uno(480, 160, modelloLogo)];
       if (n === "sfondo-titolo") return [uno(1280, 720, modelloSfondoTitolo)];
@@ -381,9 +360,8 @@ function pixel(c: HTMLCanvasElement, classe = ""): HTMLCanvasElement {
   return c;
 }
 
-function immagineFile(url: string, a: Asset, classe = ""): string {
-  const pixelata = a.formato === "foglio" || a.cartella === "tile" || (a.cartella === "mondo" && a.nome !== "mappa");
-  return `<img src="${url}" alt="" class="off-img ${pixelata ? "pixel" : ""} ${classe}" draggable="false">`;
+function immagineFile(url: string, classe = ""): string {
+  return `<img src="${url}" alt="" class="off-img ${classe}" draggable="false">`;
 }
 
 /** Riempie `box` con l'anteprima ATTUALE della voce (il file se c'è, il disegno del gioco se no). */
@@ -432,33 +410,22 @@ function anteprima(box: HTMLElement, a: Asset): void {
     case "energie":
       box.innerHTML = htmlTipo(n as Tipo, "off-energia");
       return;
-    case "personaggi":
-      if (url) box.innerHTML = immagineFile(url, a, "off-foglio");
-      else box.append(pixel(foglioPersonaggio(n), "off-foglio"));
-      return;
     case "ritratti":
       box.innerHTML = htmlRitrattoPersonaggio(n, "off-ritratto");
       return;
-    case "tile": {
-      const sorgente = url ?? canvasTile(n, 16).toDataURL();
-      box.innerHTML = `<img src="${sorgente}" alt="" class="off-img pixel off-tessera" draggable="false"><div class="off-mosaico pixel" style="background-image:url(${sorgente})" title="Affiancata 3×3: i bordi combaciano?"></div>`;
+    case "regioni": {
+      // I pallini sono i centri dei pulsanti: sulla mappa vera ci va sopra un pulsante, non un dettaglio.
+      const r = regione(n);
+      const segni = postiDi(r)
+        .map((p) => `<span class="off-luogo" style="left:${p.x}%;top:${p.y}%" title="${esc(p.nome)}"></span>`)
+        .join("");
+      box.innerHTML = `${immagineFile(url ?? urlSfondoRegione(r), "off-mappa")}<div class="off-luoghi">${segni}</div>`;
       return;
     }
-    case "mondo":
-      if (n === "mappa") {
-        if (url) box.innerHTML = immagineFile(url, a, "off-mappa");
-        else box.append(pixel(canvasMappa(), "off-mappa"));
-        const segni = Object.entries(POSIZIONI)
-          .map(([id, p]) => `<span class="off-luogo" style="left:${(p.x / 320) * 100}%;top:${(p.y / 240) * 100}%" title="${esc(id)}"></span>`)
-          .join("");
-        if (segni) box.insertAdjacentHTML("beforeend", `<div class="off-luoghi">${segni}</div>`);
-      } else if (url) box.innerHTML = immagineFile(url, a, "off-icona-luogo");
-      else box.append(pixel(canvasIconaLuogo(n), "off-icona-luogo"));
-      return;
     case "interfaccia":
       if (n === "titolo") box.innerHTML = `<div class="off-logo">${htmlLogo()}</div>`;
       else if (n === "sfondo-titolo" || n === "sfondo-duello") {
-        if (url) box.innerHTML = immagineFile(url, a, "off-sfondo");
+        if (url) box.innerHTML = immagineFile(url, "off-sfondo");
         else if (n === "sfondo-titolo") {
           const c = tela(160, 90);
           disegnaCielo(c.getContext("2d")!, 160, 90, 2.1);
@@ -519,7 +486,7 @@ const officina: Schermata = (sezione, dati) => {
       </details>
       <section class="off-sconosciuti riquadro" hidden></section>
       <div class="off-barra">
-        <input type="search" class="off-cerca" placeholder="Cerca: favillo, muro, duello…" aria-label="Cerca fra gli asset" spellcheck="false">
+        <input type="search" class="off-cerca" placeholder="Cerca: favillo, ardenti, duello…" aria-label="Cerca fra gli asset" spellcheck="false">
         <div class="off-mostra" role="group" aria-label="Quali mostrare">
           <button type="button" class="col-chip" data-mostra="tutte" aria-pressed="true">Tutte</button>
           <button type="button" class="col-chip" data-mostra="personalizzate" aria-pressed="false">Personalizzate</button>
@@ -594,17 +561,13 @@ const officina: Schermata = (sezione, dati) => {
     file.classList.toggle("avviso-prova", o === "prova");
     // Per le immagini personalizzate: la misura vera, e un avviso se le proporzioni non tornano.
     const url = urlAsset(a.id);
-    if (url && (a.formato === "immagine" || a.formato === "foglio")) {
+    if (url && a.formato === "immagine") {
       const img = new Image();
       img.onload = () => {
         if (urlAsset(a.id) !== url) return;
         const giuste = proporzioniGiuste(a, img.naturalWidth, img.naturalHeight);
         const misura = `Il tuo file: ${img.naturalWidth}×${img.naturalHeight}.`;
-        const nota = giuste
-          ? ""
-          : a.formato === "foglio"
-            ? " Non è alto il doppio di quanto è largo: vale come figura ferma, uguale in tutte le direzioni."
-            : ` Le proporzioni non sono quelle consigliate (${misuraDi(a)}): il gioco la adatta, ma potrebbe venire tagliata o stretta.`;
+        const nota = giuste ? "" : ` Le proporzioni non sono quelle consigliate (${misuraDi(a)}): il gioco la adatta, ma potrebbe venire tagliata o stretta.`;
         file.textContent = `${o === "prova" ? file.textContent + " " : ""}${misura}${nota}`;
         file.classList.toggle("storto", !giuste);
       };

@@ -73,7 +73,7 @@ export function esportaPartita(): void {
   const blob = new Blob([JSON.stringify(corrente, null, 2)], { type: "application/json" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
-  a.download = `avventura-${corrente.nome.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.json`;
+  a.download = `partita-${new Date().toISOString().slice(0, 10)}.json`;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
@@ -93,12 +93,11 @@ export interface Impostazioni {
   musica: number;
   /** 0–1. */
   effetti: number;
-  testo: "lento" | "normale" | "veloce";
   /** Velocità delle mosse dell'avversario nel duello. */
   ritmo: "calmo" | "normale" | "svelto";
 }
 
-const PREDEFINITE: Impostazioni = { musica: 0.5, effetti: 0.7, testo: "normale", ritmo: "normale" };
+const PREDEFINITE: Impostazioni = { musica: 0.5, effetti: 0.7, ritmo: "normale" };
 let impostazioniCorrenti: Impostazioni = leggiImpostazioni();
 
 function leggiImpostazioni(): Impostazioni {
@@ -129,11 +128,6 @@ export function cambiaImpostazioni(parziali: Partial<Impostazioni>): void {
 export function quandoCambianoImpostazioni(f: (i: Impostazioni) => void): () => void {
   ascoltatori.add(f);
   return () => ascoltatori.delete(f);
-}
-
-/** Millisecondi fra una lettera e l'altra nei dialoghi. */
-export function ritardoTesto(): number {
-  return { lento: 45, normale: 22, veloce: 8 }[impostazioniCorrenti.testo];
 }
 
 /** Millisecondi fra una mossa e l'altra dell'avversario. */

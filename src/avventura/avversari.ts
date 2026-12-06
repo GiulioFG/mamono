@@ -1,60 +1,61 @@
 import type { SerieBusta } from "../carte/buste.ts";
 import { componi } from "../carte/mazzi.ts";
 import type { Livello } from "../duello/ia.ts";
-import type { Tipo } from "../motore/tipi.ts";
+import { TIPI, type Tipo } from "../motore/tipi.ts";
+import { REGIONI, regione, sigilliDelCampione, type Regione } from "./regioni.ts";
 
 /**
- * Chi si sfida nell'avventura, con il mazzo, quanto è bravo e cosa lascia. Dove sta e cosa dice
- * vivono in `avventura/luoghi.ts`: qui solo quello che conta per il duello e per i progressi.
+ * Chi si sfida nell'avventura, con il mazzo, quanto è bravo e cosa lascia: tutto quello che conta
+ * per il duello e per i progressi. Le regioni (nomi, palestre, campioni) sono in `regioni.ts`.
  *
- * Il mondo: l'Arcipelago, sei circoli (uno per tipo) più l'Osservatorio da cui si parte e il Faro
- * in cima, dove si va con tutti e sei i sigilli. In ogni circolo due membri e un maestro: il
- * maestro accetta la sfida solo dopo che hai battuto i suoi due membri, e se lo batti ti dà il
- * sigillo del circolo. Al Faro tre guardiani in fila, e in cima Nico.
+ * L'arcipelago, dal 06/12/2026: tre regioni da due palestre (una per tipo) più un campione, e il
+ * Faro, dove si va con tutti e sei i sigilli. In ogni palestra due membri e un maestro: il maestro
+ * accetta la sfida solo dopo che hai battuto i suoi due membri, e se lo batti ti dà il sigillo
+ * della palestra. Il campione di una regione si sfida con i due sigilli della regione; in cima al
+ * Faro c'è Nico. Prima c'erano anche Teo (il duello di prova) e un primo Nico all'Osservatorio, da
+ * dove partiva il tutorial: se ne sono andati con lui.
  *
- * KO per vincere (dal 06/12/2026, al posto dei premi): 2 coi membri, col duello di prova e col
- * primo Nico; 3 coi maestri; 4 coi guardiani e nella finale.
+ * KO per vincere: 2 coi membri, 3 coi maestri, 4 coi campioni e con Nico.
  *
  * I mazzi sono da 20 carte tutte diverse (`carte/mazzi.ts`): con sei creature per tipo un mazzo
  * di un tipo solo non ci arriva, quindi ogni sfidante ha il suo tipo e un secondo tipo, interi.
  * Membri e maestri si distinguono per il secondo tipo, per gli aiuti (i rari solo ai maestri),
  * per il livello e per i KO da fare.
  *
- * Le supreme delle iniziali (Fiammagno, Selvarbo, Marosone) le giocano solo i tre guardiani del
- * Faro, una copia ciascuno: lì le si vede in campo per la prima volta, e prima del Faro un
- * avversario con una carta da 130 PV avrebbe spostato l'equilibrio dei circoli.
+ * Le supreme delle iniziali (Fiammagno, Selvarbo, Marosone) le giocano solo i tre campioni, una
+ * copia ciascuno: lì le si vede in campo per la prima volta, e prima un avversario con una carta da
+ * 130 PV avrebbe spostato l'equilibrio delle palestre. I mazzi dei campioni sono quelli dei
+ * guardiani del Faro di prima, invariati: ognuno è andato nella regione della sua suprema.
  */
 
-export interface Luogo {
+export interface Palestra {
   id: string;
   nome: string;
-  /** Il tipo del circolo (l'Osservatorio e il Faro non ne hanno). */
-  tipo: Tipo | null;
+  tipo: Tipo;
   descrizione: string;
 }
 
-export const LUOGHI: Luogo[] = [
-  { id: "osservatorio", nome: "L'Osservatorio", tipo: null, descrizione: "Dove lavora la professoressa Iride. Qui si sceglie il primo mazzo e si sistemano le carte." },
-  { id: "fucina", nome: "La Fucina", tipo: "brace", descrizione: "Il circolo della Brace: forge accese giorno e notte." },
-  { id: "serra", nome: "La Serra", tipo: "germoglio", descrizione: "Il circolo del Germoglio, fra vasi, rampicanti e aria umida." },
-  { id: "cava", nome: "La Cava", tipo: "pietra", descrizione: "Il circolo della Pietra, scavato nel fianco della collina." },
-  { id: "torre", nome: "La Torre dei Venti", tipo: "tuono", descrizione: "Il circolo del Tuono, in cima a una torre di rame." },
-  { id: "porto", nome: "Il Porto", tipo: "marea", descrizione: "Il circolo della Marea, sui pontili del porto vecchio." },
-  { id: "biblioteca", nome: "La Biblioteca", tipo: "ombra", descrizione: "Il circolo dell'Ombra, fra scaffali altissimi e lampade basse." },
-  { id: "faro", nome: "Il Faro", tipo: null, descrizione: "Si apre solo a chi porta tutti e sei i sigilli." },
+export const PALESTRE: Palestra[] = [
+  { id: "fucina", nome: "La Fucina", tipo: "brace", descrizione: "La palestra della Brace: forge accese giorno e notte." },
+  { id: "cava", nome: "La Cava", tipo: "pietra", descrizione: "La palestra della Pietra, scavata nel fianco della collina." },
+  { id: "serra", nome: "La Serra", tipo: "germoglio", descrizione: "La palestra del Germoglio, fra vasi, rampicanti e aria umida." },
+  { id: "torre", nome: "La Torre dei Venti", tipo: "tuono", descrizione: "La palestra del Tuono, in cima a una torre di rame." },
+  { id: "porto", nome: "Il Porto", tipo: "marea", descrizione: "La palestra della Marea, sui pontili del porto vecchio." },
+  { id: "biblioteca", nome: "La Biblioteca", tipo: "ombra", descrizione: "La palestra dell'Ombra, fra scaffali altissimi e lampade basse." },
 ];
 
-export function luogo(id: string): Luogo {
-  const l = LUOGHI.find((x) => x.id === id);
-  if (!l) throw new Error(`Luogo sconosciuto: ${id}`);
+export function palestra(id: string): Palestra {
+  const l = PALESTRE.find((x) => x.id === id);
+  if (!l) throw new Error(`Palestra sconosciuta: ${id}`);
   return l;
 }
 
 export interface Avversario {
   id: string;
   nome: string;
-  /** Come si presenta: «Membro della Fucina», «Maestra della Serra»… */
+  /** Come si presenta: «Membro della Fucina», «Maestra della Serra», «Campione · Isole Ardenti»… */
   titolo: string;
+  /** Dove sta: la palestra (fucina…), o la regione per i campioni (ardenti…); Nico sta nel «faro». */
   luogo: string;
   livello: Livello;
   /** Quanti KO servono, a te e a lui, per vincere. */
@@ -67,8 +68,8 @@ export interface Avversario {
   sigillo?: Tipo;
   /** Da battere prima (almeno una volta). */
   richiede?: string[];
-  /** Quanti sigilli servono per sfidarlo. */
-  sigilli?: number;
+  /** I sigilli da avere per sfidarlo (i campioni quelli della regione, Nico tutti). */
+  sigilli?: Tipo[];
 }
 
 const A = (
@@ -84,7 +85,7 @@ const A = (
 ): Avversario => ({ id, nome, titolo, luogo: luogoId, livello, ko, mazzo, buste, rivincita: buste[0], ...extra });
 
 /**
- * Le creature di un tipo, senza le supreme delle iniziali (quelle le giocano solo i guardiani).
+ * Le creature di un tipo, senza le supreme delle iniziali (quelle le giocano solo i campioni).
  * Sei per tipo, tre delle quali Base: due tipi interi fanno 12 creature e 6 Base.
  */
 const TIPO: Record<Tipo, string[]> = {
@@ -98,12 +99,6 @@ const TIPO: Record<Tipo, string[]> = {
 
 /** Gli aiuti dei membri: tutti i comuni e tutti i non comuni, niente rari. */
 const AIUTI_MEMBRO = ["taccuino", "borraccia", "erbe", "fischietto", "bussola", "rete", "ricordo", "fonte"];
-/**
- * Gli aiuti di Teo, il duello di prova: quelli dei membri senza l'Acqua di fonte (che rimette in
- * piedi una creatura quasi KO) e con Vento nuovo, che lui usa di rado. Misurato il 06/12/2026 con
- * gli aiuti dei membri: i mazzi iniziali lo battevano il 66% delle volte, troppo poco per una prova.
- */
-const AIUTI_TEO = ["taccuino", "borraccia", "erbe", "fischietto", "bussola", "rete", "ricordo", "vento-nuovo"];
 /** I cinque aiuti di ogni maestro; gli altri tre li sceglie lui, ed è lì che stanno i rari. */
 const AIUTI_MAESTRO = ["taccuino", "borraccia", "fischietto", "bussola", "rete"];
 
@@ -112,15 +107,16 @@ function dueTipi(principale: Tipo, secondo: Tipo, aiuti: string[], ...altre: str
   return componi([...altre, ...TIPO[principale], ...TIPO[secondo], ...aiuti]);
 }
 
-export const AVVERSARI: Avversario[] = [
-  // ── Osservatorio ──
-  A("teo", "Teo", "Assistente della professoressa", "osservatorio", 1, 2,
-    dueTipi("germoglio", "marea", AIUTI_TEO),
-    ["sorgente"]),
-  A("nico", "Nico", "Il tuo rivale", "osservatorio", 2, 2,
-    dueTipi("tuono", "ombra", AIUTI_MEMBRO),
-    ["sorgente", "abisso"], { rivincita: "abisso" }),
+/**
+ * Un campione: livello 3, 4 KO, una busta Corona alla prima vittoria. Si sfida con i sigilli della
+ * sua regione, e il titolo porta il nome della regione (che è provvisorio e sta in `regioni.ts`).
+ */
+function campione(id: string, nome: string, regioneId: string, mazzo: string[]): Avversario {
+  const r = regione(regioneId);
+  return A(id, nome, `Campione · ${r.nome}`, r.id, 3, 4, mazzo, ["corona"], { sigilli: sigilliDelCampione(r) });
+}
 
+export const AVVERSARI: Avversario[] = [
   // ── Fucina (brace) ──
   A("rocco", "Rocco", "Membro della Fucina", "fucina", 1, 2, dueTipi("brace", "germoglio", AIUTI_MEMBRO), ["sorgente"]),
   A("lia", "Lia", "Membro della Fucina", "fucina", 1, 2, dueTipi("brace", "pietra", AIUTI_MEMBRO), ["sorgente"]),
@@ -128,19 +124,19 @@ export const AVVERSARI: Avversario[] = [
     dueTipi("brace", "marea", [...AIUTI_MAESTRO, "erbe", "esca", "vento-nuovo"]),
     ["sorgente", "abisso"], { sigillo: "brace", richiede: ["rocco", "lia"], rivincita: "abisso" }),
 
-  // ── Serra (germoglio) ──
-  A("gemma", "Gemma", "Membro della Serra", "serra", 1, 2, dueTipi("germoglio", "marea", AIUTI_MEMBRO), ["sorgente"]),
-  A("ugo", "Ugo", "Membro della Serra", "serra", 1, 2, dueTipi("germoglio", "tuono", AIUTI_MEMBRO), ["sorgente"]),
-  A("silvano", "Silvano", "Maestro della Serra", "serra", 2, 3,
-    dueTipi("germoglio", "ombra", [...AIUTI_MAESTRO, "erbe", "fonte", "ricordo"]),
-    ["sorgente", "abisso"], { sigillo: "germoglio", richiede: ["gemma", "ugo"], rivincita: "abisso" }),
-
   // ── Cava (pietra) ──
   A("dante", "Dante", "Membro della Cava", "cava", 1, 2, dueTipi("pietra", "tuono", AIUTI_MEMBRO), ["sorgente"]),
   A("olga", "Olga", "Membro della Cava", "cava", 1, 2, dueTipi("pietra", "ombra", AIUTI_MEMBRO), ["sorgente"]),
   A("ardesio", "Ardesio", "Maestro della Cava", "cava", 2, 3,
     dueTipi("pietra", "brace", [...AIUTI_MAESTRO, "fonte", "ricordo", "sabbia"]),
     ["sorgente", "abisso"], { sigillo: "pietra", richiede: ["dante", "olga"], rivincita: "abisso" }),
+
+  // ── Serra (germoglio) ──
+  A("gemma", "Gemma", "Membro della Serra", "serra", 1, 2, dueTipi("germoglio", "marea", AIUTI_MEMBRO), ["sorgente"]),
+  A("ugo", "Ugo", "Membro della Serra", "serra", 1, 2, dueTipi("germoglio", "tuono", AIUTI_MEMBRO), ["sorgente"]),
+  A("silvano", "Silvano", "Maestro della Serra", "serra", 2, 3,
+    dueTipi("germoglio", "ombra", [...AIUTI_MAESTRO, "erbe", "fonte", "ricordo"]),
+    ["sorgente", "abisso"], { sigillo: "germoglio", richiede: ["gemma", "ugo"], rivincita: "abisso" }),
 
   // ── Torre dei Venti (tuono) ──
   A("zeno", "Zeno", "Membro della Torre", "torre", 1, 2, dueTipi("tuono", "ombra", AIUTI_MEMBRO), ["sorgente"]),
@@ -163,19 +159,18 @@ export const AVVERSARI: Avversario[] = [
     dueTipi("ombra", "tuono", [...AIUTI_MAESTRO, "erbe", "sabbia", "esca"]),
     ["sorgente", "abisso"], { sigillo: "ombra", richiede: ["ettore", "nives"], rivincita: "abisso" }),
 
-  // ── Faro: ogni guardiano gioca la suprema di una iniziale ──
-  A("aurelio", "Aurelio", "Primo guardiano del Faro", "faro", 3, 4,
-    componi(["marosone", ...TIPO.marea, ...TIPO.tuono, "taccuino", "borraccia", "fischietto", "bussola", "rete", "vento-nuovo", "esca"]),
-    ["corona"], { sigilli: 6 }),
-  A("selene", "Selene", "Seconda guardiana del Faro", "faro", 3, 4,
-    componi(["selvarbo", ...TIPO.germoglio, ...TIPO.ombra, "taccuino", "borraccia", "erbe", "bussola", "fonte", "sabbia", "ricordo"]),
-    ["corona"], { sigilli: 6, richiede: ["aurelio"] }),
-  A("gaspare", "Gaspare", "Terzo guardiano del Faro", "faro", 3, 4,
-    componi(["fiammagno", ...TIPO.brace, ...TIPO.pietra, "taccuino", "borraccia", "fischietto", "rete", "esca", "sabbia", "vento-nuovo"]),
-    ["corona"], { sigilli: 6, richiede: ["selene"] }),
+  // ── I campioni: ognuno gioca la suprema di una iniziale, nella regione dei suoi tipi ──
+  campione("gaspare", "Gaspare", "ardenti",
+    componi(["fiammagno", ...TIPO.brace, ...TIPO.pietra, "taccuino", "borraccia", "fischietto", "rete", "esca", "sabbia", "vento-nuovo"])),
+  campione("selene", "Selene", "verdi",
+    componi(["selvarbo", ...TIPO.germoglio, ...TIPO.ombra, "taccuino", "borraccia", "erbe", "bussola", "fonte", "sabbia", "ricordo"])),
+  campione("aurelio", "Aurelio", "scure",
+    componi(["marosone", ...TIPO.marea, ...TIPO.tuono, "taccuino", "borraccia", "fischietto", "bussola", "rete", "vento-nuovo", "esca"])),
+
+  // ── In cima al Faro ──
   A("nico-faro", "Nico", "In cima al Faro", "faro", 3, 4,
     componi(["tempestra", "vorago", ...TIPO.tuono, ...TIPO.ombra, "taccuino", "fischietto", "fonte", "vento-nuovo", "esca", "sabbia"]),
-    ["corona", "corona"], { sigilli: 6, richiede: ["gaspare"], rivincita: "corona" }),
+    ["corona", "corona"], { sigilli: [...TIPI], rivincita: "corona" }),
 ];
 
 export function avversario(id: string): Avversario {
@@ -184,6 +179,29 @@ export function avversario(id: string): Avversario {
   return a;
 }
 
-/** I maestri, uno per tipo, nell'ordine del ciclo dei tipi. */
+/** I maestri, uno per tipo, nell'ordine delle regioni. */
 export const MAESTRI = AVVERSARI.filter((a) => a.sigillo);
 export const SIGILLI_PER_IL_FARO = 6;
+/** L'ultimo duello: batterlo la prima volta fa partire i titoli di coda. */
+export const FINALE = "nico-faro";
+
+/**
+ * Un duello che conta: maestri, campioni e Nico. Sono più lunghi, quindi danno qualche Conchiglia
+ * in più (`economia.ts`, `sfide.ts`) e hanno la musica del maestro.
+ */
+export function importante(a: Avversario): boolean {
+  return !!a.sigillo || a.livello === 3;
+}
+
+/** Gli sfidanti di una palestra, nell'ordine in cui si affrontano (membri, poi il maestro). */
+export function sfidantiDi(palestraId: string): Avversario[] {
+  return AVVERSARI.filter((a) => a.luogo === palestraId);
+}
+
+/** Tutti quelli che si sfidano in una regione: le sue palestre e poi il campione. */
+export function sfidantiDellaRegione(r: Regione): Avversario[] {
+  return [...r.palestre.flatMap(sfidantiDi), avversario(r.campione)];
+}
+
+/** Le tre regioni con le palestre (cioè senza il Faro): quelle del giro dell'arcipelago. */
+export const REGIONI_CON_PALESTRE = REGIONI.filter((r) => r.palestre.length);

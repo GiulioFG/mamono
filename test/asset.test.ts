@@ -3,8 +3,7 @@ import { CARTELLE, catalogo, idDaPercorso, piuVicino } from "../src/asset/catalo
 import { analizza, leggimi, riepilogo } from "../src/asset/controllo.ts";
 import { ID_AIUTI, ID_CREATURE_CARTE } from "../src/carte/carte.ts";
 import { PERSONAGGI } from "../src/avventura/personaggi.ts";
-import { LUOGHI } from "../src/avventura/avversari.ts";
-import { TILE } from "../src/grafica/tile-elenco.ts";
+import { REGIONI } from "../src/avventura/regioni.ts";
 import { MUSICHE, SUONI } from "../src/audio/elenco.ts";
 import { NOME_LUNGO, leggiNomi, modelloNomi } from "../src/asset/nomi.ts";
 import { CREATURE, ID_CREATURE } from "../src/dati/creature.ts";
@@ -25,12 +24,8 @@ describe("catalogo degli asset", () => {
   it("tutto quello che il gioco disegna ha un posto dove essere sostituito", () => {
     for (const id of ID_CREATURE_CARTE) expect(ids.has(`creature/${id}`), id).toBe(true);
     for (const id of ID_AIUTI) expect(ids.has(`aiuti/${id}`), id).toBe(true);
-    for (const p of PERSONAGGI) {
-      expect(ids.has(`personaggi/${p.id}`), p.id).toBe(true);
-      expect(ids.has(`ritratti/${p.id}`), p.id).toBe(true);
-    }
-    for (const t of TILE) expect(ids.has(`tile/${t.id}`), t.id).toBe(true);
-    for (const l of LUOGHI) expect(ids.has(`mondo/${l.id}`), l.id).toBe(true);
+    for (const p of PERSONAGGI) expect(ids.has(`ritratti/${p.id}`), p.id).toBe(true);
+    for (const r of REGIONI) expect(ids.has(`regioni/${r.id}`), r.id).toBe(true);
     for (const s of Object.keys(SUONI)) expect(ids.has(`suoni/${s}`), s).toBe(true);
     for (const m of Object.keys(MUSICHE)) expect(ids.has(`musica/${m}`), m).toBe(true);
   });
@@ -38,7 +33,7 @@ describe("catalogo degli asset", () => {
   it("dal percorso all'id", () => {
     expect(idDaPercorso("creature/favillo.png")).toEqual({ id: "creature/favillo", estensione: "png" });
     expect(idDaPercorso("/asset/musica/duello.MP3")).toEqual({ id: "musica/duello", estensione: "mp3" });
-    expect(idDaPercorso(String.raw`asset\tile\erba.png`)).toEqual({ id: "tile/erba", estensione: "png" });
+    expect(idDaPercorso(String.raw`asset\regioni\verdi.png`)).toEqual({ id: "regioni/verdi", estensione: "png" });
     expect(idDaPercorso("favillo.png")).toBeNull();
     expect(idDaPercorso("creature/sotto/favillo.png")).toBeNull();
   });
@@ -83,7 +78,7 @@ describe("controllo della cartella", () => {
   });
 
   it("il LEGGIMI elenca ogni voce e il conto torna", () => {
-    const esito = analizza(["creature/favillo.png", "tile/erba.png"]);
+    const esito = analizza(["creature/favillo.png", "regioni/verdi.png"]);
     const testo = leggimi(esito);
     for (const a of catalogo()) expect(testo, a.id).toContain(`${a.id}.`);
     expect(testo).toContain(`2 su ${catalogo().length}`);

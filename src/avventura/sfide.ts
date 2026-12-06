@@ -1,17 +1,17 @@
 import type { StatoDuello } from "../duello/regole.ts";
 import { intero, mescola, type ConSeme } from "../motore/casuale.ts";
-import { AVVERSARI, avversario } from "./avversari.ts";
+import { AVVERSARI, avversario, importante } from "./avversari.ts";
 import type { Premio } from "./economia.ts";
 import { battuto, dai, type Partita } from "./partita.ts";
 
 /**
  * Le SFIDE DEL GIORNO: tre rivincite con una regola in più («vinci entro 8 dei tuoi turni»,
- * «senza perdere creature»…), che cambiano a mezzanotte. Si accettano dalla bacheca o dal menu di
- * pausa, si giocano come un duello qualunque (premi normali compresi) e, se la regola è
+ * «senza perdere creature»…), che cambiano a mezzanotte. Si accettano dalla bacheca (la voce
+ * «Sfide del giorno» di ogni regione), si giocano come un duello qualunque (premi normali compresi) e, se la regola è
  * rispettata, danno in più il premio della sfida. Ognuna si vince una volta sola al giorno.
  *
  * Perché solo sfidanti GIÀ BATTUTI: una sfida si accetta da qualunque posto, e se potesse essere
- * il maestro di un circolo si prenderebbe il sigillo dalla bacheca saltando la storia. E perché
+ * il maestro di una palestra si prenderebbe il sigillo dalla bacheca saltando la storia. E perché
  * gli sfidanti si FISSANO la prima volta che le sfide del giorno si guardano (`fissaGiorno`):
  * calcolati ogni volta, battere qualcuno di nuovo a metà giornata cambierebbe le sfide sotto il
  * naso di chi le stava facendo, e una già vinta potrebbe tornare da vincere.
@@ -62,7 +62,7 @@ const REGOLE: Array<{ regola: Regola; conchiglie: number }> = [
   { regola: { r: "senza-evoluzioni" }, conchiglie: 60 },
   { regola: { r: "senza-aiuti" }, conchiglie: 50 },
 ];
-/** In più per uno sfidante che conta (un maestro, un guardiano del Faro): sono duelli più lunghi. */
+/** In più per uno sfidante che conta (un maestro, un campione, Nico): sono duelli più lunghi. */
 const EXTRA_IMPORTANTE = 20;
 /** L'ultima sfida del giorno dà anche una busta: è il motivo per farle tutte e tre. */
 const BUSTA_DELL_ULTIMA = "sorgente" as const;
@@ -115,7 +115,11 @@ export function fissaGiorno(p: Partita, giorno: string): Partita {
  * Vuoto se non hai ancora battuto nessuno.
  */
 export function sfideDelGiorno(p: Partita, giorno: string): Sfida[] {
-  const avversari = p.sfide.giorno === giorno && p.sfide.avversari.length ? p.sfide.avversari : scegliAvversari(p, giorno);
+  // Un id che non esiste più (salvataggio vecchio non ancora ripulito) non deve far cadere la
+  // schermata: si ricalcola come se il giorno non fosse fissato.
+  const fissati = p.sfide.giorno === giorno ? p.sfide.avversari : [];
+  const validi = fissati.length && fissati.every((id) => AVVERSARI.some((a) => a.id === id));
+  const avversari = validi ? fissati : scegliAvversari(p, giorno);
   if (!avversari.length) return [];
   const s = semeDelGiorno(giorno);
   // Tre regole DIVERSE: una scelta per tipo di regola, poi a caso fra le sue varianti.
@@ -124,7 +128,7 @@ export function sfideDelGiorno(p: Partita, giorno: string): Sfida[] {
     const varianti = REGOLE.filter((x) => x.regola.r === r);
     const scelta = varianti[intero(s, varianti.length)];
     const a = avversario(avversari[i]);
-    const extra = a.sigillo || a.luogo === "faro" ? EXTRA_IMPORTANTE : 0;
+    const extra = importante(a) ? EXTRA_IMPORTANTE : 0;
     const premio: Premio = { conchiglie: scelta.conchiglie + extra };
     if (i === SFIDE_AL_GIORNO - 1) premio.buste = [BUSTA_DELL_ULTIMA];
     return { id: `${giorno}/${i}`, giorno, avversario: a.id, regola: structuredClone(scelta.regola), premio };

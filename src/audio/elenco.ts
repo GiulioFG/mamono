@@ -7,9 +7,6 @@ export const SUONI = {
   cursore: "Il cursore si sposta in un menu",
   conferma: "Scelta confermata (tasto A)",
   annulla: "Indietro (tasto B)",
-  testo: "Una lettera che compare nei dialoghi (suona ogni tanto)",
-  urto: "Sbatti contro un muro",
-  porta: "Entri o esci da un luogo",
   pesca: "Peschi una carta",
   carta: "Giochi una carta sul tavolo",
   /** Il nome viene da quando c'erano le energie: resta, così un file già messo in `asset/` vale ancora. */
@@ -32,12 +29,11 @@ export const SUONI = {
 
 export const MUSICHE = {
   titolo: "Schermata iniziale",
-  mondo: "Mappa dell'arcipelago",
-  osservatorio: "Dentro l'Osservatorio",
-  circolo: "Dentro i circoli",
-  faro: "Dentro il Faro",
-  duello: "Duello con un membro",
-  "duello-maestro": "Duello con un maestro, un guardiano o Nico",
+  mondo: "La scelta della regione",
+  circolo: "Una regione, fra le palestre",
+  faro: "Il Faro",
+  duello: "Duello con un membro di una palestra",
+  "duello-maestro": "Duello con un maestro, un campione o Nico",
   vittoria: "Dopo una vittoria (breve, non ripete)",
   sconfitta: "Dopo una sconfitta (breve, non ripete)",
   finale: "I titoli di coda",

@@ -1,10 +1,9 @@
 import { aspettiDi, eBase, idAssetAspetto, nomeAspetto } from "../carte/aspetti.ts";
 import { ID_AIUTI, ID_CREATURE_CARTE, carta } from "../carte/carte.ts";
 import { BUSTE } from "../carte/buste.ts";
-import { LUOGHI } from "../avventura/avversari.ts";
 import { PERSONAGGI } from "../avventura/personaggi.ts";
+import { MISURA_MAPPA, REGIONI } from "../avventura/regioni.ts";
 import { MUSICHE, SUONI } from "../audio/elenco.ts";
-import { TILE } from "../grafica/tile-elenco.ts";
 import { TIPI } from "../motore/tipi.ts";
 
 /**
@@ -15,7 +14,7 @@ import { TIPI } from "../motore/tipi.ts";
  * basta mettere un file con il nome giusto nella cartella giusta:
  *
  *     asset/creature/favillo.png      → l'illustrazione di Favillo su carte, album e duelli
- *     asset/personaggi/giocatore.png  → il tuo personaggio nel mondo
+ *     asset/regioni/ardenti.png       → la mappa delle Isole Ardenti
  *     asset/musica/duello.mp3         → la musica dei duelli
  *
  * L'estensione è libera fra quelle elencate in ESTENSIONI. L'elenco completo, con misure e
@@ -25,7 +24,7 @@ import { TIPI } from "../motore/tipi.ts";
  * Questo file è PURO (niente browser): lo legge anche lo script `scripts/asset.ts` da Node.
  */
 
-export type Formato = "immagine" | "foglio" | "suono" | "musica" | "carattere";
+export type Formato = "immagine" | "suono" | "musica" | "carattere";
 
 export interface Asset {
   /** «cartella/nome»: è anche il percorso dentro `asset/`, senza estensione. */
@@ -50,7 +49,6 @@ export interface Cartella {
 
 export const ESTENSIONI: Record<Formato, string[]> = {
   immagine: ["png", "webp", "gif", "jpg", "jpeg", "svg", "avif"],
-  foglio: ["png", "webp", "gif"],
   suono: ["wav", "mp3", "ogg", "m4a"],
   musica: ["mp3", "ogg", "m4a", "wav"],
   carattere: ["woff2", "woff", "ttf", "otf"],
@@ -102,37 +100,21 @@ export const CARTELLE: Cartella[] = [
       "Lascia trasparente tutto quello che non è bordo, o coprirai la carta. Se il tuo bordo è più spesso di quello del gioco, allarga --carta-spessore in asset/carte.css. Le carte piccole sono un po' più basse (5:6): la cornice si adatta.",
   },
   {
-    id: "personaggi",
-    titolo: "Personaggi (sprite)",
-    descrizione: "Chi cammina nel mondo: tu, la professoressa, i duellanti, gli abitanti.",
-    formato: "foglio",
-    misura: "foglio 32×64: 2 colonne × 4 righe di riquadri 16×16",
-    consiglio:
-      "Righe dall'alto: guarda giù, su, sinistra, destra. Colonne: passo 1, passo 2. Va bene qualunque misura dei riquadri, purché il foglio sia alto il doppio di quanto è largo. Un'immagine con altre proporzioni vale come figura ferma, uguale in tutte le direzioni. Dall'Officina puoi scaricare il modello attuale e ridisegnarci sopra.",
-  },
-  {
     id: "ritratti",
     titolo: "Ritratti",
-    descrizione: "Il volto accanto ai dialoghi e nella presentazione dei duelli. Senza ritratto si usa lo sprite ingrandito.",
+    descrizione: "Il volto degli sfidanti nelle schede delle palestre e nella presentazione dei duelli (il tuo, «giocatore», solo nella presentazione). Senza ritratto il gioco disegna un mezzo busto a pixel.",
     formato: "immagine",
     misura: "128×128, quadrata",
     consiglio: "Mezzo busto, sfondo trasparente o pieno.",
   },
   {
-    id: "tile",
-    titolo: "Tessere del mondo (tile)",
-    descrizione: "I pezzi con cui sono costruiti gli interni: pavimenti, muri, mobili, acqua…",
+    id: "regioni",
+    titolo: "Mappe delle regioni",
+    descrizione: "Lo sfondo di ogni regione, con sopra i pulsanti delle palestre e del campione. Senza mappa il gioco mette il mare e un'isola col colore di ogni palestra.",
     formato: "immagine",
-    misura: "16×16, quadrata",
-    consiglio: "Le tessere si affiancano: i bordi di pavimenti, erba e acqua devono combaciare con se stessi. Le tessere «solide» (muri, mobili) vanno disegnate piene, senza trasparenza.",
-  },
-  {
-    id: "mondo",
-    titolo: "Mappa dell'arcipelago",
-    descrizione: "«mappa» è lo sfondo della mappa del mondo; gli altri sono i simboli dei luoghi sopra la mappa.",
-    formato: "immagine",
-    misura: "mappa 320×240 (4:3); simboli dei luoghi 32×32",
-    consiglio: "I luoghi stanno sempre negli stessi punti (vedi «Officina degli asset» → Mappa): disegna isole e coste attorno a quelle posizioni.",
+    misura: `${MISURA_MAPPA.larghezza}×${MISURA_MAPPA.altezza} (4:3)`,
+    consiglio:
+      "I pulsanti stanno sempre negli stessi punti: le due palestre in basso a sinistra e a destra, il campione in alto al centro (dall'Officina scarichi il modello con i punti segnati). Lascia lì qualcosa di riconoscibile, un'isola o un edificio.",
   },
   {
     id: "interfaccia",
@@ -174,12 +156,10 @@ const MISURA: Record<string, string> = {
   "interfaccia/dorso": "250×350 (5:7)",
   "interfaccia/sfondo-titolo": "1280×720 o più",
   "interfaccia/sfondo-duello": "1280×720 o più",
-  "mondo/mappa": "320×240 (4:3)",
 };
 
 export function misuraDi(a: Asset): string {
   if (MISURA[a.id]) return MISURA[a.id];
-  if (a.cartella === "mondo") return "32×32 (simbolo sulla mappa)";
   if (a.id.startsWith("interfaccia/busta-")) return "250×350 (5:7)";
   if (a.id.startsWith("interfaccia/sigillo-")) return "256×256 (nella consegna si vede grande)";
   return CARTELLE.find((c) => c.id === a.cartella)?.misura ?? "";
@@ -201,7 +181,6 @@ function voce(cartella: string, nome: string, etichetta: string): Asset {
 
 /** Tutti gli asset sostituibili, nell'ordine delle cartelle. */
 export function catalogo(): Asset[] {
-  const personaggi = PERSONAGGI.map((p) => voce("personaggi", p.id, p.nome));
   // Gli aspetti dipendono dai temi di `asset/aspetti.txt`: chi chiama il catalogo li ha già letti
   // (nel gioco `dati/temi-tuoi.ts`, nello script `scripts/asset.ts`).
   const aspetti = ID_CREATURE_CARTE.flatMap((id) =>
@@ -219,11 +198,8 @@ export function catalogo(): Asset[] {
     voce("cornici", "aiuto", "Aiuti"),
     voce("cornici", "rara", "Rare (vince su tipo e aiuto)"),
     voce("cornici", "cromatica", "Cromatiche (vince su tutte)"),
-    ...personaggi,
     ...PERSONAGGI.map((p) => voce("ritratti", p.id, p.nome)),
-    ...TILE.map((t) => voce("tile", t.id, t.nome)),
-    voce("mondo", "mappa", "Mappa dell'arcipelago"),
-    ...LUOGHI.map((l) => voce("mondo", l.id, l.nome)),
+    ...REGIONI.map((r) => voce("regioni", r.id, r.nome)),
     voce("interfaccia", "titolo", "Logo del titolo"),
     voce("interfaccia", "sfondo-titolo", "Sfondo della schermata iniziale"),
     voce("interfaccia", "sfondo-duello", "Sfondo del tavolo da duello"),

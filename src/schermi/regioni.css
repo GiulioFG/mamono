@@ -1,0 +1,386 @@
+/*
+ * La scelta della regione (riquadri) e la regione (mappa coi pulsanti, scheda della palestra).
+ * Classi col prefisso reg-. I colori dei tipi arrivano dalla schermata come --t1/--t2 (regione) e
+ * --tipo (palestra).
+ */
+
+/* ── La scelta della regione ─────────────────────────────────────────────────────────────── */
+
+.reg-corpo {
+  padding: 14px 14px 32px;
+  max-width: 900px;
+  width: 100%;
+  margin: 0 auto;
+  display: grid;
+  gap: 14px;
+  align-content: start;
+}
+.reg-intro {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--carta-2);
+  line-height: 1.45;
+}
+
+.reg-riquadri {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr));
+  gap: 14px;
+}
+
+.reg-riquadro {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+  text-align: left;
+  min-height: 170px;
+  padding: 14px 16px;
+  border: var(--bordo) solid #0a0b16;
+  border-radius: 8px;
+  color: var(--carta);
+  background:
+    radial-gradient(ellipse 70% 60% at 15% 100%, color-mix(in srgb, var(--t1) 55%, transparent), transparent 70%),
+    radial-gradient(ellipse 70% 60% at 90% 90%, color-mix(in srgb, var(--t2) 50%, transparent), transparent 70%),
+    linear-gradient(#1d2556, #0b0f2a);
+  box-shadow: 0 4px 0 #0a0b16;
+  transition: transform 0.08s;
+}
+/* Il bordo d'oro dice dov'è il cursore. Al passaggio del mouse solo dove c'è davvero un mouse: su un
+   telefono l'«hover» resta attaccato all'ultimo tocco, e si vedevano due riquadri scelti insieme. */
+.reg-riquadro.scelta {
+  outline: 3px solid var(--oro);
+  outline-offset: 2px;
+}
+@media (hover: hover) {
+  .reg-riquadro:hover {
+    outline: 3px solid var(--oro);
+    outline-offset: 2px;
+  }
+}
+.reg-riquadro:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #0a0b16;
+}
+.reg-riquadro--chiuso {
+  filter: saturate(0.35) brightness(0.75);
+}
+.reg-riquadro-nome {
+  font-size: 1.2rem;
+  font-weight: 800;
+  color: var(--oro);
+  letter-spacing: 0.03em;
+}
+.reg-riquadro-desc {
+  font-size: 0.8rem;
+  color: var(--carta-2);
+  line-height: 1.4;
+}
+.reg-riquadro-palestre {
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+.reg-conto,
+.reg-chiusa {
+  font-size: 0.75rem;
+  color: var(--carta-3);
+}
+
+.reg-sigilli {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+}
+.reg-sigilli .sigillo {
+  width: 1.6em;
+  height: 1.6em;
+}
+.reg-sigillo--manca {
+  filter: grayscale(1) brightness(0.6);
+  opacity: 0.35;
+}
+.reg-sigilli--testata .sigillo {
+  width: 1.4em;
+  height: 1.4em;
+}
+.reg-sigilli--scheda {
+  vertical-align: middle;
+  margin-left: 4px;
+}
+@media (max-width: 480px) {
+  .reg-sigilli--testata {
+    display: none;
+  }
+}
+
+/* ── La regione: le voci fisse ───────────────────────────────────────────────────────────── */
+
+.reg-barra {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: center;
+  padding: 10px 10px 4px;
+}
+.reg-voce {
+  position: relative;
+}
+.reg-voce.scelta {
+  outline: 3px solid var(--oro);
+  outline-offset: 2px;
+}
+.reg-badge {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.5em;
+  height: 1.5em;
+  padding: 0 0.35em;
+  border-radius: 999px;
+  background: var(--rosso);
+  color: #fff;
+  font-size: 0.75em;
+}
+
+/* ── La mappa ────────────────────────────────────────────────────────────────────────────── */
+
+/* La mappa sta in alto, sotto le voci, e la riga d'aiuto subito sotto: centrata nello spazio
+   libero, sul telefono lasciava un vuoto sopra e uno sotto. */
+.reg-mappa-box {
+  flex: none;
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  padding: 8px 10px;
+  min-height: 0;
+}
+/* 4:3 come l'immagine: i pulsanti sono in percentuale, quindi la mappa non si deforma mai. */
+.reg-mappa {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  width: min(100%, calc((100dvh - 210px) * 4 / 3));
+  min-width: min(100%, 300px);
+  border: var(--bordo) solid #0a0b16;
+  border-radius: 10px;
+  overflow: hidden;
+  background: linear-gradient(#1d2556, #080a1c);
+  box-shadow: 0 4px 0 #0a0b16;
+}
+.reg-mappa-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  user-select: none;
+}
+
+/* `width: max-content`: un elemento assoluto si allarga solo fino al bordo della mappa a partire
+   da `left`, quindi il pulsante a destra (left 73%) si stringeva e il nome finiva tagliato. */
+.reg-posto {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: max-content;
+  max-width: 46%;
+  padding: 6px 12px 6px 8px;
+  border: var(--bordo) solid var(--inchiostro);
+  border-radius: 999px;
+  background: var(--carta);
+  color: var(--inchiostro);
+  box-shadow: var(--gradino);
+  text-align: left;
+  font-size: clamp(0.7rem, 1.6vw, 0.95rem);
+}
+.reg-posto.scelta {
+  outline: 3px solid var(--oro);
+  outline-offset: 2px;
+}
+@media (hover: hover) {
+  .reg-posto:hover {
+    outline: 3px solid var(--oro);
+    outline-offset: 2px;
+  }
+}
+.reg-posto:active {
+  transform: translate(-50%, calc(-50% + 3px));
+  box-shadow: 0 1px 0 var(--inchiostro);
+}
+.reg-posto-tipo {
+  width: 1.8em;
+  height: 1.8em;
+  flex: none;
+}
+.reg-posto-testo {
+  display: grid;
+  min-width: 0;
+}
+.reg-posto-testo b {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.reg-posto-testo small {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.78em;
+  color: var(--inchiostro-2);
+}
+.reg-posto-sigillo {
+  width: 1.2em;
+  height: 1.2em;
+}
+.reg-posto--campione {
+  background: var(--oro);
+}
+.reg-posto--chiuso {
+  filter: saturate(0.4);
+  opacity: 0.85;
+}
+.reg-posto-volto {
+  width: 2.4em;
+  height: 2.4em;
+  flex: none;
+  border-radius: 50%;
+  overflow: hidden;
+  background: var(--notte-2);
+  border: 2px solid var(--inchiostro);
+}
+.reg-posto-ritratto {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.reg-aiuto {
+  margin: 0 auto 14px;
+  padding: 0 14px;
+  font-size: 0.78rem;
+  color: var(--carta-3);
+  text-align: center;
+}
+
+/* ── La scheda di una palestra ───────────────────────────────────────────────────────────── */
+
+.reg-velo {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  place-items: center;
+  padding: 14px;
+  background: rgba(5, 6, 26, 0.7);
+  animation: entra-schermo 0.12s ease-out;
+}
+.reg-scheda {
+  width: min(560px, 100%);
+  max-height: 100%;
+  overflow: auto;
+  display: grid;
+  gap: 8px;
+}
+.reg-scheda-testa {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.reg-scheda-testa h2 {
+  margin: 0;
+  flex: 1;
+  font-size: 1.15rem;
+}
+.reg-scheda-sotto {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--inchiostro-2);
+  line-height: 1.45;
+}
+.reg-scheda-tipo {
+  width: 1.4em;
+  height: 1.4em;
+  vertical-align: middle;
+}
+
+.reg-voci .voce-menu {
+  align-items: flex-start;
+  padding-top: 0.6em;
+  padding-bottom: 0.6em;
+}
+.reg-voci .voce-menu > span {
+  flex: 1;
+  min-width: 0;
+}
+.reg-voci .voce-menu::before {
+  top: 1.4em;
+}
+.reg-voci > li + li {
+  border-top: 2px solid var(--carta-3);
+}
+.reg-voci .voce-nota {
+  margin-top: 0.35em;
+  color: var(--rosso);
+  font-weight: 700;
+}
+
+.reg-sfidante {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.reg-ritratto {
+  width: 56px;
+  height: 56px;
+  flex: none;
+  border: 2px solid var(--inchiostro);
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--notte-2);
+}
+.reg-ritratto-img {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.reg-info {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  flex: 1;
+}
+.reg-chi small {
+  color: var(--inchiostro-2);
+}
+.reg-dettagli {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  font-size: 0.78rem;
+  color: var(--inchiostro-2);
+}
+.reg-ko {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+.reg-ko-pallino {
+  width: 0.65em;
+  height: 0.65em;
+  border-radius: 50%;
+  background: var(--rosso);
+  border: 1px solid var(--inchiostro);
+}
+.reg-premio {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.reg-timbro {
+  flex: none;
+  font-weight: 900;
+  font-size: 1.3rem;
+  color: var(--verde);
+}
+.reg-sfidante--battuto .reg-ritratto {
+  border-color: var(--verde);
+}

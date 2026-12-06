@@ -369,6 +369,9 @@
   min-height: 1.2em;
   animation: buste-lampeggia 1.4s steps(2) infinite;
 }
+.buste-dopo {
+  margin-top: 6px;
+}
 @keyframes buste-lampeggia {
   50% {
     opacity: 0.35;

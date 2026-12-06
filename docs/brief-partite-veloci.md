@@ -70,9 +70,9 @@ Si raggruppano in tre regioni da due palestre più un campione; il Faro resta la
 
 | Regione | Palestre | Campione |
 |---|---|---|
-| Isole Ardenti | Fucina (brace), Cava (pietra) | il primo guardiano del Faro |
-| Isole Verdi | Serra (germoglio), Torre dei Venti (tuono) | il secondo guardiano |
-| Isole Scure | Porto (marea), Biblioteca (ombra) | il terzo guardiano |
+| Isole Ardenti | Fucina (brace), Cava (pietra) | Gaspare (gioca Fiammagno) |
+| Isole Verdi | Serra (germoglio), Torre dei Venti (tuono) | Selene (gioca Selvarbo) |
+| Isole Scure | Porto (marea), Biblioteca (ombra) | Aurelio (gioca Marosone) |
 | **Il Faro** | si apre con i sei sigilli | Nico |
 
 - In ogni palestra si sfidano i due membri e poi il maestro, che dà il sigillo (come adesso).
@@ -289,8 +289,9 @@ Ogni fase finisce con il gioco giocabile e i test verdi.
    KO), effetti e aiuti convertiti, mazzi da 20 per i tre iniziali e per tutti gli avversari,
    intelligenza del gioco. Prima di tutto il resto perché fissa i numeri da scrivere sulle carte.
    Decisioni prese strada facendo (sezione 12).
-2. **Il percorso corto.** Via tutorial, dialoghi, movimento, duello di prova e luccichii; titolo
-   → mazzo → regione → palestra → duello; regioni e Faro.
+2. **Il percorso corto.** *(Fatta il 06/12/2026.)* Via tutorial, dialoghi, movimento, duello di
+   prova e luccichii; titolo → mazzo → regione → palestra → duello; regioni e Faro. Decisioni
+   prese strada facendo (sezione 13).
 3. **Le carte immagine.** Carta vuota e guide in `asset/modelli/`, `asset/carte/` e `nomi.txt`
    che partono vuoti, `VALORI.md`, carta provvisoria, cromatica unica; via cornici, temi degli
    aspetti, `carte.css`, energie dagli asset. I file che hai già in `asset/` non li tocco.
@@ -321,3 +322,32 @@ quante Conchiglie vale un doppione. Si cambiano tutti da un solo file di numeri.
 - **Teo**, il duello di prova, gioca senza l'Acqua di fonte (al suo posto Vento nuovo): i mazzi
   iniziali lo battono il 71% delle volte. È un punto da tarare giocando.
 - Un duello fra due avversari automatici dura in media 13-16 turni in tutto, cioè 7-8 a testa.
+
+## 13. Cosa è cambiato strada facendo (fase 2)
+
+- **Teo e il primo Nico** (quello dell'Osservatorio) non ci sono più: erano tappe del tutorial.
+  Nico si incontra solo in cima al Faro.
+- **I campioni sono i tre guardiani di prima**, ognuno nella regione del tipo della sua suprema:
+  Gaspare (Fiammagno) alle Isole Ardenti, Selene (Selvarbo) alle Isole Verdi, Aurelio (Marosone)
+  alle Isole Scure. Chi parte con Favillo trova nelle Isole Ardenti un campione col suo stesso
+  fuoco, evoluto fino in fondo. Mazzi e livelli sono quelli di prima.
+- **Il Faro è il quarto riquadro** della scelta della regione: col lucchetto e il motivo («ne hai
+  N») finché i sigilli non sono sei. Dentro, la mappa ha un solo pulsante: Nico.
+- **Il nome non si scrive più**: nel duello sei «Tu». Con i dialoghi se ne va anche l'opzione
+  «Testo» (la velocità delle frasi), che non aveva più niente da regolare.
+- **Le musiche restano**, riassegnate: quella del mondo suona nella scelta della regione, quella
+  dei circoli dentro una regione, quella del Faro al Faro. Se ne vanno quella dell'Osservatorio e
+  i suoni dei passi contro un muro, delle porte e delle lettere che scorrono.
+- **I salvataggi della fase 1 si continuano**: la partita perde posizione, nome e luccichii
+  trovati, tiene carte, mazzi, vittorie, sigilli e Conchiglie, e riparte dalla scelta della regione.
+- **«Apri più tardi»**: davanti alla busta chiusa un pulsante manda in Bottega quelle che restano.
+- **I ritratti** senza file sono il mezzo busto a pixel di prima, disegnato dal codice: gli sprite
+  che camminavano non ci sono più, i volti servivano ancora.
+- **Officina**: via le cartelle dei personaggi, delle tessere e del mondo; c'è `regioni/`
+  (1200×900), con il modello da scaricare anche con i pulsanti segnati.
+- **Obiettivi**: via «Cinque luccichii»; «Giro dell'arcipelago» chiede gli sfidanti delle tre
+  regioni, campioni compresi.
+- **La curva di difficoltà** non controlla più Teo ma i membri delle palestre: in media si battono
+  circa tre volte su quattro, il più duro (Gemma) il 58%.
+- **Due correzioni trovate provando**: arrendersi durante la presentazione o la preparazione del
+  campo ora chiude davvero il duello (prima restava fermo lì); Esc chiude schede e menu come B.

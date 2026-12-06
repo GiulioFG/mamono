@@ -1,6 +1,6 @@
 import { suona } from "../audio/audio.ts";
 import { SIGILLI_PER_IL_FARO } from "../avventura/avversari.ts";
-import { apriBustaPartita, aspettiPosseduti, aspettoMostrato, scegliAspetto } from "../avventura/partita.ts";
+import { apriBustaPartita, aspettiPosseduti, aspettoMostrato, dai, scegliAspetto } from "../avventura/partita.ts";
 import { chiaveAspetto, eBase, nomeAspetto, type Aspetto } from "../carte/aspetti.ts";
 import { BUSTE, type SerieBusta } from "../carte/buste.ts";
 import { carta, nomeTipo } from "../carte/carte.ts";
@@ -10,6 +10,7 @@ import { htmlBusta, htmlCarta, htmlDorso, htmlSigillo } from "./carta-vista.ts";
 import { cartaGrande } from "./collezione-comune.ts";
 import { segnaNuove } from "./collezione-calcoli.ts";
 import { ascolta } from "./input.ts";
+import { avviso } from "./menu.ts";
 import { aggiorna, haPartita, partita } from "./stato.ts";
 
 /**
@@ -21,6 +22,10 @@ import { aggiorna, haPartita, partita } from "./stato.ts";
  * a metà rivelazione le ha comunque.
  *
  * A = avanti, B = salta l'animazione (gira tutte le carte rimaste). Toccare il palco vale A.
+ *
+ * Davanti a una busta chiusa c'è anche «Apri più tardi»: le buste che restano vanno fra quelle da
+ * aprire (`busteDaAprire`) e aspettano in Bottega. Vale per quelle appena vinte e per quelle prese
+ * dalla Bottega, che così ci tornano.
  */
 
 interface DatiBuste {
@@ -109,6 +114,7 @@ const buste: Schermata = (sezione, dati: DatiBuste) => {
         <h2 class="buste-titolo">${esc(b.nome)}</h2>
         <p class="buste-nota">${esc(b.descrizione)}</p>
         <p class="buste-aiuto">Tocca la busta o premi A per aprirla</p>
+        <button type="button" class="bottone piccolo buste-dopo">${elenco.length - k > 1 ? `Apri le ${elenco.length - k} buste più tardi` : "Apri più tardi"}</button>
       </div>`;
     const busta = palco.querySelector<HTMLElement>(".buste-busta")!;
     let aperta = false;
@@ -127,6 +133,7 @@ const buste: Schermata = (sezione, dati: DatiBuste) => {
       suona("busta");
       busta.classList.add("aperta");
       palco.querySelector(".buste-aiuto")!.textContent = "";
+      palco.querySelector(".buste-dopo")?.remove();
       const nuove = segnaNuove(carte, prima);
       attendi(STRAPPO_MS, () => rivela(k, carte, nuove, aspetti));
       avanti = () => {};
@@ -138,6 +145,14 @@ const buste: Schermata = (sezione, dati: DatiBuste) => {
     busta.addEventListener("click", apri);
     avanti = apri;
     salta = apri;
+    palco.querySelector(".buste-dopo")!.addEventListener("click", () => {
+      if (aperta) return;
+      const restano = elenco.slice(k);
+      aggiorna((p) => dai(p, { buste: restano }));
+      suona("annulla");
+      avviso(restano.length === 1 ? "La busta ti aspetta in Bottega." : `Le ${restano.length} buste ti aspettano in Bottega.`);
+      fine();
+    });
   };
 
   // ── 3. Le carte, una alla volta ──

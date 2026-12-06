@@ -18,7 +18,7 @@ export function conchiglie(n: number): string {
   return `${n} ${n === 1 ? VALUTA.una : VALUTA.tante}`;
 }
 
-/** Quello che si vince (obiettivi, sfide, luccichii). Le buste vanno fra quelle da aprire. */
+/** Quello che si vince (obiettivi, sfide). Le buste vanno fra quelle da aprire. */
 export interface Premio {
   conchiglie?: number;
   buste?: SerieBusta[];
@@ -41,7 +41,7 @@ export const PREZZI: Record<SerieBusta, number> = { sorgente: 100, abisso: 150, 
 
 /** In vendita da quando: la Sorgente dal primo mazzo, l'Abisso dal primo sigillo, la Corona dal Faro. */
 export function inVendita(p: { sigilli: readonly unknown[]; storia: Record<string, boolean> }, serie: SerieBusta): { si: true } | { si: false; perche: string } {
-  if (!p.storia["mazzo-scelto"]) return { si: false, perche: "Prima ti serve un mazzo: parla con la professoressa." };
+  if (!p.storia["mazzo-scelto"]) return { si: false, perche: "Prima ti serve un mazzo." };
   if (serie === "abisso" && p.sigilli.length < 1) return { si: false, perche: "Arriva col primo sigillo." };
   if (serie === "corona" && !p.storia["faro-aperto"]) return { si: false, perche: "Arriva quando il Faro si apre (tutti e sei i sigilli)." };
   return { si: true };
@@ -52,7 +52,7 @@ export function inVendita(p: { sigilli: readonly unknown[]; storia: Record<strin
 export const GUADAGNI = {
   /** La prima volta che batti qualcuno. */
   primaVittoria: 60,
-  /** …se è un maestro di circolo o un guardiano del Faro. */
+  /** …se è un maestro, un campione o Nico (`importante` in `avversari.ts`). */
   primaVittoriaMaestro: 120,
   rivincita: 25,
   pareggio: 10,
