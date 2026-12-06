@@ -15,8 +15,8 @@ Le evoluzioni smettono di essere carte. Nel mazzo c'è **una carta per creatura*
 Nessuna via vince sempre su un'altra: non c'è un sasso-carta-forbice. Conta quale serve **in quel
 momento**, con quel mazzo e contro quel tavolo. È lì che sta l'abilità.
 
-Una partita, anche fra due mazzi lenti giocati con calma, dura **al massimo 10 minuti**. Non è una
-speranza: è una regola (sezione 7).
+Una partita, anche fra due mazzi lenti giocati con calma, dura **al massimo 10 minuti**. Lo
+garantiscono il mazzo, che fa da orologio, e il Tramonto (sezione 7).
 
 Le decisioni prese il 06/12/2026:
 
@@ -29,6 +29,9 @@ Le decisioni prese il 06/12/2026:
 | Attacchi | **uno per creatura**, e costa sempre almeno 1 mana |
 | PV | da **50 a 250** |
 | Monete | **via tutte**: ogni effetto è certo |
+| Mazzo vuoto | **si perde**, come adesso |
+| Leggendarie | **nessun limite** per mazzo; non si evolvono |
+| Le evolute di adesso | diventano la fase 1 di una via, come nella tabella della sezione 9 |
 
 ---
 
@@ -47,7 +50,7 @@ Le decisioni prese il 06/12/2026:
   | 6 basi | 87% | 48% |
 
   Chi non ha basi in mano rimescola e ripesca, come adesso.
-- **Al massimo una leggendaria** per mazzo, anche per gli sfidanti.
+- **Le leggendarie non hanno limiti**: un mazzo può averle tutte e tre.
 - **La leggendaria non è una base**: non si sceglie come attiva iniziale, non evita il
   rimescolamento e gli effetti che cercano basi non la trovano. Si gioca solo dalla mano, a 6 mana.
 - Le 3 carte premio si mettono da parte dopo le mani, come adesso. Con una copia per carta, ogni
@@ -155,7 +158,7 @@ sua famiglia. Lo stesso effetto può comparire su più creature, con numeri dive
   leggendarie non fa niente.
 - **Colpisci e torna**: dopo il colpo questa creatura si scambia, gratis, con una tua in panchina.
 - **Furto**: guardi la mano avversaria e scarti un aiuto.
-- **Studio**: peschi 2 carte.
+- **Studio**: peschi finché hai 4 carte in mano.
 - **Veleno**, **Sonno**, **Confusione**: il difensore prende la condizione (sezione 6).
 
 **In che ordine si contano i danni**
@@ -201,26 +204,31 @@ La paralisi si toglie: senza monete era uguale al sonno.
 
 Un **giro** è un tuo turno più uno dell'avversario.
 
-- **Si vince** prendendo l'ultimo premio, o quando l'avversario resta senza creature in campo.
-- **A mazzo vuoto non si perde più: si salta la pescata.** È un cambio rispetto a adesso. Con le
-  carte premio un duello su cinque finiva così, quasi sempre a un premio dalla fine. E con 20 carte, chi gioca per
-  secondo resterebbe senza carte un turno prima dell'altro: le partite lente le deciderebbe chi
-  comincia.
+- **Si vince** come adesso: prendendo l'ultimo premio, quando l'avversario resta senza creature in
+  campo, o quando deve pescare e il suo mazzo è vuoto.
+- **Il mazzo fa da orologio.** Dalle 20 carte tolte le 5 della mano e i 3 premi ne restano 12. Chi
+  gioca per secondo parte con una carta in più in mano, quindi resta senza carte al suo 12° turno;
+  chi comincia al 13°. **Nessun aiuto rimette carte nel mazzo**, così il conto non si allunga.
+- **Pescare ha un prezzo**: ogni carta pescata con un aiuto o con un attacco avvicina la fine del
+  tuo mazzo. Saperlo dosare è parte dell'abilità, e l'intelligenza del gioco ne tiene conto.
 - **Il Tramonto**: dal 9° giro ogni attacco fa danni in più, sempre di più. +30 al 9° giro, +60 al
   10°, +90 all'11°, +120 al 12°. Il gioco lo annuncia con una scritta al primo turno del 9° giro.
-- **Fine al 12° giro.** Se nessuno ha vinto alla fine del 12° giro, la partita finisce: vince chi
-  ha preso più premi; a parità, chi ha più PV rimasti fra attiva e panchina; a parità anche lì, chi
-  ha giocato per secondo.
+  Serve a far finire le partite con i KO prima che finiscano i mazzi.
+
+Il prezzo della sconfitta a mazzo vuoto: in una partita che arriva al fondo, chi gioca per
+secondo resta senza carte un turno prima dell'altro. Il Tramonto serve a non arrivarci, e la
+misura della sezione 14 controlla che succeda di rado.
 
 **Il tempo, in conti.** Un tuo turno pensato dura 20–40 secondi; quello del gioco 5–8, animazioni
-comprese. Un giro dura quindi 25–48 secondi, e 12 giri fanno al massimo **9 minuti e mezzo**.
+comprese. Un giro dura quindi 25–48 secondi. La partita più lunga possibile finisce al 12° turno
+di chi gioca per secondo, cioè dopo 11 giri e mezzo: al massimo **9 minuti e 12 secondi**.
 
 | Partita | Dove finisce di solito (da confermare con le misure) | Durata |
 |---|---|---|
 | Aggro contro Aggro | 6°–7° giro | 3–5 minuti |
 | Aggro contro Control | 8°–9° giro | 4–7 minuti |
-| Control contro Control | 10°–12° giro, col Tramonto | 5–9 minuti |
-| Tetto | fine del 12° giro, con lo spareggio | al massimo 9 minuti e mezzo |
+| Control contro Control | 10°–11° giro, col Tramonto | 5–9 minuti |
+| Tetto | 12° turno di chi gioca per secondo: resta senza carte e perde | al massimo 9 minuti e 12 secondi |
 
 ## 8. Gli aiuti
 
@@ -240,17 +248,17 @@ sempre tutti, e scegliere non sarebbe più una scelta. Gli 11 di adesso restano,
 | 1 | Lente | guardi le prime 3 carte del mazzo e le rimetti nell'ordine che vuoi | comune, Sorgente | nuovo |
 | 1 | Ancora | fino al tuo prossimo turno l'avversario non può spostare la tua attiva | comune, Sorgente | nuovo |
 | 1 | Amuleto | fino al tuo prossimo turno la tua attiva ignora gli effetti degli attacchi avversari (i danni no) | non comune, Abisso | nuovo |
-| 1 | Clessidra | rimescoli nel mazzo 3 carte a scelta dei tuoi scarti (non sé stessa) | non comune, Sorgente | nuovo |
+| 1 | Fionda | 20 danni a una creatura della panchina avversaria | non comune, Sorgente | nuovo |
 | 2 | Ricordo | riprendi in mano una creatura dagli scarti | non comune, Abisso | c'è già |
 | 2 | Pugno di sabbia | l'avversario ha 2 mana in meno nel suo prossimo turno | rara, Abisso | c'è già |
-| 2 | Vento nuovo | rimescoli la mano nel mazzo e peschi 5 carte | rara, Abisso | c'è già |
+| 2 | Vento nuovo | rimescoli la mano nel mazzo e peschi altrettante carte | rara, Abisso | c'è già (pescava 5) |
 | 2 | Scudo | la tua attiva subisce 30 danni in meno fino al tuo prossimo turno | non comune, Sorgente | nuovo |
 | 2 | Seme | cerchi una base nel mazzo e la metti in panchina | non comune, Abisso | nuovo |
 | 2 | Tamburo | in questo turno l'attacco della tua attiva fa +30 | rara, Sorgente | nuovo |
 | 2 | Zaino | peschi finché hai 5 carte in mano | rara, Sorgente | nuovo |
 | 3 | Acqua di fonte | togli tutti i danni da una tua creatura; nel tuo prossimo turno hai 2 mana in meno | non comune, Abisso | c'è già |
 | 3 | Esca profumata | scegli tu l'attiva avversaria fra quelle in panchina | rara, Abisso | c'è già |
-| 3 | Nebbia | l'avversario rimescola la mano nel mazzo e pesca 3 carte | rara, Sorgente | nuovo |
+| 2 | Nebbia | l'avversario scarta 2 carte della sua mano, scelte da lui | rara, Sorgente | nuovo |
 
 Esca è la chiave contro un muro da 250 PV: costa 3 perché sposta la partita. Sorgente e
 Abisso hanno tre aiuti rari ciascuna, così le rare di Sorgente non restano vuote quando le
@@ -327,8 +335,7 @@ firma dei campioni; da qui la firma di un campione sono il suo piano e la sua le
   così via. L'intelligenza del gioco valuta le forme che può pagare: i danni, i colpi che regge e
   quanto vale l'effetto, come fa già con gli attacchi. Poi dà un **+15%** alla via del suo piano.
   Così le palestre si riconoscono anche dal modo di giocare, non solo dal tipo.
-- **I mazzi degli sfidanti** si rifanno da 20 carte con 7–9 creature e al massimo una leggendaria,
-  Nico compreso. Con 3 basi per tipo, un mazzo usa tre tipi (9 basi), oppure due tipi e una
+- **I mazzi degli sfidanti** si rifanno da 20 carte con 7–9 creature, di cui almeno 6 basi. Con 3 basi per tipo, un mazzo usa tre tipi (9 basi), oppure due tipi e una
   leggendaria (6 basi più la leggendaria).
 - **I tre mazzi iniziali** prendono due tipi interi (6 basi) e 14 aiuti. I secondi tipi cambiano
   perché ogni coppia di mazzi abbia un vantaggio di tipo per parte: Favillo con Tuono, Muschietto
@@ -346,13 +353,12 @@ Ogni fase finisce con il gioco giocabile e i test verdi.
 
 1. **Regole e numeri.**
    - La tabella delle forme e delle vie, e le 129 forme scritte con un attacco ciascuna.
-   - Effetti e condizioni senza monete, l'ordine dei danni, le regole di sicurezza, il Tramonto e
-     la fine al 12° giro.
+   - Effetti e condizioni senza monete, l'ordine dei danni, le regole di sicurezza, il Tramonto.
    - I 20 aiuti con rarità e busta, le liste delle buste, le leggendarie.
-   - Le regole del mazzo (almeno 6 basi, una leggendaria).
+   - Le regole del mazzo (almeno 6 basi).
    - I mazzi da 20 per i tre iniziali e per tutti gli sfidanti, con il loro piano.
    - La conversione dei salvataggi di prima, così nessuna partita salvata si rompe.
-   - L'intelligenza che sceglie la via; nel duello il foglio «Evolvi» e un segno semplice della
+   - L'intelligenza che sceglie la via e che, prima di pescare, guarda quante carte le restano; nel duello il foglio «Evolvi» e un segno semplice della
      via sulla carta in campo.
    - Un'intelligenza a via fissa, che serve solo alle misure, e le misure (sezione 14).
 2. **Collezione.**
@@ -376,20 +382,19 @@ rossi se:
   40% contro l'altra farebbe 60% di media, ed è proprio il sasso-carta-forbice che non vogliamo;
 - l'intelligenza libera sceglie una via meno del 20% delle volte: quella via non servirebbe a
   niente;
-- più di una partita su cinque arriva allo spareggio del 12° giro: vorrebbe dire che le partite
-  finiscono per il tetto invece che per i KO;
-- un duello qualsiasi supera il 12° giro.
+- più di una partita su dieci finisce a mazzo vuoto: vorrebbe dire che il Tramonto arriva troppo
+  tardi, e che le partite lente le decide chi comincia;
+- un duello qualsiasi supera il 12° turno di chi gioca per secondo: vorrebbe dire che qualcosa
+  rimette carte nel mazzo.
 
 ## 15. Da decidere o da tarare giocando
 
 Le scelte qui sotto le ho fatte io; si cambiano prima della fase 1 o in un secondo momento.
 
-- **A mazzo vuoto non si perde**, e la partita finisce al 12° giro con lo spareggio sui premi.
-  Cambia una regola di adesso.
-- **Le leggendarie** non si evolvono, non sono basi, costano 6 e ce n'è al massimo una per mazzo.
+- **Le leggendarie non sono basi**: non si scelgono come attiva iniziale e si giocano solo dalla
+  mano, a 6 mana. Senza questa regola si giocherebbero gratis al primo turno.
 - **Il minimo nel mazzo** sale da 4 creature a 6 basi.
 - **Il Tramonto**: dal 9° giro, +30 in più a ogni giro.
-- **Quale via eredita ogni evoluta di adesso** (tabella della sezione 9).
 - **Più basi per tipo**: adesso sono 3. Con 5 per tipo (12 creature nuove, nomi e disegni tuoi) i
   mazzi di un tipo solo diventerebbero possibili e la scelta delle creature più ricca. Si può fare
   dopo, senza toccare le regole.
