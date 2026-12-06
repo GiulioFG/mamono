@@ -72,7 +72,7 @@ Due modi, che si possono usare insieme:
 - **Cornici disegnate**: un'immagine 5:7 col centro trasparente in `asset/cornici/`, stesa
   sopra la carta (l'elenco è più sotto, e l'Officina ha un modello da scaricare). `carta.png`
   vale per tutte; le altre solo per alcune carte, e vince la più precisa: cromatica, poi rara,
-  poi quella del tipo, degli aiuti o delle energie.
+  poi quella del tipo o degli aiuti.
 - **Regole CSS** in `asset/carte.css` (lo crea `npm run asset`, tutto commentato, e poi è tuo):
   colori, spessore del bordo, angoli, forma del riquadro dell'illustrazione e, se conosci un
   po' di CSS, l'impaginazione intera. Un errore lì dentro non rompe il gioco: il browser salta
@@ -87,7 +87,7 @@ Due modi, che si possono usare insieme:
 | `--carta-spessore` | quanto è spesso il bordo (allargalo se la tua cornice è più spessa) |
 | `--carta-angoli` | quanto sono tondi gli angoli fuori |
 | `--carta-angoli-dentro` | quanto sono tondi gli angoli dentro |
-| `--carta-fondo` | il fondo delle creature e delle energie (var(--tipo) è il colore del tipo) |
+| `--carta-fondo` | il fondo delle creature (var(--tipo) è il colore del tipo) |
 | `--carta-fondo-aiuto` | il fondo degli aiuti |
 | `--carta-testo` | il colore delle scritte |
 | `--carta-arte-proporzioni` | forma del riquadro dell'illustrazione (1 / 1 = quadrato) |
@@ -96,15 +96,15 @@ Due modi, che si possono usare insieme:
 | `--carta-arte-fondo` | lo sfondo dietro la creatura |
 | `--carta-ombra` | l'ombra sotto la carta |
 
-## A che punto sei: 0 su 518
+## A che punto sei: 0 su 516
 
 | Cartella | Sostituiti |
 |---|---|
 | Creature (`creature/`) | 0 / 42 |
 | Aspetti speciali delle creature (`aspetti/`) | 0 / 294 |
 | Aiuti (`aiuti/`) | 0 / 11 |
-| Simboli delle energie (`energie/`) | 0 / 7 |
-| Cornici delle carte (`cornici/`) | 0 / 11 |
+| Simboli dei tipi (`energie/`) | 0 / 6 |
+| Cornici delle carte (`cornici/`) | 0 / 10 |
 | Personaggi (sprite) (`personaggi/`) | 0 / 32 |
 | Ritratti (`ritratti/`) | 0 / 32 |
 | Tessere del mondo (tile) (`tile/`) | 0 / 33 |
@@ -496,13 +496,13 @@ L'illustrazione delle carte Aiuto (Borraccia, Bussola…).
 | `aiuti/vento-nuovo.png` | Vento nuovo | · dal codice |
 | `aiuti/esca.png` | Esca profumata | · dal codice |
 
-### Simboli delle energie — `asset/energie/`
+### Simboli dei tipi — `asset/energie/`
 
-Il simbolo di ogni tipo: sui costi degli attacchi, sulle carte Energia, sulle creature in campo.
+Il simbolo di ogni tipo: in testa alle creature, su debolezza e resistenza. La cartella si chiama ancora «energie» da quando c'erano le carte Energia.
 
 - **Misura:** 64×64, quadrata
 - **Formati:** .png .webp .gif .jpg .jpeg .svg .avif
-- **Consiglio:** Si vede anche piccolissimo (16 px): forme semplici e contorno marcato. «incolore» è il simbolo dell'energia qualsiasi.
+- **Consiglio:** Si vede anche piccolissimo (16 px): forme semplici e contorno marcato.
 
 | File | Cosa | Stato |
 |---|---|---|
@@ -512,11 +512,10 @@ Il simbolo di ogni tipo: sui costi degli attacchi, sulle carte Energia, sulle cr
 | `energie/tuono.png` | Tuono | · dal codice |
 | `energie/marea.png` | Marea | · dal codice |
 | `energie/ombra.png` | Ombra | · dal codice |
-| `energie/incolore.png` | Incolore (energia qualsiasi) | · dal codice |
 
 ### Cornici delle carte — `asset/cornici/`
 
-Il bordo delle carte, disegnato da te e steso sopra la carta. Vince la più precisa: cromatica, poi rara, poi quella del tipo (o aiuto, energia), poi «carta», che vale per tutte.
+Il bordo delle carte, disegnato da te e steso sopra la carta. Vince la più precisa: cromatica, poi rara, poi quella del tipo (o aiuto), poi «carta», che vale per tutte.
 
 - **Misura:** 500×700 (5:7), PNG col centro trasparente
 - **Formati:** .png .webp .gif .jpg .jpeg .svg .avif
@@ -532,8 +531,7 @@ Il bordo delle carte, disegnato da te e steso sopra la carta. Vince la più prec
 | `cornici/marea.png` | Creature Marea | · dal codice |
 | `cornici/ombra.png` | Creature Ombra | · dal codice |
 | `cornici/aiuto.png` | Aiuti | · dal codice |
-| `cornici/energia.png` | Energie | · dal codice |
-| `cornici/rara.png` | Rare (vince su tipo, aiuto ed energia) | · dal codice |
+| `cornici/rara.png` | Rare (vince su tipo e aiuto) | · dal codice |
 | `cornici/cromatica.png` | Cromatiche (vince su tutte) | · dal codice |
 
 ### Personaggi (sprite) — `asset/personaggi/`
@@ -728,14 +726,14 @@ I suoni brevi: menu, carte, colpi, monete…
 | `suoni/porta.wav` | Entri o esci da un luogo | · dal codice |
 | `suoni/pesca.wav` | Peschi una carta | · dal codice |
 | `suoni/carta.wav` | Giochi una carta sul tavolo | · dal codice |
-| `suoni/energia.wav` | Dai un'energia a una creatura | · dal codice |
+| `suoni/energia.wav` | Il mana si ricarica o cresce | · dal codice |
 | `suoni/evoluzione.wav` | Una creatura si evolve | · dal codice |
 | `suoni/attacco.wav` | Una creatura attacca | · dal codice |
 | `suoni/colpo.wav` | Un colpo arriva a segno | · dal codice |
 | `suoni/colpo-forte.wav` | Un colpo sul punto debole | · dal codice |
 | `suoni/ko.wav` | Una creatura va KO | · dal codice |
 | `suoni/moneta.wav` | Lancio della moneta | · dal codice |
-| `suoni/premio.wav` | Prendi un premio | · dal codice |
+| `suoni/premio.wav` | Mandi KO una creatura: un punto in più | · dal codice |
 | `suoni/condizione.wav` | Veleno, sonno, paralisi o confusione | · dal codice |
 | `suoni/cura.wav` | Una creatura recupera PV | · dal codice |
 | `suoni/vittoria.wav` | Hai vinto il duello | · dal codice |
