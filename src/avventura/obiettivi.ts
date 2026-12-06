@@ -1,4 +1,5 @@
 import { leggiChiave } from "../carte/aspetti.ts";
+import { VIE_IN_ORDINE } from "../carte/forme.ts";
 import { REGIONI_CON_PALESTRE, SIGILLI_PER_IL_FARO, sfidantiDellaRegione } from "./avversari.ts";
 import type { Premio } from "./economia.ts";
 import { completezza, dai, type Partita } from "./partita.ts";
@@ -12,6 +13,10 @@ import { completezza, dai, type Partita } from "./partita.ts";
  * vale anche per le cose fatte prima che gli obiettivi esistessero, e un salvataggio vecchio li
  * trova già a metà strada. I totali che dipendono da quante carte o quanti sfidanti esistono si
  * contano sui dati, mai scritti a mano: aggiungere una creatura deve spostare il traguardo da sé.
+ *
+ * Gli obiettivi sulle vie (dal 07/12/2026) sono l'eccezione: il registro dei duelli non si salva,
+ * quindi si misurano dai contatori che `esitoDuello` aggiorna a fine duello, e partono da zero
+ * anche per chi aveva già giocato.
  *
  * Puro: la schermata è `schermi/obiettivi.ts`.
  */
@@ -49,6 +54,29 @@ export const OBIETTIVI: Obiettivo[] = [
     },
     premio: { buste: ["corona"] },
   },
+
+  // ── Le vie (brief delle vie, §10) ──
+  // Premi da obiettivi dei primi duelli, misurati il 07/12/2026 col livello 3 e i mazzi iniziali
+  // contro i primi dodici sfidanti (1080 duelli): una fase 2 arriva nel 92% dei duelli (come la
+  // prima sfida, 40), tutte e tre le vie nello stesso duello nel 39–44% (le tre vie anche in duelli
+  // diversi: 50), e una vittoria con tutte e tre in un duello su quattro (una busta, come «Dieci
+  // vittorie»). Chi gioca sempre la stessa via ci arriva solo cambiando apposta.
+  conta("fase-due", "Fino in fondo", "Porta una creatura alla fase 2 in un duello.", (p) => p.contatori.fasi2, 1, { conchiglie: 40 }),
+  {
+    id: "tre-vie",
+    titolo: "Tre strade",
+    descrizione: "Evolvi almeno una volta in ognuna delle tre vie: Aggro, Control e Utility, anche in duelli diversi.",
+    misura: (p) => ({ fatto: VIE_IN_ORDINE.filter((v) => p.contatori.evoluzioni[v] > 0).length, totale: VIE_IN_ORDINE.length }),
+    premio: { conchiglie: 50 },
+  },
+  conta(
+    "vittoria-tre-vie",
+    "Tutte le strade",
+    "Vinci un duello dopo aver evoluto in tutte e tre le vie in quello stesso duello.",
+    (p) => p.contatori.vittorieTreVie,
+    1,
+    { buste: ["sorgente"] },
+  ),
 
   // ── Sigilli e Faro ──
   conta("primo-sigillo", "Il primo sigillo", "Batti il maestro di una palestra e prendi il suo sigillo.", (p) => p.sigilli.length, 1, { conchiglie: 80 }),

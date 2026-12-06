@@ -1,6 +1,7 @@
 import { ESTENSIONI, idDaPercorso, piuVicino, type Asset, type Formato } from "../asset/catalogo.ts";
 import { conchiglie } from "../avventura/economia.ts";
-import { CARTE, ID_CARTE, carta } from "../carte/carte.ts";
+import { BUSTE, carteDellaBusta, type SerieBusta } from "../carte/buste.ts";
+import { CARTE, ID_CARTE, carta, eBase } from "../carte/carte.ts";
 import { CARTE_PER_MAZZO, COPIE_MASSIME, conteggi } from "../carte/mazzi.ts";
 import type { Carta, Serie } from "../carte/modello.ts";
 import { TIPI, type Tipo } from "../motore/tipi.ts";
@@ -153,6 +154,59 @@ export type StatoAlbum = "posseduta" | "vista" | "ignota";
 export function statoAlbum(id: string, collezione: Record<string, number>, viste: Record<string, true> | undefined): StatoAlbum {
   if ((collezione[id] ?? 0) > 0) return "posseduta";
   return viste?.[id] ? "vista" : "ignota";
+}
+
+/** Quante carte diverse escono da una busta, per genere, e quali posti della busta sono sempre aiuti. */
+export interface DentroBusta {
+  basi: number;
+  leggendarie: number;
+  aiuti: number;
+  /** I posti della busta che non hanno mai una creatura (le leggendarie della Corona a parte). */
+  soloAiuti: Array<"comuni" | "noncomuni" | "rare">;
+  /** Tutto questo in una frase: «12 basi e 12 aiuti; la non comune e la rara sono sempre aiuti.» */
+  testo: string;
+}
+
+const PICCOLI = ["zero", "una", "due", "tre", "quattro", "cinque"];
+
+/**
+ * Cosa c'è in una busta, contato dalle sue liste (`buste.ts`): mai scritto a mano, così una carta
+ * spostata da una lista all'altra cambia anche la Bottega. Le forme evolute non ci sono: non sono
+ * carte. Una leggendaria esce solo al posto di una rara (`apriBusta`), e lo dice la frase.
+ */
+export function dentroBusta(serie: SerieBusta): DentroBusta {
+  const b = BUSTE[serie];
+  const ids = carteDellaBusta(serie);
+  const creatura = (id: string) => CARTE[id].genere === "creatura";
+  const leggendarie = ids.filter((id) => creatura(id) && !eBase(id)).length;
+  const basi = ids.filter(eBase).length;
+  const aiuti = ids.length - basi - leggendarie;
+  const posti = [
+    { k: "comuni" as const, lista: b.comuni, n: b.schema.comuni, uno: "la comune", tanti: "comuni" },
+    { k: "noncomuni" as const, lista: b.noncomuni, n: b.schema.noncomuni, uno: "la non comune", tanti: "non comuni" },
+    { k: "rare" as const, lista: b.rare, n: b.schema.rare, uno: "la rara", tanti: "rare" },
+    // Le rare della Corona sono aiuti, ma una può diventare una leggendaria: non «sempre aiuti».
+  ].filter((x) => x.n > 0 && !x.lista.some(creatura) && !(x.k === "rare" && b.leggendarie?.carte.length));
+  const conti = [
+    basi ? `${basi} ${basi === 1 ? "base" : "basi"}` : "",
+    leggendarie ? `${leggendarie} ${leggendarie === 1 ? "leggendaria" : "leggendarie"}` : "",
+    aiuti ? `${aiuti} ${aiuti === 1 ? "aiuto" : "aiuti"}` : "",
+  ].filter(Boolean);
+  const elenco = (v: string[]) => (v.length > 1 ? `${v.slice(0, -1).join(", ")} e ${v.at(-1)}` : (v[0] ?? ""));
+  let testo = elenco(conti);
+  if (posti.length) {
+    const nomi = posti.map((x) => (x.n === 1 ? x.uno : `le ${PICCOLI[x.n] ?? x.n} ${x.tanti}`));
+    const tanti = posti.length > 1 || posti[0].n > 1;
+    testo += `; ${elenco(nomi)} ${tanti ? "sono sempre aiuti" : "è sempre un aiuto"}`;
+  }
+  if (leggendarie) testo += `${posti.length ? ", e" : ";"} le leggendarie escono solo al posto di una rara`;
+  return { basi, leggendarie, aiuti, soloAiuti: posti.map((x) => x.k), testo: `${testo}.` };
+}
+
+/** Quante carte di una busta non hai ancora, su quante ne escono. */
+export function mancantiBusta(serie: SerieBusta, collezione: Record<string, number>): { mancano: number; totale: number } {
+  const ids = carteDellaBusta(serie);
+  return { mancano: ids.filter((id) => !((collezione[id] ?? 0) > 0)).length, totale: ids.length };
 }
 
 /**

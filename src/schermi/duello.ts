@@ -464,7 +464,8 @@ class SchermoDuello {
     this.t.radice.dataset.modo = this.modo;
     const esito = this.resa ? "perso" : esitoPerTe(this.s);
     // Si registra SUBITO: se chi gioca chiude la scheda sul riquadro finale, il risultato conta.
-    const e = esitoDuello(partita(), this.id, esito);
+    // Col registro, perché le tue evoluzioni contano per gli obiettivi sulle vie.
+    const e = esitoDuello(partita(), this.id, esito, this.s.registro);
     aggiorna(() => e.partita);
     // La sfida del giorno: si valuta sullo stato FINALE (con la resa non c'è un vincitore, quindi
     // non riesce) e si paga subito, per la stessa ragione dell'esito qui sopra.

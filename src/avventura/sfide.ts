@@ -1,8 +1,10 @@
+import { NOMI_VIA, VIE_IN_ORDINE } from "../carte/forme.ts";
+import type { Via } from "../carte/modello.ts";
 import type { StatoDuello } from "../duello/regole.ts";
 import { intero, mescola, type ConSeme } from "../motore/casuale.ts";
 import { AVVERSARI, avversario, importante } from "./avversari.ts";
 import type { Premio } from "./economia.ts";
-import { battuto, dai, type Partita } from "./partita.ts";
+import { battuto, dai, vieDelDuello, type Partita } from "./partita.ts";
 
 /**
  * Le SFIDE DEL GIORNO: tre rivincite con una regola in più («vinci entro 8 dei tuoi turni»,
@@ -30,14 +32,22 @@ export type Regola =
   | { r: "turni"; max: number }
   /** Nessuna tua creatura va KO. */
   | { r: "senza-perdite" }
+  /** Nessuna tua creatura arriva alla fase 2: né per gradi né col salto. Le fasi 1 sì. */
+  | { r: "fase-1" }
   /**
-   * Nessuna tua creatura si evolve: si vince con le basi. Dal 06/12/2026 prende il posto di «un tipo
-   * solo», che con 20 carte tutte diverse non si può più fare. Con le vie (brief delle vie, §10) si
-   * conta ancora la voce «evolve» del registro, che c'è sempre quando una creatura cambia forma;
-   * riscriverla sulle vie («senza evolvere oltre la fase 1»…) è del passo della collezione.
+   * Evolvi solo nella via `via`, e almeno una volta: un duello senza evoluzioni non conta, se no
+   * la regola sarebbe un «vinci» e basta per chi gioca con le basi. La via la sceglie il seme del
+   * giorno (una variante per via in `REGOLE`), quindi è la stessa per tutti.
    */
-  | { r: "senza-evoluzioni" }
-  | { r: "senza-aiuti" };
+  | { r: "una-via"; via: Via }
+  | { r: "senza-aiuti" }
+  /**
+   * La regola di prima del 07/12/2026: nessuna tua creatura si evolve. Le vie l'hanno sostituita
+   * (`fase-1`, `una-via`) e non esce più, ma resta qui perché nessuna sfida che la porta si rompa:
+   * le sfide non si salvano (si ricalcolano dalla data), però un duello già aperto con una sfida
+   * di prima la tiene in memoria fino alla fine. Si valuta come prima.
+   */
+  | { r: "senza-evoluzioni" };
 
 export interface Sfida {
   /** `giorno/posto`: unico nel giorno, è quello che finisce in `p.sfide.vinte`. */
@@ -59,13 +69,28 @@ export interface Sfida {
  * maestri), stesso avversario automatico, 540 duelli sui primi dodici sfidanti: delle 379 vittorie
  * il 62% arriva entro 8 turni (prima 87%), il 23% entro 6 (53%), il 99% entro 10 (97%), e il 25%
  * senza perdere creature (41%). I premi in Conchiglie non sono cambiati.
+ *
+ * Le regole sulle vie (07/12/2026, fase 2 del brief delle vie) prendono il posto di «senza
+ * evoluzioni». Misurate allo stesso modo (livello 3 coi mazzi iniziali contro i primi dodici
+ * sfidanti, 540 duelli, due gruppi di semi): delle vittorie solo il 5% arriva senza nessuna fase 2,
+ * e l'1–4% evolve in una via sola. Ma l'avversario automatico non punta alla regola, e una persona
+ * sì; quindi si è misurato anche chi ci punta:
+ * - «solo nella via X»: l'IA a via fissa vince il 60–66% dei duelli, come quella libera (62–65%),
+ *   e quasi sempre con almeno un'evoluzione. Per chi la cerca costa poco più di vincere: 40.
+ * - «niente fase 2»: un giocatore che al posto della fase 2 fa la mossa migliore che non evolve
+ *   vince il 29–32% dei duelli, la metà. È la regola che costa di più a chi la rispetta apposta,
+ *   come «entro 8 turni»: 70. (Chi non evolve mai vince il 3–4%.)
+ * Negli stessi duelli le regole di prima delle vie sono più dure di quando furono pagate: entro 8
+ * turni il 22–23% delle vittorie, entro 10 l'81–84%, senza perdite il 16–17%. I loro premi non sono
+ * stati toccati (vedi il brief, §16).
  */
 const REGOLE: Array<{ regola: Regola; conchiglie: number }> = [
   { regola: { r: "vinci" }, conchiglie: 30 },
   { regola: { r: "turni", max: 10 }, conchiglie: 50 },
   { regola: { r: "turni", max: 8 }, conchiglie: 70 },
   { regola: { r: "senza-perdite" }, conchiglie: 60 },
-  { regola: { r: "senza-evoluzioni" }, conchiglie: 60 },
+  { regola: { r: "fase-1" }, conchiglie: 70 },
+  ...VIE_IN_ORDINE.map((via) => ({ regola: { r: "una-via", via } as Regola, conchiglie: 40 })),
   { regola: { r: "senza-aiuti" }, conchiglie: 50 },
 ];
 /** In più per uno sfidante che conta (un maestro, un campione, Nico): sono duelli più duri. */
@@ -154,10 +179,17 @@ export function testoRegola(r: Regola): string {
       return `Vinci entro ${r.max} dei tuoi turni.`;
     case "senza-perdite":
       return "Vinci senza che nessuna tua creatura vada KO.";
-    case "senza-evoluzioni":
-      return "Vinci senza far evolvere nessuna creatura.";
+    case "fase-1":
+      return "Vinci senza portare nessuna creatura alla fase 2.";
+    case "una-via":
+      return `Vinci evolvendo solo nella via ${NOMI_VIA[r.via]}, almeno una volta.`;
     case "senza-aiuti":
       return "Vinci senza giocare carte aiuto.";
+    case "senza-evoluzioni":
+      return "Vinci senza far evolvere nessuna creatura.";
+    default:
+      // Una regola che il gioco non conosce (non dovrebbe succedere): vale come «vinci», e lo dice.
+      return "Vinci il duello.";
   }
 }
 
@@ -188,11 +220,19 @@ export function valutaSfida(sfida: Sfida, finale: StatoDuello): { riuscita: bool
         ? { riuscita: true, perche: "Nessuna tua creatura è andata KO." }
         : { riuscita: false, perche: `Hai vinto, ma ${ko === 1 ? "una tua creatura è andata KO" : `${ko} tue creature sono andate KO`}.` };
     }
-    case "senza-evoluzioni": {
-      const n = finale.registro.filter((v) => v.v === "evolve" && v.lato === 0).length;
+    case "fase-1": {
+      const n = vieDelDuello(finale.registro, 0).fasi2;
       return n === 0
-        ? { riuscita: true, perche: "Nessuna tua creatura si è evoluta." }
-        : { riuscita: false, perche: `Hai vinto, ma ${n === 1 ? "una tua creatura si è evoluta" : `${n} tue creature si sono evolute`}.` };
+        ? { riuscita: true, perche: "Nessuna tua creatura è arrivata alla fase 2." }
+        : { riuscita: false, perche: `Hai vinto, ma ${n === 1 ? "una tua creatura è arrivata alla fase 2" : `le tue creature sono arrivate alla fase 2 (${n} volte)`}.` };
+    }
+    case "una-via": {
+      const ev = vieDelDuello(finale.registro, 0).evoluzioni;
+      const altre = VIE_IN_ORDINE.filter((v) => v !== r.via && ev[v] > 0);
+      const nome = NOMI_VIA[r.via];
+      if (altre.length) return { riuscita: false, perche: `Hai vinto, ma hai evoluto anche nella via ${altre.map((v) => NOMI_VIA[v]).join(" e nella via ")}.` };
+      if (!ev[r.via]) return { riuscita: false, perche: `Hai vinto, ma senza evolvere: serviva almeno un'evoluzione nella via ${nome}.` };
+      return { riuscita: true, perche: `Hai evoluto solo nella via ${nome}.` };
     }
     case "senza-aiuti": {
       const aiuti = finale.registro.filter((v) => v.v === "aiuto" && v.lato === 0).length;
@@ -200,6 +240,15 @@ export function valutaSfida(sfida: Sfida, finale: StatoDuello): { riuscita: bool
         ? { riuscita: true, perche: "Nessuna carta aiuto giocata." }
         : { riuscita: false, perche: `Hai vinto, ma hai giocato ${aiuti === 1 ? "un aiuto" : `${aiuti} aiuti`}.` };
     }
+    case "senza-evoluzioni": {
+      const n = finale.registro.filter((v) => v.v === "evolve" && v.lato === 0).length;
+      return n === 0
+        ? { riuscita: true, perche: "Nessuna tua creatura si è evoluta." }
+        : { riuscita: false, perche: `Hai vinto, ma ${n === 1 ? "una tua creatura si è evoluta" : `${n} tue creature si sono evolute`}.` };
+    }
+    default:
+      // Come in `testoRegola`: una regola sconosciuta vale «vinci», così il premio non si perde.
+      return { riuscita: true, perche: "Hai vinto." };
   }
 }
 

@@ -1,9 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { AVVERSARI, FINALE } from "../src/avventura/avversari.ts";
+import { AVVERSARI, FINALE, avversario } from "../src/avventura/avversari.ts";
 import { testoPremio } from "../src/avventura/economia.ts";
 import { OBIETTIVI, daRiscuotere, obiettivo, riscuoti, statoObiettivo } from "../src/avventura/obiettivi.ts";
-import { esitoDuello, nuovaPartita, scegliMazzoIniziale, type Partita } from "../src/avventura/partita.ts";
+import { esitoDuello, nuovaPartita, scegliMazzoIniziale, vieDelDuello, type Partita } from "../src/avventura/partita.ts";
 import { CARTE } from "../src/carte/carte.ts";
+import { idForma } from "../src/carte/forme.ts";
+import type { Via } from "../src/carte/modello.ts";
+import { mossaIA, preparaIA, turnoIA } from "../src/duello/ia.ts";
+import { chiTocca, esegui, nuovoDuello } from "../src/duello/regole.ts";
 import { MAZZI_INIZIALI } from "../src/carte/mazzi.ts";
 
 function conMazzo(): Partita {
@@ -85,5 +89,73 @@ describe("gli obiettivi", () => {
     expect(testoPremio({ conchiglie: 70, buste: ["sorgente"] })).toBe("70 Conchiglie e una Busta Sorgente");
     expect(testoPremio({ buste: ["corona", "corona", "abisso"] })).toBe("2 Buste Corona e una Busta Abisso");
     expect(testoPremio({ conchiglie: 1 })).toBe("1 Conchiglia");
+  });
+});
+
+// Una voce «evolve» del registro, come la scrive il duello: lato, forma d'arrivo.
+const evolve = (lato: 0 | 1, linea: string, via: Via, fase: 1 | 2) => ({ v: "evolve" as const, lato, carta: idForma(linea, via, fase) });
+
+describe("gli obiettivi sulle vie", () => {
+  it("dal registro si contano solo le TUE evoluzioni, per via, e quante arrivano alla fase 2", () => {
+    const registro = [
+      evolve(0, "favillo", "aggro", 1),
+      evolve(0, "favillo", "aggro", 2),
+      evolve(0, "ondina", "utility", 2), // il salto conta come un'evoluzione sola
+      evolve(1, "grevo", "control", 1), // dell'avversario: non conta
+      { v: "ko" as const, lato: 0 as const, carta: "favillo" },
+      { v: "evolve" as const, lato: 0 as const, carta: "una-forma-che-non-esiste" },
+    ];
+    expect(vieDelDuello(registro)).toEqual({ evoluzioni: { aggro: 2, control: 0, utility: 1 }, fasi2: 2 });
+    expect(vieDelDuello(registro, 1)).toEqual({ evoluzioni: { aggro: 0, control: 1, utility: 0 }, fasi2: 0 });
+    expect(vieDelDuello([])).toEqual({ evoluzioni: { aggro: 0, control: 0, utility: 0 }, fasi2: 0 });
+  });
+
+  it("a fine duello i contatori crescono anche se perdi; la vittoria con tre vie solo se vinci", () => {
+    const p = conMazzo();
+    const tre = [evolve(0, "favillo", "aggro", 1), evolve(0, "tizzone", "control", 1), evolve(0, "cenerino", "utility", 2)];
+    const persa = esitoDuello(p, "rocco", "perso", tre).partita;
+    expect(persa.contatori.evoluzioni).toEqual({ aggro: 1, control: 1, utility: 1 });
+    expect(persa.contatori.fasi2).toBe(1);
+    expect(persa.contatori.vittorieTreVie).toBe(0);
+    const vinta = esitoDuello(persa, "rocco", "vinto", tre).partita;
+    expect(vinta.contatori.evoluzioni).toEqual({ aggro: 2, control: 2, utility: 2 });
+    expect(vinta.contatori.vittorieTreVie).toBe(1);
+    // Due vie su tre in quel duello non bastano, anche se le tre le hai già fatte in passato.
+    const due = esitoDuello(vinta, "rocco", "vinto", tre.slice(0, 2)).partita;
+    expect(due.contatori.vittorieTreVie).toBe(1);
+    // Senza registro (come le chiamate di prima) i contatori delle vie restano dove sono.
+    expect(esitoDuello(p, "rocco", "vinto").partita.contatori).toMatchObject({ evoluzioni: p.contatori.evoluzioni, fasi2: 0, vittorieTreVie: 0 });
+  });
+
+  it("nei duelli veri ogni evoluzione del registro arriva a una forma, e si conta una volta", () => {
+    let evoluzioni = 0;
+    for (let seme = 1; seme <= 4; seme++) {
+      let s = nuovoDuello({ seme, mazzi: [MAZZI_INIZIALI[0].carte, avversario("rocco").mazzo], nomi: ["A", "B"] });
+      s = preparaIA(preparaIA(s, 0, 3), 1, 3);
+      for (let passi = 0; passi < 400 && s.fase !== "fine"; passi++) {
+        const l = chiTocca(s);
+        s = s.fase === "turno" ? turnoIA(s, l, 3) : esegui(s, l, mossaIA(s, l, 3));
+      }
+      const mie = s.registro.filter((v) => v.v === "evolve" && v.lato === 0).length;
+      const d = vieDelDuello(s.registro);
+      expect(d.evoluzioni.aggro + d.evoluzioni.control + d.evoluzioni.utility, `seme ${seme}`).toBe(mie);
+      evoluzioni += mie;
+    }
+    expect(evoluzioni).toBeGreaterThan(0);
+  });
+
+  it("i tre obiettivi si misurano dai contatori", () => {
+    let p = conMazzo();
+    for (const id of ["fase-due", "tre-vie", "vittoria-tre-vie"]) expect(statoObiettivo(p, obiettivo(id)), id).toBe("in-corso");
+    p = esitoDuello(p, "rocco", "perso", [evolve(0, "favillo", "aggro", 1), evolve(0, "favillo", "aggro", 2)]).partita;
+    expect(statoObiettivo(p, obiettivo("fase-due"))).toBe("da-riscuotere");
+    expect(obiettivo("tre-vie").misura(p)).toEqual({ fatto: 1, totale: 3 });
+    // Le altre due vie in duelli diversi: «Tre strade» sì, «Tutte le strade» no.
+    p = esitoDuello(p, "rocco", "vinto", [evolve(0, "tizzone", "control", 1)]).partita;
+    p = esitoDuello(p, "rocco", "vinto", [evolve(0, "tizzone", "utility", 1)]).partita;
+    expect(statoObiettivo(p, obiettivo("tre-vie"))).toBe("da-riscuotere");
+    expect(statoObiettivo(p, obiettivo("vittoria-tre-vie"))).toBe("in-corso");
+    p = esitoDuello(p, "rocco", "vinto", [evolve(0, "favillo", "aggro", 1), evolve(0, "tizzone", "control", 1), evolve(0, "cenerino", "utility", 1)]).partita;
+    expect(statoObiettivo(p, obiettivo("vittoria-tre-vie"))).toBe("da-riscuotere");
   });
 });

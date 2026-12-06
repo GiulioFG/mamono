@@ -1,16 +1,19 @@
 import { describe, expect, it } from "vitest";
 import { catalogo } from "../src/asset/catalogo.ts";
-import { ID_CARTE } from "../src/carte/carte.ts";
+import { BUSTE, carteDellaBusta, type SerieBusta } from "../src/carte/buste.ts";
+import { CARTE, ID_CARTE } from "../src/carte/carte.ts";
 import { CARTE_PER_MAZZO, MAZZI_INIZIALI } from "../src/carte/mazzi.ts";
 import {
   carteDellaCollezione,
   copertinaMazzo,
   copieLibere,
   corrisponde,
+  dentroBusta,
   diagnosi,
   estensioneAccettata,
   filtraCarte,
   gruppiAlbum,
+  mancantiBusta,
   normalizza,
   percorsoAsset,
   proporzioniGiuste,
@@ -107,6 +110,64 @@ describe("album e buste", () => {
 
   it("nuova! solo per le carte che non avevi, e solo la prima copia", () => {
     expect(segnaNuove(["favillo", "grevo", "favillo", "ondina"], { grevo: 1, ondina: 0 })).toEqual([true, false, false, true]);
+  });
+});
+
+describe("Bottega: cosa c'è in una busta e quante te ne mancano", () => {
+  const SERIE = Object.keys(BUSTE) as SerieBusta[];
+  // Rifatto qui a mano dalle liste, senza passare da `carteDellaBusta`: è il conto da controllare.
+  const dalleListe = (s: SerieBusta) => {
+    const b = BUSTE[s];
+    return new Set([...b.comuni, ...b.noncomuni, ...b.rare, ...(b.leggendarie?.carte ?? [])]);
+  };
+
+  it("i conti per genere vengono dalle liste della busta, senza forme evolute", () => {
+    for (const s of SERIE) {
+      const ids = [...dalleListe(s)];
+      const c = (id: string) => CARTE[id];
+      const leggendaria = (id: string) => {
+        const x = c(id);
+        return x.genere === "creatura" && x.leggendaria === true;
+      };
+      const basi = ids.filter((id) => c(id).genere === "creatura" && !leggendaria(id)).length;
+      const leggendarie = ids.filter(leggendaria).length;
+      const d = dentroBusta(s);
+      expect([d.basi, d.leggendarie, d.aiuti], s).toEqual([basi, leggendarie, ids.length - basi - leggendarie]);
+      expect(new Set(carteDellaBusta(s)), s).toEqual(dalleListe(s));
+      expect(carteDellaBusta(s).every((id) => ID_CARTE.includes(id)), s).toBe(true);
+      // Un posto «sempre aiuti» non ha davvero nessuna creatura nella sua lista.
+      for (const posto of d.soloAiuti) expect(BUSTE[s][posto].some((id) => c(id).genere === "creatura"), `${s} ${posto}`).toBe(false);
+      expect(d.testo, s).toMatch(/\.$/);
+    }
+  });
+
+  it("la frase dice i numeri giusti, e della Corona che le leggendarie prendono il posto di una rara", () => {
+    const sorgente = dentroBusta("sorgente");
+    expect(sorgente.testo).toBe(`${sorgente.basi} basi e ${sorgente.aiuti} aiuti; la non comune e la rara sono sempre aiuti.`);
+    const corona = dentroBusta("corona");
+    expect(corona.leggendarie).toBe(3);
+    expect(corona.soloAiuti).not.toContain("rare");
+    expect(corona.testo).toContain(`${corona.basi} basi, 3 leggendarie e ${corona.aiuti} aiuti`);
+    expect(corona.testo).toContain("le leggendarie escono solo al posto di una rara");
+  });
+
+  it("quante ne mancano: tutte a collezione vuota, nessuna a collezione piena, i doppioni non contano", () => {
+    for (const s of SERIE) {
+      const totale = dalleListe(s).size;
+      expect(mancantiBusta(s, {}), s).toEqual({ mancano: totale, totale });
+      const piena = Object.fromEntries(ID_CARTE.map((id) => [id, 3]));
+      expect(mancantiBusta(s, piena), s).toEqual({ mancano: 0, totale });
+    }
+    // Col primo mazzo di Favillo: mancano le carte della busta che non sono nel mazzo. Una carta a
+    // zero copie manca, come nell'album (`statoAlbum`).
+    const primo = MAZZI_INIZIALI[0].carte;
+    const coll: Record<string, number> = Object.fromEntries(primo.map((id) => [id, 1]));
+    for (const s of SERIE) {
+      const attese = [...dalleListe(s)].filter((id) => !primo.includes(id)).length;
+      expect(mancantiBusta(s, coll).mancano, s).toBe(attese);
+    }
+    const unaDentro = [...dalleListe("sorgente")].find((id) => primo.includes(id))!;
+    expect(mancantiBusta("sorgente", { ...coll, [unaDentro]: 0 }).mancano).toBe(mancantiBusta("sorgente", coll).mancano + 1);
   });
 });
 

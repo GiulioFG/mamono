@@ -1,9 +1,10 @@
 import { aspettoBase, chiaveAspetto, chiaveDiOggi, eBase, leggiChiave, type Aspetto } from "../carte/aspetti.ts";
 import { apriBusta, type SerieBusta } from "../carte/buste.ts";
 import { CARTE } from "../carte/carte.ts";
-import { FORME } from "../carte/forme.ts";
+import { FORME, VIE_IN_ORDINE } from "../carte/forme.ts";
 import { mazzoIniziale, problemiMazzo } from "../carte/mazzi.ts";
-import type { Rarita } from "../carte/modello.ts";
+import type { Rarita, Via } from "../carte/modello.ts";
+import type { Lato, Voce } from "../duello/regole.ts";
 import { casuale, type ConSeme } from "../motore/casuale.ts";
 import type { Tipo } from "../motore/tipi.ts";
 import { AVVERSARI, FINALE, SIGILLI_PER_IL_FARO, avversario, importante as eImportante } from "./avversari.ts";
@@ -78,6 +79,15 @@ export interface Contatori {
   sfideVinte: number;
   /** Tutte quelle mai guadagnate (anche quelle già spese). */
   conchiglieGuadagnate: number;
+
+  // ── Dal 07/12/2026 (fase 2 delle vie): servono agli obiettivi sulle vie. Contano dai duelli
+  // giocati da allora: il registro dei duelli di prima non è salvato, quindi partono da zero. ──
+  /** Le tue evoluzioni nei duelli, per via: ogni cambio di forma conta, anche dalla fase 1 alla 2. */
+  evoluzioni: Record<Via, number>;
+  /** Quante volte una tua creatura è arrivata alla fase 2 (per gradi o col salto). */
+  fasi2: number;
+  /** I duelli vinti in cui avevi evoluto in tutte e tre le vie, in quello stesso duello. */
+  vittorieTreVie: number;
 }
 
 export const POSTI_MAZZO = 4;
@@ -109,7 +119,15 @@ function campiNuovi(): Pick<Partita, "conchiglie" | "aspetti" | "aspettoScelto" 
     obiettiviRiscossi: {},
     sfide: { giorno: "", avversari: [], vinte: [] },
     regione: null,
-    contatori: { busteSenzaCromatico: 0, busteComprate: 0, sfideVinte: 0, conchiglieGuadagnate: 0 },
+    contatori: {
+      busteSenzaCromatico: 0,
+      busteComprate: 0,
+      sfideVinte: 0,
+      conchiglieGuadagnate: 0,
+      evoluzioni: { aggro: 0, control: 0, utility: 0 },
+      fasi2: 0,
+      vittorieTreVie: 0,
+    },
   };
 }
 
@@ -135,6 +153,12 @@ export function leggiSalvataggio(p: Partita): { partita: Partita; conchiglie: nu
   for (const vecchio of ["posizione", "nome", "trovati"]) delete (q as unknown as Record<string, unknown>)[vecchio];
   if (typeof q.regione !== "string") q.regione = null;
   q.contatori = { ...vuoti.contatori, ...(p.contatori ?? {}) };
+  // Un livello più giù lo spread sopra non arriva: un salvataggio con le evoluzioni a metà (o
+  // rovinate) le completa via per via, se no l'obiettivo delle tre vie leggerebbe `undefined`.
+  const ev = p.contatori?.evoluzioni;
+  q.contatori.evoluzioni = Object.fromEntries(
+    VIE_IN_ORDINE.map((v) => [v, typeof ev?.[v] === "number" && Number.isFinite(ev[v]) ? ev[v] : 0]),
+  ) as Record<Via, number>;
   q.sfide =
     p.sfide && typeof p.sfide.giorno === "string" && Array.isArray(p.sfide.vinte)
       ? { ...p.sfide, avversari: sfidantiAncoraVeri(p.sfide.avversari) }
@@ -412,11 +436,49 @@ export interface Esito {
   conchiglie: number;
 }
 
-/** Registra come è finito un duello e cosa ne viene. Pareggio e sconfitta non danno buste. */
-export function esitoDuello(p0: Partita, id: string, esito: "vinto" | "perso" | "pareggio"): Esito {
+/** Le tue vie in un duello, lette dal suo registro (`vieDelDuello`). */
+export interface VieDelDuello {
+  /** Le evoluzioni per via: ogni voce «evolve» conta, anche quella dalla fase 1 alla 2. */
+  evoluzioni: Record<Via, number>;
+  /** Le voci «evolve» che portano alla fase 2, per gradi o col salto. */
+  fasi2: number;
+}
+
+/**
+ * Le evoluzioni di `lato` in un duello, contate dal registro: la voce «evolve» ha la forma
+ * d'arrivo, e la forma dice via e fase (`FORME`). Una forma che il gioco non conosce più non conta:
+ * il registro è dei duelli, che non si salvano, ma un id strano non deve far cadere la fine del
+ * duello. Le sfide del giorno contano dallo stesso registro (`sfide.ts`).
+ */
+export function vieDelDuello(registro: ReadonlyArray<Pick<Voce, "v" | "lato"> & { carta?: string }>, lato: Lato = 0): VieDelDuello {
+  const fuori: VieDelDuello = { evoluzioni: { aggro: 0, control: 0, utility: 0 }, fasi2: 0 };
+  for (const v of registro) {
+    if (v.v !== "evolve" || v.lato !== lato || !v.carta || !Object.hasOwn(FORME, v.carta)) continue;
+    const f = FORME[v.carta];
+    fuori.evoluzioni[f.via!]++;
+    if (f.fase === 2) fuori.fasi2++;
+  }
+  return fuori;
+}
+
+/**
+ * Registra come è finito un duello e cosa ne viene. Pareggio e sconfitta non danno buste.
+ *
+ * Con `registro` (quello del duello finito, dove tu sei il lato 0) conta anche le tue evoluzioni
+ * per gli obiettivi sulle vie: anche perdendo o arrendendoti, perché una creatura arrivata alla
+ * fase 2 ci è arrivata comunque; la vittoria con tutte e tre le vie solo vincendo. Senza, i
+ * contatori delle vie restano come sono (i test che non giocano un duello vero).
+ */
+export function esitoDuello(p0: Partita, id: string, esito: "vinto" | "perso" | "pareggio", registro?: Parameters<typeof vieDelDuello>[0]): Esito {
   const a = avversario(id);
   const p = copia(p0);
   for (const c of a.mazzo) p.viste[c] = true;
+  if (registro) {
+    const d = vieDelDuello(registro, 0);
+    for (const v of VIE_IN_ORDINE) p.contatori.evoluzioni[v] += d.evoluzioni[v];
+    p.contatori.fasi2 += d.fasi2;
+    if (esito === "vinto" && VIE_IN_ORDINE.every((v) => d.evoluzioni[v] > 0)) p.contatori.vittorieTreVie++;
+  }
   const importante = eImportante(a);
   if (esito !== "vinto") {
     p.sconfitte[id] = (p.sconfitte[id] ?? 0) + 1;

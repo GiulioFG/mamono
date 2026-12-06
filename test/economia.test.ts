@@ -261,6 +261,21 @@ describe("i salvataggi di prima", () => {
     expect(normalizzaPartita(nuova)).toEqual(nuova);
   });
 
+  it("di prima delle vie: i contatori nuovi partono da zero, quelli vecchi restano", () => {
+    const nuova = conMazzo();
+    const vecchia = structuredClone(nuova) as Partita;
+    const contatori = { ...vecchia.contatori, sfideVinte: 4 } as Partial<Partita["contatori"]>;
+    delete contatori.evoluzioni;
+    delete contatori.fasi2;
+    delete contatori.vittorieTreVie;
+    const p = normalizzaPartita({ ...vecchia, contatori } as Partita);
+    expect(p.contatori).toEqual({ ...nuova.contatori, sfideVinte: 4 });
+    expect(p.contatori.evoluzioni).toEqual({ aggro: 0, control: 0, utility: 0 });
+    // Un conto a metà (o rovinato) si completa via per via, senza perdere quello che c'è.
+    const mezza = normalizzaPartita({ ...vecchia, contatori: { ...vecchia.contatori, evoluzioni: { aggro: 2, control: "tante" } } } as unknown as Partita);
+    expect(mezza.contatori.evoluzioni).toEqual({ aggro: 2, control: 0, utility: 0 });
+  });
+
   it("le copie in più diventano Conchiglie, una volta sola", () => {
     const p = conMazzo();
     const comune = ID_CARTE.find((id) => CARTE[id].rarita === "comune")!;

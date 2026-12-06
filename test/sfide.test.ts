@@ -6,6 +6,7 @@ import {
   fissaGiorno,
   oggi,
   sfideDelGiorno,
+  testoRegola,
   tuoiTurni,
   valutaSfida,
   vinciSfida,
@@ -13,7 +14,9 @@ import {
   type Regola,
   type Sfida,
 } from "../src/avventura/sfide.ts";
+import { idForma } from "../src/carte/forme.ts";
 import { MAZZI_INIZIALI } from "../src/carte/mazzi.ts";
+import type { Via } from "../src/carte/modello.ts";
 import { mossaIA, preparaIA, turnoIA } from "../src/duello/ia.ts";
 import { chiTocca, esegui, nuovoDuello, type Lato, type StatoDuello, type Voce } from "../src/duello/regole.ts";
 
@@ -31,7 +34,7 @@ function chiHaBattuto(...ids: string[]): Partita {
 }
 
 /** Uno stato di fine duello con solo quello che `valutaSfida` guarda. */
-function finale(o: { vincitore?: Lato | "pareggio" | null; turno?: number; primo?: Lato; registro?: Array<Pick<Voce, "v" | "lato">> }): StatoDuello {
+function finale(o: { vincitore?: Lato | "pareggio" | null; turno?: number; primo?: Lato; registro?: Array<Pick<Voce, "v" | "lato"> & { carta?: string }> }): StatoDuello {
   const s = nuovoDuello({ seme: 1, mazzi: [MAZZI_INIZIALI[0].carte, MAZZI_INIZIALI[1].carte], nomi: ["A", "B"] });
   s.fase = "fine";
   s.vincitore = o.vincitore === undefined ? 0 : o.vincitore;
@@ -85,7 +88,8 @@ describe("le sfide del giorno", () => {
       for (const s of e) regole.add(JSON.stringify(s.regola));
       giorni.add(JSON.stringify(e.map((s) => [s.avversario, s.regola])));
     }
-    expect(regole.size).toBe(6);
+    // vinci, entro 10 e entro 8 turni, senza perdite, niente fase 2, una via (tre varianti), senza aiuti.
+    expect(regole.size).toBe(9);
     expect(giorni.size).toBeGreaterThan(20);
   });
 
@@ -164,7 +168,50 @@ describe("com'è andata una sfida", () => {
     expect(valutaSfida(sfida(r), finale({ registro: [{ v: "ko", lato: 1 }, { v: "ko", lato: 0 }] })).riuscita).toBe(false);
   });
 
-  it("senza evoluzioni: conta solo chi si evolve dei TUOI", () => {
+  // Un'evoluzione tua nel registro, verso la forma `linea-via-fase`.
+  const evolve = (lato: Lato, via: Via, fase: 1 | 2, linea = "favillo") => ({ v: "evolve" as const, lato, carta: idForma(linea, via, fase) });
+
+  it("niente fase 2: le fasi 1 vanno bene, una TUA fase 2 no (anche col salto); quelle dell'avversario sì", () => {
+    const r: Regola = { r: "fase-1" };
+    expect(testoRegola(r)).toBe("Vinci senza portare nessuna creatura alla fase 2.");
+    expect(valutaSfida(sfida(r), finale({})).riuscita).toBe(true);
+    expect(valutaSfida(sfida(r), finale({ registro: [evolve(0, "aggro", 1), evolve(0, "utility", 1, "tizzone"), evolve(1, "control", 2)] })).riuscita).toBe(true);
+    expect(valutaSfida(sfida(r), finale({ registro: [evolve(0, "aggro", 1), evolve(0, "aggro", 2)] }))).toEqual({ riuscita: false, perche: expect.stringMatching(/una tua creatura è arrivata alla fase 2/) });
+    expect(valutaSfida(sfida(r), finale({ registro: [evolve(0, "control", 2), evolve(0, "utility", 2, "tizzone")] })).perche).toMatch(/2 volte/);
+  });
+
+  it("una via sola: almeno un'evoluzione in quella via, e nessuna nelle altre (le TUE)", () => {
+    const r: Regola = { r: "una-via", via: "control" };
+    expect(testoRegola(r)).toBe("Vinci evolvendo solo nella via Control, almeno una volta.");
+    expect(valutaSfida(sfida(r), finale({ registro: [evolve(0, "control", 1), evolve(0, "control", 2), evolve(1, "aggro", 1)] }))).toEqual({ riuscita: true, perche: "Hai evoluto solo nella via Control." });
+    expect(valutaSfida(sfida(r), finale({ registro: [evolve(0, "control", 1), evolve(0, "aggro", 1, "tizzone")] }))).toEqual({ riuscita: false, perche: expect.stringMatching(/anche nella via Aggro/) });
+    // Senza nessuna evoluzione la regola sarebbe un «vinci» e basta: non vale.
+    expect(valutaSfida(sfida(r), finale({ registro: [evolve(1, "control", 1)] }))).toEqual({ riuscita: false, perche: expect.stringMatching(/senza evolvere/) });
+    // Perdere resta perdere.
+    expect(valutaSfida(sfida(r), finale({ vincitore: 1, registro: [evolve(0, "control", 1)] })).riuscita).toBe(false);
+  });
+
+  it("le regole sulle vie non escono a vuoto: ogni via ha la sua variante", () => {
+    const vie = new Set<string>();
+    const p = chiHaBattuto("rocco");
+    for (let g = 1; g <= 28; g++)
+      for (const s of sfideDelGiorno(p, `2026-02-${String(g).padStart(2, "0")}`)) {
+        expect(s.regola.r, "le regole di prima non escono più").not.toBe("senza-evoluzioni");
+        if (s.regola.r === "una-via") vie.add(s.regola.via);
+      }
+    expect([...vie].sort()).toEqual(["aggro", "control", "utility"]);
+  });
+
+  it("una sfida di prima delle vie, o con una regola sconosciuta, non si rompe", () => {
+    const vecchia: Regola = { r: "senza-evoluzioni" };
+    expect(testoRegola(vecchia)).toBe("Vinci senza far evolvere nessuna creatura.");
+    const ignota = { r: "una-regola-che-non-esiste" } as unknown as Regola;
+    expect(testoRegola(ignota)).toBe("Vinci il duello.");
+    expect(valutaSfida(sfida(ignota), finale({}))).toEqual({ riuscita: true, perche: "Hai vinto." });
+    expect(valutaSfida(sfida(ignota), finale({ vincitore: 1 })).riuscita).toBe(false);
+  });
+
+  it("senza evoluzioni (la regola di prima): conta solo chi si evolve dei TUOI", () => {
     const r: Regola = { r: "senza-evoluzioni" };
     expect(valutaSfida(sfida(r), finale({ registro: [{ v: "evolve", lato: 1 }] })).riuscita).toBe(true);
     expect(valutaSfida(sfida(r), finale({ registro: [{ v: "evolve", lato: 0 }] }))).toEqual({ riuscita: false, perche: expect.stringMatching(/si è evoluta/) });

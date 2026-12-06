@@ -1,5 +1,5 @@
 import { casuale, intero, type ConSeme } from "../motore/casuale.ts";
-import { CARTE, ID_AIUTI, ID_CREATURE_CARTE } from "./carte.ts";
+import { CARTE, ID_AIUTI, ID_CARTE, ID_CREATURE_CARTE } from "./carte.ts";
 import type { Carta } from "./modello.ts";
 
 /**
@@ -67,6 +67,17 @@ export const BUSTE: Record<SerieBusta, Busta> = {
     leggendarie: { carte: LEGGENDARIE, probabilita: 0.2 },
   },
 };
+
+/**
+ * Le carte diverse che possono uscire da una busta, nell'ordine dell'album: le tre liste più le
+ * leggendarie. Una carta in due liste (gli aiuti comuni della Sorgente nell'Abisso) conta una volta.
+ * È da qui che la Bottega dice cosa c'è dentro e quante te ne mancano.
+ */
+export function carteDellaBusta(serie: SerieBusta): string[] {
+  const b = BUSTE[serie];
+  const dentro = new Set([...b.comuni, ...b.noncomuni, ...b.rare, ...(b.leggendarie?.carte ?? [])]);
+  return ID_CARTE.filter((id) => dentro.has(id));
+}
 
 /** Uguale per le tre serie: lo controlla un test, perché il negozio e la busta lo danno per scontato. */
 export const CARTE_PER_BUSTA = 5;
