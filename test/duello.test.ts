@@ -495,7 +495,10 @@ describe("l'avversario guidato dal gioco", () => {
   }, 30_000);
 
   it("i tre mazzi iniziali si battono a vicenda (nessuno vince sempre)", () => {
-    const N = 80;
+    // 200 per coppia, non 80: Favillo contro Muschietto vince il 75-76% (misurato su 400), e con 80
+    // duelli lo scarto casuale lo portava all'84-85%, a un duello dalla soglia. Un test così diventa
+    // rosso per un ritocco qualunque dell'IA senza che l'equilibrio sia cambiato davvero.
+    const N = 200;
     const tabella: string[] = [];
     for (let i = 0; i < 3; i++) {
       for (let j = 0; j < 3; j++) {
@@ -519,5 +522,82 @@ describe("l'avversario guidato dal gioco", () => {
       if (c.genere !== "creatura" || c.leggendaria) continue;
       expect(Math.min(...cartaCreatura(id).attacchi.map((a) => a.costo)), id).toBeLessThanOrEqual(c.stadio === "base" ? 1 : 2);
     }
+  });
+});
+
+describe("i KO che ci si fa da soli, e il mana quando l'attacco chiude il turno", () => {
+  // Tizzonante: Rogo costa 3, fa 70 e 20 a sé. Con 20 PV rimasti si manda KO da solo.
+  const rogo = (koSuoi: number) => {
+    const s = tavolo({
+      mio: inGioco("tizzonante", 70),
+      suo: inGioco("favillo"),
+      panchinaMia: [inGioco("tizzone")],
+      panchinaSua: [inGioco("tizzone")],
+    });
+    s.giocatori[1].koFatti = koSuoi;
+    return s;
+  };
+
+  it("l'IA non usa un attacco che regala all'avversario il KO della vittoria", () => {
+    // Controllo: quando il KO dato a sé non decide niente, Rogo (che manda KO Favillo) va bene.
+    expect(mossaIA(rogo(0), 0, 2)).toEqual({ a: "attacca", attacco: 1 });
+    // Con due KO già fatti dall'avversario, il terzo glielo darebbe Tizzonante stesso.
+    for (const livello of [1, 2, 3] as Livello[]) expect(mossaIA(rogo(2), 0, livello), `livello ${livello}`).not.toEqual({ a: "attacca", attacco: 1 });
+    // Ed ecco perché: Favillo cade (un KO a testa), ma il terzo dell'avversario arriva prima del secondo nostro.
+    const s = esegui(rogo(2), 0, { a: "attacca", attacco: 1 });
+    expect([s.fase, s.vincitore]).toEqual(["fine", 1]);
+  });
+
+  it("vale anche per il colpo alla propria panchina (Terremoto di Grevone)", () => {
+    const terremoto = (koSuoi: number) => {
+      const s = tavolo({
+        mio: inGioco("grevone"),
+        suo: inGioco("scattino"),
+        panchinaMia: [inGioco("grevo", 60)],
+        panchinaSua: [inGioco("scattino")],
+      });
+      s.giocatori[1].koFatti = koSuoi;
+      return s;
+    };
+    expect(mossaIA(terremoto(0), 0, 2)).toEqual({ a: "attacca", attacco: 1 });
+    expect(mossaIA(terremoto(2), 0, 2)).not.toEqual({ a: "attacca", attacco: 1 });
+  });
+
+  it("chi perde per un KO dato a sé non si sente dire che l'altro l'ha mandato KO", () => {
+    // Rogo su una creatura che non cade: l'unico KO è quello di Tizzonante, ed è l'ultimo che serviva.
+    const s0 = tavolo({ mio: inGioco("tizzonante", 70), suo: inGioco("tizzonante"), panchinaMia: [inGioco("tizzone")] });
+    s0.giocatori[1].koFatti = 2;
+    const s = esegui(s0, 0, { a: "attacca", attacco: 1 });
+    expect([s.fase, s.vincitore, s.motivo]).toEqual(["fine", 1, "Sono KO 3 delle tue creature."]);
+    expect(s.registro.find((v) => v.v === "punto")?.testo).toBe("Rino segna il KO numero 3. Era l'ultimo!");
+  });
+
+  it("il mana avanzato si perde quando l'attacco chiude il turno, anche se prima l'altro sceglie la nuova attiva", () => {
+    const s0 = tavolo({ mio: inGioco("tizzonante"), suo: inGioco("tizzone", 50), panchinaSua: [inGioco("tizzone")] });
+    const s = esegui(s0, 0, { a: "attacca", attacco: 0 });
+    expect(s.fase).toBe("promozione");
+    expect(s.daPromuovere).toEqual([1]);
+    expect(mana(s)).toBe(0);
+  });
+
+  it("a duello finito non resta nessun mana né nessuna penalità per un turno che non verrà", () => {
+    const s0 = tavolo({ mio: inGioco("tizzonante"), suo: inGioco("tizzone", 50), panchinaSua: [inGioco("tizzone")] });
+    s0.giocatori[0].koFatti = 2;
+    s0.giocatori[0].menoMana = 1;
+    s0.giocatori[1].menoMana = 2;
+    const s = esegui(s0, 0, { a: "attacca", attacco: 0 });
+    expect([s.fase, s.vincitore]).toEqual(["fine", 0]);
+    expect(s.giocatori.map((g) => [g.mana, g.menoMana])).toEqual([[0, 0], [0, 0]]);
+  });
+
+  it("solo la voce di una penalità è segnata come tale: la Rete con una penalità in sospeso no", () => {
+    let s = tavolo({ mio: inGioco("favillo", 40), suo: inGioco("muschietto"), manoMia: ["fonte", "rete"], mana: 5 });
+    s = esegui(s, 0, { a: "aiuto", mano: 0, bersaglio: { posto: "attiva" } });
+    s = esegui(s, 0, { a: "aiuto", mano: 0 });
+    const voci = s.registro.filter((v) => v.v === "mana");
+    expect(voci.map((v) => [v.v === "mana" && v.meno, v.v === "mana" && !!v.penalita])).toEqual([
+      [2, true],
+      [2, false],
+    ]);
   });
 });

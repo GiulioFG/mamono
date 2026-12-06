@@ -316,7 +316,10 @@ describe("suoni e tempi", () => {
     const mana = v({ v: "mana", mana: 3, meno: 0 });
     expect(durataVoce(mana, true)).toBeLessThan(durataVoce(mana, false));
     // La penalità si legge anche quando è tua: non va svelta.
-    const penalita = v({ v: "mana", mana: 1, meno: 1 });
+    const penalita = v({ v: "mana", mana: 1, meno: 1, penalita: true });
     expect(durataVoce(penalita, true)).toBe(durataVoce(penalita, false));
+    // La Rete con una penalità già in sospeso porta `meno` > 0, ma non annuncia niente: va svelta.
+    const rete = v({ v: "mana", mana: 5, meno: 1 });
+    expect(durataVoce(rete, true)).toBeLessThan(durataVoce(rete, false));
   });
 });

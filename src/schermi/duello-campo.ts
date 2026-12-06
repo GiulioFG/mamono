@@ -330,7 +330,8 @@ export function elementoMano(t: Tavolo, i: number): HTMLElement | null {
 }
 
 /**
- * Il segnapunti di un lato. Le gemme sono sempre `MANA_MASSIMO`: accese quelle che hai da spendere,
+ * Il segnapunti di un lato. Le gemme sono `MANA_MASSIMO` (di più solo quando la Rete ti porta oltre
+ * il massimo: ogni mana che hai ha la sua gemma accesa): accese quelle che hai da spendere,
  * col contorno quelle del tuo mana massimo di adesso, spente quelle che arriveranno nei turni dopo.
  * Così si vede a colpo d'occhio sia quanto puoi spendere sia quanto crescerai. Si riscrive solo se
  * cambia qualcosa (chiave nel `dataset`), per non far ripartire il `pop` delle gemme.
@@ -339,7 +340,11 @@ function aggiornaPunteggio(el: HTMLElement, mana: number, massimo: number, meno:
   const chiave = `${mana}/${massimo}/${meno}/${ko}/${servono}`;
   if (el.dataset.chiave === chiave) return;
   el.dataset.chiave = chiave;
-  el.querySelector(".du-mana-gemme")!.innerHTML = Array.from({ length: MANA_MASSIMO }, (_, i) =>
+  const gemme = Math.max(MANA_MASSIMO, mana);
+  const scatola = el.querySelector<HTMLElement>(".du-mana-gemme")!;
+  // Sempre su due righe (il CSS ne mette 4 per riga): con 10 mana una terza riga allungava il riquadro.
+  scatola.style.gridTemplateColumns = `repeat(${Math.ceil(gemme / 2)}, auto)`;
+  scatola.innerHTML = Array.from({ length: gemme }, (_, i) =>
     `<i class="du-gemma ${i < mana ? "piena" : i < massimo ? "vuota" : "chiusa"}"></i>`,
   ).join("");
   el.querySelector(".du-mana-scritta b")!.textContent = String(mana);

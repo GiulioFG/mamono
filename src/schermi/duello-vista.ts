@@ -6,6 +6,7 @@ import {
   COSTO_RITIRATA,
   dannoAtteso,
   MANA_MASSIMO,
+  manaPrevisto,
   possibili,
   posti,
   prendi,
@@ -66,19 +67,23 @@ function attaccoDellaMossa(vista: StatoDuello, mossa: Mossa | null, lato: Lato):
  * fatto, con le informazioni della voce e della mossa: a fine mossa la vista deve coincidere con
  * lo stato vero (lo verifica un test su centinaia di duelli). Eccezioni note, che il
  * riallineamento di fine mossa sistema da solo: le carte pescate subito dopo un rimescolamento
- * (Vento nuovo) non sono quelle vere, l'ordine del mazzo dopo una ricerca non si può sapere, e il
- * mana in meno per il turno dopo (sovraccarico, sabbia) è raccontato solo a parole.
+ * (Vento nuovo) non sono quelle vere, e l'ordine del mazzo dopo una ricerca non si può sapere.
  *
  * Il MANA speso non ha una voce sua: si toglie sulla voce che la spesa produce (la creatura che
  * entra, l'evoluzione, l'aiuto, lo scambio della ritirata, l'attacco), col costo che le regole
  * calcolano nello stesso modo. Quello che il mana diventa a inizio turno, con la Rete o con
- * «potenzia» lo dice invece la voce «mana».
+ * «potenzia», e il mana in meno per il turno dopo (sovraccarico, sabbia), lo dice invece la voce
+ * «mana». Il mana avanzato dopo un attacco si perde senza voce: lo rimette a posto lo stato vero.
  */
 export function applicaVoce(vista: StatoDuello, voce: Voce, mossa: Mossa | null): void {
   if (voce.lato === null) {
     if (voce.v === "fine") {
       vista.fase = "fine";
       vista.vincitore = voce.vincitore;
+      for (const x of vista.giocatori) {
+        x.mana = 0;
+        x.menoMana = 0;
+      }
     }
     return;
   }
@@ -318,8 +323,9 @@ export function durataVoce(v: Voce, mia: boolean): number {
     turno: 1100,
     fine: 700,
   };
-  // Il mana va svelto, ma non quando annuncia una penalità («avrai un mana in meno»): quella si legge.
-  const manaSvelto = v.v === "mana" && v.meno === 0;
+  // Il mana va svelto, ma non quando annuncia una penalità («avrai un mana in meno»): quella si
+  // legge. Conta il segno della voce, non `meno`: la Rete con una penalità già segnata ha `meno` > 0.
+  const manaSvelto = v.v === "mana" && !v.penalita;
   const svelta = mia && (v.v === "in-campo" || manaSvelto || v.v === "pesca" || v.v === "aiuto" || v.v === "evolve" || v.v === "scambio");
   return Math.round(base[v.v] * (svelta ? 0.6 : 1));
 }
@@ -592,7 +598,7 @@ export function opzioniAttacco(s: StatoDuello, lato: Lato): OpzioneAttacco[] {
     const azione = mosse.find((m) => m.a === "attacca" && m.attacco === indice);
     const tuo = s.fase === "turno" && s.diTurno === lato;
     // Fuori dal tuo turno si confronta col mana che avrai: dice già se il prossimo turno basta.
-    const manca = Math.max(0, a.costo - (tuo ? g.mana : Math.min(MANA_MASSIMO, g.manaMassimo + 1) - g.menoMana));
+    const manca = Math.max(0, a.costo - manaPrevisto(s, lato));
     let motivo: string | undefined;
     if (!azione) {
       if (!tuo) motivo = "Non è il tuo turno.";

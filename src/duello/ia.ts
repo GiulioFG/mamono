@@ -91,7 +91,16 @@ function valutaAttacco(s: StatoDuello, lato: Lato, indice: number): number {
   const a = cartaCreatura(att.carta).attacchi[indice];
   const danno = dannoAtteso(s, lato, a);
   const ko = danno >= pvRimasti(dif);
-  let punti = danno + (ko ? 50 : 0) + (ko && g.koFatti + 1 >= s.koPerVincere ? 200 : 0);
+  // Le creature che l'attacco manda KO di sicuro dalla propria parte (danno a sé senza moneta,
+  // colpo alla propria panchina): ognuna è un punto all'avversario, che con quello può vincere.
+  // Senza questo conto l'IA si faceva sconfiggere da sola pur di fare 20 danni.
+  const cadeAttiva = a.effetti.some((e) => e.e === "danno-a-se" && !e.moneta && e.quanto >= pvRimasti(att));
+  const colpoPanchina = a.effetti.reduce((n, e) => (e.e === "panchina-propria" ? n + e.quanto : n), 0);
+  const cadePanchina = colpoPanchina ? g.panchina.filter((ig) => pvRimasti(ig) <= colpoPanchina).length : 0;
+  const vince = ko && g.koFatti + 1 >= s.koPerVincere;
+  const perde = av.koFatti + (cadeAttiva ? 1 : 0) + cadePanchina >= s.koPerVincere || (cadeAttiva && cadePanchina === g.panchina.length);
+  // Vincere e perdere insieme è un pareggio: meglio di una sconfitta, peggio di quasi tutto il resto.
+  let punti = danno + (ko ? 50 : 0) + (vince && !perde ? 200 : 0) - (perde ? (vince ? 100 : 300) : 0);
   for (const e of a.effetti) {
     if (e.e === "condizione") punti += (e.condizione === "avvelenato" ? dif.veleno : dif.stato === e.condizione) ? 0 : e.moneta ? 6 : 12;
     if (e.e === "panchina-avversaria") punti += e.quanto * av.panchina.length * 0.6;

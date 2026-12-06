@@ -91,7 +91,7 @@ export interface Giocatore {
   manaMassimo: number;
   /** Quanto mana in meno avrai nel tuo prossimo turno (sovraccarico, togli-mana). */
   menoMana: number;
-  /** Le creature avversarie che hai mandato KO. */
+  /** Le creature avversarie cadute, comprese quelle cadute per un colpo dato a sé stesse. */
   koFatti: number;
 }
 
@@ -119,7 +119,7 @@ type DatiVoce =
    * suo prossimo turno (sovraccarico, sabbia, fonte). Tutti e due, così lo schermo che rigioca le
    * voci mostra la penalità nel momento in cui arriva, non a fine animazione.
    */
-  | { v: "mana"; mana: number; meno: number }
+  | { v: "mana"; mana: number; meno: number; penalita?: true }
   | { v: "turno"; turno: number }
   | { v: "fine"; vincitore: Lato | "pareggio" };
 
@@ -282,7 +282,7 @@ function menoMana(s: StatoDuello, lato: Lato, quanto: number, perche: string): v
   g.menoMana += quanto;
   const n = quanto === 1 ? "un mana" : `${quanto} mana`;
   const testo = `${perche}: ${frase(s, lato, `nel tuo prossimo turno avrai ${n} in meno.`, `avrà ${n} in meno nel suo prossimo turno.`)}`;
-  registra(s, { v: "mana", lato, mana: g.mana, meno: g.menoMana, testo });
+  registra(s, { v: "mana", lato, mana: g.mana, meno: g.menoMana, penalita: true, testo });
 }
 
 function applicaCondizione(s: StatoDuello, lato: Lato, c: Condizione): void {
@@ -308,7 +308,11 @@ function termina(s: StatoDuello, vincitore: Lato | "pareggio", motivo: string): 
   s.vincitore = vincitore;
   s.motivo = motivo;
   s.daPromuovere = [];
-  for (const g of s.giocatori) g.mana = 0;
+  // A duello finito non c'è un prossimo turno: niente mana né «−1 al prossimo turno» sul tavolo.
+  for (const g of s.giocatori) {
+    g.mana = 0;
+    g.menoMana = 0;
+  }
   const testo =
     vincitore === "pareggio" ? `Pareggio! ${motivo}` : vincitore === 0 ? `Hai vinto! ${motivo}` : `Ha vinto ${s.giocatori[1].nome}. ${motivo}`;
   registra(s, { v: "fine", lato: null, vincitore, testo });
@@ -509,7 +513,7 @@ function controllaKO(s: StatoDuello): void {
         lato: altro(l),
         ko: avversario.koFatti,
         servono: s.koPerVincere,
-        testo: frase(s, altro(l), `KO numero ${avversario.koFatti}. ${coda}`, `ne ha mandati KO ${avversario.koFatti}. ${coda}`),
+        testo: frase(s, altro(l), `KO numero ${avversario.koFatti}. ${coda}`, `segna il KO numero ${avversario.koFatti}. ${coda}`),
       });
     };
     if (g.attiva && pvRimasti(g.attiva) === 0) {
@@ -531,7 +535,9 @@ function controllaKO(s: StatoDuello): void {
     if (g.koFatti >= s.koPerVincere) {
       vince[l] = true;
       const n = s.koPerVincere;
-      ragione[l] = l === 0 ? `Hai mandato KO ${n} creature.` : `${g.nome} ha mandato KO ${n} creature.`;
+      // Il punto va a chi ha davanti la creatura caduta, anche se è caduta per un colpo dato a sé
+      // stessa: «hai mandato KO» sarebbe falso, quindi si dice di chi erano le creature.
+      ragione[l] = l === 0 ? `Sono KO ${n} creature di ${s.giocatori[1].nome}.` : `Sono KO ${n} delle tue creature.`;
     }
     if (!g.attiva && !g.panchina.length) {
       vince[altro(l)] = true;
@@ -545,6 +551,9 @@ function controllaKO(s: StatoDuello): void {
 }
 
 function dopoAttacco(s: StatoDuello): void {
+  // L'attacco chiude il turno: il mana avanzato si perde adesso, non dopo la promozione (fineTurno
+  // lo azzererebbe comunque), se no durante la scelta della nuova attiva le gemme restano accese.
+  s.giocatori[s.diTurno].mana = 0;
   controllaKO(s);
   if (s.fase === "fine") return;
   if (s.daPromuovere.length) {
