@@ -15,14 +15,14 @@ dal codice**, e questa cartella serve a sostituirla, una voce alla volta.
    tua e il gioco non ci copre niente; nella fascia fuori, durante il duello, mette i suoi segni.
    Le zone sono un consiglio: dentro il margine impagini come vuoi. Tutte e due si scaricano
    anche dall'Officina degli asset.
-2. Scrivi sulla carta i numeri di `asset/VALORI.md` (costo, PV, attacchi, debolezza…): sono quelli
+2. Scrivi sulla carta i numeri di `asset/VALORI.md` (costo, PV, attacco, debolezza…): sono quelli
    che il gioco usa davvero. Quando un numero cambia, quel file ti dice quali carte ridisegnare.
 3. Salvala come `asset/carte/<id>.png` (va bene anche .webp o .jpg). La **cromatica**, solo per
    le creature, è `asset/carte/<id>-cromatico.png`: finché manca, il gioco ricolora la carta
    normale e ci mette il riflesso.
 
-Nel duello il gioco aggiunge alla tua immagine solo i danni, le condizioni, la scritta
-«evolvi a N» e la luce sulle carte che puoi pagare, fuori dal margine di sicurezza. Sul campo,
+Nel duello il gioco aggiunge alla tua immagine solo i danni, le condizioni e la luce sulle
+carte che puoi pagare, fuori dal margine di sicurezza. Sul campo,
 dove lo spazio è poco, si vede la zona dell'illustrazione suggerita dalle guide.
 
 ## I nomi: `asset/nomi.txt`
@@ -32,7 +32,7 @@ gioco lo usa nei messaggi del duello, nell'album e nei mazzi, quindi conviene ch
 scritto sulla carta. Finché una riga è vuota il gioco usa l'identificativo. Quello **prima**
 dell'uguale non si tocca: è il nome del file e quello che c'è nei salvataggi. Meglio nomi fino a 12 lettere.
 
-Nomi scritti: **0** su 53.
+Nomi scritti: **0** su 41.
 
 ## La cromatica
 
@@ -72,11 +72,11 @@ ridisegnarci sopra.
 - Un'immagine gratuita non rende gratuito il **personaggio** che raffigura: niente creature,
   personaggi o loghi di altri giochi, anche se il disegno lo è.
 
-## A che punto sei: 0 su 165
+## A che punto sei: 0 su 132
 
 | Cartella | Sostituiti |
 |---|---|
-| Carte (`carte/`) | 0 / 95 |
+| Carte (`carte/`) | 0 / 62 |
 | Ritratti (`ritratti/`) | 0 / 23 |
 | Mappe delle regioni (`regioni/`) | 0 / 4 |
 | Interfaccia (`interfaccia/`) | 0 / 13 |
@@ -88,7 +88,7 @@ ridisegnarci sopra.
 
 ### Carte — `asset/carte/`
 
-Ogni carta è un'immagine intera disegnata da te: illustrazione, nome, costo, PV, attacchi. Il gioco la mostra così com'è e ci aggiunge sopra solo quello che cambia nel duello (danni, condizioni, «evolvi a N», la luce sulle carte che puoi pagare). Finché manca, si gioca con la carta provvisoria: la carta vuota coi numeri. «<id>-cromatico» è la versione cromatica (solo creature): se manca, il gioco ricolora la carta normale e ci mette il riflesso.
+Ogni carta è un'immagine intera disegnata da te: illustrazione, nome, costo, PV, attacco. Il gioco la mostra così com'è e ci aggiunge sopra solo quello che cambia nel duello (danni, condizioni, la luce sulle carte che puoi pagare). Finché manca, si gioca con la carta provvisoria: la carta vuota coi numeri. «<id>-cromatico» è la versione cromatica (solo creature): se manca, il gioco ricolora la carta normale e ci mette il riflesso.
 
 - **Misura:** 750×1050 (5:7, 63×88 mm a 300 dpi)
 - **Formati:** .png .webp .gif .jpg .jpeg .svg .avif
@@ -98,98 +98,65 @@ Ogni carta è un'immagine intera disegnata da te: illustrazione, nome, costo, PV
 |---|---|---|
 | `carte/favillo.png` | favillo — brace, base | · provvisoria |
 | `carte/favillo-cromatico.png` | favillo — cromatica | · provvisoria |
-| `carte/fiammardo.png` | fiammardo — brace, evoluta | · provvisoria |
-| `carte/fiammardo-cromatico.png` | fiammardo — cromatica | · provvisoria |
-| `carte/fiammagno.png` | fiammagno — brace, suprema | · provvisoria |
-| `carte/fiammagno-cromatico.png` | fiammagno — cromatica | · provvisoria |
 | `carte/tizzone.png` | tizzone — brace, base | · provvisoria |
 | `carte/tizzone-cromatico.png` | tizzone — cromatica | · provvisoria |
-| `carte/tizzonante.png` | tizzonante — brace, evoluta | · provvisoria |
-| `carte/tizzonante-cromatico.png` | tizzonante — cromatica | · provvisoria |
 | `carte/cenerino.png` | cenerino — brace, base | · provvisoria |
 | `carte/cenerino-cromatico.png` | cenerino — cromatica | · provvisoria |
-| `carte/ceneraccio.png` | ceneraccio — brace, evoluta | · provvisoria |
-| `carte/ceneraccio-cromatico.png` | ceneraccio — cromatica | · provvisoria |
 | `carte/muschietto.png` | muschietto — germoglio, base | · provvisoria |
 | `carte/muschietto-cromatico.png` | muschietto — cromatica | · provvisoria |
-| `carte/muschione.png` | muschione — germoglio, evoluta | · provvisoria |
-| `carte/muschione-cromatico.png` | muschione — cromatica | · provvisoria |
-| `carte/selvarbo.png` | selvarbo — germoglio, suprema | · provvisoria |
-| `carte/selvarbo-cromatico.png` | selvarbo — cromatica | · provvisoria |
 | `carte/felcina.png` | felcina — germoglio, base | · provvisoria |
 | `carte/felcina-cromatico.png` | felcina — cromatica | · provvisoria |
-| `carte/frondosa.png` | frondosa — germoglio, evoluta | · provvisoria |
-| `carte/frondosa-cromatico.png` | frondosa — cromatica | · provvisoria |
 | `carte/ghiandino.png` | ghiandino — germoglio, base | · provvisoria |
 | `carte/ghiandino-cromatico.png` | ghiandino — cromatica | · provvisoria |
-| `carte/quercione.png` | quercione — germoglio, evoluta | · provvisoria |
-| `carte/quercione-cromatico.png` | quercione — cromatica | · provvisoria |
 | `carte/grevo.png` | grevo — pietra, base | · provvisoria |
 | `carte/grevo-cromatico.png` | grevo — cromatica | · provvisoria |
-| `carte/grevone.png` | grevone — pietra, evoluta | · provvisoria |
-| `carte/grevone-cromatico.png` | grevone — cromatica | · provvisoria |
 | `carte/basaltino.png` | basaltino — pietra, base | · provvisoria |
 | `carte/basaltino-cromatico.png` | basaltino — cromatica | · provvisoria |
-| `carte/basaltone.png` | basaltone — pietra, evoluta | · provvisoria |
-| `carte/basaltone-cromatico.png` | basaltone — cromatica | · provvisoria |
 | `carte/ciottolo.png` | ciottolo — pietra, base | · provvisoria |
 | `carte/ciottolo-cromatico.png` | ciottolo — cromatica | · provvisoria |
-| `carte/macigno.png` | macigno — pietra, evoluta | · provvisoria |
-| `carte/macigno-cromatico.png` | macigno — cromatica | · provvisoria |
 | `carte/scattino.png` | scattino — tuono, base | · provvisoria |
 | `carte/scattino-cromatico.png` | scattino — cromatica | · provvisoria |
-| `carte/saettone.png` | saettone — tuono, evoluta | · provvisoria |
-| `carte/saettone-cromatico.png` | saettone — cromatica | · provvisoria |
 | `carte/volticchio.png` | volticchio — tuono, base | · provvisoria |
 | `carte/volticchio-cromatico.png` | volticchio — cromatica | · provvisoria |
-| `carte/anellampo.png` | anellampo — tuono, evoluta | · provvisoria |
-| `carte/anellampo-cromatico.png` | anellampo — cromatica | · provvisoria |
 | `carte/nembino.png` | nembino — tuono, base | · provvisoria |
 | `carte/nembino-cromatico.png` | nembino — cromatica | · provvisoria |
-| `carte/nembone.png` | nembone — tuono, evoluta | · provvisoria |
-| `carte/nembone-cromatico.png` | nembone — cromatica | · provvisoria |
 | `carte/ondina.png` | ondina — marea, base | · provvisoria |
 | `carte/ondina-cromatico.png` | ondina — cromatica | · provvisoria |
-| `carte/ondalta.png` | ondalta — marea, evoluta | · provvisoria |
-| `carte/ondalta-cromatico.png` | ondalta — cromatica | · provvisoria |
-| `carte/marosone.png` | marosone — marea, suprema | · provvisoria |
-| `carte/marosone-cromatico.png` | marosone — cromatica | · provvisoria |
 | `carte/corallina.png` | corallina — marea, base | · provvisoria |
 | `carte/corallina-cromatico.png` | corallina — cromatica | · provvisoria |
-| `carte/scogliera.png` | scogliera — marea, evoluta | · provvisoria |
-| `carte/scogliera-cromatico.png` | scogliera — cromatica | · provvisoria |
 | `carte/medusella.png` | medusella — marea, base | · provvisoria |
 | `carte/medusella-cromatico.png` | medusella — cromatica | · provvisoria |
-| `carte/medusalta.png` | medusalta — marea, evoluta | · provvisoria |
-| `carte/medusalta-cromatico.png` | medusalta — cromatica | · provvisoria |
 | `carte/fosco.png` | fosco — ombra, base | · provvisoria |
 | `carte/fosco-cromatico.png` | fosco — cromatica | · provvisoria |
-| `carte/foscuro.png` | foscuro — ombra, evoluta | · provvisoria |
-| `carte/foscuro-cromatico.png` | foscuro — cromatica | · provvisoria |
 | `carte/nebbiolo.png` | nebbiolo — ombra, base | · provvisoria |
 | `carte/nebbiolo-cromatico.png` | nebbiolo — cromatica | · provvisoria |
-| `carte/caligine.png` | caligine — ombra, evoluta | · provvisoria |
-| `carte/caligine-cromatico.png` | caligine — cromatica | · provvisoria |
 | `carte/penombra.png` | penombra — ombra, base | · provvisoria |
 | `carte/penombra-cromatico.png` | penombra — cromatica | · provvisoria |
-| `carte/tenebrone.png` | tenebrone — ombra, evoluta | · provvisoria |
-| `carte/tenebrone-cromatico.png` | tenebrone — cromatica | · provvisoria |
-| `carte/vorago.png` | vorago — ombra, base leggendaria | · provvisoria |
+| `carte/vorago.png` | vorago — ombra, leggendaria | · provvisoria |
 | `carte/vorago-cromatico.png` | vorago — cromatica | · provvisoria |
-| `carte/fornace.png` | fornace — brace, base leggendaria | · provvisoria |
+| `carte/fornace.png` | fornace — brace, leggendaria | · provvisoria |
 | `carte/fornace-cromatico.png` | fornace — cromatica | · provvisoria |
-| `carte/tempestra.png` | tempestra — tuono, base leggendaria | · provvisoria |
+| `carte/tempestra.png` | tempestra — tuono, leggendaria | · provvisoria |
 | `carte/tempestra-cromatico.png` | tempestra — cromatica | · provvisoria |
 | `carte/taccuino.png` | taccuino — aiuto | · provvisoria |
-| `carte/borraccia.png` | borraccia — aiuto | · provvisoria |
-| `carte/erbe.png` | erbe — aiuto | · provvisoria |
-| `carte/fischietto.png` | fischietto — aiuto | · provvisoria |
 | `carte/bussola.png` | bussola — aiuto | · provvisoria |
+| `carte/fischietto.png` | fischietto — aiuto | · provvisoria |
+| `carte/erbe.png` | erbe — aiuto | · provvisoria |
+| `carte/borraccia.png` | borraccia — aiuto | · provvisoria |
 | `carte/rete.png` | rete — aiuto | · provvisoria |
+| `carte/lente.png` | lente — aiuto | · provvisoria |
+| `carte/ancora.png` | ancora — aiuto | · provvisoria |
+| `carte/amuleto.png` | amuleto — aiuto | · provvisoria |
+| `carte/fionda.png` | fionda — aiuto | · provvisoria |
 | `carte/ricordo.png` | ricordo — aiuto | · provvisoria |
-| `carte/fonte.png` | fonte — aiuto | · provvisoria |
 | `carte/sabbia.png` | sabbia — aiuto | · provvisoria |
 | `carte/vento-nuovo.png` | vento-nuovo — aiuto | · provvisoria |
+| `carte/scudo.png` | scudo — aiuto | · provvisoria |
+| `carte/seme.png` | seme — aiuto | · provvisoria |
+| `carte/tamburo.png` | tamburo — aiuto | · provvisoria |
+| `carte/zaino.png` | zaino — aiuto | · provvisoria |
+| `carte/nebbia.png` | nebbia — aiuto | · provvisoria |
+| `carte/fonte.png` | fonte — aiuto | · provvisoria |
 | `carte/esca.png` | esca — aiuto | · provvisoria |
 
 ### Ritratti — `asset/ritratti/`

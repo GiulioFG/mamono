@@ -59,7 +59,7 @@ export const CARTELLE: Cartella[] = [
     id: "carte",
     titolo: "Carte",
     descrizione:
-      "Ogni carta è un'immagine intera disegnata da te: illustrazione, nome, costo, PV, attacchi. Il gioco la mostra così com'è e ci aggiunge sopra solo quello che cambia nel duello (danni, condizioni, «evolvi a N», la luce sulle carte che puoi pagare). Finché manca, si gioca con la carta provvisoria: la carta vuota coi numeri. «<id>-cromatico» è la versione cromatica (solo creature): se manca, il gioco ricolora la carta normale e ci mette il riflesso.",
+      "Ogni carta è un'immagine intera disegnata da te: illustrazione, nome, costo, PV, attacco. Il gioco la mostra così com'è e ci aggiunge sopra solo quello che cambia nel duello (danni, condizioni, la luce sulle carte che puoi pagare). Finché manca, si gioca con la carta provvisoria: la carta vuota coi numeri. «<id>-cromatico» è la versione cromatica (solo creature): se manca, il gioco ricolora la carta normale e ci mette il riflesso.",
     formato: "immagine",
     misura: "750×1050 (5:7, 63×88 mm a 300 dpi)",
     consiglio:
@@ -135,8 +135,7 @@ export function misuraDi(a: Asset): string {
 function etichettaCarta(id: string): string {
   const c = carta(id);
   if (c.genere === "aiuto") return `${c.nome} — aiuto`;
-  const stadio = c.stadio === "base" ? (c.leggendaria ? "base leggendaria" : "base") : c.stadio;
-  return `${c.nome} — ${nomeTipo(c.tipo).toLowerCase()}, ${stadio}`;
+  return `${c.nome} — ${nomeTipo(c.tipo).toLowerCase()}, ${c.leggendaria ? "leggendaria" : "base"}`;
 }
 
 function voce(cartella: string, nome: string, etichetta: string): Asset {

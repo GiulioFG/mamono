@@ -1,22 +1,17 @@
 import type { Tipo } from "../motore/tipi.ts";
 import { CARTE, eBase } from "./carte.ts";
+import { BASI_MINIME, CARTE_PER_MAZZO, COPIE_MASSIME } from "./numeri.ts";
 
 /**
  * Le regole del mazzo e i mazzi già fatti (quelli fra cui si sceglie all'inizio).
  *
- * Dal 06/12/2026: 20 carte, UNA copia di ciascuna, niente energie. Con 53 carte in tutto un mazzo
- * è circa un terzo della collezione completa, quindi costruirlo è una scelta vera; e con 20 carte
- * e una pescata a turno le partite restano corte. Tre di queste carte sono i premi (`PREMI` in
- * `duello/regole.ts`): se ne pescano 17.
+ * Dal 06/12/2026 (brief delle vie, §1): 20 carte, UNA copia di ciascuna, fra basi, leggendarie e
+ * aiuti. Le forme evolute non sono carte e non ci vanno: una base si evolve in partita. Con 41
+ * carte in tutto un mazzo è circa metà della collezione. Tre di queste carte sono i premi (`PREMI`
+ * in `carte/numeri.ts`): se ne pescano 17, e il mazzo fa da orologio. Le leggendarie non hanno
+ * limiti: un mazzo può averle tutte e tre, ma non contano come basi.
  */
-export const CARTE_PER_MAZZO = 20;
-/** Copie massime della stessa carta. */
-export const COPIE_MASSIME = 1;
-/**
- * Creature Base minime: l'attiva si sceglie fra le Base della mano iniziale, e con meno di 4 su 20
- * capita troppo spesso di dover rimescolare (che regala carte all'avversario).
- */
-export const BASI_MINIME = 4;
+export { BASI_MINIME, CARTE_PER_MAZZO, COPIE_MASSIME };
 
 /** Le carte di un mazzo come conteggi, nell'ordine dell'album. */
 export function conteggi(carte: string[]): Map<string, number> {
@@ -33,10 +28,11 @@ export function problemiMazzo(carte: string[], collezione?: Record<string, numbe
   const problemi: string[] = [];
   if (carte.length !== CARTE_PER_MAZZO) problemi.push(`Il mazzo deve avere ${CARTE_PER_MAZZO} carte (ora ${carte.length}).`);
   const basi = carte.filter(eBase).length;
-  if (basi < BASI_MINIME) problemi.push(`Servono almeno ${BASI_MINIME} creature Base (ora ${basi}).`);
+  if (basi < BASI_MINIME) problemi.push(`Servono almeno ${BASI_MINIME} creature base (ora ${basi}).`);
   for (const [id, n] of conteggi(carte)) {
     const c = CARTE[id];
     if (!c) {
+      // Anche le evolute di prima: adesso sono forme, che si prendono in partita.
       problemi.push(`Carta sconosciuta: ${id}.`);
       continue;
     }
@@ -66,54 +62,49 @@ export interface MazzoIniziale {
   carte: string[];
 }
 
-/** Gli aiuti dei mazzi iniziali: tutti i comuni e quattro non comuni. I rari si trovano nelle buste. */
-const AIUTI_INIZIALI = ["taccuino", "borraccia", "erbe", "fischietto", "bussola", "rete", "ricordo"];
+/**
+ * Gli aiuti dei mazzi iniziali: tutti i comuni e tutti i non comuni, 14 (brief delle vie, §11). I
+ * rari si trovano nelle buste.
+ */
+const AIUTI_INIZIALI = [
+  "taccuino", "erbe", "borraccia", "lente", "ancora",
+  "bussola", "fischietto", "rete", "amuleto", "fionda", "ricordo", "scudo", "seme", "fonte",
+];
 
 /**
- * I tre mazzi fra cui si sceglie: ognuno costruito attorno a una creatura iniziale con la sua linea
- * intera (base, evoluta, suprema), tutte le creature del suo tipo e quelle di un secondo tipo.
- * Insieme coprono tutte le 39 creature non leggendarie, una volta sola.
+ * I tre mazzi fra cui si sceglie: le tre basi del tipo della creatura iniziale e le tre di un
+ * secondo tipo (6 basi), più i 14 aiuti. Insieme coprono tutte le 18 basi, una volta sola.
  *
- * I secondi tipi sono scelti perché i tre mazzi si battano a giro come carta-forbice-sasso:
- * Favillo ha due vantaggi su Muschietto (brace su germoglio, pietra su tuono), Muschietto uno su
- * Ondina (tuono su marea), Ondina uno su Favillo (ombra su brace).
+ * I secondi tipi sono scelti perché ogni coppia di mazzi abbia un vantaggio di tipo per parte
+ * (brief delle vie, §11): Favillo ha la brace sul germoglio di Muschietto, che ha l'ombra sulla
+ * sua brace; Muschietto ha il germoglio sulla pietra di Ondina, che ha la marea sulla sua ombra;
+ * Ondina ha la pietra sul tuono di Favillo, che ha il tuono sulla sua marea. Prima (brace e pietra
+ * contro germoglio e tuono) Favillo batteva Muschietto 3 volte su 4.
  */
 export const MAZZI_INIZIALI: MazzoIniziale[] = [
   {
     id: "favillo",
     nome: "Mazzo di Favillo",
-    tipi: ["brace", "pietra"],
+    tipi: ["brace", "tuono"],
     copertina: "favillo",
-    descrizione: "Fuoco che brucia anche la panchina e pietre che reggono i colpi.",
-    carte: componi([
-      "favillo", "fiammardo", "fiammagno", "tizzone", "tizzonante", "cenerino", "ceneraccio",
-      "grevo", "grevone", "basaltino", "basaltone", "ciottolo", "macigno",
-      ...AIUTI_INIZIALI,
-    ]),
+    descrizione: "Fuoco che brucia anche la panchina e scariche che arrivano prima degli altri.",
+    carte: componi(["favillo", "tizzone", "cenerino", "scattino", "volticchio", "nembino", ...AIUTI_INIZIALI]),
   },
   {
     id: "muschietto",
     nome: "Mazzo di Muschietto",
-    tipi: ["germoglio", "tuono"],
+    tipi: ["germoglio", "ombra"],
     copertina: "muschietto",
-    descrizione: "Creature che si curano da sole e scariche che paralizzano.",
-    carte: componi([
-      "muschietto", "muschione", "selvarbo", "felcina", "frondosa", "ghiandino", "quercione",
-      "scattino", "saettone", "volticchio", "anellampo", "nembino", "nembone",
-      ...AIUTI_INIZIALI,
-    ]),
+    descrizione: "Radici che non mollano e ombre che colpiscono quando meno te lo aspetti.",
+    carte: componi(["muschietto", "felcina", "ghiandino", "fosco", "nebbiolo", "penombra", ...AIUTI_INIZIALI]),
   },
   {
     id: "ondina",
     nome: "Mazzo di Ondina",
-    tipi: ["marea", "ombra"],
+    tipi: ["marea", "pietra"],
     copertina: "ondina",
-    descrizione: "Più mana spendi, più forte colpisci; e dall'ombra, agguati e confusione.",
-    carte: componi([
-      "ondina", "ondalta", "marosone", "corallina", "scogliera", "medusella", "medusalta",
-      "fosco", "foscuro", "nebbiolo", "caligine", "penombra", "tenebrone",
-      ...AIUTI_INIZIALI,
-    ]),
+    descrizione: "Onde che tornano indietro e pietre che reggono qualunque colpo.",
+    carte: componi(["ondina", "corallina", "medusella", "grevo", "basaltino", "ciottolo", ...AIUTI_INIZIALI]),
   },
 ];
 

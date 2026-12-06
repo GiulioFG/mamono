@@ -1,10 +1,11 @@
-import { carta, cartaCreatura } from "../carte/carte.ts";
+import { carta } from "../carte/carte.ts";
+import { forma } from "../carte/forme.ts";
 import type { Lato, Posto, StatoDuello, InGioco } from "../duello/regole.ts";
 import { MANA_MASSIMO, POSTI_PANCHINA, PREMI, pvRimasti } from "../duello/regole.ts";
 import { coloreDi } from "../grafica/icone.ts";
 import { esc } from "./app.ts";
 import { aspettoDelLato, aspettoVisibile, htmlArte, htmlCarta, htmlDorso } from "./carta-vista.ts";
-import { condizioni, nomeCondizione } from "./duello-vista.ts";
+import { condizioni, difese as difeseDi, nomeCondizione, segnoVia } from "./duello-vista.ts";
 import { ricordaPosizioni } from "./duello-effetti.ts";
 
 /**
@@ -148,7 +149,7 @@ function fasciaPV(frazione: number): string {
  * `contro` = l'attiva dall'altra parte, per il segno di debolezza o resistenza.
  */
 function aggiornaCreatura(el: HTMLElement, ig: InGioco, s: StatoDuello, lato: Lato, posto: Posto, contro: InGioco | null): void {
-  const c = cartaCreatura(ig.carta);
+  const c = forma(ig.carta);
   el.dataset.lato = String(lato);
   el.dataset.posto = String(posto);
   el.dataset.zona = lato === 0 ? (posto === "attiva" ? "mia-riga" : "mia-panchina") : posto === "attiva" ? "loro-riga" : "loro-panchina";
@@ -161,7 +162,7 @@ function aggiornaCreatura(el: HTMLElement, ig: InGioco, s: StatoDuello, lato: La
     el.querySelector(".cr-arte")!.innerHTML = htmlArte(ig.carta, aspettoDelLato(lato));
     el.classList.toggle("cr--cromatica", !!aspettoVisibile(ig.carta, aspettoDelLato(lato))?.cromatico);
     el.querySelector(".cr-nome")!.textContent = c.nome;
-    el.querySelector(".cr-stadio")!.textContent = c.stadio === "base" ? (c.leggendaria ? "Legg." : "Base") : c.stadio === "suprema" ? "Supr." : "Evol.";
+    el.querySelector(".cr-stadio")!.textContent = c.via ? segnoVia(ig.carta) : c.leggendaria ? "Legg." : "Base";
   }
 
   const rimasti = pvRimasti(ig);
@@ -170,21 +171,22 @@ function aggiornaCreatura(el: HTMLElement, ig: InGioco, s: StatoDuello, lato: La
   el.dataset.pv = fasciaPV(frazione);
   el.querySelector(".cr-pv-n")!.innerHTML = `<small>PV</small>${rimasti}/${c.pv}`;
 
-  const protetta = (ig.protettaFinoAlTurno ?? -1) >= s.turno;
+  // Le difese che valgono ancora (fino al prossimo turno di chi le ha messe): un'etichetta ciascuna.
+  const difese = difeseDi(ig, s.turno);
   const conds = condizioni(ig);
-  const chiaveStati = [...conds, protetta ? "protetta" : ""].join(",");
+  const chiaveStati = [...conds, ...difese.map((d) => d[0])].join(",");
   if (el.dataset.stati !== chiaveStati) {
     el.dataset.stati = chiaveStati;
     el.querySelector(".cr-stati")!.innerHTML =
       conds.map((k) => `<span class="cr-stato cr-stato--${k}" title="${nomeCondizione(k)}">${nomeCondizione(k)}</span>`).join("") +
-      (protetta ? `<span class="cr-stato cr-stato--protetta" title="Protetta: non subisce attacchi">Riparo</span>` : "");
+      difese.map(([nome, spiega]) => `<span class="cr-stato cr-stato--protetta" title="${spiega}">${nome}</span>`).join("");
   }
-  el.classList.toggle("cr--protetta", protetta);
+  el.classList.toggle("cr--protetta", !!(ig.corazza && ig.corazza.fino >= s.turno) || !!(ig.scudo && ig.scudo.fino >= s.turno));
 
   // Il segno sull'attiva: quanto le fa male l'attiva che ha davanti.
   let nota = "";
   if (posto === "attiva" && contro) {
-    const tipo = cartaCreatura(contro.carta).tipo;
+    const tipo = forma(contro.carta).tipo;
     if (c.debolezza === tipo) nota = `<span class="cr-nota-debole" title="Debole al tipo dell'avversaria: danni ×2">×2</span>`;
     else if (c.resistenza === tipo) nota = `<span class="cr-nota-resiste" title="Resiste al tipo dell'avversaria: danni −20">−20</span>`;
   }

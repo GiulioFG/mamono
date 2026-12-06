@@ -1,6 +1,6 @@
 import { suona } from "../audio/audio.ts";
 import { POSTI_MAZZO, completezza, salvaMazzo, svuotaMazzo, usaMazzo } from "../avventura/partita.ts";
-import { CARTE, carta, cartaCreatura, nomeTipo } from "../carte/carte.ts";
+import { CARTE, carta, cartaCreatura, eBase, nomeTipo } from "../carte/carte.ts";
 import { BASI_MINIME, CARTE_PER_MAZZO, problemiMazzo } from "../carte/mazzi.ts";
 import { coloreDi } from "../grafica/icone.ts";
 import { TIPI, type Tipo } from "../motore/tipi.ts";
@@ -245,12 +245,10 @@ const editor: Schermata = (sezione, dati: DatiEditor) => {
     sezione.querySelector(".editor-conto-scheda")!.textContent = `${n}/${CARTE_PER_MAZZO}`;
     const problemi = problemiMazzo(carte, collezione);
     const gruppi = raggruppaMazzo(carte);
-    const basi = carte.filter((id) => {
-      const c = CARTE[id];
-      return c?.genere === "creatura" && c.stadio === "base";
-    }).length;
+    // Le basi contano per il minimo del mazzo, le leggendarie no: si dicono separate.
+    const basi = carte.filter((id) => Object.hasOwn(CARTE, id) && eBase(id)).length;
     const creature = gruppi[0].totale;
-    const riassunto = `Base ${basi} · Evolute ${creature - basi} · Aiuti ${gruppi[1].totale}`;
+    const riassunto = `Basi ${basi}/${BASI_MINIME} · Leggendarie ${creature - basi} · Aiuti ${gruppi[1].totale}`;
     sezione.querySelector(".editor-stato")!.innerHTML = problemi.length
       ? `<p class="editor-riassunto">${riassunto}</p><ul class="editor-problemi">${problemi
           .slice(0, 4)
@@ -268,7 +266,7 @@ const editor: Schermata = (sezione, dati: DatiEditor) => {
                 .map(({ id }) => {
                   const c = carta(id);
                   const colore = c.genere === "aiuto" ? "#c9b48a" : coloreDi(c.tipo);
-                  const sotto = c.genere === "creatura" ? (c.stadio === "base" ? "base" : `da ${esc(carta(c.evolveDa!).nome)}`) : "";
+                  const sotto = c.genere === "creatura" ? (c.leggendaria ? "leggendaria" : "base") : "";
                   return `<li class="editor-riga" data-id="${id}" style="--tipo:${colore}">
                     <button type="button" class="editor-riga-vedi" aria-label="Guarda ${esc(c.nome)}"><span class="editor-mini">${htmlArte(id)}</span><span class="editor-riga-nome">${esc(c.nome)}${sotto ? `<small>${sotto}</small>` : ""}</span></button>
                     ${htmlMana(c.costo, "editor-costo")}

@@ -24,67 +24,82 @@ Se `npm test` dice «Cannot find native binding», npm ha saltato un pezzo di ro
 **Titolo → scegli il mazzo → scegli la regione → regione → duello → di nuovo la regione.** Niente
 tutorial, niente dialoghi, niente da percorrere a piedi: dal titolo al primo duello sono tre tocchi.
 
-- **Nuova partita**: si sceglie uno dei tre mazzi iniziali da 20 carte, ognuno attorno a una
-  creatura iniziale con la sua linea intera: **Favillo** (brace e pietra), **Muschietto**
-  (germoglio e tuono), **Ondina** (marea e ombra). Ognuno batte uno degli altri due e perde col
-  terzo, come carta-forbice-sasso.
+- **Nuova partita**: si sceglie uno dei tre mazzi iniziali da 20 carte: le tre basi del tipo
+  della creatura iniziale, le tre di un secondo tipo e 14 aiuti. **Favillo** (brace e tuono),
+  **Muschietto** (germoglio e ombra), **Ondina** (marea e pietra). Ogni coppia di mazzi ha un
+  vantaggio di tipo per parte, quindi nessuno batte sempre un altro.
 - **Le regioni**, nell'ordine che vuoi e cambiandole quando vuoi:
 
   | Regione | Palestre | Campione |
   |---|---|---|
-  | Isole Ardenti | la Fucina (Brace), la Cava (Pietra) | Gaspare, con Fiammagno |
-  | Isole Verdi | la Serra (Germoglio), la Torre dei Venti (Tuono) | Selene, con Selvarbo |
-  | Isole Scure | il Porto (Marea), la Biblioteca (Ombra) | Aurelio, con Marosone |
-  | **Il Faro** | si apre con i sei sigilli | Nico, il tuo rivale |
+  | Isole Ardenti | la Fucina (Brace), la Cava (Pietra) | Gaspare, con Fornace |
+  | Isole Verdi | la Serra (Germoglio), la Torre dei Venti (Tuono) | Selene, con Tempestra |
+  | Isole Scure | il Porto (Marea), la Biblioteca (Ombra) | Aurelio, con Vorago |
+  | **Il Faro** | si apre con i sei sigilli | Nico, il tuo rivale, con Tempestra e Vorago |
 
   I nomi sono provvisori e stanno tutti in `src/avventura/regioni.ts`.
 - **In una palestra** due **membri** e un **maestro**: il maestro accetta la sfida dopo che hai
   battuto i suoi due membri, e se lo batti ti dà il **sigillo** del suo tipo. Il **campione** di
   una regione si sfida con i due sigilli della regione; i campioni e Nico sono gli unici che
-  giocano le supreme.
+  giocano le leggendarie. Ogni sfidante ha un **piano**, la via che preferisce quando evolve:
+  Aggro alla Fucina e alla Torre, Control alla Cava e alla Serra, Utility al Porto e alla
+  Biblioteca.
 - **La regione** è una mappa con un pulsante per palestra e uno per il campione: un tocco apre la
   scheda con gli sfidanti, il premio e, se non si può ancora, il perché. In
   alto le voci fisse: **Mazzi, Album, Bottega, Sfide del giorno, Obiettivi, Opzioni**.
 - Ogni vittoria vale **buste** da 5 carte e **Conchiglie**. La prima vittoria contro qualcuno vale
   di più (un maestro dà due buste); le **rivincite** si fanno quante volte vuoi. Perdere non costa
   niente. Le buste si aprono subito o **più tardi**, dalla Bottega.
-- Tre serie di buste: **Sorgente** (le carte di base), **Abisso** (sei creature nuove e gli aiuti
-  più cattivi), **Corona** (più rare, e una volta su cinque una leggendaria: in vendita quando il
-  Faro si apre).
+- Tre serie di buste: **Sorgente** (dodici basi e gli aiuti di tutti i giorni), **Abisso** (le
+  altre sei basi e gli aiuti più cattivi), **Corona** (più rare, e una volta su cinque una
+  leggendaria: in vendita quando il Faro si apre).
 - **Una copia per carta**, nella collezione come nei mazzi: una carta che hai già diventa subito
   Conchiglie (comune 5, non comune 10, rara 25), e il riepilogo della busta lo dice. Una cromatica
   si tiene sempre.
-- I **mazzi**: 20 carte, una copia per carta, almeno 4 creature Base. Ci sono quattro posti; si
-  gioca con quello «in uso». L'**album** mostra le 53 carte: quelle che hai, quelle solo viste (in
-  mano a un avversario) e quelle ancora coperte.
+- I **mazzi**: 20 carte, una copia per carta, almeno 6 basi (le leggendarie non contano come basi,
+  e se ne possono mettere quante se ne hanno). Ci sono quattro posti; si gioca con quello «in
+  uso». L'**album** mostra le 41 carte (18 basi, 3 leggendarie, 20 aiuti): quelle che hai, quelle
+  solo viste (in mano a un avversario) e quelle ancora coperte. Le forme evolute non sono carte:
+  si hanno tutte appena si ha la base.
 - La partita si **salva da sola**. Dalle opzioni si esporta e si reimporta come file.
 
 ### Il duello
 
-- 20 carte a testa, 5 in mano. Si sceglie l'**attiva** fra le creature Base in mano, gratis; chi
-  non ne ha rimescola e ripesca. Chi gioca per secondo pesca una carta in più. Poi ognuno mette da
-  parte, coperte, le prime **3 carte** del mazzo: i **premi**. In campo l'attiva e fino a 3
-  creature in **panchina**.
+Le regole complete, coi perché, sono in `docs/brief-evoluzioni-a-vie.md`.
+
+- 20 carte a testa, 5 in mano. Si sceglie l'**attiva** fra le basi in mano, gratis; chi non ne ha
+  rimescola e ripesca. Chi gioca per secondo pesca una carta in più. Poi ognuno mette da parte,
+  coperte, le prime **3 carte** del mazzo: i **premi**. In campo l'attiva e fino a 3 creature in
+  **panchina**.
 - Il **mana**: 1 al tuo primo turno, poi +1 a ogni tuo turno, fino a 8. Si ricarica a ogni turno
-  e non si accumula. Paga tutto: **evocare** una creatura (anche un'evoluta, da sola), farla
-  **evolvere** sopra una della sua linea pagando solo la differenza (senza turni d'attesa), gli
-  **aiuti** (0, 1 o 2), gli **attacchi** (da 0 a 3) e la **ritirata** (1).
-- Attacca solo l'attiva, una volta per turno, e l'attacco chiude il turno; chi comincia non
-  attacca nel suo primo turno.
+  e non si accumula. Paga tutto: **evocare** una base (1 fino a 60 PV, 2 sopra; una leggendaria
+  6), **evolvere**, gli **aiuti** (da 1 a 3), l'**attacco** (da 1 a 3) e la **ritirata** (1).
+- **Evolvere**: ogni base ha sei forme evolute, su tre vie. **Aggro** fa tanti danni e regge poco,
+  **Control** regge tanto e rallenta l'avversario, **Utility** sposta, pesca e disturba. Dalla
+  base alla fase 1 di una via costa 2, dalla fase 1 alla fase 2 della stessa via 4, dalla base
+  direttamente alla fase 2 costa 6. Niente turni d'attesa: si evolve anche una creatura appena
+  arrivata. I danni restano, le condizioni se ne vanno. Le leggendarie non si evolvono.
+- Ogni creatura ha **un attacco**. Attacca solo l'attiva, una volta per turno, e l'attacco chiude
+  il turno; chi comincia non attacca nel suo primo turno.
 - Ogni creatura avversaria che va KO ti fa prendere **un premio** in mano. Si **vince** prendendo
   l'ultimo dei tre, con tutti gli sfidanti. Oppure quando l'avversario resta senza creature in
-  campo o non può pescare (i premi non si pescano: di 20 carte se ne pescano 17).
+  campo o non può pescare (i premi non si pescano: di 20 carte se ne pescano 17, e nessun aiuto
+  rimette carte nel mazzo).
 - I tipi girano in cerchio: brace → germoglio → pietra → tuono → marea → ombra → brace. Ognuno
-  batte il successivo: chi colpisce la sua **debolezza** fa danni **×2**; alcune creature hanno una
-  **resistenza** (−20). Valgono solo sull'attiva.
-- Gli attacchi più forti hanno un **Sovraccarico** (il turno dopo hai meno mana), alcuni si
-  **Potenziano** spendendo mana in più, altri tolgono mana all'avversario per il suo turno.
-- **Condizioni** (solo sull'attiva; tornare in panchina o evolvere le toglie): **avvelenata** 10
-  danni a ogni fine turno; **addormentata** non attacca né si ritira, e a fine turno una moneta la
-  sveglia; **paralizzata** non attacca né si ritira fino alla fine del suo prossimo turno;
-  **confusa** quando attacca lancia una moneta, e con croce si fa 20 danni e l'attacco salta.
-- Alcuni attacchi lanciano **monete**: per fare più danni, per attaccare una condizione, o tutto o
-  niente.
+  batte il successivo: chi colpisce la sua **debolezza** fa danni **×2**; le forme Control, Grevo,
+  Corallina e le leggendarie hanno una **resistenza** (−20). Valgono solo sull'attiva.
+- **Il conto dei danni**: il danno scritto più l'effetto, più Tramonto e Tamburo, ×2 con la
+  debolezza, meno le difese (Corazza, Scudo e resistenza insieme tolgono al massimo 30); un colpo
+  fa sempre almeno 10.
+- **Il Tramonto**: dal 9° giro ogni attacco all'attiva fa 30 in più, e 30 in più a ogni giro. Fa
+  finire le partite lente con i KO prima che finiscano i mazzi.
+- **Niente monete**: dentro il duello niente dipende dalla sorte. Le **condizioni** (solo
+  sull'attiva; tornare in panchina o evolvere le toglie) sono tre: **avvelenata** 10 danni a ogni
+  fine turno; **addormentata** non attacca né si ritira nel suo prossimo turno, poi si sveglia;
+  **confusa** il prossimo attacco fa metà danni.
+- **Niente catene**: una cura per turno (Borraccia o Acqua di fonte); chi si è appena svegliato
+  non si riaddormenta subito, chi è appena regredito non regredisce di nuovo, e chi è appena
+  stato rallentato (Gelo, Peso, Pugno di sabbia) non lo è di nuovo nel turno dopo.
 
 ### Comandi
 
@@ -98,14 +113,14 @@ tutorial, niente dialoghi, niente da percorrere a piedi: dal titolo al primo due
 Fuori dal duello Esc torna indietro come B; nel duello apre la pausa (riprendi, regole, arrenditi).
 
 Nel duello si gioca anche col dito o col mouse: si tocca una carta della mano o una creatura in
-campo e compare cosa ci si può fare; tenendo premuto si vede la carta per intero. Il menu del
-duello ha il registro di tutto quello che è successo, gli scarti e le regole.
+campo e compare cosa ci si può fare; tenendo premuto si vede la carta per intero. Si **evolve**
+così: tocchi una tua creatura in campo e il menu ha una voce per ogni forma che puoi pagare, col
+costo. Il menu del duello ha il registro di tutto quello che è successo, gli scarti e le regole.
 
 Le carte si possono anche **trascinare** dove vanno, senza passare dal menu: appena la prendi si
 illuminano i posti dove può andare, e la barra dei messaggi dice cosa succede lasciandola lì.
 
-- un'evoluzione sulla creatura della sua linea, e così un aiuto che agisce su una creatura (tua o
-  avversaria);
+- un aiuto che agisce su una creatura (tua o avversaria);
 - una creatura in panchina;
 - un aiuto che non chiede un bersaglio in un punto qualunque del campo;
 - una creatura dalla tua panchina al posto dell'attiva: ritirata o, dopo un KO, la nuova attiva;
@@ -135,7 +150,7 @@ asset/musica/duello.mp3            → la musica dei duelli
 asset/font/testo.woff2             → il carattere di tutto il gioco
 ```
 
-Sono **165 voci** in 7 cartelle: carte (53 carte e 42 cromatiche), ritratti, mappe delle
+Sono **132 voci** in 7 cartelle: carte (41 carte e 21 cromatiche), ritratti, mappe delle
 regioni, interfaccia (logo, retro delle carte, buste, sigilli, sfondi), effetti sonori, musiche,
 carattere. Le mappe delle regioni hanno i pulsanti sempre negli stessi punti: dall'Officina si
 scarica il modello con i posti segnati.
@@ -161,10 +176,12 @@ internet, annota autore e licenza in `asset/CREDITI.md` (per le licenze CC-BY è
   non ci copre niente. Le zone sono un
   consiglio, tranne una: sul campo del duello, dove lo spazio è poco, si vede solo la zona
   dell'illustrazione. Tutte e due si scaricano anche dall'Officina.
-- **I numeri da scrivere**: `asset/VALORI.md`, carta per carta (costo, PV, attacchi con costo,
+- **I numeri da scrivere**: `asset/VALORI.md`, carta per carta (costo, PV, attacco con costo,
   danno ed effetto, debolezza, resistenza, ritirata, rarità). Lo riscrive `npm run asset`: se un
   numero cambia perché lo si tara, la carta prende il giorno e l'ora del cambio e, se la sua
-  immagine è più vecchia, finisce in «Da ridisegnare».
+  immagine è più vecchia, finisce in «Da ridisegnare». Per ora ci sono solo le 41 carte: le 108
+  forme evolute ci entreranno col passo degli asset. Una forma si può già disegnare
+  (`asset/carte/<forma>.png`); finché manca, in campo c'è la sua carta provvisoria.
 - **Finché una carta manca** si gioca con la **carta provvisoria**: la carta vuota coi numeri e
   il nome, senza disegno. Così si gioca da subito e le carte arrivano una alla volta.
 - **La cromatica** (`<id>-cromatico.png`): finché manca, il gioco ricolora la carta normale e ci
@@ -184,6 +201,8 @@ partite salvate. `npm run asset` crea il file se manca e lo controlla (righe sen
 non esistono, due carte con lo stesso nome, nomi oltre 12 lettere che sulle carte piccole si
 vedono tagliati). Una riga sbagliata si ignora da sola, le altre valgono. I test non leggono il
 file: lì le carte si chiamano col loro id e le creature della Spedizione col nome del codice.
+Valgono anche le righe delle forme evolute (`fiammardo =`, `favillo-control-1 =`): le evolute di
+prima sono diventate forme e hanno tenuto il loro id, quindi i nomi già scritti restano.
 
 ## Com'è fatto
 
@@ -191,20 +210,21 @@ file: lì le carte si chiamano col loro id e le creature della Spedizione col no
 src/
   main.ts       sceglie il gioco: l'avventura, o la Spedizione con ?modo=spedizione
   gioco.ts      l'avventura: registra le schermate e parte dal titolo
-  carte/        le carte: 42 creature con i loro attacchi e 11 aiuti; i mazzi iniziali da 20;
-                le tre serie di buste
+  carte/        le 41 carte (18 basi, 3 leggendarie, 20 aiuti); forme.ts: le 108 forme evolute;
+                numeri.ts: tutti i numeri da tarare; i mazzi iniziali da 20; le tre serie di buste
   duello/       le regole del duello, pure e deterministiche (stesso seme, stessa partita):
-    regole.ts     preparazione, turni, mana, evocazione ed evoluzione, attacchi, debolezze,
-                  condizioni, KO, vittoria; il registro con una frase per ogni cosa successa
-    ia.ts         l'avversario a punteggi, tre livelli, una mossa alla volta
+    regole.ts     preparazione, turni, mana, evocazione ed evoluzione, attacchi ed effetti, il
+                  conto dei danni, condizioni, Tramonto, KO, vittoria; il registro con una frase
+                  per ogni cosa successa
+    ia.ts         l'avversario a punteggi, tre livelli, una mossa alla volta, col suo piano
   avventura/    le regioni e i progressi:
     regioni.ts    le quattro regioni (i nomi provvisori stanno qui) e i posti dei pulsanti sulla mappa
-    avversari.ts  le sei palestre e i 22 sfidanti, con mazzi, premi, buste e chi va battuto prima
+    avversari.ts  le sei palestre e i 22 sfidanti, con mazzi, piani, premi, buste e chi va battuto prima
     partita.ts    collezione, mazzi, sigilli, vittorie, regione: funzioni pure
     economia.ts, sfide.ts, obiettivi.ts   Conchiglie e buste, sfide del giorno, obiettivi
     personaggi.ts l'aspetto dei 23 personaggi, per i ritratti
   asset/        il sistema di sostituzione:
-    catalogo.ts   le 165 voci sostituibili, con cartelle, formati e misure (puro: lo usa anche lo script)
+    catalogo.ts   le 132 voci sostituibili, con cartelle, formati e misure (puro: lo usa anche lo script)
     risorse.ts    trova i file in asset/ e li dà al gioco; le prove dall'Officina
     controllo.ts  cosa è sostituito e cosa non va: lo usa `npm run asset`
     valori.ts     asset/VALORI.md: i numeri delle carte e quali ridisegnare
@@ -242,12 +262,17 @@ a coppia), con l'avversario automatico al posto della persona. Il test è rosso 
 palestre si battono in media meno di due volte su tre (o uno di loro meno del 45%), o se un
 avversario si batte meno del 15% o più del 95% in media.
 
-Quello che è venuto fuori misurando (dicembre 2026, col mana):
+Quello che è venuto fuori misurando (dicembre 2026, con le vie e i mazzi degli sfidanti ancora
+provvisori):
 
-- I **membri** delle palestre si battono circa tre volte su quattro; il più duro è Gemma (58%).
-- I **maestri** fra il 44% (Brunilde) e il 75% (Corvina); i **campioni** intorno al 43%, Nico al
-  31%. Un maestro o un campione del tipo sbagliato può essere un muro per un mazzo nudo (Gaspare
-  contro il mazzo di Muschietto: 0 su 12). Le buste servono a quello.
+- I **membri** delle palestre si battono due volte su tre (67%); il più duro è Ugo (61%).
+- I **maestri** fra il 33% (Brunilde e Corvina) e il 53% (Ardesio); i **campioni** e Nico fra il
+  39% (Selene) e il 53% (Gaspare).
+- Un maestro o un campione del tipo sbagliato può essere un muro per un mazzo nudo (il mazzo di
+  Muschietto contro Folco, Selene e Aurelio: 1 su 12; contro Nico: 0 su 12). Le buste servono a
+  quello.
+- Più di un duello su tre finisce perché a qualcuno si vuota il mazzo: il brief ne vuole meno di
+  uno su dieci, ed è il prossimo lavoro di taratura.
 - Una persona gioca meglio dell'avversario automatico, quindi questi numeri sono pavimenti.
 
 ## La Spedizione (il gioco di prima)

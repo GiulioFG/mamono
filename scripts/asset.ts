@@ -22,7 +22,8 @@ import { CARTELLE } from "../src/asset/catalogo.ts";
 import { CARTELLA_MODELLI, CREDITI_VUOTO, analizza, leggimi, riepilogo } from "../src/asset/controllo.ts";
 import { FILE_NOMI, leggiNomi, modelloNomi } from "../src/asset/nomi.ts";
 import { FILE_VALORI, fileDelleCarte, leggibile, leggiImpronte, testoValori, type ImmagineCarta } from "../src/asset/valori.ts";
-import { ID_AIUTI, ID_CARTE, ID_CREATURE_CARTE, cartaCreatura, nomeTipo } from "../src/carte/carte.ts";
+import { CARTE, ID_AIUTI, ID_CARTE, ID_CREATURE_CARTE, cartaCreatura, nomeTipo } from "../src/carte/carte.ts";
+import { ID_FORME } from "../src/carte/forme.ts";
 import { TIPI } from "../src/motore/tipi.ts";
 
 const RADICE = fileURLToPath(new URL("../asset/", import.meta.url));
@@ -72,7 +73,11 @@ if (nomiCreato) {
   ];
   writeFileSync(fileNomi, modelloNomi(gruppi), "utf8");
 }
-const letti = leggiNomi(readFileSync(fileNomi, "utf8"), ID_CARTE);
+// Anche gli id delle forme sono righe buone: le evolute di prima (fiammardo…) hanno tenuto il loro
+// id come forme, e senza questo le righe già scritte in nomi.txt diventerebbero «non è una carta».
+// I conti e il LEGGIMI restano sulle carte: le forme ci entrano col passo degli asset.
+const letti = leggiNomi(readFileSync(fileNomi, "utf8"), [...ID_CARTE, ...ID_FORME]);
+const nomiCarte = new Map([...letti.nomi].filter(([id]) => Object.hasOwn(CARTE, id)));
 
 const esito = analizza(elenca(RADICE));
 const conti = riepilogo(esito);
@@ -99,7 +104,7 @@ if (esito.problemi.length || esito.doppioni.length) {
   console.log("\nTutti i file hanno il nome giusto: il gioco li usa.");
 }
 
-console.log(`\nNomi scritti in asset/${FILE_NOMI}: ${letti.nomi.size} su ${ID_CARTE.length}${nomiCreato ? " (file appena creato: una riga per carta, il nome va dopo l'uguale)" : ""}`);
+console.log(`\nNomi scritti in asset/${FILE_NOMI}: ${nomiCarte.size} su ${ID_CARTE.length}${nomiCreato ? " (file appena creato: una riga per carta, il nome va dopo l'uguale)" : ""}`);
 for (const p of letti.problemi) console.log(`  ✗ ${FILE_NOMI}, riga ${p.riga}: ${p.perche}.`);
 
 // I valori delle carte, e quali immagini sono state salvate prima che i loro numeri cambiassero.
@@ -123,5 +128,5 @@ if (!existsSync(join(RADICE, CARTELLA_MODELLI, "carta-vuota.png"))) {
   console.log(`\nManca asset/${CARTELLA_MODELLI}/carta-vuota.png: la scarichi dall'Officina (voce di una carta, «Scarica la carta vuota»), che la salva col nome della carta: rinominala carta-vuota.png.`);
 }
 
-const cambiato = scriviSeCambia(join(RADICE, "LEGGIMI.md"), leggimi(esito, { scritti: letti.nomi, problemi: letti.problemi }));
+const cambiato = scriviSeCambia(join(RADICE, "LEGGIMI.md"), leggimi(esito, { scritti: nomiCarte, problemi: letti.problemi }));
 console.log(`\nasset/LEGGIMI.md ${cambiato ? "aggiornato" : "già aggiornato"}: lì c'è l'elenco completo, con i nomi e le misure.\n`);

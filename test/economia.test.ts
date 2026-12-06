@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { aspettiDi, chiaveAspetto, chiaveDiOggi, haAspetti, idAssetAspetto, leggiChiave, nomeAspetto, nomeCompleto } from "../src/carte/aspetti.ts";
 import { BUSTE, CARTE_PER_BUSTA, apriBusta, type SerieBusta } from "../src/carte/buste.ts";
-import { CARTE, ID_AIUTI, ID_CARTE, ID_CREATURE_CARTE } from "../src/carte/carte.ts";
+import { CARTE, ID_AIUTI, ID_CARTE, ID_CREATURE_CARTE, carta } from "../src/carte/carte.ts";
 import { GARANZIA_CROMATICO, GUADAGNI, PREZZI, PROBABILITA, VALORE_DOPPIONE, inVendita, tiraAspetti } from "../src/avventura/economia.ts";
 import { testoRiepilogo } from "../src/schermi/collezione-calcoli.ts";
 import {
@@ -11,6 +11,7 @@ import {
   compraBusta,
   dai,
   esitoDuello,
+  leggiSalvataggio,
   normalizzaPartita,
   nuovaPartita,
   partitaValida,
@@ -97,16 +98,22 @@ describe("la cromatica nelle buste", () => {
   });
 
   it("la garanzia tiene anche quando la busta Abisso esce senza creature", () => {
-    // Un seme con cui la busta Abisso è fatta di soli aiuti (con cinque carte succede circa 3 volte su 1000).
+    // Un seme con cui la busta Abisso è fatta di soli aiuti: dal 06/12/2026 le creature sono solo fra
+    // le comuni (6 basi e 3 aiuti), quindi succede quando le tre comuni sono i tre aiuti, 1 volta su 84.
     const creatura = (id: string) => CARTE[id].genere === "creatura";
     let seme = 1;
     while (apriBusta({ seme }, "abisso").some(creatura)) seme++;
-    // Senza garanzia nulla cambia; con la garanzia l'ultima carta diventa una creatura e le altre restano.
+    let conCreature = seme + 1;
+    while (!apriBusta({ seme: conCreature }, "abisso").some(creatura)) conCreature++;
+    // Senza garanzia nulla cambia; con la garanzia l'ultima COMUNE diventa una creatura (le basi sono
+    // tutte comuni dal 06/12/2026) e le altre restano: la rara resta rara.
     const senza = apriBusta({ seme }, "abisso");
     const con = apriBusta({ seme }, "abisso", true);
-    expect(con.slice(0, -1)).toEqual(senza.slice(0, -1));
-    expect(creatura(con[con.length - 1])).toBe(true);
-    expect(apriBusta({ seme: seme + 1 }, "abisso", true)).toEqual(apriBusta({ seme: seme + 1 }, "abisso"));
+    const k = BUSTE.abisso.schema.comuni - 1;
+    expect(con.filter((_, i) => i !== k)).toEqual(senza.filter((_, i) => i !== k));
+    expect(creatura(con[k])).toBe(true);
+    expect(BUSTE.abisso.comuni).toContain(con[k]);
+    expect(apriBusta({ seme: conCreature }, "abisso", true)).toEqual(apriBusta({ seme: conCreature }, "abisso"));
     // E nella partita: la promessa della Bottega («la prossima ne ha una») si mantiene.
     const p = { ...conMazzo(), seme, contatori: { ...conMazzo().contatori, busteSenzaCromatico: GARANZIA_CROMATICO - 1 } };
     const r = apriBustaPartita(p, "abisso");
@@ -324,6 +331,47 @@ describe("i salvataggi di prima", () => {
     expect(q.aspettoScelto).toEqual({ favillo: "favillo/base/cromatico" });
     expect(aspettoMostrato(q, "favillo")).toEqual({ carta: "favillo", cromatico: true });
     expect(aspettoMostrato(q, "ondina")).toEqual({ carta: "ondina", cromatico: false });
+  });
+
+  it("le evolute di prima diventano la base che manca o Conchiglie, e nessun id di prima resta a far lanciare carta()", () => {
+    // Un salvataggio finto di prima del 06/12/2026: col mazzo di Favillo, più due Fiammardo (uno
+    // cromatico, scelto nell'album), un Tizzonante, un Selvarbo (la cui base, Muschietto, manca) e
+    // un mazzo salvato con dentro due evolute.
+    const p = conMazzo();
+    const vecchia = {
+      ...p,
+      conchiglie: 5,
+      collezione: { ...p.collezione, fiammardo: 2, tizzonante: 1, selvarbo: 1 },
+      aspetti: { "fiammardo/base/cromatico": 1 },
+      aspettoScelto: { fiammardo: "fiammardo/base/cromatico" },
+      viste: { ...p.viste, fiammardo: true, selvarbo: true, tizzonante: true },
+      mazzi: [{ nome: "Fuoco", carte: [...p.mazzi[0].carte.slice(0, 18), "fiammardo", "grevone"] }, ...p.mazzi.slice(1)],
+    } as Partita;
+    expect(partitaValida(vecchia)).toBe(true);
+    const { partita: q, conchiglie } = leggiSalvataggio(vecchia);
+    // Fiammardo: la cromatica non è un doppione e Favillo c'è già, quindi resta una copia da pagare
+    // (rara allora); Tizzonante, Tizzone c'è già: una non comune; Selvarbo dà Muschietto, gratis.
+    const valore = VALORE_DOPPIONE.rara + VALORE_DOPPIONE.noncomune;
+    expect(conchiglie).toBe(valore);
+    expect(q.conchiglie).toBe(5 + valore);
+    expect(q.collezione.muschietto).toBe(1);
+    expect(q.viste.muschietto).toBe(true);
+    for (const id of ["fiammardo", "tizzonante", "selvarbo", "grevone"]) {
+      expect(q.collezione, id).not.toHaveProperty(id);
+      expect(q.viste, id).not.toHaveProperty(id);
+    }
+    // La cromatica e la scelta dell'album passano alla base.
+    expect(q.aspetti).toEqual({ "favillo/base/cromatico": 1 });
+    expect(q.aspettoScelto).toEqual({ favillo: "favillo/base/cromatico" });
+    expect(aspettoMostrato(q, "favillo")).toEqual({ carta: "favillo", cromatico: true });
+    // Il mazzo perde le due evolute e resta da completare; gli altri non cambiano.
+    expect(q.mazzi[0]).toEqual({ nome: "Fuoco", carte: p.mazzi[0].carte.slice(0, 18) });
+    expect(q.mazzi.slice(1)).toEqual(p.mazzi.slice(1));
+    // Ogni id rimasto è una carta: niente lancia aprendo album, mazzi o collezione.
+    const ids = [...Object.keys(q.collezione), ...Object.keys(q.viste), ...q.mazzi.flatMap((m) => m.carte), ...Object.keys(q.aspettoScelto)];
+    for (const id of ids) expect(() => carta(id), id).not.toThrow();
+    // Rileggerlo non paga due volte.
+    expect(leggiSalvataggio(q)).toEqual({ partita: q, conchiglie: 0 });
   });
 
   it("una scelta dell'album che punta a un'altra carta non vale (salvataggio rovinato)", () => {

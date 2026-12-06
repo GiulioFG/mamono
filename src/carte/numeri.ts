@@ -1,0 +1,197 @@
+import type { Via } from "./modello.ts";
+
+/**
+ * I numeri del gioco di carte, tutti qui (brief delle vie, §15: «stanno in un solo file di
+ * numeri»). Sono valori di partenza del 06/12/2026, da tarare giocando: chi li tara cambia questo
+ * file e basta, perché carte, forme, regole e aiuti li leggono da qui invece di ricopiarli.
+ *
+ * Restano fuori di proposito i numeri che non si tarano: il ciclo dei tipi e le liste delle buste.
+ */
+
+// ── Il tavolo ──────────────────────────────────────────────────────────────────────────────────
+
+export const MANO_INIZIALE = 5;
+/**
+ * Le carte premio di ognuno, uguali in ogni duello (brief delle partite veloci, §16). Escono dal
+ * mazzo: di 20 carte se ne pescano 17, e il mazzo fa da orologio (brief delle vie, §7).
+ */
+export const PREMI = 3;
+export const POSTI_PANCHINA = 3;
+/** Il mana non cresce oltre questo. Il brief diceva 6: Giulio l'ha portato a 8 (06/12/2026). */
+export const MANA_MASSIMO = 8;
+export const COSTO_RITIRATA = 1;
+export const MOLTIPLICATORE_DEBOLEZZA = 2;
+/** Quanto toglie la resistenza. Il brief (§15) pensa a 30 se coi PV nuovi 20 si sente poco. */
+export const SCONTO_RESISTENZA = 20;
+/** A ogni fine turno, cioè 20 a giro. Corazza e Scudo non lo riducono. */
+export const DANNO_VELENO = 10;
+
+// ── Il mazzo ───────────────────────────────────────────────────────────────────────────────────
+
+export const CARTE_PER_MAZZO = 20;
+export const COPIE_MASSIME = 1;
+/**
+ * Basi minime (non creature: le leggendarie non contano). Con 6 su 20 una mano di 5 ha almeno una
+ * base l'87% delle volte; sotto si rimescola troppo spesso, e ogni rimescolamento regala una
+ * carta all'avversario (brief delle vie, §1).
+ */
+export const BASI_MINIME = 6;
+
+// ── Evocare ────────────────────────────────────────────────────────────────────────────────────
+
+/** Una base fino a questi PV costa `COSTO_BASE_LEGGERA`, dai successivi `COSTO_BASE_ROBUSTA`. */
+export const PV_BASE_LEGGERA = 60;
+export const COSTO_BASE_LEGGERA = 1;
+export const COSTO_BASE_ROBUSTA = 2;
+/** Le leggendarie si giocano solo dalla mano: con 1 o 2 mana sarebbero un regalo al primo turno. */
+export const COSTO_LEGGENDARIA = 6;
+
+// ── Evolvere ───────────────────────────────────────────────────────────────────────────────────
+
+/**
+ * Il mana per evolvere (brief delle vie, §3). Il salto costa quanto i due passi insieme: si paga
+ * la fretta con un turno senza attaccare, non con un prezzo più alto.
+ */
+export const COSTO_EVOLUZIONE = { fase1: 2, fase2: 4, salto: 6 } as const;
+
+/**
+ * I PV di ogni forma evoluta, [minimo, massimo] per via e fase (brief delle vie, §4). Dove cade
+ * una forma dentro la fascia lo decide la sua base: quella da 50 PV sta in fondo, quella da 90 in
+ * cima (`pvForma` in `forme.ts`). La fase 0 non c'è: le basi hanno i PV scritti in `carte.ts`.
+ */
+export const PV_FORME: Record<Via, { 1: [number, number]; 2: [number, number] }> = {
+  aggro: { 1: [80, 110], 2: [140, 170] },
+  control: { 1: [130, 160], 2: [210, 250] },
+  utility: { 1: [100, 130], 2: [170, 200] },
+};
+/** I PV delle basi vanno da qui a qui: servono a mettere ogni forma al suo posto nella fascia. */
+export const PV_BASI: [number, number] = [50, 90];
+
+/**
+ * Il segno di un attacco di una forma evoluta: quale effetto ha. Ogni via ha la sua famiglia
+ * (brief delle vie, §5); Richiamo e Regressione esistono solo in fase 1, dove i danni sono bassi.
+ */
+export type Firma =
+  | "furia"
+  | "grazia"
+  | "carica"
+  | "sfondamento"
+  | "schegge"
+  | "sovraccarico"
+  | "corazza"
+  | "rigenera"
+  | "gelo"
+  | "radici"
+  | "contraccolpo"
+  | "peso"
+  | "richiamo"
+  | "regressione"
+  | "colpisci-e-torna"
+  | "furto"
+  | "studio"
+  | "veleno"
+  | "sonno"
+  | "confusione";
+
+/**
+ * [mana, danno] dell'attacco per ogni effetto, in fase 1 e in fase 2 (null = in quella fase non
+ * esiste). Sono i danni SCRITTI, senza i bonus: chi ha un bonus grosso (Furia, Grazia,
+ * Sovraccarico) sta in basso nella fascia; chi costa 1 in meno appena entrato (Carica) costa 1 in
+ * più degli altri. Le fasce del brief (§4) le rispetta un test; la tabella dei colpi per KO la
+ * rispetta un altro.
+ */
+export const ATTACCHI_FORME: Record<Firma, { 1: [number, number] | null; 2: [number, number] | null }> = {
+  furia: { 1: [1, 40], 2: [2, 90] },
+  grazia: { 1: [1, 40], 2: [2, 90] },
+  carica: { 1: [2, 60], 2: [3, 120] },
+  sfondamento: { 1: [2, 60], 2: [3, 110] },
+  schegge: { 1: [2, 50], 2: [3, 100] },
+  sovraccarico: { 1: [2, 40], 2: [3, 90] },
+  corazza: { 1: [2, 30], 2: [3, 60] },
+  rigenera: { 1: [2, 30], 2: [3, 60] },
+  gelo: { 1: [2, 30], 2: [3, 70] },
+  radici: { 1: [2, 40], 2: [3, 80] },
+  contraccolpo: { 1: [2, 30], 2: [3, 70] },
+  peso: { 1: [2, 30], 2: [3, 70] },
+  richiamo: { 1: [1, 20], 2: null },
+  regressione: { 1: [2, 20], 2: null },
+  "colpisci-e-torna": { 1: [1, 30], 2: [2, 70] },
+  furto: { 1: [1, 30], 2: [2, 70] },
+  studio: { 1: [1, 30], 2: [2, 60] },
+  veleno: { 1: [1, 30], 2: [2, 70] },
+  sonno: { 1: [2, 30], 2: [3, 70] },
+  confusione: { 1: [1, 30], 2: [2, 70] },
+};
+
+// ── Gli effetti degli attacchi ─────────────────────────────────────────────────────────────────
+
+/** Basi: Pesca e Schizzo. */
+export const PESCA_BASE = 1;
+export const SCHIZZO = 10;
+/** Aggro. */
+export const FURIA = 30;
+export const GRAZIA = 40;
+export const SCHEGGE = 20;
+export const SOVRACCARICO = { danno: 40, mana: 1 } as const;
+/** Control. Gelo e Peso valgono un mana: la Sabbia, che è una carta, ne toglie due. */
+export const CORAZZA = 30;
+export const RIGENERA = 30;
+export const GELO = 1;
+export const CONTRACCOLPO = 20;
+export const PESO = 1;
+/** Utility: Studio pesca finché la mano arriva a tanto. */
+export const STUDIO = 4;
+
+// ── Le difese e la fine della partita ──────────────────────────────────────────────────────────
+
+/** Corazza, Scudo e resistenza insieme non tolgono più di così (brief delle vie, §6). */
+export const TETTO_RIDUZIONI = 30;
+/** Un colpo all'attiva fa sempre almeno tanto, anche contro un muro. */
+export const COLPO_MINIMO = 10;
+/** Il Tramonto: dal giro indicato ogni attacco all'attiva fa tanto in più, e poi ancora a ogni giro. */
+export const TRAMONTO_DAL_GIRO = 9;
+export const TRAMONTO_PER_GIRO = 30;
+
+// ── Gli aiuti ──────────────────────────────────────────────────────────────────────────────────
+
+/**
+ * Il mana di ogni aiuto (brief delle vie, §8): dipende da cosa fa, non più dalla rarità. Il
+ * Taccuino resta a 1 anche se pesca 2, perché pescare avvicina la fine del mazzo.
+ */
+export const COSTO_AIUTO: Record<string, number> = {
+  taccuino: 1,
+  bussola: 1,
+  fischietto: 1,
+  erbe: 1,
+  borraccia: 1,
+  rete: 1,
+  lente: 1,
+  ancora: 1,
+  amuleto: 1,
+  fionda: 1,
+  ricordo: 2,
+  sabbia: 2,
+  "vento-nuovo": 2,
+  scudo: 2,
+  seme: 2,
+  tamburo: 2,
+  zaino: 2,
+  nebbia: 2,
+  fonte: 3,
+  esca: 3,
+};
+export const PESCA_TACCUINO = 2;
+export const CURA_BORRACCIA = 40;
+/** Il mana in più della Rete da pesca, solo nel turno in cui la giochi e mai per evolvere. */
+export const MANA_RETE = 2;
+export const CARTE_LENTE = 3;
+export const DANNO_FIONDA = 20;
+/** Due, perché costa due: con uno sarebbe stato uno scambio in perdita. */
+export const MANA_TOLTO_SABBIA = 2;
+export const RIDUZIONE_SCUDO = 30;
+export const BONUS_TAMBURO = 30;
+/** Lo Zaino pesca finché la mano arriva a tanto. */
+export const MANO_ZAINO = 5;
+/** Quanto mana in meno al prossimo turno costa l'Acqua di fonte. */
+export const SOVRACCARICO_FONTE = 2;
+export const SCARTI_NEBBIA = 2;

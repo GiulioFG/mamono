@@ -358,7 +358,7 @@ const titolo: Schermata = (sezione) => {
   apriMenu(haPartita() ? 0 : 1);
   if (salvataggioVecchio()) avviso("La partita salvata era delle regole di prima (energie, mazzi da 40): non si può continuare. Si ricomincia da capo.");
   const cambiate = doppioniCambiati();
-  if (cambiate) avviso(`Adesso si tiene una copia per carta: le tue copie in più sono diventate ${conchiglie(cambiate)}.`);
+  if (cambiate) avviso(`Le tue copie in più, e le evolute di prima (adesso si prendono in partita, evolvendo), sono diventate ${conchiglie(cambiate)}.`);
   return () => {
     chiudiMenu();
     ferma();
@@ -460,7 +460,7 @@ const opzioni: Schermata = (sezione, dati) => {
     }
     impostaPartita(letta.partita);
     aggiornaSalvataggio();
-    avviso(letta.doppioni ? `Partita caricata. Le copie in più sono diventate ${conchiglie(letta.doppioni)}.` : "Partita caricata.");
+    avviso(letta.doppioni ? `Partita caricata. Le copie in più e le evolute di prima sono diventate ${conchiglie(letta.doppioni)}.` : "Partita caricata.");
   });
 
   const indietro = () => {

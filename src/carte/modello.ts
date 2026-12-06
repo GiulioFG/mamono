@@ -6,69 +6,113 @@ import type { Tipo } from "../motore/tipi.ts";
  * colleziona, si mette nel mazzo e si gioca sul tavolo.
  *
  * Due generi: le CREATURE (combattono) e gli AIUTI (si giocano dalla mano, fanno una cosa e
- * finiscono negli scarti). Le energie non ci sono più (dicembre 2026): tutto si paga col MANA, che
- * cresce da solo a ogni turno (vedi `duello/regole.ts`). Ogni carta ha quindi un `costo` in mana.
+ * finiscono negli scarti). Tutto si paga col MANA, che cresce da solo a ogni turno (vedi
+ * `duello/regole.ts`).
+ *
+ * Dal 06/12/2026 (brief delle vie) le creature-carta sono solo le BASI e le LEGGENDARIE: le
+ * evoluzioni non sono più carte ma FORME (`forme.ts`) che una base prende in partita, scegliendo
+ * una via. Una forma ha gli stessi numeri di una carta creatura (`Creatura`), ma non si colleziona,
+ * non si mette nel mazzo e non ha rarità né serie.
  */
 
 export type Rarita = "comune" | "noncomune" | "rara";
 /** La serie dice in che busta si trova una carta (e come la raggruppa l'album). */
 export type Serie = "sorgente" | "abisso" | "corona";
-export type Condizione = "avvelenato" | "addormentato" | "paralizzato" | "confuso";
-/** In che punto della linea sta una creatura (vedi `CartaCreatura.stadio`). */
-export type Stadio = "base" | "evoluta" | "suprema";
+/** Tre, tutte certe: la paralisi se n'è andata con le monete (era uguale al sonno). */
+export type Condizione = "avvelenato" | "addormentato" | "confuso";
+/** La strada che una base prende evolvendo (brief delle vie, §3). */
+export type Via = "aggro" | "control" | "utility";
+/** 0 = la carta (base o leggendaria), 1 e 2 = le forme evolute. */
+export type Fase = 0 | 1 | 2;
 
 /**
- * Cosa fa un attacco oltre al danno scritto. Gli effetti si leggono nell'ordine in cui sono
- * scritti; quelli che cambiano il danno (monete, mana in più, danni subiti, condizione del
- * difensore) contano prima che il colpo arrivi, gli altri dopo. Il dettaglio è in
- * `duello/regole.ts`, funzione `risolviAttacco`.
+ * Cosa fa un attacco oltre al danno scritto: al massimo una cosa (brief delle vie, §5). I numeri
+ * stanno dentro l'effetto, così il testo della carta li scrive; da dove vengono lo dice
+ * `numeri.ts`. Come si risolvono, e in che ordine, è in `duello/regole.ts`.
  */
 export type Effetto =
-  /** Lancia una moneta: se esce testa, `danno` in più. */
-  | { e: "moneta-extra"; danno: number }
-  /** Lancia una moneta: se esce croce, l'attacco non fa niente. */
-  | { e: "moneta-o-niente" }
-  /** Lancia `quante` monete: il danno dell'attacco vale per OGNI testa. */
-  | { e: "monete"; quante: number }
-  /** Il difensore prende la condizione (con `moneta`: solo se esce testa). */
-  | { e: "condizione"; condizione: Condizione; moneta?: boolean }
-  | { e: "cura-se"; quanto: number }
-  /** Danni all'attaccante stesso (con `moneta`: solo se esce croce). */
-  | { e: "danno-a-se"; quanto: number; moneta?: boolean }
-  /** Danni a ogni creatura nella panchina avversaria (debolezza e resistenza non contano). */
-  | { e: "panchina-avversaria"; quanto: number }
-  /** Danni a ogni creatura della PROPRIA panchina: il prezzo dei colpi più grossi. */
-  | { e: "panchina-propria"; quanto: number }
-  /**
-   * Il prezzo dei colpi più grossi: nel tuo prossimo turno hai `quanto` mana in meno. Era
-   * «scarta energie da questa creatura» quando c'erano le energie.
-   */
-  | { e: "sovraccarico"; quanto: number }
-  /** L'avversario ha 1 mana in meno nel suo prossimo turno (con `moneta`: solo se esce testa). */
-  | { e: "togli-mana"; moneta?: boolean }
-  /**
-   * L'attacco si prende il mana che ti resta dopo averlo pagato, fino a `max`, e fa `danno` in più
-   * per ognuno. Lo fa da solo: l'attacco chiude il turno e il mana non avanza, quindi tenerlo non
-   * servirebbe a niente.
-   */
-  | { e: "potenzia"; danno: number; max: number }
-  /** `danno` in più per ogni 10 danni che l'attaccante ha già addosso. */
-  | { e: "per-danno-subito"; danno: number }
+  // ── basi ──
   | { e: "pesca"; quante: number }
-  /** Cerca nel mazzo una creatura Base e la mette in panchina (se c'è posto). Gratis. */
-  | { e: "cerca-base" }
-  /** Nel prossimo turno avversario l'attaccante non subisce né danni né effetti. */
-  | { e: "protezione"; moneta?: boolean }
-  /** `danno` in più se il difensore ha già quella condizione. */
-  | { e: "bonus-condizione"; condizione: Condizione; danno: number };
+  /** Cerca una base nel mazzo e la mette in panchina, se c'è posto. */
+  | { e: "chiamata" }
+  /**
+   * Anche `quanto` danni a UNA creatura della panchina avversaria, scelta da chi attacca. È lo
+   * Schizzo delle basi (10) e le Schegge dell'Aggro (20): stesso colpo, misura diversa. Niente
+   * debolezza, resistenza né Tramonto: in panchina si colpisce a mano ferma.
+   */
+  | { e: "panchina"; quanto: number }
+  /** Il difensore prende la condizione: Veleno (basi e Utility), Sonno e Confusione (Utility). */
+  | { e: "condizione"; condizione: Condizione }
+  // ── Aggro ──
+  /** `danno` in più se l'attaccante ha già danni addosso. */
+  | { e: "furia"; danno: number }
+  /** `danno` in più se il difensore ha metà dei PV o meno. */
+  | { e: "grazia"; danno: number }
+  /** Costa 1 mana in meno se l'attaccante è entrato o si è evoluto in questo turno (mai sotto 1). */
+  | { e: "carica" }
+  /** Ignora Corazza, Scudo e resistenza. */
+  | { e: "sfondamento" }
+  /** `danno` in più, ma nel tuo prossimo turno hai `mana` in meno. */
+  | { e: "sovraccarico"; danno: number; mana: number }
+  // ── Control ──
+  /** Fino al tuo prossimo turno l'attaccante subisce `quanto` danni in meno. */
+  | { e: "corazza"; quanto: number }
+  | { e: "rigenera"; quanto: number }
+  /** L'avversario ha `mana` in meno nel suo prossimo turno. */
+  | { e: "gelo"; mana: number }
+  /** L'attiva avversaria non può ritirarsi nel suo prossimo turno (Fischietto sì). */
+  | { e: "radici" }
+  /** Chi attacca questa creatura nel prossimo turno avversario subisce `quanto` danni. */
+  | { e: "contraccolpo"; quanto: number }
+  /** Il prossimo attacco avversario costa `mana` in più. */
+  | { e: "peso"; mana: number }
+  // ── Utility ──
+  /** Prima di colpire scegli l'attiva avversaria fra quelle in panchina. Solo in fase 1. */
+  | { e: "richiamo" }
+  /** L'attiva avversaria torna alla forma di prima. Solo in fase 1. */
+  | { e: "regressione" }
+  /** Dopo il colpo l'attaccante si scambia, gratis, con una creatura della sua panchina. */
+  | { e: "colpisci-e-torna" }
+  /** Guardi la mano avversaria e scarti un aiuto. */
+  | { e: "furto" }
+  /** Peschi finché hai `finche` carte in mano. */
+  | { e: "studio"; finche: number };
 
+/**
+ * Un attacco: uno per creatura, e costa sempre almeno 1 mana (brief delle vie: con gli attacchi
+ * gratis il primo turno si attaccava senza pensare, e non c'era niente da scegliere).
+ */
 export interface Attacco {
   nome: string;
-  /** Il mana che costa usarlo (0–3). */
   costo: number;
-  /** Con l'effetto «monete» è il danno per ogni testa. */
   danno: number;
-  effetti: Effetto[];
+  effetto: Effetto | null;
+}
+
+/**
+ * Tutto quello che serve a una creatura per stare sul tavolo: le carte creatura (basi e
+ * leggendarie) e le forme evolute ce l'hanno uguale. Il duello lavora solo con questo
+ * (`forma(id)` in `forme.ts`), così non deve sapere se una creatura è una carta o una forma.
+ */
+export interface Creatura {
+  id: string;
+  nome: string;
+  tipo: Tipo;
+  pv: number;
+  attacco: Attacco;
+  /** I danni dal tipo indicato raddoppiano. Sempre il tipo che batte il suo nel ciclo. */
+  debolezza: Tipo;
+  /** I danni dal tipo indicato calano (`SCONTO_RESISTENZA`). Ce l'hanno le Control e poche altre. */
+  resistenza: Tipo | null;
+  leggendaria: boolean;
+  fase: Fase;
+  /** null per basi e leggendarie. */
+  via: Via | null;
+  /**
+   * L'id della carta da cui viene: per una forma è la sua base, per una carta è sé stessa. È la
+   * carta che va negli scarti quando la creatura va KO (le forme non sono carte).
+   */
+  linea: string;
 }
 
 interface Comune {
@@ -76,42 +120,40 @@ interface Comune {
   nome: string;
   rarita: Rarita;
   serie: Serie;
-  /** Il mana per giocarla dalla mano. Per un'evoluta giocata sopra la sua linea vedi `costoEvoluzione`. */
+  /** Il mana per giocarla dalla mano. */
   costo: number;
 }
 
-export interface CartaCreatura extends Comune {
+/** Una creatura che si colleziona: una base (fase 0, si evolve in partita) o una leggendaria. */
+export interface CartaCreatura extends Comune, Creatura {
   genere: "creatura";
-  tipo: Tipo;
-  /**
-   * In che punto della linea sta. Ogni creatura si può evocare da sola, anche un'evoluta o una
-   * suprema; giocata SOPRA la creatura indicata in `evolveDa` costa meno (`costoEvoluzione`).
-   */
-  stadio: Stadio;
-  evolveDa?: string;
-  pv: number;
-  attacchi: Attacco[];
-  /** I danni dal tipo indicato raddoppiano. Sempre il tipo che batte il suo nel ciclo. */
-  debolezza: Tipo;
-  /** I danni dal tipo indicato calano di 20. Solo alcune creature ce l'hanno. */
-  resistenza: Tipo | null;
-  leggendaria: boolean;
+  fase: 0;
+  via: null;
   /** Una riga per l'album. */
   descrizione: string;
 }
 
 export type EffettoAiuto =
   | "pesca-2"
-  | "cura-30"
-  | "guarisci"
-  | "scambia"
   | "cerca-creatura"
+  | "scambia"
+  | "guarisci"
+  | "cura"
   | "mana-2"
+  | "lente"
+  | "ancora"
+  | "amuleto"
+  | "fionda"
   | "recupera-creatura"
-  | "cura-tutto"
   | "togli-mana"
-  | "rimescola-5"
-  | "richiama";
+  | "rimescola"
+  | "scudo"
+  | "seme"
+  | "tamburo"
+  | "zaino"
+  | "cura-tutto"
+  | "richiama"
+  | "nebbia";
 
 export interface CartaAiuto extends Comune {
   genere: "aiuto";

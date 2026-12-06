@@ -8,9 +8,10 @@ import { TIPI, type Tipo } from "../motore/tipi.ts";
  * che dà il sigillo) e un campione, che si sfida con i due sigilli della regione. Il Faro è la
  * quarta «regione»: niente palestre, si apre con tutti e sei i sigilli e in cima c'è Nico.
  *
- * I tipi delle regioni sono quelli dei tre mazzi iniziali (brace e pietra, germoglio e tuono, marea
- * e ombra), e ogni campione gioca la suprema dell'iniziale di quei tipi: chi ha scelto Favillo
- * trova nelle Isole Ardenti un campione col suo stesso fuoco, già evoluto fino in fondo.
+ * I tipi delle regioni (brace e pietra, germoglio e tuono, marea e ombra) erano quelli dei tre
+ * mazzi iniziali, che dal 06/12/2026 hanno cambiato il secondo tipo (brief delle vie, §11); il
+ * primo è rimasto, quindi chi ha scelto Favillo trova ancora il suo fuoco nelle Isole Ardenti.
+ * Ogni campione gioca la leggendaria di uno dei due tipi della sua regione (`avversari.ts`).
  *
  * La mappa di una regione è un'immagine ferma (`asset/regioni/<id>.png`, 4:3) con i pulsanti sopra,
  * sempre negli stessi punti (`POSTI`): chi disegna una mappa sa dove lasciare spazio. Senza

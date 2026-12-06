@@ -45,7 +45,7 @@ const sceltaMazzo: Schermata = (sezione) => {
       .map((id) => {
         const c = carta(id);
         if (c.genere !== "creatura") return "";
-        const evol = c.stadio === "base" ? "" : `<small>${c.stadio}</small>`;
+        const evol = c.leggendaria ? "<small>leggendaria</small>" : "";
         return `<li style="--tipo:${coloreDi(c.tipo)}"><span class="scelta-mini">${htmlArte(id)}</span><span class="scelta-cr-nome">${esc(c.nome)}${evol}</span>${htmlMana(c.costo)}</li>`;
       })
       .join("");

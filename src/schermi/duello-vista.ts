@@ -1,19 +1,25 @@
 import type { IdSuono } from "../audio/elenco.ts";
-import { carta, cartaCreatura, costoEvoluzione, nomeTipo, testoAttacco } from "../carte/carte.ts";
+import { carta, nomeTipo, testoAttacco } from "../carte/carte.ts";
+import { costoEvoluzione, forma, NOMI_VIA } from "../carte/forme.ts";
 import type { Attacco, CartaAiuto, Condizione } from "../carte/modello.ts";
+import { CARTE_LENTE, MANO_ZAINO, RIDUZIONE_SCUDO, SCARTI_NEBBIA } from "../carte/numeri.ts";
 import {
   altro,
+  calcolaColpo,
+  costoAttacco,
   COSTO_RITIRATA,
-  dannoAtteso,
   MANA_MASSIMO,
+  MANA_RETE,
   manaPrevisto,
   possibili,
-  posti,
   prendi,
   puoAttaccareOra,
   puoMuoversi,
+  puoRitirarsi,
   pvRimasti,
   POSTI_PANCHINA,
+  rallentamentoBloccato,
+  SCONTO_RESISTENZA,
   type Azione,
   type Bersaglio,
   type Giocatore,
@@ -29,10 +35,10 @@ import {
  * tavolo) va avanti una voce del registro alla volta, che suono fa ogni voce, quali voci di menu ha
  * una carta. Niente DOM qui dentro, così i test lo controllano a migliaia di mosse.
  *
- * Perché una vista separata dallo stato vero: `esegui` fa tutto in un colpo (un attacco tira le
- * monete, toglie i PV, manda KO, dà il premio, passa il turno e fa pescare l'altro), ma sul tavolo
- * le cose devono succedere una dopo l'altra. Lo schermo parte dallo stato di prima, applica le
- * voci nuove con `applicaVoce` animandole, e alla fine si riallinea allo stato vero.
+ * Perché una vista separata dallo stato vero: `esegui` fa tutto in un colpo (un attacco toglie i
+ * PV, manda KO, dà il premio, passa il turno e fa pescare l'altro), ma sul tavolo le cose devono
+ * succedere una dopo l'altra. Lo schermo parte dallo stato di prima, applica le voci nuove con
+ * `applicaVoce` animandole, e alla fine si riallinea allo stato vero.
  */
 
 /** Chi ha fatto la mossa che ha prodotto le voci, e quale: serve a capire le voci ambigue. */
@@ -41,12 +47,15 @@ export interface Mossa {
   az: Azione;
 }
 
-/** Togliere una creatura dall'attiva la libera da condizioni e protezione (come nelle regole). */
+/** Togliere una creatura dall'attiva la libera da condizioni e difese (come `pulisci` nelle regole). */
 function pulisci(ig: InGioco): void {
   ig.veleno = false;
   ig.stato = null;
-  delete ig.paralisiFinoAlTurno;
-  delete ig.protettaFinoAlTurno;
+  delete ig.corazza;
+  delete ig.scudo;
+  delete ig.contraccolpo;
+  delete ig.amuletoFino;
+  delete ig.radiciAlTurno;
 }
 
 /** Toglie la prima copia di `id` da un elenco di carte (se c'è). */
@@ -55,11 +64,13 @@ function togliUna(v: string[], id: string): void {
   if (k >= 0) v.splice(k, 1);
 }
 
-/** L'attacco della mossa, se la mossa era un attacco di `lato` (per sapere i dettagli dell'effetto). */
-function attaccoDellaMossa(vista: StatoDuello, mossa: Mossa | null, lato: Lato): Attacco | null {
-  if (!mossa || mossa.az.a !== "attacca" || mossa.lato !== lato) return null;
-  const att = vista.giocatori[lato].attiva;
-  return att ? (cartaCreatura(att.carta).attacchi[mossa.az.attacco] ?? null) : null;
+/**
+ * Il mana speso, come `spendi` nelle regole: le evoluzioni non toccano quello della Rete, le altre
+ * spese lo consumano per primo. Qui non si controlla niente: la mossa era già legale.
+ */
+function spesa(g: Giocatore, quanto: number, perEvolvere = false): void {
+  g.mana -= quanto;
+  if (!perEvolvere) g.manaRete = Math.max(0, g.manaRete - quanto);
 }
 
 /**
@@ -67,21 +78,25 @@ function attaccoDellaMossa(vista: StatoDuello, mossa: Mossa | null, lato: Lato):
  * fatto, con le informazioni della voce e della mossa: a fine mossa la vista deve coincidere con
  * lo stato vero (lo verifica un test su centinaia di duelli). Eccezioni note, che il
  * riallineamento di fine mossa sistema da solo: le carte pescate subito dopo un rimescolamento
- * (Vento nuovo) non sono quelle vere, e l'ordine del mazzo dopo una ricerca non si può sapere.
+ * (Vento nuovo) non sono quelle vere, l'ordine del mazzo dopo una ricerca non si può sapere, e le
+ * difese messe da un attacco (Corazza, Contraccolpo, Radici, Peso, il segno dei rallentamenti) il
+ * registro le racconta solo a parole: si vedono a mossa finita.
  *
  * Il MANA speso non ha una voce sua: si toglie sulla voce che la spesa produce (la creatura che
- * entra, l'evoluzione, l'aiuto, lo scambio della ritirata, l'attacco), col costo che le regole
- * calcolano nello stesso modo. Quello che il mana diventa a inizio turno, con la Rete o con
- * «potenzia», e il mana in meno per il turno dopo (sovraccarico, sabbia), lo dice invece la voce
- * «mana». Il mana avanzato dopo un attacco si perde senza voce: lo rimette a posto lo stato vero.
+ * entra, l'evoluzione, l'aiuto, lo scambio della ritirata, l'attacco), col costo della voce o della
+ * carta. Quello che il mana diventa a inizio turno o con la Rete, e il mana in meno per il turno
+ * dopo (sovraccarico, gelo, sabbia, fonte), lo dice invece la voce «mana». Il mana avanzato dopo un
+ * attacco si perde senza voce: lo rimette a posto lo stato vero.
  */
 export function applicaVoce(vista: StatoDuello, voce: Voce, mossa: Mossa | null): void {
   if (voce.lato === null) {
     if (voce.v === "fine") {
       vista.fase = "fine";
       vista.vincitore = voce.vincitore;
+      vista.daScartare = null;
       for (const x of vista.giocatori) {
         x.mana = 0;
+        x.manaRete = 0;
         x.menoMana = 0;
       }
     }
@@ -96,65 +111,98 @@ export function applicaVoce(vista: StatoDuello, voce: Voce, mossa: Mossa | null)
       g.mano.push(...g.mazzo.splice(0, voce.quante));
       break;
     case "in-campo": {
-      // Dalla mano (evocata, a pagamento) o dal mazzo (l'attacco che cerca una Base, gratis).
+      // Dalla mano (evocata, a pagamento) o dal mazzo (la Chiamata di un attacco o il Seme, gratis).
       if (az?.a === "panchina" && dalla) {
         g.mano.splice(az.mano, 1);
-        g.mana -= carta(voce.carta).costo;
+        spesa(g, carta(voce.carta).costo);
       } else togliUna(g.mazzo, voce.carta);
       // Le regole numerano le creature nello stesso ordine in cui entrano: stesso id.
-      g.panchina.push({
-        id: vista.prossimoId++,
-        carta: voce.carta,
-        sotto: [],
-        danni: 0,
-        veleno: false,
-        stato: null,
-        entrataAlTurno: vista.turno,
-      });
+      g.panchina.push({ id: vista.prossimoId++, carta: voce.carta, danni: 0, veleno: false, stato: null, entrataAlTurno: vista.turno });
       break;
     }
     case "evolve": {
-      if (az?.a === "evolvi" && dalla) {
-        g.mano.splice(az.mano, 1);
-        g.mana -= costoEvoluzione(voce.carta);
-      } else togliUna(g.mano, voce.carta);
+      spesa(g, voce.costo, true);
       const ig = prendi(g, voce.posto);
       if (!ig) break;
-      ig.sotto.push(ig.carta);
       ig.carta = voce.carta;
       ig.entrataAlTurno = vista.turno;
       ig.veleno = false;
       ig.stato = null;
-      delete ig.paralisiFinoAlTurno;
+      break;
+    }
+    case "regressione": {
+      const ig = prendi(g, voce.posto);
+      if (!ig) break;
+      ig.carta = voce.carta;
+      ig.danni = voce.danni;
+      ig.regreditaAlTurno = vista.turno;
       break;
     }
     case "aiuto": {
       const c = carta(voce.carta) as CartaAiuto;
       if (az?.a === "aiuto" && dalla) {
         g.mano.splice(az.mano, 1);
-        g.mana -= c.costo;
+        spesa(g, c.costo);
       } else togliUna(g.mano, voce.carta);
+      g.scarti.push(voce.carta);
       // Gli effetti che il registro racconta solo a parole (o non racconta) si applicano qui;
-      // gli altri (pesca, cura, scambio, mana) hanno la loro voce subito dopo.
+      // gli altri (pesca, cura, scambio, mana, danni, carte scartate) hanno la loro voce dopo.
       const b = az?.a === "aiuto" ? az.bersaglio : undefined;
+      const av = vista.giocatori[altro(l)];
       switch (c.effetto) {
         case "cerca-creatura":
           if (b?.indice !== undefined) g.mano.push(...g.mazzo.splice(b.indice, 1));
           break;
         case "recupera-creatura":
-          if (b?.indice !== undefined) g.scarti.splice(b.indice, 1).forEach((x) => g.mano.push(x));
+          if (b?.indice !== undefined) g.mano.push(...g.scarti.splice(b.indice, 1));
           break;
-        case "rimescola-5":
+        case "rimescola":
           g.mazzo.push(...g.mano);
           g.mano = [];
           break;
-        case "guarisci":
-          if (g.attiva) pulisci(g.attiva);
+        case "lente":
+          if (b?.ordine) {
+            const prime = g.mazzo.splice(0, b.ordine.length);
+            g.mazzo.unshift(...b.ordine.map((k) => prime[k]));
+          }
           break;
+        case "guarisci":
+          if (g.attiva) {
+            g.attiva.veleno = false;
+            g.attiva.stato = null;
+          }
+          break;
+        case "cura":
+        case "cura-tutto":
+          vista.curaFatta = true;
+          break;
+        case "mana-2":
+          g.manaRete += MANA_RETE;
+          break;
+        case "ancora":
+          g.ancoraFino = vista.turno + 1;
+          break;
+        case "amuleto":
+          if (g.attiva) g.attiva.amuletoFino = vista.turno + 1;
+          break;
+        case "scudo":
+          if (g.attiva) g.attiva.scudo = { quanto: RIDUZIONE_SCUDO, fino: vista.turno + 1 };
+          break;
+        case "tamburo":
+          g.tamburoAlTurno = vista.turno;
+          break;
+        case "nebbia": {
+          // Con più carte di quante ne deve scartare sceglie lui: si aspetta la sua scelta.
+          const quante = Math.min(SCARTI_NEBBIA, av.mano.length);
+          if (quante < av.mano.length) {
+            vista.fase = "scarto";
+            vista.daScartare = { lato: altro(l), quante };
+          }
+          break;
+        }
         default:
           break;
       }
-      g.scarti.push(voce.carta);
       break;
     }
     case "danno": {
@@ -171,43 +219,51 @@ export function applicaVoce(vista: StatoDuello, voce: Voce, mossa: Mossa | null)
       const ig = g.attiva;
       if (!ig) break;
       if (voce.condizione === "guarita") {
-        // Sveglia o fine della paralisi: il veleno resta. (Le Erbe hanno già pulito tutto sopra.)
+        // Sveglia (che lascia il segno contro le catene) o fine della confusione: il veleno resta.
+        // Le Erbe hanno già pulito tutto sopra, quindi qui non segnano niente.
+        if (ig.stato === "addormentato") ig.dormitaAlTurno = vista.turno;
         ig.stato = null;
-        delete ig.paralisiFinoAlTurno;
       } else if (voce.condizione === "avvelenato") ig.veleno = true;
-      else {
-        ig.stato = voce.condizione;
-        if (voce.condizione === "paralizzato") ig.paralisiFinoAlTurno = vista.turno + 1;
-        else delete ig.paralisiFinoAlTurno;
-      }
+      else ig.stato = voce.condizione;
       break;
     }
     case "scambio": {
-      if (az?.a === "promuovi" && dalla) {
-        const nuova = g.panchina.splice(az.panchina, 1)[0];
+      if (voce.promozione) {
+        const nuova = g.panchina.splice(voce.panchina, 1)[0];
         if (nuova) g.attiva = nuova;
         break;
       }
-      // Ritirata e Fischietto scambiano la propria attiva; l'Esca quella dell'avversario.
-      let i: number | undefined;
-      if (az?.a === "ritirata" && dalla) i = az.panchina;
-      else if (az?.a === "aiuto" && dalla && typeof az.bersaglio?.posto === "number") i = az.bersaglio.posto;
-      else if (az?.a === "aiuto" && !dalla && typeof az.bersaglio?.avversario === "number") i = az.bersaglio.avversario;
-      if (i === undefined || !g.attiva || !g.panchina[i]) break;
+      const i = voce.panchina;
+      if (!g.attiva || !g.panchina[i]) break;
       const vecchia = g.attiva;
       pulisci(vecchia);
       g.attiva = g.panchina[i];
       g.panchina[i] = vecchia;
-      if (az?.a === "ritirata") {
+      if (az?.a === "ritirata" && dalla) {
         vista.ritirataFatta = true;
-        g.mana -= COSTO_RITIRATA;
+        spesa(g, COSTO_RITIRATA);
       }
+      break;
+    }
+    case "scarta": {
+      if (az?.a === "scarta" && dalla) {
+        g.mano.splice(az.mano, 1);
+        const d = vista.daScartare;
+        if (d) {
+          d.quante--;
+          if (d.quante <= 0 || !g.mano.length) {
+            vista.daScartare = null;
+            vista.fase = "turno";
+          }
+        }
+      } else togliUna(g.mano, voce.carta);
+      g.scarti.push(voce.carta);
       break;
     }
     case "ko": {
       const ig = prendi(g, voce.posto);
       if (!ig) break;
-      g.scarti.push(ig.carta, ...ig.sotto);
+      g.scarti.push(forma(ig.carta).linea);
       if (voce.posto === "attiva") g.attiva = null;
       else g.panchina.splice(voce.posto, 1);
       break;
@@ -231,25 +287,21 @@ export function applicaVoce(vista: StatoDuello, voce: Voce, mossa: Mossa | null)
       vista.turno = voce.turno;
       vista.diTurno = l;
       vista.ritirataFatta = false;
+      vista.curaFatta = false;
       // Il mana avanzato a chi ha appena giocato si è perso; il nuovo lo dice la voce «mana» dopo.
-      for (const x of vista.giocatori) x.mana = 0;
+      for (const x of vista.giocatori) {
+        x.mana = 0;
+        x.manaRete = 0;
+      }
       g.manaMassimo = Math.min(MANA_MASSIMO, g.manaMassimo + 1);
       g.menoMana = 0;
       break;
-    case "messaggio": {
-      // La protezione è raccontata solo a parole: «… si mette al riparo.»
-      const a = attaccoDellaMossa(vista, mossa, l);
-      if (a?.effetti.some((e) => e.e === "protezione") && voce.testo.endsWith("si mette al riparo.") && g.attiva) {
-        g.attiva.protettaFinoAlTurno = vista.turno + 1;
-      }
+    case "attacco":
+      if (dalla) spesa(g, voce.costo);
       break;
-    }
-    case "attacco": {
-      const a = attaccoDellaMossa(vista, mossa, l);
-      if (a && dalla) g.mana -= a.costo;
-      break;
-    }
+    case "messaggio":
     case "moneta":
+    case "tramonto":
     case "fine":
       break;
   }
@@ -282,10 +334,12 @@ export function suonoDi(v: Voce): IdSuono | null {
       return "pesca";
     case "in-campo":
     case "aiuto":
+    case "scarta":
       return "carta";
     case "mana":
       return "energia";
     case "evolve":
+    case "regressione":
       return "evoluzione";
     case "attacco":
       return "attacco";
@@ -309,7 +363,8 @@ export function suonoDi(v: Voce): IdSuono | null {
 /**
  * Quanto resta a schermo una voce, in millisecondi, al ritmo «normale» (700 ms fra una mossa e
  * l'altra dell'avversario). Lo schermo la scala col ritmo scelto nelle impostazioni. Le tue mosse
- * semplici (giocare una carta) vanno più svelte: le hai appena decise, non serve leggerle.
+ * semplici (giocare una carta) vanno più svelte: le hai appena decise, non serve leggerle. Il
+ * Tramonto resta più a lungo: cambia il resto della partita, e capita una volta sola.
  */
 export function durataVoce(v: Voce, mia: boolean): number {
   const base: Record<Voce["v"], number> = {
@@ -318,15 +373,18 @@ export function durataVoce(v: Voce, mia: boolean): number {
     pesca: 600,
     "in-campo": 900,
     evolve: 1200,
+    regressione: 1200,
     aiuto: 1500,
     attacco: 900,
     danno: 1000,
     cura: 900,
     condizione: 1000,
     scambio: 900,
+    scarta: 900,
     ko: 1200,
     premio: 1000,
     mana: 700,
+    tramonto: 1800,
     turno: 1100,
     fine: 700,
   };
@@ -370,7 +428,6 @@ export interface Scelta {
 const NOMI_CONDIZIONE: Record<Condizione, string> = {
   avvelenato: "Veleno",
   addormentato: "Sonno",
-  paralizzato: "Paralisi",
   confuso: "Confuso",
 };
 export function nomeCondizione(c: Condizione): string {
@@ -385,18 +442,84 @@ export function condizioni(ig: InGioco): Condizione[] {
   return v;
 }
 
+/**
+ * Le difese di una creatura che valgono nel turno `turno`, come [etichetta, spiegazione]. Valgono
+ * «fino al prossimo turno» di chi le ha messe (`fino` è quel turno), le Radici solo nel turno dopo.
+ * Le mostrano il campo (etichette sull'attiva) e il dettaglio della creatura.
+ */
+export function difese(ig: InGioco, turno: number): Array<[string, string]> {
+  const v: Array<[string, string]> = [];
+  if (ig.corazza && ig.corazza.fino >= turno) v.push(["Corazza", `Subisce ${ig.corazza.quanto} danni in meno`]);
+  if (ig.scudo && ig.scudo.fino >= turno) v.push(["Scudo", `Subisce ${ig.scudo.quanto} danni in meno`]);
+  if (ig.contraccolpo && ig.contraccolpo.fino >= turno) v.push(["Spine", `Chi la attacca subisce ${ig.contraccolpo.quanto} danni`]);
+  if (ig.amuletoFino !== undefined && ig.amuletoFino >= turno) v.push(["Amuleto", "Gli effetti degli attacchi non la toccano"]);
+  if (ig.radiciAlTurno !== undefined && ig.radiciAlTurno >= turno) v.push(["Radici", "Nel suo turno non può ritirarsi"]);
+  return v;
+}
+
 /** «attiva» o «panchina 2»: per distinguere due creature con lo stesso nome. */
 export function dove(posto: Posto): string {
   return posto === "attiva" ? "attiva" : `panchina ${posto + 1}`;
 }
 
+/** «Aggro 1»: la via e la fase di una forma, in breve (vuoto per basi e leggendarie). */
+export function segnoVia(id: string): string {
+  const f = forma(id);
+  return f.via ? `${NOMI_VIA[f.via]} ${f.fase}` : "";
+}
+
 function nomeIn(g: Giocatore, posto: Posto): string {
   const ig = prendi(g, posto);
-  return ig ? `${carta(ig.carta).nome} (${dove(posto)})` : dove(posto);
+  return ig ? `${forma(ig.carta).nome} (${dove(posto)})` : dove(posto);
 }
 
 function pvDi(ig: InGioco): string {
-  return `PV ${pvRimasti(ig)}/${cartaCreatura(ig.carta).pv}`;
+  return `PV ${pvRimasti(ig)}/${forma(ig.carta).pv}`;
+}
+
+/** Perché un aiuto adesso non si gioca, mana a parte (lo specchio di `bersagliAiuto`). */
+function motivoAiuto(s: StatoDuello, lato: Lato, c: CartaAiuto): string {
+  const g = s.giocatori[lato];
+  const av = s.giocatori[altro(lato)];
+  switch (c.effetto) {
+    case "pesca-2":
+      return "Il mazzo è vuoto.";
+    case "zaino":
+      return g.mazzo.length ? `Hai già ${MANO_ZAINO} carte in mano.` : "Il mazzo è vuoto.";
+    case "cura":
+    case "cura-tutto":
+      return s.curaFatta ? "Una cura sola per turno: l'hai già fatta." : "Nessuna tua creatura ha danni da togliere.";
+    case "guarisci":
+      return "La tua creatura attiva sta già bene.";
+    case "scambia":
+      return "Non hai creature in panchina.";
+    case "cerca-creatura":
+      return "Nel mazzo non ci sono creature.";
+    case "seme":
+      return g.panchina.length >= POSTI_PANCHINA ? `La panchina è piena (${POSTI_PANCHINA} posti).` : "Nel mazzo non ci sono creature base.";
+    case "recupera-creatura":
+      return "Negli scarti non ci sono creature.";
+    case "lente":
+      return `Nel mazzo ci sono meno di 2 carte da guardare (ne guarda ${CARTE_LENTE}).`;
+    case "ancora":
+    case "amuleto":
+    case "scudo":
+      return "Non hai una creatura attiva.";
+    case "fionda":
+      return "L'avversario non ha creature in panchina.";
+    case "togli-mana":
+      return rallentamentoBloccato(s, altro(lato)) ? "L'avversario è già stato rallentato nel suo ultimo turno." : "Adesso non si può.";
+    case "rimescola":
+      return "Non hai altre carte in mano.";
+    case "tamburo":
+      return !puoAttaccareOra(s) ? "Chi comincia non attacca nel suo primo turno." : g.tamburoAlTurno === s.turno ? "Il tamburo l'hai già suonato." : "Non hai una creatura attiva.";
+    case "nebbia":
+      return "L'avversario non ha carte in mano.";
+    case "richiama":
+      return av.panchina.length ? "L'avversario ha l'Ancora: la sua attiva non si sposta." : "L'avversario non ha creature in panchina.";
+    case "mana-2":
+      return "Adesso non si può.";
+  }
 }
 
 /** Perché una carta della mano adesso non si può giocare (null = si può). */
@@ -407,31 +530,11 @@ export function motivoBloccata(s: StatoDuello, lato: Lato, mano: number): string
   if (s.fase !== "turno" || s.diTurno !== lato) return "Non è il tuo turno.";
   if (possibili(s, lato).some((m) => "mano" in m && m.mano === mano)) return null;
   const c = carta(id);
-  const costa = (n: number) => `Costa ${n} mana: ne hai ${g.mana}.`;
+  if (c.costo > g.mana) return `Costa ${c.costo} mana: ne hai ${g.mana}.`;
   if (c.genere === "creatura") {
-    // Se la sua linea è in campo, il costo che conta è quello scontato: lo si dice per primo.
-    const sopra = !!c.evolveDa && posti(g).some((p) => prendi(g, p)!.carta === c.evolveDa);
-    const piena = g.panchina.length >= POSTI_PANCHINA;
-    if (sopra && (piena || c.costo > g.mana)) return `Su ${carta(c.evolveDa!).nome} costa ${costoEvoluzione(id)} mana: ne hai ${g.mana}.`;
-    if (piena) return `La panchina è piena (${POSTI_PANCHINA} posti).`;
-    if (c.costo > g.mana) return costa(c.costo);
-    return "Adesso non si può mettere in campo.";
+    return g.panchina.length >= POSTI_PANCHINA ? `La panchina è piena (${POSTI_PANCHINA} posti).` : "Adesso non si può mettere in campo.";
   }
-  if (c.costo > g.mana) return costa(c.costo);
-  const motivi: Record<CartaAiuto["effetto"], string> = {
-    "pesca-2": "Il mazzo è vuoto.",
-    "cura-30": "Nessuna tua creatura ha danni da togliere.",
-    "cura-tutto": "Nessuna tua creatura ha danni da togliere.",
-    guarisci: "La tua creatura attiva sta già bene.",
-    scambia: "Non hai creature in panchina.",
-    "cerca-creatura": "Nel mazzo non ci sono creature.",
-    "mana-2": "Adesso non si può.",
-    "recupera-creatura": "Negli scarti non ci sono creature.",
-    "togli-mana": "Adesso non si può.",
-    "rimescola-5": "Non hai abbastanza carte.",
-    richiama: "L'avversario non ha creature in panchina.",
-  };
-  return motivi[c.effetto];
+  return motivoAiuto(s, lato, c);
 }
 
 /** Descrive un bersaglio di un aiuto: chi o cosa, e la carta da mostrare. */
@@ -451,6 +554,11 @@ export function descriviBersaglio(s: StatoDuello, lato: Lato, c: CartaAiuto, b: 
       mira: { lato: altro(lato), posto: b.avversario },
     };
   }
+  if (b.ordine) {
+    // La Lente: le carte nell'ordine in cui torneranno in cima al mazzo (la prima si pesca prima).
+    const ids = b.ordine.map((k) => g.mazzo[k]);
+    return { testo: ids.map((id) => carta(id).nome).join(", poi "), nota: "in cima al mazzo, in quest'ordine", carta: ids[0] };
+  }
   const daScarti = c.effetto === "recupera-creatura";
   const id = (daScarti ? g.scarti : g.mazzo)[b.indice ?? 0];
   return { testo: carta(id).nome, nota: daScarti ? "dalla pila degli scarti" : "dal mazzo", carta: id };
@@ -458,20 +566,13 @@ export function descriviBersaglio(s: StatoDuello, lato: Lato, c: CartaAiuto, b: 
 
 /** Le voci del menu di una carta della mano: solo quello che le regole permettono adesso. */
 export function scelteMano(s: StatoDuello, lato: Lato, mano: number): Scelta[] {
-  const g = s.giocatori[lato];
-  const id = g.mano[mano];
+  const id = s.giocatori[lato].mano[mano];
   const motivo = motivoBloccata(s, lato, mano);
   if (motivo || id === undefined) return [{ testo: "Adesso non si può giocare", nota: motivo ?? "", spenta: true }];
   const mosse = possibili(s, lato).filter((m) => "mano" in m && m.mano === mano);
   const c = carta(id);
   const scelte: Scelta[] = [];
-  for (const m of mosse) {
-    if (m.a === "panchina") scelte.push({ testo: "Evoca in panchina", nota: `${c.costo} mana`, azione: m });
-    else if (m.a === "evolvi") {
-      const ig = prendi(g, m.posto)!;
-      scelte.push({ testo: `Evolvi ${nomeIn(g, m.posto)}`, nota: `${costoEvoluzione(id)} mana · ${pvDi(ig)}`, azione: m, mira: { lato, posto: m.posto } });
-    }
-  }
+  for (const m of mosse) if (m.a === "panchina") scelte.push({ testo: "Evoca in panchina", nota: `${c.costo} mana`, azione: m });
   if (c.genere === "aiuto") {
     const aiuti = mosse.filter((m): m is Extract<Azione, { a: "aiuto" }> => m.a === "aiuto");
     if (aiuti.length === 1 && !aiuti[0].bersaglio) scelte.push({ testo: "Gioca", nota: c.testo, azione: aiuti[0] });
@@ -484,7 +585,11 @@ export function scelteMano(s: StatoDuello, lato: Lato, mano: number): Scelta[] {
   return scelte;
 }
 
-/** Le mosse della mano che riguardano una creatura in campo (per il menu che si apre toccandola). */
+/**
+ * Le mosse che riguardano una creatura in campo (per il menu che si apre toccandola): le sue
+ * evoluzioni, una voce per forma col costo, e gli aiuti della mano che si giocano su di lei.
+ * Evolvere si fa SOLO da qui: le forme non sono carte, in mano non c'è niente da trascinare.
+ */
 export function scelteSuCreatura(s: StatoDuello, lato: Lato, posto: Posto): Scelta[] {
   const g = s.giocatori[lato];
   const ig = prendi(g, posto);
@@ -492,9 +597,12 @@ export function scelteSuCreatura(s: StatoDuello, lato: Lato, posto: Posto): Scel
   const scelte: Scelta[] = [];
   for (const m of possibili(s, lato)) {
     if (m.a === "evolvi" && m.posto === posto) {
-      const id = g.mano[m.mano];
-      if (scelte.some((x) => x.azione?.a === "evolvi" && g.mano[(x.azione as typeof m).mano] === id)) continue;
-      scelte.push({ testo: `Evolvi in ${carta(id).nome}`, nota: `${costoEvoluzione(id)} mana`, azione: m });
+      const f = forma(m.forma);
+      scelte.push({
+        testo: `Evolvi in ${f.nome}`,
+        nota: `${costoEvoluzione(ig.carta, m.forma)} mana · ${segnoVia(m.forma)} · PV ${f.pv} · ${f.attacco.nome}`,
+        azione: m,
+      });
     } else if (m.a === "aiuto" && m.bersaglio?.posto === posto) {
       const id = g.mano[m.mano];
       if (scelte.some((x) => x.azione?.a === "aiuto" && g.mano[(x.azione as typeof m).mano] === id)) continue;
@@ -528,8 +636,8 @@ export interface Rilascio {
  * Dove può andare la carta `mano` trascinata: una voce per ogni mossa che `possibili` permette.
  * Vuoto = adesso non va da nessuna parte (il perché lo dice `motivoBloccata`).
  *
- * Gli aiuti che prendono una carta dal mazzo o dagli scarti si lasciano sul tavolo e poi si
- * sceglie quale carta: sul campo non c'è niente da indicare.
+ * Gli aiuti che prendono una carta dal mazzo o dagli scarti (e la Lente, che li rimette in ordine)
+ * si lasciano sul tavolo e poi si sceglie: sul campo non c'è niente da indicare.
  */
 export function rilasciMano(s: StatoDuello, lato: Lato, mano: number): Rilascio[] {
   const g = s.giocatori[lato];
@@ -540,11 +648,8 @@ export function rilasciMano(s: StatoDuello, lato: Lato, mano: number): Rilascio[
   const fuori: Rilascio[] = [];
   const daScegliere: SceltaBersaglio[] = [];
   for (const m of possibili(s, lato)) {
-    if (!("mano" in m) || m.mano !== mano) continue;
-    if (m.a === "panchina") fuori.push({ approdo: { su: "panchina" }, azione: m, testo: `${c.nome} va in panchina · ${c.costo} mana` });
-    else if (m.a === "evolvi") {
-      fuori.push({ approdo: { su: "creatura", lato, posto: m.posto }, azione: m, testo: `${nomeIn(g, m.posto)} si evolve in ${c.nome} · ${costoEvoluzione(id)} mana` });
-    } else if (m.a === "aiuto") {
+    if (m.a === "panchina" && m.mano === mano) fuori.push({ approdo: { su: "panchina" }, azione: m, testo: `${c.nome} va in panchina · ${c.costo} mana` });
+    else if (m.a === "aiuto" && m.mano === mano) {
       const b = m.bersaglio;
       if (!b) fuori.push({ approdo: { su: "tavolo" }, azione: m, testo: `Gioca ${c.nome}` });
       else if (b.posto !== undefined) fuori.push({ approdo: { su: "creatura", lato, posto: b.posto }, azione: m, testo: `${c.nome} su ${nomeIn(g, b.posto)}` });
@@ -553,8 +658,8 @@ export function rilasciMano(s: StatoDuello, lato: Lato, mano: number): Rilascio[
       } else daScegliere.push({ ...descriviBersaglio(s, lato, c as CartaAiuto, b), azione: m });
     }
   }
-  if (daScegliere.length === 1) fuori.push({ approdo: { su: "tavolo" }, azione: daScegliere[0].azione, testo: `Gioca ${c.nome}: prendi ${daScegliere[0].testo}` });
-  else if (daScegliere.length) fuori.push({ approdo: { su: "tavolo" }, bersagli: daScegliere, testo: `Gioca ${c.nome}, poi scegli quale carta` });
+  if (daScegliere.length === 1) fuori.push({ approdo: { su: "tavolo" }, azione: daScegliere[0].azione, testo: `Gioca ${c.nome}: ${daScegliere[0].testo}` });
+  else if (daScegliere.length) fuori.push({ approdo: { su: "tavolo" }, bersagli: daScegliere, testo: `Gioca ${c.nome}, poi scegli` });
   return fuori;
 }
 
@@ -566,7 +671,7 @@ export function rilasciPanchina(s: StatoDuello, lato: Lato, panchina: number): R
   const g = s.giocatori[lato];
   const ig = g.panchina[panchina];
   if (!ig) return [];
-  const nome = carta(ig.carta).nome;
+  const nome = forma(ig.carta).nome;
   for (const m of possibili(s, lato)) {
     if (m.a === "promuovi" && m.panchina === panchina) return [{ approdo: { su: "attiva" }, azione: m, testo: `${nome} entra in campo` }];
     if (m.a === "ritirata" && m.panchina === panchina) {
@@ -577,14 +682,17 @@ export function rilasciPanchina(s: StatoDuello, lato: Lato, panchina: number): R
 }
 
 export interface OpzioneAttacco {
-  indice: number;
   attacco: Attacco;
-  /** La mossa, se adesso si può fare. */
+  /** Il mana che costa adesso: quello scritto, con la Carica e il Peso. */
+  costo: number;
+  /** La mossa, se adesso si può fare e c'è una mossa sola. */
   azione?: Azione;
-  /** Il danno previsto sull'attiva avversaria (monete a metà), già arrotondato. */
+  /** Se l'effetto chiede di scegliere (panchina da colpire, Richiamo, Colpisci e torna, Furto): una voce per scelta. */
+  bersagli?: SceltaBersaglio[];
+  /** Il danno sull'attiva avversaria: esatto, non c'è più niente di casuale. */
   previsto: number;
-  /** Debolezza, resistenza o protezione del difensore che cambiano il colpo. */
-  effetto: "debolezza" | "resistenza" | "protetta" | null;
+  /** Debolezza o resistenza del difensore che cambiano il colpo. */
+  effetto: "debolezza" | "resistenza" | null;
   /** Quanto mana manca per pagarlo adesso (0 = basta). */
   manca: number;
   /** Perché no, se non si può. */
@@ -593,36 +701,66 @@ export interface OpzioneAttacco {
   testo: string;
 }
 
-/** Gli attacchi dell'attiva di `lato`, con quello che serve per sceglierli. */
+/** Una scelta dell'attacco, per l'elenco dei bersagli (vedi `OpzioneAttacco.bersagli`). */
+function bersaglioAttacco(s: StatoDuello, lato: Lato, m: Extract<Azione, { a: "attacca" }>): SceltaBersaglio {
+  const g = s.giocatori[lato];
+  const av = s.giocatori[altro(lato)];
+  const e = forma(g.attiva!.carta).attacco.effetto?.e;
+  const i = m.bersaglio;
+  if (i === undefined) {
+    const dif = av.attiva!;
+    return { testo: `Colpisci ${nomeIn(av, "attiva")}`, nota: pvDi(dif), azione: m, carta: dif.carta, mira: { lato: altro(lato), posto: "attiva" } };
+  }
+  if (e === "colpisci-e-torna") {
+    const ig = g.panchina[i];
+    return { testo: `Poi entra ${nomeIn(g, i)}`, nota: pvDi(ig), azione: m, carta: ig.carta, mira: { lato, posto: i } };
+  }
+  if (e === "furto") {
+    const id = av.mano[i];
+    return { testo: carta(id).nome, nota: "dalla mano avversaria, negli scarti", azione: m, carta: id };
+  }
+  const ig = av.panchina[i];
+  const nota = e === "richiamo" ? "viene trascinata in campo e colpita" : `in panchina · ${pvDi(ig)}`;
+  return { testo: nomeIn(av, i), nota, azione: m, carta: ig.carta, mira: { lato: altro(lato), posto: i } };
+}
+
+/**
+ * L'attacco dell'attiva di `lato`, con quello che serve per sceglierlo. Un elenco, anche se
+ * l'attacco è uno solo per creatura: vuoto senza attiva.
+ */
 export function opzioniAttacco(s: StatoDuello, lato: Lato): OpzioneAttacco[] {
   const g = s.giocatori[lato];
   const att = g.attiva;
   if (!att) return [];
   const dif = s.giocatori[altro(lato)].attiva;
-  const mosse = possibili(s, lato);
-  const c = cartaCreatura(att.carta);
-  return c.attacchi.map((a, indice) => {
-    const azione = mosse.find((m) => m.a === "attacca" && m.attacco === indice);
-    const tuo = s.fase === "turno" && s.diTurno === lato;
-    // Fuori dal tuo turno si confronta col mana che avrai: dice già se il prossimo turno basta.
-    const manca = Math.max(0, a.costo - manaPrevisto(s, lato));
-    let motivo: string | undefined;
-    if (!azione) {
-      if (!tuo) motivo = "Non è il tuo turno.";
-      else if (!puoAttaccareOra(s)) motivo = "Chi comincia non attacca nel suo primo turno.";
-      else if (!puoMuoversi(att)) motivo = att.stato === "addormentato" ? "Dorme: non può attaccare." : "È paralizzato: non può attaccare.";
-      else if (manca) motivo = `Costa ${a.costo} mana: ne hai ${g.mana}.`;
-      else motivo = "Adesso non si può.";
-    }
-    let effetto: OpzioneAttacco["effetto"] = null;
-    if (dif) {
-      const cd = cartaCreatura(dif.carta);
-      if ((dif.protettaFinoAlTurno ?? -1) >= s.turno + (s.diTurno === lato ? 0 : 1)) effetto = "protetta";
-      else if (cd.debolezza === c.tipo) effetto = "debolezza";
-      else if (cd.resistenza === c.tipo) effetto = "resistenza";
-    }
-    return { indice, attacco: a, azione, previsto: Math.round(dannoAtteso(s, lato, a)), effetto, manca, motivo, testo: testoAttacco(a) };
-  });
+  const a = forma(att.carta).attacco;
+  const mosse = possibili(s, lato).filter((m): m is Extract<Azione, { a: "attacca" }> => m.a === "attacca");
+  const tuo = s.fase === "turno" && s.diTurno === lato;
+  const costo = costoAttacco(s, lato);
+  // Fuori dal tuo turno si confronta col mana che avrai: dice già se il prossimo turno basta.
+  const manca = Math.max(0, costo - manaPrevisto(s, lato));
+  let motivo: string | undefined;
+  if (!mosse.length) {
+    if (!tuo) motivo = "Non è il tuo turno.";
+    else if (!puoAttaccareOra(s)) motivo = "Chi comincia non attacca nel suo primo turno.";
+    else if (!puoMuoversi(att)) motivo = "Dorme: non può attaccare.";
+    else if (manca) motivo = `Costa ${costo} mana: ne hai ${g.mana}.`;
+    else motivo = "Adesso non si può.";
+  }
+  const colpo = dif ? calcolaColpo(s, lato, att, dif) : null;
+  return [
+    {
+      attacco: a,
+      costo,
+      azione: mosse.length === 1 ? mosse[0] : undefined,
+      bersagli: mosse.length > 1 ? mosse.map((m) => bersaglioAttacco(s, lato, m)) : undefined,
+      previsto: colpo?.danno ?? 0,
+      effetto: colpo?.effetto ?? null,
+      manca,
+      motivo,
+      testo: testoAttacco(a),
+    },
+  ];
 }
 
 export interface OpzioneRitirata {
@@ -648,17 +786,18 @@ export function opzioneRitirata(s: StatoDuello, lato: Lato): OpzioneRitirata | n
   if (!mosse.length) {
     if (s.fase !== "turno" || s.diTurno !== lato) motivo = "Non è il tuo turno.";
     else if (!g.panchina.length) motivo = "Non hai nessuno in panchina.";
-    else if (!puoMuoversi(att)) motivo = att.stato === "addormentato" ? "Dorme: non può ritirarsi." : "È paralizzato: non può ritirarsi.";
+    else if (!puoMuoversi(att)) motivo = "Dorme: non può ritirarsi.";
+    else if (!puoRitirarsi(s, att)) motivo = "Ha le radici: in questo turno non si ritira.";
     else if (s.ritirataFatta) motivo = "Una ritirata a turno: l'hai già fatta.";
     else motivo = `Costa ${costo} mana: ne hai ${g.mana}.`;
   }
   return { costo, mosse, motivo };
 }
 
-/** «Debole a Brace (×2)» e simili, per il dettaglio di una creatura. */
+/** «Debole a Brace (×2)» e simili, per il dettaglio di una creatura (carta o forma). */
 export function debolezzaResistenza(id: string): string {
-  const c = cartaCreatura(id);
-  const res = c.resistenza ? ` · resiste a ${nomeTipo(c.resistenza)} (−20)` : "";
+  const c = forma(id);
+  const res = c.resistenza ? ` · resiste a ${nomeTipo(c.resistenza)} (−${SCONTO_RESISTENZA})` : "";
   return `debole a ${nomeTipo(c.debolezza)} (×2)${res}`;
 }
 

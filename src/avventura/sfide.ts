@@ -31,9 +31,10 @@ export type Regola =
   /** Nessuna tua creatura va KO. */
   | { r: "senza-perdite" }
   /**
-   * Nessuna tua creatura si evolve: ogni creatura si paga a prezzo pieno. Dal 06/12/2026 prende il
-   * posto di «un tipo solo», che con 20 carte tutte diverse non si può più fare (un tipo ha al
-   * massimo 7 creature, gli aiuti sono 11).
+   * Nessuna tua creatura si evolve: si vince con le basi. Dal 06/12/2026 prende il posto di «un tipo
+   * solo», che con 20 carte tutte diverse non si può più fare. Con le vie (brief delle vie, §10) si
+   * conta ancora la voce «evolve» del registro, che c'è sempre quando una creatura cambia forma;
+   * riscriverla sulle vie («senza evolvere oltre la fase 1»…) è del passo della collezione.
    */
   | { r: "senza-evoluzioni" }
   | { r: "senza-aiuti" };

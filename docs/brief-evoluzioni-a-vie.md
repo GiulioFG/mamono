@@ -400,3 +400,113 @@ Le scelte qui sotto le ho fatte io; si cambiano prima della fase 1 o in un secon
   dopo, senza toccare le regole.
 - **Da tarare**: tutti i numeri delle sezioni 4, 5, 7 e 8, la resistenza (−20, forse −30 con i PV
   più alti), il bonus del piano (15%). Come adesso, stanno in un solo file di numeri.
+
+## 16. Cosa è cambiato strada facendo (fase 1)
+
+*Il passo A del 06/12/2026: regole e numeri. Il foglio «Evolvi», il segno della via disegnato
+bene, la scritta del Tramonto e l'intelligenza col +15% (passi B e C) non ci sono ancora.*
+
+**Le carte e le forme**
+
+- **Le leggendarie**: Vorago 200 PV, Voragine 3 mana e 100 danni; Fornace 190 PV, Eruzione 3 e
+  110; Tempestra 180 PV, Tempesta perfetta 3 e 120. Tutte con Sovraccarico, tutte rare, solo
+  nella Corona.
+- **Tutte le basi sono comuni**: le rare di Sorgente e Abisso sono i loro tre aiuti rari, così
+  nessuna lista resta vuota.
+- **I numeri delle forme** stanno in `src/carte/numeri.ts`, la tabella delle forme in
+  `src/carte/forme.ts`. Un attacco dipende dall'effetto e dalla fase (stesso effetto, stessi
+  mana e danni); i PV dipendono dalla base, che mette la forma in alto o in basso nella fascia.
+  Le creature con lo stesso effetto si distinguono per tipo e PV: dare a ognuna numeri suoi è
+  lavoro di taratura.
+- **La resistenza ce l'hanno solo le forme Control** (al tipo che battono, −20). Le Aggro e le
+  Utility restano fragili anche se nascono da Grevo o da Corallina, le uniche basi che resistono
+  (come prima, e come le leggendarie).
+- **Schizzo e Schegge sono un effetto solo**, «panchina», con 10 o 20 danni: chi attacca sceglie
+  la creatura della panchina. Quei danni non prendono debolezza, Tramonto né riduzioni, come
+  quelli della Fionda.
+- **Le evolute e le supreme di prima** hanno l'id di sempre e la via della tabella della sezione
+  9; le altre 87 si chiamano `<base>-<via>-<fase>`. `npm run asset` accetta in `nomi.txt` anche le
+  righe delle forme, così i nomi già scritti per le evolute valgono ancora. `VALORI.md` e
+  `LEGGIMI.md` per ora elencano solo le 41 carte: le forme ci entrano col passo degli asset.
+- **In campo una forma** è la carta provvisoria coi suoi numeri, con la via e la fase nell'angolo
+  del costo («A1», «C2»…), o il disegno `asset/carte/<forma>.png` se c'è.
+
+**Le regole**
+
+- **Il Richiamo è facoltativo**: si può anche colpire l'attiva che c'è. **Colpisci e torna no**:
+  se hai panchina devi tornarci, e scegli chi entra.
+- **Il Furto** sceglie fra gli aiuti diversi della mano avversaria: due Borracce sono una scelta
+  sola.
+- **La Lente**: ogni ordine possibile delle prime tre carte è una mossa (sei, con tre carte).
+- **L'Ancora** protegge il giocatore, non la creatura: fino al suo prossimo turno nessuna Esca e
+  nessun Richiamo gli spostano l'attiva, anche se nel frattempo l'attiva è cambiata.
+- **L'Amuleto** protegge l'attiva da condizioni, Radici, Regressione e Richiamo. Non ferma i
+  danni, né quello che colpisce il giocatore (Gelo, Peso, Furto, Esca).
+- **La Nebbia**: l'avversario scarta una carta alla volta, scelta da lui, in un momento apposta
+  del turno di chi l'ha giocata (la fase «scarto»). Con 2 carte o meno le perde tutte senza
+  scegliere.
+- **Il Sonno**: «era addormentata nel suo ultimo turno» si segna quando si sveglia, a fine turno.
+- **La Regressione** lascia le condizioni (la creatura non lascia il campo) e porta i danni al
+  massimo ai PV della forma di prima meno 10.
+- **I rallentamenti dello stesso turno si sommano** (Pugno di sabbia e Gelo fanno −3); è il
+  turno dopo che non ne passa nessuno.
+- **La Fionda** conta il KO subito, col premio: se no una creatura a 0 PV restava in panchina fino
+  a fine turno, e un Fischietto poteva perfino mandarla in campo.
+- **Il Tramonto** vale solo sull'attacco all'attiva. Per ora si annuncia con una riga del
+  registro; la scritta è del passo C.
+- **La Rete da pesca**: le evoluzioni si pagano solo col mana tuo; le altre spese consumano prima
+  quello della Rete, che a fine turno se ne va.
+
+**Collezione e salvataggi**
+
+- **La cromatica garantita**: se la busta non ha creature, l'ultima comune diventa una base. Prima
+  l'ultima carta diventava una creatura rara, che fuori dalla Corona non c'è più.
+- **I salvataggi di prima**: un'evoluta o una suprema dà la base della sua linea se manca,
+  altrimenti Conchiglie come il doppione che era (con la rarità di allora); le cromatiche passano
+  alla base e non si pagano, e con loro l'aspetto scelto nell'album. I mazzi perdono le carte che
+  non esistono più e l'editor chiede di completarli; il titolo dice una volta quante Conchiglie
+  sono arrivate. Una partita vecchia non fa più lanciare `carta()`.
+- **Obiettivi e sfide**: «senza evoluzioni» conta ancora le voci «evolve» del registro. Riscriverli
+  sulle vie è del passo della collezione.
+
+**Gli avversari**
+
+- **I piani**: Fucina e Torre Aggro, Cava e Serra Control, Porto e Biblioteca Utility; Gaspare
+  Aggro, Selene Control, Aurelio Utility, Nico Control.
+- **Le leggendarie dei campioni** al posto delle supreme: Gaspare Fornace, Selene Tempestra,
+  Aurelio Vorago, Nico Tempestra e Vorago.
+- **I mazzi degli sfidanti sono provvisori**: i membri tre tipi interi (9 basi) e 11 aiuti; i
+  maestri 9 basi, 8 aiuti fissi e 3 scelti (i rari); i campioni la leggendaria, 6 basi e 13 aiuti;
+  Nico 2 leggendarie, 6 basi e 12. Rifarli coi piani veri è del passo B.
+- **I membri giocano senza cure** (Borraccia, Erbe, Acqua di fonte). Con le regole nuove un
+  membro vince quasi solo quando a chi lo sfida finisce il mazzo (179 vittorie su 185), e ogni
+  cura allunga il duello verso quella fine: con le cure i membri si battevano il 58% delle volte
+  (Nadia il 44%), sotto la soglia del test. Le terne di tipi di Olga, Gemma e Nadia sono state
+  scelte misurando, e i dodici membri hanno ora dodici terne diverse.
+- **L'intelligenza evolve** guardando ogni forma che può pagare, come valuta gli attacchi; il
+  piano conta mezzo punto, cioè solo a parità. Il livello 1 evolve appena ha il mana.
+
+**L'interfaccia, il minimo per giocare**
+
+- **Si evolve dal menu della creatura**: tocchi una tua creatura in campo e c'è una voce «Evolvi
+  in …» per ogni forma che puoi pagare, col costo. Le forme non sono carte, quindi non c'è niente
+  da trascinare.
+
+**Le misure** (stessi semi e stesse soglie dei test; i mazzi iniziali al livello 2)
+
+| | Prima (a2af109) | Dopo il passo A |
+|---|---|---|
+| Mazzi iniziali fra loro, 200 duelli a coppia | dal 20% al 79% | dal 38% al 59% |
+| Turni medi di un duello (somma dei due) | 13,2 | 16,7 |
+| Mazzi iniziali: finiti a mazzo vuoto | 108 su 1200 (9%) | 315 su 1200 (26%) |
+| Livello 2 contro livello 1 | 68% | 63% |
+| Membri delle palestre | 67% (il più duro 56%) | 67% (il più duro 61%) |
+| Maestri | 49% (il più duro 44%) | 42% (il più duro 33%) |
+| Campioni e Nico | 42% (il più duro 31%) | 44% (il più duro 39%) |
+| Palestre: finiti a mazzo vuoto | 163 su 792 (21%) | 290 su 792 (37%) |
+| Palestre: turni medi | 15,1 | 18,5 |
+
+Il punto aperto è il mazzo vuoto: la sezione 14 ne vuole meno di uno su dieci, e adesso è uno su
+quattro fra i mazzi iniziali e più di uno su tre nelle palestre. Il mazzo di Muschietto soffre i
+maestri e i campioni (Folco, Selene e Aurelio 1 su 12, Nico 0 su 12). Tutte e due le cose sono
+del passo B, con l'intelligenza vera e la taratura.

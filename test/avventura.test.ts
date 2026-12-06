@@ -14,8 +14,9 @@ import {
 } from "../src/avventura/partita.ts";
 import { CARTE_PER_BUSTA } from "../src/carte/buste.ts";
 import { CARTE_PER_MAZZO, MAZZI_INIZIALI, problemiMazzo } from "../src/carte/mazzi.ts";
-import { esegui, nuovoDuello, type Lato } from "../src/duello/regole.ts";
+import { chiTocca, esegui, nuovoDuello } from "../src/duello/regole.ts";
 import { mossaIA, preparaIA, turnoIA, type Livello } from "../src/duello/ia.ts";
+import type { Via } from "../src/carte/modello.ts";
 import { TIPI } from "../src/motore/tipi.ts";
 
 describe("gli avversari", () => {
@@ -157,13 +158,18 @@ describe("la strada dell'avventura", () => {
   });
 });
 
-function duello(seme: number, mazzi: [string[], string[]], livelli: [Livello, Livello]) {
+/**
+ * Un duello fra due avversari automatici, come nel gioco: l'avversario (lato 1) gioca col suo
+ * piano. La parola va a chi tocca (`chiTocca`): dopo una Nebbia tocca scartare a chi non è di turno.
+ */
+function duello(seme: number, mazzi: [string[], string[]], livelli: [Livello, Livello], piano?: Via) {
   let s = nuovoDuello({ seme, mazzi, nomi: ["giocatore", "avversario"] });
   s = preparaIA(s, 0, livelli[0]);
   s = preparaIA(s, 1, livelli[1]);
   for (let passi = 0; passi < 400 && s.fase !== "fine"; passi++) {
-    const l: Lato = s.fase === "promozione" ? s.daPromuovere[0] : s.diTurno;
-    s = s.fase === "promozione" ? esegui(s, l, mossaIA(s, l, livelli[l])) : turnoIA(s, l, livelli[l]);
+    const l = chiTocca(s);
+    const p = l === 1 ? piano : undefined;
+    s = s.fase === "turno" ? turnoIA(s, l, livelli[l], p) : esegui(s, l, mossaIA(s, l, livelli[l], p));
   }
   return s;
 }
@@ -189,6 +195,14 @@ describe("la curva di difficoltà", () => {
    * Si stampano anche i duelli finiti a mazzo vuoto: con tre carte in meno da pescare (17) sono
    * passati da 21 a 181 su 792 (163 dopo la revisione), quasi tutti a un premio dalla fine (vedi il
    * brief, §16).
+   *
+   * Con le regole delle vie (passo A del brief delle vie, stesse soglie, stessi semi): coi mazzi
+   * dei membri rifatti alla prima maniera (tre tipi e le cure) i membri scendevano al 58%, Nadia al
+   * 44%. Quasi tutte le loro vittorie arrivavano dal mazzo finito di chi li sfida: le cure
+   * allungavano i duelli fin lì. Tolte le cure ai membri e cambiati i tipi di Olga, Gemma e Nadia
+   * (`avventura/avversari.ts`): membri 67% (il più duro, Ugo, 61%), maestri 42%, campioni e Nico
+   * 44%. I duelli a mazzo vuoto sono 290 su 792, turni medi 18,5 (prima 15,1): portarli sotto il
+   * 10% è il lavoro del passo B (brief delle vie, §14).
    */
   it("i membri delle palestre si battono, nessuno è un muro", () => {
     const N = 12;
@@ -199,7 +213,7 @@ describe("la curva di difficoltà", () => {
       const quote = MAZZI_INIZIALI.map((m, i) => {
         let vinte = 0;
         for (let k = 1; k <= N; k++) {
-          const s = duello(k * 7 + i, [m.carte, a.mazzo], [2, a.livello]);
+          const s = duello(k * 7 + i, [m.carte, a.mazzo], [2, a.livello], a.piano);
           if (s.vincitore === 0) vinte++;
           if (/pescare/.test(s.motivo ?? "")) mazzoVuoto++;
         }

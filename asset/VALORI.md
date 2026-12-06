@@ -7,7 +7,7 @@ I numeri che il gioco usa davvero, carta per carta: sono quelli da scrivere sull
 Quando un numero cambia perché lo si tara, qui la carta prende il giorno e l'ora del cambio, e
 se una sua immagine è stata salvata prima finisce nell'elenco «Da ridisegnare» qui sotto.
 
-Carte con un'immagine: **0** su 53.
+Carte con un'immagine: **0** su 41.
 
 ## Da ridisegnare: 0
 
@@ -17,671 +17,305 @@ Nessuna: ogni immagine è stata salvata dopo l'ultimo cambio dei valori della su
 
 ### `favillo` — senza immagine
 
+Base · Brace · comune · costo **1** · PV **60** · ritirata 1
+
+| Attacco | Costo | Danno | Effetto |
+|---|---|---|---|
+| Graffio rovente | 1 | 20 | — |
+
+Debolezza: Ombra (×2) · Resistenza: nessuna
+
+<!-- valori favillo c5bd9dd6 2026-12-06T18:15:40.949Z -->
+<sub>valori cambiati il 2026-12-06 alle 19:15</sub>
+
+### `tizzone` — senza immagine
+
+Base · Brace · comune · costo **2** · PV **70** · ritirata 1
+
+| Attacco | Costo | Danno | Effetto |
+|---|---|---|---|
+| Morso ardente | 2 | 30 | — |
+
+Debolezza: Ombra (×2) · Resistenza: nessuna
+
+<!-- valori tizzone e370fd10 2026-12-06T18:15:40.949Z -->
+<sub>valori cambiati il 2026-12-06 alle 19:15</sub>
+
+### `cenerino` — senza immagine
+
 Base · Brace · comune · costo **1** · PV **50** · ritirata 1
 
 | Attacco | Costo | Danno | Effetto |
 |---|---|---|---|
-| Graffio rovente | 0 | 10 | — |
-| Vampata | 1 | 20+ | Lancia una moneta: se esce testa, 10 danni in più. |
+| Scintille | 1 | 10 | Anche 10 danni a una creatura della panchina avversaria, a tua scelta. |
 
 Debolezza: Ombra (×2) · Resistenza: nessuna
 
-<!-- valori favillo 016f30a9 mai -->
-<sub>valori di partenza</sub>
-
-### `fiammardo` — senza immagine
-
-Evoluta · Brace · rara · costo **3** · PV **80** · ritirata 1
-
-Evolve da `favillo`: sopra di lei costa **2** (da sola 3).
-
-| Attacco | Costo | Danno | Effetto |
-|---|---|---|---|
-| Lingua di fuoco | 1 | 30 | — |
-| Rogo ardente | 2 | 60 | Sovraccarico: nel tuo prossimo turno hai 1 mana in meno. |
-
-Debolezza: Ombra (×2) · Resistenza: Germoglio (−20)
-
-<!-- valori fiammardo 441db4ad mai -->
-<sub>valori di partenza</sub>
-
-### `fiammagno` — senza immagine
-
-Suprema · Brace · rara · costo **6** · PV **130** · ritirata 1
-
-Evolve da `fiammardo`: sopra di lei costa **3** (da sola 6).
-
-| Attacco | Costo | Danno | Effetto |
-|---|---|---|---|
-| Corona ardente | 2 | 40 | 10 danni anche a ogni creatura nella panchina avversaria. |
-| Incendio maestoso | 3 | 90 | Sovraccarico: nel tuo prossimo turno hai 2 mana in meno. |
-
-Debolezza: Ombra (×2) · Resistenza: Germoglio (−20)
-
-<!-- valori fiammagno 1d415c9d mai -->
-<sub>valori di partenza</sub>
-
-### `tizzone` — senza immagine
-
-Base · Brace · comune · costo **2** · PV **60** · ritirata 1
-
-| Attacco | Costo | Danno | Effetto |
-|---|---|---|---|
-| Morso ardente | 0 | 10 | — |
-| Cova la brace | 2 | 30 | Togli 10 danni da questa creatura. |
-
-Debolezza: Ombra (×2) · Resistenza: nessuna
-
-<!-- valori tizzone 6186cd55 mai -->
-<sub>valori di partenza</sub>
-
-### `tizzonante` — senza immagine
-
-Evoluta · Brace · non comune · costo **4** · PV **90** · ritirata 1
-
-Evolve da `tizzone`: sopra di lei costa **2** (da sola 4).
-
-| Attacco | Costo | Danno | Effetto |
-|---|---|---|---|
-| Fumo denso | 0 | 10 | Lancia una moneta: se esce testa, il difensore è confuso. |
-| Rogo | 3 | 70 | Questa creatura si fa 20 danni. |
-
-Debolezza: Ombra (×2) · Resistenza: Germoglio (−20)
-
-<!-- valori tizzonante 69c964a5 mai -->
-<sub>valori di partenza</sub>
-
-### `cenerino` — senza immagine
-
-Base · Brace · comune · costo **1** · PV **40** · ritirata 1
-
-| Attacco | Costo | Danno | Effetto |
-|---|---|---|---|
-| Cenere negli occhi | 0 | 10 | Lancia una moneta: se esce testa, il difensore è confuso. |
-| Scintille | 1 | 10 | 10 danni anche a ogni creatura nella panchina avversaria. |
-
-Debolezza: Ombra (×2) · Resistenza: nessuna
-
-<!-- valori cenerino fe1020c3 mai -->
-<sub>valori di partenza</sub>
-
-### `ceneraccio` — senza immagine
-
-Evoluta · Brace · non comune · costo **3** · PV **70** · ritirata 1
-
-Evolve da `cenerino`: sopra di lei costa **2** (da sola 3).
-
-| Attacco | Costo | Danno | Effetto |
-|---|---|---|---|
-| Nube di cenere | 0 | 20 | Lancia una moneta: se esce testa, il difensore è addormentato. |
-| Pioggia di braci | 2 | 30 | 10 danni anche a ogni creatura nella panchina avversaria. |
-
-Debolezza: Ombra (×2) · Resistenza: Germoglio (−20)
-
-<!-- valori ceneraccio 955c277f mai -->
-<sub>valori di partenza</sub>
+<!-- valori cenerino 3e6325ef 2026-12-06T18:15:40.949Z -->
+<sub>valori cambiati il 2026-12-06 alle 19:15</sub>
 
 ### `fornace` — senza immagine
 
-Base leggendaria · Brace · rara · costo **6** · PV **120** · ritirata 1
+Leggendaria · Brace · rara · costo **6** · PV **190** · ritirata 1
 
 | Attacco | Costo | Danno | Effetto |
 |---|---|---|---|
-| Calore | 2 | 40 | — |
-| Eruzione | 3 | 100 | Sovraccarico: nel tuo prossimo turno hai 2 mana in meno. |
+| Eruzione | 3 | 110+ | Sovraccarico: 40 danni in più, ma nel tuo prossimo turno hai un mana in meno. |
 
 Debolezza: Ombra (×2) · Resistenza: Germoglio (−20)
 
-<!-- valori fornace 1715312b mai -->
-<sub>valori di partenza</sub>
+<!-- valori fornace 1616323f 2026-12-06T18:15:40.949Z -->
+<sub>valori cambiati il 2026-12-06 alle 19:15</sub>
 
 ## Germoglio
 
 ### `muschietto` — senza immagine
 
-Base · Germoglio · comune · costo **2** · PV **60** · ritirata 1
+Base · Germoglio · comune · costo **2** · PV **70** · ritirata 1
 
 | Attacco | Costo | Danno | Effetto |
 |---|---|---|---|
-| Frustata | 0 | 10 | — |
-| Mette radici | 1 | 10 | Togli 20 danni da questa creatura. |
+| Frustata | 2 | 30 | — |
 
 Debolezza: Brace (×2) · Resistenza: nessuna
 
-<!-- valori muschietto 28a4258e mai -->
-<sub>valori di partenza</sub>
-
-### `muschione` — senza immagine
-
-Evoluta · Germoglio · rara · costo **4** · PV **100** · ritirata 1
-
-Evolve da `muschietto`: sopra di lei costa **2** (da sola 4).
-
-| Attacco | Costo | Danno | Effetto |
-|---|---|---|---|
-| Frusta di rovi | 1 | 30 | — |
-| Abbraccio verde | 3 | 60 | Togli 20 danni da questa creatura. |
-
-Debolezza: Brace (×2) · Resistenza: Pietra (−20)
-
-<!-- valori muschione df1c82fd mai -->
-<sub>valori di partenza</sub>
-
-### `selvarbo` — senza immagine
-
-Suprema · Germoglio · rara · costo **6** · PV **140** · ritirata 1
-
-Evolve da `muschione`: sopra di lei costa **2** (da sola 6).
-
-| Attacco | Costo | Danno | Effetto |
-|---|---|---|---|
-| Linfa antica | 2 | 30 | Togli 30 danni da questa creatura. |
-| Selva in cammino | 3 | 80 | Questa creatura si fa 20 danni. |
-
-Debolezza: Brace (×2) · Resistenza: Pietra (−20)
-
-<!-- valori selvarbo 6182d595 mai -->
-<sub>valori di partenza</sub>
+<!-- valori muschietto b2516be7 2026-12-06T18:15:40.949Z -->
+<sub>valori cambiati il 2026-12-06 alle 19:15</sub>
 
 ### `felcina` — senza immagine
-
-Base · Germoglio · comune · costo **1** · PV **40** · ritirata 1
-
-| Attacco | Costo | Danno | Effetto |
-|---|---|---|---|
-| Foglia lama | 0 | 10+ | Lancia una moneta: se esce testa, 10 danni in più. |
-| Nube di spore | 1 | 10 | Il difensore è avvelenato. |
-
-Debolezza: Brace (×2) · Resistenza: nessuna
-
-<!-- valori felcina 6bdb01a4 mai -->
-<sub>valori di partenza</sub>
-
-### `frondosa` — senza immagine
-
-Evoluta · Germoglio · non comune · costo **3** · PV **70** · ritirata 1
-
-Evolve da `felcina`: sopra di lei costa **2** (da sola 3).
-
-| Attacco | Costo | Danno | Effetto |
-|---|---|---|---|
-| Spore soporifere | 0 | 10 | Lancia una moneta: se esce testa, il difensore è addormentato. |
-| Tempesta di foglie | 2 | 20× | Lancia 3 monete: 20 danni per ogni testa. |
-
-Debolezza: Brace (×2) · Resistenza: Pietra (−20)
-
-<!-- valori frondosa 579d4fde mai -->
-<sub>valori di partenza</sub>
-
-### `ghiandino` — senza immagine
 
 Base · Germoglio · comune · costo **1** · PV **50** · ritirata 1
 
 | Attacco | Costo | Danno | Effetto |
 |---|---|---|---|
-| Ghianda | 0 | 10 | — |
-| Seme nascosto | 0 |  | Cerca nel tuo mazzo una creatura Base e mettila in panchina. |
+| Nube di spore | 1 | 10 | Il difensore è avvelenato. |
 
 Debolezza: Brace (×2) · Resistenza: nessuna
 
-<!-- valori ghiandino 9eb12a9d mai -->
-<sub>valori di partenza</sub>
+<!-- valori felcina 85eb0f92 2026-12-06T18:15:40.949Z -->
+<sub>valori cambiati il 2026-12-06 alle 19:15</sub>
 
-### `quercione` — senza immagine
+### `ghiandino` — senza immagine
 
-Evoluta · Germoglio · rara · costo **4** · PV **110** · ritirata 1
-
-Evolve da `ghiandino`: sopra di lei costa **3** (da sola 4).
+Base · Germoglio · comune · costo **1** · PV **60** · ritirata 1
 
 | Attacco | Costo | Danno | Effetto |
 |---|---|---|---|
-| Radici profonde | 2 | 40 | Togli 10 danni da questa creatura. |
-| Schianto di tronco | 3 | 70 | Questa creatura si fa 10 danni. |
+| Seme nascosto | 1 | 10 | Chiamata: cerca nel tuo mazzo una creatura base e mettila in panchina. |
 
-Debolezza: Brace (×2) · Resistenza: Pietra (−20)
+Debolezza: Brace (×2) · Resistenza: nessuna
 
-<!-- valori quercione 2f492917 mai -->
-<sub>valori di partenza</sub>
+<!-- valori ghiandino d635a994 2026-12-06T18:15:40.949Z -->
+<sub>valori cambiati il 2026-12-06 alle 19:15</sub>
 
 ## Pietra
 
 ### `grevo` — senza immagine
 
-Base · Pietra · comune · costo **2** · PV **70** · ritirata 1
+Base · Pietra · comune · costo **2** · PV **90** · ritirata 1
 
 | Attacco | Costo | Danno | Effetto |
 |---|---|---|---|
-| Rotola | 0 | 10 | — |
-| Si chiude a guscio | 1 |  | Lancia una moneta: se esce testa, nel prossimo turno avversario questa creatura non subisce niente. |
+| Rotola | 2 | 30 | — |
 
 Debolezza: Germoglio (×2) · Resistenza: Tuono (−20)
 
-<!-- valori grevo 524f7b6f mai -->
-<sub>valori di partenza</sub>
-
-### `grevone` — senza immagine
-
-Evoluta · Pietra · rara · costo **4** · PV **110** · ritirata 1
-
-Evolve da `grevo`: sopra di lei costa **2** (da sola 4).
-
-| Attacco | Costo | Danno | Effetto |
-|---|---|---|---|
-| Valanga | 2 | 50 | — |
-| Terremoto | 3 | 70 | 10 danni anche a ogni creatura nella tua panchina. |
-
-Debolezza: Germoglio (×2) · Resistenza: Tuono (−20)
-
-<!-- valori grevone a735aa3e mai -->
-<sub>valori di partenza</sub>
+<!-- valori grevo b94b2a84 2026-12-06T18:15:40.949Z -->
+<sub>valori cambiati il 2026-12-06 alle 19:15</sub>
 
 ### `basaltino` — senza immagine
 
-Base · Pietra · comune · costo **2** · PV **60** · ritirata 1
+Base · Pietra · comune · costo **1** · PV **60** · ritirata 1
 
 | Attacco | Costo | Danno | Effetto |
 |---|---|---|---|
-| Spallata | 0 | 10 | — |
-| Frana | 2 | 30 | — |
+| Spallata | 1 | 20 | — |
 
 Debolezza: Germoglio (×2) · Resistenza: nessuna
 
-<!-- valori basaltino ea6dc6be mai -->
-<sub>valori di partenza</sub>
-
-### `basaltone` — senza immagine
-
-Evoluta · Pietra · non comune · costo **4** · PV **100** · ritirata 1
-
-Evolve da `basaltino`: sopra di lei costa **2** (da sola 4).
-
-| Attacco | Costo | Danno | Effetto |
-|---|---|---|---|
-| Pugno di basalto | 1 | 30 | — |
-| Colata | 3 | 50+ | Potenzia: spende il mana che ti resta (al massimo 2), 10 danni in più per ognuno. |
-
-Debolezza: Germoglio (×2) · Resistenza: Tuono (−20)
-
-<!-- valori basaltone 959ecc7e mai -->
-<sub>valori di partenza</sub>
+<!-- valori basaltino 32ede427 2026-12-06T18:15:40.949Z -->
+<sub>valori cambiati il 2026-12-06 alle 19:15</sub>
 
 ### `ciottolo` — senza immagine
 
-Base · Pietra · comune · costo **1** · PV **40** · ritirata 1
+Base · Pietra · comune · costo **1** · PV **50** · ritirata 1
 
 | Attacco | Costo | Danno | Effetto |
 |---|---|---|---|
-| Sassata | 0 | 10 | — |
-| Rimbalzo | 0 | 10× | Lancia 2 monete: 10 danni per ogni testa. |
+| Sassata | 1 | 20 | — |
 
 Debolezza: Germoglio (×2) · Resistenza: nessuna
 
-<!-- valori ciottolo bc6b9c34 mai -->
-<sub>valori di partenza</sub>
-
-### `macigno` — senza immagine
-
-Evoluta · Pietra · non comune · costo **4** · PV **90** · ritirata 1
-
-Evolve da `ciottolo`: sopra di lei costa **3** (da sola 4).
-
-| Attacco | Costo | Danno | Effetto |
-|---|---|---|---|
-| Rotolata | 1 | 20× | Lancia 2 monete: 20 danni per ogni testa. |
-| Rabbia di roccia | 2 | 20+ | 10 danni in più per ogni 10 danni che ha addosso. |
-
-Debolezza: Germoglio (×2) · Resistenza: Tuono (−20)
-
-<!-- valori macigno 57e21a79 mai -->
-<sub>valori di partenza</sub>
+<!-- valori ciottolo e340234e 2026-12-06T18:15:40.949Z -->
+<sub>valori cambiati il 2026-12-06 alle 19:15</sub>
 
 ## Tuono
 
 ### `scattino` — senza immagine
 
-Base · Tuono · comune · costo **1** · PV **40** · ritirata 1
+Base · Tuono · comune · costo **1** · PV **50** · ritirata 1
 
 | Attacco | Costo | Danno | Effetto |
 |---|---|---|---|
-| Scossa | 0 | 10 | Lancia una moneta: se esce testa, il difensore è paralizzato. |
-| Saetta | 2 | 40 | Questa creatura si fa 10 danni. |
+| Scossa | 1 | 20 | — |
 
 Debolezza: Pietra (×2) · Resistenza: nessuna
 
-<!-- valori scattino 0d80acae mai -->
-<sub>valori di partenza</sub>
-
-### `saettone` — senza immagine
-
-Evoluta · Tuono · rara · costo **3** · PV **70** · ritirata 1
-
-Evolve da `scattino`: sopra di lei costa **2** (da sola 3).
-
-| Attacco | Costo | Danno | Effetto |
-|---|---|---|---|
-| Lampo | 1 | 30 | Lancia una moneta: se esce testa, il difensore è paralizzato. |
-| Tuono | 3 | 60 | Lancia una moneta: se esce croce, questa creatura si fa 30 danni. |
-
-Debolezza: Pietra (×2) · Resistenza: Marea (−20)
-
-<!-- valori saettone fc68ce5b mai -->
-<sub>valori di partenza</sub>
+<!-- valori scattino aa23a6ce 2026-12-06T18:15:40.949Z -->
+<sub>valori cambiati il 2026-12-06 alle 19:15</sub>
 
 ### `volticchio` — senza immagine
 
-Base · Tuono · comune · costo **1** · PV **50** · ritirata 1
+Base · Tuono · comune · costo **1** · PV **60** · ritirata 1
 
 | Attacco | Costo | Danno | Effetto |
 |---|---|---|---|
-| Scintilla | 0 | 10 | — |
-| Anello elettrico | 2 | 30 | Lancia una moneta: se esce testa, il difensore è paralizzato. |
+| Scintilla | 1 | 10 | Pesca una carta. |
 
 Debolezza: Pietra (×2) · Resistenza: nessuna
 
-<!-- valori volticchio 5e5ac009 mai -->
-<sub>valori di partenza</sub>
-
-### `anellampo` — senza immagine
-
-Evoluta · Tuono · non comune · costo **3** · PV **80** · ritirata 1
-
-Evolve da `volticchio`: sopra di lei costa **2** (da sola 3).
-
-| Attacco | Costo | Danno | Effetto |
-|---|---|---|---|
-| Corrente | 1 | 20+ | Potenzia: spende il mana che ti resta (al massimo 2), 10 danni in più per ognuno. |
-| Anello di fulmini | 3 | 50 | 10 danni anche a ogni creatura nella panchina avversaria. |
-
-Debolezza: Pietra (×2) · Resistenza: Marea (−20)
-
-<!-- valori anellampo a1542792 mai -->
-<sub>valori di partenza</sub>
+<!-- valori volticchio a2555f9e 2026-12-06T18:15:40.949Z -->
+<sub>valori cambiati il 2026-12-06 alle 19:15</sub>
 
 ### `nembino` — senza immagine
 
-Base · Tuono · comune · costo **1** · PV **50** · ritirata 1
+Base · Tuono · comune · costo **2** · PV **70** · ritirata 1
 
 | Attacco | Costo | Danno | Effetto |
 |---|---|---|---|
-| Pioggerella | 0 | 10 | — |
-| Nube carica | 1 | 20 | Lancia una moneta: se esce testa, il difensore è confuso. |
+| Nube carica | 2 | 30 | — |
 
 Debolezza: Pietra (×2) · Resistenza: nessuna
 
-<!-- valori nembino 53bf684c mai -->
-<sub>valori di partenza</sub>
-
-### `nembone` — senza immagine
-
-Evoluta · Tuono · rara · costo **3** · PV **80** · ritirata 1
-
-Evolve da `nembino`: sopra di lei costa **2** (da sola 3).
-
-| Attacco | Costo | Danno | Effetto |
-|---|---|---|---|
-| Cielo grigio | 0 | 10 | Il difensore è addormentato. |
-| Diluvio elettrico | 2 | 30+ | 30 danni in più se il difensore è addormentato. |
-
-Debolezza: Pietra (×2) · Resistenza: Marea (−20)
-
-<!-- valori nembone b9fefaa3 mai -->
-<sub>valori di partenza</sub>
+<!-- valori nembino c61bdb24 2026-12-06T18:15:40.949Z -->
+<sub>valori cambiati il 2026-12-06 alle 19:15</sub>
 
 ### `tempestra` — senza immagine
 
-Base leggendaria · Tuono · rara · costo **6** · PV **110** · ritirata 1
+Leggendaria · Tuono · rara · costo **6** · PV **180** · ritirata 1
 
 | Attacco | Costo | Danno | Effetto |
 |---|---|---|---|
-| Occhio del ciclone | 1 | 20 | Lancia una moneta: se esce testa, il difensore è paralizzato. |
-| Tempesta perfetta | 3 | 90 | 10 danni anche a ogni creatura nella tua panchina. |
+| Tempesta perfetta | 3 | 120+ | Sovraccarico: 40 danni in più, ma nel tuo prossimo turno hai un mana in meno. |
 
 Debolezza: Pietra (×2) · Resistenza: Marea (−20)
 
-<!-- valori tempestra a63d63e2 mai -->
-<sub>valori di partenza</sub>
+<!-- valori tempestra 0be93f63 2026-12-06T18:15:40.949Z -->
+<sub>valori cambiati il 2026-12-06 alle 19:15</sub>
 
 ## Marea
 
 ### `ondina` — senza immagine
 
+Base · Marea · comune · costo **1** · PV **60** · ritirata 1
+
+| Attacco | Costo | Danno | Effetto |
+|---|---|---|---|
+| Spruzzo | 1 | 20 | — |
+
+Debolezza: Tuono (×2) · Resistenza: nessuna
+
+<!-- valori ondina 6a9c50fb 2026-12-06T18:15:40.949Z -->
+<sub>valori cambiati il 2026-12-06 alle 19:15</sub>
+
+### `corallina` — senza immagine
+
+Base · Marea · comune · costo **2** · PV **80** · ritirata 1
+
+| Attacco | Costo | Danno | Effetto |
+|---|---|---|---|
+| Bolla | 2 | 30 | — |
+
+Debolezza: Tuono (×2) · Resistenza: Ombra (−20)
+
+<!-- valori corallina 616fbeff 2026-12-06T18:15:40.949Z -->
+<sub>valori cambiati il 2026-12-06 alle 19:15</sub>
+
+### `medusella` — senza immagine
+
 Base · Marea · comune · costo **1** · PV **50** · ritirata 1
 
 | Attacco | Costo | Danno | Effetto |
 |---|---|---|---|
-| Spruzzo | 0 | 10 | — |
-| Onda | 1 | 20+ | Potenzia: spende il mana che ti resta (al massimo 2), 10 danni in più per ognuno. |
+| Puntura | 1 | 10 | Il difensore è avvelenato. |
 
 Debolezza: Tuono (×2) · Resistenza: nessuna
 
-<!-- valori ondina 33da2736 mai -->
-<sub>valori di partenza</sub>
-
-### `ondalta` — senza immagine
-
-Evoluta · Marea · rara · costo **4** · PV **90** · ritirata 1
-
-Evolve da `ondina`: sopra di lei costa **3** (da sola 4).
-
-| Attacco | Costo | Danno | Effetto |
-|---|---|---|---|
-| Getto | 1 | 30 | — |
-| Maroso | 3 | 50+ | Potenzia: spende il mana che ti resta (al massimo 2), 10 danni in più per ognuno. |
-
-Debolezza: Tuono (×2) · Resistenza: Ombra (−20)
-
-<!-- valori ondalta d8e26d00 mai -->
-<sub>valori di partenza</sub>
-
-### `marosone` — senza immagine
-
-Suprema · Marea · rara · costo **6** · PV **130** · ritirata 1
-
-Evolve da `ondalta`: sopra di lei costa **2** (da sola 6).
-
-| Attacco | Costo | Danno | Effetto |
-|---|---|---|---|
-| Onda di ritorno | 2 | 30 | Lancia una moneta: se esce testa, l'avversario ha 1 mana in meno nel suo prossimo turno. |
-| Mareggiata | 3 | 60+ | Potenzia: spende il mana che ti resta (al massimo 2), 20 danni in più per ognuno. |
-
-Debolezza: Tuono (×2) · Resistenza: Ombra (−20)
-
-<!-- valori marosone 45d852d5 mai -->
-<sub>valori di partenza</sub>
-
-### `corallina` — senza immagine
-
-Base · Marea · comune · costo **2** · PV **60** · ritirata 1
-
-| Attacco | Costo | Danno | Effetto |
-|---|---|---|---|
-| Bolla | 0 | 10 | Lancia una moneta: se esce testa, il difensore è paralizzato. |
-| Barriera di corallo | 1 | 10 | Lancia una moneta: se esce testa, nel prossimo turno avversario questa creatura non subisce niente. |
-
-Debolezza: Tuono (×2) · Resistenza: Ombra (−20)
-
-<!-- valori corallina aed3a40f mai -->
-<sub>valori di partenza</sub>
-
-### `scogliera` — senza immagine
-
-Evoluta · Marea · non comune · costo **4** · PV **110** · ritirata 1
-
-Evolve da `corallina`: sopra di lei costa **2** (da sola 4).
-
-| Attacco | Costo | Danno | Effetto |
-|---|---|---|---|
-| Risacca | 2 | 40 | — |
-| Muraglia d'acqua | 3 | 50 | Togli 20 danni da questa creatura. |
-
-Debolezza: Tuono (×2) · Resistenza: Ombra (−20)
-
-<!-- valori scogliera 6aab2b26 mai -->
-<sub>valori di partenza</sub>
-
-### `medusella` — senza immagine
-
-Base · Marea · comune · costo **1** · PV **40** · ritirata 1
-
-| Attacco | Costo | Danno | Effetto |
-|---|---|---|---|
-| Puntura | 0 | 10 | Lancia una moneta: se esce testa, il difensore è avvelenato. |
-| Tentacoli | 1 | 20× | Lancia 2 monete: 20 danni per ogni testa. |
-
-Debolezza: Tuono (×2) · Resistenza: nessuna
-
-<!-- valori medusella d56cb464 mai -->
-<sub>valori di partenza</sub>
-
-### `medusalta` — senza immagine
-
-Evoluta · Marea · non comune · costo **3** · PV **80** · ritirata 1
-
-Evolve da `medusella`: sopra di lei costa **2** (da sola 3).
-
-| Attacco | Costo | Danno | Effetto |
-|---|---|---|---|
-| Veleno lento | 0 | 20 | Il difensore è avvelenato. |
-| Abbraccio urticante | 2 | 40+ | 20 danni in più se il difensore è avvelenato. |
-
-Debolezza: Tuono (×2) · Resistenza: Ombra (−20)
-
-<!-- valori medusalta 1a8973be mai -->
-<sub>valori di partenza</sub>
+<!-- valori medusella b092144e 2026-12-06T18:15:40.949Z -->
+<sub>valori cambiati il 2026-12-06 alle 19:15</sub>
 
 ## Ombra
 
 ### `fosco` — senza immagine
 
-Base · Ombra · comune · costo **1** · PV **50** · ritirata 1
+Base · Ombra · comune · costo **1** · PV **60** · ritirata 1
 
 | Attacco | Costo | Danno | Effetto |
 |---|---|---|---|
-| Morso | 0 | 10 | — |
-| Agguato | 1 | 20+ | Lancia una moneta: se esce testa, 20 danni in più. |
+| Morso | 1 | 20 | — |
 
 Debolezza: Marea (×2) · Resistenza: nessuna
 
-<!-- valori fosco 4fa68a58 mai -->
-<sub>valori di partenza</sub>
-
-### `foscuro` — senza immagine
-
-Evoluta · Ombra · rara · costo **3** · PV **80** · ritirata 1
-
-Evolve da `fosco`: sopra di lei costa **2** (da sola 3).
-
-| Attacco | Costo | Danno | Effetto |
-|---|---|---|---|
-| Morso oscuro | 1 | 30 | — |
-| Incubo | 2 | 40 | Lancia una moneta: se esce testa, il difensore è addormentato. |
-
-Debolezza: Marea (×2) · Resistenza: Brace (−20)
-
-<!-- valori foscuro fe9b9be2 mai -->
-<sub>valori di partenza</sub>
+<!-- valori fosco 82f5ed92 2026-12-06T18:15:40.949Z -->
+<sub>valori cambiati il 2026-12-06 alle 19:15</sub>
 
 ### `nebbiolo` — senza immagine
 
-Base · Ombra · comune · costo **1** · PV **40** · ritirata 1
-
-| Attacco | Costo | Danno | Effetto |
-|---|---|---|---|
-| Nebbia | 0 |  | Il difensore è confuso. |
-| Tocco gelido | 1 | 20 | — |
-
-Debolezza: Marea (×2) · Resistenza: nessuna
-
-<!-- valori nebbiolo 3709afd3 mai -->
-<sub>valori di partenza</sub>
-
-### `caligine` — senza immagine
-
-Evoluta · Ombra · non comune · costo **3** · PV **70** · ritirata 1
-
-Evolve da `nebbiolo`: sopra di lei costa **2** (da sola 3).
-
-| Attacco | Costo | Danno | Effetto |
-|---|---|---|---|
-| Foschia | 0 | 10 | Lancia una moneta: se esce testa, il difensore è confuso. |
-| Ombra divorante | 2 | 30+ | 30 danni in più se il difensore è confuso. |
-
-Debolezza: Marea (×2) · Resistenza: Brace (−20)
-
-<!-- valori caligine 1e802847 mai -->
-<sub>valori di partenza</sub>
-
-### `penombra` — senza immagine
-
 Base · Ombra · comune · costo **1** · PV **50** · ritirata 1
 
 | Attacco | Costo | Danno | Effetto |
 |---|---|---|---|
-| Sguardo | 0 | 10 | Lancia una moneta: se esce testa, l'avversario ha 1 mana in meno nel suo prossimo turno. |
-| Mano d'ombra | 1 | 30 | — |
+| Tocco gelido | 1 | 10 | Pesca una carta. |
 
 Debolezza: Marea (×2) · Resistenza: nessuna
 
-<!-- valori penombra b6eec001 mai -->
-<sub>valori di partenza</sub>
+<!-- valori nebbiolo 647c1a6d 2026-12-06T18:15:40.949Z -->
+<sub>valori cambiati il 2026-12-06 alle 19:15</sub>
 
-### `tenebrone` — senza immagine
+### `penombra` — senza immagine
 
-Evoluta · Ombra · rara · costo **4** · PV **90** · ritirata 1
-
-Evolve da `penombra`: sopra di lei costa **3** (da sola 4).
+Base · Ombra · comune · costo **2** · PV **70** · ritirata 1
 
 | Attacco | Costo | Danno | Effetto |
 |---|---|---|---|
-| Risucchio | 1 | 30 | Togli 10 danni da questa creatura. |
-| Notte fonda | 3 | 60 | Lancia una moneta: se esce testa, l'avversario ha 1 mana in meno nel suo prossimo turno. |
+| Mano d'ombra | 2 | 30 | — |
 
-Debolezza: Marea (×2) · Resistenza: Brace (−20)
+Debolezza: Marea (×2) · Resistenza: nessuna
 
-<!-- valori tenebrone 9e51e939 mai -->
-<sub>valori di partenza</sub>
+<!-- valori penombra 0a0f25df 2026-12-06T18:15:40.949Z -->
+<sub>valori cambiati il 2026-12-06 alle 19:15</sub>
 
 ### `vorago` — senza immagine
 
-Base leggendaria · Ombra · rara · costo **6** · PV **120** · ritirata 1
+Leggendaria · Ombra · rara · costo **6** · PV **200** · ritirata 1
 
 | Attacco | Costo | Danno | Effetto |
 |---|---|---|---|
-| Gorgo | 2 | 40 | Lancia una moneta: se esce testa, il difensore è addormentato. |
-| Voragine | 3 | 90 | Sovraccarico: nel tuo prossimo turno hai 2 mana in meno. |
+| Voragine | 3 | 100+ | Sovraccarico: 40 danni in più, ma nel tuo prossimo turno hai un mana in meno. |
 
 Debolezza: Marea (×2) · Resistenza: Brace (−20)
 
-<!-- valori vorago a0373efd mai -->
-<sub>valori di partenza</sub>
+<!-- valori vorago 575c9447 2026-12-06T18:15:40.949Z -->
+<sub>valori cambiati il 2026-12-06 alle 19:15</sub>
 
 ## Aiuti
 
 ### `taccuino` — senza immagine
 
-Aiuto · comune · costo **0**
+Aiuto · comune · costo **1**
 
 > Pesca 2 carte.
 
-<!-- valori taccuino 1d3d8ca9 mai -->
-<sub>valori di partenza</sub>
+<!-- valori taccuino 9a308396 2026-12-06T18:15:40.949Z -->
+<sub>valori cambiati il 2026-12-06 alle 19:15</sub>
 
-### `borraccia` — senza immagine
+### `bussola` — senza immagine
 
-Aiuto · comune · costo **0**
+Aiuto · non comune · costo **1**
 
-> Togli 30 danni da una tua creatura.
+> Cerca nel tuo mazzo una creatura e prendila in mano. Poi rimescola il mazzo.
 
-<!-- valori borraccia 1f173d74 mai -->
-<sub>valori di partenza</sub>
-
-### `erbe` — senza immagine
-
-Aiuto · comune · costo **0**
-
-> La tua creatura attiva guarisce da veleno, sonno, paralisi e confusione.
-
-<!-- valori erbe 203d6d84 mai -->
+<!-- valori bussola c36f9842 mai -->
 <sub>valori di partenza</sub>
 
 ### `fischietto` — senza immagine
@@ -693,41 +327,77 @@ Aiuto · non comune · costo **1**
 <!-- valori fischietto b23869ef mai -->
 <sub>valori di partenza</sub>
 
-### `bussola` — senza immagine
+### `erbe` — senza immagine
 
-Aiuto · non comune · costo **1**
+Aiuto · comune · costo **1**
 
-> Cerca nel tuo mazzo una creatura e prendila in mano. Poi rimescola il mazzo.
+> La tua creatura attiva guarisce da veleno, sonno e confusione.
 
-<!-- valori bussola c36f9842 mai -->
-<sub>valori di partenza</sub>
+<!-- valori erbe 4eb2b286 2026-12-06T18:15:40.949Z -->
+<sub>valori cambiati il 2026-12-06 alle 19:15</sub>
+
+### `borraccia` — senza immagine
+
+Aiuto · comune · costo **1**
+
+> Togli 40 danni da una tua creatura. Una cura sola per turno.
+
+<!-- valori borraccia 2b6a08e1 2026-12-06T18:15:40.949Z -->
+<sub>valori cambiati il 2026-12-06 alle 19:15</sub>
 
 ### `rete` — senza immagine
 
 Aiuto · non comune · costo **1**
 
-> In questo turno hai 2 mana in più.
+> In questo turno hai 2 mana in più, ma non per evolvere.
 
-<!-- valori rete f85c93ac mai -->
+<!-- valori rete bc5d967c 2026-12-06T18:15:40.949Z -->
+<sub>valori cambiati il 2026-12-06 alle 19:15</sub>
+
+### `lente` — senza immagine
+
+Aiuto · comune · costo **1**
+
+> Guarda le prime 3 carte del tuo mazzo e rimettile nell'ordine che vuoi.
+
+<!-- valori lente b28b8133 mai -->
+<sub>valori di partenza</sub>
+
+### `ancora` — senza immagine
+
+Aiuto · comune · costo **1**
+
+> Fino al tuo prossimo turno l'avversario non può spostare la tua creatura attiva.
+
+<!-- valori ancora 67f4cd83 mai -->
+<sub>valori di partenza</sub>
+
+### `amuleto` — senza immagine
+
+Aiuto · non comune · costo **1**
+
+> Fino al tuo prossimo turno la tua creatura attiva ignora gli effetti degli attacchi avversari (i danni no).
+
+<!-- valori amuleto da1b2beb mai -->
+<sub>valori di partenza</sub>
+
+### `fionda` — senza immagine
+
+Aiuto · non comune · costo **1**
+
+> 20 danni a una creatura della panchina avversaria.
+
+<!-- valori fionda ef2f4b40 mai -->
 <sub>valori di partenza</sub>
 
 ### `ricordo` — senza immagine
 
-Aiuto · non comune · costo **1**
+Aiuto · non comune · costo **2**
 
 > Riprendi in mano una creatura dalla tua pila degli scarti.
 
-<!-- valori ricordo 371f90bd mai -->
-<sub>valori di partenza</sub>
-
-### `fonte` — senza immagine
-
-Aiuto · non comune · costo **1**
-
-> Togli tutti i danni da una tua creatura. Nel tuo prossimo turno hai 2 mana in meno.
-
-<!-- valori fonte f446919c mai -->
-<sub>valori di partenza</sub>
+<!-- valori ricordo 361dd586 2026-12-06T18:15:40.949Z -->
+<sub>valori cambiati il 2026-12-06 alle 19:15</sub>
 
 ### `sabbia` — senza immagine
 
@@ -742,16 +412,70 @@ Aiuto · rara · costo **2**
 
 Aiuto · rara · costo **2**
 
-> Rimescola la tua mano nel mazzo e pesca 5 carte.
+> Rimescola la tua mano nel mazzo e pesca altrettante carte.
 
-<!-- valori vento-nuovo 0085e9e3 mai -->
+<!-- valori vento-nuovo 5f31e440 2026-12-06T18:15:40.949Z -->
+<sub>valori cambiati il 2026-12-06 alle 19:15</sub>
+
+### `scudo` — senza immagine
+
+Aiuto · non comune · costo **2**
+
+> Fino al tuo prossimo turno la tua creatura attiva subisce 30 danni in meno.
+
+<!-- valori scudo 0ec396ae mai -->
 <sub>valori di partenza</sub>
 
-### `esca` — senza immagine
+### `seme` — senza immagine
+
+Aiuto · non comune · costo **2**
+
+> Cerca nel tuo mazzo una creatura base e mettila in panchina. Poi rimescola il mazzo.
+
+<!-- valori seme 318b9d0c mai -->
+<sub>valori di partenza</sub>
+
+### `tamburo` — senza immagine
 
 Aiuto · rara · costo **2**
 
+> In questo turno l'attacco della tua creatura attiva fa 30 danni in più.
+
+<!-- valori tamburo 56d19c14 mai -->
+<sub>valori di partenza</sub>
+
+### `zaino` — senza immagine
+
+Aiuto · rara · costo **2**
+
+> Pesca finché hai 5 carte in mano.
+
+<!-- valori zaino 8d31b0e6 mai -->
+<sub>valori di partenza</sub>
+
+### `nebbia` — senza immagine
+
+Aiuto · rara · costo **2**
+
+> L'avversario scarta 2 carte della sua mano, scelte da lui.
+
+<!-- valori nebbia 8077bfc0 mai -->
+<sub>valori di partenza</sub>
+
+### `fonte` — senza immagine
+
+Aiuto · non comune · costo **3**
+
+> Togli tutti i danni da una tua creatura. Nel tuo prossimo turno hai 2 mana in meno. Una cura sola per turno.
+
+<!-- valori fonte adbdd68f 2026-12-06T18:15:40.949Z -->
+<sub>valori cambiati il 2026-12-06 alle 19:15</sub>
+
+### `esca` — senza immagine
+
+Aiuto · rara · costo **3**
+
 > Scegli una creatura nella panchina avversaria: prende il posto della sua creatura attiva.
 
-<!-- valori esca e4f7c99a mai -->
-<sub>valori di partenza</sub>
+<!-- valori esca aebdad7f 2026-12-06T18:15:40.949Z -->
+<sub>valori cambiati il 2026-12-06 alle 19:15</sub>

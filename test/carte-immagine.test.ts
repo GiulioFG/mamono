@@ -19,6 +19,7 @@ import { readFileSync } from "node:fs";
 import { CARTELLE_DI_PRIMA, CARTELLA_MODELLI, analizza } from "../src/asset/controllo.ts";
 import { fileDelleCarte, impronta, istante, leggiImpronte, testoValori, valoriDi, type ImmagineCarta } from "../src/asset/valori.ts";
 import { ID_CARTE, carta, cartaCreatura } from "../src/carte/carte.ts";
+import { forma } from "../src/carte/forme.ts";
 import { CARTA, ZONA_ILLUSTRAZIONE, ZONE, stileRitaglio } from "../src/grafica/carta-vuota.ts";
 import { htmlArte, htmlCarta } from "../src/schermi/carta-vista.ts";
 
@@ -34,11 +35,19 @@ describe("la carta provvisoria (finché l'immagine manca)", () => {
     expect(html).not.toContain("carta--immagine");
     expect(html).toContain(`<span class="carta-nome">favillo</span>`);
     expect(html).toContain(`${c.pv}</span>`);
-    for (const a of c.attacchi) expect(html).toContain(a.nome);
+    expect(html).toContain(c.attacco.nome);
     expect(html).toContain("arte-vuota");
     expect(html).not.toContain("<img");
     // Le cose di prima non ci sono più: descrizione, cornici, temi.
     expect(html).not.toMatch(/carta-descrizione|con-cornice|aspetto-|ripiego-/);
+  });
+
+  it("una forma evoluta: la via e la fase nell'angolo al posto del costo, e il suo attacco", () => {
+    const html = htmlCarta("fiammardo", { aspetto: null });
+    expect(html).toContain("carta--forma via-aggro");
+    expect(html).toContain(`<span class="carta-via" title="Aggro, fase 1">A1</span>`);
+    expect(html).toContain(forma("fiammardo").attacco.nome);
+    expect(html).not.toContain("carta-costo");
   });
 
   it("un aiuto: il suo testo, e la zona dell'illustrazione vuota (nemmeno il simbolo)", () => {

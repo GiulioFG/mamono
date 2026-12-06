@@ -64,7 +64,7 @@ describe("editor dei mazzi", () => {
 
   it("tipi presenti e copertina", () => {
     const m = MAZZI_INIZIALI[1];
-    expect(tipiPresenti(m.carte)).toEqual(["germoglio", "tuono"]);
+    expect(tipiPresenti(m.carte)).toEqual(["germoglio", "ombra"]);
     expect(copertinaMazzo(m.carte)).not.toBeNull();
     expect(copertinaMazzo(["taccuino"])).toBeNull();
     expect(copertinaMazzo([])).toBeNull();

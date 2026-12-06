@@ -1,5 +1,6 @@
 import type { SerieBusta } from "../carte/buste.ts";
 import { componi } from "../carte/mazzi.ts";
+import type { Via } from "../carte/modello.ts";
 import type { Livello } from "../duello/ia.ts";
 import { TIPI, type Tipo } from "../motore/tipi.ts";
 import { REGIONI, regione, sigilliDelCampione, type Regione } from "./regioni.ts";
@@ -19,15 +20,24 @@ import { REGIONI, regione, sigilliDelCampione, type Regione } from "./regioni.ts
  * per ogni creatura avversaria KO. Fino al 06/12/2026 i KO da fare cambiavano con l'avversario (2 coi
  * membri, 3 coi maestri, 4 coi campioni e con Nico): ora la difficoltà sta nei mazzi e nel livello.
  *
- * I mazzi sono da 20 carte tutte diverse (`carte/mazzi.ts`): con sei creature per tipo un mazzo
- * di un tipo solo non ci arriva, quindi ogni sfidante ha il suo tipo e un secondo tipo, interi.
- * Membri e maestri si distinguono per il secondo tipo, per gli aiuti (i rari solo ai maestri) e
- * per il livello.
+ * I mazzi, dal 06/12/2026 (brief delle vie, §11): 20 carte tutte diverse con 7–9 creature, di cui
+ * almeno 6 basi (`carte/mazzi.ts`). Con 3 basi per tipo, membri e maestri giocano TRE tipi interi
+ * (9 basi e 11 aiuti): il tipo della palestra, un secondo tipo e un terzo. I campioni giocano due
+ * tipi e la loro leggendaria (7 creature), Nico due tipi e due leggendarie. Membri e maestri si
+ * distinguono per i tipi, per gli aiuti (i rari solo ai maestri) e per il livello.
  *
- * Le supreme delle iniziali (Fiammagno, Selvarbo, Marosone) le giocano solo i tre campioni, una
- * copia ciascuno: lì le si vede in campo per la prima volta, e prima un avversario con una carta da
- * 130 PV avrebbe spostato l'equilibrio delle palestre. I mazzi dei campioni sono quelli dei
- * guardiani del Faro di prima, invariati: ognuno è andato nella regione della sua suprema.
+ * QUESTI MAZZI SONO PROVVISORI: li ho rifatti nel passo A del brief solo perché fossero validi con
+ * le regole nuove e tenessero verdi le misure delle palestre (`test/avventura.test.ts`). La
+ * taratura vera, con l'intelligenza che sceglie la via, è del passo B.
+ *
+ * Ogni sfidante ha un PIANO: la via che preferisce quando evolve (`ia.ts` le dà un piccolo
+ * vantaggio). Due palestre per via, così le palestre si riconoscono anche dal modo di giocare:
+ * Fucina e Torre Aggro, Cava e Serra Control, Porto e Biblioteca Utility. I membri hanno il piano
+ * della loro palestra.
+ *
+ * Le supreme di prima (Fiammagno, Selvarbo, Marosone) erano la firma dei campioni; adesso sono
+ * forme che chiunque raggiunge evolvendo la base. La firma di un campione è la sua leggendaria e il
+ * suo piano (brief delle vie, §9).
  */
 
 export interface Palestra {
@@ -60,6 +70,8 @@ export interface Avversario {
   /** Dove sta: la palestra (fucina…), o la regione per i campioni (ardenti…); Nico sta nel «faro». */
   luogo: string;
   livello: Livello;
+  /** La via che preferisce quando evolve (brief delle vie, §11). */
+  piano: Via;
   mazzo: string[];
   /** Le buste della prima vittoria. */
   buste: SerieBusta[];
@@ -78,97 +90,115 @@ const A = (
   titolo: string,
   luogoId: string,
   livello: Livello,
+  piano: Via,
   mazzo: string[],
   buste: SerieBusta[],
   extra: Partial<Avversario> = {},
-): Avversario => ({ id, nome, titolo, luogo: luogoId, livello, mazzo, buste, rivincita: buste[0], ...extra });
+): Avversario => ({ id, nome, titolo, luogo: luogoId, livello, piano, mazzo, buste, rivincita: buste[0], ...extra });
 
 /**
- * Le creature di un tipo, senza le supreme delle iniziali (quelle le giocano solo i campioni).
- * Sei per tipo, tre delle quali Base: due tipi interi fanno 12 creature e 6 Base.
+ * Le basi di un tipo: tre per tipo. Le evolute non sono più carte (sono forme, `carte/forme.ts`),
+ * quindi un tipo intero sono tre carte e un mazzo ne vuole almeno due tipi.
  */
 const TIPO: Record<Tipo, string[]> = {
-  brace: ["favillo", "fiammardo", "tizzone", "tizzonante", "cenerino", "ceneraccio"],
-  germoglio: ["muschietto", "muschione", "felcina", "frondosa", "ghiandino", "quercione"],
-  pietra: ["grevo", "grevone", "basaltino", "basaltone", "ciottolo", "macigno"],
-  tuono: ["scattino", "saettone", "volticchio", "anellampo", "nembino", "nembone"],
-  marea: ["ondina", "ondalta", "corallina", "scogliera", "medusella", "medusalta"],
-  ombra: ["fosco", "foscuro", "nebbiolo", "caligine", "penombra", "tenebrone"],
+  brace: ["favillo", "tizzone", "cenerino"],
+  germoglio: ["muschietto", "felcina", "ghiandino"],
+  pietra: ["grevo", "basaltino", "ciottolo"],
+  tuono: ["scattino", "volticchio", "nembino"],
+  marea: ["ondina", "corallina", "medusella"],
+  ombra: ["fosco", "nebbiolo", "penombra"],
 };
 
-/** Gli aiuti dei membri: tutti i comuni e tutti i non comuni, niente rari. */
-const AIUTI_MEMBRO = ["taccuino", "borraccia", "erbe", "fischietto", "bussola", "rete", "ricordo", "fonte"];
-/** I cinque aiuti di ogni maestro; gli altri tre li sceglie lui, ed è lì che stanno i rari. */
-const AIUTI_MAESTRO = ["taccuino", "borraccia", "fischietto", "bussola", "rete"];
+/**
+ * Gli aiuti dei membri: 11 dei 14 comuni e non comuni, niente rari. Restano fuori le tre cure
+ * (Borraccia, Erbe, Fonte), e non per gusto: con le regole delle vie un membro vince quasi solo
+ * quando a chi lo sfida finisce il mazzo (misurato nel passo A: 179 vittorie su 185 così), e ogni
+ * cura allunga il duello verso quella fine. Con le cure i membri si battevano il 58% delle volte,
+ * sotto la soglia di `test/avventura.test.ts`; senza, il 67%. Scudo e Ancora a un livello 1
+ * servono poco: restano perché il mazzo arrivi a 20 senza rari.
+ */
+const AIUTI_MEMBRO = ["taccuino", "lente", "ancora", "bussola", "fischietto", "rete", "ricordo", "scudo", "amuleto", "fionda", "seme"];
+/** Gli otto aiuti di ogni maestro; gli altri tre li sceglie lui, ed è lì che stanno i rari. */
+const AIUTI_MAESTRO = ["taccuino", "borraccia", "lente", "ancora", "bussola", "fischietto", "rete", "scudo"];
 
-/** Un mazzo da due tipi interi più gli aiuti indicati (8): 20 carte, controllate da `componi`. */
-function dueTipi(principale: Tipo, secondo: Tipo, aiuti: string[], ...altre: string[]): string[] {
-  return componi([...altre, ...TIPO[principale], ...TIPO[secondo], ...aiuti]);
+/**
+ * Un mazzo da tre tipi interi (9 basi) più gli aiuti indicati (11): 20 carte, controllate da
+ * `componi`, che lancia un errore al caricamento se un mazzo scritto qui non è valido. L'ordine
+ * dei tipi conta: è l'ordine delle carte prima di mescolare, quindi a parità di seme cambia il
+ * duello. Le dodici terne dei membri sono tutte diverse (prima Olga e Nives avevano le stesse
+ * carte); quelle di Olga, Gemma e Nadia sono state scelte nel passo A guardando le misure.
+ */
+function treTipi(principale: Tipo, secondo: Tipo, terzo: Tipo, aiuti: string[]): string[] {
+  return componi([...TIPO[principale], ...TIPO[secondo], ...TIPO[terzo], ...aiuti]);
 }
 
 /**
  * Un campione: livello 3, una busta Corona alla prima vittoria. Si sfida con i sigilli della
  * sua regione, e il titolo porta il nome della regione (che è provvisorio e sta in `regioni.ts`).
+ * Il mazzo: la sua leggendaria, i due tipi della regione interi (6 basi) e 13 aiuti.
  */
-function campione(id: string, nome: string, regioneId: string, mazzo: string[]): Avversario {
+function campione(id: string, nome: string, regioneId: string, piano: Via, leggendaria: string, aiuti: string[]): Avversario {
   const r = regione(regioneId);
-  return A(id, nome, `Campione · ${r.nome}`, r.id, 3, mazzo, ["corona"], { sigilli: sigilliDelCampione(r) });
+  const [t1, t2] = r.tipi;
+  const mazzo = componi([leggendaria, ...TIPO[t1], ...TIPO[t2], ...aiuti]);
+  return A(id, nome, `Campione · ${r.nome}`, r.id, 3, piano, mazzo, ["corona"], { sigilli: sigilliDelCampione(r) });
 }
 
 export const AVVERSARI: Avversario[] = [
   // ── Fucina (brace) ──
-  A("rocco", "Rocco", "Membro della Fucina", "fucina", 1, dueTipi("brace", "germoglio", AIUTI_MEMBRO), ["sorgente"]),
-  A("lia", "Lia", "Membro della Fucina", "fucina", 1, dueTipi("brace", "pietra", AIUTI_MEMBRO), ["sorgente"]),
-  A("brunilde", "Brunilde", "Maestra della Fucina", "fucina", 2,
-    dueTipi("brace", "marea", [...AIUTI_MAESTRO, "erbe", "esca", "vento-nuovo"]),
+  A("rocco", "Rocco", "Membro della Fucina", "fucina", 1, "aggro", treTipi("brace", "germoglio", "ombra", AIUTI_MEMBRO), ["sorgente"]),
+  A("lia", "Lia", "Membro della Fucina", "fucina", 1, "aggro", treTipi("brace", "pietra", "tuono", AIUTI_MEMBRO), ["sorgente"]),
+  A("brunilde", "Brunilde", "Maestra della Fucina", "fucina", 2, "aggro",
+    treTipi("brace", "marea", "pietra", [...AIUTI_MAESTRO, "tamburo", "esca", "vento-nuovo"]),
     ["sorgente", "abisso"], { sigillo: "brace", richiede: ["rocco", "lia"], rivincita: "abisso" }),
 
   // ── Cava (pietra) ──
-  A("dante", "Dante", "Membro della Cava", "cava", 1, dueTipi("pietra", "tuono", AIUTI_MEMBRO), ["sorgente"]),
-  A("olga", "Olga", "Membro della Cava", "cava", 1, dueTipi("pietra", "ombra", AIUTI_MEMBRO), ["sorgente"]),
-  A("ardesio", "Ardesio", "Maestro della Cava", "cava", 2,
-    dueTipi("pietra", "brace", [...AIUTI_MAESTRO, "fonte", "ricordo", "sabbia"]),
+  A("dante", "Dante", "Membro della Cava", "cava", 1, "control", treTipi("pietra", "tuono", "marea", AIUTI_MEMBRO), ["sorgente"]),
+  A("olga", "Olga", "Membro della Cava", "cava", 1, "control", treTipi("pietra", "ombra", "tuono", AIUTI_MEMBRO), ["sorgente"]),
+  A("ardesio", "Ardesio", "Maestro della Cava", "cava", 2, "control",
+    treTipi("pietra", "brace", "ombra", [...AIUTI_MAESTRO, "fonte", "ricordo", "sabbia"]),
     ["sorgente", "abisso"], { sigillo: "pietra", richiede: ["dante", "olga"], rivincita: "abisso" }),
 
   // ── Serra (germoglio) ──
-  A("gemma", "Gemma", "Membro della Serra", "serra", 1, dueTipi("germoglio", "marea", AIUTI_MEMBRO), ["sorgente"]),
-  A("ugo", "Ugo", "Membro della Serra", "serra", 1, dueTipi("germoglio", "tuono", AIUTI_MEMBRO), ["sorgente"]),
-  A("silvano", "Silvano", "Maestro della Serra", "serra", 2,
-    dueTipi("germoglio", "ombra", [...AIUTI_MAESTRO, "erbe", "fonte", "ricordo"]),
+  A("gemma", "Gemma", "Membro della Serra", "serra", 1, "control", treTipi("germoglio", "pietra", "brace", AIUTI_MEMBRO), ["sorgente"]),
+  A("ugo", "Ugo", "Membro della Serra", "serra", 1, "control", treTipi("germoglio", "tuono", "pietra", AIUTI_MEMBRO), ["sorgente"]),
+  A("silvano", "Silvano", "Maestro della Serra", "serra", 2, "control",
+    treTipi("germoglio", "ombra", "marea", [...AIUTI_MAESTRO, "erbe", "fonte", "ricordo"]),
     ["sorgente", "abisso"], { sigillo: "germoglio", richiede: ["gemma", "ugo"], rivincita: "abisso" }),
 
   // ── Torre dei Venti (tuono) ──
-  A("zeno", "Zeno", "Membro della Torre", "torre", 1, dueTipi("tuono", "ombra", AIUTI_MEMBRO), ["sorgente"]),
-  A("vera", "Vera", "Membro della Torre", "torre", 1, dueTipi("tuono", "marea", AIUTI_MEMBRO), ["sorgente"]),
-  A("folco", "Folco", "Maestro della Torre", "torre", 2,
-    dueTipi("tuono", "germoglio", [...AIUTI_MAESTRO, "erbe", "esca", "sabbia"]),
+  A("zeno", "Zeno", "Membro della Torre", "torre", 1, "aggro", treTipi("tuono", "ombra", "brace", AIUTI_MEMBRO), ["sorgente"]),
+  A("vera", "Vera", "Membro della Torre", "torre", 1, "aggro", treTipi("tuono", "marea", "germoglio", AIUTI_MEMBRO), ["sorgente"]),
+  A("folco", "Folco", "Maestro della Torre", "torre", 2, "aggro",
+    treTipi("tuono", "germoglio", "brace", [...AIUTI_MAESTRO, "tamburo", "esca", "sabbia"]),
     ["sorgente", "abisso"], { sigillo: "tuono", richiede: ["zeno", "vera"], rivincita: "abisso" }),
 
   // ── Porto (marea) ──
-  A("nadia", "Nadia", "Membro del Porto", "porto", 1, dueTipi("marea", "germoglio", AIUTI_MEMBRO), ["sorgente"]),
-  A("remo", "Remo", "Membro del Porto", "porto", 1, dueTipi("marea", "ombra", AIUTI_MEMBRO), ["sorgente"]),
-  A("marina", "Marina", "Maestra del Porto", "porto", 2,
-    dueTipi("marea", "pietra", [...AIUTI_MAESTRO, "fonte", "ricordo", "vento-nuovo"]),
+  A("nadia", "Nadia", "Membro del Porto", "porto", 1, "utility", treTipi("marea", "pietra", "ombra", AIUTI_MEMBRO), ["sorgente"]),
+  A("remo", "Remo", "Membro del Porto", "porto", 1, "utility", treTipi("marea", "ombra", "tuono", AIUTI_MEMBRO), ["sorgente"]),
+  A("marina", "Marina", "Maestra del Porto", "porto", 2, "utility",
+    treTipi("marea", "pietra", "tuono", [...AIUTI_MAESTRO, "fonte", "ricordo", "vento-nuovo"]),
     ["sorgente", "abisso"], { sigillo: "marea", richiede: ["nadia", "remo"], rivincita: "abisso" }),
 
   // ── Biblioteca (ombra) ──
-  A("ettore", "Ettore", "Membro della Biblioteca", "biblioteca", 1, dueTipi("ombra", "brace", AIUTI_MEMBRO), ["sorgente"]),
-  A("nives", "Nives", "Membro della Biblioteca", "biblioteca", 1, dueTipi("ombra", "germoglio", AIUTI_MEMBRO), ["sorgente"]),
-  A("corvina", "Corvina", "Maestra della Biblioteca", "biblioteca", 2,
-    dueTipi("ombra", "tuono", [...AIUTI_MAESTRO, "erbe", "sabbia", "esca"]),
+  A("ettore", "Ettore", "Membro della Biblioteca", "biblioteca", 1, "utility", treTipi("ombra", "brace", "marea", AIUTI_MEMBRO), ["sorgente"]),
+  A("nives", "Nives", "Membro della Biblioteca", "biblioteca", 1, "utility", treTipi("ombra", "germoglio", "pietra", AIUTI_MEMBRO), ["sorgente"]),
+  A("corvina", "Corvina", "Maestra della Biblioteca", "biblioteca", 2, "utility",
+    treTipi("ombra", "tuono", "germoglio", [...AIUTI_MAESTRO, "nebbia", "sabbia", "esca"]),
     ["sorgente", "abisso"], { sigillo: "ombra", richiede: ["ettore", "nives"], rivincita: "abisso" }),
 
-  // ── I campioni: ognuno gioca la suprema di una iniziale, nella regione dei suoi tipi ──
-  campione("gaspare", "Gaspare", "ardenti",
-    componi(["fiammagno", ...TIPO.brace, ...TIPO.pietra, "taccuino", "borraccia", "fischietto", "rete", "esca", "sabbia", "vento-nuovo"])),
-  campione("selene", "Selene", "verdi",
-    componi(["selvarbo", ...TIPO.germoglio, ...TIPO.ombra, "taccuino", "borraccia", "erbe", "bussola", "fonte", "sabbia", "ricordo"])),
-  campione("aurelio", "Aurelio", "scure",
-    componi(["marosone", ...TIPO.marea, ...TIPO.tuono, "taccuino", "borraccia", "fischietto", "bussola", "rete", "vento-nuovo", "esca"])),
+  // ── I campioni: ognuno con la leggendaria di uno dei due tipi della sua regione ──
+  campione("gaspare", "Gaspare", "ardenti", "aggro", "fornace",
+    ["taccuino", "borraccia", "erbe", "lente", "bussola", "fischietto", "rete", "scudo", "fonte", "tamburo", "esca", "sabbia", "vento-nuovo"]),
+  campione("selene", "Selene", "verdi", "control", "tempestra",
+    ["taccuino", "borraccia", "erbe", "lente", "ancora", "bussola", "fischietto", "scudo", "seme", "fonte", "ricordo", "sabbia", "nebbia"]),
+  campione("aurelio", "Aurelio", "scure", "utility", "vorago",
+    ["taccuino", "borraccia", "lente", "amuleto", "bussola", "fischietto", "rete", "scudo", "fonte", "vento-nuovo", "esca", "zaino", "nebbia"]),
 
-  // ── In cima al Faro ──
-  A("nico-faro", "Nico", "In cima al Faro", "faro", 3,
-    componi(["tempestra", "vorago", ...TIPO.tuono, ...TIPO.ombra, "taccuino", "fischietto", "fonte", "vento-nuovo", "esca", "sabbia"]),
+  // ── In cima al Faro: due leggendarie ──
+  A("nico-faro", "Nico", "In cima al Faro", "faro", 3, "control",
+    componi(["tempestra", "vorago", ...TIPO.tuono, ...TIPO.ombra,
+      "taccuino", "borraccia", "lente", "bussola", "fischietto", "scudo", "fonte", "tamburo", "vento-nuovo", "esca", "sabbia", "zaino"]),
     ["corona", "corona"], { sigilli: [...TIPI], rivincita: "corona" }),
 ];
 

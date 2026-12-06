@@ -7,6 +7,7 @@ import { esitoDuello, mazzoInUso, semeDuello } from "../avventura/partita.ts";
 import { spriteDi } from "../avventura/personaggi.ts";
 import { valutaSfida, vinciSfida, type Sfida } from "../avventura/sfide.ts";
 import { carta, nomeTipo } from "../carte/carte.ts";
+import { forma } from "../carte/forme.ts";
 import { mossaIA, preparaIA } from "../duello/ia.ts";
 import {
   basiInMano,
@@ -207,6 +208,10 @@ class SchermoDuello {
       if (s.fase === "promozione") {
         if (s.daPromuovere.includes(0)) await this.promozione();
         else await this.mossaAvversario();
+      } else if (s.fase === "scarto") {
+        // La Nebbia: chi deve scartare sceglie, anche se il turno è dell'altro.
+        if (s.daScartare?.lato === 0) await this.scarto();
+        else await this.mossaAvversario();
       } else if (s.diTurno === 0) {
         const d = await this.scegli();
         if (d === "resa" || d === "via") break;
@@ -291,7 +296,7 @@ class SchermoDuello {
   private disegnaPreparazione(): void {
     const s = this.s;
     const g = s.giocatori[0];
-    const finta = (i: number): InGioco => ({ id: -(i + 1), carta: g.mano[i], sotto: [], danni: 0, veleno: false, stato: null, entrataAlTurno: 0 });
+    const finta = (i: number): InGioco => ({ id: -(i + 1), carta: g.mano[i], danni: 0, veleno: false, stato: null, entrataAlTurno: 0 });
     const vista = structuredClone(s);
     vista.giocatori[0].attiva = this.prep.attiva === null ? null : finta(this.prep.attiva);
     this.vista = vista;
@@ -344,7 +349,7 @@ class SchermoDuello {
     nuove.forEach((el, k) => void entra(el, k * DURATE.entraFra));
     suona("carta");
     const quante = s.giocatori[1].panchina.length;
-    this.invito(`${this.a.nome} schiera ${carta(s.giocatori[1].attiva!.carta).nome}${quante ? ` e ${quante === 1 ? "un'altra creatura" : `altre ${quante} creature`} in panchina` : ""}.`);
+    this.invito(`${this.a.nome} schiera ${forma(s.giocatori[1].attiva!.carta).nome}${quante ? ` e ${quante === 1 ? "un'altra creatura" : `altre ${quante} creature`} in panchina` : ""}.`);
     this.saltato = false;
     await this.aspetta((900 + nuove.length * DURATE.entraFra) * (ritardoMosse() / 700));
     await this.riproduci(voci, null, s);
@@ -395,6 +400,23 @@ class SchermoDuello {
     if (d !== "resa" && d !== "via") await this.fai(0, d);
   }
 
+  /**
+   * La Nebbia avversaria: scegli tu le carte da scartare, una alla volta (dopo la prima il foglio
+   * si riapre finché ne resta da scartare). Come la promozione, il tavolo resta da guardare.
+   */
+  private async scarto(): Promise<void> {
+    this.modo = "scarto";
+    this.vista = structuredClone(this.s);
+    this.disegna();
+    this.disegnaComandi();
+    const quante = this.s.daScartare?.quante ?? 1;
+    this.invito(quante === 1 ? "Scegli una carta della mano da scartare." : `Scegli ${quante} carte della mano da scartare, una alla volta.`);
+    const attesa = this.attendiDecisione();
+    this.fogli.apriScarto();
+    const d = await attesa;
+    if (d !== "resa" && d !== "via") await this.fai(0, d);
+  }
+
   private async mossaAvversario(): Promise<void> {
     this.modo = "riproduzione";
     this.disegnaComandi();
@@ -403,10 +425,10 @@ class SchermoDuello {
     if (!this.vivo || this.resa) return;
     let az: Azione;
     try {
-      az = mossaIA(this.s, 1, this.a.livello);
+      az = mossaIA(this.s, 1, this.a.livello, this.a.piano);
     } catch (e) {
       console.error(e);
-      az = possibili(this.s, 1).find((m) => m.a === "passa" || m.a === "promuovi") ?? { a: "passa" };
+      az = possibili(this.s, 1).find((m) => m.a === "passa" || m.a === "promuovi" || m.a === "scarta") ?? { a: "passa" };
     }
     await this.fai(1, az);
   }
@@ -586,12 +608,14 @@ class SchermoDuello {
         }
         break;
       }
-      case "evolve": {
+      case "evolve":
+      case "regressione": {
+        // Si evolve dal campo, non dalla mano: niente carta che vola, la creatura cambia sul posto.
+        // Quella dell'avversario si mostra in grande, perché la forma nuova si possa leggere.
         if (lato === null) break;
-        const el = elementoCreatura(t, lato, v.posto);
-        if (el) await vola(t.strato, htmlCarta(v.carta, { piccola: true, aspetto: aspettoDelLato(lato) }), this.rettangoloCarta(this.origine(lato, mossa), 56), el.getBoundingClientRect(), DURATE.evolve, "du-volo-carta");
         applica();
         bagliore(t.strato, elementoCreatura(t, lato, v.posto));
+        if (lato === 1) cartaInMostra(t.strato, htmlCarta(v.carta, { aspetto: aspettoDelLato(lato) }), Math.max(900, durata * 0.95));
         break;
       }
       case "aiuto":
@@ -917,6 +941,7 @@ class SchermoDuello {
       const i = Number(el.dataset.i);
       if (this.modo === "preparazione") this.toccaPreparazione(i);
       else if (this.modo === "scelta") this.fogli.apriMenuMano(i);
+      else if (this.modo === "scarto") this.fogli.apriScarto(i);
       else this.fogli.dettaglioCarta(this.vista.giocatori[0].mano[i]);
     } else if (el.dataset.pila === "scarti") this.fogli.elencoScarti(Number(el.dataset.lato) as Lato);
   }
@@ -966,7 +991,7 @@ class SchermoDuello {
     if (!ig) return null;
     const rilasci = rilasciPanchina(this.s, 0, Number(posto));
     if (!rilasci.length) return this.modo === "scelta" ? (opzioneRitirata(this.s, 0)?.motivo ?? null) : null;
-    return { fantasma: fantasmaCreatura(el), invito: `${carta(ig.carta).nome}: portala al posto dell'attiva.`, mete: this.mete(rilasci, ig.carta) };
+    return { fantasma: fantasmaCreatura(el), invito: `${forma(ig.carta).nome}: portala al posto dell'attiva.`, mete: this.mete(rilasci, ig.carta) };
   }
 
   /** Le mete sul tavolo per i rilasci di una carta (`id`, per gli aiuti che poi chiedono una scelta). */

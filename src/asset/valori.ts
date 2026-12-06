@@ -1,5 +1,5 @@
-import { CARTE, ID_AIUTI, ID_CREATURE_CARTE, carta, cartaCreatura, costoEvoluzione, nomeTipo, scrittaDanno, testoAttacco } from "../carte/carte.ts";
-import { COSTO_RITIRATA } from "../duello/regole.ts";
+import { CARTE, ID_AIUTI, ID_CREATURE_CARTE, carta, cartaCreatura, nomeTipo, scrittaDanno, testoAttacco } from "../carte/carte.ts";
+import { COSTO_RITIRATA, SCONTO_RESISTENZA } from "../duello/regole.ts";
 import { TIPI } from "../motore/tipi.ts";
 
 /**
@@ -25,6 +25,9 @@ import { TIPI } from "../motore/tipi.ts";
  * Il nome NON fa parte dei valori: lo scrive chi gioca, sulla carta e in `nomi.txt`. I nomi degli
  * attacchi sì, perché li scrive il gioco nei messaggi del duello.
  *
+ * Dal 06/12/2026 (brief delle vie) qui ci sono solo le 41 CARTE, con un attacco ciascuna: le forme
+ * evolute non sono carte e arrivano col passo degli asset, che deciderà come elencarle.
+ *
  * Puro: riceve il file di prima, l'istante e le immagini, restituisce il testo. L'I/O lo fa
  * `scripts/asset.ts`.
  */
@@ -35,16 +38,14 @@ export const FILE_VALORI = "VALORI.md";
 export function valoriDi(id: string): Record<string, unknown> {
   const c = carta(id);
   if (c.genere === "aiuto") return { genere: "aiuto", costo: c.costo, rarita: c.rarita, effetto: c.testo };
+  const a = c.attacco;
   return {
     genere: "creatura",
     tipo: c.tipo,
-    stadio: c.stadio,
     leggendaria: c.leggendaria,
-    evolveDa: c.evolveDa ?? null,
     costo: c.costo,
-    costoEvoluzione: c.evolveDa ? costoEvoluzione(id) : null,
     pv: c.pv,
-    attacchi: c.attacchi.map((a) => ({ nome: a.nome, costo: a.costo, danno: scrittaDanno(a), effetto: testoAttacco(a) })),
+    attacco: { nome: a.nome, costo: a.costo, danno: scrittaDanno(a), effetto: testoAttacco(a) },
     debolezza: c.debolezza,
     resistenza: c.resistenza,
     ritirata: COSTO_RITIRATA,
@@ -142,12 +143,11 @@ function righeCarta(id: string): string[] {
     return [`Aiuto · ${RARITA[c.rarita]} · costo **${c.costo}**`, "", `> ${c.testo}`];
   }
   const cc = cartaCreatura(id);
-  const stadio = cc.stadio === "base" ? (cc.leggendaria ? "Base leggendaria" : "Base") : cc.stadio === "evoluta" ? "Evoluta" : "Suprema";
-  const r = [`${stadio} · ${nomeTipo(cc.tipo)} · ${RARITA[cc.rarita]} · costo **${cc.costo}** · PV **${cc.pv}** · ritirata ${COSTO_RITIRATA}`];
-  if (cc.evolveDa) r.push("", `Evolve da \`${cc.evolveDa}\`: sopra di lei costa **${costoEvoluzione(id)}** (da sola ${cc.costo}).`);
+  const a = cc.attacco;
+  const r = [`${cc.leggendaria ? "Leggendaria" : "Base"} · ${nomeTipo(cc.tipo)} · ${RARITA[cc.rarita]} · costo **${cc.costo}** · PV **${cc.pv}** · ritirata ${COSTO_RITIRATA}`];
   r.push("", "| Attacco | Costo | Danno | Effetto |", "|---|---|---|---|");
-  for (const a of cc.attacchi) r.push(`| ${a.nome} | ${a.costo} | ${scrittaDanno(a)} | ${a.effetti.length ? testoAttacco(a) : "—"} |`);
-  r.push("", `Debolezza: ${nomeTipo(cc.debolezza)} (×2) · Resistenza: ${cc.resistenza ? `${nomeTipo(cc.resistenza)} (−20)` : "nessuna"}`);
+  r.push(`| ${a.nome} | ${a.costo} | ${scrittaDanno(a)} | ${a.effetto ? testoAttacco(a) : "—"} |`);
+  r.push("", `Debolezza: ${nomeTipo(cc.debolezza)} (×2) · Resistenza: ${cc.resistenza ? `${nomeTipo(cc.resistenza)} (−${SCONTO_RESISTENZA})` : "nessuna"}`);
   return r;
 }
 

@@ -1,8 +1,10 @@
 import { aspettoMostrato } from "../avventura/partita.ts";
 import { eBase, haAspetti, idAssetAspetto, nomeAspetto, type Aspetto } from "../carte/aspetti.ts";
 import { BUSTE, type SerieBusta } from "../carte/buste.ts";
-import { carta, costoEvoluzione, nomeTipo, scrittaDanno, testoAttacco } from "../carte/carte.ts";
-import { COSTO_RITIRATA } from "../duello/regole.ts";
+import { carta, nomeTipo, scrittaDanno, testoAttacco } from "../carte/carte.ts";
+import { FORME, NOMI_VIA } from "../carte/forme.ts";
+import type { CartaAiuto, Creatura } from "../carte/modello.ts";
+import { COSTO_RITIRATA, SCONTO_RESISTENZA } from "../duello/regole.ts";
 import { stileRitaglio } from "../grafica/carta-vuota.ts";
 import { coloreDi, svgSigillo, svgTipo } from "../grafica/icone.ts";
 import type { Tipo } from "../motore/tipi.ts";
@@ -21,6 +23,11 @@ import { haPartita, partita } from "./stato.ts";
  * nessun disegno. Il simbolo del tipo resta, perché decide debolezze e resistenze.
  *
  * Le misure stanno nel CSS (`.carta`, in em): per una carta più grande basta `--w` più grande.
+ *
+ * Dal 06/12/2026 (brief delle vie) qui passano anche le FORME evolute, che non sono carte: niente
+ * costo da evocare né rarità. Il disegno è `asset/carte/<forma>.png` come per le carte; finché
+ * manca, la provvisoria porta al posto del costo il segno della via. La cromatica è quella della
+ * base (`<forma>-cromatico.png` se c'è, se no la forma ricolorata). Rifinirla è del passo C.
  */
 
 const RARITA: Record<string, string> = { comune: "●", noncomune: "◆", rara: "★" };
@@ -52,19 +59,22 @@ export function aspettoVisibile(id: string, quale: QualeAspetto = undefined): As
   return risolvi(id, quale);
 }
 
+/** Per una forma l'aspetto è quello scelto per la sua base: la cromatica è della carta (brief §9). */
 function risolvi(id: string, quale: QualeAspetto): Aspetto | null {
-  if (quale === null || !haAspetti(id)) return null;
-  const a = quale ?? (haPartita() ? aspettoMostrato(partita(), id) : null);
+  const linea = FORME[id]?.linea ?? id;
+  if (quale === null || !haAspetti(linea)) return null;
+  const a = quale ?? (haPartita() ? aspettoMostrato(partita(), linea) : null);
   return a && !eBase(a) ? a : null;
 }
 
 /**
  * L'immagine di una carta, se c'è. Per la cromatica prima il suo file; se manca, quella normale
- * da RICOLORARE (filtro in `gioco.css`, più il riflesso che la cromatica ha comunque).
+ * da RICOLORARE (filtro in `gioco.css`, più il riflesso che la cromatica ha comunque). Per una
+ * forma il file cromatico è il suo, non quello della base.
  */
 function immagineCarta(id: string, a: Aspetto | null): { url: string; ricolorata: boolean } | null {
   if (a) {
-    const propria = urlAsset(idAssetAspetto(a));
+    const propria = urlAsset(FORME[id] ? `carte/${id}-cromatico` : idAssetAspetto(a));
     if (propria) return { url: propria, ricolorata: false };
   }
   const normale = urlAsset(`carte/${id}`);
@@ -87,11 +97,22 @@ export function urlCarta(id: string, aspetto?: QualeAspetto): string | null {
  * `QualeAspetto`.
  */
 export function htmlArte(id: string, aspetto?: QualeAspetto): string {
-  const c = carta(id);
+  const d = daDisegnare(id);
   const a = risolvi(id, aspetto);
   const im = immagineCarta(id, a);
-  if (im) return `<span class="arte-ritaglio">${img(im.url, c.nome, im.ricolorata ? "ricolorata" : "", stileRitaglio())}</span>`;
-  return `<span class="arte-vuota">${c.genere === "creatura" ? svgTipo(c.tipo) : ""}</span>`;
+  if (im) return `<span class="arte-ritaglio">${img(im.url, d.nome, im.ricolorata ? "ricolorata" : "", stileRitaglio())}</span>`;
+  return `<span class="arte-vuota">${d.cr ? svgTipo(d.cr.tipo) : ""}</span>`;
+}
+
+/**
+ * Quello che serve per disegnare `id`, carta o forma: il nome, la creatura (null per un aiuto) e,
+ * solo per le carte, la carta stessa (costo da evocare, rarità, testo dell'aiuto).
+ */
+function daDisegnare(id: string): { nome: string; cr: Creatura | null; c: ReturnType<typeof carta> | null } {
+  const f = FORME[id];
+  if (f) return { nome: f.nome, cr: f, c: null };
+  const c = carta(id);
+  return { nome: c.nome, cr: c.genere === "creatura" ? c : null, c };
 }
 
 /** Il simbolo di un tipo (piccolo: testa della carta, debolezza, resistenza, palestre). */
@@ -123,16 +144,18 @@ export interface OpzioniCarta {
 
 /** Una carta intera, come HTML. */
 export function htmlCarta(id: string, o: OpzioniCarta = {}): string {
-  const c = carta(id);
-  const tipo = c.genere === "aiuto" ? "aiuto" : c.tipo;
+  const { nome, cr, c } = daDisegnare(id);
+  const f = FORME[id];
+  const tipo = cr ? cr.tipo : "aiuto";
   const a = o.ignota ? null : risolvi(id, o.aspetto);
   const im = o.ignota ? null : immagineCarta(id, a);
   const classi = [
     "carta",
-    `carta--${c.genere}`,
+    `carta--${cr ? "creatura" : "aiuto"}`,
+    f ? `carta--forma via-${f.via}` : "",
     `tipo-${tipo}`,
-    // Una carta mai vista non deve tradire la rarità.
-    o.ignota ? "" : `rarita-${c.rarita}`,
+    // Una carta mai vista non deve tradire la rarità. Le forme una rarità non ce l'hanno.
+    o.ignota || !c ? "" : `rarita-${c.rarita}`,
     o.piccola ? "carta--piccola" : "",
     o.ignota ? "carta--ignota" : im ? "carta--immagine" : "carta--provvisoria",
     a ? "cromatica" : "",
@@ -143,51 +166,48 @@ export function htmlCarta(id: string, o: OpzioniCarta = {}): string {
   // I contrassegni del gioco stanno sugli angoli, a cavallo del bordo: fuori dal margine di sicurezza.
   const nuova = o.nuova ? `<span class="carta-nuova">nuova!</span>` : "";
   const segno = a ? `<span class="carta-aspetto" title="${esc(nomeAspetto(a))}">✦<span> ${esc(nomeAspetto(a))}</span></span>` : "";
-  const colore = c.genere === "aiuto" ? "#c9b48a" : coloreDi(c.tipo);
+  const colore = cr ? coloreDi(cr.tipo) : "#c9b48a";
   const attr = `class="${classi}" data-carta="${id}"${a ? ` data-aspetto="${esc(nomeAspetto(a))}"` : ""} style="--tipo:${colore}"`;
 
   if (o.ignota) {
     return `<article ${attr}><div class="carta-dentro"><span class="carta-ignota-segno">?</span></div></article>`;
   }
   if (im) {
-    return `<article ${attr}>${img(im.url, c.nome, `carta-img${im.ricolorata ? " ricolorata" : ""}`, "", o.pigra)}${segno}${nuova}</article>`;
+    return `<article ${attr}>${img(im.url, nome, `carta-img${im.ricolorata ? " ricolorata" : ""}`, "", o.pigra)}${segno}${nuova}</article>`;
   }
 
-  // La carta provvisoria: la carta vuota coi numeri.
-  const testa =
-    c.genere === "creatura"
-      ? `<header class="carta-testa">${htmlMana(c.costo, "carta-costo")}<span class="carta-nome">${esc(c.nome)}</span><span class="carta-pv"><small>PV</small>${c.pv}</span>${htmlTipo(c.tipo, "carta-tipo")}</header>`
-      : `<header class="carta-testa">${htmlMana(c.costo, "carta-costo")}<span class="carta-nome">${esc(c.nome)}</span></header>`;
+  // La carta provvisoria: la carta vuota coi numeri. Una forma al posto del costo ha la via.
+  const angolo = f ? `<span class="carta-via" title="${NOMI_VIA[f.via!]}, fase ${f.fase}">${NOMI_VIA[f.via!][0]}${f.fase}</span>` : htmlMana(c!.costo, "carta-costo");
+  const testa = cr
+    ? `<header class="carta-testa">${angolo}<span class="carta-nome">${esc(nome)}</span><span class="carta-pv"><small>PV</small>${cr.pv}</span>${htmlTipo(cr.tipo, "carta-tipo")}</header>`
+    : `<header class="carta-testa">${angolo}<span class="carta-nome">${esc(nome)}</span></header>`;
   const zona = `<div class="carta-arte">${htmlArte(id, null)}</div>`;
   if (o.piccola) {
     return `<article ${attr}><div class="carta-dentro">${testa}${zona}</div>${segno}${nuova}</article>`;
   }
 
   let corpo = "";
-  if (c.genere === "creatura") {
-    const sottotitolo =
-      c.stadio === "base"
-        ? `${c.leggendaria ? "Leggendaria" : "Base"} · ${nomeTipo(c.tipo)}`
-        : `Su ${esc(carta(c.evolveDa!).nome)} costa ${costoEvoluzione(id)}`;
-    const attacchi = c.attacchi
-      .map(
-        (x) => `<li class="attacco">
+  if (cr) {
+    const sottotitolo = f
+      ? `${NOMI_VIA[f.via!]} · fase ${f.fase} · da ${esc(carta(f.linea).nome)}`
+      : `${cr.leggendaria ? "Leggendaria" : "Base"} · ${nomeTipo(cr.tipo)}`;
+    const x = cr.attacco;
+    const attacco = `<li class="attacco">
           <div class="attacco-riga">${htmlMana(x.costo, "costo")}<span class="attacco-nome">${esc(x.nome)}</span><span class="attacco-danno">${scrittaDanno(x)}</span></div>
-          ${x.effetti.length ? `<p class="attacco-testo">${testoAttacco(x)}</p>` : ""}
-        </li>`,
-      )
-      .join("");
+          ${x.effetto ? `<p class="attacco-testo">${testoAttacco(x)}</p>` : ""}
+        </li>`;
     corpo = `<p class="carta-sotto">${sottotitolo}</p>
-      <ul class="carta-attacchi">${attacchi}</ul>
+      <ul class="carta-attacchi">${attacco}</ul>
       <footer class="carta-piede">
-        <span><small>debolezza</small>${htmlTipo(c.debolezza)}<b>×2</b></span>
-        <span><small>resistenza</small>${c.resistenza ? `${htmlTipo(c.resistenza)}<b>−20</b>` : "<span>—</span>"}</span>
+        <span><small>debolezza</small>${htmlTipo(cr.debolezza)}<b>×2</b></span>
+        <span><small>resistenza</small>${cr.resistenza ? `${htmlTipo(cr.resistenza)}<b>−${SCONTO_RESISTENZA}</b>` : "<span>—</span>"}</span>
         <span><small>ritirata</small>${htmlMana(COSTO_RITIRATA)}</span>
       </footer>`;
   } else {
-    corpo = `<p class="carta-sotto">Aiuto</p><p class="carta-testo">${esc(c.testo)}</p>`;
+    corpo = `<p class="carta-sotto">Aiuto</p><p class="carta-testo">${esc((c as CartaAiuto).testo)}</p>`;
   }
-  return `<article ${attr}><div class="carta-dentro">${testa}${zona}${corpo}<span class="carta-rarita" title="${c.rarita}">${RARITA[c.rarita]}</span></div>${segno}${nuova}</article>`;
+  const rarita = c ? `<span class="carta-rarita" title="${c.rarita}">${RARITA[c.rarita]}</span>` : "";
+  return `<article ${attr}><div class="carta-dentro">${testa}${zona}${corpo}${rarita}</div>${segno}${nuova}</article>`;
 }
 
 /** Il retro di una carta (mazzo, mano avversaria). */

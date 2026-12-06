@@ -3,15 +3,19 @@ import { CARTE, ID_AIUTI, ID_CREATURE_CARTE } from "./carte.ts";
 import type { Carta } from "./modello.ts";
 
 /**
- * Le buste. Tre serie: Sorgente (le prime dodici creature e i loro aiuti), Abisso (le altre sei e
- * gli aiuti più furbi), Corona (un po' di tutto, con più rare e le tre leggendarie).
+ * Le buste. Tre serie: Sorgente (dodici basi e gli aiuti di tutti i giorni), Abisso (le altre sei
+ * basi e gli aiuti più furbi), Corona (un po' di tutto, con più rare e le tre leggendarie).
  *
  * Le liste per rarità sono scritte qui e non ricavate dalla serie della carta: l'Abisso ha solo sei
- * creature comuni, e ne usciva quasi sempre la stessa. Così le comuni dell'Abisso pescano anche
- * dagli aiuti comuni della Sorgente.
+ * basi, e ne usciva quasi sempre la stessa. Così le comuni dell'Abisso pescano anche dagli aiuti
+ * comuni della Sorgente.
  *
- * Cinque carte a busta dal 06/12/2026 (brief, sezione 8): con una copia per carta nella
- * collezione, una busta grande era soprattutto doppioni da cambiare in Conchiglie.
+ * Dal 06/12/2026 (brief delle vie, §10) le evolute non sono più carte e le buste le perdono: le
+ * creature sono solo basi (tutte comuni) e leggendarie. Le rare di Sorgente e Abisso sono i tre
+ * aiuti rari di ciascuna, così nessuna lista resta vuota (lo controlla un test).
+ *
+ * Cinque carte a busta (brief delle partite veloci, §8): con una copia per carta nella collezione,
+ * una busta grande era soprattutto doppioni da cambiare in Conchiglie.
  */
 export type SerieBusta = "sorgente" | "abisso" | "corona";
 
@@ -76,10 +80,11 @@ function una(s: ConSeme, v: string[]): string {
  * stessa rarità niente doppioni, finché la lista basta.
  *
  * `conCreatura`: la busta deve avere almeno una creatura. La chiede la garanzia della cromatica
- * (`avventura/economia.ts`), che la mette su una creatura: con cinque carte una busta Abisso può
- * non averne nessuna (tre comuni che sono aiuti, e aiuti anche la non comune e la rara: circa
- * 3 buste su 1000), e la promessa «la prossima ne ha una» sarebbe saltata. Allora l'ultima carta
- * diventa una creatura rara della stessa serie. Le altre buste non cambiano di una carta.
+ * (`avventura/economia.ts`), che la mette su una creatura: con cinque carte una busta può non
+ * averne nessuna (tre comuni che sono aiuti, e aiuti anche la non comune e la rara: in Sorgente
+ * circa 1 busta su 70), e la promessa «la prossima ne ha una» sarebbe saltata. Allora l'ultima
+ * carta della prima rarità che ha creature (le comuni, dove stanno le basi) diventa una creatura
+ * di quella lista: la rara resta rara. Le altre buste non cambiano di una carta.
  */
 export function apriBusta(s: ConSeme, serie: SerieBusta, conCreatura = false): string[] {
   const b = BUSTE[serie];
@@ -98,9 +103,15 @@ export function apriBusta(s: ConSeme, serie: SerieBusta, conCreatura = false): s
   const rare = prendi(b.rare, b.schema.rare);
   if (b.leggendarie && casuale(s) < b.leggendarie.probabilita) rare[rare.length - 1] = una(s, b.leggendarie.carte);
   const carte = [...prendi(b.comuni, b.schema.comuni), ...prendi(b.noncomuni, b.schema.noncomuni), ...rare];
-  if (conCreatura && !carte.some((id) => CARTE[id].genere === "creatura")) {
-    const creature = [b.rare, b.noncomuni, b.comuni].map((l) => l.filter((id) => CARTE[id].genere === "creatura")).find((l) => l.length);
-    if (creature) carte[carte.length - 1] = una(s, creature);
+  const eCreatura = (id: string) => CARTE[id].genere === "creatura";
+  if (conCreatura && !carte.some(eCreatura)) {
+    const gruppi = [
+      { lista: b.comuni, ultima: b.schema.comuni - 1 },
+      { lista: b.noncomuni, ultima: b.schema.comuni + b.schema.noncomuni - 1 },
+      { lista: b.rare, ultima: carte.length - 1 },
+    ];
+    const g = gruppi.find((x) => x.lista.some(eCreatura));
+    if (g) carte[g.ultima] = una(s, g.lista.filter(eCreatura));
   }
   return carte;
 }

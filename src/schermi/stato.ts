@@ -1,4 +1,4 @@
-import { normalizzaPartita, partitaValida, partitaVecchia, valoreDoppioni, type Partita } from "../avventura/partita.ts";
+import { leggiSalvataggio, partitaValida, partitaVecchia, type Partita } from "../avventura/partita.ts";
 
 /**
  * La partita dell'avventura e le impostazioni, in localStorage (chiavi separate da quelle della
@@ -12,7 +12,10 @@ const CHIAVE_IMPOSTAZIONI = "gioco-creature:impostazioni";
 
 /** C'era un salvataggio delle regole di prima: il titolo lo dice una volta (vedi `salvataggioVecchio`). */
 let vecchio = false;
-/** Le Conchiglie dei doppioni di un salvataggio di prima, cambiati alla lettura (vedi `doppioniCambiati`). */
+/**
+ * Le Conchiglie di un salvataggio di prima, cambiate alla lettura (vedi `doppioniCambiati`): le
+ * copie in più e, dal 06/12/2026, le evolute che sono diventate forme.
+ */
 let cambiati = 0;
 let corrente: Partita | null = leggi();
 // La conversione delle copie in più si scrive subito: sennò chi chiude senza giocare la rivede
@@ -26,8 +29,9 @@ function leggi(): Partita | null {
     const p = JSON.parse(t) as unknown;
     vecchio = partitaVecchia(p);
     if (!partitaValida(p)) return null;
-    cambiati = valoreDoppioni(p.collezione, p.aspetti);
-    return normalizzaPartita(p);
+    const letta = leggiSalvataggio(p);
+    cambiati = letta.conchiglie;
+    return letta.partita;
   } catch {
     return null;
   }
@@ -55,8 +59,9 @@ export function salvataggioVecchio(): boolean {
 
 /**
  * Le Conchiglie avute alla lettura per le copie in più di un salvataggio di prima della collezione
- * a una copia (06/12/2026). Come `salvataggioVecchio`, risponde UNA volta: poi zero. Senza
- * avviso, chi riprendeva la partita si trovava Conchiglie in più senza sapere da dove.
+ * a una copia, e per le evolute che non sono più carte (entrambe 06/12/2026). Come
+ * `salvataggioVecchio`, risponde UNA volta: poi zero. Senza avviso, chi riprendeva la partita si
+ * trovava Conchiglie in più senza sapere da dove.
  */
 export function doppioniCambiati(): number {
   const n = cambiati;
@@ -98,13 +103,15 @@ export function esportaPartita(): void {
 
 /**
  * Legge un salvataggio da file. null se il file non è una partita valida. `doppioni`: le Conchiglie
- * avute per le copie in più, se il file è di prima della collezione a una copia (da dire, come
- * all'avvio: vedi `doppioniCambiati`).
+ * avute per le copie in più e per le evolute di prima, se il file è di prima della collezione a una
+ * copia o delle vie (da dire, come all'avvio: vedi `doppioniCambiati`).
  */
 export async function leggiPartitaDaFile(file: File): Promise<{ partita: Partita; doppioni: number } | null> {
   try {
     const p = JSON.parse(await file.text()) as unknown;
-    return partitaValida(p) ? { partita: normalizzaPartita(p), doppioni: valoreDoppioni(p.collezione, p.aspetti) } : null;
+    if (!partitaValida(p)) return null;
+    const letta = leggiSalvataggio(p);
+    return { partita: letta.partita, doppioni: letta.conchiglie };
   } catch {
     return null;
   }

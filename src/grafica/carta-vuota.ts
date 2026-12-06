@@ -6,7 +6,7 @@
  *
  * Il formato è quello delle carte collezionabili: 63×88 mm, cioè 750×1050 px a 300 dpi (5:7).
  * Il MARGINE DI SICUREZZA (36 px dal bordo) è dove il gioco mette le sue cose durante il duello
- * (danni, condizioni, «evolvi a N», i contrassegni di album e buste): dentro, la carta è tua e il
+ * (danni, condizioni, i contrassegni di album e buste): dentro, la carta è tua e il
  * gioco non ci copre niente.
  *
  * Le ZONE sono un consiglio, non un vincolo: dentro il margine si impagina come si vuole. Una sola

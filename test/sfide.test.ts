@@ -15,7 +15,7 @@ import {
 } from "../src/avventura/sfide.ts";
 import { MAZZI_INIZIALI } from "../src/carte/mazzi.ts";
 import { mossaIA, preparaIA, turnoIA } from "../src/duello/ia.ts";
-import { esegui, nuovoDuello, type Lato, type StatoDuello, type Voce } from "../src/duello/regole.ts";
+import { chiTocca, esegui, nuovoDuello, type Lato, type StatoDuello, type Voce } from "../src/duello/regole.ts";
 
 const GIORNO = "2026-12-05";
 
@@ -150,8 +150,8 @@ describe("com'è andata una sfida", () => {
       s = preparaIA(s, 0, 2);
       s = preparaIA(s, 1, 2);
       for (let passi = 0; passi < 400 && s.fase !== "fine"; passi++) {
-        const l: Lato = s.fase === "promozione" ? s.daPromuovere[0] : s.diTurno;
-        s = s.fase === "promozione" ? esegui(s, l, mossaIA(s, l, 2)) : turnoIA(s, l, 2);
+        const l = chiTocca(s);
+        s = s.fase === "turno" ? turnoIA(s, l, 2) : esegui(s, l, mossaIA(s, l, 2));
       }
       expect(s.fase).toBe("fine");
       expect(tuoiTurni(s), `seme ${seme}`).toBe(s.registro.filter((v) => v.v === "turno" && v.lato === 0).length);

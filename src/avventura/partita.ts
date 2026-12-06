@@ -1,7 +1,9 @@
 import { aspettoBase, chiaveAspetto, chiaveDiOggi, eBase, leggiChiave, type Aspetto } from "../carte/aspetti.ts";
 import { apriBusta, type SerieBusta } from "../carte/buste.ts";
 import { CARTE } from "../carte/carte.ts";
+import { FORME } from "../carte/forme.ts";
 import { mazzoIniziale, problemiMazzo } from "../carte/mazzi.ts";
+import type { Rarita } from "../carte/modello.ts";
 import { casuale, type ConSeme } from "../motore/casuale.ts";
 import type { Tipo } from "../motore/tipi.ts";
 import { AVVERSARI, FINALE, SIGILLI_PER_IL_FARO, avversario, importante as eImportante } from "./avversari.ts";
@@ -115,9 +117,19 @@ function campiNuovi(): Pick<Partita, "conchiglie" | "aspetti" | "aspettoScelto" 
  * Completa un salvataggio di prima delle Conchiglie e degli aspetti (o a cui manca qualche campo):
  * quello che c'è resta, quello che manca prende il valore di una partita nuova. Da chiamare su
  * ogni partita letta da fuori, dopo `partitaValida`. Toglie anche i campi del mondo a caselle
- * (posizione, nome, luccichii), che non servono più a niente.
+ * (posizione, nome, luccichii), che non servono più a niente, e converte le evolute di prima
+ * (`convertiForme`).
  */
 export function normalizzaPartita(p: Partita): Partita {
+  return leggiSalvataggio(p).partita;
+}
+
+/**
+ * `normalizzaPartita` più le Conchiglie che la lettura ha dato: doppioni ed evolute di prima
+ * convertiti. È il numero che il titolo dice una volta (`schermi/stato.ts`): contarlo qui, e non
+ * rifacendo i conti da fuori, tiene l'avviso uguale a quello che la partita ha davvero ricevuto.
+ */
+export function leggiSalvataggio(p: Partita): { partita: Partita; conchiglie: number } {
   const vuoti = campiNuovi();
   const q = { ...vuoti, ...p } as Partita;
   for (const vecchio of ["posizione", "nome", "trovati"]) delete (q as unknown as Record<string, unknown>)[vecchio];
@@ -129,13 +141,94 @@ export function normalizzaPartita(p: Partita): Partita {
       : vuoti.sfide;
   if (!Array.isArray(q.busteDaAprire)) q.busteDaAprire = [];
   if (typeof q.conchiglie !== "number" || !Number.isFinite(q.conchiglie)) q.conchiglie = 0;
+  const daiForme = convertiForme(q);
   Object.assign(q, aspettiDiOggi(q));
   const daiDoppioni = valoreDoppioni(q.collezione, q.aspetti);
   if (daiDoppioni > 0) {
     q.collezione = Object.fromEntries(Object.entries(q.collezione).map(([id, n]) => [id, n > 1 ? 1 : n]));
     guadagna(q, daiDoppioni);
   }
-  return q;
+  if (daiForme > 0) guadagna(q, daiForme);
+  // I mazzi perdono le carte che non esistono più (le evolute di prima): restano incompleti, e
+  // l'editor chiede di completarli. Senza, `carta()` lancerebbe aprendo il mazzo.
+  q.mazzi = q.mazzi.map((m) => {
+    const carte = Array.isArray(m?.carte) ? m.carte.filter((id) => typeof id === "string" && Object.hasOwn(CARTE, id)) : [];
+    return carte.length === m?.carte?.length ? m : { nome: typeof m?.nome === "string" ? m.nome : "", carte };
+  });
+  return { partita: q, conchiglie: daiDoppioni + daiForme };
+}
+
+/**
+ * La rarità che avevano le evolute e le supreme quando erano carte (fino al 06/12/2026, brief
+ * delle vie): serve solo a pagarle come doppioni di allora quando un salvataggio di prima le
+ * converte. Le rare erano le prime evolute delle linee più forti e le tre supreme; le altre non
+ * comuni. Le chiavi sono gli id che quelle carte avevano, e che le forme hanno tenuto (`forme.ts`).
+ */
+const RARITA_DI_PRIMA: Record<string, Rarita> = {
+  fiammardo: "rara", fiammagno: "rara", tizzonante: "noncomune", ceneraccio: "noncomune",
+  muschione: "rara", selvarbo: "rara", frondosa: "noncomune", quercione: "rara",
+  grevone: "rara", basaltone: "noncomune", macigno: "noncomune",
+  saettone: "rara", anellampo: "noncomune", nembone: "rara",
+  ondalta: "rara", marosone: "rara", scogliera: "noncomune", medusalta: "noncomune",
+  foscuro: "rara", caligine: "noncomune", tenebrone: "rara",
+};
+
+/**
+ * Le evolute e le supreme di un salvataggio di prima, che adesso sono forme e non carte (brief
+ * delle vie, §10). Cambia `q` sul posto e dice quante Conchiglie valgono (da dare a parte).
+ *
+ * - La prima copia diventa la BASE della sua linea, se manca: chi aveva solo Fiammardo deve poter
+ *   ancora arrivarci. Se la base c'è già, vale come un doppione di allora (`RARITA_DI_PRIMA`).
+ * - Le copie in più, come tutti i doppioni, Conchiglie.
+ * - Le cromatiche passano alla base (la cromatica è la carta, §9) e non si pagano: come in
+ *   `valoreDoppioni`, una cromatica non è un doppione. Prima contavano anche nella collezione,
+ *   quindi si tolgono dalle copie in più. Con la cromatica passa anche la scelta dell'album, se la
+ *   base non ne aveva una.
+ * - Le evolute escono da collezione e `viste`: l'album le cercherebbe come carte.
+ */
+function convertiForme(q: Partita): number {
+  const vecchia = (id: string) => Object.hasOwn(RARITA_DI_PRIMA, id);
+  const aspetti: Record<string, number> = {};
+  const cromatiche = new Map<string, number>();
+  for (const [k, n] of Object.entries(q.aspetti ?? {})) {
+    const [id, ...resto] = k.split("/");
+    if (!vecchia(id)) {
+      aspetti[k] = typeof aspetti[k] === "number" && typeof n === "number" ? aspetti[k] + n : n;
+      continue;
+    }
+    if (typeof n !== "number" || !(n > 0)) continue;
+    // «fiammardo/notturno/cromatico» → «favillo/notturno/cromatico»: i temi li sistema poi `aspettiDiOggi`.
+    const nuova = [FORME[id].linea, ...resto].join("/");
+    aspetti[nuova] = (typeof aspetti[nuova] === "number" ? aspetti[nuova] : 0) + n;
+    if (resto.at(-1) === "cromatico") cromatiche.set(id, (cromatiche.get(id) ?? 0) + n);
+  }
+  const aspettoScelto: Record<string, string> = {};
+  for (const [id, k] of Object.entries(q.aspettoScelto ?? {})) if (!vecchia(id)) aspettoScelto[id] = k;
+  for (const [id, k] of Object.entries(q.aspettoScelto ?? {})) {
+    if (!vecchia(id) || typeof k !== "string") continue;
+    const linea = FORME[id].linea;
+    const [carta, ...resto] = k.split("/");
+    if (carta === id && !aspettoScelto[linea]) aspettoScelto[linea] = [linea, ...resto].join("/");
+  }
+  const collezione = { ...q.collezione };
+  const viste: Record<string, true> = { ...(q.viste ?? {}) };
+  let valore = 0;
+  for (const [id, n] of Object.entries(q.collezione)) {
+    if (!vecchia(id)) continue;
+    delete collezione[id];
+    if (typeof n !== "number" || !(n >= 1)) continue;
+    const linea = FORME[id].linea;
+    let copie = 1 + Math.max(0, Math.floor(n - 1 - (cromatiche.get(id) ?? 0)));
+    if (!((collezione[linea] ?? 0) > 0)) {
+      collezione[linea] = 1;
+      viste[linea] = true;
+      copie--;
+    }
+    valore += copie * VALORE_DOPPIONE[RARITA_DI_PRIMA[id]];
+  }
+  for (const id of Object.keys(viste)) if (vecchia(id)) delete viste[id];
+  Object.assign(q, { aspetti, aspettoScelto, collezione, viste });
+  return valore;
 }
 
 /**
