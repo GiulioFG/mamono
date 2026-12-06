@@ -1,4 +1,5 @@
 import "./duello.css";
+import { precaricaImmagini } from "../asset/risorse.ts";
 import { musica, suona } from "../audio/audio.ts";
 import { FINALE, avversario as cercaAvversario, importante, type Avversario } from "../avventura/avversari.ts";
 import type { Premio } from "../avventura/economia.ts";
@@ -22,11 +23,11 @@ import {
 } from "../duello/regole.ts";
 import { htmlRitrattoPersonaggio } from "../grafica/ritratto-personaggio.ts";
 import { esc, vai, type Dopo, type Schermata } from "./app.ts";
-import { aspettoDelLato, htmlBusta, htmlCarta, htmlDorso, htmlSigillo } from "./carta-vista.ts";
+import { aspettoDelLato, htmlBusta, htmlCarta, htmlDorso, htmlSigillo, urlCarta } from "./carta-vista.ts";
 import { ZONE, creaTavolo, disegnaCampo, disegnaMano, elementoCreatura, elementoMano, type Disegno, type Tavolo, type Zona } from "./duello-campo.ts";
 import { FogliDuello, type Modo } from "./duello-fogli.ts";
 import { Trascinamento, type Meta, type Presa } from "./duello-trascina.ts";
-import { bagliore, cartaInMostra, entra, moneta, movimentoRidotto, numero, pop, scossa, slancio, striscione, svanisci, vola } from "./duello-effetti.ts";
+import { DURATE, bagliore, cartaInMostra, entra, moneta, movimentoRidotto, numero, pop, scossa, slancio, striscione, svanisci, vola } from "./duello-effetti.ts";
 import {
   applicaVoce,
   durataVoce,
@@ -128,6 +129,11 @@ class SchermoDuello {
   private daTrascinamento: DOMRect | null = null;
   /** L'ultimo invito: torna nella barra quando una carta trascinata si lascia fuori. */
   private ultimoInvito = "";
+  /**
+   * Le immagini delle carte dei due mazzi, scaricate e decodificate mentre scorre la presentazione:
+   * il tavolo si scopre solo quando sono pronte (o dopo 2,5 s), così nessuna carta arriva a lampi.
+   */
+  private readonly pronte: Promise<void>;
 
   constructor(
     sezione: HTMLElement,
@@ -148,6 +154,8 @@ class SchermoDuello {
     // «Tu» si legge solo nella presentazione.
     this.s = nuovoDuello({ seme, mazzi: [mazzo, this.a.mazzo], nomi: ["Tu", this.a.nome], ko: this.a.ko });
     this.vista = structuredClone(this.s);
+    const urls = [...mazzo.map((c) => urlCarta(c, aspettoDelLato(0))), ...this.a.mazzo.map((c) => urlCarta(c, aspettoDelLato(1)))];
+    this.pronte = precaricaImmagini(urls.filter((u): u is string => !!u));
 
     const intestazione = `<span class="du-ritratto">${htmlRitrattoPersonaggio(spriteDi(id), "du-ritratto-img")}</span><span class="du-chi"><b>${esc(this.a.nome)}</b><small>${esc(this.a.titolo)}</small></span>`;
     this.t = creaTavolo(sezione, intestazione);
@@ -254,6 +262,7 @@ class SchermoDuello {
       this.saltato = false;
       await this.aspetta(1300 * R);
     }
+    if (!this.resa) await this.pronte;
     box.classList.add("via");
     await new Promise((r) => setTimeout(r, 250));
     box.remove();
@@ -323,12 +332,12 @@ class SchermoDuello {
     this.modo = "riproduzione";
     this.disegnaComandi();
     const { nuove } = this.disegna();
-    nuove.forEach((el, k) => void entra(el, k * 140));
+    nuove.forEach((el, k) => void entra(el, k * DURATE.entraFra));
     suona("carta");
     const quante = s.giocatori[1].panchina.length;
     this.invito(`${this.a.nome} schiera ${carta(s.giocatori[1].attiva!.carta).nome}${quante ? ` e ${quante === 1 ? "un'altra creatura" : `altre ${quante} creature`} in panchina` : ""}.`);
     this.saltato = false;
-    await this.aspetta((900 + nuove.length * 140) * (ritardoMosse() / 700));
+    await this.aspetta((900 + nuove.length * DURATE.entraFra) * (ritardoMosse() / 700));
     await this.riproduci(voci, null, s);
     this.finePreparazione?.();
     this.finePreparazione = null;
@@ -548,7 +557,7 @@ class SchermoDuello {
         const prima = this.vista.giocatori[lato].mano.length;
         const voli: Promise<void>[] = [];
         for (let k = 0; k < Math.min(v.quante, 4); k++) {
-          voli.push(new Promise((r) => setTimeout(r, k * 90)).then(() => vola(t.strato, htmlDorso(), da, this.arrivoInMano(lato), 380)));
+          voli.push(new Promise((r) => setTimeout(r, k * DURATE.pescaFra)).then(() => vola(t.strato, htmlDorso(), da, this.arrivoInMano(lato), DURATE.pesca)));
         }
         await Promise.all(voli);
         applica(prima);
@@ -562,7 +571,7 @@ class SchermoDuello {
         const el = nuove[0];
         if (el) {
           el.style.visibility = "hidden";
-          await vola(t.strato, htmlCarta(v.carta, { piccola: true, aspetto: aspettoDelLato(lato) }), this.rettangoloCarta(da, Math.min(da.width, 70)), el.getBoundingClientRect(), 360, "du-volo-carta");
+          await vola(t.strato, htmlCarta(v.carta, { piccola: true, aspetto: aspettoDelLato(lato) }), this.rettangoloCarta(da, Math.min(da.width, 70)), el.getBoundingClientRect(), DURATE.evoca, "du-volo-carta");
           el.style.visibility = "";
           void entra(el);
         }
@@ -571,9 +580,9 @@ class SchermoDuello {
       case "evolve": {
         if (lato === null) break;
         const el = elementoCreatura(t, lato, v.posto);
-        if (el) await vola(t.strato, htmlCarta(v.carta, { piccola: true, aspetto: aspettoDelLato(lato) }), this.rettangoloCarta(this.origine(lato, mossa), 56), el.getBoundingClientRect(), 380, "du-volo-carta");
+        if (el) await vola(t.strato, htmlCarta(v.carta, { piccola: true, aspetto: aspettoDelLato(lato) }), this.rettangoloCarta(this.origine(lato, mossa), 56), el.getBoundingClientRect(), DURATE.evolve, "du-volo-carta");
         applica();
-        bagliore(elementoCreatura(t, lato, v.posto));
+        bagliore(t.strato, elementoCreatura(t, lato, v.posto));
         break;
       }
       case "aiuto":

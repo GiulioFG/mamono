@@ -75,13 +75,18 @@ export function disegnaSfondoRegione(ctx: CanvasRenderingContext2D, w: number, h
 const CACHE = new Map<string, string>();
 quandoCambia(() => CACHE.clear());
 
-/** Lo sfondo come immagine (data URL), 600×450: per la schermata basta e si fa in un attimo. */
+/**
+ * Lo sfondo come immagine (data URL), largo quanto lo schermo in pixel VERI (larghezza per
+ * densità: 2560 su un portatile da 1280 a doppia densità) fra 600 e 2000. A 600×450 fisso, come
+ * prima, sugli schermi ad alta densità la mappa si allargava quattro volte e veniva sfocata.
+ * Si disegna una volta per regione: sono ellissi e gradienti, un attimo anche alla misura grande.
+ */
 export function urlSfondoRegione(r: Regione): string {
   const noto = CACHE.get(r.id);
   if (noto) return noto;
   const c = document.createElement("canvas");
-  c.width = 600;
-  c.height = 450;
+  c.width = Math.round(Math.min(2000, Math.max(600, innerWidth * (devicePixelRatio || 1))));
+  c.height = Math.round((c.width * 3) / 4);
   disegnaSfondoRegione(c.getContext("2d")!, c.width, c.height, r);
   const url = c.toDataURL();
   CACHE.set(r.id, url);

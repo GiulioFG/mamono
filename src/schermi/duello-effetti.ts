@@ -3,8 +3,13 @@
  * Web Animations API (`el.animate`), che restituisce una promessa di fine: così lo schermo può
  * aspettare un KO prima di togliere la creatura, senza contare i millisecondi a mano.
  *
+ * Sono fatte solo di spostamenti (`transform`) e dissolvenze (`opacity`), niente `filter`: sono le
+ * due cose che il browser muove senza ridisegnare, e sul telefono restano fluide (brief, sezione 7).
+ * Le durate stanno tutte in `DURATE`.
+ *
  * Le animazioni CSS si spengono da sole con «riduci movimento» (lo fa `gioco.css`), queste no:
- * ognuna guarda `movimentoRidotto()` e, se serve, salta il movimento e lascia solo la dissolvenza.
+ * ognuna guarda `movimentoRidotto()`. Con «riduci movimento» durano la metà (`durata`) e restano
+ * solo le dissolvenze; quelle che sono solo movimento (il volo, lo slancio, la scossa) saltano.
  *
  * Tutto ciò che vola sta nello STRATO: un livello fisso sopra il tavolo, che non prende i tocchi.
  * Le posizioni sono quelle dello schermo (`getBoundingClientRect`), così una carta può partire
@@ -13,6 +18,38 @@
 
 export function movimentoRidotto(): boolean {
   return typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+/**
+ * Quanto dura ogni movimento del duello, in ms. Evocazione, attacco e KO stanno fra 150 e 250 ms
+ * (brief, sezione 7; lo controlla un test). Sono i movimenti, non i passi: quanto resta in vista
+ * una mossa lo decide `durataVoce` (`duello-vista.ts`), e un tocco lo accorcia.
+ */
+export const DURATE = {
+  /** Una carta dal mazzo alla mano (più `pescaFra` fra una carta e l'altra). */
+  pesca: 240,
+  pescaFra: 60,
+  /** Evocazione: dalla mano (o dal mazzo) al suo posto in campo, poi l'arrivo. */
+  evoca: 220,
+  entra: 200,
+  /** Fra una creatura e l'altra quando arrivano insieme (la preparazione). */
+  entraFra: 90,
+  /** Evoluzione: la carta che vola sulla creatura e la luce. */
+  evolve: 240,
+  luce: 250,
+  /** Attacco: lo slancio dell'attaccante e la scossa di chi è colpito. */
+  attacco: 240,
+  colpo: 200,
+  colpoForte: 250,
+  ko: 250,
+  /** Ciò che compare (una gemma di mana, un segno di condizione) e uno scambio di posto. */
+  pop: 200,
+  scambio: 240,
+} as const;
+
+/** Una durata di `DURATE` com'è davvero: con «riduci movimento» la metà. */
+export function durata(ms: number, ridotto = movimentoRidotto()): number {
+  return ridotto ? Math.round(ms / 2) : ms;
 }
 
 function fine(a: Animation): Promise<void> {
@@ -81,24 +118,27 @@ export function slancio(el: Element | null, verso: 1 | -1): Promise<void> {
       { transform: `translateY(${verso * 34}px) scale(1.08)`, offset: 0.55 },
       { transform: "translateY(0) scale(1)" },
     ],
-    { duration: 520, easing: "ease-in-out" },
+    { duration: DURATE.attacco, easing: "ease-in-out" },
   );
   return fine(anim);
 }
 
-/** La creatura colpita trema (più forte se il colpo è sul punto debole). */
+/**
+ * La creatura colpita trema (più forte se il colpo è sul punto debole). Il lampo bianco di prima
+ * era un `filter`: adesso il colpo si sente con un attimo di trasparenza, che costa niente.
+ */
 export function scossa(el: Element | null, forte = false): void {
   if (!el || movimentoRidotto()) return;
   const a = forte ? 9 : 5;
   el.animate(
     [
-      { transform: "translateX(0)", filter: "brightness(1)" },
-      { transform: `translateX(${-a}px)`, filter: "brightness(2.2)", offset: 0.15 },
-      { transform: `translateX(${a}px)`, offset: 0.35 },
-      { transform: `translateX(${-a / 2}px)`, filter: "brightness(1.3)", offset: 0.6 },
-      { transform: "translateX(0)", filter: "brightness(1)" },
+      { transform: "translateX(0)", opacity: 1 },
+      { transform: `translateX(${-a}px)`, opacity: 0.55, offset: 0.15 },
+      { transform: `translateX(${a}px)`, opacity: 1, offset: 0.4 },
+      { transform: `translateX(${-a / 2}px)`, offset: 0.7 },
+      { transform: "translateX(0)", opacity: 1 },
     ],
-    { duration: forte ? 520 : 400 },
+    { duration: forte ? DURATE.colpoForte : DURATE.colpo },
   );
 }
 
@@ -108,38 +148,51 @@ export function entra(el: Element, ritardo = 0): Promise<void> {
     movimentoRidotto()
       ? [{ opacity: 0 }, { opacity: 1 }]
       : [
-          { transform: "translateY(-18px) scale(1.25)", opacity: 0 },
-          { transform: "translateY(2px) scale(.96)", opacity: 1, offset: 0.7 },
+          { transform: "translateY(-14px) scale(1.15)", opacity: 0 },
+          { transform: "translateY(1px) scale(.98)", opacity: 1, offset: 0.7 },
           { transform: "none", opacity: 1 },
         ],
-    { duration: 420, delay: ritardo, easing: "ease-out", fill: "backwards" },
+    { duration: durata(DURATE.entra), delay: ritardo, easing: "ease-out", fill: "backwards" },
   );
   return fine(anim);
 }
 
-/** Il bagliore dell'evoluzione. */
-export function bagliore(el: Element | null): void {
-  if (!el) return;
-  el.animate(
+/**
+ * La luce dell'evoluzione: un livello chiaro nello strato, sopra la creatura, che si accende e si
+ * spegne. Prima la creatura stessa si sbiancava con un `filter`, che si ridisegna a ogni fotogramma.
+ */
+export function bagliore(strato: HTMLElement, el: Element | null): void {
+  const r = el?.getBoundingClientRect();
+  if (!r?.width) return;
+  const luce = document.createElement("div");
+  luce.className = "du-luce";
+  Object.assign(luce.style, { left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px` });
+  strato.append(luce);
+  const ridotto = movimentoRidotto();
+  const anim = luce.animate(
     [
-      { filter: "brightness(1)", transform: "scale(1)" },
-      { filter: "brightness(3) saturate(0)", transform: movimentoRidotto() ? "none" : "scale(1.1)", offset: 0.35 },
-      { filter: "brightness(1)", transform: "scale(1)" },
+      { opacity: 0, transform: ridotto ? "none" : "scale(.85)" },
+      { opacity: 1, transform: ridotto ? "none" : "scale(1.08)", offset: 0.35 },
+      { opacity: 0, transform: ridotto ? "none" : "scale(1.15)" },
     ],
-    { duration: 900, easing: "ease-out" },
+    { duration: durata(DURATE.luce), easing: "ease-out" },
   );
+  void fine(anim).then(() => luce.remove());
 }
 
-/** Il KO: la creatura sbiadisce, scende e si spegne. Si aspetta la fine prima di toglierla. */
+/** Il KO: la creatura si piega, scende e si spegne. Si aspetta la fine prima di toglierla. */
 export function svanisci(el: Element | null): Promise<void> {
   if (!el) return Promise.resolve();
+  const ridotto = movimentoRidotto();
   const anim = el.animate(
-    [
-      { opacity: 1, transform: "none", filter: "grayscale(0)" },
-      { opacity: 1, transform: "rotate(-4deg)", filter: "grayscale(1) brightness(1.6)", offset: 0.3 },
-      { opacity: 0, transform: movimentoRidotto() ? "none" : "translateY(16px) rotate(6deg) scale(.7)", filter: "grayscale(1)" },
-    ],
-    { duration: 650, easing: "ease-in", fill: "forwards" },
+    ridotto
+      ? [{ opacity: 1 }, { opacity: 0 }]
+      : [
+          { opacity: 1, transform: "none" },
+          { opacity: 0.85, transform: "rotate(-4deg) scale(.96)", offset: 0.3 },
+          { opacity: 0, transform: "translateY(16px) rotate(6deg) scale(.7)" },
+        ],
+    { duration: durata(DURATE.ko, ridotto), easing: "ease-in", fill: "forwards" },
   );
   return fine(anim);
 }
@@ -147,7 +200,7 @@ export function svanisci(el: Element | null): Promise<void> {
 /** Un piccolo «pop» per ciò che compare (una gemma di mana, un segno di condizione). */
 export function pop(el: Element | null): void {
   if (!el || movimentoRidotto()) return;
-  el.animate([{ transform: "scale(0)" }, { transform: "scale(1.5)", offset: 0.6 }, { transform: "scale(1)" }], { duration: 380, easing: "ease-out" });
+  el.animate([{ transform: "scale(0)" }, { transform: "scale(1.5)", offset: 0.6 }, { transform: "scale(1)" }], { duration: DURATE.pop, easing: "ease-out" });
 }
 
 const SOLE =
@@ -257,7 +310,7 @@ export function ricordaPosizioni(elementi: Iterable<HTMLElement>, chiave: (el: H
           { transformOrigin: "0 0", transform: `translate(${dx}px, ${dy}px) scale(${sx})` },
           { transformOrigin: "0 0", transform: "none" },
         ],
-        { duration: 420, easing: "cubic-bezier(.3,.7,.3,1)" },
+        { duration: DURATE.scambio, easing: "cubic-bezier(.3,.7,.3,1)" },
       );
     }
   };

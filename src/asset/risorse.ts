@@ -129,27 +129,42 @@ export function immagine(id: string): HTMLImageElement | null {
 }
 
 /**
- * Carica in anticipo le immagini personalizzate di alcune cartelle (o di tutte). Dal 06/12/2026
- * non la chiama nessuno (precaricava gli sprite del mondo a caselle): resta per le carte immagine,
- * che vanno caricate prima del duello perché non compaiano a lampi (brief, sezione 7).
+ * Le immagini dell'ultimo duello, già scaricate e DECODIFICATE: le tiene vive questo elenco, così
+ * il browser non le butta prima che il duello le mostri. Si svuota a ogni duello nuovo, sennò
+ * crescerebbe di partita in partita (una carta decodificata, 750×1050, pesa circa 3 MB).
  */
-export function precarica(cartelle?: string[]): Promise<void> {
-  const attese: Promise<void>[] = [];
-  for (const a of CATALOGO) {
-    if (a.formato !== "immagine") continue;
-    if (cartelle && !cartelle.includes(a.cartella)) continue;
-    if (!urlAsset(a.id)) continue;
-    immagine(a.id);
-    const img = IMMAGINI.get(a.id)!;
-    if (img.complete) continue;
-    attese.push(
-      new Promise<void>((fatto) => {
-        img.addEventListener("load", () => fatto(), { once: true });
-        img.addEventListener("error", () => fatto(), { once: true });
-      }),
-    );
+let pronte = new Map<string, HTMLImageElement>();
+
+/**
+ * Scarica e decodifica le immagini di `urls` prima che servano (brief, sezione 7: «niente
+ * lampi»): un'immagine che arriva solo quando la carta è già sullo schermo prima si vede vuota e
+ * poi «salta» dentro. Finisce quando sono tutte pronte o dopo `limite` ms, quello che viene
+ * prima: con un file lento o rotto il duello parte lo stesso. Un file che non si apre non è un
+ * errore: la carta resta quella provvisoria, come sempre.
+ */
+export function precaricaImmagini(urls: Iterable<string>, limite = 2500): Promise<void> {
+  const vecchie = pronte;
+  pronte = new Map();
+  const attese: Promise<unknown>[] = [];
+  for (const url of urls) {
+    if (pronte.has(url)) continue;
+    let img = vecchie.get(url);
+    if (!img) {
+      img = new Image();
+      img.decoding = "async";
+      img.src = url;
+      attese.push(img.decode().catch(() => undefined));
+    }
+    pronte.set(url, img);
   }
-  return Promise.all(attese).then(() => undefined);
+  if (!attese.length) return Promise.resolve();
+  return new Promise<void>((fatto) => {
+    const timer = setTimeout(fatto, limite);
+    void Promise.all(attese).then(() => {
+      clearTimeout(timer);
+      fatto();
+    });
+  });
 }
 
 /** Prova un file scelto dal computer al posto di un asset, fino alla chiusura della pagina. */

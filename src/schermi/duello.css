@@ -672,7 +672,7 @@
   box-shadow: 0 0 6px var(--oro);
 }
 .du-carta-mano.arrivata {
-  animation: arriva-in-mano 0.38s ease-out both;
+  animation: arriva-in-mano 0.22s ease-out both;
 }
 @keyframes arriva-in-mano {
   from {
@@ -1266,6 +1266,13 @@
 }
 .du-volante .carta {
   --w: var(--vw, 52px);
+}
+/* La luce dell'evoluzione (`bagliore` in duello-effetti.ts): si accende sopra la creatura. */
+.du-luce {
+  position: fixed;
+  border-radius: 12px;
+  background: radial-gradient(closest-side, rgba(255, 255, 244, 0.95), rgba(255, 246, 200, 0.6) 55%, transparent);
+  will-change: transform, opacity;
 }
 
 .du-numero {

@@ -1,0 +1,126 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+/**
+ * Il ritocco grafico della fase 4 (brief, sezione 7): animazioni del duello brevi e fatte solo di
+ * spostamenti e dissolvenze, la carta che si inclina sotto il puntatore, le immagini del duello
+ * pronte prima di servire.
+ */
+import { readFileSync } from "node:fs";
+import { precaricaImmagini } from "../src/asset/risorse.ts";
+import { DURATE, durata } from "../src/schermi/duello-effetti.ts";
+import { INCLINAZIONE_MASSIMA, inclinazione } from "../src/schermi/inclina.ts";
+
+const leggi = (percorso: string) => readFileSync(new URL(percorso, import.meta.url), "utf8");
+
+describe("le animazioni del duello", () => {
+  it("evocazione, attacco e KO durano fra 150 e 250 ms", () => {
+    for (const k of ["evoca", "entra", "attacco", "colpo", "colpoForte", "ko", "pesca", "evolve", "luce"] as const) {
+      expect(DURATE[k], k).toBeGreaterThanOrEqual(150);
+      expect(DURATE[k], k).toBeLessThanOrEqual(250);
+    }
+  });
+
+  it("con «riduci movimento» durano la metà", () => {
+    expect(durata(DURATE.ko, true)).toBe(125);
+    expect(durata(DURATE.ko, false)).toBe(DURATE.ko);
+  });
+
+  it("muovono solo transform e opacity: nessun filter, che si ridisegna a ogni fotogramma", () => {
+    expect(leggi("../src/schermi/duello-effetti.ts")).not.toMatch(/filter\s*:/);
+  });
+
+  it("i numeri scritti a mano sono spariti dal duello: le durate passano da DURATE", () => {
+    const duello = leggi("../src/schermi/duello.ts");
+    expect(duello).not.toMatch(/\b(360|380)\b, "du-volo-carta"/);
+    expect(duello).toMatch(/DURATE\.evoca/);
+  });
+});
+
+describe("la carta reagisce", () => {
+  it("al centro sta dritta, sui bordi si inclina al massimo, e il punto toccato va indietro", () => {
+    expect(inclinazione(0.5, 0.5)).toMatchObject({ rx: 0, ry: 0 });
+    // In alto a destra: l'alto va indietro (rotateX positivo), la destra anche (rotateY positivo).
+    expect(inclinazione(1, 0)).toMatchObject({ rx: INCLINAZIONE_MASSIMA, ry: INCLINAZIONE_MASSIMA });
+    expect(inclinazione(0, 1)).toMatchObject({ rx: -INCLINAZIONE_MASSIMA, ry: -INCLINAZIONE_MASSIMA });
+  });
+
+  it("fuori dalla carta vale il bordo (il puntatore può uscire di un pixel fra due fotogrammi)", () => {
+    expect(inclinazione(1.4, -0.3)).toEqual(inclinazione(1, 0));
+  });
+
+  it("la luce del riflesso segue il puntatore: da sinistra a destra la posizione scende", () => {
+    expect(inclinazione(0, 0.5).luce).toBe(70);
+    expect(inclinazione(1, 0.5).luce).toBe(20);
+  });
+
+  it("l'inclinazione è l'unico transform delle carte: chi le solleva usa translate e scale", () => {
+    const gioco = leggi("../src/schermi/gioco.css");
+    expect(gioco).toMatch(/\.carta\.inclinata \{\s*transform: perspective\(calc\(var\(--w\) \* 5\)\)/);
+    const collezione = leggi("../src/schermi/collezione.css");
+    for (const sel of [".album-carta:hover .carta", ".editor-aggiungi:hover .carta", ".editor-aggiungi:active .carta"]) {
+      const regola = collezione.slice(collezione.indexOf(`${sel} {`)).split("}")[0];
+      expect(regola, sel).not.toMatch(/transform:/);
+    }
+  });
+
+  it("sotto il puntatore il riflesso della cromatica smette di scorrere e lo segue", () => {
+    const gioco = leggi("../src/schermi/gioco.css");
+    expect(gioco).toMatch(/\.carta\.carta--immagine\.inclinata\.cromatica::after \{\s*animation: none;\s*background-position: var\(--luce/);
+  });
+});
+
+describe("le immagini del duello si preparano prima", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  /** Un'Image finta: `decode` fa quello che dice `come` (o resta appesa per sempre). */
+  function finta(come: "ok" | "rotta" | "appesa") {
+    const create: string[] = [];
+    class Finta {
+      decoding = "";
+      set src(url: string) {
+        create.push(url);
+      }
+      decode(): Promise<void> {
+        if (come === "ok") return Promise.resolve();
+        if (come === "rotta") return Promise.reject(new Error("rotta"));
+        return new Promise(() => {});
+      }
+    }
+    vi.stubGlobal("Image", Finta);
+    return create;
+  }
+
+  it("le scarica una volta per indirizzo e finisce quando sono decodificate", async () => {
+    const create = finta("ok");
+    await precaricaImmagini(["a.png", "b.png", "a.png"]);
+    expect(create).toEqual(["a.png", "b.png"]);
+  });
+
+  it("un file rotto non ferma il duello", async () => {
+    finta("rotta");
+    await expect(precaricaImmagini(["rotta.png"])).resolves.toBeUndefined();
+  });
+
+  it("un file lento nemmeno: dopo il limite si parte lo stesso", async () => {
+    vi.useFakeTimers();
+    finta("appesa");
+    let finito = false;
+    void precaricaImmagini(["lenta.png"], 2500).then(() => (finito = true));
+    await vi.advanceTimersByTimeAsync(2499);
+    expect(finito).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(finito).toBe(true);
+  });
+
+  it("le immagini del duello di prima non si riscaricano, e quelle che non servono più si lasciano", async () => {
+    const create = finta("ok");
+    await precaricaImmagini(["x.png", "y.png"]);
+    await precaricaImmagini(["y.png", "z.png"]);
+    expect(create).toEqual(["x.png", "y.png", "z.png"]);
+    // x.png non è più fra le tenute: al giro dopo si riscarica.
+    await precaricaImmagini(["x.png"]);
+    expect(create).toEqual(["x.png", "y.png", "z.png", "x.png"]);
+  });
+});

@@ -45,12 +45,15 @@ tutorial, niente dialoghi, niente da percorrere a piedi: dal titolo al primo due
 - **La regione** è una mappa con un pulsante per palestra e uno per il campione: un tocco apre la
   scheda con gli sfidanti, i loro KO per vincere, il premio e, se non si può ancora, il perché. In
   alto le voci fisse: **Mazzi, Album, Bottega, Sfide del giorno, Obiettivi, Opzioni**.
-- Ogni vittoria vale **buste** da 8 carte e **Conchiglie**. La prima vittoria contro qualcuno vale
+- Ogni vittoria vale **buste** da 5 carte e **Conchiglie**. La prima vittoria contro qualcuno vale
   di più (un maestro dà due buste); le **rivincite** si fanno quante volte vuoi. Perdere non costa
   niente. Le buste si aprono subito o **più tardi**, dalla Bottega.
 - Tre serie di buste: **Sorgente** (le carte di base), **Abisso** (sei creature nuove e gli aiuti
   più cattivi), **Corona** (più rare, e una volta su cinque una leggendaria: in vendita quando il
   Faro si apre).
+- **Una copia per carta**, nella collezione come nei mazzi: una carta che hai già diventa subito
+  Conchiglie (comune 5, non comune 10, rara 25), e il riepilogo della busta lo dice. Una cromatica
+  si tiene sempre.
 - I **mazzi**: 20 carte, una copia per carta, almeno 4 creature Base. Ci sono quattro posti; si
   gioca con quello «in uso». L'**album** mostra le 53 carte: quelle che hai, quelle solo viste (in
   mano a un avversario) e quelle ancora coperte.
@@ -151,14 +154,15 @@ internet, annota autore e licenza in `asset/CREDITI.md` (per le licenze CC-BY è
 ### Le carte: `asset/carte/`, `asset/modelli/`, `asset/VALORI.md`
 
 - **Da dove partire**: `asset/modelli/carta-vuota.png` (750×1050, 63×88 mm a 300 dpi) e
-  `carta-vuota-guide.png`, la stessa col **margine di sicurezza** a 36 px dal bordo e le zone
-  suggerite. Dentro il margine la carta è tua: il gioco non ci copre niente. Le zone sono un
+  `carta-vuota-guide.png`, un livello trasparente da mettere sopra il disegno col **margine di
+  sicurezza** a 36 px dal bordo e le zone suggerite. Dentro il margine la carta è tua: il gioco
+  non ci copre niente. Le zone sono un
   consiglio, tranne una: sul campo del duello, dove lo spazio è poco, si vede solo la zona
   dell'illustrazione. Tutte e due si scaricano anche dall'Officina.
 - **I numeri da scrivere**: `asset/VALORI.md`, carta per carta (costo, PV, attacchi con costo,
   danno ed effetto, debolezza, resistenza, ritirata, rarità). Lo riscrive `npm run asset`: se un
-  numero cambia perché lo si tara, la carta prende la data del cambio e, se la sua immagine è più
-  vecchia, finisce in «Da ridisegnare».
+  numero cambia perché lo si tara, la carta prende il giorno e l'ora del cambio e, se la sua
+  immagine è più vecchia, finisce in «Da ridisegnare».
 - **Finché una carta manca** si gioca con la **carta provvisoria**: la carta vuota coi numeri e
   il nome, senza disegno. Così si gioca da subito e le carte arrivano una alla volta.
 - **La cromatica** (`<id>-cromatico.png`): finché manca, il gioco ricolora la carta normale e ci
@@ -221,6 +225,7 @@ test/
   collezione.test.ts    editor dei mazzi, album, buste, Officina
   asset.test.ts         catalogo, controllo della cartella, nomi.txt
   carte-immagine.test.ts  carta immagine e provvisoria, la cromatica, il ritaglio, VALORI.md
+  grafica.test.ts       durata delle animazioni del duello, carta che si inclina, carte pronte prima del tavolo
   audio.test.ts         le partiture delle musiche
   (gli altri)           la Spedizione
 ```
@@ -411,4 +416,4 @@ che deve durare.
 | 4 | Grafica vera delle creature, suoni, animazioni, consigli della prima run, Rifugio | fatta |
 | 5 | Sfida del giorno con seme comune, storico, serie e risultato da condividere (in locale: niente classifica online) | **fatta** |
 | 6 | L'avventura: un gioco di carte collezionabili con mondo da esplorare, sei circoli, il Faro, buste, mazzi, album; la cartella `asset/` per sostituire grafica, suoni e musica | **fatta** |
-| 7 | Partite più veloci ([brief](docs/brief-partite-veloci.md)): il duello col mana e i mazzi da 20 (fase 1), il percorso corto per regioni al posto del mondo da esplorare (fase 2); poi le carte immagine e le rifiniture | fasi 1 e 2 **fatte** |
+| 7 | Partite più veloci ([brief](docs/brief-partite-veloci.md)): il duello col mana e i mazzi da 20 (fase 1), il percorso corto per regioni al posto del mondo da esplorare (fase 2), le carte immagine (fase 3), buste da 5 con i doppioni in Conchiglie e i ritocchi grafici (fase 4) | **fatta** |

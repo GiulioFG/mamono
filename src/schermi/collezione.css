@@ -971,15 +971,19 @@
   padding: 0;
   border-radius: 0.6em;
 }
+/* `translate` e `scale`, non `transform`: quello è dell'inclinazione (gioco.css). */
 .editor-aggiungi .carta {
   --w: 108px;
-  transition: transform 0.08s;
+  transition:
+    translate 0.08s,
+    scale 0.08s,
+    transform 0.18s ease-out;
 }
 .editor-aggiungi:hover .carta {
-  transform: translateY(-2px);
+  translate: 0 -2px;
 }
 .editor-aggiungi:active .carta {
-  transform: scale(0.95);
+  scale: 0.95;
 }
 .editor-tessera.esaurita .editor-aggiungi .carta {
   opacity: 0.42;
@@ -1271,10 +1275,12 @@
 }
 .album-carta .carta {
   --w: 108px;
-  transition: transform 0.08s;
+  transition:
+    translate 0.08s,
+    transform 0.18s ease-out;
 }
 .album-carta:hover .carta {
-  transform: translateY(-2px);
+  translate: 0 -2px;
 }
 .album-carta.vista .carta {
   filter: grayscale(0.85) brightness(0.8);

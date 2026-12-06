@@ -72,6 +72,15 @@ function immagineCarta(id: string, a: Aspetto | null): { url: string; ricolorata
 }
 
 /**
+ * Il file con cui si vedrà una carta (con `aspetto` come in `htmlCarta`), o null se si gioca con
+ * la provvisoria. Serve a precaricare le carte di un duello: è lo stesso file della mano e del
+ * campo, che ne mostra un ritaglio.
+ */
+export function urlCarta(id: string, aspetto?: QualeAspetto): string | null {
+  return immagineCarta(id, risolvi(id, aspetto))?.url ?? null;
+}
+
+/**
  * L'illustrazione di una carta, senza il resto: sul campo del duello, nelle miniature dei mazzi e
  * dei menu. Con l'immagine è il RITAGLIO della zona dell'illustrazione (`grafica/carta-vuota.ts`);
  * senza, un riquadro vuoto col simbolo del tipo (gli aiuti nemmeno quello). Per `aspetto` vedi

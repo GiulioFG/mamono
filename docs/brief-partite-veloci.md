@@ -296,8 +296,9 @@ Ogni fase finisce con il gioco giocabile e i test verdi.
    `asset/carte/` e `nomi.txt` che partono vuoti, `VALORI.md`, carta provvisoria, cromatica unica;
    via cornici, temi degli aspetti, `carte.css`, energie dagli asset. I file che hai già in
    `asset/` non li tocco. Decisioni prese strada facendo (sezione 14).
-4. **Rifiniture.** Buste da 5, doppioni in Conchiglie, obiettivi aggiornati, animazioni e ritocchi
-   grafici della sezione 7.
+4. **Rifiniture.** *(Fatta il 06/12/2026.)* Buste da 5, doppioni in Conchiglie, obiettivi
+   aggiornati, animazioni e ritocchi grafici della sezione 7. Decisioni prese strada facendo
+   (sezione 15).
 
 ## 11. Da tarare giocando
 
@@ -382,3 +383,45 @@ quante Conchiglie vale un doppione. Si cambiano tutti da un solo file di numeri.
   segnala una volta per cartella. I file restano dove sono.
 - **Dall'Officina** ogni carta ha due download: la carta vuota, già col nome della carta, e quella
   con le guide, che si chiama `carta-vuota-guide.png` perché non va nella cartella.
+
+## 15. Cosa è cambiato strada facendo (fase 4)
+
+- **Una copia per carta anche nei salvataggi di prima**: chi aveva più copie di una carta, al
+  primo avvio le vede diventare Conchiglie (stessi valori dei doppioni: comune 5, non comune 10,
+  rara 25), e il titolo lo dice una volta. Il numero di copie sparisce da album, editor e buste:
+  una carta o ce l'hai o no. I valori stanno in `VALORE_DOPPIONE` (`avventura/economia.ts`).
+- **Nel riepilogo della busta** i doppioni sono sbiaditi, con il «+N» delle Conchiglie che
+  valgono; quando la carta si gira lo dice subito («Già tua · +5 Conchiglie»).
+- **Nell'album le immagini si scaricano quando stanno per vedersi** (`loading="lazy"`); nel duello
+  mai: lì devono essere già pronte.
+- **Le carte del duello si preparano durante la presentazione**: quelle dei due mazzi (la tua
+  cromatica compresa) si scaricano e si decodificano mentre scorrono il «VS» e la moneta, e il
+  tavolo si scopre quando sono pronte. Con un file lento si parte comunque dopo 2,5 secondi.
+- **Le animazioni** durano: evocazione 220 ms più 200 di arrivo, attacco 240, colpo 200 (250 sul
+  punto debole), KO 250, evoluzione 240 più 250 di luce, pesca 240. Fatte solo di spostamenti e
+  dissolvenze: il lampo bianco del colpo, il grigio del KO e il bagliore dell'evoluzione erano
+  `filter`, che il telefono ridisegna a ogni fotogramma; ora il colpo è un attimo di trasparenza e
+  la luce dell'evoluzione è un livello chiaro sopra la creatura. Le durate dei passi (quanto resta
+  in vista una mossa) non cambiano: quelle le decide il ritmo nelle opzioni, e un tocco le salta.
+- **Con «riduci movimento»** le animazioni del duello durano la metà e restano solo le
+  dissolvenze; quelle che sono solo movimento (il volo delle carte, lo slancio, la scossa) e
+  l'inclinazione delle carte non ci sono; le luci che pulsano si fermano.
+- **La carta si inclina come se la premessi** nel punto in cui la tocchi (al massimo 7 gradi), e
+  il riflesso della cromatica smette di scorrere e si mette sotto il puntatore. Col dito vale
+  finché lo tieni giù; nel duello, mentre trascini una carta, no.
+- **Nitide**: le carte sono immagini da 750 px, che bastano anche a tre volte la densità. Lo
+  sfondo di ripiego delle regioni era disegnato a 600×450 e sugli schermi ad alta densità si
+  allargava quattro volte: ora si disegna largo quanto lo schermo in pixel veri (fino a 2000).
+- **Correzioni della fase 3** venute dalla revisione:
+  - `VALORI.md` ricorda il giorno **e l'ora** del cambio: un'immagine salvata la mattina con i
+    valori cambiati il pomeriggio va ridisegnata. Le carte che il file non conosceva ancora
+    prendono «valori di partenza» (`mai`), che nessuna immagine può precedere: al primo giro
+    nessuna carta già disegnata finisce in «Da ridisegnare». I file col solo giorno si leggono
+    ancora.
+  - La carta con le guide è un livello **trasparente** da mettere sopra il disegno (fascia rossa
+    fuori dal margine, zone appena velate), non una carta opaca da cui ripartire.
+  - I segni del gioco stanno **sulla linea del margine di sicurezza**: «nuova!» sopra, ✦ sotto,
+    l'etichetta «Attiva/Panchina» sotto. Nel duello il ✦ non c'è: sopra le carte il duello mette
+    solo quello che cambia mentre si gioca, e in mano per stare fuori dal margine il segno sarebbe
+    dovuto uscire dalla mano, che lo tagliava.
+  - La carta con un'immagine non ha più bordo né fondo, e ha gli angoli della carta vuota.

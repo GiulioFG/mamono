@@ -279,6 +279,18 @@ canvas.pixel {
   box-shadow: var(--carta-ombra);
   user-select: none;
   flex: none;
+  transition: transform 0.18s ease-out;
+}
+
+/*
+ * LA CARTA REAGISCE (`schermi/inclina.ts`): sotto il mouse o il dito si inclina appena verso il
+ * punto toccato. Solo `transform`, che il browser muove senza ridisegnare. Chi solleva una carta
+ * (album, editor) usa `translate`/`scale`, proprietà a parte, sennò le due cose si cancellano.
+ * La prospettiva è in proporzione alla carta: piccola o grande, l'inclinazione si vede uguale.
+ */
+.carta.inclinata {
+  transform: perspective(calc(var(--w) * 5)) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transition-duration: 0.06s;
 }
 
 /*
@@ -506,6 +518,12 @@ canvas.pixel {
   mix-blend-mode: overlay;
   animation: riflesso-cromatico 4s linear infinite;
   pointer-events: none;
+}
+/* Il riflesso è un livello solo, sopra l'immagine: sotto il puntatore smette di scorrere e lo segue. */
+.carta.inclinata.cromatica .carta-dentro::after,
+.carta.carta--immagine.inclinata.cromatica::after {
+  animation: none;
+  background-position: var(--luce, 50%) 0;
 }
 @keyframes riflesso-cromatico {
   from {
