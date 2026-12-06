@@ -447,9 +447,9 @@ Le carte e le evoluzioni non cambiano qui: sono una riprogettazione a parte, anc
 
 **Cosa cambia**
 
-- Dopo le mani iniziali (e dopo le carte in più dei rimescolamenti e di chi gioca per secondo)
-  ognuno mette da parte, coperte, le prime **3 carte** del suo mazzo: i **premi**. Sono tre con
-  tutti: membri, maestri, campioni e Nico. Il numero sta in `PREMI` (`duello/regole.ts`).
+- Subito dopo le mani iniziali (prima delle carte in più dei rimescolamenti e di chi gioca per
+  secondo) ognuno mette da parte, coperte, le prime **3 carte** del suo mazzo: i **premi**. Sono
+  tre con tutti: membri, maestri, campioni e Nico. Il numero sta in `PREMI` (`duello/regole.ts`).
 - Ogni creatura avversaria che va KO ti fa prendere **un premio in mano**: anche se è caduta per
   il veleno, per un colpo alla panchina o per un colpo che si è data da sola. Due KO nello stesso
   colpo valgono due premi.
@@ -497,3 +497,24 @@ tutti e due), e capita più coi membri (26% dei duelli) che coi maestri (13%) e 
 perché coi membri prima bastavano 2 KO. Chi lo perde è diviso a metà (247 il giocatore, 251
 l'avversario). Non si è corretto qui: dipende da quante carte ha un mazzo, che è proprio una delle
 decisioni aperte della riprogettazione.
+
+**Le correzioni della revisione (stesso giorno).**
+
+- I premi si mettevano da parte DOPO le carte in più: un mazzo con meno carte del necessario
+  restava con meno di tre premi (con una Base sola, nessuno) e si vinceva senza fare KO. Ora si
+  mettono da parte prima, un mazzo con meno di 8 carte (5 in mano e 3 premi) non comincia il
+  duello, e si vince quando si sono **presi** tre premi (`premiPresi`), non quando l'array è vuoto.
+- L'avversario automatico conta anche il KO del veleno a fine turno fra i premi che regala, e
+  quando il veleno sta per dare all'altro l'ultimo premio si ritira, quali che siano i PV di chi
+  entra (prima ne voleva più di 40, e restava ad aspettare il veleno). Il livello 1 continua a non
+  ritirarsi mai.
+- L'avversario automatico vede anche i premi presi con un colpo solo (l'attiva e la panchina) e la
+  vittoria per campo vuoto.
+
+Il bilanciamento sugli stessi semi: membri 67% (68% su 2.640), maestri 49% (49%), campioni e Nico
+42% (46%); il membro più duro è Rocco col 56%; mazzo vuoto 163 su 792 (460 su 2.640). Lo
+spostamento viene dall'ordine dei premi, che cambia QUALI carte del mazzo mescolato finiscono nei
+premi e quali in mano a chi gioca per secondo, quindi cambia i singoli duelli di questi semi: le
+correzioni dell'avversario da sole lasciano tutto dov'era (72%, 51%, 40%). Su altri 2.640 duelli
+(semi spostati di 5.000) l'ordine vecchio e quello nuovo danno lo stesso: membri 69% e 70%, maestri
+50% e 49%, campioni e Nico 40% e 42%.

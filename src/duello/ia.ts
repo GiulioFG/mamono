@@ -4,11 +4,13 @@ import {
   altro,
   basiInMano,
   COSTO_RITIRATA,
+  DANNO_VELENO,
   dannoAtteso,
   esegui,
   manaPrevisto,
   MANA_RETE,
   possibili,
+  PREMI,
   prendi,
   prepara,
   puoAttaccareOra,
@@ -92,15 +94,29 @@ function valutaAttacco(s: StatoDuello, lato: Lato, indice: number): number {
   const a = cartaCreatura(att.carta).attacchi[indice];
   const danno = dannoAtteso(s, lato, a);
   const ko = danno >= pvRimasti(dif);
+  // I premi che l'attacco fa prendere: l'attiva avversaria, più le creature della sua panchina che
+  // non reggono il colpo alla panchina (lì niente debolezza né resistenza, come in `colpisci`). Con
+  // la sola attiva l'IA non vedeva gli ultimi due premi presi in un colpo. Si vince anche lasciando
+  // l'avversario senza creature in campo.
+  const colpoSuaPanchina = a.effetti.reduce((n, e) => (e.e === "panchina-avversaria" ? n + e.quanto : n), 0);
+  const cadonoSue = colpoSuaPanchina ? av.panchina.filter((ig) => pvRimasti(ig) <= colpoSuaPanchina).length : 0;
+  const presi = (ko ? 1 : 0) + cadonoSue;
+  const vince = (presi > 0 && presi >= PREMI - g.premiPresi) || (ko && cadonoSue === av.panchina.length);
   // Le creature che l'attacco manda KO di sicuro dalla propria parte (danno a sé senza moneta,
   // colpo alla propria panchina): ognuna è un premio all'avversario, che con quello può vincere.
   // Senza questo conto l'IA si faceva sconfiggere da sola pur di fare 20 danni.
   const cadeAttiva = a.effetti.some((e) => e.e === "danno-a-se" && !e.moneta && e.quanto >= pvRimasti(att));
   const colpoPanchina = a.effetti.reduce((n, e) => (e.e === "panchina-propria" ? n + e.quanto : n), 0);
   const cadePanchina = colpoPanchina ? g.panchina.filter((ig) => pvRimasti(ig) <= colpoPanchina).length : 0;
-  const vince = ko && g.premi.length <= 1;
-  const regalati = (cadeAttiva ? 1 : 0) + cadePanchina;
-  const perde = (regalati > 0 && regalati >= av.premi.length) || (cadeAttiva && cadePanchina === g.panchina.length);
+  // Anche il veleno regala un premio: arriva a fine turno, dopo l'attacco, e finisce quello che
+  // resta (tolto il colpo certo a sé, aggiunta la cura dell'attacco). Non conta se l'attacco fa
+  // vincere: il duello finisce prima della fine del turno. Senza questo l'IA avvelenata attaccava
+  // e consegnava l'ultimo premio, quando ritirarsi la salvava.
+  const aSe = a.effetti.reduce((n, e) => (e.e === "danno-a-se" && !e.moneta ? n + e.quanto : n), 0);
+  const cura = a.effetti.reduce((n, e) => (e.e === "cura-se" ? n + e.quanto : n), 0);
+  const cadeVeleno = att.veleno && !cadeAttiva && !vince && pvRimasti(att) + Math.min(att.danni, cura) - aSe <= DANNO_VELENO;
+  const regalati = (cadeAttiva || cadeVeleno ? 1 : 0) + cadePanchina;
+  const perde = (regalati > 0 && regalati >= PREMI - av.premiPresi) || ((cadeAttiva || cadeVeleno) && cadePanchina === g.panchina.length);
   // Vincere e perdere insieme è un pareggio: meglio di una sconfitta, peggio di quasi tutto il resto.
   let punti = danno + (ko ? 50 : 0) + (vince && !perde ? 200 : 0) - (perde ? (vince ? 100 : 300) : 0);
   for (const e of a.effetti) {
@@ -199,9 +215,14 @@ function valutaAiuto(s: StatoDuello, lato: Lato, mossa: Extract<Azione, { a: "ai
   }
 }
 
+/**
+ * Quanto vale ritirarsi verso `mossa.panchina` (-1 = non farlo). Il livello 1 non si ritira mai: è
+ * una delle cose che lo fanno ingenuo, anche quando ritirarsi lo salverebbe dal veleno.
+ */
 function valutaRitirata(s: StatoDuello, lato: Lato, mossa: Extract<Azione, { a: "ritirata" }>, livello: Livello): number {
   if (livello === 1) return -1;
   const g = s.giocatori[lato];
+  const av = s.giocatori[altro(lato)];
   const att = g.attiva!;
   const nuova = g.panchina[mossa.panchina];
   const resta = g.mana - COSTO_RITIRATA;
@@ -212,6 +233,21 @@ function valutaRitirata(s: StatoDuello, lato: Lato, mossa: Extract<Azione, { a: 
   if (pvRimasti(att) <= 20 && pvRimasti(nuova) > 40 && nuovaPronta) punti = 40;
   if (att.stato === "confuso" && nuovaPronta) punti = Math.max(punti, 30);
   if (livello === 3 && nuovaPronta && incastro(s, lato, nuova) - incastro(s, lato, att) >= 50) punti = Math.max(punti, 45);
+  // Il veleno a fine turno finisce l'attiva e all'avversario manca un premio solo: restare, che si
+  // attacchi o si passi, è perdere (lo dice anche `valutaAttacco`), e ritirarsi toglie il veleno.
+  // Allora vale molto quali che siano i PV di chi entra (la regola sopra ne voleva più di 40, e
+  // l'IA restava ad aspettare il veleno), purché chi entra regga il colpo che l'avversario potrà
+  // darle nel suo turno: se no la sconfitta arriva solo un turno dopo. Anche così ritirarsi resta
+  // meglio che perdere adesso, quindi vale poco ma non zero.
+  if (att.veleno && pvRimasti(att) <= DANNO_VELENO && PREMI - av.premiPresi === 1) {
+    const dopo = esegui(s, lato, mossa);
+    const sua = dopo.giocatori[altro(lato)].attiva;
+    const manaSuo = manaPrevisto(dopo, altro(lato));
+    const colpo = sua
+      ? Math.max(0, ...cartaCreatura(sua.carta).attacchi.filter((a) => a.costo <= manaSuo).map((a) => dannoAtteso(dopo, altro(lato), a)))
+      : 0;
+    punti = Math.max(punti, colpo < pvRimasti(nuova) ? 100 : 10);
+  }
   return punti;
 }
 

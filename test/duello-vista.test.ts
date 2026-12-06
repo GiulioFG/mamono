@@ -46,6 +46,7 @@ function firma(s: StatoDuello, soloQuante: [boolean, boolean], conMana: boolean)
       manaMassimo: g.manaMassimo,
       menoMana: g.menoMana,
       premi: [...g.premi],
+      premiPresi: g.premiPresi,
       scarti: [...g.scarti].sort(),
       attiva: creatura(g.attiva),
       panchina: g.panchina.map(creatura),

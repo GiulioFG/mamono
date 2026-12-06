@@ -23,7 +23,8 @@ import { aggiorna, haPartita, partita } from "./stato.ts";
  *   tutti e sei i sigilli. Si va dove si vuole, nell'ordine che si vuole.
  * - `vai("regione", { id, aperta? })`: la REGIONE, con la mappa (un'immagine ferma) e sopra le due
  *   palestre e il campione come pulsanti. Una palestra apre la sua scheda con gli sfidanti in fila:
- *   nome, titolo, ritratto, KO da fare, premio; toccarne uno è sfidarlo. In alto le voci fisse:
+ *   nome, titolo, ritratto, premio; toccarne uno è sfidarlo. Cosa serve per vincere non c'è: sono
+ *   tre carte premio a testa con tutti (`PREMI` in `duello/regole.ts`). In alto le voci fisse:
  *   Mazzi, Album, Bottega, Sfide del giorno, Obiettivi, Opzioni.
  *
  * Il duello torna qui con la scheda della palestra di nuovo aperta (`aperta`), col cursore sul

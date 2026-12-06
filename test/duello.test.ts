@@ -20,7 +20,7 @@ import {
   type Lato,
   type StatoDuello,
 } from "../src/duello/regole.ts";
-import { intero } from "../src/motore/casuale.ts";
+import { casuale, intero, mescola } from "../src/motore/casuale.ts";
 
 let progressivo = 1000;
 function inGioco(carta: string, danni = 0): InGioco {
@@ -59,9 +59,14 @@ function tavolo(o: {
   return s;
 }
 
-/** Lascia a `lato` solo `n` premi da prendere (come se ne avesse già presi 3 − n). */
+/**
+ * Lascia a `lato` solo `n` premi da prendere, come se ne avesse già presi `PREMI` − n: anche nel
+ * conto dei presi, che è quello che decide la vittoria (le carte tolte non vanno in mano).
+ */
 function premiRimasti(s: StatoDuello, lato: Lato, n: number): StatoDuello {
-  s.giocatori[lato].premi = s.giocatori[lato].premi.slice(0, n);
+  const g = s.giocatori[lato];
+  g.premi = g.premi.slice(0, n);
+  g.premiPresi = PREMI - n;
   return s;
 }
 
@@ -178,21 +183,62 @@ describe("inizio del duello", () => {
 });
 
 describe("le carte premio", () => {
-  it("dopo le mani si mettono da parte 3 carte del mazzo a testa: ne restano 17 da pescare", () => {
+  it("i premi sono le carte subito sotto la mano: si mettono da parte prima della carta in più di chi gioca per secondo", () => {
+    let controllati = 0;
     for (let seme = 1; seme < 40; seme++) {
       const mazzi: [string[], string[]] = [MAZZI_INIZIALI[seme % 3].carte, MAZZI_INIZIALI[(seme + 1) % 3].carte];
       const s = nuovoDuello({ seme, mazzi, nomi: ["Tu", "Rino"] });
       for (const l of [0, 1] as Lato[]) {
         const g = s.giocatori[l];
-        expect(PREMI).toBe(3);
         expect(g.premi).toHaveLength(PREMI);
-        // Il mazzo ha 3 carte in meno di quelle che non sono in mano, e i premi vengono dal mazzo.
-        expect(g.mazzo).toHaveLength(CARTE_PER_MAZZO - g.mano.length - PREMI);
+        expect(g.premiPresi).toBe(0);
         expect([...g.mano, ...g.mazzo, ...g.premi].sort()).toEqual([...mazzi[l]].sort());
       }
       // Niente voce nel registro: i premi sono sul tavolo fin dall'inizio, non succede niente da mostrare.
       expect(s.registro.some((v) => v.v === "premio")).toBe(false);
+      if (s.registro.some((v) => v.v === "messaggio" && /rimescolato/.test(v.testo))) continue;
+      // Senza rimescolamenti i due mazzi mescolati si rifanno a parte (la moneta di chi comincia,
+      // poi un mazzo dopo l'altro), e si vede DOVE stavano le carte: le prime della mano, le tre
+      // dopo i premi, la successiva a chi gioca per secondo. Con l'ordine opposto (premi dopo la
+      // carta in più) chi gioca per secondo avrebbe in mano la sesta carta e fra i premi la nona.
+      const dado = { seme };
+      casuale(dado);
+      const mescolati = mazzi.map((m) => mescola(dado, [...m]));
+      const dopoPremi = MANO_INIZIALE + PREMI;
+      for (const l of [0, 1] as Lato[]) {
+        const m = mescolati[l];
+        const extra = l === s.primo ? 0 : 1;
+        expect(s.giocatori[l].mano).toEqual([...m.slice(0, MANO_INIZIALE), ...m.slice(dopoPremi, dopoPremi + extra)]);
+        expect(s.giocatori[l].premi).toEqual(m.slice(MANO_INIZIALE, dopoPremi));
+        expect(s.giocatori[l].mazzo).toEqual(m.slice(dopoPremi + extra));
+      }
+      controllati++;
     }
+    expect(controllati).toBeGreaterThan(10);
+  });
+
+  it("un mazzo che non basta per la mano e i premi non si gioca; uno che basta appena ha tutti i premi", () => {
+    // Il caso della revisione: una Base sola. Prima i premi restavano vuoti e si vinceva al primo
+    // controllo dei KO, senza averne fatto nessuno.
+    expect(() => nuovoDuello({ seme: 531, mazzi: [["favillo"], MAZZI_INIZIALI[1].carte], nomi: ["Tu", "Rino"] })).toThrow(
+      "Il mazzo di Tu ha 1 carte: ne servono almeno 8 (5 in mano e 3 premi).",
+    );
+    const giusto = ["favillo", "tizzone", "cenerino", "grevo", "fiammardo", "taccuino", "borraccia", "erbe"];
+    expect(giusto).toHaveLength(MANO_INIZIALE + PREMI);
+    expect(() => nuovoDuello({ seme: 1, mazzi: [MAZZI_INIZIALI[1].carte, giusto.slice(1)], nomi: ["Tu", "Rino"] })).toThrow(/Il mazzo di Rino ha 7 carte/);
+    for (let seme = 1; seme < 20; seme++) {
+      const s = nuovoDuello({ seme, mazzi: [giusto, giusto], nomi: ["Tu", "Rino"] });
+      for (const g of s.giocatori) {
+        // Chi gioca per secondo non trova la carta in più (il mazzo è finito), ma i premi sono tre:
+        // si mettono da parte prima. Il duello finirà per il mazzo vuoto, non per premi mai presi.
+        expect([g.mano.length, g.premi.length, g.mazzo.length]).toEqual([MANO_INIZIALE, PREMI, 0]);
+      }
+    }
+    // E se i premi mancassero lo stesso, senza prenderli non si vince: conta quanti ne hai presi.
+    let s = tavolo({ mio: inGioco("fosco"), suo: inGioco("muschietto") });
+    for (const g of s.giocatori) g.premi = [];
+    s = esegui(s, 0, { a: "passa" });
+    expect([s.fase, s.vincitore]).toEqual(["turno", null]);
   });
 
   it("ogni KO fa prendere in mano un premio a chi colpisce: una carta in più, un premio in meno", () => {
@@ -222,6 +268,57 @@ describe("le carte premio", () => {
     s = esegui(s, 0, { a: "attacca", attacco: 0 });
     expect(s.registro.find((v) => v.v === "premio")?.testo).toBe("Prendi un premio. Ne resta uno.");
     expect(s.fase).toBe("promozione");
+  });
+
+  // Fiammagno: Corona ardente (2 mana) fa 40 all'attiva e 10 a ogni creatura della panchina
+  // avversaria; Incendio maestoso (3 mana) fa 90 all'attiva sola. Grevo con 30 PV, Ciottolo con 10.
+  const corona = () =>
+    premiRimasti(
+      tavolo({ mio: inGioco("fiammagno"), suo: inGioco("grevo", 40), panchinaSua: [inGioco("ciottolo", 30), inGioco("basaltino")] }),
+      0,
+      2,
+    );
+
+  it("due premi con un colpo solo: l'attiva e una creatura della panchina, e si vince", () => {
+    const s = esegui(corona(), 0, { a: "attacca", attacco: 0 });
+    expect(s.registro.filter((v) => v.v === "premio").map((v) => v.testo)).toEqual(["Prendi un premio. Ne resta uno.", "Prendi un premio. Era l'ultimo!"]);
+    expect([s.fase, s.vincitore, s.motivo]).toEqual(["fine", 0, "Hai preso tutti i premi."]);
+    expect(s.giocatori[0].premiPresi).toBe(PREMI);
+    // Basaltino è ancora in panchina: si vince per i premi, non per il campo vuoto.
+    expect(s.giocatori[1].panchina.map((ig) => ig.carta)).toEqual(["basaltino"]);
+  });
+
+  it("l'IA vede i due premi del colpo alla panchina: preferisce la vittoria a 90 danni", () => {
+    for (const livello of [1, 2, 3] as Livello[]) expect(mossaIA(corona(), 0, livello), `livello ${livello}`).toEqual({ a: "attacca", attacco: 0 });
+    // Ed ecco cosa sceglieva prima: Incendio manda KO solo l'attiva, un premio, e il duello va avanti.
+    const s = esegui(corona(), 0, { a: "attacca", attacco: 1 });
+    expect([s.fase, s.giocatori[0].premiPresi]).toEqual(["promozione", PREMI - 1]);
+  });
+
+  it("il KO del veleno a fine turno dà il premio a chi aveva davanti la creatura avvelenata", () => {
+    // Avvelenata la tua attiva con 10 PV: passi, il veleno la finisce, e il premio lo prende Rino.
+    let s = tavolo({ mio: inGioco("fosco", 40), suo: inGioco("muschietto"), panchinaMia: [inGioco("felcina")] });
+    s.giocatori[0].attiva!.veleno = true;
+    s = esegui(s, 0, { a: "passa" });
+    expect(s.registro.find((v) => v.v === "premio")).toMatchObject({ lato: 1, restano: 2, testo: "Rino prende un premio. Ne restano 2." });
+    expect([s.giocatori[0].premiPresi, s.giocatori[1].premiPresi]).toEqual([0, 1]);
+    expect([s.fase, s.daPromuovere, s.dopoPromozione]).toEqual(["promozione", [0], "inizio-turno"]);
+    // E al contrario: avvelenata quella di Rino, il premio è tuo anche se a fine turno non hai colpito.
+    s = tavolo({ mio: inGioco("fosco"), suo: inGioco("muschietto", 50), panchinaSua: [inGioco("felcina")] });
+    s.giocatori[1].attiva!.veleno = true;
+    s = esegui(s, 0, { a: "passa" });
+    expect(s.registro.find((v) => v.v === "premio")).toMatchObject({ lato: 0, restano: 2, testo: "Prendi un premio. Ne restano 2." });
+    expect([s.giocatori[0].premiPresi, s.giocatori[1].premiPresi]).toEqual([1, 0]);
+  });
+
+  it("se tutti e due prendono l'ultimo premio con lo stesso attacco, è pareggio", () => {
+    // Rogo di Tizzonante (20 PV): 70 a Favillo, che cade, e 20 a sé, che cade anche lui. Un premio a testa.
+    let s = tavolo({ mio: inGioco("tizzonante", 70), suo: inGioco("favillo"), panchinaMia: [inGioco("tizzone")], panchinaSua: [inGioco("tizzone")] });
+    s = premiRimasti(premiRimasti(s, 0, 1), 1, 1);
+    s = esegui(s, 0, { a: "attacca", attacco: 1 });
+    expect([s.fase, s.vincitore, s.motivo]).toEqual(["fine", "pareggio", "Avete finito insieme."]);
+    expect(s.registro.at(-1)).toMatchObject({ v: "fine", vincitore: "pareggio", testo: "Pareggio! Avete finito insieme." });
+    expect(s.giocatori.map((g) => g.premiPresi)).toEqual([PREMI, PREMI]);
   });
 });
 
@@ -612,6 +709,45 @@ describe("i KO che ci si fa da soli, e il mana quando l'attacco chiude il turno"
     };
     expect(mossaIA(terremoto(0), 0, 2)).toEqual({ a: "attacca", attacco: 1 });
     expect(mossaIA(terremoto(2), 0, 2)).not.toEqual({ a: "attacca", attacco: 1 });
+  });
+
+  it("avvelenata, con l'avversario a un premio dalla fine, l'IA si ritira invece di attaccare", () => {
+    // Fosco con 10 PV e il veleno: a fine turno cade, che attacchi o che passi, e Rino prende
+    // l'ultimo premio. Ritirarsi costa 1 mana e toglie il veleno; Felcina ha 40 PV (la regola di
+    // sempre ne voleva più di 40) ma regge i 10 di Muschietto. Il livello 1 non si ritira mai.
+    const veleno = () => {
+      const s = premiRimasti(tavolo({ mio: inGioco("fosco", 40), suo: inGioco("muschietto"), panchinaMia: [inGioco("felcina")], mana: 3 }), 1, 1);
+      s.giocatori[0].attiva!.veleno = true;
+      return s;
+    };
+    for (const livello of [2, 3] as Livello[]) expect(mossaIA(veleno(), 0, livello), `livello ${livello}`).toEqual({ a: "ritirata", panchina: 0 });
+    // Ed ecco perché: il Morso non manda KO nessuno, il veleno sì, e Rino vince.
+    const perso = esegui(veleno(), 0, { a: "attacca", attacco: 0 });
+    expect([perso.fase, perso.vincitore, perso.motivo]).toEqual(["fine", 1, "Rino ha preso tutti i premi."]);
+    // Col turno intero dell'IA il duello va avanti, e Fosco aspetta in panchina senza veleno.
+    const salvo = turnoIA(veleno(), 0, 2);
+    expect([salvo.fase, salvo.diTurno]).toEqual(["turno", 1]);
+    expect(salvo.giocatori[0].panchina.map((ig) => [ig.carta, ig.veleno])).toEqual([["fosco", false]]);
+  });
+
+  it("col veleno che regala l'ultimo premio, l'IA non si consola mandando KO l'attiva avversaria", () => {
+    // Un mana solo. Il Morso di Fosco manda KO Muschietto (10 PV): un premio, ma ne servono tre, e
+    // poi il veleno finisce Fosco. Nebbiolo in panchina ha 10 PV e non regge la Frustata: ritirarsi
+    // vale poco, ma perdere adesso vale meno.
+    const veleno = () => {
+      const s = premiRimasti(
+        tavolo({ mio: inGioco("fosco", 40), suo: inGioco("muschietto", 50), panchinaMia: [inGioco("nebbiolo", 30)], panchinaSua: [inGioco("felcina")], mana: 1 }),
+        1,
+        1,
+      );
+      s.giocatori[0].attiva!.veleno = true;
+      return s;
+    };
+    for (const livello of [2, 3] as Livello[]) expect(mossaIA(veleno(), 0, livello), `livello ${livello}`).toEqual({ a: "ritirata", panchina: 0 });
+    let s = esegui(veleno(), 0, { a: "attacca", attacco: 0 });
+    expect([s.fase, s.giocatori[0].premiPresi]).toEqual(["promozione", 1]);
+    s = esegui(s, 1, { a: "promuovi", panchina: 0 });
+    expect([s.fase, s.vincitore]).toEqual(["fine", 1]);
   });
 
   it("chi perde per un KO dato a sé non si sente dire che l'altro l'ha mandato KO", () => {

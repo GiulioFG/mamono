@@ -213,9 +213,13 @@ export function applicaVoce(vista: StatoDuello, voce: Voce, mossa: Mossa | null)
       break;
     }
     case "premio": {
-      // La vista è una copia dello stato vero, premi compresi: la carta giusta va in mano.
+      // La vista è una copia dello stato vero, premi compresi: la carta giusta va in mano, e il
+      // conto dei premi presi (quello che decide la vittoria) va avanti insieme.
       const presa = g.premi.shift();
-      if (presa) g.mano.push(presa);
+      if (presa) {
+        g.mano.push(presa);
+        g.premiPresi++;
+      }
       break;
     }
     case "mana":

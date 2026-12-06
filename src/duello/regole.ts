@@ -24,8 +24,9 @@ import type { Tipo } from "../motore/tipi.ts";
  *   anche se è appena entrata; aiuti; al massimo una ritirata. Il turno finisce con un attacco
  *   (che costa il suo mana) o passando. Chi comincia non attacca nel suo primo turno.
  * - Debolezza: danni ×2. Resistenza: −20. Valgono solo sull'attiva.
- * - Le CARTE PREMIO: dopo le mani iniziali ognuno mette da parte, coperte, le prime `PREMI` carte
- *   del suo mazzo. Ogni creatura avversaria che va KO ti fa prendere un premio in mano.
+ * - Le CARTE PREMIO: subito dopo le mani iniziali (prima delle carte in più) ognuno mette da
+ *   parte, coperte, le prime `PREMI` carte del suo mazzo. Ogni creatura avversaria che va KO ti fa
+ *   prendere un premio in mano.
  * - Si vince prendendo l'ultimo premio, o quando l'avversario resta senza creature in campo, o
  *   quando non può pescare.
  * - Condizioni (solo sull'attiva; passare in panchina o evolvere le toglie): AVVELENATO 10 danni a
@@ -100,10 +101,16 @@ export interface Giocatore {
   menoMana: number;
   /**
    * Le carte premio, coperte: le prime `PREMI` del mazzo dopo le mani iniziali. Ne prendi una in
-   * mano per ogni creatura avversaria che cade (anche per un colpo che si è data da sola); chi
-   * prende l'ultima vince. Non si pescano e nessun aiuto le cerca.
+   * mano per ogni creatura avversaria che cade (anche per un colpo che si è data da sola). Non si
+   * pescano e nessun aiuto le cerca.
    */
   premi: string[];
+  /**
+   * Quanti premi hai preso: vinci quando arrivano a `PREMI`. Si contano a parte invece di guardare
+   * se `premi` è vuoto perché un array vuoto non dice se i premi li hai presi o se non c'erano: con
+   * un mazzo troppo corto si vinceva al primo controllo dei KO, senza averne fatto nessuno.
+   */
+  premiPresi: number;
 }
 
 type DatiVoce =
@@ -344,9 +351,9 @@ export interface OpzioniDuello {
 
 /**
  * Prepara il tavolo: chi comincia (una moneta), il mazzo mescolato, le 5 carte (ripescate finché
- * c'è una Base), le carte in più per i rimescolamenti dell'altro e quella di chi gioca per
- * secondo, poi le `PREMI` carte premio messe da parte. Poi si aspetta che entrambi scelgano
- * l'attiva con `prepara`.
+ * c'è una Base), le `PREMI` carte premio messe da parte, poi le carte in più per i rimescolamenti
+ * dell'altro e quella di chi gioca per secondo. Poi si aspetta che entrambi scelgano l'attiva con
+ * `prepara`. Un mazzo che non basta per la mano e i premi è un errore, non un duello strano.
  */
 export function nuovoDuello(o: OpzioniDuello): StatoDuello {
   const vuoto = (nome: string): Giocatore => ({
@@ -361,6 +368,7 @@ export function nuovoDuello(o: OpzioniDuello): StatoDuello {
     manaMassimo: 0,
     menoMana: 0,
     premi: [],
+    premiPresi: 0,
   });
   const s: StatoDuello = {
     seme: o.seme,
@@ -392,6 +400,10 @@ export function nuovoDuello(o: OpzioniDuello): StatoDuello {
   for (const l of [0, 1] as Lato[]) {
     const g = s.giocatori[l];
     if (!o.mazzi[l].some(eBase)) throw new Error(`Il mazzo di ${g.nome} non ha creature Base.`);
+    const servono = MANO_INIZIALE + PREMI;
+    if (o.mazzi[l].length < servono) {
+      throw new Error(`Il mazzo di ${g.nome} ha ${o.mazzi[l].length} carte: ne servono almeno ${servono} (${MANO_INIZIALE} in mano e ${PREMI} premi).`);
+    }
     g.mazzo = mescola(s, [...o.mazzi[l]]);
     g.mano = g.mazzo.splice(0, MANO_INIZIALE);
     while (!g.mano.some(eBase)) {
@@ -405,13 +417,18 @@ export function nuovoDuello(o: OpzioniDuello): StatoDuello {
       messaggio(s, frase(s, l, `Nessuna creatura Base in mano: hai rimescolato ${volte}.`, `non aveva creature Base: ha rimescolato ${volte}.`), l);
     }
   }
+  // I premi subito dopo le mani, PRIMA delle carte in più: così le carte che servono sono sempre
+  // mano + premi, e il controllo qui sopra basta. Nell'ordine di prima dipendevano anche dai
+  // rimescolamenti (cioè dal seme), e un mazzo corto restava con meno premi del dovuto. Coi mazzi
+  // validi non cambia nient'altro: il mazzo è già mescolato e né la messa da parte né le pescate
+  // tirano dadi, quindi cambia solo QUALI carte del mazzo mescolato finiscono nei premi e quali in
+  // mano (chi gioca per secondo pesca la carta sotto i premi invece di quella sopra). Non c'è una
+  // voce nel registro: i dorsi sono sul tavolo fin dall'inizio.
+  for (const g of s.giocatori) g.premi = g.mazzo.splice(0, PREMI);
   for (const l of [0, 1] as Lato[]) {
     const extra = rimescolamenti[altro(l)] + (l === s.primo ? 0 : 1);
     if (extra) pesca(s, l, extra);
   }
-  // I premi dopo le carte in più: chi le pesca le prende dal mazzo, non dai premi, e il mazzo è
-  // già mescolato. Non c'è una voce nel registro: i dorsi sono sul tavolo fin dall'inizio.
-  for (const g of s.giocatori) g.premi = g.mazzo.splice(0, PREMI);
   return s;
 }
 
@@ -521,6 +538,7 @@ function controllaKO(s: StatoDuello): void {
       // Due KO nello stesso colpo con un premio solo: il secondo non dà niente, ha già vinto.
       if (!avversario.premi.length) return;
       avversario.mano.push(avversario.premi.shift()!);
+      avversario.premiPresi++;
       const restano = avversario.premi.length;
       const coda = restano === 0 ? "Era l'ultimo!" : restano === 1 ? "Ne resta uno." : `Ne restano ${restano}.`;
       registra(s, { v: "premio", lato: altro(l), restano, testo: frase(s, altro(l), `Prendi un premio. ${coda}`, `prende un premio. ${coda}`) });
@@ -541,7 +559,7 @@ function controllaKO(s: StatoDuello): void {
   const ragione = ["", ""];
   for (const l of [0, 1] as Lato[]) {
     const g = s.giocatori[l];
-    if (!g.premi.length) {
+    if (g.premiPresi >= PREMI) {
       vince[l] = true;
       // «Hai mandato KO» sarebbe falso quando l'ultima è caduta per un colpo dato a sé stessa: si
       // dice solo dei premi.

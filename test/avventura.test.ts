@@ -181,8 +181,14 @@ describe("la curva di difficoltà", () => {
    * 58%), maestri 50% (56%), campioni e Nico 40% (41%). Le soglie non sono cambiate e i mazzi
    * nemmeno. Le soglie stanno sotto con margine: 12 duelli per mazzo sono pochi.
    *
+   * Dopo le correzioni della revisione (i premi messi da parte prima della carta in più, brief
+   * §16): membri 67% (il più duro Rocco col 56%), maestri 49%, campioni e Nico 42%. Il margine dei
+   * membri sulla soglia del 65% è sceso a meno di due punti, ma per i semi e non per la regola: il
+   * nuovo ordine cambia quali carte finiscono nei premi, e su altri semi i due ordini danno lo stesso.
+   *
    * Si stampano anche i duelli finiti a mazzo vuoto: con tre carte in meno da pescare (17) sono
-   * passati da 21 a 181 su 792, quasi tutti a un premio dalla fine (vedi il brief, §16).
+   * passati da 21 a 181 su 792 (163 dopo la revisione), quasi tutti a un premio dalla fine (vedi il
+   * brief, §16).
    */
   it("i membri delle palestre si battono, nessuno è un muro", () => {
     const N = 12;
