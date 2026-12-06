@@ -2,10 +2,10 @@ import { suona } from "../audio/audio.ts";
 import { avversario } from "../avventura/avversari.ts";
 import { mazzoInUso } from "../avventura/partita.ts";
 import { spriteDi } from "../avventura/personaggi.ts";
-import { candidati, fissaGiorno, oggi, sfideDelGiorno, testoRegola, tipoUnico, vinta, type Sfida } from "../avventura/sfide.ts";
+import { candidati, fissaGiorno, oggi, sfideDelGiorno, testoRegola, vinta, type Sfida } from "../avventura/sfide.ts";
 import { htmlRitrattoPersonaggio } from "../grafica/ritratto-personaggio.ts";
 import { esc, html, torna, vai, type Dopo, type Schermata } from "./app.ts";
-import { conferma, testata } from "./collezione-comune.ts";
+import { testata } from "./collezione-comune.ts";
 import { avviso, menu, type Voce } from "./menu.ts";
 import { htmlConchiglie, htmlPremio } from "./premi-vista.ts";
 import { aggiorna, haPartita, partita } from "./stato.ts";
@@ -66,13 +66,6 @@ const sfide: Schermata = (sezione, dati: { dopo?: Dopo } | undefined) => {
       avviso("Ti serve un mazzo valido: sistemalo al terminale dell'Osservatorio.");
       return;
     }
-    if (s.regola.r === "un-tipo" && !tipoUnico(mazzo)) {
-      const si = await conferma(
-        "Il mazzo in uso ha più di un tipo: puoi vincere il duello, ma non la sfida.<br><small>Il mazzo si cambia al terminale dell'Osservatorio.</small>",
-        { si: "Gioco lo stesso", no: "Aspetta", pericolo: true },
-      );
-      if (!si) return;
-    }
     vai("duello", { avversario: s.avversario, sfida: s, dopo: { schermo: "sfide", dati: { dopo } } });
   };
 
@@ -81,11 +74,9 @@ const sfide: Schermata = (sezione, dati: { dopo?: Dopo } | undefined) => {
     return menu(corpo, [{ testo: "Indietro", azione: () => torna(dopo) }], { indietro: () => torna(dopo), classe: "sfi-indietro" });
   }
 
-  const mazzo = mazzoInUso(p);
   const voci: Voce[] = elenco.map((s) => {
     const a = avversario(s.avversario);
     const fatta = vinta(p, s);
-    const avvertenza = !fatta && s.regola.r === "un-tipo" && mazzo && !tipoUnico(mazzo) ? "Il mazzo in uso ha più di un tipo." : "";
     return {
       testo: `<span class="sfi-voce${fatta ? " sfi-voce--vinta" : ""}">
           <span class="sfi-ritratto">${htmlRitrattoPersonaggio(spriteDi(a.id), "sfi-ritratto-img")}</span>
@@ -96,7 +87,7 @@ const sfide: Schermata = (sezione, dati: { dopo?: Dopo } | undefined) => {
           </span>
           ${fatta ? '<span class="sfi-timbro" aria-label="Vinta">✓</span>' : ""}
         </span>`,
-      nota: fatta ? "Vinta: torna domani per le nuove" : avvertenza,
+      nota: fatta ? "Vinta: torna domani per le nuove" : "",
       spenta: fatta,
       azione: () => void accetta(s),
     };

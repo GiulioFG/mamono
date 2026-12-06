@@ -301,19 +301,6 @@
   margin-right: 0.2em;
   color: var(--carta-3);
 }
-.cr-energie {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.08em;
-  min-height: 1.05em;
-}
-.cr-energie .energia {
-  width: 1.05em;
-  height: 1.05em;
-}
-.cr-energie.fitte .energia {
-  margin-right: -0.32em;
-}
 .cr-stati {
   position: absolute;
   top: 0.35em;
@@ -501,35 +488,77 @@
   right: -4px;
   bottom: -6px;
 }
-.du-premi {
+/*
+ * Il segnapunti, dove prima c'erano i premi: le gemme del mana sopra (accese = da spendere, col
+ * contorno = il mana massimo di adesso, spente = quelle dei turni dopo), i pallini dei KO sotto.
+ */
+.du-punteggio {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 3px;
+  gap: 6px;
+  width: calc(var(--pila-w) * 1.3);
 }
-.du-premi-carte {
+.du-mana,
+.du-ko {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+.du-mana-gemme {
   display: grid;
-  grid-template-columns: repeat(3, auto);
+  grid-template-columns: repeat(4, auto);
   gap: 3px;
-  min-height: calc(var(--pila-w) * 0.62 * 1.4);
 }
-.du-premio {
-  width: calc(var(--pila-w) * 0.62);
-  border-width: 1.5px;
-  border-radius: 3px;
+.du-gemma {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  border: 1.5px solid #0a0b16;
 }
-.du-premio .dorso-stella {
-  font-size: 0.55rem;
+.du-gemma.piena {
+  background: radial-gradient(circle at 35% 30%, #d6ecff, #3d7be0 55%, #1d3f8a);
+  box-shadow: 0 0 6px rgba(90, 160, 255, 0.7);
 }
-.du-premi-scritta {
+.du-gemma.vuota {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: #6f8fc7;
+}
+.du-gemma.chiusa {
+  border-color: rgba(255, 255, 255, 0.14);
+}
+.du-mana-scritta,
+.du-ko small {
   font-size: 0.62rem;
   color: var(--carta-3);
   text-transform: uppercase;
   letter-spacing: 0.06em;
+  text-align: center;
 }
-.du-premi-scritta b {
-  color: var(--oro);
-  font-size: 1.2em;
+.du-mana-scritta b {
+  color: #8cc4ff;
+  font-size: 1.35em;
+}
+.du-mana-meno {
+  display: block;
+  color: #ffb0a0;
+  text-transform: none;
+  letter-spacing: 0;
+}
+.du-ko-pallini {
+  display: flex;
+  gap: 4px;
+}
+.du-ko-pallino {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 2px solid var(--oro);
+}
+.du-ko-pallino.pieno {
+  background: var(--oro);
+  box-shadow: 0 0 6px var(--oro);
 }
 
 /* ── La barra dei messaggi ──────────────────────────────────────────────────────────── */
@@ -900,10 +929,6 @@
   color: var(--inchiostro-2);
   font-weight: 400;
 }
-.du-sopra .voce-nota .energia {
-  width: 1.2em;
-  height: 1.2em;
-}
 .du-att {
   display: flex;
   align-items: center;
@@ -985,10 +1010,6 @@
 }
 .du-dettaglio-stato p {
   margin: 3px 0;
-}
-.du-dettaglio-stato .energia {
-  width: 1.3em;
-  height: 1.3em;
 }
 .du-dettaglio-piccolo {
   font-size: 0.7rem;
@@ -1139,13 +1160,9 @@
   font-size: 0.8rem;
   color: var(--carta-2);
 }
-.du-vs-premi .du-premio {
+.du-vs-premi .du-ko-pallino {
   width: 16px;
-}
-/* Qui i premi stanno in fila (fino a 6): la griglia a 3 colonne del tavolo li andrebbe a capo. */
-.du-vs-premi .du-premi-carte {
-  display: flex;
-  min-height: 0;
+  height: 16px;
 }
 .du-intro-testo {
   min-height: 2.6em;
@@ -1254,10 +1271,6 @@
 .du-volante .carta {
   --w: var(--vw, 52px);
 }
-.du-volante > .energia {
-  width: 100%;
-  height: 100%;
-}
 
 .du-numero {
   position: fixed;
@@ -1304,10 +1317,6 @@
   font-size: 0.9rem;
   margin-top: 34px;
   color: #ffb0a0;
-}
-.du-numero.via-energia {
-  font-size: 0.95rem;
-  color: #ffd27a;
 }
 .du-numero.cond {
   font-size: 1.1rem;
@@ -1437,16 +1446,6 @@
   }
 }
 
-/* Un'energia appena attaccata si accende un attimo: si vede dove è andata. */
-.cr-energie .energia.nuova {
-  animation: energia-nuova 0.6s ease-out;
-}
-@keyframes energia-nuova {
-  from {
-    transform: scale(1.8);
-    filter: brightness(1.8);
-  }
-}
 
 /* ── Il trascinamento (duello-trascina.ts) ─────────────────────────────────────────── */
 

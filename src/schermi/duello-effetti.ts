@@ -144,7 +144,7 @@ export function svanisci(el: Element | null): Promise<void> {
   return fine(anim);
 }
 
-/** Un piccolo «pop» per ciò che compare (un'icona d'energia, un segno di condizione). */
+/** Un piccolo «pop» per ciò che compare (una gemma di mana, un segno di condizione). */
 export function pop(el: Element | null): void {
   if (!el || movimentoRidotto()) return;
   el.animate([{ transform: "scale(0)" }, { transform: "scale(1.5)", offset: 0.6 }, { transform: "scale(1)" }], { duration: 380, easing: "ease-out" });

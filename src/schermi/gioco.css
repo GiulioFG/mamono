@@ -198,7 +198,7 @@ canvas.pixel {
   margin-top: 0.15em;
 }
 
-/* ── Simboli delle energie ────────────────────────────────────────────────────────────── */
+/* ── Simboli dei tipi (la classe resta .energia da quando erano i simboli delle energie) ── */
 
 .energia {
   display: inline-block;
@@ -214,9 +214,33 @@ canvas.pixel {
   display: block;
   object-fit: contain;
 }
-.costo {
-  display: inline-flex;
-  gap: 1px;
+/*
+ * Il mana: una gemma col numero dentro. Lo zero è grigio, così «gratis» si legge senza leggere la
+ * cifra. In em: prende la misura dal testo intorno (carta grande, carta piccola, editor).
+ */
+.mana {
+  display: inline-grid;
+  place-items: center;
+  width: 1.3em;
+  height: 1.3em;
+  flex: none;
+  border-radius: 50%;
+  border: 0.09em solid var(--inchiostro);
+  background: radial-gradient(circle at 35% 30%, #d6ecff, #3d7be0 55%, #1d3f8a);
+  color: #fff;
+  font-weight: 800;
+  font-size: 0.9em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 0.06em 0 rgba(0, 0, 0, 0.45);
+}
+.mana.zero {
+  background: radial-gradient(circle at 35% 30%, #fbfaf5, #c4bfb1 60%, #8a8578);
+  color: var(--inchiostro);
+  text-shadow: none;
+}
+.carta-costo {
+  font-size: 1.05em;
 }
 
 /* ── La carta ──────────────────────────────────────────────────────────────────────────

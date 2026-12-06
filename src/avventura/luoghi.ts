@@ -217,7 +217,7 @@ const FUCINA: Stanza = {
         "Qui le forge non si spengono mai, e nemmeno i duelli. È il circolo della Brace.",
         "Un consiglio da chi ci lavora: la Brace soffre l'Ombra. Un colpo d'Ombra le fa il doppio dei danni.",
         "E la Brace è forte contro il Germoglio: se il tuo mazzo è tutto verde, stai alla larga dalle fiamme.",
-        `Brunilde, la maestra, gioca ${nome("fiammardo")} e ${nome("tizzonante")}: colpiscono forte, ma bruciano le loro stesse energie. E ${nome("ceneraccio")} addormenta: tieni a portata di mano le Erbe amare.`,
+        `Brunilde, la maestra, gioca ${nome("fiammardo")} e ${nome("tizzonante")}: colpiscono forte, ma il turno dopo le lasciano con meno mana. E ${nome("ceneraccio")} addormenta: tieni a portata di mano le Erbe amare.`,
       ],
       dopo: ["Il sigillo della Brace! Brunilde dice che non perdeva così da anni.", "Torna quando vuoi: qui le rivincite non si negano a nessuno."],
     }, { fermo: true }),
@@ -457,7 +457,7 @@ const PORTO: Stanza = {
         "...No? Va bene. Questo è il Porto, il circolo della Marea.",
         "La Marea teme il Tuono: un fulmine sull'acqua fa il doppio dei danni.",
         "E la Marea batte l'Ombra: l'acqua scioglie la nebbia.",
-        "Marina, la maestra, ha creature che colpiscono più forte quante più energie hanno. Non lasciarle caricare!",
+        "Marina, la maestra, ha creature che colpiscono più forte quanto più mana le avanza. Più dura la partita, più fanno male: chiudila presto!",
       ],
       dopo: ["Il sigillo della Marea! Lo racconterò a tutti i pesci. Appena ne prendo uno."],
     }, { fermo: true }),
@@ -475,7 +475,7 @@ const PORTO: Stanza = {
     }),
     D("marina", 8, 2, "giu", {
       bloccato: ["Sono Marina, maestra del Porto.", "Il mare non si attraversa con un salto. Prima Nadia e Remo."],
-      prima: ["Sono Marina, maestra del Porto.", "Le mie onde crescono a ogni energia. Vediamo se tieni la rotta."],
+      prima: ["Sono Marina, maestra del Porto.", "Le mie onde crescono col mana. Vediamo se tieni la rotta."],
       dopo: ["Il mare è calmo, ma non per molto. Un'altra?"],
       primaVittoria: ["Mi hai portata via con la corrente! Che duello.", "Ecco il sigillo della Marea. Che il mare ti sia amico."],
       vinci: ["Di nuovo tu al timone. Che mano, la tua."],
@@ -517,7 +517,7 @@ const BIBLIOTECA: Stanza = {
         "Shh... Questa è la Biblioteca, il circolo dell'Ombra. Qui si parla piano.",
         "Un segreto, sottovoce: l'Ombra teme la Marea. L'acqua la dissolve e le fa il doppio dei danni.",
         "E l'Ombra batte la Brace: la soffoca, come una coperta sul fuoco.",
-        "Corvina, la maestra, addormenta e confonde le creature, e con la Sabbia ti toglie le energie. Tieni pronte le Erbe amare e un Fischietto.",
+        "Corvina, la maestra, addormenta e confonde le creature, e con la Sabbia ti toglie mana. Tieni pronte le Erbe amare e un Fischietto.",
       ],
       dopo: ["Il sigillo dell'Ombra... Lo sapevo che ce l'avresti fatta. Era scritto da qualche parte."],
     }, { fermo: true }),
@@ -797,19 +797,20 @@ export const DOPO_IL_MAZZO = [
 
 /** Come si gioca, in pagine brevi: le stesse regole dell'intestazione di `duello/regole.ts`. */
 export const REGOLE = [
-  "Ogni duellante ha un mazzo di 40 carte. All'inizio si pescano 7 carte.",
+  "Ogni duellante ha un mazzo di 20 carte, tutte diverse. All'inizio si pescano 5 carte; chi gioca per secondo ne pesca una in più.",
   "Se in mano non hai creature Base, rimescoli e ripeschi; e l'altro, per ogni volta, pesca una carta in più.",
-  "Poi si mettono da parte i premi, si sceglie la creatura attiva e fino a 5 creature in panchina.",
+  "Poi ognuno sceglie gratis la sua creatura attiva fra le Base in mano.",
+  "Tutto si paga col mana: al tuo primo turno ne hai 1, poi uno in più a ogni tuo turno, fino a 8. Quello che non spendi si perde.",
   "Nel tuo turno peschi una carta. Se non puoi pescare, hai perso.",
-  "Poi, nell'ordine che vuoi: metti creature Base in panchina, fai evolvere, attacchi UNA energia, giochi gli aiuti che vuoi e al massimo una ritirata.",
-  "Il turno finisce quando attacchi, o quando passi.",
-  "Un'evoluzione non si gioca nel primo turno di nessuno dei due, né su una creatura entrata in campo in quel turno.",
+  "Poi, nell'ordine che vuoi e finché hai mana: evochi creature in panchina (3 posti) pagando il loro costo, giochi aiuti e fai al massimo una ritirata (1 mana).",
+  "Un'evoluzione giocata sopra la creatura da cui evolve costa solo la differenza, anche se quella creatura è appena entrata.",
+  "Il turno finisce quando attacchi, pagando il costo dell'attacco, o quando passi. Chi comincia non attacca nel suo primo turno.",
   "Debolezza: il danno raddoppia. Resistenza: 20 danni in meno. Contano solo sulla creatura attiva.",
   "Le condizioni toccano solo l'attiva, e passare in panchina o evolvere le toglie.",
   "Avvelenata: 10 danni a ogni fine turno. Addormentata: non attacca né si ritira, finché una moneta non la sveglia a fine turno.",
   "Paralizzata: non attacca né si ritira fino alla fine del suo prossimo turno. Confusa: quando attacca lancia una moneta, e con croce si fa 20 danni e l'attacco salta.",
-  "Ogni creatura avversaria messa KO vale un premio.",
-  "Vinci se prendi l'ultimo premio, se l'avversario resta senza creature in campo, o se non può più pescare.",
+  "Ogni avversario dice quanti KO servono per vincere: 2, 3 o 4.",
+  "Vinci quando arrivi a quei KO, se l'avversario resta senza creature in campo, o se non può più pescare.",
   "Un'ultima cosa: i tipi girano in cerchio. Brace batte Germoglio, Germoglio batte Pietra, Pietra batte Tuono, Tuono batte Marea, Marea batte Ombra e Ombra batte Brace.",
 ];
 
@@ -828,12 +829,12 @@ export function battutoDa(t: Tipo): Tipo {
   return TIPI[(TIPI.indexOf(t) + 1) % TIPI.length];
 }
 
-/** I tipi del mazzo in uso, dai più presenti (contando le energie, che dicono cosa serve davvero). */
+/** I tipi del mazzo in uso, dai più presenti (contando le creature). */
 export function tipiDelMazzo(p: Pick<Partita, "mazzi" | "mazzoAttivo">): Tipo[] {
   const conta = new Map<Tipo, number>();
   for (const id of p.mazzi[p.mazzoAttivo]?.carte ?? []) {
     const c = carta(id);
-    if (c.genere === "energia") conta.set(c.tipo, (conta.get(c.tipo) ?? 0) + 1);
+    if (c.genere === "creatura") conta.set(c.tipo, (conta.get(c.tipo) ?? 0) + 1);
   }
   return [...conta.entries()].sort((a, b) => b[1] - a[1]).map(([t]) => t);
 }

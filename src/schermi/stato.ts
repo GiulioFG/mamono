@@ -1,4 +1,4 @@
-import { normalizzaPartita, partitaValida, type Partita } from "../avventura/partita.ts";
+import { normalizzaPartita, partitaValida, partitaVecchia, type Partita } from "../avventura/partita.ts";
 
 /**
  * La partita dell'avventura e le impostazioni, in localStorage (chiavi separate da quelle della
@@ -10,6 +10,8 @@ import { normalizzaPartita, partitaValida, type Partita } from "../avventura/par
 const CHIAVE = "gioco-creature:avventura";
 const CHIAVE_IMPOSTAZIONI = "gioco-creature:impostazioni";
 
+/** C'era un salvataggio delle regole di prima: il titolo lo dice una volta (vedi `salvataggioVecchio`). */
+let vecchio = false;
 let corrente: Partita | null = leggi();
 
 function leggi(): Partita | null {
@@ -17,6 +19,7 @@ function leggi(): Partita | null {
     const t = localStorage.getItem(CHIAVE);
     if (!t) return null;
     const p = JSON.parse(t) as unknown;
+    vecchio = partitaVecchia(p);
     return partitaValida(p) ? normalizzaPartita(p) : null;
   } catch {
     return null;
@@ -30,6 +33,17 @@ function scrivi(): void {
   } catch {
     // Spazio pieno o modalità privata: si gioca lo stesso, senza salvare.
   }
+}
+
+/**
+ * Se all'avvio c'era una partita delle regole di prima, che non si può continuare. Risponde sì
+ * UNA volta sola: l'avviso serve a non far sparire la partita in silenzio, non a ripeterlo. Il
+ * vecchio salvataggio resta in localStorage finché non se ne comincia una nuova.
+ */
+export function salvataggioVecchio(): boolean {
+  const v = vecchio;
+  vecchio = false;
+  return v;
 }
 
 export function haPartita(): boolean {

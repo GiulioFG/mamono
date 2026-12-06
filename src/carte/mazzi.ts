@@ -1,16 +1,22 @@
 import type { Tipo } from "../motore/tipi.ts";
-import { CARTE, carta, eBase, energiaDi } from "./carte.ts";
+import { CARTE, eBase } from "./carte.ts";
 
 /**
  * Le regole del mazzo e i mazzi già fatti (quelli fra cui si sceglie all'inizio).
  *
- * 40 carte e non 60: il duello si gioca anche sul telefono in pausa pranzo, e con 40 carte una
- * partita dura un quarto d'ora. I premi da prendere dipendono dall'avversario (vedi
- * `avventura/avversari.ts`).
+ * Dal 06/12/2026: 20 carte, UNA copia di ciascuna, niente energie. Con 53 carte in tutto un mazzo
+ * è circa un terzo della collezione completa, quindi costruirlo è una scelta vera; e con 20 carte
+ * e una pescata a turno le partite restano corte. I KO per vincere dipendono dall'avversario
+ * (vedi `avventura/avversari.ts`).
  */
-export const CARTE_PER_MAZZO = 40;
-/** Copie massime della stessa carta. Le energie non hanno limite. */
-export const COPIE_MASSIME = 3;
+export const CARTE_PER_MAZZO = 20;
+/** Copie massime della stessa carta. */
+export const COPIE_MASSIME = 1;
+/**
+ * Creature Base minime: l'attiva si sceglie fra le Base della mano iniziale, e con meno di 4 su 20
+ * capita troppo spesso di dover rimescolare (che regala carte all'avversario).
+ */
+export const BASI_MINIME = 4;
 
 /** Le carte di un mazzo come conteggi, nell'ordine dell'album. */
 export function conteggi(carte: string[]): Map<string, number> {
@@ -21,114 +27,93 @@ export function conteggi(carte: string[]): Map<string, number> {
 
 /**
  * Cosa non va in un mazzo (vuoto = si può giocare). Con `collezione` controlla anche di avere
- * davvero le copie usate. Le energie di base no: sono illimitate (il terminale dei mazzi le dà a
- * chi le chiede), perché dover collezionare anche quelle era attrito e basta.
+ * davvero le carte usate.
  */
 export function problemiMazzo(carte: string[], collezione?: Record<string, number>): string[] {
   const problemi: string[] = [];
   if (carte.length !== CARTE_PER_MAZZO) problemi.push(`Il mazzo deve avere ${CARTE_PER_MAZZO} carte (ora ${carte.length}).`);
-  if (!carte.some(eBase)) problemi.push("Serve almeno una creatura Base.");
+  const basi = carte.filter(eBase).length;
+  if (basi < BASI_MINIME) problemi.push(`Servono almeno ${BASI_MINIME} creature Base (ora ${basi}).`);
   for (const [id, n] of conteggi(carte)) {
     const c = CARTE[id];
     if (!c) {
       problemi.push(`Carta sconosciuta: ${id}.`);
       continue;
     }
-    if (c.genere !== "energia" && n > COPIE_MASSIME) problemi.push(`${c.nome}: al massimo ${COPIE_MASSIME} copie (ora ${n}).`);
-    if (collezione && c.genere !== "energia" && n > (collezione[id] ?? 0)) problemi.push(`${c.nome}: ne hai ${collezione[id] ?? 0}, il mazzo ne usa ${n}.`);
+    if (n > COPIE_MASSIME) problemi.push(`${c.nome}: una copia sola per carta (ora ${n}).`);
+    if (collezione && !((collezione[id] ?? 0) > 0)) problemi.push(`${c.nome}: non ce l'hai.`);
   }
   return problemi;
 }
 
 /**
- * Un mazzo scritto come conteggi; le energie riempiono fino a 40, divise fra i tipi indicati (i
- * primi prendono il resto). Lancia un errore se il conto non torna: un mazzo sbagliato nei dati è
- * un errore da vedere subito, non a metà partita.
+ * Un mazzo scritto nei dati, controllato subito: se non rispetta le regole lancia un errore. Un
+ * mazzo sbagliato nei dati è un errore da vedere al caricamento, non a metà partita.
  */
-export function componi(carte: Array<[string, number]>, tipi: Tipo[]): string[] {
-  const elenco: string[] = [];
-  for (const [id, n] of carte) {
-    carta(id);
-    for (let i = 0; i < n; i++) elenco.push(id);
-  }
-  const energie = CARTE_PER_MAZZO - elenco.length;
-  if (energie < 0) throw new Error(`Mazzo con ${elenco.length} carte senza energie: troppe.`);
-  tipi.forEach((t, i) => {
-    const quante = Math.floor(energie / tipi.length) + (i < energie % tipi.length ? 1 : 0);
-    for (let k = 0; k < quante; k++) elenco.push(energiaDi(t));
-  });
-  const problemi = problemiMazzo(elenco);
+export function componi(carte: string[]): string[] {
+  const problemi = problemiMazzo(carte);
   if (problemi.length) throw new Error(`Mazzo non valido: ${problemi.join(" ")}`);
-  return elenco;
+  return [...carte];
 }
 
 export interface MazzoIniziale {
   id: string;
   nome: string;
   tipi: [Tipo, Tipo];
-  /** La creatura che lo rappresenta (sulla scatola). */
+  /** La creatura che lo rappresenta (sulla scatola): la creatura iniziale. */
   copertina: string;
   descrizione: string;
   carte: string[];
 }
 
-const AIUTI_INIZIALI: Array<[string, number]> = [
-  ["borraccia", 2],
-  ["taccuino", 2],
-  ["erbe", 1],
-  ["bussola", 1],
-];
+/** Gli aiuti dei mazzi iniziali: tutti i comuni e quattro non comuni. I rari si trovano nelle buste. */
+const AIUTI_INIZIALI = ["taccuino", "borraccia", "erbe", "fischietto", "bussola", "rete", "ricordo"];
 
 /**
- * I tre mazzi fra cui si sceglie. Le coppie di tipi sono vicine nel ciclo (brace+germoglio,
- * pietra+tuono, marea+ombra): così ognuno ha UN vantaggio su un altro e uno svantaggio sul terzo,
- * come carta-forbice-sasso. Con coppie opposte un mazzo batteva l'altro su entrambi i tipi.
+ * I tre mazzi fra cui si sceglie: ognuno costruito attorno a una creatura iniziale con la sua linea
+ * intera (base, evoluta, suprema), tutte le creature del suo tipo e quelle di un secondo tipo.
+ * Insieme coprono tutte le 39 creature non leggendarie, una volta sola.
+ *
+ * I secondi tipi sono scelti perché i tre mazzi si battano a giro come carta-forbice-sasso:
+ * Favillo ha due vantaggi su Muschietto (brace su germoglio, pietra su tuono), Muschietto uno su
+ * Ondina (tuono su marea), Ondina uno su Favillo (ombra su brace).
  */
 export const MAZZI_INIZIALI: MazzoIniziale[] = [
   {
-    id: "fiamma-foglia",
-    nome: "Fiamma e Foglia",
-    tipi: ["brace", "germoglio"],
+    id: "favillo",
+    nome: "Mazzo di Favillo",
+    tipi: ["brace", "pietra"],
     copertina: "favillo",
-    descrizione: "Colpi che crescono con la fortuna e creature che si curano da sole.",
-    carte: componi(
-      [
-        ["favillo", 3], ["fiammardo", 1], ["tizzone", 2], ["tizzonante", 1],
-        ["muschietto", 3], ["muschione", 1], ["felcina", 2], ["frondosa", 1],
-        ...AIUTI_INIZIALI,
-      ],
-      ["brace", "germoglio"],
-    ),
+    descrizione: "Fuoco che brucia anche la panchina e pietre che reggono i colpi.",
+    carte: componi([
+      "favillo", "fiammardo", "fiammagno", "tizzone", "tizzonante", "cenerino", "ceneraccio",
+      "grevo", "grevone", "basaltino", "basaltone", "ciottolo", "macigno",
+      ...AIUTI_INIZIALI,
+    ]),
   },
   {
-    id: "roccia-fulmine",
-    nome: "Roccia e Fulmine",
-    tipi: ["pietra", "tuono"],
-    copertina: "grevo",
-    descrizione: "Muri di pietra che reggono i colpi e scariche che paralizzano.",
-    carte: componi(
-      [
-        ["grevo", 3], ["grevone", 1], ["basaltino", 2], ["basaltone", 1],
-        ["scattino", 3], ["saettone", 1], ["volticchio", 2], ["anellampo", 1],
-        ...AIUTI_INIZIALI,
-      ],
-      ["pietra", "tuono"],
-    ),
+    id: "muschietto",
+    nome: "Mazzo di Muschietto",
+    tipi: ["germoglio", "tuono"],
+    copertina: "muschietto",
+    descrizione: "Creature che si curano da sole e scariche che paralizzano.",
+    carte: componi([
+      "muschietto", "muschione", "selvarbo", "felcina", "frondosa", "ghiandino", "quercione",
+      "scattino", "saettone", "volticchio", "anellampo", "nembino", "nembone",
+      ...AIUTI_INIZIALI,
+    ]),
   },
   {
-    id: "onda-ombra",
-    nome: "Onda e Ombra",
+    id: "ondina",
+    nome: "Mazzo di Ondina",
     tipi: ["marea", "ombra"],
     copertina: "ondina",
-    descrizione: "Più energie hai, più forte colpisci; e dall'ombra, agguati e confusione.",
-    carte: componi(
-      [
-        ["ondina", 3], ["ondalta", 1], ["corallina", 2], ["scogliera", 1],
-        ["fosco", 3], ["foscuro", 1], ["nebbiolo", 2], ["caligine", 1],
-        ...AIUTI_INIZIALI,
-      ],
-      ["marea", "ombra"],
-    ),
+    descrizione: "Più mana spendi, più forte colpisci; e dall'ombra, agguati e confusione.",
+    carte: componi([
+      "ondina", "ondalta", "marosone", "corallina", "scogliera", "medusella", "medusalta",
+      "fosco", "foscuro", "nebbiolo", "caligine", "penombra", "tenebrone",
+      ...AIUTI_INIZIALI,
+    ]),
   },
 ];
 

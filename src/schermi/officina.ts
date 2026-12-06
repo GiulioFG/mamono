@@ -4,10 +4,9 @@ import { musica, suona } from "../audio/audio.ts";
 import type { IdMusica, IdSuono } from "../audio/elenco.ts";
 import { aspettiDi, eBase, idAssetAspetto, type Aspetto } from "../carte/aspetti.ts";
 import { BUSTE, type SerieBusta } from "../carte/buste.ts";
-import { ID_AIUTI, ID_CREATURE_CARTE, carta, energiaDi } from "../carte/carte.ts";
-import type { Requisito } from "../carte/modello.ts";
+import { ID_AIUTI, ID_CREATURE_CARTE, carta } from "../carte/carte.ts";
 import { creatura } from "../dati/creature.ts";
-import { svgAiuto, svgEnergia, svgSigillo } from "../grafica/icone.ts";
+import { svgAiuto, svgSigillo, svgTipo } from "../grafica/icone.ts";
 import { POSIZIONI, canvasIconaLuogo, canvasMappa } from "../grafica/mappa-mondo.ts";
 import { htmlRitrattoPersonaggio } from "../grafica/ritratto-personaggio.ts";
 import { foglioPersonaggio } from "../grafica/sprite.ts";
@@ -15,7 +14,7 @@ import { canvasTile } from "../grafica/tile.ts";
 import { TIPI, type Tipo } from "../motore/tipi.ts";
 import { ritratto } from "../ui/ritratto.ts";
 import { esc, torna, type Dopo, type Schermata } from "./app.ts";
-import { htmlArte, htmlBusta, htmlCarta, htmlDorso, htmlEnergia, htmlLogo, htmlSigillo } from "./carta-vista.ts";
+import { htmlArte, htmlBusta, htmlCarta, htmlDorso, htmlLogo, htmlSigillo, htmlTipo } from "./carta-vista.ts";
 import { corrisponde, diagnosi, estensioneAccettata, percorsoAsset, proporzioniGiuste } from "./collezione-calcoli.ts";
 import { ascoltaIndietro, copiaTesto } from "./collezione-comune.ts";
 import { avviso } from "./menu.ts";
@@ -176,7 +175,6 @@ function esempioCornice(nome: string): { id: string; aspetto: Aspetto | null } {
   const creatura = (f: (id: string) => boolean) => ID_CREATURE_CARTE.find(f) ?? ID_CREATURE_CARTE[0];
   const c = (id: string) => carta(id);
   if (nome === "aiuto") return { id: ID_AIUTI[0], aspetto: null };
-  if (nome === "energia") return { id: energiaDi("brace"), aspetto: null };
   if (nome === "rara") return { id: creatura((id) => c(id).rarita === "rara"), aspetto: null };
   if (nome === "cromatica") {
     const id = ID_CREATURE_CARTE[0];
@@ -331,7 +329,7 @@ function modelli(a: Asset): Modello[] {
     case "aiuti":
       return [uno(256, 256, () => svgInCanvas(svgAiuto(n), 256, 256))];
     case "energie":
-      return [uno(64, 64, () => svgInCanvas(svgEnergia(n as Requisito), 64, 64))];
+      return [uno(64, 64, () => svgInCanvas(svgTipo(n as Tipo), 64, 64))];
     case "personaggi":
       return [
         uno(128, 256, () => ingrandisci(foglioPersonaggio(n), 4), "Modello ×4"),
@@ -432,7 +430,7 @@ function anteprima(box: HTMLElement, a: Asset): void {
       return;
     }
     case "energie":
-      box.innerHTML = htmlEnergia(n as Requisito, "off-energia");
+      box.innerHTML = htmlTipo(n as Tipo, "off-energia");
       return;
     case "personaggi":
       if (url) box.innerHTML = immagineFile(url, a, "off-foglio");

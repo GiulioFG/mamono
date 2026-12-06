@@ -1,5 +1,5 @@
 import { ESTENSIONI, idDaPercorso, piuVicino, type Asset, type Formato } from "../asset/catalogo.ts";
-import { CARTE, ID_CARTE, carta, energiaDi } from "../carte/carte.ts";
+import { CARTE, ID_CARTE, carta } from "../carte/carte.ts";
 import { CARTE_PER_MAZZO, COPIE_MASSIME, conteggi } from "../carte/mazzi.ts";
 import type { Carta, Serie } from "../carte/modello.ts";
 import { TIPI, type Tipo } from "../motore/tipi.ts";
@@ -14,12 +14,8 @@ const ordineAlbum = (a: string, b: string) => (POSIZIONE.get(a) ?? 1e9) - (POSIZ
 
 // ── Editor dei mazzi ────────────────────────────────────────────────────────────────────────
 
-/**
- * Le copie di una carta ancora libere per il mazzo: possedute meno quelle già dentro. Le energie
- * di base sono illimitate (vedi `problemiMazzo`): Infinity.
- */
+/** Le copie di una carta ancora libere per il mazzo: possedute meno quelle già dentro. */
 export function copieLibere(id: string, collezione: Record<string, number>, mazzo: string[]): number {
-  if (CARTE[id]?.genere === "energia") return Infinity;
   let dentro = 0;
   for (const x of mazzo) if (x === id) dentro++;
   return Math.max(0, (collezione[id] ?? 0) - dentro);
@@ -31,9 +27,8 @@ export type PermessoCarta = { si: true } | { si: false; perche: string };
 export function puoAggiungere(id: string, collezione: Record<string, number>, mazzo: string[]): PermessoCarta {
   const c = carta(id);
   if (mazzo.length >= CARTE_PER_MAZZO) return { si: false, perche: `Il mazzo è pieno: ${CARTE_PER_MAZZO} carte. Togline una prima.` };
-  if (c.genere === "energia") return { si: true };
   const dentro = mazzo.filter((x) => x === id).length;
-  if (dentro >= COPIE_MASSIME) return { si: false, perche: `${c.nome}: al massimo ${COPIE_MASSIME} copie per mazzo.` };
+  if (dentro >= COPIE_MASSIME) return { si: false, perche: `${c.nome} è già nel mazzo: una copia sola per carta.` };
   if (copieLibere(id, collezione, mazzo) <= 0) return { si: false, perche: `Non hai altre copie di ${c.nome}.` };
   return { si: true };
 }
@@ -43,56 +38,6 @@ export function togliUna(mazzo: string[], id: string): string[] {
   const i = mazzo.lastIndexOf(id);
   if (i < 0) return mazzo;
   return [...mazzo.slice(0, i), ...mazzo.slice(i + 1)];
-}
-
-/**
- * Riempie i posti liberi del mazzo con energie dei tipi delle sue creature, in proporzione a
- * quante creature ci sono di ogni tipo. Le energie già nel mazzo contano: si punta a una
- * DISTRIBUZIONE FINALE proporzionale (chi ha già 10 energie Brace non ne riceve altre 5 se il
- * Germoglio è a zero). I resti si danno col metodo dei resti più grandi; a parità vince il tipo
- * con più creature, poi l'ordine del ciclo. Senza creature non aggiunge niente: non c'è un tipo
- * da seguire.
- */
-export function riempiConEnergie(mazzo: string[]): string[] {
-  const spazio = CARTE_PER_MAZZO - mazzo.length;
-  if (spazio <= 0) return mazzo;
-  const pesi = new Map<Tipo, number>();
-  const energie = new Map<Tipo, number>();
-  let energieTotali = 0;
-  for (const id of mazzo) {
-    const c = CARTE[id];
-    if (!c) continue;
-    if (c.genere === "creatura") pesi.set(c.tipo, (pesi.get(c.tipo) ?? 0) + 1);
-    if (c.genere === "energia") {
-      energie.set(c.tipo, (energie.get(c.tipo) ?? 0) + 1);
-      energieTotali++;
-    }
-  }
-  const tipi = TIPI.filter((t) => pesi.has(t));
-  if (!tipi.length) return mazzo;
-  const pesoTotale = tipi.reduce((s, t) => s + pesi.get(t)!, 0);
-  const finale = energieTotali + spazio;
-  // Quanto manca a ogni tipo per arrivare alla sua quota; se nessuno è sotto quota, si divide
-  // lo spazio secondo i pesi e basta.
-  let bisogni = tipi.map((t) => Math.max(0, (finale * pesi.get(t)!) / pesoTotale - (energie.get(t) ?? 0)));
-  if (bisogni.every((b) => b === 0)) bisogni = tipi.map((t) => pesi.get(t)!);
-  const sommaBisogni = bisogni.reduce((s, b) => s + b, 0);
-  const quote = bisogni.map((b) => (spazio * b) / sommaBisogni);
-  const parti = quote.map(Math.floor);
-  let resto = spazio - parti.reduce((s, n) => s + n, 0);
-  const ordine = tipi
-    .map((t, i) => ({ i, frazione: quote[i] - parti[i], peso: pesi.get(t)! }))
-    .sort((a, b) => b.frazione - a.frazione || b.peso - a.peso || a.i - b.i);
-  for (const o of ordine) {
-    if (resto <= 0) break;
-    parti[o.i]++;
-    resto--;
-  }
-  const aggiunte: string[] = [];
-  tipi.forEach((t, i) => {
-    for (let k = 0; k < parti[i]; k++) aggiunte.push(energiaDi(t));
-  });
-  return [...mazzo, ...aggiunte];
 }
 
 export interface RigaMazzo {
@@ -107,12 +52,11 @@ export interface GruppoMazzo {
   righe: RigaMazzo[];
 }
 
-/** Le carte del mazzo come le legge una persona: creature, aiuti, energie; dentro, l'ordine dell'album. */
+/** Le carte del mazzo come le legge una persona: creature, poi aiuti; dentro, l'ordine dell'album. */
 export function raggruppaMazzo(mazzo: string[]): GruppoMazzo[] {
   const gruppi: GruppoMazzo[] = [
     { genere: "creatura", titolo: "Creature", totale: 0, righe: [] },
     { genere: "aiuto", titolo: "Aiuti", totale: 0, righe: [] },
-    { genere: "energia", titolo: "Energie", totale: 0, righe: [] },
   ];
   const ids = [...conteggi(mazzo).entries()].sort(([a], [b]) => ordineAlbum(a, b));
   for (const [id, n] of ids) {
@@ -125,12 +69,12 @@ export function raggruppaMazzo(mazzo: string[]): GruppoMazzo[] {
   return gruppi;
 }
 
-/** I tipi presenti nel mazzo (creature ed energie), nell'ordine del ciclo. */
+/** I tipi delle creature del mazzo, nell'ordine del ciclo. */
 export function tipiPresenti(mazzo: string[]): Tipo[] {
   const visti = new Set<Tipo>();
   for (const id of mazzo) {
     const c = CARTE[id];
-    if (c && c.genere !== "aiuto") visti.add(c.tipo);
+    if (c?.genere === "creatura") visti.add(c.tipo);
   }
   return TIPI.filter((t) => visti.has(t));
 }
@@ -160,13 +104,13 @@ export function copertinaMazzo(mazzo: string[]): string | null {
 export type GenereFiltro = "tutte" | Carta["genere"];
 
 /**
- * Le carte da mostrare nel riquadro della collezione: le possedute, quelle già nel mazzo (anche
- * se per qualche ragione non le possiedi più: così si vedono e si possono togliere) e tutte le
- * energie, che sono illimitate. Ordine dell'album.
+ * Le carte da mostrare nel riquadro della collezione: le possedute e quelle già nel mazzo (anche
+ * se per qualche ragione non le possiedi più: così si vedono e si possono togliere). Ordine
+ * dell'album.
  */
 export function carteDellaCollezione(collezione: Record<string, number>, mazzo: string[]): string[] {
   const nelMazzo = new Set(mazzo);
-  return ID_CARTE.filter((id) => (collezione[id] ?? 0) > 0 || nelMazzo.has(id) || CARTE[id].genere === "energia");
+  return ID_CARTE.filter((id) => (collezione[id] ?? 0) > 0 || nelMazzo.has(id));
 }
 
 /** Filtra per genere e per tipo. Con un tipo scelto gli aiuti spariscono: non ne hanno uno. */
@@ -196,7 +140,6 @@ export const SERIE_ALBUM: Array<{ serie: Serie; titolo: string; descrizione: str
   { serie: "sorgente", titolo: "Sorgente", descrizione: "Le creature delle isole e gli aiuti di tutti i giorni." },
   { serie: "abisso", titolo: "Abisso", descrizione: "Fondali, grotte e aiuti per chi gioca d'astuzia." },
   { serie: "corona", titolo: "Corona", descrizione: "Le leggendarie." },
-  { serie: "energie", titolo: "Energie", descrizione: "Le sei energie di base." },
 ];
 
 /** Tutte le carte divise per serie, ciascuna nell'ordine dell'album. */

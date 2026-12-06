@@ -97,9 +97,9 @@ describe("le cartelle aspetti/ e cornici/", () => {
     expect(idDaPercorso("aspetti/favillo-notturno-cromatico.png")).toEqual({ id: "aspetti/favillo-notturno-cromatico", estensione: "png" });
   });
 
-  it("le cornici: una per tutte, una per tipo, aiuti, energie, rare e cromatiche", () => {
+  it("le cornici: una per tutte, una per tipo, aiuti, rare e cromatiche", () => {
     const cornici = voci.filter((a) => a.cartella === "cornici").map((a) => a.nome);
-    expect(cornici.sort()).toEqual(["carta", ...TIPI, "aiuto", "energia", "rara", "cromatica"].sort());
+    expect(cornici.sort()).toEqual(["carta", ...TIPI, "aiuto", "rara", "cromatica"].sort());
   });
 
   it("il controllo riconosce i file giusti e segnala un tema che non esiste", () => {

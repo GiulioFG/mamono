@@ -27,10 +27,10 @@ function percento(x: number): string {
   return `${(x * 100).toLocaleString("it-IT", { maximumFractionDigits: 2 })}%`;
 }
 
-/** Cosa c'è in una busta, in una riga: «5 comuni · 2 non comuni · 1 rara · 1 energia». */
+/** Cosa c'è in una busta, in una riga: «5 comuni · 2 non comuni · 1 rara». */
 function dentro(serie: SerieBusta): string {
   const s = BUSTE[serie].schema;
-  const pezzi = [`${s.comuni} comuni`, `${s.noncomuni} non comuni`, `${s.rare} ${s.rare === 1 ? "rara" : "rare"}`, "1 energia"];
+  const pezzi = [`${s.comuni} comuni`, `${s.noncomuni} non comuni`, `${s.rare} ${s.rare === 1 ? "rara" : "rare"}`];
   return pezzi.join(" · ");
 }
 

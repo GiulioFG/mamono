@@ -1,11 +1,11 @@
 import { suona } from "../audio/audio.ts";
 import { POSTI_MAZZO, completezza, salvaMazzo, svuotaMazzo, usaMazzo } from "../avventura/partita.ts";
 import { CARTE, carta, cartaCreatura, nomeTipo } from "../carte/carte.ts";
-import { CARTE_PER_MAZZO, problemiMazzo } from "../carte/mazzi.ts";
+import { BASI_MINIME, CARTE_PER_MAZZO, problemiMazzo } from "../carte/mazzi.ts";
 import { coloreDi } from "../grafica/icone.ts";
 import { TIPI, type Tipo } from "../motore/tipi.ts";
 import { esc, html, torna, vai, type Dopo, type Schermata } from "./app.ts";
-import { htmlArte, htmlCarta, htmlEnergia } from "./carta-vista.ts";
+import { htmlArte, htmlCarta, htmlMana, htmlTipo } from "./carta-vista.ts";
 import {
   carteDellaCollezione,
   copertinaMazzo,
@@ -13,7 +13,6 @@ import {
   filtraCarte,
   puoAggiungere,
   raggruppaMazzo,
-  riempiConEnergie,
   stesseCarte,
   tipiPresenti,
   togliUna,
@@ -69,7 +68,7 @@ const mazzi: Schermata = (sezione, dati: DatiMazzi) => {
     const c = completezza(p);
     const totale = Object.values(p.collezione).reduce((s, n) => s + n, 0);
     corpo.querySelector(".mazzi-collezione")!.innerHTML =
-      `Collezione: <b>${totale}</b> carte, <b>${c.avute}</b>/${c.totale} diverse. Le energie di base sono illimitate.`;
+      `Collezione: <b>${totale}</b> carte, <b>${c.avute}</b>/${c.totale} diverse.`;
     posti.innerHTML = p.mazzi
       .map((m, i) => {
         const n = m.carte.length;
@@ -83,7 +82,7 @@ const mazzi: Schermata = (sezione, dati: DatiMazzi) => {
             <button type="button" class="mazzi-copertina" aria-label="${n ? "Modifica" : "Crea"} ${esc(m.nome)}">${cop ? htmlArte(cop) : '<span class="mazzi-piu">+</span>'}</button>
             <div class="mazzi-info">
               <h2>${attivo ? '<span class="mazzi-stella" title="Il mazzo che usi nei duelli">★</span>' : ""}${esc(m.nome)}</h2>
-              <p class="mazzi-conto"><span><b>${n}</b>/${CARTE_PER_MAZZO}</span> <span class="mazzi-tipi">${tipi.map((t) => htmlEnergia(t)).join("")}</span></p>
+              <p class="mazzi-conto"><span><b>${n}</b>/${CARTE_PER_MAZZO}</span> <span class="mazzi-tipi">${tipi.map((t) => htmlTipo(t)).join("")}</span></p>
               <p class="mazzi-stato ${valido ? "ok" : n ? "ko" : ""}">${stato}</p>
             </div>
             <div class="mazzi-azioni">
@@ -157,16 +156,8 @@ const GENERI: Array<[GenereFiltro, string]> = [
   ["tutte", "Tutte"],
   ["creatura", "Creature"],
   ["aiuto", "Aiuti"],
-  ["energia", "Energie"],
 ];
 const NOME_MAZZO_MASSIMO = 20;
-
-/** La piccola illustrazione di una riga del mazzo. */
-function mini(id: string): string {
-  const c = carta(id);
-  if (c.genere === "energia") return htmlEnergia(c.tipo, "editor-mini-energia");
-  return htmlArte(id);
-}
 
 const editor: Schermata = (sezione, dati: DatiEditor) => {
   if (alTitoloSenzaPartita()) return;
@@ -194,7 +185,7 @@ const editor: Schermata = (sezione, dati: DatiEditor) => {
       <section class="editor-collezione" aria-label="La tua collezione">
         <div class="editor-filtri">
           <div class="editor-chips" role="group" aria-label="Genere">${GENERI.map(([g, t]) => `<button type="button" class="col-chip" data-genere="${g}" aria-pressed="${g === genere}">${t}</button>`).join("")}</div>
-          <div class="editor-chips editor-chips-tipo" role="group" aria-label="Tipo">${TIPI.map((t) => `<button type="button" class="col-chip col-chip-tipo" data-tipo="${t}" aria-pressed="false" title="${nomeTipo(t)}">${htmlEnergia(t)}</button>`).join("")}</div>
+          <div class="editor-chips editor-chips-tipo" role="group" aria-label="Tipo">${TIPI.map((t) => `<button type="button" class="col-chip col-chip-tipo" data-tipo="${t}" aria-pressed="false" title="${nomeTipo(t)}">${htmlTipo(t)}</button>`).join("")}</div>
         </div>
         <p class="editor-suggerimento">Tocca una carta per metterla nel mazzo · <b>i</b> per guardarla</p>
         <div class="editor-griglia"></div>
@@ -202,7 +193,6 @@ const editor: Schermata = (sezione, dati: DatiEditor) => {
       <section class="editor-mazzo" aria-label="Il mazzo">
         <div class="editor-stato"></div>
         <div class="editor-strumenti">
-          <button type="button" class="bottone piccolo editor-riempi">Riempi con energie</button>
           <button type="button" class="bottone piccolo editor-togli-tutto">Togli tutto</button>
         </div>
         <div class="editor-elenco"></div>
@@ -244,7 +234,7 @@ const editor: Schermata = (sezione, dati: DatiEditor) => {
       const libere = copieLibere(id, collezione, carte);
       const dentro = carte.filter((x) => x === id).length;
       const puo = puoAggiungere(id, collezione, carte).si;
-      el.querySelector(".editor-libere")!.textContent = libere === Infinity ? "∞ libere" : `${libere} ${libere === 1 ? "libera" : "libere"}`;
+      el.querySelector(".editor-libere")!.textContent = `${libere} ${libere === 1 ? "libera" : "libere"}`;
       el.querySelector(".editor-dentro")!.textContent = dentro ? String(dentro) : "";
       el.classList.toggle("esaurita", !puo);
       el.classList.toggle("usata", dentro > 0);
@@ -262,14 +252,13 @@ const editor: Schermata = (sezione, dati: DatiEditor) => {
       return c?.genere === "creatura" && c.stadio === "base";
     }).length;
     const creature = gruppi[0].totale;
-    const riassunto = `Base ${basi} · Evolute ${creature - basi} · Aiuti ${gruppi[1].totale} · Energie ${gruppi[2].totale}`;
+    const riassunto = `Base ${basi} · Evolute ${creature - basi} · Aiuti ${gruppi[1].totale}`;
     sezione.querySelector(".editor-stato")!.innerHTML = problemi.length
       ? `<p class="editor-riassunto">${riassunto}</p><ul class="editor-problemi">${problemi
           .slice(0, 4)
           .map((x) => `<li>${esc(x)}</li>`)
           .join("")}${problemi.length > 4 ? `<li>…e altri ${problemi.length - 4}.</li>` : ""}</ul>`
       : `<p class="editor-riassunto">${riassunto}</p><p class="editor-ok">✓ Il mazzo è pronto: puoi salvarlo.</p>`;
-    sezione.querySelector<HTMLButtonElement>(".editor-riempi")!.disabled = n >= CARTE_PER_MAZZO;
     sezione.querySelector<HTMLButtonElement>(".editor-togli-tutto")!.disabled = n === 0;
     elenco.innerHTML = n
       ? gruppi
@@ -278,22 +267,21 @@ const editor: Schermata = (sezione, dati: DatiEditor) => {
             (g) => `<section class="editor-gruppo">
               <h3>${g.titolo} <small>${g.totale}</small></h3>
               <ul>${g.righe
-                .map(({ id, n: quante }) => {
+                .map(({ id }) => {
                   const c = carta(id);
                   const colore = c.genere === "aiuto" ? "#c9b48a" : coloreDi(c.tipo);
                   const sotto = c.genere === "creatura" ? (c.stadio === "base" ? "base" : `da ${esc(carta(c.evolveDa!).nome)}`) : "";
                   return `<li class="editor-riga" data-id="${id}" style="--tipo:${colore}">
-                    <button type="button" class="editor-riga-vedi" aria-label="Guarda ${esc(c.nome)}"><span class="editor-mini">${mini(id)}</span><span class="editor-riga-nome">${esc(c.nome)}${sotto ? `<small>${sotto}</small>` : ""}</span></button>
-                    <button type="button" class="editor-meno" aria-label="Togli una ${esc(c.nome)}">−</button>
-                    <b class="editor-n">${quante}</b>
-                    <button type="button" class="editor-piu" aria-label="Aggiungi una ${esc(c.nome)}" ${puoAggiungere(id, collezione, carte).si ? "" : "disabled"}>+</button>
+                    <button type="button" class="editor-riga-vedi" aria-label="Guarda ${esc(c.nome)}"><span class="editor-mini">${htmlArte(id)}</span><span class="editor-riga-nome">${esc(c.nome)}${sotto ? `<small>${sotto}</small>` : ""}</span></button>
+                    ${htmlMana(c.costo, "editor-costo")}
+                    <button type="button" class="editor-meno" aria-label="Togli ${esc(c.nome)}">−</button>
                   </li>`;
                 })
                 .join("")}</ul>
             </section>`,
           )
           .join("")
-      : `<p class="editor-vuoto">Il mazzo è vuoto. Tocca le carte della collezione per metterle dentro: servono ${CARTE_PER_MAZZO} carte e almeno una creatura Base.</p>`;
+      : `<p class="editor-vuoto">Il mazzo è vuoto. Tocca le carte della collezione per metterle dentro: servono ${CARTE_PER_MAZZO} carte tutte diverse e almeno ${BASI_MINIME} creature Base.</p>`;
   };
 
   const aggiorna1 = () => {
@@ -324,7 +312,7 @@ const editor: Schermata = (sezione, dati: DatiEditor) => {
   const guarda = (id: string) => {
     const avute = collezione[id] ?? 0;
     const dentro = carte.filter((x) => x === id).length;
-    const nota = carta(id).genere === "energia" ? `Energia di base: illimitata. Nel mazzo: ${dentro}.` : `Ne hai ${avute} · nel mazzo: ${dentro}`;
+    const nota = `Ne hai ${avute} · ${dentro ? "è nel mazzo" : "non è nel mazzo"}`;
     void cartaGrande(id, nota);
   };
 
@@ -343,7 +331,6 @@ const editor: Schermata = (sezione, dati: DatiEditor) => {
     if (!riga) return;
     const id = riga.dataset.id!;
     if (t.closest(".editor-meno")) togli(id);
-    else if (t.closest(".editor-piu")) aggiungi(id);
     else if (t.closest(".editor-riga-vedi")) guarda(id);
   });
 
@@ -372,19 +359,6 @@ const editor: Schermata = (sezione, dati: DatiEditor) => {
     sezione.querySelectorAll<HTMLElement>(".editor-schede [data-scheda]").forEach((x) => x.setAttribute("aria-selected", String(x === b)));
   });
 
-  sezione.querySelector(".editor-riempi")!.addEventListener("click", () => {
-    const pieno = riempiConEnergie(carte);
-    if (pieno.length === carte.length) {
-      suona("annulla");
-      avviso(carte.length >= CARTE_PER_MAZZO ? "Il mazzo è già pieno." : "Prima metti qualche creatura: le energie seguono i loro tipi.");
-      return;
-    }
-    const aggiunte = pieno.length - carte.length;
-    carte = pieno;
-    suona("energia");
-    avviso(`Aggiunte ${aggiunte} energie.`);
-    aggiorna1();
-  });
   sezione.querySelector(".editor-togli-tutto")!.addEventListener("click", async () => {
     if (!(await conferma("Togliere tutte le carte dal mazzo? Restano nella collezione.", { si: "Togli tutto", no: "No", pericolo: true }))) return;
     carte = [];

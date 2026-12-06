@@ -6,7 +6,7 @@ import { MAPPA_ALTEZZA, MAPPA_LARGHEZZA, POSIZIONI, cammino, canvasIconaLuogo, c
 import { LATO_SPRITE, disegnaPersonaggio } from "../grafica/sprite.ts";
 import { TIPI } from "../motore/tipi.ts";
 import { esc, vai, type Schermata } from "./app.ts";
-import { htmlEnergia, htmlSigillo } from "./carta-vista.ts";
+import { htmlSigillo, htmlTipo } from "./carta-vista.ts";
 import { chiudiDialoghi, dialogo } from "./dialogo.ts";
 import { ascolta, creaPad, premuto, type Tasto } from "./input.ts";
 import "./luogo.css";
@@ -77,7 +77,7 @@ function htmlPannello(id: string, p: Partita): string {
     : "";
   return `<div class="mondo-testa">
       <h2>${esc(l.nome)}</h2>
-      ${tipo ? `<p class="mondo-tipo">${htmlEnergia(tipo)} Circolo ${esc(DEL_CIRCOLO[tipo])}</p>` : ""}
+      ${tipo ? `<p class="mondo-tipo">${htmlTipo(tipo)} Circolo ${esc(DEL_CIRCOLO[tipo])}</p>` : ""}
     </div>
     <p class="mondo-descrizione">${esc(l.descrizione)}</p>
     ${duellanti.length ? `<p class="mondo-conto">Duellanti battuti: <strong>${vinti} su ${duellanti.length}</strong></p><ul class="mondo-duellanti">${righe}</ul>` : ""}

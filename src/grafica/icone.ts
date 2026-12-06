@@ -1,35 +1,31 @@
-import type { Requisito } from "../carte/modello.ts";
 import type { Tipo } from "../motore/tipi.ts";
 import { COLORE } from "../ui/ritratto.ts";
 
 /**
- * Le figure di ripiego disegnate dal codice in SVG: simboli delle energie, illustrazioni degli
+ * Le figure di ripiego disegnate dal codice in SVG: simboli dei tipi, illustrazioni degli
  * aiuti, sigilli. Ognuna si sostituisce con un file in `asset/` (vedi `asset/catalogo.ts`): chi
  * le usa passa da `schermi/carta-vista.ts`, che sceglie fra il file e queste.
  */
 
 export { COLORE };
 
-/** Il colore di un tipo, con «incolore» grigio chiaro. */
-export function coloreDi(t: Requisito): string {
-  return t === "incolore" ? "#e6e2d6" : COLORE[t];
+/** Il colore di un tipo. */
+export function coloreDi(t: Tipo): string {
+  return COLORE[t];
 }
 
-const GLIFO: Record<Requisito, string> = {
+const GLIFO: Record<Tipo, string> = {
   brace: '<path d="M12 2.5c1.2 4 5.5 5.6 5.5 11.2a5.5 5.5 0 0 1-11 0c0-2.8 1.6-4.6 2.6-6.4.2 1.9 1 2.9 2.1 3.1-.4-3 .3-5.6.8-7.9z"/>',
   germoglio: '<path d="M5 19.5C4.6 10.4 10.6 4.3 20 4.2c.1 9.4-6.3 15.6-15 15.3z"/><path d="M5.5 18.8l8-8" stroke-width="1.6" fill="none"/>',
   pietra: '<path d="M3.5 16.5l3-8.5 6-4 6.5 5.2 1.2 7.8-7.4 3.2z"/><path d="M6.5 8l5 3.5 7.5-2.3M11.5 11.5l.8 8.7" stroke-width="1.2" fill="none"/>',
   tuono: '<path d="M13.5 2 5 13.6h6.2L9.2 22l9.3-13h-6.3l3.3-7z"/>',
   marea: '<path d="M12 2.5c3.9 5.7 6.8 8.8 6.8 12.6a6.8 6.8 0 0 1-13.6 0c0-3.8 2.9-6.9 6.8-12.6z"/>',
   ombra: '<path d="M15.2 3.2a9 9 0 1 0 5.6 13.3A7.6 7.6 0 0 1 15.2 3.2z"/>',
-  incolore: '<path d="M12 3.2l2.6 5.5 6 .7-4.4 4.1 1.2 6-5.4-3-5.4 3 1.2-6-4.4-4.1 6-.7z"/>',
 };
 
-/** Il simbolo di un'energia: glifo chiaro su un disco del colore del tipo. */
-export function svgEnergia(t: Requisito): string {
-  const scuro = t === "incolore" ? "#8a8578" : "#1b1a22";
-  const glifo = t === "incolore" ? "#5e5a50" : "#fffaf0";
-  return `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="${coloreDi(t)}" stroke="${scuro}" stroke-width="1.6"/><g fill="${glifo}" stroke="${glifo}" stroke-linejoin="round" transform="translate(2.4 2.4) scale(.8)">${GLIFO[t]}</g></svg>`;
+/** Il simbolo di un tipo: glifo chiaro su un disco del colore del tipo. */
+export function svgTipo(t: Tipo): string {
+  return `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="${coloreDi(t)}" stroke="#1b1a22" stroke-width="1.6"/><g fill="#fffaf0" stroke="#fffaf0" stroke-linejoin="round" transform="translate(2.4 2.4) scale(.8)">${GLIFO[t]}</g></svg>`;
 }
 
 /** Illustrazioni degli aiuti (viewBox 100×100): oggetti semplici, contorno scuro. */
@@ -71,15 +67,6 @@ const AIUTO: Record<string, string> = {
 
 export function svgAiuto(id: string): string {
   return `<svg viewBox="0 0 100 100" aria-hidden="true" class="arte-svg">${AIUTO[id] ?? AIUTO.taccuino}</svg>`;
-}
-
-/** L'illustrazione di una carta Energia: il simbolo grande, con raggi. */
-export function svgArteEnergia(t: Tipo): string {
-  const raggi = Array.from({ length: 12 }, (_, i) => {
-    const a = (i * Math.PI) / 6;
-    return `<path d="M${50 + Math.cos(a) * 30} ${50 + Math.sin(a) * 30}L${50 + Math.cos(a) * 44} ${50 + Math.sin(a) * 44}" />`;
-  }).join("");
-  return `<svg viewBox="0 0 100 100" aria-hidden="true" class="arte-svg"><g stroke="${COLORE[t]}" stroke-width="5" stroke-linecap="round" opacity=".7">${raggi}</g><g transform="translate(22 22) scale(2.333)">${svgEnergia(t).replace(/^<svg[^>]*>|<\/svg>$/g, "")}</g></svg>`;
 }
 
 /** Un sigillo: esagono dorato con il simbolo del tipo. */

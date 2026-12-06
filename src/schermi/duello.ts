@@ -5,10 +5,9 @@ import type { Premio } from "../avventura/economia.ts";
 import { esitoDuello, mazzoInUso, semeDuello } from "../avventura/partita.ts";
 import { spriteDi } from "../avventura/personaggi.ts";
 import { valutaSfida, vinciSfida, type Sfida } from "../avventura/sfide.ts";
-import { carta, nomeTipo, tipoEnergia } from "../carte/carte.ts";
+import { carta, nomeTipo } from "../carte/carte.ts";
 import { mossaIA, preparaIA } from "../duello/ia.ts";
 import {
-  POSTI_PANCHINA,
   basiInMano,
   esegui,
   nuovoDuello,
@@ -23,7 +22,7 @@ import {
 } from "../duello/regole.ts";
 import { htmlRitrattoPersonaggio } from "../grafica/ritratto-personaggio.ts";
 import { esc, vai, type Dopo, type Schermata } from "./app.ts";
-import { aspettoDelLato, htmlBusta, htmlCarta, htmlDorso, htmlEnergia, htmlSigillo } from "./carta-vista.ts";
+import { aspettoDelLato, htmlBusta, htmlCarta, htmlDorso, htmlSigillo } from "./carta-vista.ts";
 import { ZONE, creaTavolo, disegnaCampo, disegnaMano, elementoCreatura, elementoMano, type Disegno, type Tavolo, type Zona } from "./duello-campo.ts";
 import { FogliDuello, type Modo } from "./duello-fogli.ts";
 import { Trascinamento, type Meta, type Presa } from "./duello-trascina.ts";
@@ -104,7 +103,8 @@ class SchermoDuello {
 
   private risolviScelta: ((d: Decisione) => void) | null = null;
   private finePreparazione: (() => void) | null = null;
-  private prep: { attiva: number | null; panchina: number[] } = { attiva: null, panchina: [] };
+  /** In preparazione: quale carta della mano hai scelto come attiva (la panchina si riempie giocando). */
+  private prep: { attiva: number | null } = { attiva: null };
 
   /** Chiude l'attesa in corso (un tocco o A durante le mosse fanno andare avanti). */
   private salta: (() => void) | null = null;
@@ -132,8 +132,8 @@ class SchermoDuello {
     sezione: HTMLElement,
     private readonly id: string,
     private readonly dopo: Dopo | undefined,
-    /** Il mazzo con cui giochi: serve anche alla fine, per le sfide «di un tipo solo». */
-    private readonly mazzo: string[],
+    /** Il mazzo con cui giochi. */
+    mazzo: string[],
     private readonly sfida: Sfida | undefined,
   ) {
     this.a = cercaAvversario(id);
@@ -143,7 +143,7 @@ class SchermoDuello {
       seme = r.seme;
       return r.partita;
     });
-    this.s = nuovoDuello({ seme, mazzi: [mazzo, this.a.mazzo], nomi: [p.nome, this.a.nome], premi: this.a.premi });
+    this.s = nuovoDuello({ seme, mazzi: [mazzo, this.a.mazzo], nomi: [p.nome, this.a.nome], ko: this.a.ko });
     this.vista = structuredClone(this.s);
 
     const intestazione = `<span class="du-ritratto">${htmlRitrattoPersonaggio(spriteDi(id), "du-ritratto-img")}</span><span class="du-chi"><b>${esc(this.a.nome)}</b><small>${esc(this.a.titolo)}</small></span>`;
@@ -206,7 +206,7 @@ class SchermoDuello {
   private async intro(): Promise<void> {
     this.modo = "intro";
     this.disegnaComandi();
-    const premi = Array.from({ length: this.a.premi }, () => htmlDorso("du-premio")).join("");
+    const pallini = Array.from({ length: this.a.ko }, () => '<span class="du-ko-pallino"></span>').join("");
     const box = document.createElement("div");
     box.className = "du-intro";
     box.innerHTML = `
@@ -215,7 +215,7 @@ class SchermoDuello {
         <div class="du-vs-x" aria-hidden="true">VS</div>
         <div class="du-vs-lato du-vs-loro">${htmlRitrattoPersonaggio(spriteDi(this.id), "du-vs-ritratto")}<b>${esc(this.a.nome)}</b><small>${esc(this.a.titolo)}</small></div>
       </div>
-      <div class="du-vs-premi"><span class="du-premi-carte">${premi}</span><span>${this.a.premi === 1 ? "Un premio" : `${this.a.premi} premi`} a testa da prendere</span></div>
+      <div class="du-vs-premi"><span class="du-ko-pallini">${pallini}</span><span>Vince chi manda KO ${this.a.ko} creature</span></div>
       <p class="du-intro-testo">${esc(this.a.nome)} accetta la sfida!</p>
       <div class="du-intro-moneta"></div>
       <p class="du-intro-tocca">tocca per andare avanti</p>`;
@@ -253,7 +253,7 @@ class SchermoDuello {
 
   private preparazione(): Promise<void> {
     this.modo = "preparazione";
-    this.prep = { attiva: null, panchina: [] };
+    this.prep = { attiva: null };
     this.disegnaPreparazione();
     const basi = basiInMano(this.s.giocatori[0]);
     this.mettiFuoco(elementoMano(this.t, basi[0] ?? 0), false);
@@ -263,22 +263,20 @@ class SchermoDuello {
   private disegnaPreparazione(): void {
     const s = this.s;
     const g = s.giocatori[0];
-    const finta = (i: number): InGioco => ({ id: -(i + 1), carta: g.mano[i], sotto: [], energie: [], danni: 0, veleno: false, stato: null, entrataAlTurno: 0 });
+    const finta = (i: number): InGioco => ({ id: -(i + 1), carta: g.mano[i], sotto: [], danni: 0, veleno: false, stato: null, entrataAlTurno: 0 });
     const vista = structuredClone(s);
     vista.giocatori[0].attiva = this.prep.attiva === null ? null : finta(this.prep.attiva);
-    vista.giocatori[0].panchina = this.prep.panchina.map(finta);
     this.vista = vista;
     disegnaCampo(this.t, vista, { vuotaAttiva: ["Attiva", "tocca una Base"], copriAvversario: true });
     const etichette = new Map<number, string>();
     if (this.prep.attiva !== null) etichette.set(this.prep.attiva, "Attiva");
-    this.prep.panchina.forEach((i) => etichette.set(i, "Panchina"));
     disegnaMano(this.t, g.mano, { giocabili: new Set(basiInMano(g)), etichette });
     this.disegnaComandi();
     this.t.radice.dataset.modo = this.modo;
     this.invito(
       this.prep.attiva === null
-        ? "Prepara il campo: tocca una creatura Base della mano per farla tua attiva."
-        : `Ora, se vuoi, fino a ${POSTI_PANCHINA} creature Base in panchina. Poi «Pronto!».`,
+        ? "Scegli la tua attiva: tocca una creatura Base della mano. È gratis."
+        : "Pronto? La panchina la riempi giocando, col mana.",
     );
     this.ripristinaFuoco();
   }
@@ -289,20 +287,16 @@ class SchermoDuello {
       avviso("All'inizio in campo vanno solo creature Base.");
       return;
     }
-    const p = this.prep;
     suona("conferma");
-    if (p.attiva === i) p.attiva = null;
-    else if (p.panchina.includes(i)) p.panchina = p.panchina.filter((x) => x !== i);
-    else if (p.attiva === null) p.attiva = i;
-    else if (p.panchina.length < POSTI_PANCHINA) p.panchina.push(i);
-    else avviso(`In panchina ci stanno ${POSTI_PANCHINA} creature.`);
+    // Un tocco sceglie, un tocco su un'altra Base cambia idea, un tocco sulla stessa la toglie.
+    this.prep.attiva = this.prep.attiva === i ? null : i;
     this.disegnaPreparazione();
   }
 
   private async confermaPreparazione(): Promise<void> {
-    const { attiva, panchina } = this.prep;
+    const { attiva } = this.prep;
     if (attiva === null || this.modo !== "preparazione") return;
-    let s = prepara(this.s, 0, attiva, panchina);
+    let s = prepara(this.s, 0, attiva);
     const prima = s.registro.length;
     s = preparaIA(s, 1, this.a.livello);
     const voci = s.registro.slice(prima);
@@ -313,7 +307,6 @@ class SchermoDuello {
       if (el) el.dataset.ig = String(vero);
     };
     rinomina(-(attiva + 1), g0.attiva!.id);
-    panchina.forEach((i, k) => rinomina(-(i + 1), g0.panchina[k].id));
 
     this.s = s;
     this.vista = primaDelleVoci(s, voci);
@@ -426,7 +419,7 @@ class SchermoDuello {
     // non riesce) e si paga subito, per la stessa ragione dell'esito qui sopra.
     let sfida = "";
     if (this.sfida) {
-      const v = valutaSfida(this.sfida, this.s, this.mazzo);
+      const v = valutaSfida(this.sfida, this.s);
       let premio: Premio | null = null;
       if (v.riuscita) {
         const r = vinciSfida(partita(), this.sfida);
@@ -571,18 +564,6 @@ class SchermoDuello {
         bagliore(elementoCreatura(t, lato, v.posto));
         break;
       }
-      case "energia": {
-        if (lato === null) break;
-        const el = elementoCreatura(t, lato, v.posto);
-        if (el) {
-          const meta = el.querySelector(".cr-energie")!.getBoundingClientRect();
-          const da = this.rettangoloCarta(this.origine(lato, mossa), 30);
-          await vola(t.strato, htmlEnergia(tipoEnergia(v.carta)), new DOMRect(da.left, da.top, 30, 30), new DOMRect(meta.right - 16, meta.top - 4, 18, 18), 420, "du-volo-energia");
-        }
-        applica();
-        pop(elementoCreatura(t, lato, v.posto)?.querySelector(".cr-energie .energia:last-child") ?? null);
-        break;
-      }
       case "aiuto":
         cartaInMostra(t.strato, htmlCarta(v.carta), Math.max(900, durata * 0.95));
         applica();
@@ -635,13 +616,6 @@ class SchermoDuello {
         }
         break;
       }
-      case "scarta-energia": {
-        if (lato === null) break;
-        const el = elementoCreatura(t, lato, v.posto);
-        if (el) numero(t.strato, el, v.quante === 1 ? "−1 energia" : `−${v.quante} energie`, "via-energia");
-        applica();
-        break;
-      }
       case "ko": {
         if (lato === null) break;
         const el = elementoCreatura(t, lato, v.posto);
@@ -652,11 +626,17 @@ class SchermoDuello {
         applica();
         break;
       }
-      case "premio": {
+      case "punto": {
         if (lato === null) break;
-        const da = this.rettangoloCarta(t.lati[lato].premi.getBoundingClientRect(), 34);
-        await vola(t.strato, htmlDorso(), da, this.arrivoInMano(lato), 460);
-        applica(this.vista.giocatori[lato].mano.length);
+        applica();
+        const pallini = t.lati[lato].punteggio.querySelectorAll(".du-ko-pallino.pieno");
+        pop(pallini[pallini.length - 1] ?? null);
+        break;
+      }
+      case "mana": {
+        if (lato === null) break;
+        applica();
+        pop(t.lati[lato].punteggio.querySelector(".du-mana"));
         break;
       }
       default:
@@ -1002,25 +982,14 @@ class SchermoDuello {
       const testo = p.attiva === null ? `${nome} sarà la tua attiva` : `${nome} attiva al posto di ${carta(g.mano[p.attiva]).nome}`;
       mete.push({ el: this.t.lati[0].attiva, testo, fai: () => this.posaPreparazione(i, "attiva") });
     }
-    if (!p.panchina.includes(i) && p.panchina.length < POSTI_PANCHINA) {
-      mete.push({ el: this.t.lati[0].panchina, testo: `${nome} in panchina`, fai: () => this.posaPreparazione(i, "panchina") });
-    }
     // Dal campo si può anche rimettere in mano (dalla mano basta un tocco).
     if (sulCampo) mete.push({ el: this.t.mano, testo: `${nome} torna in mano`, fai: () => this.posaPreparazione(i, "mano") });
-    if (!mete.length) return `In panchina ci stanno ${POSTI_PANCHINA} creature.`;
-    return { fantasma: sulCampo ? fantasmaCreatura(el) : htmlCarta(id, { piccola: true }), invito: `${nome}: lasciala sul posto dell'attiva o in panchina.`, mete };
+    if (!mete.length) return null;
+    return { fantasma: sulCampo ? fantasmaCreatura(el) : htmlCarta(id, { piccola: true }), invito: `${nome}: lasciala sul posto dell'attiva.`, mete };
   }
 
-  private posaPreparazione(i: number, dove: "attiva" | "panchina" | "mano"): void {
-    const p = this.prep;
-    const eraAttiva = p.attiva === i;
-    p.panchina = p.panchina.filter((x) => x !== i);
-    if (eraAttiva) p.attiva = null;
-    if (dove === "attiva") {
-      // Chi era attiva scende in panchina, se c'è posto (sennò torna in mano).
-      if (p.attiva !== null && p.panchina.length < POSTI_PANCHINA) p.panchina.push(p.attiva);
-      p.attiva = i;
-    } else if (dove === "panchina") p.panchina.push(i);
+  private posaPreparazione(i: number, dove: "attiva" | "mano"): void {
+    this.prep.attiva = dove === "attiva" ? i : null;
     this.disegnaPreparazione();
   }
 

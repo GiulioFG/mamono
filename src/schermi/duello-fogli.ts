@@ -1,8 +1,8 @@
-import { carta, cartaCreatura, scrittaDanno, tipoEnergia } from "../carte/carte.ts";
-import { POSTI_PANCHINA, possibili, prendi, pvRimasti, type Azione, type Lato, type Posto, type StatoDuello } from "../duello/regole.ts";
+import { carta, cartaCreatura, scrittaDanno } from "../carte/carte.ts";
+import { COSTO_RITIRATA, MANA_MASSIMO, POSTI_PANCHINA, possibili, prendi, pvRimasti, type Azione, type Lato, type Posto, type StatoDuello } from "../duello/regole.ts";
 import { coloreDi } from "../grafica/icone.ts";
 import { esc } from "./app.ts";
-import { aspettoDelLato, htmlArte, htmlCarta, htmlCosto, htmlEnergia, type QualeAspetto } from "./carta-vista.ts";
+import { aspettoDelLato, htmlArte, htmlCarta, htmlMana, type QualeAspetto } from "./carta-vista.ts";
 import { elementoCreatura, type Tavolo } from "./duello-campo.ts";
 import {
   condizioni,
@@ -52,12 +52,13 @@ export interface ContestoFogli {
 const REGOLE = `
   <h2>Regole in breve</h2>
   <ul class="du-regole">
-    <li><b>Come si vince.</b> Prendi l'ultimo premio, oppure lascia l'avversario senza creature in campo o senza carte da pescare.</li>
-    <li><b>Il tuo turno.</b> Peschi una carta, poi nell'ordine che vuoi: metti creature Base in panchina (al massimo ${POSTI_PANCHINA}), evolvi, dai <i>una</i> energia, giochi gli aiuti che vuoi, al massimo una ritirata. Il turno finisce quando attacchi o quando premi «Fine turno».</li>
-    <li><b>Evoluzioni.</b> Si giocano sopra la creatura giusta, ma non nel primo turno di nessuno dei due e non su chi è entrato in campo nello stesso turno.</li>
-    <li><b>Attacchi.</b> Si pagano con le energie attaccate (la stella vale qualsiasi energia). Sul punto debole i danni raddoppiano; la resistenza ne toglie 20.</li>
-    <li><b>Ritirata.</b> Scarta tante energie quante ne chiede la carta e scambia l'attiva con una della panchina.</li>
-    <li><b>KO.</b> Chi manda KO una creatura prende un premio; chi l'ha persa sceglie una nuova attiva dalla panchina.</li>
+    <li><b>Come si vince.</b> Manda KO le creature che chiede l'avversario (i pallini accanto al mana), oppure lascialo senza creature in campo o senza carte da pescare.</li>
+    <li><b>Il mana.</b> Al tuo primo turno ne hai 1, poi uno in più a ogni turno, fino a ${MANA_MASSIMO}. Paga tutto, e quello che non spendi si perde.</li>
+    <li><b>Il tuo turno.</b> Peschi una carta, poi nell'ordine che vuoi e finché hai mana: evochi creature in panchina (al massimo ${POSTI_PANCHINA}), evolvi, giochi aiuti, al massimo una ritirata. Il turno finisce quando attacchi o quando premi «Fine turno». Chi comincia non attacca nel suo primo turno.</li>
+    <li><b>Evoluzioni.</b> Ogni creatura si può evocare da sola; giocata sopra quella da cui evolve costa solo la differenza, anche se è appena entrata.</li>
+    <li><b>Attacchi.</b> Costano il mana scritto accanto. Sul punto debole i danni raddoppiano; la resistenza ne toglie 20.</li>
+    <li><b>Ritirata.</b> Costa ${COSTO_RITIRATA} mana e scambia l'attiva con una della panchina.</li>
+    <li><b>KO.</b> Ogni KO è un punto per chi l'ha fatto; chi ha perso la creatura sceglie una nuova attiva dalla panchina.</li>
     <li><b>Condizioni</b> (solo sull'attiva; tornare in panchina o evolvere le toglie): <i>Veleno</i> 10 danni a ogni fine turno · <i>Sonno</i> niente attacchi né ritirate, a fine turno una moneta può svegliarla · <i>Paralisi</i> ferma per un turno · <i>Confuso</i> quando attacca lancia una moneta: con croce si fa 20 danni e l'attacco salta.</li>
   </ul>`;
 
@@ -207,10 +208,10 @@ export class FogliDuello {
           parti.push(`danno previsto <b>${o.previsto}</b>${extra}`);
         }
         if (!o.azione) {
-          parti.push(o.mancano.length && s0(o.motivo).startsWith("Manc") ? `<span class="du-mancano">mancano ${o.mancano.map((r) => htmlEnergia(r)).join("")}</span>` : esc(s0(o.motivo)));
+          parti.push(o.manca && s0(o.motivo).startsWith("Costa") ? `<span class="du-mancano">${esc(s0(o.motivo))}</span>` : esc(s0(o.motivo)));
         }
         voci.push({
-          testo: `<span class="du-att">${htmlCosto(a.costo)}<span class="du-att-nome">${esc(a.nome)}</span><span class="du-att-danno">${scrittaDanno(a)}</span></span>`,
+          testo: `<span class="du-att">${htmlMana(a.costo, "costo")}<span class="du-att-nome">${esc(a.nome)}</span><span class="du-att-danno">${scrittaDanno(a)}</span></span>`,
           nota: parti.join("<br>"),
           spenta: !o.azione,
           azione: () => {
@@ -220,10 +221,9 @@ export class FogliDuello {
       }
       const r = opzioneRitirata(this.c.stato(), 0);
       if (r) {
-        const costo = r.costo ? `<span class="costo">${Array.from({ length: r.costo }, () => htmlEnergia("incolore")).join("")}</span>` : "";
         voci.push({
-          testo: `<span class="du-att">${costo}<span class="du-att-nome">Ritirata</span></span>`,
-          nota: r.motivo ? esc(r.motivo) : r.costo ? `scarta ${r.costo === 1 ? "un'energia" : `${r.costo} energie`} e scambia con la panchina` : "gratis: scambia con la panchina",
+          testo: `<span class="du-att">${htmlMana(r.costo, "costo")}<span class="du-att-nome">Ritirata</span></span>`,
+          nota: r.motivo ? esc(r.motivo) : "scambia l'attiva con una della panchina",
           spenta: !r.mosse.length,
           azione: () => this.apriRitirata(),
         });
@@ -282,7 +282,7 @@ export class FogliDuello {
       const c = cartaCreatura(ig.carta);
       return {
         testo: this.conMini(ig.carta, esc(c.nome)),
-        nota: `PV ${pvRimasti(ig)}/${c.pv} · ${ig.energie.length === 1 ? "1 energia" : `${ig.energie.length} energie`}`,
+        nota: `PV ${pvRimasti(ig)}/${c.pv}`,
         azione: () => this.c.decidi(m),
       };
     });
@@ -394,11 +394,10 @@ export class FogliDuello {
     const protetta = (ig.protettaFinoAlTurno ?? -1) >= this.c.vista().turno;
     const righe = [
       `<p><b>PV ${pvRimasti(ig)}/${c.pv}</b>${ig.danni ? ` · ${ig.danni} danni addosso` : ""}</p>`,
-      `<p>Energie: ${ig.energie.length ? ig.energie.map((e) => htmlEnergia(tipoEnergia(e))).join("") : "nessuna"}</p>`,
       conds.length ? `<p>Condizioni: ${conds.map((k) => `<span class="cr-stato cr-stato--${k}">${nomeCondizione(k)}</span>`).join(" ")}</p>` : "",
       protetta ? `<p><span class="cr-stato cr-stato--protetta">Riparo</span> non subisce attacchi fino alla fine del prossimo turno avversario.</p>` : "",
       ig.sotto.length ? `<p>Si è evoluta da ${ig.sotto.map((x) => esc(carta(x).nome)).join(", ")}.</p>` : "",
-      `<p class="du-dettaglio-piccolo">${lato === 0 ? "Tua" : `Di ${esc(g.nome)}`}, ${dove(posto)} · ${debolezzaResistenza(ig.carta)} · ritirata ${c.ritirata}</p>`,
+      `<p class="du-dettaglio-piccolo">${lato === 0 ? "Tua" : `Di ${esc(g.nome)}`}, ${dove(posto)} · ${debolezzaResistenza(ig.carta)}</p>`,
     ];
     const { box, chiudi } = this.modale(`<div class="du-dettaglio">${htmlCarta(ig.carta, { aspetto: aspettoDelLato(lato) })}<div class="du-dettaglio-stato riquadro">${righe.join("")}</div></div>`, {
       classe: "du-modale--carta",

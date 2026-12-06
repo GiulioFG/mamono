@@ -236,7 +236,7 @@ export function leggimi(esito: Esito, nomi: StatoNomi = { cambiati: new Map(), p
     "- **Cornici disegnate**: un'immagine 5:7 col centro trasparente in `asset/cornici/`, stesa",
     "  sopra la carta (l'elenco è più sotto, e l'Officina ha un modello da scaricare). `carta.png`",
     "  vale per tutte; le altre solo per alcune carte, e vince la più precisa: cromatica, poi rara,",
-    "  poi quella del tipo, degli aiuti o delle energie.",
+    "  poi quella del tipo o degli aiuti.",
     "- **Regole CSS** in `asset/carte.css` (lo crea `npm run asset`, tutto commentato, e poi è tuo):",
     "  colori, spessore del bordo, angoli, forma del riquadro dell'illustrazione e, se conosci un",
     "  po' di CSS, l'impaginazione intera. Un errore lì dentro non rompe il gioco: il browser salta",

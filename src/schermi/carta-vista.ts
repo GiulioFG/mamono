@@ -1,10 +1,10 @@
 import { aspettoMostrato } from "../avventura/partita.ts";
 import { eBase, haAspetti, idAssetAspetto, nomeAspetto, temi, type Aspetto } from "../carte/aspetti.ts";
 import { BUSTE, type SerieBusta } from "../carte/buste.ts";
-import { carta, nomeTipo, scrittaDanno, testoAttacco } from "../carte/carte.ts";
-import type { Carta, Requisito } from "../carte/modello.ts";
+import { carta, costoEvoluzione, nomeTipo, scrittaDanno, testoAttacco } from "../carte/carte.ts";
+import type { Carta } from "../carte/modello.ts";
 import { creatura } from "../dati/creature.ts";
-import { coloreDi, svgAiuto, svgArteEnergia, svgEnergia, svgSigillo } from "../grafica/icone.ts";
+import { coloreDi, svgAiuto, svgSigillo, svgTipo } from "../grafica/icone.ts";
 import type { Tipo } from "../motore/tipi.ts";
 import { ritratto } from "../ui/ritratto.ts";
 import { urlAsset } from "../asset/risorse.ts";
@@ -106,23 +106,24 @@ export function htmlArte(id: string, aspetto?: QualeAspetto): string {
     const url = urlAsset(`creature/${id}`);
     return url ? img(url, c.nome, "arte-img") : ritratto(creatura(id));
   }
-  if (c.genere === "aiuto") {
-    const url = urlAsset(`aiuti/${id}`);
-    return url ? img(url, c.nome, "arte-img") : svgAiuto(id);
-  }
-  const url = urlAsset(`energie/${c.tipo}`);
-  return url ? img(url, c.nome, "arte-img arte-energia") : svgArteEnergia(c.tipo);
+  const url = urlAsset(`aiuti/${id}`);
+  return url ? img(url, c.nome, "arte-img") : svgAiuto(id);
 }
 
-/** Il simbolo di un'energia (piccolo: costi, energie attaccate). */
-export function htmlEnergia(t: Requisito, classe = ""): string {
+/**
+ * Il simbolo di un tipo (piccolo: testa della carta, debolezza, resistenza). Il file si cerca
+ * ancora in `asset/energie/`, dove stava quando i simboli erano quelli delle energie: la cartella
+ * cambia con la fase delle carte immagine, insieme al resto degli asset.
+ */
+export function htmlTipo(t: Tipo, classe = ""): string {
   const url = urlAsset(`energie/${t}`);
-  const titolo = t === "incolore" ? "Qualsiasi energia" : `Energia ${nomeTipo(t)}`;
-  return `<span class="energia ${classe}" title="${titolo}">${url ? img(url, titolo) : svgEnergia(t)}</span>`;
+  const titolo = `Tipo ${nomeTipo(t)}`;
+  return `<span class="energia ${classe}" title="${titolo}">${url ? img(url, titolo) : svgTipo(t)}</span>`;
 }
 
-export function htmlCosto(costo: Requisito[]): string {
-  return `<span class="costo">${costo.map((r) => htmlEnergia(r)).join("")}</span>`;
+/** Un costo in mana: una gemma col numero. Lo zero è grigio, perché «gratis» si legga a colpo d'occhio. */
+export function htmlMana(n: number, classe = ""): string {
+  return `<span class="mana ${n ? "" : "zero"} ${classe}" title="${n} mana">${n}</span>`;
 }
 
 export interface OpzioniCarta {
@@ -141,7 +142,7 @@ export interface OpzioniCarta {
 
 /**
  * La CORNICE disegnata da te, se c'è: la più specifica vince. Cromatica > rara > del tipo (o
- * aiuto, energia) > quella per tutte. Una carta mai vista usa solo quella per tutte, per non
+ * aiuto) > quella per tutte. Una carta mai vista usa solo quella per tutte, per non
  * tradire la rarità (vale anche per il bordo dorato, vedi sotto).
  */
 function cornice(c: Carta, a: Aspetto | null, ignota: boolean): string | null {
@@ -191,8 +192,8 @@ export function htmlCarta(id: string, o: OpzioniCarta = {}): string {
 
   const testa =
     c.genere === "creatura"
-      ? `<header class="carta-testa"><span class="carta-nome">${esc(c.nome)}</span><span class="carta-pv"><small>PV</small>${c.pv}</span>${htmlEnergia(c.tipo, "carta-tipo")}</header>`
-      : `<header class="carta-testa"><span class="carta-nome">${esc(c.nome)}</span>${c.genere === "energia" ? htmlEnergia(c.tipo, "carta-tipo") : ""}</header>`;
+      ? `<header class="carta-testa">${htmlMana(c.costo, "carta-costo")}<span class="carta-nome">${esc(c.nome)}</span><span class="carta-pv"><small>PV</small>${c.pv}</span>${htmlTipo(c.tipo, "carta-tipo")}</header>`
+      : `<header class="carta-testa">${htmlMana(c.costo, "carta-costo")}<span class="carta-nome">${esc(c.nome)}</span></header>`;
 
   if (o.piccola) {
     return `<article ${attr}><div class="carta-dentro">${testa}${arte}</div>${angolo}${nuova}</article>`;
@@ -203,33 +204,29 @@ export function htmlCarta(id: string, o: OpzioniCarta = {}): string {
     const sottotitolo =
       c.stadio === "base"
         ? `${c.leggendaria ? "Leggendaria" : "Base"} · ${nomeTipo(c.tipo)}`
-        : `Evoluzione di ${esc(carta(c.evolveDa!).nome)}`;
+        : `Su ${esc(carta(c.evolveDa!).nome)} costa ${costoEvoluzione(id)}`;
     const attacchi = c.attacchi
       .map(
         (a) => `<li class="attacco">
-          <div class="attacco-riga">${htmlCosto(a.costo)}<span class="attacco-nome">${esc(a.nome)}</span><span class="attacco-danno">${scrittaDanno(a)}</span></div>
+          <div class="attacco-riga">${htmlMana(a.costo, "costo")}<span class="attacco-nome">${esc(a.nome)}</span><span class="attacco-danno">${scrittaDanno(a)}</span></div>
           ${a.effetti.length ? `<p class="attacco-testo">${testoAttacco(a)}</p>` : ""}
         </li>`,
       )
       .join("");
-    const ritirata = c.ritirata ? Array.from({ length: c.ritirata }, () => htmlEnergia("incolore")).join("") : "<span>—</span>";
     corpo = `<p class="carta-sotto">${sottotitolo}</p>
       <ul class="carta-attacchi">${attacchi}</ul>
       <footer class="carta-piede">
-        <span><small>debolezza</small>${htmlEnergia(c.debolezza)}<b>×2</b></span>
-        <span><small>resistenza</small>${c.resistenza ? `${htmlEnergia(c.resistenza)}<b>−20</b>` : "<span>—</span>"}</span>
-        <span><small>ritirata</small>${ritirata}</span>
+        <span><small>debolezza</small>${htmlTipo(c.debolezza)}<b>×2</b></span>
+        <span><small>resistenza</small>${c.resistenza ? `${htmlTipo(c.resistenza)}<b>−20</b>` : "<span>—</span>"}</span>
       </footer>`;
-  } else if (c.genere === "aiuto") {
-    corpo = `<p class="carta-sotto">Aiuto</p><p class="carta-testo">${esc(c.testo)}</p>`;
   } else {
-    corpo = `<p class="carta-sotto">Energia di base</p><p class="carta-testo">Si attacca a una creatura (una a turno) e paga gli attacchi e la ritirata.</p>`;
+    corpo = `<p class="carta-sotto">Aiuto</p><p class="carta-testo">${esc(c.testo)}</p>`;
   }
   const descrizione = c.genere === "creatura" ? `<p class="carta-descrizione">${esc(c.descrizione)}</p>` : "";
   return `<article ${attr}><div class="carta-dentro">${testa}${arte}${corpo}${descrizione}<span class="carta-rarita" title="${c.rarita}">${RARITA[c.rarita]}</span></div>${angolo}${nuova}</article>`;
 }
 
-/** Il retro di una carta (mazzo, premi, mano avversaria). */
+/** Il retro di una carta (mazzo, mano avversaria). */
 export function htmlDorso(classe = ""): string {
   const url = urlAsset("interfaccia/dorso");
   return `<div class="carta-dorso ${classe}">${url ? img(url, "Retro della carta") : '<span class="dorso-stella">✦</span>'}</div>`;

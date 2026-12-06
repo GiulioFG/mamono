@@ -14,7 +14,7 @@ import { aggiorna, haPartita, partita } from "./stato.ts";
 
 /**
  * Le buste vinte (e, se c'è, il sigillo appena conquistato). Il ritmo è a passi, uno per tasto:
- * cerimonia del sigillo → busta chiusa → strappo → nove carte girate una alla volta (dalle comuni
+ * cerimonia del sigillo → busta chiusa → strappo → otto carte girate una alla volta (dalle comuni
  * alla rara, che arriva per ultima con un bagliore) → riepilogo → busta dopo.
  *
  * Le carte entrano nella collezione nel momento dello STRAPPO, non alla fine: chi chiude la pagina

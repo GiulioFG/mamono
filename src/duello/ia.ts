@@ -1,16 +1,18 @@
-import { carta, cartaCreatura, tipoEnergia } from "../carte/carte.ts";
-import type { Attacco, CartaAiuto } from "../carte/modello.ts";
+import { carta, cartaCreatura } from "../carte/carte.ts";
+import type { CartaAiuto } from "../carte/modello.ts";
 import {
   altro,
   basiInMano,
+  COSTO_RITIRATA,
   dannoAtteso,
-  energieMancanti,
   esegui,
+  manaPrevisto,
+  MANA_RETE,
   possibili,
   prendi,
   prepara,
+  puoAttaccareOra,
   puoMuoversi,
-  puoPagare,
   pvRimasti,
   type Azione,
   type InGioco,
@@ -19,20 +21,26 @@ import {
 } from "./regole.ts";
 
 /**
- * L'avversario guidato dal gioco. Nessuna ricerca in avanti: dà un punteggio a ogni mossa legale
- * e fa la migliore, una alla volta (così l'interfaccia può mostrarle una per una). Prima tutte le
- * mosse che non chiudono il turno e valgono qualcosa (panchina, evoluzioni, energia, aiuti,
- * ritirata), poi l'attacco migliore; se non può attaccare, passa.
+ * L'avversario guidato dal gioco. Dà un punteggio a ogni mossa legale e fa la migliore, una alla
+ * volta (così l'interfaccia può mostrarle una per una). Prima le mosse che non chiudono il turno e
+ * valgono qualcosa (evocare, evolvere, aiuti, ritirata), poi l'attacco migliore; se non può
+ * attaccare, passa.
  *
- * Tre livelli: 1 gioca onesto e un po' ingenuo (niente ritirate, niente aiuti «cattivi» come
- * togliere energie o trascinare in campo); 2 usa tutto; 3 in più legge i tipi (manda avanti chi
- * colpisce la debolezza avversaria, ritira chi la subisce, prepara in panchina la risposta),
- * riempie la panchina e cura prima.
+ * Dal 06/12/2026 tutto si paga con lo stesso mana, quindi ogni spesa toglie qualcosa all'attacco:
+ * l'IA guarda UN passo avanti (`esegui` sulla mossa) e confronta l'attacco migliore prima e dopo.
+ * Così non evoca una creatura con il mana che le serviva per colpire, a meno che la creatura valga
+ * di più del colpo; e un attacco «potenzia» si prende da solo il mana che lei lascia.
  *
- * Misurato (dicembre 2026, 504 duelli per livello fra mazzi diversi): contro il livello 2 l'1 vince
- * il 55%, il 2 il 53%, il 3 il 54%. Cioè il livello cambia COME gioca, quasi niente QUANTO vince:
- * in questo gioco pesano il mazzo, la mano e le monete. La difficoltà dell'avventura sta quindi
- * nei mazzi e nei premi da prendere (`avventura/avversari.ts`), non qui.
+ * Tre livelli: 1 gioca onesto e ingenuo (spende il mana senza il passo avanti, niente ritirate,
+ * niente aiuti «cattivi» come la sabbia o l'esca che trascina in campo); 2 usa tutto; 3 in più legge
+ * i tipi (manda avanti chi colpisce la debolezza avversaria, ritira chi la subisce), riempie la
+ * panchina e cura prima.
+ *
+ * Misurato col mana (06/12/2026, 240 duelli fra i mazzi iniziali, 3 KO): il 2 batte l'1 il 71%
+ * delle volte, il 3 batte il 2 il 54% (chi gioca come «A» ne vince il 52% a parità di livello).
+ * Prima del mana il livello 1 aveva solo «niente ritirate» e vinceva quanto il 2: è il passo
+ * avanti che lo separa. Un duello dura 13-16 turni in tutto (7-8 a testa). La difficoltà vera
+ * dell'avventura resta nei mazzi e nei KO da fare (`avventura/avversari.ts`).
  * Deterministico: niente Math.random, gli stessi stati danno le stesse mosse.
  */
 export type Livello = 1 | 2 | 3;
@@ -54,50 +62,70 @@ function incastro(s: StatoDuello, lato: Lato, ig: InGioco): number {
   return v;
 }
 
-function attacchiPagabili(ig: InGioco): Attacco[] {
-  return cartaCreatura(ig.carta).attacchi.filter((a) => puoPagare(ig.energie, a.costo));
-}
-
-/** Quanto vale una creatura come attiva: può già attaccare? quanto regge? quanto colpisce? */
+/** Quanto vale una creatura come attiva nel prossimo turno: quanto colpisce col mana che avrà, quanto regge. */
 function valoreComeAttiva(s: StatoDuello, lato: Lato, ig: InGioco): number {
-  const pagabili = attacchiPagabili(ig);
+  const mana = manaPrevisto(s, lato);
+  const pagabili = cartaCreatura(ig.carta).attacchi.filter((a) => a.costo <= mana);
   const colpo = Math.max(0, ...pagabili.map((a) => dannoAtteso(s, lato, a, ig)));
-  return (pagabili.length ? 40 : 0) + colpo + pvRimasti(ig) / 3 + ig.energie.length * 6;
+  return (pagabili.length ? 40 : 0) + colpo + pvRimasti(ig) / 3;
 }
 
 export function preparaIA(s: StatoDuello, lato: Lato, livello: Livello): StatoDuello {
   const g = s.giocatori[lato];
-  const basi = basiInMano(g);
+  // L'attiva gioca dal primo turno con poco mana: conta chi regge e chi colpisce subito.
   const punteggio = (i: number) => {
     const c = cartaCreatura(g.mano[i]);
-    const economico = Math.min(...c.attacchi.map((a) => a.costo.length));
-    return c.pv - economico * 15 - c.ritirata * 3;
+    const economico = Math.min(...c.attacchi.map((a) => a.costo));
+    return c.pv - economico * 15 + (livello === 3 ? Math.max(...c.attacchi.map((a) => a.danno)) / 2 : 0);
   };
-  const ordinate = [...basi].sort((a, b) => punteggio(b) - punteggio(a));
-  const quante = livello === 1 ? 2 : livello === 2 ? 3 : 5;
-  return prepara(s, lato, ordinate[0], ordinate.slice(1, 1 + quante));
+  const ordinate = [...basiInMano(g)].sort((a, b) => punteggio(b) - punteggio(a));
+  return prepara(s, lato, ordinate[0]);
 }
 
-function valutaEnergia(s: StatoDuello, lato: Lato, mossa: Extract<Azione, { a: "energia" }>, livello: Livello): number {
+/** Punti di un attacco (non un danno): il danno atteso più quello che l'attacco fa o costa oltre al danno. */
+function valutaAttacco(s: StatoDuello, lato: Lato, indice: number): number {
   const g = s.giocatori[lato];
-  const ig = prendi(g, mossa.posto)!;
-  const c = cartaCreatura(ig.carta);
-  const tipo = tipoEnergia(g.mano[mossa.mano]);
-  const dopo = [...ig.energie, g.mano[mossa.mano]];
-  const attiva = mossa.posto === "attiva";
-  let punti = tipo === c.tipo ? 5 : 0;
-  const sblocca = c.attacchi.some((a) => !puoPagare(ig.energie, a.costo) && puoPagare(dopo, a.costo));
-  const avvicina = c.attacchi.some((a) => energieMancanti(dopo, a.costo).length < energieMancanti(ig.energie, a.costo).length);
-  const extra = c.attacchi.some((a) => a.effetti.some((e) => e.e === "per-energia-extra") && puoPagare(ig.energie, a.costo));
-  if (sblocca) punti += attiva ? 70 : 45;
-  else if (avvicina) punti += attiva ? 35 : 25;
-  else if (extra) punti += 15;
-  else punti -= 10;
-  // Un'energia su chi sta per andare KO è un'energia buttata.
-  if (attiva && pvRimasti(ig) <= 20) punti -= 20;
-  // Il 3 carica chi in campo andrebbe meglio dell'attiva di adesso: la risposta è pronta prima.
-  if (livello === 3 && !attiva && g.attiva && incastro(s, lato, ig) > incastro(s, lato, g.attiva)) punti += 12;
+  const av = s.giocatori[altro(lato)];
+  const att = g.attiva!;
+  const dif = av.attiva!;
+  const a = cartaCreatura(att.carta).attacchi[indice];
+  const danno = dannoAtteso(s, lato, a);
+  const ko = danno >= pvRimasti(dif);
+  let punti = danno + (ko ? 50 : 0) + (ko && g.koFatti + 1 >= s.koPerVincere ? 200 : 0);
+  for (const e of a.effetti) {
+    if (e.e === "condizione") punti += (e.condizione === "avvelenato" ? dif.veleno : dif.stato === e.condizione) ? 0 : e.moneta ? 6 : 12;
+    if (e.e === "panchina-avversaria") punti += e.quanto * av.panchina.length * 0.6;
+    if (e.e === "panchina-propria") punti -= e.quanto * g.panchina.length * 0.6;
+    if (e.e === "cura-se") punti += Math.min(att.danni, e.quanto) / 2;
+    if (e.e === "danno-a-se") {
+      const peso = e.moneta ? 0.5 : 1;
+      punti -= e.quanto * peso * 0.5;
+      if (!e.moneta && e.quanto >= pvRimasti(att) && danno < pvRimasti(dif)) punti -= 100;
+    }
+    // Un mana in meno il turno dopo vale circa una carta giocata in meno: costa, ma meno di un KO.
+    if (e.e === "sovraccarico") punti -= 7 * e.quanto;
+    if (e.e === "togli-mana") punti += e.moneta ? 4 : 8;
+    if (e.e === "protezione") punti += 12;
+    if (e.e === "cerca-base") punti += g.panchina.length < 3 ? 15 : 2;
+    if (e.e === "pesca") punti += 5 * e.quante;
+  }
   return punti;
+}
+
+/**
+ * L'attacco migliore che `lato` può fare adesso, in punti (0 se non può attaccare). È il metro con
+ * cui l'IA misura quanto le costa spendere mana prima di colpire.
+ */
+function attaccoMigliore(s: StatoDuello, lato: Lato): number {
+  if (s.fase !== "turno" || s.diTurno !== lato || !puoAttaccareOra(s)) return 0;
+  const g = s.giocatori[lato];
+  const att = g.attiva;
+  if (!att || !s.giocatori[altro(lato)].attiva || !puoMuoversi(att)) return 0;
+  let meglio = 0;
+  cartaCreatura(att.carta).attacchi.forEach((a, i) => {
+    if (a.costo <= g.mana) meglio = Math.max(meglio, valutaAttacco(s, lato, i));
+  });
+  return meglio;
 }
 
 function valutaAiuto(s: StatoDuello, lato: Lato, mossa: Extract<Azione, { a: "aiuto" }>, livello: Livello): number {
@@ -109,15 +137,16 @@ function valutaAiuto(s: StatoDuello, lato: Lato, mossa: Extract<Azione, { a: "ai
   const att = g.attiva;
   switch (c.effetto) {
     case "pesca-2":
-      return g.mano.length <= 5 && g.mazzo.length > 8 ? 25 : g.mano.length <= 2 && g.mazzo.length > 3 ? 30 : -1;
-    case "rimescola-7":
-      return g.mano.length <= 3 && g.mazzo.length > 10 ? 30 : -1;
+      return g.mano.length <= 5 && g.mazzo.length > 6 ? 25 : g.mano.length <= 2 && g.mazzo.length > 3 ? 30 : -1;
+    case "rimescola-5":
+      return g.mano.length <= 2 && g.mazzo.length > 8 ? 30 : -1;
     case "cura-30": {
       const soglia = livello === 3 ? 20 : 30;
       return mio && mio.danni >= soglia ? 40 + (b!.posto === "attiva" ? 10 : 0) : -1;
     }
     case "cura-tutto":
-      return mio && mio.danni >= cartaCreatura(mio.carta).pv / 2 && mio.energie.length <= 1 ? 45 : -1;
+      // Costa anche mana nel turno dopo: solo quando c'è tanto da curare.
+      return mio && mio.danni >= cartaCreatura(mio.carta).pv / 2 ? 35 : -1;
     case "guarisci":
       if (!att) return -1;
       if (att.stato === "addormentato" || att.stato === "paralizzato") return 55;
@@ -125,32 +154,34 @@ function valutaAiuto(s: StatoDuello, lato: Lato, mossa: Extract<Azione, { a: "ai
       return att.veleno ? 35 : -1;
     case "scambia": {
       if (!att || !mio) return -1;
-      const bloccata = !puoMuoversi(att);
-      const nuovaPronta = attacchiPagabili(mio).length > 0;
-      if ((bloccata || !attacchiPagabili(att).length) && nuovaPronta) return 50;
+      if (!puoMuoversi(att)) return 50;
       if (pvRimasti(att) <= 20 && pvRimasti(mio) > 40) return 30;
-      if (livello === 3 && nuovaPronta && incastro(s, lato, mio) - incastro(s, lato, att) >= 50) return 45;
+      if (livello === 3 && incastro(s, lato, mio) - incastro(s, lato, att) >= 50) return 40;
       return -1;
     }
-    case "cerca-base":
-      return g.panchina.length < 3 ? 30 : -1;
-    case "recupera-energie":
-      return !s.energiaGiocata && !g.mano.some((id) => carta(id).genere === "energia") ? 30 : -1;
+    case "cerca-creatura": {
+      const inMano = g.mano.filter((id) => carta(id).genere === "creatura").length;
+      return inMano <= 1 || g.panchina.length < 2 ? 25 : -1;
+    }
+    case "mana-2": {
+      // Conviene se col mana in più si gioca qualcosa che adesso non si può pagare.
+      const dopo = g.mana - c.costo + MANA_RETE;
+      const sblocca = g.mano.some((id, i) => i !== mossa.mano && carta(id).costo > g.mana - c.costo && carta(id).costo <= dopo);
+      return sblocca ? 30 : -1;
+    }
+    case "togli-mana":
+      if (livello === 1) return -1;
+      return av.manaMassimo >= 3 ? 30 : 12;
     case "recupera-creatura": {
       const creature = g.mano.filter((id) => carta(id).genere === "creatura").length + g.panchina.length;
       return creature <= 1 ? 30 : -1;
-    }
-    case "rimuovi-energia": {
-      if (livello === 1 || b?.avversario === undefined) return -1;
-      const suo = prendi(av, b.avversario)!;
-      if (b.avversario === "attiva") return suo.energie.length >= 2 ? 45 : 30;
-      return 15;
     }
     case "richiama": {
       if (livello === 1 || !att || !puoMuoversi(att)) return -1;
       const dopo = esegui(s, lato, mossa);
       const bersaglio = dopo.giocatori[altro(lato)].attiva!;
-      const colpo = Math.max(0, ...attacchiPagabili(att).map((a) => dannoAtteso(dopo, lato, a)));
+      const mana = dopo.giocatori[lato].mana;
+      const colpo = Math.max(0, ...cartaCreatura(att.carta).attacchi.filter((a) => a.costo <= mana).map((a) => dannoAtteso(dopo, lato, a)));
       if (colpo >= pvRimasti(bersaglio)) return 70;
       return cartaCreatura(bersaglio.carta).debolezza === cartaCreatura(att.carta).tipo && colpo > 0 ? 35 : -1;
     }
@@ -162,41 +193,36 @@ function valutaRitirata(s: StatoDuello, lato: Lato, mossa: Extract<Azione, { a: 
   const g = s.giocatori[lato];
   const att = g.attiva!;
   const nuova = g.panchina[mossa.panchina];
-  const costo = cartaCreatura(att.carta).ritirata;
-  const nuovaPronta = attacchiPagabili(nuova).length > 0;
+  const resta = g.mana - COSTO_RITIRATA;
+  const pronta = (ig: InGioco, mana: number) => cartaCreatura(ig.carta).attacchi.some((a) => a.costo <= mana);
+  const nuovaPronta = pronta(nuova, resta);
   let punti = -1;
-  if (!attacchiPagabili(att).length && nuovaPronta) punti = 35;
+  if (!pronta(att, g.mana) && nuovaPronta) punti = 35;
   if (pvRimasti(att) <= 20 && pvRimasti(nuova) > 40 && nuovaPronta) punti = 40;
   if (att.stato === "confuso" && nuovaPronta) punti = Math.max(punti, 30);
   if (livello === 3 && nuovaPronta && incastro(s, lato, nuova) - incastro(s, lato, att) >= 50) punti = Math.max(punti, 45);
-  return punti > 0 ? punti - costo * 6 : -1;
+  return punti;
 }
 
-function valutaAttacco(s: StatoDuello, lato: Lato, indice: number): number {
+/** Quanto vale la mossa in sé, prima di guardare cosa toglie all'attacco. -1 = non farla. */
+function valoreMossa(s: StatoDuello, lato: Lato, m: Azione, livello: Livello): number {
   const g = s.giocatori[lato];
-  const av = s.giocatori[altro(lato)];
-  const att = g.attiva!;
-  const dif = av.attiva!;
-  const a = cartaCreatura(att.carta).attacchi[indice];
-  const danno = dannoAtteso(s, lato, a);
-  let punti = danno + (danno >= pvRimasti(dif) ? 50 : 0);
-  for (const e of a.effetti) {
-    if (e.e === "condizione") punti += (e.condizione === "avvelenato" ? dif.veleno : dif.stato === e.condizione) ? 0 : e.moneta ? 6 : 12;
-    if (e.e === "panchina-avversaria") punti += e.quanto * av.panchina.length * 0.6;
-    if (e.e === "panchina-propria") punti -= e.quanto * g.panchina.length * 0.6;
-    if (e.e === "cura-se") punti += Math.min(att.danni, e.quanto) / 2;
-    if (e.e === "danno-a-se") {
-      const peso = e.moneta ? 0.5 : 1;
-      punti -= e.quanto * peso * 0.5;
-      if (!e.moneta && e.quanto >= pvRimasti(att) && danno < pvRimasti(dif)) punti -= 100;
+  switch (m.a) {
+    case "panchina": {
+      // Senza panchina, un KO dell'attiva chiude la partita: la prima creatura in panchina vale molto.
+      if (!g.panchina.length) return 55;
+      const c = cartaCreatura(g.mano[m.mano]);
+      return 30 - g.panchina.length * (livello === 3 ? 2 : 5) + c.pv / 10;
     }
-    if (e.e === "scarta-energia") punti -= 8 * e.quante;
-    if (e.e === "scarta-energia-avversaria") punti += dif.energie.length ? 8 : 0;
-    if (e.e === "protezione") punti += 12;
-    if (e.e === "cerca-base") punti += g.panchina.length < 3 ? 15 : 2;
-    if (e.e === "pesca") punti += 5 * e.quante;
+    case "evolvi":
+      return 60 + (m.posto === "attiva" ? 10 : 0);
+    case "aiuto":
+      return valutaAiuto(s, lato, m, livello);
+    case "ritirata":
+      return valutaRitirata(s, lato, m, livello);
+    default:
+      return -1;
   }
-  return punti;
 }
 
 /** La prossima mossa dell'avversario (deve toccare a lui: turno o promozione). */
@@ -215,15 +241,18 @@ export function mossaIA(s: StatoDuello, lato: Lato, livello: Livello): Azione {
     );
   }
 
+  // Ogni spesa si confronta con l'attacco che lascia: una mossa che toglie il colpo del turno
+  // deve valere più del colpo. Il passo avanti è `esegui` stesso, quindi vale anche per la
+  // ritirata verso un attaccante migliore o per la rete che sblocca un attacco più caro.
+  const primaAttacco = attaccoMigliore(s, lato);
   let migliore: Azione | null = null;
   let punti = 0;
   for (const m of mosse) {
-    let v = -1;
-    if (m.a === "panchina") v = 30 - s.giocatori[lato].panchina.length * (livello === 3 ? 2 : 5);
-    else if (m.a === "evolvi") v = 60 + (m.posto === "attiva" ? 10 : 0);
-    else if (m.a === "energia") v = valutaEnergia(s, lato, m, livello);
-    else if (m.a === "aiuto") v = valutaAiuto(s, lato, m, livello);
-    else if (m.a === "ritirata") v = valutaRitirata(s, lato, m, livello);
+    if (m.a === "attacca" || m.a === "passa") continue;
+    const base = valoreMossa(s, lato, m, livello);
+    if (base <= 0) continue;
+    // Il livello 1 è ingenuo: spende come gli viene, senza chiedersi se poi gli resta il colpo.
+    const v = livello === 1 ? base : base + attaccoMigliore(esegui(s, lato, m), lato) - primaAttacco;
     if (v > punti) {
       migliore = m;
       punti = v;

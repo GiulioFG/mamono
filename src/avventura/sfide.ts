@@ -1,7 +1,5 @@
-import { CARTE, nomeTipo } from "../carte/carte.ts";
 import type { StatoDuello } from "../duello/regole.ts";
 import { intero, mescola, type ConSeme } from "../motore/casuale.ts";
-import type { Tipo } from "../motore/tipi.ts";
 import { AVVERSARI, avversario } from "./avversari.ts";
 import type { Premio } from "./economia.ts";
 import { battuto, dai, type Partita } from "./partita.ts";
@@ -32,8 +30,12 @@ export type Regola =
   | { r: "turni"; max: number }
   /** Nessuna tua creatura va KO. */
   | { r: "senza-perdite" }
-  /** Creature ed energie del mazzo tutte di un tipo solo (gli aiuti non contano). */
-  | { r: "un-tipo" }
+  /**
+   * Nessuna tua creatura si evolve: ogni creatura si paga a prezzo pieno. Dal 06/12/2026 prende il
+   * posto di «un tipo solo», che con 20 carte tutte diverse non si può più fare (un tipo ha al
+   * massimo 7 creature, gli aiuti sono 11).
+   */
+  | { r: "senza-evoluzioni" }
   | { r: "senza-aiuti" };
 
 export interface Sfida {
@@ -57,7 +59,7 @@ const REGOLE: Array<{ regola: Regola; conchiglie: number }> = [
   { regola: { r: "turni", max: 10 }, conchiglie: 50 },
   { regola: { r: "turni", max: 8 }, conchiglie: 70 },
   { regola: { r: "senza-perdite" }, conchiglie: 60 },
-  { regola: { r: "un-tipo" }, conchiglie: 60 },
+  { regola: { r: "senza-evoluzioni" }, conchiglie: 60 },
   { regola: { r: "senza-aiuti" }, conchiglie: 50 },
 ];
 /** In più per uno sfidante che conta (un maestro, un guardiano del Faro): sono duelli più lunghi. */
@@ -142,8 +144,8 @@ export function testoRegola(r: Regola): string {
       return `Vinci entro ${r.max} dei tuoi turni.`;
     case "senza-perdite":
       return "Vinci senza che nessuna tua creatura vada KO.";
-    case "un-tipo":
-      return "Vinci con un mazzo di un tipo solo (creature ed energie; gli aiuti vanno bene).";
+    case "senza-evoluzioni":
+      return "Vinci senza far evolvere nessuna creatura.";
     case "senza-aiuti":
       return "Vinci senza giocare carte aiuto.";
   }
@@ -154,21 +156,11 @@ export function tuoiTurni(s: Pick<StatoDuello, "turno" | "primo">): number {
   return s.primo === 0 ? Math.ceil(s.turno / 2) : Math.floor(s.turno / 2);
 }
 
-/** Il tipo di un mazzo se creature ed energie sono tutte di quel tipo, altrimenti null. */
-export function tipoUnico(mazzo: readonly string[]): Tipo | null {
-  const tipi = new Set<Tipo>();
-  for (const id of mazzo) {
-    const c = CARTE[id];
-    if (c && c.genere !== "aiuto") tipi.add(c.tipo);
-  }
-  return tipi.size === 1 ? [...tipi][0] : null;
-}
-
 /**
- * Com'è andata la sfida, dallo stato del duello FINITO e dal mazzo usato. `perche` è una frase per
+ * Com'è andata la sfida, dallo stato del duello FINITO. `perche` è una frase per
  * il riquadro dell'esito, sia che sia riuscita sia che no.
  */
-export function valutaSfida(sfida: Sfida, finale: StatoDuello, mazzo: readonly string[]): { riuscita: boolean; perche: string } {
+export function valutaSfida(sfida: Sfida, finale: StatoDuello): { riuscita: boolean; perche: string } {
   if (finale.vincitore !== 0) return { riuscita: false, perche: "Per la sfida bisognava vincere." };
   const r = sfida.regola;
   switch (r.r) {
@@ -186,11 +178,11 @@ export function valutaSfida(sfida: Sfida, finale: StatoDuello, mazzo: readonly s
         ? { riuscita: true, perche: "Nessuna tua creatura è andata KO." }
         : { riuscita: false, perche: `Hai vinto, ma ${ko === 1 ? "una tua creatura è andata KO" : `${ko} tue creature sono andate KO`}.` };
     }
-    case "un-tipo": {
-      const t = tipoUnico(mazzo);
-      return t
-        ? { riuscita: true, perche: `Mazzo tutto ${nomeTipo(t)}.` }
-        : { riuscita: false, perche: "Hai vinto, ma il mazzo aveva più di un tipo." };
+    case "senza-evoluzioni": {
+      const n = finale.registro.filter((v) => v.v === "evolve" && v.lato === 0).length;
+      return n === 0
+        ? { riuscita: true, perche: "Nessuna tua creatura si è evoluta." }
+        : { riuscita: false, perche: `Hai vinto, ma ${n === 1 ? "una tua creatura si è evoluta" : `${n} tue creature si sono evolute`}.` };
     }
     case "senza-aiuti": {
       const aiuti = finale.registro.filter((v) => v.v === "aiuto" && v.lato === 0).length;

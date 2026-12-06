@@ -1,6 +1,5 @@
 import { casuale, intero, type ConSeme } from "../motore/casuale.ts";
-import { TIPI } from "../motore/tipi.ts";
-import { CARTE, ID_AIUTI, ID_CREATURE_CARTE, energiaDi } from "./carte.ts";
+import { CARTE, ID_AIUTI, ID_CREATURE_CARTE } from "./carte.ts";
 import type { Carta } from "./modello.ts";
 
 /**
@@ -20,7 +19,7 @@ export interface Busta {
   comuni: string[];
   noncomuni: string[];
   rare: string[];
-  /** Quante carte per rarità, più un'energia in fondo. */
+  /** Quante carte per rarità. */
   schema: { comuni: number; noncomuni: number; rare: number };
   /** Probabilità che una rara diventi leggendaria (solo la Corona ne contiene). */
   leggendarie?: { carte: string[]; probabilita: number };
@@ -62,15 +61,16 @@ export const BUSTE: Record<SerieBusta, Busta> = {
   },
 };
 
-export const CARTE_PER_BUSTA = 9;
+/** Dal 06/12/2026 senza l'energia che chiudeva ogni busta (le energie non ci sono più). */
+export const CARTE_PER_BUSTA = 8;
 
 function una(s: ConSeme, v: string[]): string {
   return v[intero(s, v.length)];
 }
 
 /**
- * Apre una busta: 9 carte, dalle comuni alla rara (l'ordine in cui le si scopre), più
- * un'energia. Dentro la stessa rarità niente doppioni, finché la lista basta.
+ * Apre una busta: 8 carte, dalle comuni alla rara (l'ordine in cui le si scopre). Dentro la
+ * stessa rarità niente doppioni, finché la lista basta.
  */
 export function apriBusta(s: ConSeme, serie: SerieBusta): string[] {
   const b = BUSTE[serie];
@@ -89,7 +89,6 @@ export function apriBusta(s: ConSeme, serie: SerieBusta): string[] {
   const rare = prendi(b.rare, b.schema.rare);
   if (b.leggendarie && casuale(s) < b.leggendarie.probabilita) rare[rare.length - 1] = una(s, b.leggendarie.carte);
   return [
-    energiaDi(TIPI[intero(s, TIPI.length)]),
     ...prendi(b.comuni, b.schema.comuni),
     ...prendi(b.noncomuni, b.schema.noncomuni),
     ...rare,

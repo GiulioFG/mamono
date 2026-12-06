@@ -104,7 +104,8 @@ Si raggruppano in tre regioni da due palestre più un campione; il Faro resta la
 
 ### Il mana: cresce da solo ogni turno
 
-- Al tuo primo turno hai **1 mana**, poi **+1 a ogni tuo turno**, fino a un tetto di **6** (da tarare).
+- Al tuo primo turno hai **1 mana**, poi **+1 a ogni tuo turno**, fino a un tetto di **8** (da tarare;
+  il brief diceva 6, alzato a 8 all'avvio della fase 1).
 - A ogni turno il mana si ricarica tutto; quello che non spendi non si accumula.
 - Il mana paga tutto: **evocare, evolvere, gli aiuti, gli attacchi e la ritirata.** La scelta di
   ogni turno è fra mettere creature in campo e colpire forte.
@@ -123,8 +124,8 @@ panchina (o attiva, se il posto è vuoto). Costi di partenza (da tarare), dai PV
 | Leggendaria | 6 |
 
 **Evoluzione scontata**: un'evoluta si può giocare **sopra una creatura della sua linea** già in
-campo pagando solo la **differenza** fra i due costi (minimo 1). Esempio: Fiammardo (4) su Favillo
-(1) costa 3; Fiammagno (6) su Fiammardo (4) costa 2.
+campo pagando solo la **differenza** fra i due costi (minimo 1). Esempio: Fiammardo (80 PV, costa 3)
+su Favillo (1) costa 2; Fiammagno (130 PV, costa 6) su Fiammardo (3) costa 3.
 - I danni che la creatura aveva addosso restano; le condizioni (veleno, sonno…) si tolgono, come adesso.
 - **Nessun turno d'attesa**: si può evolvere anche una creatura appena entrata. Il limite è il mana.
 - Con una copia sola per carta, così nessuna evoluta resta morta in mano se la sua base è in fondo
@@ -160,7 +161,7 @@ Si vince anche se l'avversario resta senza creature in campo o non può pescare 
 | Danno in più per ogni energia oltre il costo | **Potenzia**: puoi spendere mana in più (fino allo stesso massimo), danno in più per ognuno |
 | Aiuto *Rete da pesca* (riprendi energie) | **+2 mana** in questo turno |
 | Aiuto *Acqua di fonte* (cura tutto, scarta le energie) | cura tutto, con Sovraccarico 2 |
-| Aiuto *Pugno di sabbia* (scarta un'energia avversaria) | l'avversario ha 1 mana in meno nel suo prossimo turno |
+| Aiuto *Pugno di sabbia* (scarta un'energia avversaria) | l'avversario ha **2** mana in meno nel suo prossimo turno (costa 2: con 1 sarebbe stato uno scambio in perdita) |
 | Aiuto *Vento nuovo* (rimescola e pesca 7) | rimescola e pesca 5 |
 | Aiuto *Bussola* (cerca una Base) | cerca una creatura qualsiasi |
 
@@ -284,9 +285,10 @@ alla volta.
 
 Ogni fase finisce con il gioco giocabile e i test verdi.
 
-1. **Il duello nuovo.** Regole (mana, evocazione, evoluzione scontata, KO), effetti e aiuti
-   convertiti, mazzi da 20 per i tre iniziali e per tutti gli avversari, intelligenza del gioco.
-   Prima di tutto il resto perché fissa i numeri da scrivere sulle carte.
+1. **Il duello nuovo.** *(Fatta il 06/12/2026.)* Regole (mana, evocazione, evoluzione scontata,
+   KO), effetti e aiuti convertiti, mazzi da 20 per i tre iniziali e per tutti gli avversari,
+   intelligenza del gioco. Prima di tutto il resto perché fissa i numeri da scrivere sulle carte.
+   Decisioni prese strada facendo (sezione 12).
 2. **Il percorso corto.** Via tutorial, dialoghi, movimento, duello di prova e luccichii; titolo
    → mazzo → regione → palestra → duello; regioni e Faro.
 3. **Le carte immagine.** Carta vuota e guide in `asset/modelli/`, `asset/carte/` e `nomi.txt`
@@ -297,5 +299,25 @@ Ogni fase finisce con il gioco giocabile e i test verdi.
 
 ## 11. Da tarare giocando
 
-Tetto del mana (6), costi delle creature e degli attacchi, KO per vincere, posti in panchina (3),
+Tetto del mana (8), costi delle creature e degli attacchi, KO per vincere, posti in panchina (3),
 quante Conchiglie vale un doppione. Si cambiano tutti da un solo file di numeri.
+
+## 12. Cosa è cambiato strada facendo (fase 1)
+
+- **Tetto del mana a 8** invece di 6.
+- **Buste da 8 carte** già adesso (erano 9, con le energie dentro): senza energie quei posti
+  sarebbero rimasti vuoti. Le buste da 5 restano per la fase 4.
+- **La sfida del giorno «un tipo solo»** è diventata **«senza evoluzioni»**: con mazzi da 20 e
+  una copia per carta, un tipo solo dà al massimo 7 creature più 11 aiuti, cioè 18 carte. Non
+  si poteva più fare.
+- **Le partite salvate con le regole di prima** (energie, mazzi da 40) non si possono continuare:
+  il titolo lo dice e si ricomincia.
+- **Officina**: via il simbolo «incolore» e la cornice delle carte Energia; la cartella
+  `energie/` resta, ma ora sono i simboli dei tipi.
+- **Il suono dell'energia** ora suona quando il mana si ricarica o cresce.
+- **L'avversario di livello 1** spende il mana come gli viene, senza tenerne per l'attacco: è
+  questo che lo distingue dal livello 2 (che lo batte il 71% delle volte). Prima del mana i
+  livelli vincevano quasi uguale.
+- **Teo**, il duello di prova, gioca senza l'Acqua di fonte (al suo posto Vento nuovo): i mazzi
+  iniziali lo battono il 71% delle volte. È un punto da tarare giocando.
+- Un duello fra due avversari automatici dura in media 13-16 turni in tutto, cioè 7-8 a testa.

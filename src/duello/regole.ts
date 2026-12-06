@@ -1,5 +1,5 @@
-import { carta, cartaCreatura, eBase, tipoEnergia } from "../carte/carte.ts";
-import type { Attacco, CartaAiuto, Condizione, Requisito } from "../carte/modello.ts";
+import { carta, cartaCreatura, costoEvoluzione, eBase, MANA_TOLTO_SABBIA, SOVRACCARICO_FONTE } from "../carte/carte.ts";
+import type { Attacco, CartaAiuto, Condizione } from "../carte/modello.ts";
 import { casuale, mescola, type ConSeme } from "../motore/casuale.ts";
 import type { Tipo } from "../motore/tipi.ts";
 
@@ -8,19 +8,24 @@ import type { Tipo } from "../motore/tipi.ts";
  * riceve uno stato, ne fa una COPIA e restituisce la copia cambiata. I dadi (le monete) stanno nel
  * seme dentro lo stato, come nella Spedizione: stesso seme e stesse mosse, stessa partita.
  *
- * Come si gioca, in breve (le regole complete per chi gioca sono nella guida dell'Osservatorio):
- * - Ognuno ha un mazzo di 40 carte. Si pescano 7 carte; chi non ha creature Base le rimescola e
- *   ripesca, e l'altro pesca una carta in più per ogni volta.
- * - Si mettono da parte i PREMI (quanti, lo decide l'avversario), si sceglie la creatura ATTIVA e
- *   fino a 5 in PANCHINA.
- * - A ogni turno: si pesca (chi non può pescare perde), poi in qualunque ordine: creature Base in
- *   panchina, evoluzioni, UNA energia, aiuti quanti se ne vogliono, al massimo una ritirata. Il
- *   turno finisce con un attacco o passando.
- * - Un'evoluzione non si gioca nel primo turno di nessuno dei due, né su una creatura entrata in
- *   campo (o evoluta) nello stesso turno: base → evoluta → suprema chiede due turni diversi.
+ * Come si gioca (dal 06/12/2026, brief in `docs/brief-partite-veloci.md`):
+ * - Ognuno ha un mazzo di 20 carte tutte diverse. Si pescano 5 carte; chi non ha creature Base le
+ *   rimescola e ripesca, e l'altro pesca una carta in più per ogni volta. Chi gioca per secondo
+ *   pesca una carta in più all'inizio.
+ * - Ognuno sceglie gratis la sua creatura ATTIVA fra le Base in mano. La panchina (3 posti) si
+ *   riempie poi pagando.
+ * - Il MANA: al tuo primo turno ne hai 1, poi uno in più a ogni tuo turno fino a `MANA_MASSIMO`.
+ *   A ogni turno si ricarica tutto; quello che non spendi si perde. Paga tutto: evocare,
+ *   evolvere, aiuti, attacchi, ritirata. Alcuni effetti ne tolgono per il turno dopo
+ *   (`menoMana`: sovraccarico, togli-mana).
+ * - A ogni turno: si pesca (chi non può pescare perde), poi in qualunque ordine finché c'è mana:
+ *   EVOCARE una creatura (qualsiasi stadio) in panchina pagando il suo costo; EVOLVERE una creatura
+ *   in campo giocandoci sopra la sua evoluzione e pagando solo la differenza (`costoEvoluzione`),
+ *   anche se è appena entrata; aiuti; al massimo una ritirata. Il turno finisce con un attacco
+ *   (che costa il suo mana) o passando. Chi comincia non attacca nel suo primo turno.
  * - Debolezza: danni ×2. Resistenza: −20. Valgono solo sull'attiva.
- * - Ogni creatura avversaria messa KO vale un premio. Si vince prendendo l'ultimo premio, o
- *   quando l'avversario resta senza creature in campo, o quando non può pescare.
+ * - Si vince mandando KO `koPerVincere` creature avversarie (lo decide l'avversario), o quando
+ *   l'avversario resta senza creature in campo, o quando non può pescare.
  * - Condizioni (solo sull'attiva; passare in panchina o evolvere le toglie): AVVELENATO 10 danni a
  *   ogni fine turno; ADDORMENTATO non attacca né si ritira, a fine turno una moneta lo sveglia;
  *   PARALIZZATO non attacca né si ritira fino alla fine del suo prossimo turno; CONFUSO quando
@@ -31,13 +36,18 @@ import type { Tipo } from "../motore/tipi.ts";
  * che l'interfaccia ricava messaggi, animazioni e suoni.
  */
 
-export const MANO_INIZIALE = 7;
-export const POSTI_PANCHINA = 5;
+export const MANO_INIZIALE = 5;
+export const POSTI_PANCHINA = 3;
+/** Il mana non cresce oltre questo. Il brief diceva 6: Giulio l'ha portato a 8 (06/12/2026). */
+export const MANA_MASSIMO = 8;
+export const COSTO_RITIRATA = 1;
 export const MOLTIPLICATORE_DEBOLEZZA = 2;
 export const SCONTO_RESISTENZA = 20;
 export const DANNO_VELENO = 10;
 export const DANNO_CONFUSIONE = 20;
 export const CURA_BORRACCIA = 30;
+/** Quanto mana dà la Rete da pesca, solo nel turno in cui la giochi. */
+export const MANA_RETE = 2;
 
 /** 0 = chi gioca, 1 = l'avversario guidato dal gioco. */
 export type Lato = 0 | 1;
@@ -53,15 +63,14 @@ export interface InGioco {
   id: number;
   /** La carta in cima (lo stadio attuale). */
   carta: string;
-  /** Gli stadi precedenti, sotto. */
+  /** Gli stadi precedenti, sotto. Vuoto anche per un'evoluta evocata da sola. */
   sotto: string[];
-  energie: string[];
   danni: number;
   veleno: boolean;
   stato: "addormentato" | "paralizzato" | "confuso" | null;
   /** La paralisi finisce alla fine di questo turno. */
   paralisiFinoAlTurno?: number;
-  /** Turno in cui è entrata in campo o si è evoluta: quel turno non può evolvere. */
+  /** Turno in cui è entrata in campo o si è evoluta (l'interfaccia lo usa per le animazioni). */
   entrataAlTurno: number;
   /** Fino alla fine di questo turno non subisce niente dagli attacchi. */
   protettaFinoAlTurno?: number;
@@ -72,20 +81,27 @@ export interface Giocatore {
   /** La cima del mazzo è l'indice 0. */
   mazzo: string[];
   mano: string[];
-  premi: string[];
   scarti: string[];
   attiva: InGioco | null;
   panchina: InGioco[];
   pronto: boolean;
+  /** Il mana che resta da spendere in questo turno (zero quando non è il tuo turno). */
+  mana: number;
+  /** Il mana del tuo turno, prima delle penalità: cresce di uno a ogni turno fino a `MANA_MASSIMO`. */
+  manaMassimo: number;
+  /** Quanto mana in meno avrai nel tuo prossimo turno (sovraccarico, togli-mana). */
+  menoMana: number;
+  /** Le creature avversarie che hai mandato KO. */
+  koFatti: number;
 }
 
 type DatiVoce =
   | { v: "messaggio" }
   | { v: "moneta"; testa: boolean }
   | { v: "pesca"; quante: number }
+  /** Una creatura evocata (o cercata da un attacco) arriva in campo. */
   | { v: "in-campo"; carta: string; posto: Posto }
   | { v: "evolve"; carta: string; posto: Posto }
-  | { v: "energia"; carta: string; posto: Posto }
   | { v: "aiuto"; carta: string }
   | { v: "attacco"; carta: string; attacco: string }
   /** `lato` è chi SUBISCE. */
@@ -95,10 +111,15 @@ type DatiVoce =
   | { v: "condizione"; condizione: Condizione | "guarita" }
   /** L'attiva di `lato` è cambiata (ritirata, scambio, promozione dopo un KO). */
   | { v: "scambio" }
-  | { v: "scarta-energia"; posto: Posto; quante: number }
   | { v: "ko"; carta: string; posto: Posto }
-  /** `lato` è chi PRENDE il premio. */
-  | { v: "premio"; quanti: number }
+  /** `lato` è chi ha fatto il KO: `ko` quanti ne ha fatti finora, `servono` per vincere. */
+  | { v: "punto"; ko: number; servono: number }
+  /**
+   * Il mana di `lato` è cambiato: `mana` è quanto ne ha adesso, `meno` quanto ne avrà in meno nel
+   * suo prossimo turno (sovraccarico, sabbia, fonte). Tutti e due, così lo schermo che rigioca le
+   * voci mostra la penalità nel momento in cui arriva, non a fine animazione.
+   */
+  | { v: "mana"; mana: number; meno: number }
   | { v: "turno"; turno: number }
   | { v: "fine"; vincitore: Lato | "pareggio" };
 
@@ -112,14 +133,14 @@ export interface StatoDuello extends ConSeme {
   turno: number;
   diTurno: Lato;
   primo: Lato;
-  energiaGiocata: boolean;
   ritirataFatta: boolean;
   /** Chi deve scegliere una nuova attiva dopo un KO. */
   daPromuovere: Lato[];
   dopoPromozione: "fine-turno" | "inizio-turno" | null;
   vincitore: Lato | "pareggio" | null;
   motivo: string | null;
-  premiIniziali: number;
+  /** Quanti KO servono per vincere (uguale per tutti e due). */
+  koPerVincere: number;
   registro: Voce[];
   prossimoId: number;
 }
@@ -132,9 +153,10 @@ export interface Bersaglio {
 }
 
 export type Azione =
+  /** Evoca la creatura in mano all'indice `mano` in panchina, pagando il suo costo. */
   | { a: "panchina"; mano: number }
+  /** Gioca l'evoluzione in mano sopra la creatura in `posto`, pagando `costoEvoluzione`. */
   | { a: "evolvi"; mano: number; posto: Posto }
-  | { a: "energia"; mano: number; posto: Posto }
   | { a: "aiuto"; mano: number; bersaglio?: Bersaglio }
   | { a: "ritirata"; panchina: number }
   | { a: "attacca"; attacco: number }
@@ -162,24 +184,8 @@ export function pvRimasti(ig: InGioco): number {
   return Math.max(0, cartaCreatura(ig.carta).pv - ig.danni);
 }
 
-export function tipiEnergie(ig: InGioco): Tipo[] {
-  return ig.energie.map(tipoEnergia);
-}
-
 function haCondizione(ig: InGioco, c: Condizione): boolean {
   return c === "avvelenato" ? ig.veleno : ig.stato === c;
-}
-
-/** Le energie bastano per il costo? Prima i tipi richiesti, poi le «incolori» con quello che resta. */
-export function puoPagare(energie: string[], costo: Requisito[]): boolean {
-  const restanti = energie.map(tipoEnergia);
-  for (const r of costo) {
-    if (r === "incolore") continue;
-    const k = restanti.indexOf(r);
-    if (k < 0) return false;
-    restanti.splice(k, 1);
-  }
-  return restanti.length >= costo.filter((r) => r === "incolore").length;
 }
 
 /** Il nome di una creatura in una frase: «Favillo» se è tua, «Favillo di Rino» se è sua. */
@@ -218,7 +224,7 @@ function pesca(s: StatoDuello, lato: Lato, quante: number): number {
 }
 
 function nuovaInGioco(s: StatoDuello, id: string): InGioco {
-  return { id: s.prossimoId++, carta: id, sotto: [], energie: [], danni: 0, veleno: false, stato: null, entrataAlTurno: s.turno };
+  return { id: s.prossimoId++, carta: id, sotto: [], danni: 0, veleno: false, stato: null, entrataAlTurno: s.turno };
 }
 
 /** Togliere una creatura dall'attiva (in panchina) toglie condizioni e protezione. */
@@ -262,46 +268,21 @@ function cura(s: StatoDuello, lato: Lato, posto: Posto, quanto: number): void {
   registra(s, { v: "cura", lato, posto, quanto: q, testo: `${chi(s, lato, ig)} recupera ${q} PV.` });
 }
 
-/**
- * Quali energie scartare quando bisogna sceglierne `quante`: prima quelle che non servono
- * all'attacco più caro della creatura, poi le altre, dalle ultime attaccate. Con `tipo` solo
- * energie di quel tipo. Restituisce gli indici, dal più alto (per toglierli senza spostare gli altri).
- */
-export function energieDaScartare(ig: InGioco, quante: number, tipo?: Tipo): number[] {
-  const tipi = tipiEnergie(ig);
-  const attacchi = cartaCreatura(ig.carta).attacchi;
-  const piuCaro = attacchi[attacchi.length - 1];
-  const servono = piuCaro.costo.filter((r): r is Tipo => r !== "incolore");
-  const utile = tipi.map(() => false);
-  for (const r of servono) {
-    const k = tipi.findIndex((t, i) => t === r && !utile[i]);
-    if (k >= 0) utile[k] = true;
-  }
-  const candidati = tipi
-    .map((t, i) => ({ t, i }))
-    .filter((x) => !tipo || x.t === tipo)
-    .sort((a, b) => Number(utile[a.i]) - Number(utile[b.i]) || b.i - a.i);
-  return candidati
-    .slice(0, quante)
-    .map((x) => x.i)
-    .sort((a, b) => b - a);
+/** Spende mana di chi gioca. Le mosse legali lo controllano prima: qui un conto in rosso è un errore. */
+function spendi(s: StatoDuello, lato: Lato, quanto: number): void {
+  const g = s.giocatori[lato];
+  if (quanto > g.mana) throw new Error(`Mana insufficiente: servono ${quanto}, ce ne sono ${g.mana}.`);
+  g.mana -= quanto;
 }
 
-function scartaEnergie(s: StatoDuello, lato: Lato, posto: Posto, quante: number, tipo?: Tipo): void {
+/** Mana in meno nel prossimo turno di `lato` (si somma: due sovraccarichi pesano il doppio). */
+function menoMana(s: StatoDuello, lato: Lato, quanto: number, perche: string): void {
+  if (quanto <= 0) return;
   const g = s.giocatori[lato];
-  const ig = prendi(g, posto);
-  if (!ig || quante <= 0) return;
-  const indici = energieDaScartare(ig, quante, tipo);
-  if (!indici.length) return;
-  for (const i of indici) g.scarti.push(...ig.energie.splice(i, 1));
-  const n = indici.length;
-  registra(s, {
-    v: "scarta-energia",
-    lato,
-    posto,
-    quante: n,
-    testo: `${chi(s, lato, ig)} scarta ${n === 1 ? "un'energia" : `${n} energie`}.`,
-  });
+  g.menoMana += quanto;
+  const n = quanto === 1 ? "un mana" : `${quanto} mana`;
+  const testo = `${perche}: ${frase(s, lato, `nel tuo prossimo turno avrai ${n} in meno.`, `avrà ${n} in meno nel suo prossimo turno.`)}`;
+  registra(s, { v: "mana", lato, mana: g.mana, meno: g.menoMana, testo });
 }
 
 function applicaCondizione(s: StatoDuello, lato: Lato, c: Condizione): void {
@@ -327,6 +308,7 @@ function termina(s: StatoDuello, vincitore: Lato | "pareggio", motivo: string): 
   s.vincitore = vincitore;
   s.motivo = motivo;
   s.daPromuovere = [];
+  for (const g of s.giocatori) g.mana = 0;
   const testo =
     vincitore === "pareggio" ? `Pareggio! ${motivo}` : vincitore === 0 ? `Hai vinto! ${motivo}` : `Ha vinto ${s.giocatori[1].nome}. ${motivo}`;
   registra(s, { v: "fine", lato: null, vincitore, testo });
@@ -338,28 +320,32 @@ function termina(s: StatoDuello, vincitore: Lato | "pareggio", motivo: string): 
 
 export interface OpzioniDuello {
   seme: number;
-  /** [il tuo mazzo, quello dell'avversario]: 40 id di carta ciascuno, con almeno una Base. */
+  /** [il tuo mazzo, quello dell'avversario]: id di carta, con almeno una Base. */
   mazzi: [string[], string[]];
   /** [il tuo nome, quello dell'avversario]. */
   nomi: [string, string];
-  premi: number;
+  /** Quanti KO servono per vincere. */
+  ko: number;
 }
 
 /**
- * Prepara il tavolo: chi comincia (una moneta), il mazzo mescolato, le 7 carte (ripescate finché
- * c'è una Base), le carte in più per i rimescolamenti dell'altro, i premi. Poi si aspetta che
- * entrambi scelgano attiva e panchina con `prepara`.
+ * Prepara il tavolo: chi comincia (una moneta), il mazzo mescolato, le 5 carte (ripescate finché
+ * c'è una Base), le carte in più per i rimescolamenti dell'altro e quella di chi gioca per
+ * secondo. Poi si aspetta che entrambi scelgano l'attiva con `prepara`.
  */
 export function nuovoDuello(o: OpzioniDuello): StatoDuello {
   const vuoto = (nome: string): Giocatore => ({
     nome,
     mazzo: [],
     mano: [],
-    premi: [],
     scarti: [],
     attiva: null,
     panchina: [],
     pronto: false,
+    mana: 0,
+    manaMassimo: 0,
+    menoMana: 0,
+    koFatti: 0,
   });
   const s: StatoDuello = {
     seme: o.seme,
@@ -368,13 +354,12 @@ export function nuovoDuello(o: OpzioniDuello): StatoDuello {
     turno: 0,
     diTurno: 0,
     primo: 0,
-    energiaGiocata: false,
     ritirataFatta: false,
     daPromuovere: [],
     dopoPromozione: null,
     vincitore: null,
     motivo: null,
-    premiIniziali: o.premi,
+    koPerVincere: Math.max(1, o.ko),
     registro: [],
     prossimoId: 1,
   };
@@ -407,29 +392,23 @@ export function nuovoDuello(o: OpzioniDuello): StatoDuello {
     }
   }
   for (const l of [0, 1] as Lato[]) {
-    const extra = rimescolamenti[altro(l)];
+    const extra = rimescolamenti[altro(l)] + (l === s.primo ? 0 : 1);
     if (extra) pesca(s, l, extra);
-    s.giocatori[l].premi = s.giocatori[l].mazzo.splice(0, o.premi);
   }
   return s;
 }
 
-/** Sceglie l'attiva e la panchina (indici nella mano: tutte creature Base). */
-export function prepara(s0: StatoDuello, lato: Lato, attiva: number, panchina: number[]): StatoDuello {
+/** Sceglie l'attiva (indice nella mano: una creatura Base). È gratis. */
+export function prepara(s0: StatoDuello, lato: Lato, attiva: number): StatoDuello {
   if (s0.fase !== "preparazione") throw new Error("Il duello è già cominciato.");
   const g0 = s0.giocatori[lato];
   if (g0.pronto) throw new Error("Hai già preparato il campo.");
-  const indici = [attiva, ...panchina];
-  if (new Set(indici).size !== indici.length) throw new Error("La stessa carta due volte.");
-  if (panchina.length > POSTI_PANCHINA) throw new Error(`In panchina ci stanno ${POSTI_PANCHINA} creature.`);
-  for (const i of indici) if (!eBase(g0.mano[i] ?? "")) throw new Error("In campo si mettono solo creature Base.");
+  if (!eBase(g0.mano[attiva] ?? "")) throw new Error("Come attiva si sceglie una creatura Base della mano.");
 
   const s = clona(s0);
   const g = s.giocatori[lato];
-  const scelte = indici.map((i) => g.mano[i]);
-  g.mano = g.mano.filter((_, i) => !indici.includes(i));
-  g.attiva = nuovaInGioco(s, scelte[0]);
-  g.panchina = scelte.slice(1).map((id) => nuovaInGioco(s, id));
+  const id = g.mano.splice(attiva, 1)[0];
+  g.attiva = nuovaInGioco(s, id);
   g.pronto = true;
 
   if (s.giocatori[0].pronto && s.giocatori[1].pronto) {
@@ -439,7 +418,7 @@ export function prepara(s0: StatoDuello, lato: Lato, attiva: number, panchina: n
   return s;
 }
 
-/** Le creature Base nella mano (indici): fra queste si scelgono attiva e panchina. */
+/** Le creature Base nella mano (indici): fra queste si sceglie l'attiva. */
 export function basiInMano(g: Giocatore): number[] {
   return g.mano.map((id, i) => (eBase(id) ? i : -1)).filter((i) => i >= 0);
 }
@@ -451,11 +430,22 @@ export function basiInMano(g: Giocatore): number[] {
 function iniziaTurno(s: StatoDuello, lato: Lato): void {
   s.turno++;
   s.diTurno = lato;
-  s.energiaGiocata = false;
   s.ritirataFatta = false;
   s.fase = "turno";
   registra(s, { v: "turno", lato, turno: s.turno, testo: lato === 0 ? "Tocca a te." : `Tocca a ${s.giocatori[1].nome}.` });
   const g = s.giocatori[lato];
+  g.manaMassimo = Math.min(MANA_MASSIMO, g.manaMassimo + 1);
+  g.mana = Math.max(0, g.manaMassimo - g.menoMana);
+  const meno = g.manaMassimo - g.mana;
+  g.menoMana = 0;
+  const quanti = g.mana === 1 ? "un mana" : `${g.mana} mana`;
+  registra(s, {
+    v: "mana",
+    lato,
+    mana: g.mana,
+    meno: 0,
+    testo: frase(s, lato, `Hai ${quanti}`, `ha ${quanti}`) + (meno ? ` (${meno} in meno).` : "."),
+  });
   if (g.mazzo.length === 0) {
     termina(s, altro(lato), lato === 0 ? "Non hai più carte da pescare." : `${g.nome} non ha più carte da pescare.`);
     return;
@@ -464,11 +454,12 @@ function iniziaTurno(s: StatoDuello, lato: Lato): void {
 }
 
 /**
- * Fra un turno e l'altro: veleno, sveglia, fine della paralisi (prima l'attiva di chi ha appena
- * giocato), poi i KO che ne vengono fuori, poi il turno dell'altro.
+ * Fra un turno e l'altro: il mana avanzato si perde; poi veleno, sveglia, fine della paralisi
+ * (prima l'attiva di chi ha appena giocato), poi i KO che ne vengono fuori, poi il turno dell'altro.
  */
 function fineTurno(s: StatoDuello): void {
   const giocato = s.diTurno;
+  s.giocatori[giocato].mana = 0;
   for (const l of [giocato, altro(giocato)]) {
     const ig = s.giocatori[l].attiva;
     if (!ig) continue;
@@ -499,27 +490,27 @@ function fineTurno(s: StatoDuello): void {
 }
 
 /**
- * Toglie dal campo le creature KO (con le loro energie e gli stadi sotto), dà i premi, decide
- * se qualcuno ha vinto e chi deve scegliere una nuova attiva.
+ * Toglie dal campo le creature KO (con gli stadi sotto), conta i KO, decide se qualcuno ha vinto
+ * e chi deve scegliere una nuova attiva. Ogni creatura KO vale un punto a chi l'ha messa KO, anche
+ * se è caduta per il veleno o per un colpo alla panchina.
  */
 function controllaKO(s: StatoDuello): void {
   for (const l of [altro(s.diTurno), s.diTurno]) {
     const g = s.giocatori[l];
     const avversario = s.giocatori[altro(l)];
     const via = (ig: InGioco, posto: Posto) => {
-      g.scarti.push(ig.carta, ...ig.sotto, ...ig.energie);
+      g.scarti.push(ig.carta, ...ig.sotto);
       registra(s, { v: "ko", lato: l, carta: ig.carta, posto, testo: `${chi(s, l, ig)} è KO!` });
-      if (avversario.premi.length) {
-        avversario.mano.push(avversario.premi.shift()!);
-        const restano = avversario.premi.length;
-        const coda = restano === 0 ? "Era l'ultimo!" : `Ne ${restano === 1 ? "resta uno" : `restano ${restano}`}.`;
-        registra(s, {
-          v: "premio",
-          lato: altro(l),
-          quanti: 1,
-          testo: frase(s, altro(l), `Prendi un premio. ${coda}`, `prende un premio. ${coda}`),
-        });
-      }
+      avversario.koFatti++;
+      const mancano = s.koPerVincere - avversario.koFatti;
+      const coda = mancano <= 0 ? "Era l'ultimo!" : mancano === 1 ? "Ne manca uno." : `Ne mancano ${mancano}.`;
+      registra(s, {
+        v: "punto",
+        lato: altro(l),
+        ko: avversario.koFatti,
+        servono: s.koPerVincere,
+        testo: frase(s, altro(l), `KO numero ${avversario.koFatti}. ${coda}`, `ne ha mandati KO ${avversario.koFatti}. ${coda}`),
+      });
     };
     if (g.attiva && pvRimasti(g.attiva) === 0) {
       via(g.attiva, "attiva");
@@ -537,9 +528,10 @@ function controllaKO(s: StatoDuello): void {
   const ragione = ["", ""];
   for (const l of [0, 1] as Lato[]) {
     const g = s.giocatori[l];
-    if (g.premi.length === 0) {
+    if (g.koFatti >= s.koPerVincere) {
       vince[l] = true;
-      ragione[l] = l === 0 ? "Hai preso tutti i premi." : `${g.nome} ha preso tutti i premi.`;
+      const n = s.koPerVincere;
+      ragione[l] = l === 0 ? `Hai mandato KO ${n} creature.` : `${g.nome} ha mandato KO ${n} creature.`;
     }
     if (!g.attiva && !g.panchina.length) {
       vince[altro(l)] = true;
@@ -568,6 +560,7 @@ export function puoMuoversi(ig: InGioco): boolean {
   return ig.stato !== "addormentato" && ig.stato !== "paralizzato";
 }
 
+/** Il costo dell'attacco è già stato pagato da `esegui`. */
 function risolviAttacco(s: StatoDuello, lato: Lato, indice: number): void {
   const g = s.giocatori[lato];
   const av = s.giocatori[altro(lato)];
@@ -595,7 +588,16 @@ function risolviAttacco(s: StatoDuello, lato: Lato, indice: number): void {
       for (let k = 0; k < e.quante; k++) if (moneta(s, lato, `${a.nome} (${k + 1}ª)`)) teste++;
       danno = a.danno * teste;
     }
-    if (e.e === "per-energia-extra") danno += Math.min(e.max, Math.max(0, att.energie.length - a.costo.length)) * e.danno;
+    if (e.e === "potenzia") {
+      const extra = Math.min(e.max, g.mana);
+      if (extra > 0) {
+        g.mana -= extra;
+        danno += extra * e.danno;
+        const n = extra === 1 ? "un mana" : `${extra} mana`;
+        // Una voce «mana», non un messaggio: così lo schermo vede scendere la gemma insieme al testo.
+        registra(s, { v: "mana", lato, mana: g.mana, meno: g.menoMana, testo: frase(s, lato, `Potenzia: spendi ${n} in più.`, `spende ${n} in più.`) });
+      }
+    }
     if (e.e === "per-danno-subito") danno += Math.floor(att.danni / 10) * e.danno;
     if (e.e === "bonus-condizione" && haCondizione(dif, e.condizione)) danno += e.danno;
   }
@@ -628,20 +630,11 @@ function risolviAttacco(s: StatoDuello, lato: Lato, indice: number): void {
       case "panchina-propria":
         g.panchina.forEach((_, k) => colpisci(s, lato, k, e.quanto, null));
         break;
-      case "scarta-energia":
-        scartaEnergie(s, lato, "attiva", e.quante, e.tipo);
+      case "sovraccarico":
+        menoMana(s, lato, e.quanto, "Sovraccarico");
         break;
-      case "scarta-energia-avversaria":
-        if (!protetta && dif.energie.length && (!e.moneta || moneta(s, lato, a.nome))) {
-          av.scarti.push(dif.energie.pop()!);
-          registra(s, {
-            v: "scarta-energia",
-            lato: altro(lato),
-            posto: "attiva",
-            quante: 1,
-            testo: `${chi(s, altro(lato), dif)} perde un'energia.`,
-          });
-        }
+      case "togli-mana":
+        if (!protetta && (!e.moneta || moneta(s, lato, a.nome))) menoMana(s, altro(lato), 1, a.nome);
         break;
       case "pesca":
         pesca(s, lato, e.quante);
@@ -672,8 +665,9 @@ function risolviAttacco(s: StatoDuello, lato: Lato, indice: number): void {
 // ─────────────────────────────────────────────────────────────────────────────────────────────
 
 /**
- * I bersagli possibili di un aiuto. `[undefined]` = si gioca senza scegliere niente; `[]` = ora
- * non si può giocare (giocarlo non farebbe niente, ed è meglio non sprecarlo per sbaglio).
+ * I bersagli possibili di un aiuto (il mana lo controlla `possibili`). `[undefined]` = si gioca
+ * senza scegliere niente; `[]` = ora non si può giocare (giocarlo non farebbe niente, ed è meglio
+ * non sprecarlo per sbaglio).
  */
 export function bersagliAiuto(s: StatoDuello, lato: Lato, c: CartaAiuto): Array<Bersaglio | undefined> {
   const g = s.giocatori[lato];
@@ -687,6 +681,7 @@ export function bersagliAiuto(s: StatoDuello, lato: Lato, c: CartaAiuto): Array<
       return [{ indice: i }];
     });
   };
+  const eCreatura = (id: string) => carta(id).genere === "creatura";
   switch (c.effetto) {
     case "pesca-2":
       return g.mazzo.length ? [undefined] : [];
@@ -697,23 +692,21 @@ export function bersagliAiuto(s: StatoDuello, lato: Lato, c: CartaAiuto): Array<
       return g.attiva && (g.attiva.veleno || g.attiva.stato) ? [undefined] : [];
     case "scambia":
       return g.attiva ? g.panchina.map((_, i) => ({ posto: i })) : [];
-    case "cerca-base":
-      return primiPerCarta(g.mazzo, eBase);
-    case "recupera-energie":
-      return g.scarti.some((id) => carta(id).genere === "energia") ? [undefined] : [];
+    case "cerca-creatura":
+      return primiPerCarta(g.mazzo, eCreatura);
+    case "mana-2":
+    case "togli-mana":
+      return [undefined];
     case "recupera-creatura":
-      return primiPerCarta(g.scarti, (id) => carta(id).genere === "creatura");
-    case "rimuovi-energia":
-      return posti(av)
-        .filter((p) => (prendi(av, p)?.energie.length ?? 0) > 0)
-        .map((p) => ({ avversario: p }));
-    case "rimescola-7":
+      return primiPerCarta(g.scarti, eCreatura);
+    case "rimescola-5":
       return g.mazzo.length + g.mano.length > 1 ? [undefined] : [];
     case "richiama":
       return av.attiva ? av.panchina.map((_, i) => ({ avversario: i })) : [];
   }
 }
 
+/** Il costo dell'aiuto è già stato pagato da `esegui`. */
 function giocaAiuto(s: StatoDuello, lato: Lato, mano: number, b: Bersaglio | undefined): void {
   const g = s.giocatori[lato];
   const av = s.giocatori[altro(lato)];
@@ -730,7 +723,7 @@ function giocaAiuto(s: StatoDuello, lato: Lato, mano: number, b: Bersaglio | und
     case "cura-tutto": {
       const ig = prendi(g, b!.posto!)!;
       cura(s, lato, b!.posto!, ig.danni);
-      scartaEnergie(s, lato, b!.posto!, ig.energie.length);
+      menoMana(s, lato, SOVRACCARICO_FONTE, c.nome);
       break;
     }
     case "guarisci": {
@@ -748,23 +741,16 @@ function giocaAiuto(s: StatoDuello, lato: Lato, mano: number, b: Bersaglio | und
       registra(s, { v: "scambio", lato, testo: `${chi(s, lato, g.attiva)} entra in campo.` });
       break;
     }
-    case "cerca-base": {
+    case "cerca-creatura": {
       const trovata = g.mazzo.splice(b!.indice!, 1)[0];
       g.mano.push(trovata);
       mescola(s, g.mazzo);
       messaggio(s, frase(s, lato, `Prendi ${carta(trovata).nome} dal mazzo.`, `prende ${carta(trovata).nome} dal mazzo.`), lato);
       break;
     }
-    case "recupera-energie": {
-      let prese = 0;
-      for (let i = g.scarti.length - 1; i >= 0 && prese < 2; i--) {
-        if (carta(g.scarti[i]).genere === "energia") {
-          g.mano.push(g.scarti.splice(i, 1)[0]);
-          prese++;
-        }
-      }
-      const quante = prese === 1 ? "un'energia" : `${prese} energie`;
-      messaggio(s, frase(s, lato, `Riprendi ${quante} dagli scarti.`, `riprende ${quante} dagli scarti.`), lato);
+    case "mana-2": {
+      g.mana += MANA_RETE;
+      registra(s, { v: "mana", lato, mana: g.mana, meno: g.menoMana, testo: frase(s, lato, `Hai ${MANA_RETE} mana in più.`, `ha ${MANA_RETE} mana in più.`) });
       break;
     }
     case "recupera-creatura": {
@@ -773,18 +759,14 @@ function giocaAiuto(s: StatoDuello, lato: Lato, mano: number, b: Bersaglio | und
       messaggio(s, frase(s, lato, `Riprendi ${carta(presa).nome} dagli scarti.`, `riprende ${carta(presa).nome} dagli scarti.`), lato);
       break;
     }
-    case "rimuovi-energia": {
-      const p = b!.avversario!;
-      const ig = prendi(av, p)!;
-      av.scarti.push(ig.energie.pop()!);
-      registra(s, { v: "scarta-energia", lato: altro(lato), posto: p, quante: 1, testo: `${chi(s, altro(lato), ig)} perde un'energia.` });
+    case "togli-mana":
+      menoMana(s, altro(lato), MANA_TOLTO_SABBIA, c.nome);
       break;
-    }
-    case "rimescola-7":
+    case "rimescola-5":
       g.mazzo.push(...g.mano);
       g.mano = [];
       mescola(s, g.mazzo);
-      pesca(s, lato, 7);
+      pesca(s, lato, MANO_INIZIALE);
       break;
     case "richiama": {
       const i = b!.avversario as number;
@@ -803,7 +785,31 @@ function giocaAiuto(s: StatoDuello, lato: Lato, mano: number, b: Bersaglio | und
 // Le mosse legali e la loro esecuzione
 // ─────────────────────────────────────────────────────────────────────────────────────────────
 
-/** Tutte le mosse che `lato` può fare adesso. Vuoto se non tocca a lui. */
+/** Quanto mana costa una mossa a chi la fa, adesso (0 per passare e promuovere). */
+export function costoMossa(s: StatoDuello, lato: Lato, az: Azione): number {
+  const g = s.giocatori[lato];
+  switch (az.a) {
+    case "panchina":
+    case "aiuto":
+      return carta(g.mano[az.mano]).costo;
+    case "evolvi":
+      return costoEvoluzione(g.mano[az.mano]);
+    case "ritirata":
+      return COSTO_RITIRATA;
+    case "attacca":
+      return g.attiva ? cartaCreatura(g.attiva.carta).attacchi[az.attacco].costo : 0;
+    case "passa":
+    case "promuovi":
+      return 0;
+  }
+}
+
+/** Chi comincia non attacca nel suo primo turno (il turno 1 del duello). */
+export function puoAttaccareOra(s: StatoDuello): boolean {
+  return s.turno > 1;
+}
+
+/** Tutte le mosse che `lato` può fare adesso, mana compreso. Vuoto se non tocca a lui. */
 export function possibili(s: StatoDuello, lato: Lato): Azione[] {
   const g = s.giocatori[lato];
   if (s.fase === "promozione") return s.daPromuovere.includes(lato) ? g.panchina.map((_, i) => ({ a: "promuovi", panchina: i })) : [];
@@ -814,28 +820,25 @@ export function possibili(s: StatoDuello, lato: Lato): Azione[] {
   g.mano.forEach((id, mano) => {
     const c = carta(id);
     if (c.genere === "creatura") {
-      if (c.stadio === "base" && g.panchina.length < POSTI_PANCHINA) fuori.push({ a: "panchina", mano });
-      if (c.stadio !== "base" && s.turno >= 3) {
-        for (const posto of campo) {
-          const ig = prendi(g, posto)!;
-          if (ig.carta === c.evolveDa && ig.entrataAlTurno < s.turno) fuori.push({ a: "evolvi", mano, posto });
-        }
+      if (g.panchina.length < POSTI_PANCHINA && c.costo <= g.mana) fuori.push({ a: "panchina", mano });
+      if (c.evolveDa && costoEvoluzione(id) <= g.mana) {
+        for (const posto of campo) if (prendi(g, posto)!.carta === c.evolveDa) fuori.push({ a: "evolvi", mano, posto });
       }
-    } else if (c.genere === "energia") {
-      if (!s.energiaGiocata) for (const posto of campo) fuori.push({ a: "energia", mano, posto });
-    } else {
+    } else if (c.costo <= g.mana) {
       for (const b of bersagliAiuto(s, lato, c)) fuori.push(b ? { a: "aiuto", mano, bersaglio: b } : { a: "aiuto", mano });
     }
   });
 
   const att = g.attiva;
   if (att && puoMuoversi(att)) {
-    if (!s.ritirataFatta && g.panchina.length && att.energie.length >= cartaCreatura(att.carta).ritirata) {
+    if (!s.ritirataFatta && g.panchina.length && g.mana >= COSTO_RITIRATA) {
       g.panchina.forEach((_, panchina) => fuori.push({ a: "ritirata", panchina }));
     }
-    cartaCreatura(att.carta).attacchi.forEach((a, attacco) => {
-      if (puoPagare(att.energie, a.costo)) fuori.push({ a: "attacca", attacco });
-    });
+    if (puoAttaccareOra(s)) {
+      cartaCreatura(att.carta).attacchi.forEach((a, attacco) => {
+        if (a.costo <= g.mana) fuori.push({ a: "attacca", attacco });
+      });
+    }
   }
   fuori.push({ a: "passa" });
   return fuori;
@@ -857,6 +860,7 @@ export function esegui(s0: StatoDuello, lato: Lato, az: Azione): StatoDuello {
   if (!legale(s0, lato, az)) throw new Error(`Mossa non valida: ${JSON.stringify(az)}`);
   const s = clona(s0);
   const g = s.giocatori[lato];
+  spendi(s, lato, costoMossa(s, lato, az));
   switch (az.a) {
     case "panchina": {
       const id = g.mano.splice(az.mano, 1)[0];
@@ -866,7 +870,7 @@ export function esegui(s0: StatoDuello, lato: Lato, az: Azione): StatoDuello {
         lato,
         carta: id,
         posto: g.panchina.length - 1,
-        testo: frase(s, lato, `Metti ${carta(id).nome} in panchina.`, `mette ${carta(id).nome} in panchina.`),
+        testo: frase(s, lato, `Evochi ${carta(id).nome} in panchina.`, `evoca ${carta(id).nome} in panchina.`),
       });
       break;
     }
@@ -883,26 +887,11 @@ export function esegui(s0: StatoDuello, lato: Lato, az: Azione): StatoDuello {
       registra(s, { v: "evolve", lato, carta: id, posto: az.posto, testo: `${chi(s, lato, prima)} si evolve in ${carta(id).nome}!` });
       break;
     }
-    case "energia": {
-      const id = g.mano.splice(az.mano, 1)[0];
-      const ig = prendi(g, az.posto)!;
-      ig.energie.push(id);
-      s.energiaGiocata = true;
-      registra(s, {
-        v: "energia",
-        lato,
-        carta: id,
-        posto: az.posto,
-        testo: frase(s, lato, `Dai ${carta(id).nome} a ${carta(ig.carta).nome}.`, `dà ${carta(id).nome} a ${carta(ig.carta).nome}.`),
-      });
-      break;
-    }
     case "aiuto":
       giocaAiuto(s, lato, az.mano, az.bersaglio);
       break;
     case "ritirata": {
       const vecchia = g.attiva!;
-      scartaEnergie(s, lato, "attiva", cartaCreatura(vecchia.carta).ritirata);
       pulisci(vecchia);
       g.attiva = g.panchina[az.panchina];
       g.panchina[az.panchina] = vecchia;
@@ -943,8 +932,19 @@ export function esegui(s0: StatoDuello, lato: Lato, az: Azione): StatoDuello {
 // ─────────────────────────────────────────────────────────────────────────────────────────────
 
 /**
+ * Il mana che `lato` avrà per un attacco: quello che gli resta se è il suo turno, altrimenti
+ * quello del suo prossimo turno (mana massimo +1, meno le penalità già segnate).
+ */
+export function manaPrevisto(s: StatoDuello, lato: Lato): number {
+  const g = s.giocatori[lato];
+  if (s.fase === "turno" && s.diTurno === lato) return g.mana;
+  return Math.max(0, Math.min(MANA_MASSIMO, g.manaMassimo + 1) - g.menoMana);
+}
+
+/**
  * Il danno che ci si può aspettare da un attacco sull'attiva avversaria, adesso: le monete contano
- * a metà, debolezza e resistenza sì, la protezione azzera. Non tira nessuna moneta vera.
+ * a metà, debolezza e resistenza sì, la protezione azzera. Per «potenzia» conta il mana che
+ * resterebbe dopo aver pagato l'attacco. Non tira nessuna moneta vera.
  */
 export function dannoAtteso(s: StatoDuello, lato: Lato, a: Attacco, ig: InGioco | null = s.giocatori[lato].attiva): number {
   const dif = s.giocatori[altro(lato)].attiva;
@@ -956,7 +956,7 @@ export function dannoAtteso(s: StatoDuello, lato: Lato, a: Attacco, ig: InGioco 
     if (e.e === "moneta-extra") danno += e.danno / 2;
     if (e.e === "moneta-o-niente") probabilita = 0.5;
     if (e.e === "monete") danno = (a.danno * e.quante) / 2;
-    if (e.e === "per-energia-extra") danno += Math.min(e.max, Math.max(0, ig.energie.length - a.costo.length)) * e.danno;
+    if (e.e === "potenzia") danno += Math.min(e.max, Math.max(0, manaPrevisto(s, lato) - a.costo)) * e.danno;
     if (e.e === "per-danno-subito") danno += Math.floor(ig.danni / 10) * e.danno;
     if (e.e === "bonus-condizione" && haCondizione(dif, e.condizione)) danno += e.danno;
   }
@@ -965,19 +965,4 @@ export function dannoAtteso(s: StatoDuello, lato: Lato, a: Attacco, ig: InGioco 
   if (c.debolezza === tipo) danno *= MOLTIPLICATORE_DEBOLEZZA;
   else if (c.resistenza === tipo) danno = Math.max(0, danno - SCONTO_RESISTENZA);
   return danno * probabilita;
-}
-
-/** Quante energie (e di che tipo) mancano per pagare un costo. Vuoto = si può pagare. */
-export function energieMancanti(energie: string[], costo: Requisito[]): Requisito[] {
-  const restanti = energie.map(tipoEnergia);
-  const mancano: Requisito[] = [];
-  for (const r of costo) {
-    if (r === "incolore") continue;
-    const k = restanti.indexOf(r);
-    if (k < 0) mancano.push(r);
-    else restanti.splice(k, 1);
-  }
-  const incolori = costo.filter((r) => r === "incolore").length;
-  for (let i = restanti.length; i < incolori; i++) mancano.push("incolore");
-  return mancano;
 }

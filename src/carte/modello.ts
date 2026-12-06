@@ -5,22 +5,21 @@ import type { Tipo } from "../motore/tipi.ts";
  * stanno in `src/dati/carte.ts` e non c'entrano: là una carta è una mossa, qui è un oggetto che si
  * colleziona, si mette nel mazzo e si gioca sul tavolo.
  *
- * Tre generi: le CREATURE (combattono), le ENERGIE (pagano gli attacchi e la ritirata) e gli
- * AIUTI (si giocano dalla mano, fanno una cosa e finiscono negli scarti).
+ * Due generi: le CREATURE (combattono) e gli AIUTI (si giocano dalla mano, fanno una cosa e
+ * finiscono negli scarti). Le energie non ci sono più (dicembre 2026): tutto si paga col MANA, che
+ * cresce da solo a ogni turno (vedi `duello/regole.ts`). Ogni carta ha quindi un `costo` in mana.
  */
 
-/** Un requisito di costo: un'energia di quel tipo, oppure «incolore» = un'energia qualsiasi. */
-export type Requisito = Tipo | "incolore";
 export type Rarita = "comune" | "noncomune" | "rara";
 /** La serie dice in che busta si trova una carta (e come la raggruppa l'album). */
-export type Serie = "sorgente" | "abisso" | "corona" | "energie";
+export type Serie = "sorgente" | "abisso" | "corona";
 export type Condizione = "avvelenato" | "addormentato" | "paralizzato" | "confuso";
 /** In che punto della linea sta una creatura (vedi `CartaCreatura.stadio`). */
 export type Stadio = "base" | "evoluta" | "suprema";
 
 /**
  * Cosa fa un attacco oltre al danno scritto. Gli effetti si leggono nell'ordine in cui sono
- * scritti; quelli che cambiano il danno (monete, energie in più, danni subiti, condizione del
+ * scritti; quelli che cambiano il danno (monete, mana in più, danni subiti, condizione del
  * difensore) contano prima che il colpo arrivi, gli altri dopo. Il dettaglio è in
  * `duello/regole.ts`, funzione `risolviAttacco`.
  */
@@ -40,16 +39,23 @@ export type Effetto =
   | { e: "panchina-avversaria"; quanto: number }
   /** Danni a ogni creatura della PROPRIA panchina: il prezzo dei colpi più grossi. */
   | { e: "panchina-propria"; quanto: number }
-  /** L'attaccante scarta energie (di quel tipo se indicato). */
-  | { e: "scarta-energia"; quante: number; tipo?: Tipo }
-  /** Il difensore perde un'energia (con `moneta`: solo se esce testa). */
-  | { e: "scarta-energia-avversaria"; moneta?: boolean }
-  /** `danno` in più per ogni energia attaccata oltre il costo, fino a `max` energie. */
-  | { e: "per-energia-extra"; danno: number; max: number }
+  /**
+   * Il prezzo dei colpi più grossi: nel tuo prossimo turno hai `quanto` mana in meno. Era
+   * «scarta energie da questa creatura» quando c'erano le energie.
+   */
+  | { e: "sovraccarico"; quanto: number }
+  /** L'avversario ha 1 mana in meno nel suo prossimo turno (con `moneta`: solo se esce testa). */
+  | { e: "togli-mana"; moneta?: boolean }
+  /**
+   * L'attacco si prende il mana che ti resta dopo averlo pagato, fino a `max`, e fa `danno` in più
+   * per ognuno. Lo fa da solo: l'attacco chiude il turno e il mana non avanza, quindi tenerlo non
+   * servirebbe a niente.
+   */
+  | { e: "potenzia"; danno: number; max: number }
   /** `danno` in più per ogni 10 danni che l'attaccante ha già addosso. */
   | { e: "per-danno-subito"; danno: number }
   | { e: "pesca"; quante: number }
-  /** Cerca nel mazzo una creatura Base e la mette in panchina (se c'è posto). */
+  /** Cerca nel mazzo una creatura Base e la mette in panchina (se c'è posto). Gratis. */
   | { e: "cerca-base" }
   /** Nel prossimo turno avversario l'attaccante non subisce né danni né effetti. */
   | { e: "protezione"; moneta?: boolean }
@@ -58,7 +64,8 @@ export type Effetto =
 
 export interface Attacco {
   nome: string;
-  costo: Requisito[];
+  /** Il mana che costa usarlo (0–3). */
+  costo: number;
   /** Con l'effetto «monete» è il danno per ogni testa. */
   danno: number;
   effetti: Effetto[];
@@ -69,15 +76,16 @@ interface Comune {
   nome: string;
   rarita: Rarita;
   serie: Serie;
+  /** Il mana per giocarla dalla mano. Per un'evoluta giocata sopra la sua linea vedi `costoEvoluzione`. */
+  costo: number;
 }
 
 export interface CartaCreatura extends Comune {
   genere: "creatura";
   tipo: Tipo;
   /**
-   * Una creatura «evoluta» si gioca SOPRA quella di base indicata in `evolveDa`; una «suprema»
-   * (le tre iniziali hanno anche questa) sopra la sua evoluta, sempre indicata in `evolveDa`.
-   * Si evolve di uno stadio alla volta: niente base → suprema direttamente.
+   * In che punto della linea sta. Ogni creatura si può evocare da sola, anche un'evoluta o una
+   * suprema; giocata SOPRA la creatura indicata in `evolveDa` costa meno (`costoEvoluzione`).
    */
   stadio: Stadio;
   evolveDa?: string;
@@ -87,16 +95,9 @@ export interface CartaCreatura extends Comune {
   debolezza: Tipo;
   /** I danni dal tipo indicato calano di 20. Solo alcune creature ce l'hanno. */
   resistenza: Tipo | null;
-  /** Quante energie scarta per tornare in panchina. */
-  ritirata: number;
   leggendaria: boolean;
   /** Una riga per l'album. */
   descrizione: string;
-}
-
-export interface CartaEnergia extends Comune {
-  genere: "energia";
-  tipo: Tipo;
 }
 
 export type EffettoAiuto =
@@ -104,12 +105,12 @@ export type EffettoAiuto =
   | "cura-30"
   | "guarisci"
   | "scambia"
-  | "cerca-base"
-  | "recupera-energie"
+  | "cerca-creatura"
+  | "mana-2"
   | "recupera-creatura"
   | "cura-tutto"
-  | "rimuovi-energia"
-  | "rimescola-7"
+  | "togli-mana"
+  | "rimescola-5"
   | "richiama";
 
 export interface CartaAiuto extends Comune {
@@ -118,4 +119,4 @@ export interface CartaAiuto extends Comune {
   testo: string;
 }
 
-export type Carta = CartaCreatura | CartaEnergia | CartaAiuto;
+export type Carta = CartaCreatura | CartaAiuto;

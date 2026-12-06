@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { catalogo } from "../src/asset/catalogo.ts";
-import { CARTE, ID_CARTE } from "../src/carte/carte.ts";
-import { CARTE_PER_MAZZO, MAZZI_INIZIALI, problemiMazzo } from "../src/carte/mazzi.ts";
+import { ID_CARTE } from "../src/carte/carte.ts";
+import { CARTE_PER_MAZZO, MAZZI_INIZIALI } from "../src/carte/mazzi.ts";
 import {
   carteDellaCollezione,
   copertinaMazzo,
@@ -16,7 +16,6 @@ import {
   proporzioniGiuste,
   puoAggiungere,
   raggruppaMazzo,
-  riempiConEnergie,
   segnaNuove,
   statoAlbum,
   stesseCarte,
@@ -25,28 +24,27 @@ import {
 } from "../src/schermi/collezione-calcoli.ts";
 
 const volte = (id: string, n: number) => Array.from({ length: n }, () => id);
-const conta = (carte: string[], id: string) => carte.filter((x) => x === id).length;
 
 describe("editor dei mazzi", () => {
-  it("le copie libere sono possedute meno usate; le energie sono infinite", () => {
-    const coll = { favillo: 3, "energia-brace": 0 };
+  it("le copie libere sono possedute meno usate", () => {
+    const coll = { favillo: 3 };
     expect(copieLibere("favillo", coll, ["favillo"])).toBe(2);
     expect(copieLibere("favillo", coll, volte("favillo", 3))).toBe(0);
     expect(copieLibere("grevo", coll, [])).toBe(0);
-    expect(copieLibere("energia-brace", coll, volte("energia-brace", 30))).toBe(Infinity);
   });
 
-  it("non si aggiunge oltre le 3 copie, oltre il posseduto o oltre le 40 carte", () => {
+  it("una copia sola per carta, solo quelle che hai, mai oltre le 20 carte", () => {
     const coll = { favillo: 5, grevo: 1 };
-    expect(puoAggiungere("favillo", coll, volte("favillo", 2)).si).toBe(true);
-    const tre = puoAggiungere("favillo", coll, volte("favillo", 3));
-    expect(tre.si).toBe(false);
-    if (!tre.si) expect(tre.perche).toMatch(/3 copie/);
-    const finite = puoAggiungere("grevo", coll, ["grevo"]);
+    expect(puoAggiungere("favillo", coll, []).si).toBe(true);
+    const due = puoAggiungere("favillo", coll, ["favillo"]);
+    expect(due.si).toBe(false);
+    if (!due.si) expect(due.perche).toMatch(/una copia sola/);
+    const finite = puoAggiungere("muschietto", coll, []);
     expect(finite.si).toBe(false);
     if (!finite.si) expect(finite.perche).toMatch(/altre copie/);
-    expect(puoAggiungere("energia-marea", {}, volte("energia-marea", 39)).si).toBe(true);
-    expect(puoAggiungere("energia-marea", {}, volte("energia-marea", 40)).si).toBe(false);
+    const troppe = puoAggiungere("grevo", coll, MAZZI_INIZIALI[1].carte);
+    expect(troppe.si).toBe(false);
+    if (!troppe.si) expect(troppe.perche).toMatch(/pieno/);
   });
 
   it("togliUna toglie una copia sola", () => {
@@ -54,73 +52,34 @@ describe("editor dei mazzi", () => {
     expect(togliUna(["a"], "z")).toEqual(["a"]);
   });
 
-  it("riempie con energie proporzionali ai tipi delle creature, fino a 40", () => {
-    const mazzo = [...volte("favillo", 3), ...volte("tizzone", 3), ...volte("muschietto", 3), "taccuino"];
-    const pieno = riempiConEnergie(mazzo);
-    expect(pieno).toHaveLength(CARTE_PER_MAZZO);
-    // 6 creature brace e 3 germoglio: 30 posti divisi 2 a 1.
-    expect(conta(pieno, "energia-brace")).toBe(20);
-    expect(conta(pieno, "energia-germoglio")).toBe(10);
-    expect(pieno.slice(0, mazzo.length)).toEqual(mazzo);
-    expect(problemiMazzo(pieno, { favillo: 3, tizzone: 3, muschietto: 3, taccuino: 1 })).toEqual([]);
-  });
-
-  it("tiene conto delle energie già presenti (si punta alla distribuzione finale)", () => {
-    const mazzo = [...volte("favillo", 3), ...volte("muschietto", 3), ...volte("energia-brace", 10)];
-    const pieno = riempiConEnergie(mazzo);
-    expect(pieno).toHaveLength(CARTE_PER_MAZZO);
-    // Finale 34 energie divise a metà: 17 e 17.
-    expect(conta(pieno, "energia-brace")).toBe(17);
-    expect(conta(pieno, "energia-germoglio")).toBe(17);
-  });
-
-  it("senza creature, o col mazzo pieno, non aggiunge niente", () => {
-    expect(riempiConEnergie(["taccuino"])).toEqual(["taccuino"]);
-    const pieno = MAZZI_INIZIALI[0].carte;
-    expect(riempiConEnergie(pieno)).toBe(pieno);
-  });
-
-  it("i resti vanno ai tipi giusti e il totale torna sempre 40", () => {
-    for (const m of MAZZI_INIZIALI) {
-      const senzaEnergie = m.carte.filter((id) => CARTE[id].genere !== "energia");
-      const pieno = riempiConEnergie(senzaEnergie);
-      expect(pieno).toHaveLength(CARTE_PER_MAZZO);
-      expect(problemiMazzo(pieno)).toEqual([]);
-    }
-  });
-
-  it("raggruppa creature, aiuti ed energie nell'ordine dell'album", () => {
+  it("raggruppa creature e aiuti nell'ordine dell'album", () => {
     const g = raggruppaMazzo(MAZZI_INIZIALI[0].carte);
-    expect(g.map((x) => x.genere)).toEqual(["creatura", "aiuto", "energia"]);
+    expect(g.map((x) => x.genere)).toEqual(["creatura", "aiuto"]);
     expect(g.reduce((s, x) => s + x.totale, 0)).toBe(CARTE_PER_MAZZO);
-    const ordine = g.flatMap((x) => x.righe.map((r) => ID_CARTE.indexOf(r.id)));
     for (const grp of g) {
       const pos = grp.righe.map((r) => ID_CARTE.indexOf(r.id));
       expect([...pos].sort((a, b) => a - b)).toEqual(pos);
     }
-    expect(ordine.length).toBeGreaterThan(0);
   });
 
   it("tipi presenti e copertina", () => {
     const m = MAZZI_INIZIALI[1];
-    expect(tipiPresenti(m.carte)).toEqual(["pietra", "tuono"]);
-    expect(copertinaMazzo(m.carte)).toBe("grevo");
-    expect(copertinaMazzo(["taccuino", "energia-brace"])).toBeNull();
+    expect(tipiPresenti(m.carte)).toEqual(["germoglio", "tuono"]);
+    expect(copertinaMazzo(m.carte)).not.toBeNull();
+    expect(copertinaMazzo(["taccuino"])).toBeNull();
     expect(copertinaMazzo([])).toBeNull();
   });
 
-  it("la collezione mostra possedute, carte nel mazzo e tutte le energie", () => {
+  it("la collezione mostra le possedute e le carte nel mazzo", () => {
     const ids = carteDellaCollezione({ favillo: 1 }, ["grevo"]);
-    expect(ids).toContain("favillo");
-    expect(ids).toContain("grevo");
-    expect(ids.filter((id) => CARTE[id].genere === "energia")).toHaveLength(6);
+    expect(ids).toEqual(["favillo", "grevo"].sort((a, b) => ID_CARTE.indexOf(a) - ID_CARTE.indexOf(b)));
     expect(ids).not.toContain("muschietto");
   });
 
   it("i filtri: con un tipo scelto spariscono gli aiuti", () => {
     const tutte = carteDellaCollezione({ favillo: 1, taccuino: 1, grevo: 1 }, []);
     expect(filtraCarte(tutte, "aiuto", null)).toEqual(["taccuino"]);
-    expect(filtraCarte(tutte, "tutte", "brace")).toEqual(["favillo", "energia-brace"]);
+    expect(filtraCarte(tutte, "tutte", "brace")).toEqual(["favillo"]);
     expect(filtraCarte(tutte, "creatura", "pietra")).toEqual(["grevo"]);
   });
 
@@ -132,13 +91,12 @@ describe("editor dei mazzi", () => {
 });
 
 describe("album e buste", () => {
-  it("le quattro serie coprono tutte le 56 carte, una volta sola", () => {
+  it("le tre serie coprono tutte le carte, una volta sola", () => {
     const g = gruppiAlbum();
-    expect(g.map((x) => x.titolo)).toEqual(["Sorgente", "Abisso", "Corona", "Energie"]);
+    expect(g.map((x) => x.titolo)).toEqual(["Sorgente", "Abisso", "Corona"]);
     const tutte = g.flatMap((x) => x.ids);
     expect(tutte).toHaveLength(ID_CARTE.length);
     expect(new Set(tutte).size).toBe(ID_CARTE.length);
-    expect(g[3].ids).toHaveLength(6);
   });
 
   it("lo stato di una carta nell'album", () => {

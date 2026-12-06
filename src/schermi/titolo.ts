@@ -15,6 +15,7 @@ import {
   leggiPartitaDaFile,
   partita,
   ritardoTesto,
+  salvataggioVecchio,
   type Impostazioni,
 } from "./stato.ts";
 import "./titolo.css";
@@ -341,6 +342,7 @@ const titolo: Schermata = (sezione) => {
     );
   };
   apriMenu(haPartita() ? 0 : 1);
+  if (salvataggioVecchio()) avviso("La partita salvata era delle regole di prima (energie, mazzi da 40): non si può continuare. Si ricomincia da capo.");
   return () => {
     chiudiMenu();
     ferma();
@@ -532,7 +534,7 @@ const opzioni: Schermata = (sezione, dati) => {
     if (!f) return;
     const p = await leggiPartitaDaFile(f);
     if (!p) {
-      await messaggio("Questo file non è un salvataggio dell'avventura (o è rovinato). La partita attuale non è cambiata.");
+      await messaggio("Questo file non è un salvataggio dell'avventura, o è rovinato, o è delle regole di prima (con le energie). La partita attuale non è cambiata.");
       return;
     }
     if (haPartita()) {

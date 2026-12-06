@@ -201,7 +201,7 @@ describe("consigli e mappa", () => {
   it("Iride consiglia Teo, poi un circolo, poi il Faro", () => {
     let p = nuovaPartita("Prova", 1);
     expect(consiglioDiIride(p)[0]).toMatch(/mazzo/);
-    p = scegliMazzoIniziale(p, "fiamma-foglia");
+    p = scegliMazzoIniziale(p, "favillo");
     expect(consiglioDiIride(p).join(" ")).toMatch(/Teo/);
     p = { ...p, vittorie: { teo: 1 } };
     // Brace e Germoglio: la Brace batte il Germoglio, quindi la Serra.
@@ -315,7 +315,7 @@ describe("luccichii, mercante e bacheca", () => {
   it("raccolto una volta, il luccichio sparisce e il premio resta", () => {
     const faro = STANZE.faro;
     const corona = faro.luccichii!.find((l) => l.id === "faro-2")!;
-    const p = segnaTrovato(dai(scegliMazzoIniziale(nuovaPartita("Prova", 1), "fiamma-foglia"), corona.premio), corona.id);
+    const p = segnaTrovato(dai(scegliMazzoIniziale(nuovaPartita("Prova", 1), "favillo"), corona.premio), corona.id);
     expect(p.busteDaAprire).toEqual(["corona"]);
     expect(daTrovare(faro, p).map((l) => l.id)).toEqual(["faro-1"]);
     expect(daTrovare(faro, nuovaPartita("Prova", 1)).length).toBe(2);

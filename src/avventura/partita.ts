@@ -28,8 +28,15 @@ export interface MazzoSalvato {
   carte: string[];
 }
 
+/**
+ * La versione del salvataggio. 2 dal 06/12/2026: col duello a mana i mazzi salvati (40 carte, con
+ * energie e copie ripetute) non valgono più, e una collezione con le energie dentro non ha senso.
+ * Un salvataggio della 1 non si converte: si ricomincia (`partitaVecchia` serve a dirlo).
+ */
+export const VERSIONE_PARTITA = 2;
+
 export interface Partita extends ConSeme {
-  versione: 1;
+  versione: typeof VERSIONE_PARTITA;
   nome: string;
   collezione: Record<string, number>;
   /** Sempre `POSTI_MAZZO` posti; un posto vuoto ha zero carte. */
@@ -81,7 +88,7 @@ export const PARTENZA: Posizione = { luogo: "osservatorio", x: 7, y: 9, direzion
 
 export function nuovaPartita(nome: string, seme: number): Partita {
   return {
-    versione: 1,
+    versione: VERSIONE_PARTITA,
     seme,
     nome: nome.trim() || "Ale",
     collezione: {},
@@ -371,7 +378,7 @@ export function scegliAspetto(p0: Partita, a: Aspetto): Partita {
   return p;
 }
 
-/** Quante carte diverse hai, su quante esistono (le energie contano come le altre). */
+/** Quante carte diverse hai, su quante esistono. */
 export function completezza(p: Partita): { avute: number; totale: number } {
   const ids = Object.keys(CARTE);
   return { avute: ids.filter((id) => (p.collezione[id] ?? 0) > 0).length, totale: ids.length };
@@ -382,7 +389,7 @@ export function partitaValida(x: unknown): x is Partita {
   if (!x || typeof x !== "object") return false;
   const p = x as Partial<Partita>;
   return (
-    p.versione === 1 &&
+    p.versione === VERSIONE_PARTITA &&
     typeof p.seme === "number" &&
     typeof p.nome === "string" &&
     !!p.collezione &&
@@ -395,4 +402,11 @@ export function partitaValida(x: unknown): x is Partita {
     !!p.storia &&
     !!p.vittorie
   );
+}
+
+/** Un salvataggio di una versione precedente: esiste, ma non si può più giocare. */
+export function partitaVecchia(x: unknown): boolean {
+  if (!x || typeof x !== "object") return false;
+  const v = (x as { versione?: unknown }).versione;
+  return typeof v === "number" && v < VERSIONE_PARTITA;
 }

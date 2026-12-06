@@ -19,7 +19,7 @@ export const MANOPOLE: Array<[string, string, string]> = [
   ["--carta-spessore", "quanto è spesso il bordo (allargalo se la tua cornice è più spessa)", "0.35em"],
   ["--carta-angoli", "quanto sono tondi gli angoli fuori", "0.6em"],
   ["--carta-angoli-dentro", "quanto sono tondi gli angoli dentro", "0.4em"],
-  ["--carta-fondo", "il fondo delle creature e delle energie (var(--tipo) è il colore del tipo)", "linear-gradient(160deg, color-mix(in srgb, var(--tipo) 55%, #fff8e6), #fff8e6)"],
+  ["--carta-fondo", "il fondo delle creature (var(--tipo) è il colore del tipo)", "linear-gradient(160deg, color-mix(in srgb, var(--tipo) 55%, #fff8e6), #fff8e6)"],
   ["--carta-fondo-aiuto", "il fondo degli aiuti", "linear-gradient(160deg, #f6ecd0, #e3d3ab)"],
   ["--carta-testo", "il colore delle scritte", "#1d1b26"],
   ["--carta-arte-proporzioni", "forma del riquadro dell'illustrazione (1 / 1 = quadrato)", "16 / 11"],
@@ -31,7 +31,7 @@ export const MANOPOLE: Array<[string, string, string]> = [
 
 /** Le classi di una carta, per chi vuole cambiare l'impaginazione con regole sue. */
 export const CLASSI: Array<[string, string]> = [
-  [".carta", "la carta intera (con .carta--creatura / --aiuto / --energia, .tipo-brace …, .rarita-rara, .cromatica, .aspetto-notturno …)"],
+  [".carta", "la carta intera (con .carta--creatura / --aiuto, .tipo-brace …, .rarita-rara, .cromatica, .aspetto-notturno …)"],
   [".carta--piccola", "la versione piccola: mano, album, buste"],
   [".carta-dentro", "la parte color carta dentro il bordo"],
   [".carta-testa", "la riga in alto: .carta-nome, .carta-pv, .carta-tipo"],

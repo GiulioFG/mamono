@@ -6,7 +6,6 @@ import {
   fissaGiorno,
   oggi,
   sfideDelGiorno,
-  tipoUnico,
   tuoiTurni,
   valutaSfida,
   vinciSfida,
@@ -33,7 +32,7 @@ function chiHaBattuto(...ids: string[]): Partita {
 
 /** Uno stato di fine duello con solo quello che `valutaSfida` guarda. */
 function finale(o: { vincitore?: Lato | "pareggio" | null; turno?: number; primo?: Lato; registro?: Array<Pick<Voce, "v" | "lato">> }): StatoDuello {
-  const s = nuovoDuello({ seme: 1, mazzi: [MAZZI_INIZIALI[0].carte, MAZZI_INIZIALI[1].carte], nomi: ["A", "B"], premi: 3 });
+  const s = nuovoDuello({ seme: 1, mazzi: [MAZZI_INIZIALI[0].carte, MAZZI_INIZIALI[1].carte], nomi: ["A", "B"], ko: 3 });
   s.fase = "fine";
   s.vincitore = o.vincitore === undefined ? 0 : o.vincitore;
   s.turno = o.turno ?? 9;
@@ -130,24 +129,24 @@ describe("le sfide del giorno", () => {
 
 describe("com'è andata una sfida", () => {
   it("vinci: basta vincere; perdere, pareggiare o arrendersi no", () => {
-    expect(valutaSfida(sfida({ r: "vinci" }), finale({}), []).riuscita).toBe(true);
+    expect(valutaSfida(sfida({ r: "vinci" }), finale({})).riuscita).toBe(true);
     for (const vincitore of [1, "pareggio", null] as const) {
-      expect(valutaSfida(sfida({ r: "vinci" }), finale({ vincitore }), []).riuscita, String(vincitore)).toBe(false);
+      expect(valutaSfida(sfida({ r: "vinci" }), finale({ vincitore })).riuscita, String(vincitore)).toBe(false);
     }
   });
 
   it("entro N turni: contano solo i tuoi, chiunque abbia cominciato", () => {
     const r: Regola = { r: "turni", max: 8 };
-    expect(valutaSfida(sfida(r), finale({ primo: 0, turno: 15 }), []).riuscita).toBe(true); // 8 tuoi
-    expect(valutaSfida(sfida(r), finale({ primo: 0, turno: 17 }), [])).toEqual({ riuscita: false, perche: expect.stringMatching(/9 turni/) });
-    expect(valutaSfida(sfida(r), finale({ primo: 1, turno: 16 }), []).riuscita).toBe(true); // 8 tuoi
-    expect(valutaSfida(sfida(r), finale({ primo: 1, turno: 18 }), []).riuscita).toBe(false); // 9 tuoi
+    expect(valutaSfida(sfida(r), finale({ primo: 0, turno: 15 })).riuscita).toBe(true); // 8 tuoi
+    expect(valutaSfida(sfida(r), finale({ primo: 0, turno: 17 }))).toEqual({ riuscita: false, perche: expect.stringMatching(/9 turni/) });
+    expect(valutaSfida(sfida(r), finale({ primo: 1, turno: 16 })).riuscita).toBe(true); // 8 tuoi
+    expect(valutaSfida(sfida(r), finale({ primo: 1, turno: 18 })).riuscita).toBe(false); // 9 tuoi
   });
 
   it("i tuoi turni contati così sono proprio quelli giocati (duelli veri fra due avversari automatici)", () => {
     const [a, b] = [MAZZI_INIZIALI[0].carte, avversario("rocco").mazzo];
     for (let seme = 1; seme <= 6; seme++) {
-      let s = nuovoDuello({ seme, mazzi: [a, b], nomi: ["A", "B"], premi: 3 });
+      let s = nuovoDuello({ seme, mazzi: [a, b], nomi: ["A", "B"], ko: 3 });
       s = preparaIA(s, 0, 2);
       s = preparaIA(s, 1, 2);
       for (let passi = 0; passi < 400 && s.fase !== "fine"; passi++) {
@@ -161,25 +160,20 @@ describe("com'è andata una sfida", () => {
 
   it("senza perdite: nessuna TUA creatura KO (quelle dell'avversario sì, ovviamente)", () => {
     const r: Regola = { r: "senza-perdite" };
-    expect(valutaSfida(sfida(r), finale({ registro: [{ v: "ko", lato: 1 }, { v: "ko", lato: 1 }] }), []).riuscita).toBe(true);
-    expect(valutaSfida(sfida(r), finale({ registro: [{ v: "ko", lato: 1 }, { v: "ko", lato: 0 }] }), []).riuscita).toBe(false);
+    expect(valutaSfida(sfida(r), finale({ registro: [{ v: "ko", lato: 1 }, { v: "ko", lato: 1 }] })).riuscita).toBe(true);
+    expect(valutaSfida(sfida(r), finale({ registro: [{ v: "ko", lato: 1 }, { v: "ko", lato: 0 }] })).riuscita).toBe(false);
   });
 
-  it("un tipo solo: creature ed energie dello stesso tipo, gli aiuti non contano", () => {
-    const r: Regola = { r: "un-tipo" };
-    const solo = avversario("rocco").mazzo; // tutto brace, con aiuti
-    expect(tipoUnico(solo)).toBe("brace");
-    expect(valutaSfida(sfida(r), finale({}), solo).riuscita).toBe(true);
-    expect(tipoUnico(MAZZI_INIZIALI[0].carte)).toBeNull();
-    expect(valutaSfida(sfida(r), finale({}), MAZZI_INIZIALI[0].carte).riuscita).toBe(false);
-    // Un'energia di un altro tipo basta a rompere la regola.
-    expect(tipoUnico([...solo.slice(1), "energia-marea"])).toBeNull();
+  it("senza evoluzioni: conta solo chi si evolve dei TUOI", () => {
+    const r: Regola = { r: "senza-evoluzioni" };
+    expect(valutaSfida(sfida(r), finale({ registro: [{ v: "evolve", lato: 1 }] })).riuscita).toBe(true);
+    expect(valutaSfida(sfida(r), finale({ registro: [{ v: "evolve", lato: 0 }] }))).toEqual({ riuscita: false, perche: expect.stringMatching(/si è evoluta/) });
   });
 
   it("senza aiuti: solo quelli giocati da te", () => {
     const r: Regola = { r: "senza-aiuti" };
-    expect(valutaSfida(sfida(r), finale({ registro: [{ v: "aiuto", lato: 1 }] }), []).riuscita).toBe(true);
-    expect(valutaSfida(sfida(r), finale({ registro: [{ v: "aiuto", lato: 0 }] }), []).riuscita).toBe(false);
+    expect(valutaSfida(sfida(r), finale({ registro: [{ v: "aiuto", lato: 1 }] })).riuscita).toBe(true);
+    expect(valutaSfida(sfida(r), finale({ registro: [{ v: "aiuto", lato: 0 }] })).riuscita).toBe(false);
   });
 });
 
