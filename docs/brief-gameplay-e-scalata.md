@@ -143,8 +143,8 @@ L'editor lo dice accanto alla regola, e consiglia **7–8 basi**.
   - il Risveglio a 5–6 mana, oppure non prima del tuo 5° turno;
   - la fase 2 dell'umanoide nettamente sopra la forma risvegliata.
 
-  Un limite alla preparazione (gratis solo le basi da 1, oppure 3 mana di basi in tutto)
-  cambierebbe una tua decisione: si usa solo col tuo sì.
+  La preparazione resta gratis com'è: un limite (gratis solo le basi da 1, oppure 3 mana di basi
+  in tutto) l'hai escluso tu, il 08/12.
 
 ### 4.2 Chi fa cosa
 
@@ -462,8 +462,9 @@ Le soglie del brief delle vie (§14) restano:
 Se ne aggiungono altre:
 - **chi comincia** vince fra il 40 e il 60% delle volte. Con gli attacchi gratis chi gioca per
   secondo attacca subito, e ha già una carta in più. La prima correzione è già nel §2: la carta in
-  più si pesca dopo la preparazione. Se non basta, le altre leve («nessuno attacca nel 1° giro»,
-  oppure «chi comincia ha 2 mana al primo turno») cambiano una tua decisione: le sceglie tu;
+  più si pesca dopo la preparazione. Se non basta, **nessuno attacca nel 1° giro**, nemmeno chi
+  gioca per secondo: l'hai scelto tu il 08/12, fra questa e «chi comincia ha 2 mana al primo
+  turno». Se non basta nemmeno così, o se il vantaggio passa a chi comincia, se ne parla con te;
 - **i tre ruoli a confronto**, con mazzi di soli ruoli uguali e degli stessi tipi: nessun ruolo
   vince fuori dal 40–60%;
 - **la durata**: un duello fra mazzi iniziali dura in media fra 6 e 10 giri;
@@ -544,5 +545,6 @@ il livello 3 che non bara (§7), il mazzo della run (§8.1). Restano i numeri, d
 con le misure: il costo del Risveglio (4), il tetto dei bonus (+40) e tutti i numeri delle sezioni
 1, 4, 5, 6 e 8. Come adesso, stanno in `numeri.ts`.
 
-Due leve cambierebbero una tua decisione, quindi si usano solo col tuo sì: quella per chi comincia
-(§9) e il limite alla preparazione (§4.1).
+Le due leve che cambiavano una tua decisione le hai già decise il 08/12: per chi comincia, se
+serve, nessuno attacca nel 1° giro (§9); la preparazione resta gratis, e se la bestia esce troppo
+forte si toccano solo il Risveglio e l'umanoide (§4.1).
