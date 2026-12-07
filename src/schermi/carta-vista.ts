@@ -189,7 +189,7 @@ export function htmlTesseraForma(id: string, piede: string, aspetto?: QualeAspet
   const genere = x.via ? `${NOMI_VIA[x.via]} · fase ${x.fase}` : `${x.leggendaria ? "Leggendaria" : "Base"} · ${nomeTipo(x.tipo)}`;
   return `<span class="tessera-forma"><span class="tessera-forma-carta">${htmlCarta(id, { aspetto, piccola: true })}</span><span class="tessera-forma-info">
       <span class="tessera-forma-nome">${x.via ? htmlSegnoVia(x.via, x.fase) : ""}<b>${esc(x.nome)}</b></span>
-      <span class="tessera-forma-via">${genere} · <b>PV ${x.pv}</b></span>
+      <span class="tessera-forma-via">${genere} · <b>PV&nbsp;${x.pv}</b></span>
       <span class="tessera-forma-att">${htmlMana(a.costo, "costo")}<span class="tessera-forma-att-nome">${esc(a.nome)}</span><b>${scrittaDanno(a)}</b></span>
       ${effetto ? `<span class="tessera-forma-effetto">${esc(effetto)}</span>` : ""}
       ${piede}

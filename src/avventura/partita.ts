@@ -152,13 +152,22 @@ export function leggiSalvataggio(p: Partita): { partita: Partita; conchiglie: nu
   const q = { ...vuoti, ...p } as Partita;
   for (const vecchio of ["posizione", "nome", "trovati"]) delete (q as unknown as Record<string, unknown>)[vecchio];
   if (typeof q.regione !== "string") q.regione = null;
-  q.contatori = { ...vuoti.contatori, ...(p.contatori ?? {}) };
-  // Un livello più giù lo spread sopra non arriva: un salvataggio con le evoluzioni a metà (o
-  // rovinate) le completa via per via, se no l'obiettivo delle tre vie leggerebbe `undefined`.
-  const ev = p.contatori?.evoluzioni;
-  q.contatori.evoluzioni = Object.fromEntries(
-    VIE_IN_ORDINE.map((v) => [v, typeof ev?.[v] === "number" && Number.isFinite(ev[v]) ? ev[v] : 0]),
-  ) as Record<Via, number>;
+  // Ogni contatore passa da `num`: un valore rovinato («tante», -3, 2.5, NaN) o assente vale 0.
+  // Un salvataggio buono ha solo interi da 0 in su, quindi per lui non cambia niente; uno rovinato
+  // farebbe leggere agli obiettivi `NaN` o un testo, e la barra resterebbe ferma per sempre.
+  // Le evoluzioni stanno un livello più giù e si completano via per via.
+  const num = (x: unknown) => (typeof x === "number" && Number.isInteger(x) && x >= 0 ? x : 0);
+  const c: Partial<Record<keyof Contatori, unknown>> = p.contatori && typeof p.contatori === "object" ? p.contatori : {};
+  const ev: Partial<Record<Via, unknown>> = c.evoluzioni && typeof c.evoluzioni === "object" ? c.evoluzioni : {};
+  q.contatori = {
+    busteSenzaCromatico: num(c.busteSenzaCromatico),
+    busteComprate: num(c.busteComprate),
+    sfideVinte: num(c.sfideVinte),
+    conchiglieGuadagnate: num(c.conchiglieGuadagnate),
+    evoluzioni: Object.fromEntries(VIE_IN_ORDINE.map((v) => [v, num(ev[v])])) as Record<Via, number>,
+    fasi2: num(c.fasi2),
+    vittorieTreVie: num(c.vittorieTreVie),
+  };
   q.sfide =
     p.sfide && typeof p.sfide.giorno === "string" && Array.isArray(p.sfide.vinte)
       ? { ...p.sfide, avversari: sfidantiAncoraVeri(p.sfide.avversari) }

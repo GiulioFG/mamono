@@ -181,13 +181,17 @@
 /* ── Le 7 forme di una base ─────────────────────────────────────────────────────────────────
  * Un foglio di carta come le altre finestre; le tessere sono quelle del foglio «Evolvi» del
  * duello, vestite allo stesso modo (bordo d'inchiostro, oro sotto il cursore), così una forma
- * vista qui si riconosce quando la si sceglie in partita. Sul telefono una colonna che scorre,
- * con la testata ferma in cima; dai 700 px la base sopra e una colonna per via. */
+ * vista qui si riconosce quando la si sceglie in partita. Una colonna che scorre, con la testata
+ * ferma in cima; dai 900 px la base sopra e una colonna per via. Non prima: fra 700 e 900 px tre
+ * colonne lasciano al testo di una tessera 88 px a 700 px e 141 a 860, e il nome si legge a metà;
+ * una colonna sola è larga 422 px (misurato nella revisione della fase 2). */
 .col-velo-forme {
   background: rgba(5, 6, 26, 0.9);
 }
+/* `100%` è lo spazio dentro il velo, margini già tolti: la finestra resta centrata, con lo stesso
+ * margine dai due lati. `94vw` non sapeva dei margini, e a 360 px la finestra non era centrata. */
 .col-forme {
-  width: min(94vw, 460px);
+  width: min(100%, 460px);
   padding-top: 0;
 }
 .col-forme-testa {
@@ -298,19 +302,21 @@
   outline: 3px solid var(--oro);
   outline-offset: 2px;
 }
-@media (min-width: 700px) {
+@media (min-width: 900px) {
   .col-forme {
-    width: min(94vw, 980px);
+    width: min(100%, 980px);
   }
   .col-forme-griglia {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
   /* Titolo, fase 1 e fase 2 sulle stesse righe nelle tre colonne, anche quando un effetto è
-   * più lungo degli altri: così di lato il cursore passa alla stessa fase della via accanto. */
+   * più lungo degli altri: così di lato il cursore passa alla stessa fase della via accanto. La
+   * colonna va detta: senza, prendeva la larghezza della tessera e usciva da quella della via. */
   .col-forme-via {
     display: grid;
     grid-row: span 3;
     grid-template-rows: subgrid;
+    grid-template-columns: minmax(0, 1fr);
     row-gap: 6px;
   }
   .col-forme-base {

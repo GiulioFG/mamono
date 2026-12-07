@@ -779,19 +779,20 @@ giorno. Regole del duello, numeri e Spedizione non sono cambiati.*
   `costoEvoluzione`, non sono scritti a mano. Sopra ogni via c'è cosa fa (Aggro fa tanti danni e
   regge poco…), la stessa frase del foglio «Evolvi».
 - **Una base solo vista** (in mano a un avversario) mostra le forme lo stesso, con la nota
-  «Arrivano con la carta: quando la trovi, le hai tutte e sei.». Una base tua dice dove si
-  scelgono: in duello, toccando la creatura e «Evolvi».
+  «Arrivano con la carta: quando la trovi, le hai tutte.». Una base tua dice dove si scelgono: in
+  duello, toccando la creatura e «Evolvi».
 - **La cromatica** si sceglie sotto la base, coi pulsanti di prima: il tocco la sceglie subito e
   tutte e sette le forme si ridisegnano con quella, perché la cromatica è della base.
-- **Sul telefono** è una colonna che scorre, con la testata ferma in cima; **dai 700 px** la base
-  sta sopra e le vie sono tre colonne, con le righe allineate (`subgrid`): un effetto più lungo
-  non sposta la fase 2 della colonna accanto.
+- **Sotto i 900 px** è una colonna che scorre, larga al massimo 460 px e centrata, con la testata
+  ferma in cima; **dai 900 px** la base sta sopra e le vie sono tre colonne, con le righe allineate
+  (`subgrid`): un effetto più lungo non sposta la fase 2 della colonna accanto. (Nella prima
+  versione le tre colonne partivano da 700 px: vedi la revisione qui sotto.)
 - **Tastiera e pad**: le frecce spostano il cursore fra le tessere e le cromatiche, A apre la
   forma in grande (o sceglie la cromatica), B, Esc o un tocco fuori chiudono. Su e giù restano
-  nella colonna; di lato si passa alla stessa fase della via accanto. Per questo
-  `spostaInGriglia` ha un modo `perColonne`: gli elementi sono scritti via per via, e «il
-  successivo» non è il vicino di destra. Le altre griglie (album, editor, regioni) non lo usano e
-  si muovono come prima.
+  nella colonna; di lato si passa alla stessa fase della via accanto, e in fondo alla fila si
+  resta fermi. Per questo `spostaInGriglia` ha un modo `perColonne`: gli elementi sono scritti via
+  per via, e «il successivo» non è il vicino di destra. Le altre griglie (album, editor, regioni)
+  non lo usano e si muovono come prima.
 - **Riduci movimento**: la finestra compare senza animazione, come tutte (la regola globale di
   `gioco.css`; misurato a video).
 
@@ -814,8 +815,9 @@ giorno. Regole del duello, numeri e Spedizione non sono cambiati.*
   basi, 3 leggendarie e 20 aiuti; la non comune è sempre un aiuto, e le leggendarie escono solo
   al posto di una rara.» (Corona). Un posto è «sempre un aiuto» solo se la sua lista non ha
   creature; le rare della Corona no, perché una può diventare leggendaria.
-- E **quante carte di quella busta ti mancano**: «Te ne mancano 11 su 24.», o «Le hai tutte e 24:
-  da qui escono solo doppioni.». Conta come mancante quello che l'album non segna come tuo.
+- E **quante carte di quella busta ti mancano**: «Ancora da trovare: 11 su 24.», o «Le hai trovate
+  tutte e 24. Da qui escono doppioni, che diventano Conchiglie, e a volte una cromatica.». Conta
+  come mancante quello che l'album non segna come tuo.
 - In testa una riga: nelle buste ci sono basi, leggendarie e aiuti; le forme evolute non si
   trovano, le hai tutte appena hai la base.
 
@@ -832,7 +834,8 @@ giorno. Regole del duello, numeri e Spedizione non sono cambiati.*
   è un'evoluzione sola. Le evoluzioni contano anche se il duello si perde; la vittoria con tre vie
   solo se si vince.
 - **I salvataggi di prima** si leggono: i contatori nuovi partono da zero, e un conto per via a
-  metà (o rovinato) si completa via per via.
+  metà si completa via per via. Un contatore rovinato (un testo, un negativo, un numero con la
+  virgola), vecchio o nuovo, vale 0.
 
 **Sfide del giorno sulle vie** (`src/avventura/sfide.ts`)
 
@@ -844,8 +847,12 @@ giorno. Regole del duello, numeri e Spedizione non sono cambiati.*
   gioca con le basi. Se manca, l'esito dice «Hai vinto, ma senza evolvere: serviva almeno
   un'evoluzione nella via X.».
 - Restano tre regole diverse al giorno, premi dalla data, il di più per gli sfidanti importanti e
-  la busta all'ultima. Una sfida «senza evoluzioni» rimasta in memoria (un duello aperto prima
-  dell'aggiornamento) si legge e si valuta come prima; una regola sconosciuta vale «vinci».
+  la busta all'ultima. Una regola sconosciuta vale «vinci»; per «senza evoluzioni» il ramo che la
+  valuta è rimasto, ma da un duello aperto non arriva (vedi la revisione qui sotto).
+- **Il giorno dell'aggiornamento le sfide cambiano.** Le sfide di oggi si ricavano dal seme del
+  giorno e dall'elenco delle regole: con le regole nuove esce un'altra terna. Lo accettiamo. Una
+  sfida vinta stamattina resta «Vinta»: le vinte si segnano per giorno e posto, e il posto vinto
+  resta segnato anche se ora porta un'altra regola.
 
 **Le misure** (livello 3, i tre mazzi iniziali contro i primi dodici sfidanti, 540 duelli per due
 gruppi di semi; uno script di prova fuori dal repo, come per le altre)
@@ -857,7 +864,7 @@ gruppi di semi; uno script di prova fuori dal repo, come per le altre)
 | … solo in Aggro / Control / Utility | 3% / 2% / 1% | 4% / 1% / 2% |
 | A via fissa Aggro / Control / Utility vince | 62% / 64% / 64% | 65% / 60% / 66% |
 | … e rispetta «solo quella via» | 100% delle vittorie | 99% delle vittorie |
-| Chi rifiuta la fase 2 (fa la mossa migliore che non evolve) vince | 32% | 29% |
+| Chi rifiuta la fase 2 (fa la mossa migliore che non evolve; rimisurato nella revisione) vince | 32% | 29% |
 | Chi non evolve mai vince | 3% | 4% |
 | Duelli con una fase 2 / con tre vie | 92% / 44% | 92% / 39% |
 | Vittorie con tre vie nello stesso duello (sui duelli) | 27% | 25% |
@@ -865,7 +872,8 @@ gruppi di semi; uno script di prova fuori dal repo, come per le altre)
 - **«Una via sola»: 40 Conchiglie.** L'IA libera la rispetta di rado, ma non la cerca; chi la
   cerca vince come sempre e quasi sempre con un'evoluzione. Costa poco più di «vinci» (30).
 - **«Niente fase 2»: 70.** Chi la rispetta apposta vince la metà dei duelli. È la più dura, come
-  «entro 8 turni» (70).
+  «entro 8 turni» (70). Rimisurata nella revisione con un giocatore più bravo (vedi sotto): stesse
+  vittorie, stesso premio.
 - Gli obiettivi: una fase 2 arriva quasi sempre (40, come la prima sfida), le tre vie anche in
   duelli diversi un po' meno (50), la vittoria con tre vie in un duello su quattro (una busta, come
   «Dieci vittorie»).
@@ -891,3 +899,81 @@ gruppi di semi; uno script di prova fuori dal repo, come per le altre)
 - A 1280×800 la schermata dell'editor è più alta della finestra e scorre tutta, invece della sola
   colonna del mazzo: era già così (1244 px di pagina senza le righe nuove, 1403 con), e le regole
   stanno in cima, dove la pagina si apre.
+
+### Revisione della fase 2
+
+*Le correzioni della revisione della fase 2, il 07/12/2026. Regole del duello, numeri, IA e
+Spedizione non sono cambiati.*
+
+- **Le tre colonne delle forme partono da 900 px** (`collezione.css`). Cosa: sotto i 900 px la
+  finestra è una colonna sola, larga al massimo 460 px; dai 900 le vie sono tre colonne, e la
+  colonna dentro ogni via è dichiarata (`minmax(0, 1fr)`). Un nome lungo si tronca coi puntini,
+  un effetto lungo va a capo. Perché: fra 700 e circa 860 px le tessere uscivano dalla loro
+  colonna, perché la colonna della via, non dichiarata, prendeva la larghezza della tessera. La
+  sola colonna dichiarata bastava a tenerle dentro, ma con tre colonne a 768 px una via è larga
+  225 px, al testo ne restano 111 e al nome 75 (a 700 px: 88 e 52); a 900 px sono 269, 155 e
+  119. Sotto, una colonna sola da 422 px si legge meglio. Misurato: zero sforamento a 360, 700,
+  720, 768, 860, 900, 1024 e 1280 px, anche scrivendo dentro nomi lunghi («favillo-control-1»
+  due volte) e un attacco di una parola sola lunghissima; la finestra e la pagina non scorrono
+  mai di lato.
+- **La testata ferma non copre più il cursore** (`formeDellaBase`). Cosa: prima di portare in
+  vista l'elemento col cursore, lo scorrimento parte da sotto la testata (`scroll-padding-top`
+  uguale alla sua altezza più 8 px, misurata ogni volta, perché il titolo va a capo o no).
+  Perché: risalendo con le frecce la tessera scelta finiva sotto la testata. Misurato: risalendo
+  dal fondo un passo alla volta, 0 px coperti a 360×640, 768×1024 e 1280×800.
+- **La Bottega dice il vero** (`bottega.ts`). Cosa: «Ancora da trovare: 7 su 17.», e con tutte
+  trovate «Le hai trovate tutte e 24. Da qui escono doppioni, che diventano Conchiglie, e a volte
+  una cromatica.». Perché: «solo doppioni» era falso, le cromatiche escono ancora; e «Te ne
+  mancano» stava vicino a «Ti mancano 40 Conchiglie», e le due frasi si confondevano.
+- **«Una via» dice «invece che»** (`sfide.ts`). Cosa: con la regola «solo Control» e l'evoluzione
+  fatta solo in Aggro l'esito è «Hai vinto, ma hai evoluto nella via Aggro invece che nella
+  Control.»; «anche» resta per chi ha evoluto in Control e in un'altra via. Un test lo fissa.
+- **Ogni contatore passa da `num`** (`leggiSalvataggio` in `partita.ts`). Cosa: un contatore che
+  non è un intero da 0 in su (un testo, un negativo, 2,5, `NaN`) vale 0, per i contatori nuovi e
+  per i vecchi; anche un blocco dei contatori che non è un oggetto. Un salvataggio buono non
+  cambia. Perché: prima si ripulivano solo le evoluzioni, e un «tante» in `fasi2` arrivava agli
+  obiettivi. Un test con «tante» e -3.
+- **Le sfide del giorno dell'aggiornamento cambiano, e lo accettiamo.** Le regole del giorno
+  vengono dal seme della data e dall'elenco delle regole: cambiato l'elenco, oggi esce un'altra
+  terna. Una sfida vinta stamattina resta «Vinta»: si segna per giorno e posto. Il ramo di
+  «senza evoluzioni» è rimasto, con il commento giusto: da un duello aperto non arriva, perché la
+  sfida accettata vive solo in memoria, e l'aggiornamento ricarica la pagina.
+- **Le frecce nella finestra delle forme** (`spostaPerColonne`). Cosa: di lato, se nella fila non
+  c'è niente, si passa al vicino in ordine solo quando gli elementi stanno in una colonna (sotto
+  i 900 px); con le tre colonne, in fondo alla fila si resta fermi. Su e giù, a parità di riga
+  vince il bordo sinistro più vicino: dalla base ▼ va su «Normale» e non su «Cromatica».
+  `spostaInGriglia` senza `perColonne` è identica a prima, e album, editor e regioni si muovono
+  come prima (provato a video).
+- **Cursore e fuoco** (`formeDellaBase`). Cosa: un tocco su una tessera o su un chip porta lì il
+  cursore; cambiare cromatica ridisegna solo l'interno delle tessere, così il chip toccato tiene
+  il fuoco; all'apertura il fuoco va su «Chiudi», alla chiusura torna dov'era (la carta
+  dell'album, «Le sue forme» nell'editor); i chip stanno in un `role="group"`.
+- **Centrata anche a 360 px** (`collezione.css`). Cosa: la finestra è larga `min(100%, 460px)`
+  (dai 900 px `min(100%, 980px)`), non `94vw`. Misurato: 16 px per parte a 360, 154 a 768, 150 a
+  1280.
+- **I testi** (`collezione-comune.ts`, `carta-vista.ts`, `album.ts`, `obiettivi.ts`, `sfide.ts`).
+  «Dalla fase 1 4 ·» e «col salto 6» sono due pezzi che non si spezzano, e il «·» chiude il primo:
+  andando a capo non resta in testa alla riga. «PV 200» ha uno spazio che non va a capo.
+  Nell'editor la finestra delle forme non ripete più «È nel mazzo.» davanti alla sua nota.
+  «Niente fase 2» conta le volte e lo dice: «Hai vinto, ma sei arrivato 2 volte alla fase 2.».
+  Il numero delle forme nell'album (le forme della linea più la base) e i nomi delle vie
+  nell'obiettivo «Tre strade» vengono dai dati.
+- **Il premio di «niente fase 2» rimisurato: resta 70.** La prima misura, quando l'IA voleva una
+  fase 2, ripiegava sulla migliore mossa senza nessuna evoluzione: anche le fasi 1 erano perse.
+  Ora una copia di `src/duello/ia.ts` fuori dal repo (identica, con un filtro sulle mosse e
+  nient'altro: libera vince quanto l'originale) sceglie la migliore fra tutte le altre mosse
+  legali, fasi 1 comprese. `ia.ts` non è cambiato.
+
+| Livello 3, mazzi iniziali, primi dodici sfidanti, 540 duelli | Primo gruppo | Secondo gruppo |
+|---|---|---|
+| IA libera vince | 62% | 67% |
+| Rifiuta la fase 2 e non evolve al suo posto (la prima misura) | 32% | 30% |
+| Rifiuta la fase 2 e sceglie la migliore delle altre mosse | 32% | 29% |
+| Fasi 1 a duello: libera / prima / ora | 3,9 / 4,3 / 4,7 | 3,9 / 4,4 / 4,7 |
+
+Giocare le fasi 1 al posto della fase 2 non alza le vittorie: chi rispetta la regola apposta vince
+circa la metà di chi gioca libero, come prima. Con la stessa logica delle altre regole (premio
+dalla fatica: costa quanto «entro 8 turni») il premio resta 70. Il primo gruppo coincide duello
+per duello con la misura della fase 2 (334 vittorie libere e 173 col vecchio ripiego, come
+allora), quindi la copia dell'IA è fedele. Il secondo no (67% invece del 65% della tabella): non
+ho ritrovato lo spostamento dei semi usato allora, e ne ho preso un altro.

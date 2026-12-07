@@ -111,9 +111,11 @@ const bottega: Schermata = (sezione, dati: { dopo?: Dopo } | undefined) => {
     const v = inVendita(p, serie);
     const mancano = PREZZI[serie] - p.conchiglie;
     const carte = mancantiBusta(serie, p.collezione);
+    // «Ancora da trovare» e non «te ne mancano»: accanto c'è «Ti mancano N Conchiglie», e le due
+    // frasi si confondevano. Con tutte trovate escono ancora le cromatiche, quindi non «solo doppioni».
     const tue = !carte.mancano
-      ? `Le hai tutte e ${carte.totale}: da qui escono solo doppioni.`
-      : `Te ne ${carte.mancano === 1 ? "manca <b>una</b>" : `mancano <b>${carte.mancano}</b>`} su ${carte.totale}.`;
+      ? `Le hai trovate tutte e ${carte.totale}. Da qui escono doppioni, che diventano Conchiglie, e a volte una cromatica.`
+      : `Ancora da trovare: <b>${carte.mancano}</b> su ${carte.totale}.`;
     return {
       testo: `<span class="bot-voce">
           ${htmlBusta(serie, "bot-busta")}

@@ -276,6 +276,24 @@ describe("i salvataggi di prima", () => {
     expect(mezza.contatori.evoluzioni).toEqual({ aggro: 2, control: 0, utility: 0 });
   });
 
+  it("un contatore rovinato vale zero, vecchio o nuovo che sia; quelli buoni restano", () => {
+    const nuova = conMazzo();
+    const rovinati = {
+      busteSenzaCromatico: "tante",
+      busteComprate: -3,
+      sfideVinte: 5,
+      conchiglieGuadagnate: 2.5,
+      evoluzioni: { aggro: -3, control: "tante", utility: 4 },
+      fasi2: "tante",
+      vittorieTreVie: -3,
+    };
+    const p = normalizzaPartita({ ...structuredClone(nuova), contatori: rovinati } as unknown as Partita);
+    expect(p.contatori).toEqual({ ...nuova.contatori, sfideVinte: 5, evoluzioni: { aggro: 0, control: 0, utility: 4 } });
+    // Anche un blocco dei contatori che non è un oggetto si rimette a zero, invece di rompersi.
+    const testo = normalizzaPartita({ ...structuredClone(nuova), contatori: "tante" } as unknown as Partita);
+    expect(testo.contatori).toEqual(nuova.contatori);
+  });
+
   it("le copie in più diventano Conchiglie, una volta sola", () => {
     const p = conMazzo();
     const comune = ID_CARTE.find((id) => CARTE[id].rarita === "comune")!;

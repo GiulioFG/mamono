@@ -1,5 +1,5 @@
 import { leggiChiave } from "../carte/aspetti.ts";
-import { VIE_IN_ORDINE } from "../carte/forme.ts";
+import { NOMI_VIA, VIE_IN_ORDINE } from "../carte/forme.ts";
 import { REGIONI_CON_PALESTRE, SIGILLI_PER_IL_FARO, sfidantiDellaRegione } from "./avversari.ts";
 import type { Premio } from "./economia.ts";
 import { completezza, dai, type Partita } from "./partita.ts";
@@ -33,6 +33,11 @@ export interface Obiettivo {
 const vittorie = (p: Partita) => Object.values(p.vittorie).reduce((a, b) => a + b, 0);
 /** Le cromatiche trovate (le chiavi che non si leggono più non contano). */
 const cromatiche = (p: Partita) => Object.entries(p.aspetti).filter(([k, n]) => n > 0 && !!leggiChiave(k)?.cromatico).length;
+/** «Aggro, Control e Utility», dai dati: se una via cambia nome, la descrizione la segue. */
+const elencoVie = (() => {
+  const nomi = VIE_IN_ORDINE.map((v) => NOMI_VIA[v]);
+  return `${nomi.slice(0, -1).join(", ")} e ${nomi[nomi.length - 1]}`;
+})();
 
 /** Un obiettivo «arriva a N» su un numero della partita. */
 function conta(id: string, titolo: string, descrizione: string, quanto: (p: Partita) => number, totale: number, premio: Premio): Obiettivo {
@@ -65,7 +70,7 @@ export const OBIETTIVI: Obiettivo[] = [
   {
     id: "tre-vie",
     titolo: "Tre strade",
-    descrizione: "Evolvi almeno una volta in ognuna delle tre vie: Aggro, Control e Utility, anche in duelli diversi.",
+    descrizione: `Evolvi almeno una volta in ognuna delle tre vie: ${elencoVie}, anche in duelli diversi.`,
     misura: (p) => ({ fatto: VIE_IN_ORDINE.filter((v) => p.contatori.evoluzioni[v] > 0).length, totale: VIE_IN_ORDINE.length }),
     premio: { conchiglie: 50 },
   },

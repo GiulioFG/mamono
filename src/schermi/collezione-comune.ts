@@ -100,7 +100,7 @@ export function cartaGrande(id: string, nota = "", aspetti?: SceltaAspetto, form
     const scelte = aspetti && aspetti.posseduti.length > 1 ? aspetti : null;
     let attuale = scelte ? Math.max(0, scelte.posseduti.findIndex((x) => chiaveAspetto(x) === chiaveAspetto(scelte.scelto))) : -1;
     const fila = scelte
-      ? `<div class="col-aspetti" aria-label="Aspetto della carta">${scelte.posseduti
+      ? `<div class="col-aspetti" role="group" aria-label="Aspetto della carta">${scelte.posseduti
           .map(
             (x, i) =>
               `<button type="button" class="col-chip col-aspetto${x.cromatico ? " col-aspetto--cromatico" : ""}" data-i="${i}" aria-pressed="${i === attuale}">${eBase(x) ? "" : "✦ "}${esc(nomeAspetto(x))}</button>`,
@@ -137,10 +137,12 @@ export function cartaGrande(id: string, nota = "", aspetti?: SceltaAspetto, form
       velo.remove();
       risolvi();
     };
+    // Senza la nota della carta: quella parla della carta (nell'editor «È nel mazzo.»), e in testa
+    // alle forme si leggeva «È nel mazzo. · Le hai tutte…».
     const vediForme = () => {
       if (!conForme) return;
       suona("conferma");
-      void formeDellaBase(id, { nota, tua: conForme.tua });
+      void formeDellaBase(id, { tua: conForme.tua });
     };
     const smetti = ascolta((t, ripetuto) => {
       if (t === "a" && conForme) {
@@ -178,11 +180,16 @@ export interface OpzioniForme {
  * `costoEvoluzione` e non scritti qui. Le forme non sono carte: non si trovano nelle buste e si
  * hanno tutte appena si ha la base; per una base solo vista lo dice la nota in cima.
  *
- * Sul telefono è una colonna che scorre; dai 700 px la base sta sopra e le vie sono tre colonne.
+ * Sotto i 900 px è una colonna che scorre; dai 900 px la base sta sopra e le vie sono tre colonne
+ * (sotto, la carta e il testo di una tessera non ci stavano in un terzo di finestra).
  * Le frecce spostano il cursore fra tessere e cromatiche (di lato, da una via all'altra: vedi
  * `spostaInGriglia`), A apre la forma in grande o sceglie la cromatica, B, Esc o un tocco fuori
- * chiudono. Toccare una cromatica la sceglie subito, come in `cartaGrande`, e ridisegna le forme:
+ * chiudono. Toccare una cromatica la sceglie subito, come in `cartaGrande`, e ridisegna le carte:
  * la cromatica è della base, e le sue forme la portano.
+ *
+ * Il fuoco: all'apertura va su «Chiudi», alla chiusura torna dov'era (la carta dell'album, «Le
+ * sue forme» nell'editor). Cambiare cromatica ridisegna solo l'interno delle tessere, così il
+ * pulsante che ha il fuoco resta lo stesso.
  */
 export function formeDellaBase(id: string, o: OpzioniForme): Promise<void> {
   return new Promise((risolvi) => {
@@ -191,10 +198,16 @@ export function formeDellaBase(id: string, o: OpzioniForme): Promise<void> {
     let attuale = scelte ? Math.max(0, scelte.posseduti.findIndex((x) => chiaveAspetto(x) === chiaveAspetto(scelte.scelto))) : -1;
     // L'aspetto con cui disegnare: quello scelto qui; null per una base non tua (la carta normale).
     const aspetto = () => (scelte ? scelte.posseduti[attuale] : o.tua ? undefined : null);
-    // Un pezzo del costo che non va a capo in mezzo: «col salto» e la sua gemma restano insieme.
+    // Un pezzo del costo che non va a capo in mezzo: «col salto» e la sua gemma restano insieme, e
+    // il «·» chiude il pezzo prima, così andando a capo non resta in testa alla riga.
     const passo = (testo: string) => `<span class="col-forme-passo">${testo}</span>`;
-    const tessera = (forma: string, piede: string) =>
-      `<button type="button" class="col-forme-tessera" data-forma="${forma}">${htmlTesseraForma(forma, `<span class="col-forme-costo">${piede}</span>`, aspetto())}</button>`;
+    // Il piede di ogni tessera, per ridisegnarne solo l'interno quando cambia la cromatica.
+    const piedi = new Map<string, string>();
+    const interno = (forma: string) => htmlTesseraForma(forma, `<span class="col-forme-costo">${piedi.get(forma) ?? ""}</span>`, aspetto());
+    const tessera = (forma: string, piede: string) => {
+      piedi.set(forma, piede);
+      return `<button type="button" class="col-forme-tessera" data-forma="${forma}">${interno(forma)}</button>`;
+    };
     const disegna = () => {
       const vie = VIE_IN_ORDINE.map((via) => {
         const uno = idForma(id, via, 1);
@@ -202,14 +215,14 @@ export function formeDellaBase(id: string, o: OpzioniForme): Promise<void> {
         return `<section class="col-forme-via" aria-label="Via ${NOMI_VIA[via]}">
             <h3><b>${NOMI_VIA[via]}</b> ${COSA_FA_LA_VIA[via]}</h3>
             ${tessera(uno, passo(`Dalla base ${htmlMana(costoEvoluzione(id, uno))}`))}
-            ${tessera(due, `${passo(`Dalla fase 1 ${htmlMana(costoEvoluzione(uno, due))}`)}${passo(`· col salto ${htmlMana(costoEvoluzione(id, due))}`)}`)}
+            ${tessera(due, `${passo(`Dalla fase 1 ${htmlMana(costoEvoluzione(uno, due))} ·`)}${passo(`col salto ${htmlMana(costoEvoluzione(id, due))}`)}`)}
           </section>`;
       }).join("");
       return `<section class="col-forme-base" aria-label="La carta">
           ${tessera(id, passo(`Si evoca con ${htmlMana(base.costo)}`))}
           ${
             scelte
-              ? `<div class="col-aspetti" aria-label="Aspetto della carta">${scelte.posseduti
+              ? `<div class="col-aspetti" role="group" aria-label="Aspetto della carta">${scelte.posseduti
                   .map(
                     (x, i) =>
                       `<button type="button" class="col-chip col-aspetto${x.cromatico ? " col-aspetto--cromatico" : ""}" data-i="${i}" aria-pressed="${i === attuale}">${eBase(x) ? "" : "✦ "}${esc(nomeAspetto(x))}</button>`,
@@ -221,7 +234,7 @@ export function formeDellaBase(id: string, o: OpzioniForme): Promise<void> {
     };
     const arrivano = o.tua
       ? "Le hai tutte: in duello tocchi la creatura in campo e scegli «Evolvi»."
-      : "Arrivano con la carta: quando la trovi, le hai tutte e sei.";
+      : "Arrivano con la carta: quando la trovi, le hai tutte.";
     const velo = html(
       `<div class="col-velo col-velo-forme" role="dialog" aria-modal="true" aria-label="Le forme di ${esc(base.nome)}">
         <div class="col-finestra col-forme riquadro">
@@ -234,21 +247,29 @@ export function formeDellaBase(id: string, o: OpzioniForme): Promise<void> {
         </div>
       </div>`,
     );
+    const primaDelFuoco = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     document.body.append(velo);
+    const foglio = velo.querySelector<HTMLElement>(".col-forme")!;
+    const testa = velo.querySelector<HTMLElement>(".col-forme-testa")!;
     const griglia = velo.querySelector<HTMLElement>(".col-forme-griglia")!;
+    velo.querySelector<HTMLElement>(".col-forme-chiudi")!.focus({ preventScroll: true });
     let cursore = -1;
     const elementi = () => [...griglia.querySelectorAll<HTMLElement>(".col-forme-tessera, .col-aspetto")];
     const mostraCursore = () => {
-      elementi().forEach((x, i) => x.classList.toggle("cursore", i === cursore));
-      elementi()[cursore]?.scrollIntoView({ block: "nearest" });
+      const el = elementi();
+      el.forEach((x, i) => x.classList.toggle("cursore", i === cursore));
+      // La testata è ferma in cima e copre quello che le passa sotto: lo scorrimento parte da sotto
+      // di lei. Misurata ogni volta, perché il titolo va a capo o no secondo la larghezza.
+      foglio.style.scrollPaddingTop = `${testa.offsetHeight + 8}px`;
+      el[cursore]?.scrollIntoView({ block: "nearest" });
     };
     const scegli = (i: number) => {
       if (!scelte || i === attuale || i < 0 || i >= scelte.posseduti.length) return;
       attuale = i;
       const a = scelte.posseduti[i];
       scelte.scegli(a);
-      griglia.innerHTML = disegna();
-      mostraCursore();
+      griglia.querySelectorAll<HTMLElement>(".col-forme-tessera").forEach((b) => (b.innerHTML = interno(b.dataset.forma!)));
+      griglia.querySelectorAll<HTMLElement>(".col-aspetto").forEach((b, k) => b.setAttribute("aria-pressed", String(k === i)));
       suona(a.cromatico ? "carta-rara" : "cursore");
     };
     const usa = (el: HTMLElement) => {
@@ -261,6 +282,7 @@ export function formeDellaBase(id: string, o: OpzioniForme): Promise<void> {
       fatto = true;
       smetti();
       velo.remove();
+      if (primaDelFuoco?.isConnected) primaDelFuoco.focus({ preventScroll: true });
       risolvi();
     };
     const smetti = ascoltaIndietro(fine, (t, ripetuto) => {
@@ -281,6 +303,7 @@ export function formeDellaBase(id: string, o: OpzioniForme): Promise<void> {
       const el = t.closest<HTMLElement>(".col-forme-tessera, .col-aspetto");
       if (el) {
         cursore = elementi().indexOf(el);
+        mostraCursore();
         usa(el);
       } else if (t === velo || t.closest(".col-forme-chiudi")) {
         suona("annulla");
@@ -359,41 +382,48 @@ export function spostaInGriglia(elementi: HTMLElement[], da: number, t: Tasto, p
 }
 
 /**
- * Su e giù: il più vicino nella stessa colonna (che si sovrappone in larghezza); se nella colonna
- * non c'è niente, il più vicino in assoluto da quella parte, e in fondo alla colonna si resta
- * fermi. Di lato: il più vicino dalla parte giusta fra quelli all'altezza di questo, cioè la
- * stessa fase della via accanto; se non ce n'è (sul telefono, una colonna sola) si prosegue in
- * ordine. Le distanze sono in pixel: quella sull'altro asse decide solo fra pari.
+ * Su e giù: il più vicino nella stessa colonna (che si sovrappone in larghezza), e fra quelli
+ * sulla stessa riga il bordo sinistro più vicino: dalla base, ▼ va sul primo pulsante della fila
+ * («Normale»), non su quello che le sta più al centro. Se nella colonna non c'è niente, il più
+ * vicino da quella parte; in fondo alla colonna si resta fermi. Di lato: il più vicino dalla
+ * parte giusta fra quelli all'altezza di questo, cioè la stessa fase della via accanto. In fondo
+ * alla riga si va in ordine solo se è tutto in una colonna (sul telefono, dove «il successivo» è
+ * quello sotto); con le vie affiancate la freccia si ferma, invece di saltare a capo.
  */
 function spostaPerColonne(elementi: HTMLElement[], da: number, t: Tasto): number {
   const qui = elementi[da].getBoundingClientRect();
   const cy = qui.top + qui.height / 2;
-  const cx = qui.left + qui.width / 2;
+  const stessaRiga = (r: DOMRect) => r.top < qui.bottom && r.bottom > qui.top;
+  const stessaColonna = (r: DOMRect) => r.left < qui.right && r.right > qui.left;
+  const laterale = t === "sinistra" || t === "destra";
   let meglio = -1;
   let migliore = Infinity;
   elementi.forEach((x, i) => {
     if (i === da) return;
     const r = x.getBoundingClientRect();
     let punti: number;
-    if (t === "sinistra" || t === "destra") {
+    if (laterale) {
       const dx = (r.left - qui.left) * (t === "destra" ? 1 : -1);
-      if (dx <= 2 || r.top >= qui.bottom || r.bottom <= qui.top) return;
+      if (dx <= 2 || !stessaRiga(r)) return;
       punti = dx + Math.abs(r.top + r.height / 2 - cy);
     } else {
       const dy = t === "giu" ? r.top - qui.bottom : qui.top - r.bottom;
       if (dy < -2) return;
-      const stessaColonna = r.left < qui.right && r.right > qui.left;
-      punti = (stessaColonna ? 0 : 1e6) + dy * 10 + Math.abs(r.left + r.width / 2 - cx);
+      punti = (stessaColonna(r) ? 0 : 1e6) + dy * 10 + Math.abs(r.left - qui.left);
     }
     if (punti < migliore) {
       migliore = punti;
       meglio = i;
     }
   });
-  if (meglio >= 0) return meglio;
-  if (t === "sinistra") return Math.max(0, da - 1);
-  if (t === "destra") return Math.min(elementi.length - 1, da + 1);
-  return da;
+  if (meglio >= 0 || !laterale) return meglio >= 0 ? meglio : da;
+  const unaColonna = elementi.every((x, i) => {
+    if (i === da) return true;
+    const r = x.getBoundingClientRect();
+    return stessaColonna(r) || stessaRiga(r);
+  });
+  if (!unaColonna) return da;
+  return t === "sinistra" ? Math.max(0, da - 1) : Math.min(elementi.length - 1, da + 1);
 }
 
 /** Copia un testo negli appunti, anche dove `navigator.clipboard` non c'è (pagina in http). */

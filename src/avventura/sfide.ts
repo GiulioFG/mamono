@@ -43,9 +43,10 @@ export type Regola =
   | { r: "senza-aiuti" }
   /**
    * La regola di prima del 07/12/2026: nessuna tua creatura si evolve. Le vie l'hanno sostituita
-   * (`fase-1`, `una-via`) e non esce più, ma resta qui perché nessuna sfida che la porta si rompa:
-   * le sfide non si salvano (si ricalcolano dalla data), però un duello già aperto con una sfida
-   * di prima la tiene in memoria fino alla fine. Si valuta come prima.
+   * (`fase-1`, `una-via`) e non esce più. Non arriva nemmeno da un duello aperto prima
+   * dell'aggiornamento: le sfide non si salvano (si ricalcolano dalla data) e quella accettata vive
+   * solo in memoria, che l'aggiornamento svuota ricaricando la pagina. Il ramo resta per prudenza,
+   * e si valuta come prima.
    */
   | { r: "senza-evoluzioni" };
 
@@ -77,9 +78,12 @@ export interface Sfida {
  * sì; quindi si è misurato anche chi ci punta:
  * - «solo nella via X»: l'IA a via fissa vince il 60–66% dei duelli, come quella libera (62–65%),
  *   e quasi sempre con almeno un'evoluzione. Per chi la cerca costa poco più di vincere: 40.
- * - «niente fase 2»: un giocatore che al posto della fase 2 fa la mossa migliore che non evolve
- *   vince il 29–32% dei duelli, la metà. È la regola che costa di più a chi la rispetta apposta,
- *   come «entro 8 turni»: 70. (Chi non evolve mai vince il 3–4%.)
+ * - «niente fase 2»: un giocatore che al posto della fase 2 sceglie la mossa migliore fra tutte le
+ *   altre, fasi 1 comprese, vince il 29–32% dei duelli, circa la metà di chi gioca libero (62–67%).
+ *   È la regola che costa di più a chi la rispetta apposta, come «entro 8 turni»: 70. (Chi non
+ *   evolve mai vince il 3–4%.) Rimisurato nella revisione con questo giocatore più bravo: la prima
+ *   misura, al posto della fase 2, rinunciava anche alle fasi 1, ma le vittorie sono le stesse
+ *   (30–32% prima, 29–32% ora): giocare più fasi 1 (4,7 a duello invece di 4,4) non le alza.
  * Negli stessi duelli le regole di prima delle vie sono più dure di quando furono pagate: entro 8
  * turni il 22–23% delle vittorie, entro 10 l'81–84%, senza perdite il 16–17%. I loro premi non sono
  * stati toccati (vedi il brief, §16).
@@ -222,15 +226,20 @@ export function valutaSfida(sfida: Sfida, finale: StatoDuello): { riuscita: bool
     }
     case "fase-1": {
       const n = vieDelDuello(finale.registro, 0).fasi2;
+      // Si contano le VOLTE, non le creature: dopo una Regressione la stessa creatura può tornare
+      // alla fase 2, e sarebbero due «creature».
       return n === 0
         ? { riuscita: true, perche: "Nessuna tua creatura è arrivata alla fase 2." }
-        : { riuscita: false, perche: `Hai vinto, ma ${n === 1 ? "una tua creatura è arrivata alla fase 2" : `le tue creature sono arrivate alla fase 2 (${n} volte)`}.` };
+        : { riuscita: false, perche: `Hai vinto, ma sei arrivato ${n === 1 ? "" : `${n} volte `}alla fase 2.` };
     }
     case "una-via": {
       const ev = vieDelDuello(finale.registro, 0).evoluzioni;
       const altre = VIE_IN_ORDINE.filter((v) => v !== r.via && ev[v] > 0);
       const nome = NOMI_VIA[r.via];
-      if (altre.length) return { riuscita: false, perche: `Hai vinto, ma hai evoluto anche nella via ${altre.map((v) => NOMI_VIA[v]).join(" e nella via ")}.` };
+      const quali = altre.map((v) => NOMI_VIA[v]).join(" e nella via ");
+      // «Anche» solo se la via giusta c'è stata: se no hai evoluto altrove INVECE che lì.
+      if (altre.length && ev[r.via]) return { riuscita: false, perche: `Hai vinto, ma hai evoluto anche nella via ${quali}.` };
+      if (altre.length) return { riuscita: false, perche: `Hai vinto, ma hai evoluto nella via ${quali} invece che nella ${nome}.` };
       if (!ev[r.via]) return { riuscita: false, perche: `Hai vinto, ma senza evolvere: serviva almeno un'evoluzione nella via ${nome}.` };
       return { riuscita: true, perche: `Hai evoluto solo nella via ${nome}.` };
     }
