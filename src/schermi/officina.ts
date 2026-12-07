@@ -4,6 +4,8 @@ import { musica, suona } from "../audio/audio.ts";
 import type { IdMusica, IdSuono } from "../audio/elenco.ts";
 import type { Aspetto } from "../carte/aspetti.ts";
 import { BUSTE, type SerieBusta } from "../carte/buste.ts";
+import { carta } from "../carte/carte.ts";
+import { formeDellaLinea } from "../carte/forme.ts";
 import { avversario, palestra } from "../avventura/avversari.ts";
 import { MISURA_MAPPA, POSTI, regione, type Regione } from "../avventura/regioni.ts";
 import { CARTA, disegnaCartaVuota } from "../grafica/carta-vuota.ts";
@@ -13,7 +15,7 @@ import { disegnaSfondoRegione, urlSfondoRegione } from "../grafica/sfondo-region
 import type { Tipo } from "../motore/tipi.ts";
 import { esc, torna, type Dopo, type Schermata } from "./app.ts";
 import { htmlBusta, htmlCarta, htmlDorso, htmlLogo, htmlSigillo } from "./carta-vista.ts";
-import { corrisponde, diagnosi, estensioneAccettata, percorsoAsset, proporzioniGiuste } from "./collezione-calcoli.ts";
+import { corrisponde, diagnosi, estensioneAccettata, gruppiApertiDaSoli, percorsoAsset, proporzioniGiuste, vociInGruppi, type GruppoForme } from "./collezione-calcoli.ts";
 import { ascoltaIndietro, copiaTesto } from "./collezione-comune.ts";
 import { avviso } from "./menu.ts";
 import { impostazioni } from "./stato.ts";
@@ -337,8 +339,9 @@ function anteprima(box: HTMLElement, a: Asset): void {
   switch (a.cartella) {
     case "carte": {
       // La carta com'è adesso: la tua immagine, o la provvisoria. `aspetto` esplicito: qui si vede
-      // la voce, non quello che hai scelto nell'album. Sono quasi cento: ognuna si disegna quando
-      // arriva sullo schermo, non tutte all'apertura.
+      // la voce, non quello che hai scelto nell'album. Con le forme sono 278: ognuna si disegna
+      // quando arriva sullo schermo, non tutte all'apertura. Quelle dentro un gruppo chiuso non
+      // hanno misura, quindi non arrivano sullo schermo finché il gruppo non si apre.
       const v = cartaDiVoce(n);
       const disegna = () => {
         box.innerHTML = htmlCarta(v.id, { aspetto: v.aspetto, classe: "off-carta" });
@@ -454,6 +457,23 @@ const officina: Schermata = (sezione, dati) => {
   if (matchMedia("(max-width: 700px)").matches) sezione.querySelector<HTMLDetailsElement>(".off-intro")!.open = false;
   const elementi = new Map<string, HTMLElement>();
 
+  const htmlVoce = (a: Asset) => `<article class="off-voce off-voce--${a.formato}" data-id="${a.id}">
+      <div class="off-anteprima off-anteprima--${a.cartella}"></div>
+      <div class="off-dati">
+        <h3 class="off-etichetta"><span>${esc(a.etichetta)}</span> <span class="off-origine"></span></h3>
+        <div class="off-percorso"><code>${esc(percorsoAsset(a)).replaceAll("/", "/<wbr>")}</code><button type="button" class="off-copia" title="Copia il percorso">copia</button></div>
+        <p class="off-misura">${esc(misuraDi(a))}</p>
+        <p class="off-file" aria-live="polite"></p>
+        <div class="off-azioni"></div>
+      </div>
+    </article>`;
+  // Le forme evolute di una base: un gruppo chiuso che occupa tutta la riga, subito dopo la base e
+  // la sua cromatica. Dentro, le voci sono quelle di sempre (anteprima, «Prova un file», modelli).
+  const htmlGruppo = (g: GruppoForme) => `<details class="off-forme" data-linea="${g.linea}">
+      <summary class="off-forme-testa"><span class="off-forme-titolo">Le ${formeDellaLinea(g.linea).length} forme evolute di <b>${esc(carta(g.linea).nome)}</b>, con le loro cromatiche</span><span class="off-conto"></span></summary>
+      <div class="off-voci">${g.voci.map(htmlVoce).join("")}</div>
+    </details>`;
+
   sezioni.innerHTML = CARTELLE.map((c) => {
     const dentro = voci.filter((a) => a.cartella === c.id);
     return `<section class="off-cartella" data-cartella="${c.id}">
@@ -467,23 +487,16 @@ const officina: Schermata = (sezione, dati) => {
           </dl>
           <p class="off-consiglio">${esc(c.consiglio)}</p>
         </header>
-        <div class="off-voci">${dentro
-          .map(
-            (a) => `<article class="off-voce off-voce--${a.formato}" data-id="${a.id}">
-              <div class="off-anteprima off-anteprima--${a.cartella}"></div>
-              <div class="off-dati">
-                <h3 class="off-etichetta"><span>${esc(a.etichetta)}</span> <span class="off-origine"></span></h3>
-                <div class="off-percorso"><code>${esc(percorsoAsset(a)).replaceAll("/", "/<wbr>")}</code><button type="button" class="off-copia" title="Copia il percorso">copia</button></div>
-                <p class="off-misura">${esc(misuraDi(a))}</p>
-                <p class="off-file" aria-live="polite"></p>
-                <div class="off-azioni"></div>
-              </div>
-            </article>`,
-          )
+        <div class="off-voci">${vociInGruppi(dentro)
+          .map((x) => ("linea" in x ? htmlGruppo(x) : htmlVoce(x)))
           .join("")}</div>
       </section>`;
   }).join("");
   sezioni.querySelectorAll<HTMLElement>(".off-voce").forEach((el) => elementi.set(el.dataset.id!, el));
+  const gruppi = [...sezioni.querySelectorAll<HTMLDetailsElement>(".off-forme")];
+  // I gruppi che hai aperto tu: quando la ricerca li apre da sola (`gruppiApertiDaSoli`), finita la
+  // ricerca tornano come li avevi lasciati.
+  const apertiDaTe = new Set<string>();
 
   // ── Una voce ──
   const disegnaVoce = (a: Asset) => {
@@ -545,6 +558,12 @@ const officina: Schermata = (sezione, dati) => {
       if (span) span.textContent = `${v.fatti}/${v.totale} personalizzati`;
     }
     sezione.querySelector(".off-totale")!.innerHTML = `<b>${fatti}</b>/${totale} <span class="off-totale-parola">personalizzati</span>`;
+    // Il conto di ogni gruppo di forme: si legge chiuso, senza aprirlo per sapere se c'è qualcosa.
+    for (const g of gruppi) {
+      const dentro = [...g.querySelectorAll<HTMLElement>(".off-voce")];
+      const fatte = dentro.filter((v) => origine(v.dataset.id!) !== "ripiego").length;
+      g.querySelector(".off-forme-testa .off-conto")!.textContent = `${fatte}/${dentro.length} personalizzati`;
+    }
   };
 
   const filtra = () => {
@@ -564,6 +583,14 @@ const officina: Schermata = (sezione, dati) => {
       }
       el.hidden = qui === 0;
       visibili += qui;
+    }
+    // Un gruppo senza voci da mostrare sparisce; uno con qualcosa dentro si apre da solo quando si
+    // cerca (sennò la voce trovata resterebbe nascosta dietro un titolo chiuso), e torna com'era
+    // quando la ricerca finisce.
+    const daSoli = gruppiApertiDaSoli(ricerca, mostra);
+    for (const g of gruppi) {
+      g.hidden = !g.querySelector(".off-voce:not([hidden])");
+      g.open = daSoli || apertiDaTe.has(g.dataset.linea!);
     }
     sezione.querySelector<HTMLElement>(".off-niente")!.hidden = visibili > 0;
   };
@@ -639,6 +666,18 @@ const officina: Schermata = (sezione, dati) => {
   };
   sezioni.addEventListener("click", async (e) => {
     const t = e.target as HTMLElement;
+    // Il titolo di un gruppo di forme: il browser lo apre o lo chiude da sé, subito dopo questo
+    // clic. Qui ci si ricorda solo cosa hai scelto tu; mentre la ricerca tiene aperto tutto, il
+    // gesto vale per adesso e non si ricorda.
+    const testa = t.closest<HTMLElement>(".off-forme-testa");
+    if (testa) {
+      const g = testa.parentElement as HTMLDetailsElement;
+      if (!gruppiApertiDaSoli(ricerca, mostra)) {
+        if (g.open) apertiDaTe.delete(g.dataset.linea!);
+        else apertiDaTe.add(g.dataset.linea!);
+      }
+      return;
+    }
     const el = t.closest<HTMLElement>(".off-voce");
     if (!el) return;
     const a = perId.get(el.dataset.id!)!;

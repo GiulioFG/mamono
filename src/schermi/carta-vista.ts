@@ -127,6 +127,26 @@ export function coloreCarta(id: string): string {
   return cr ? coloreDi(cr.tipo) : "#c9b48a";
 }
 
+/**
+ * Il nome nella testa della provvisoria, come HTML. Una forma senza un nome in `nomi.txt` si
+ * chiama col suo id, e quelli nuovi (`tizzone-control-1`) nella testa non ci stanno: accanto al
+ * segno della via diventavano «tizzone-contr…», a qualunque misura (la testa è in em). La via e la
+ * fase le dice già il segno, quindi lì si scrive solo la base, col nome che ha (quello di
+ * `nomi.txt` o il suo id): «tizzone» e accanto lo scudo con un pallino. L'id intero resta nel
+ * `title`, e nella tessera e nel registro del duello la forma si chiama come sempre. Un nome
+ * scritto da chi gioca, e le evolute di prima (`fiammardo`), restano come sono. Vale anche per la
+ * creatura sul campo del duello, dove accanto al nome c'è già «Control 1».
+ */
+export function nomeInTesta(id: string, nome: string): string {
+  const f = FORME[id];
+  return f && nome === id && id === `${f.linea}-${f.via}-${f.fase}` ? carta(f.linea).nome : nome;
+}
+
+function htmlNomeInTesta(id: string, nome: string): string {
+  const corto = nomeInTesta(id, nome);
+  return `<span class="carta-nome"${corto === nome ? "" : ` title="${esc(id)}"`}>${esc(corto)}</span>`;
+}
+
 /** Il simbolo di un tipo (piccolo: testa della carta, debolezza, resistenza, palestre). */
 export function htmlTipo(t: Tipo, classe = ""): string {
   return `<span class="energia ${classe}" title="Tipo ${nomeTipo(t)}">${svgTipo(t)}</span>`;
@@ -256,8 +276,8 @@ export function htmlCarta(id: string, o: OpzioniCarta = {}): string {
   // La carta provvisoria: la carta vuota coi numeri. Una forma al posto del costo ha il segno della via.
   const angolo = f ? htmlSegnoVia(f.via!, f.fase, "carta-via") : htmlMana(c!.costo, "carta-costo");
   const testa = cr
-    ? `<header class="carta-testa">${angolo}<span class="carta-nome">${esc(nome)}</span><span class="carta-pv"><small>PV</small>${cr.pv}</span>${htmlTipo(cr.tipo, "carta-tipo")}</header>`
-    : `<header class="carta-testa">${angolo}<span class="carta-nome">${esc(nome)}</span></header>`;
+    ? `<header class="carta-testa">${angolo}${htmlNomeInTesta(id, nome)}<span class="carta-pv"><small>PV</small>${cr.pv}</span>${htmlTipo(cr.tipo, "carta-tipo")}</header>`
+    : `<header class="carta-testa">${angolo}${htmlNomeInTesta(id, nome)}</header>`;
   const zona = `<div class="carta-arte">${htmlArte(id, null)}</div>`;
   if (o.piccola) {
     return `<article ${attr}><div class="carta-dentro">${testa}${zona}</div>${segno}${nuova}</article>`;

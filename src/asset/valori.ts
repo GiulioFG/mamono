@@ -1,11 +1,14 @@
 import { CARTE, ID_AIUTI, ID_CREATURE_CARTE, carta, cartaCreatura, nomeTipo, scrittaDanno, testoAttacco } from "../carte/carte.ts";
+import { FORME, ID_FORME, NOMI_VIA, costoEvoluzione, formeDellaLinea, idForma } from "../carte/forme.ts";
+import type { Creatura } from "../carte/modello.ts";
 import { COSTO_RITIRATA, SCONTO_RESISTENZA } from "../duello/regole.ts";
 import { TIPI } from "../motore/tipi.ts";
 
 /**
- * `asset/VALORI.md`: i numeri che il gioco usa davvero, carta per carta. Le carte sono immagini
- * disegnate da chi gioca, numeri compresi (brief delle partite veloci, §5): questo è l'elenco da
- * copiare sulle carte, e quello che dice QUALI ridisegnare quando un numero si tara.
+ * `asset/VALORI.md`: i numeri che il gioco usa davvero, carta per carta e forma per forma. Le
+ * carte sono immagini disegnate da chi gioca, numeri compresi (brief delle partite veloci, §5):
+ * questo è l'elenco da copiare sulle carte, e quello che dice QUALI ridisegnare quando un numero si
+ * tara.
  *
  * Come fa a saperlo senza un archivio a parte: in fondo a ogni carta c'è un commento invisibile
  * con l'IMPRONTA dei suoi valori e il momento in cui sono cambiati l'ultima volta. A ogni
@@ -25,8 +28,11 @@ import { TIPI } from "../motore/tipi.ts";
  * Il nome NON fa parte dei valori: lo scrive chi gioca, sulla carta e in `nomi.txt`. I nomi degli
  * attacchi sì, perché li scrive il gioco nei messaggi del duello.
  *
- * Dal 06/12/2026 (brief delle vie) qui ci sono solo le 41 CARTE, con un attacco ciascuna: le forme
- * evolute non sono carte e arrivano col passo degli asset, che deciderà come elencarle.
+ * Dal 07/12/2026 (brief delle vie, §9) ci sono tutte le 129 forme di creatura, divise per creatura:
+ * ogni base con sotto le sue 6 forme evolute, poi le leggendarie; e i 20 aiuti come prima. Una
+ * forma che il file di prima non conosce (il primo giro dopo l'aggiornamento) ha i valori «di
+ * partenza», come una carta al primo giro: nessun disegno già fatto risulta da ridisegnare, e le
+ * impronte delle carte non cambiano, perché `valoriDi` per le carte è quello di sempre.
  *
  * Puro: riceve il file di prima, l'istante e le immagini, restituisce il testo. L'I/O lo fa
  * `scripts/asset.ts`.
@@ -34,8 +40,38 @@ import { TIPI } from "../motore/tipi.ts";
 
 export const FILE_VALORI = "VALORI.md";
 
-/** Quello che conta di una carta per disegnarla: se cambia, la carta va ridisegnata. */
+/**
+ * Quello che conta di una carta o di una forma per disegnarla: se cambia, il disegno va rifatto.
+ *
+ * Una forma non ha costo da evocare né rarità; sulla carta, al loro posto, vanno la via e la fase.
+ * Il COSTO PER ARRIVARCI (2 dalla base alla fase 1, 4 dalla fase 1 alla fase 2, 6 col salto) non
+ * va sulla carta e quindi non è nell'impronta, per tre ragioni:
+ * - per una fase 2 sono due numeri (4 o 6, dipende da dove parte): scritti sulla carta, si
+ *   leggerebbero come un prezzo solo;
+ * - il gioco lo mostra già dove si paga, accanto alla carta: nel foglio «Evolvi» e nell'album;
+ * - è lo stesso per tutte le 108 forme: se fosse nell'impronta, ritoccare `COSTO_EVOLUZIONE`
+ *   manderebbe a ridisegnare ogni forma per un numero che la carta non ha bisogno di dire.
+ * `VALORI.md` lo dice una volta sola, in testa.
+ *
+ * L'ordine delle chiavi conta (l'impronta è sul JSON): quelle delle carte non si toccano, se no
+ * ogni carta già disegnata risulterebbe cambiata.
+ */
 export function valoriDi(id: string): Record<string, unknown> {
+  const f = FORME[id];
+  if (f) {
+    const a = f.attacco;
+    return {
+      genere: "forma",
+      tipo: f.tipo,
+      via: f.via,
+      fase: f.fase,
+      pv: f.pv,
+      attacco: { nome: a.nome, costo: a.costo, danno: scrittaDanno(a), effetto: testoAttacco(a) },
+      debolezza: f.debolezza,
+      resistenza: f.resistenza,
+      ritirata: COSTO_RITIRATA,
+    };
+  }
   const c = carta(id);
   if (c.genere === "aiuto") return { genere: "aiuto", costo: c.costo, rarita: c.rarita, effetto: c.testo };
   const a = c.attacco;
@@ -97,7 +133,7 @@ export function leggibile(ms: number): string {
   return `${d.getFullYear()}-${due(d.getMonth() + 1)}-${due(d.getDate())} alle ${due(d.getHours())}:${due(d.getMinutes())}`;
 }
 
-/** Un file di `asset/carte/` che il gioco usa per una carta. */
+/** Un file di `asset/carte/` che il gioco usa per una carta o una forma. */
 export interface FileCarta {
   file: string;
   /** La cromatica (`carte/<id>-cromatico`): non conta per dire se la carta ha un'immagine. */
@@ -105,16 +141,16 @@ export interface FileCarta {
 }
 
 /**
- * Le immagini di ogni carta, da `analizza(...).usati` (voce → file che il gioco usa). Si parte da
- * lì e non dalla cartella: un file che il gioco ignora (estensione sbagliata, la cromatica di un
- * aiuto, il secondo di due formati) non va ridisegnato, e un formato che il gioco accetta conta
- * anche se non è un PNG.
+ * Le immagini di ogni carta e di ogni forma, da `analizza(...).usati` (voce → file che il gioco
+ * usa). Si parte da lì e non dalla cartella: un file che il gioco ignora (estensione sbagliata, la
+ * cromatica di un aiuto, il secondo di due formati) non va ridisegnato, e un formato che il gioco
+ * accetta conta anche se non è un PNG.
  */
 export function fileDelleCarte(usati: ReadonlyMap<string, string>): Map<string, FileCarta[]> {
   const fuori = new Map<string, FileCarta[]>();
   for (const [voce, file] of usati) {
     const m = /^carte\/(.+?)(-cromatico)?$/.exec(voce);
-    if (!m || !CARTE[m[1]]) continue;
+    if (!m || !(CARTE[m[1]] || FORME[m[1]])) continue;
     const elenco = fuori.get(m[1]) ?? [];
     elenco.push({ file, cromatica: !!m[2] });
     fuori.set(m[1], elenco);
@@ -129,80 +165,130 @@ export interface ImmagineCarta extends FileCarta {
 
 export interface EsitoValori {
   testo: string;
-  /** Le carte i cui valori sono cambiati rispetto al file di prima. */
+  /** Le carte e le forme i cui valori sono cambiati rispetto al file di prima. */
   cambiate: string[];
-  /** Le immagini salvate prima dell'ultimo cambio dei valori della loro carta (istanti in ms). */
+  /** Le immagini salvate prima dell'ultimo cambio dei valori della loro carta o forma (istanti in ms). */
   daRidisegnare: Array<{ id: string; file: string; immagine: number; valori: number }>;
 }
 
 const RARITA: Record<string, string> = { comune: "comune", noncomune: "non comune", rara: "rara" };
 
+/** Le righe di una carta o di una forma: la riga dei numeri, l'attacco in tabella, debolezza e resistenza. */
 function righeCarta(id: string): string[] {
-  const c = carta(id);
-  if (c.genere === "aiuto") {
-    return [`Aiuto · ${RARITA[c.rarita]} · costo **${c.costo}**`, "", `> ${c.testo}`];
+  const f = FORME[id];
+  let cr: Creatura;
+  let testa: string;
+  if (f) {
+    // Al posto di costo e rarità, la via e la fase: è quello che la carta di una forma dice.
+    cr = f;
+    testa = `Forma evoluta · ${nomeTipo(f.tipo)} · **${NOMI_VIA[f.via!]}, fase ${f.fase}** · PV **${f.pv}** · ritirata ${COSTO_RITIRATA}`;
+  } else {
+    const c = carta(id);
+    if (c.genere === "aiuto") {
+      return [`Aiuto · ${RARITA[c.rarita]} · costo **${c.costo}**`, "", `> ${c.testo}`];
+    }
+    cr = c;
+    testa = `${c.leggendaria ? "Leggendaria" : "Base"} · ${nomeTipo(c.tipo)} · ${RARITA[c.rarita]} · costo **${c.costo}** · PV **${c.pv}** · ritirata ${COSTO_RITIRATA}`;
   }
-  const cc = cartaCreatura(id);
-  const a = cc.attacco;
-  const r = [`${cc.leggendaria ? "Leggendaria" : "Base"} · ${nomeTipo(cc.tipo)} · ${RARITA[cc.rarita]} · costo **${cc.costo}** · PV **${cc.pv}** · ritirata ${COSTO_RITIRATA}`];
-  r.push("", "| Attacco | Costo | Danno | Effetto |", "|---|---|---|---|");
-  r.push(`| ${a.nome} | ${a.costo} | ${scrittaDanno(a)} | ${a.effetto ? testoAttacco(a) : "—"} |`);
-  r.push("", `Debolezza: ${nomeTipo(cc.debolezza)} (×2) · Resistenza: ${cc.resistenza ? `${nomeTipo(cc.resistenza)} (−${SCONTO_RESISTENZA})` : "nessuna"}`);
-  return r;
+  const a = cr.attacco;
+  return [
+    testa,
+    "",
+    "| Attacco | Costo | Danno | Effetto |",
+    "|---|---|---|---|",
+    `| ${a.nome} | ${a.costo} | ${scrittaDanno(a)} | ${a.effetto ? testoAttacco(a) : "—"} |`,
+    "",
+    `Debolezza: ${nomeTipo(cr.debolezza)} (×2) · Resistenza: ${cr.resistenza ? `${nomeTipo(cr.resistenza)} (−${SCONTO_RESISTENZA})` : "nessuna"}`,
+  ];
+}
+
+/**
+ * Quanto costa arrivare a una forma, coi numeri veri di `costoEvoluzione` (presi dalla prima base:
+ * sono uguali per tutte). Va in testa a `VALORI.md`, una volta sola: sulla carta non si scrive
+ * (vedi `valoriDi`).
+ */
+function costiDelleForme(): { fase1: number; fase2: number; salto: number } {
+  const base = ID_CREATURE_CARTE.find((id) => !cartaCreatura(id).leggendaria)!;
+  const uno = idForma(base, "aggro", 1);
+  const due = idForma(base, "aggro", 2);
+  return { fase1: costoEvoluzione(base, uno), fase2: costoEvoluzione(uno, due), salto: costoEvoluzione(base, due) };
 }
 
 /**
  * Il testo di `VALORI.md`. `prima`: le impronte del file di prima. `adesso`: l'istante del giro
- * (ms), che diventa il cambio delle carte i cui numeri sono diversi. `immagini`: id della carta →
- * i suoi file (vedi `fileDelleCarte`) con l'istante del salvataggio.
+ * (ms), che diventa il cambio delle carte e delle forme i cui numeri sono diversi. `immagini`: id
+ * della carta o della forma → i suoi file (vedi `fileDelleCarte`) con l'istante del salvataggio.
  *
- * Una carta senza cambi resta identica, commento compreso: lanciato due volte senza toccare
- * niente, il file non cambia (e lo script non lo riscrive).
+ * Divise per creatura: in ogni tipo, ogni base (`###`) è seguita dalle sue 6 forme (`####`), poi
+ * vengono le leggendarie; gli aiuti in fondo. Chi disegna una creatura ha le sue sette carte una
+ * sotto l'altra.
+ *
+ * Una voce senza cambi resta identica, commento compreso: lanciato due volte senza toccare niente,
+ * il file non cambia (e lo script non lo riscrive).
  */
 export function testoValori(prima: ReadonlyMap<string, Impronta>, adesso: number, immagini: ReadonlyMap<string, ImmagineCarta[]>): EsitoValori {
   const cambiate: string[] = [];
   const daRidisegnare: EsitoValori["daRidisegnare"] = [];
   const corpo: string[] = [];
-  const gruppi = [
-    ...TIPI.map((t) => ({ titolo: nomeTipo(t), ids: ID_CREATURE_CARTE.filter((id) => cartaCreatura(id).tipo === t) })),
-    { titolo: "Aiuti", ids: [...ID_AIUTI] },
-  ];
-  for (const g of gruppi) {
-    corpo.push(`## ${g.titolo}`, "");
-    for (const id of g.ids) {
-      const ora = impronta(valoriDi(id));
-      const vecchia = prima.get(id);
-      const cambiata = !!vecchia && vecchia.impronta !== ora;
-      if (cambiata) cambiate.push(id);
-      const cambio = cambiata ? new Date(adesso).toISOString() : (vecchia?.cambio ?? "mai");
-      const quando = istante(cambio);
-      const sue = immagini.get(id) ?? [];
-      const indietro = quando === null ? [] : sue.filter((im) => im.quando < quando);
-      for (const im of indietro) daRidisegnare.push({ id, file: im.file, immagine: im.quando, valori: quando! });
-      const segni = [indietro.length ? "✏️ da ridisegnare" : "", sue.some((im) => !im.cromatica) ? "" : "senza immagine"].filter(Boolean);
-      corpo.push(
-        `### \`${id}\`${segni.length ? ` — ${segni.join(", ")}` : ""}`,
-        "",
-        ...righeCarta(id),
-        "",
-        `<!-- valori ${id} ${ora} ${cambio} -->`,
-        quando === null ? "<sub>valori di partenza</sub>" : `<sub>valori cambiati il ${leggibile(quando)}</sub>`,
-        "",
-      );
+  const conDisegno = (id: string) => (immagini.get(id) ?? []).some((im) => !im.cromatica);
+
+  const voce = (id: string, titolo: string) => {
+    const ora = impronta(valoriDi(id));
+    const vecchia = prima.get(id);
+    const cambiata = !!vecchia && vecchia.impronta !== ora;
+    if (cambiata) cambiate.push(id);
+    // Un id che il file di prima non ha (una forma, al primo giro dopo il passo degli asset) parte
+    // da «mai»: nessuna immagine è indietro rispetto a valori che non sono mai cambiati.
+    const cambio = cambiata ? new Date(adesso).toISOString() : (vecchia?.cambio ?? "mai");
+    const quando = istante(cambio);
+    const sue = immagini.get(id) ?? [];
+    const indietro = quando === null ? [] : sue.filter((im) => im.quando < quando);
+    for (const im of indietro) daRidisegnare.push({ id, file: im.file, immagine: im.quando, valori: quando! });
+    const segni = [indietro.length ? "✏️ da ridisegnare" : "", conDisegno(id) ? "" : "senza immagine"].filter(Boolean);
+    corpo.push(
+      `${titolo} \`${id}\`${segni.length ? ` — ${segni.join(", ")}` : ""}`,
+      "",
+      ...righeCarta(id),
+      "",
+      `<!-- valori ${id} ${ora} ${cambio} -->`,
+      quando === null ? "<sub>valori di partenza</sub>" : `<sub>valori cambiati il ${leggibile(quando)}</sub>`,
+      "",
+    );
+  };
+
+  for (const t of TIPI) {
+    corpo.push(`## ${nomeTipo(t)}`, "");
+    for (const id of ID_CREATURE_CARTE.filter((x) => cartaCreatura(x).tipo === t)) {
+      voce(id, "###");
+      for (const f of formeDellaLinea(id)) voce(f, "####");
     }
   }
-  const conImmagine = [...ID_CREATURE_CARTE, ...ID_AIUTI].filter((id) => (immagini.get(id) ?? []).some((im) => !im.cromatica)).length;
+  corpo.push("## Aiuti", "");
+  for (const id of ID_AIUTI) voce(id, "###");
+
+  const carte = [...ID_CREATURE_CARTE, ...ID_AIUTI];
+  const basi = ID_CREATURE_CARTE.filter((id) => !cartaCreatura(id).leggendaria).length;
+  const leggendarie = ID_CREATURE_CARTE.length - basi;
+  const costi = costiDelleForme();
   const testa = [
-    "# I valori delle carte",
+    "# I valori delle carte e delle forme",
     "",
     "> Questo file lo riscrive `npm run asset` ogni volta che lo lanci: le modifiche a mano si perdono.",
     "",
-    "I numeri che il gioco usa davvero, carta per carta: sono quelli da scrivere sulle tue carte",
-    "(`asset/carte/<id>.png`, 750×1050). Il nome non c'è perché lo decidi tu, in `asset/nomi.txt`.",
+    "I numeri che il gioco usa davvero: sono quelli da scrivere sulle tue carte (`asset/carte/<id>.png`,",
+    `750×1050). Ci sono tutte le ${ID_CREATURE_CARTE.length + ID_FORME.length} forme di creatura, divise per creatura: le ${basi} basi, ognuna`,
+    `con sotto le sue ${ID_FORME.length / basi} forme evolute, e le ${leggendarie} leggendarie. In fondo i ${ID_AIUTI.length} aiuti. Il nome non c'è perché lo`,
+    "decidi tu, in `asset/nomi.txt`.",
+    "",
+    "Una **forma evoluta** non ha costo né rarità: sulla carta, al loro posto, vanno la via e la fase.",
+    `Quanto costa arrivarci (${costi.fase1} mana dalla base alla fase 1, ${costi.fase2} dalla fase 1 alla fase 2, ${costi.salto} col salto`,
+    "dalla base alla fase 2) non si scrive: lo dice il gioco accanto alla carta, nel foglio «Evolvi»",
+    "e nell'album.",
+    "",
     "Quando un numero cambia perché lo si tara, qui la carta prende il giorno e l'ora del cambio, e",
     "se una sua immagine è stata salvata prima finisce nell'elenco «Da ridisegnare» qui sotto.",
     "",
-    `Carte con un'immagine: **${conImmagine}** su ${ID_CREATURE_CARTE.length + ID_AIUTI.length}.`,
+    `Carte con un'immagine: **${carte.filter(conDisegno).length}** su ${carte.length}. Forme evolute con un'immagine: **${ID_FORME.filter(conDisegno).length}** su ${ID_FORME.length}.`,
     "",
     `## Da ridisegnare: ${daRidisegnare.length}`,
     "",
@@ -210,7 +296,7 @@ export function testoValori(prima: ReadonlyMap<string, Impronta>, adesso: number
   if (daRidisegnare.length) {
     for (const d of daRidisegnare) testa.push(`- \`${d.file}\`: i valori sono cambiati il ${leggibile(d.valori)}, l'immagine è del ${leggibile(d.immagine)}.`);
   } else {
-    testa.push("Nessuna: ogni immagine è stata salvata dopo l'ultimo cambio dei valori della sua carta.");
+    testa.push("Nessuna: ogni immagine è stata salvata dopo l'ultimo cambio dei valori della sua carta o forma.");
   }
   testa.push("");
   return { testo: [...testa, ...corpo].join("\n"), cambiate, daRidisegnare };

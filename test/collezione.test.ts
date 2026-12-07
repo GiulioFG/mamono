@@ -2,8 +2,10 @@ import { describe, expect, it } from "vitest";
 import { catalogo } from "../src/asset/catalogo.ts";
 import { BUSTE, carteDellaBusta, type SerieBusta } from "../src/carte/buste.ts";
 import { CARTE, ID_CARTE } from "../src/carte/carte.ts";
+import { ID_FORME, formeDellaLinea } from "../src/carte/forme.ts";
 import { CARTE_PER_MAZZO, MAZZI_INIZIALI } from "../src/carte/mazzi.ts";
 import {
+  baseDellaVoce,
   carteDellaCollezione,
   copertinaMazzo,
   copieLibere,
@@ -13,6 +15,7 @@ import {
   estensioneAccettata,
   filtraCarte,
   gruppiAlbum,
+  gruppiApertiDaSoli,
   mancantiBusta,
   normalizza,
   percorsoAsset,
@@ -24,6 +27,7 @@ import {
   stesseCarte,
   tipiPresenti,
   togliUna,
+  vociInGruppi,
 } from "../src/schermi/collezione-calcoli.ts";
 
 const volte = (id: string, n: number) => Array.from({ length: n }, () => id);
@@ -216,5 +220,70 @@ describe("officina", () => {
     expect(estensioneAccettata("Disegno.PNG", "immagine")).toBe(true);
     expect(estensioneAccettata("disegno.png", "suono")).toBe(false);
     expect(estensioneAccettata("senza-estensione", "immagine")).toBe(false);
+  });
+});
+
+describe("officina: le forme evolute raccolte sotto la loro base", () => {
+  const voci = catalogo();
+  const voce = (id: string) => voci.find((a) => a.id === id)!;
+  const carte = voci.filter((a) => a.cartella === "carte");
+
+  it("ogni forma e la sua cromatica sanno di quale base sono, le carte no", () => {
+    expect(baseDellaVoce(voce("carte/fiammardo"))).toBe("favillo");
+    expect(baseDellaVoce(voce("carte/fiammardo-cromatico"))).toBe("favillo");
+    expect(baseDellaVoce(voce("carte/tizzone-control-1"))).toBe("tizzone");
+    expect(baseDellaVoce(voce("carte/tizzone-control-1-cromatico"))).toBe("tizzone");
+    expect(baseDellaVoce(voce("carte/favillo"))).toBeNull();
+    expect(baseDellaVoce(voce("carte/favillo-cromatico"))).toBeNull();
+    expect(baseDellaVoce(voce("regioni/verdi"))).toBeNull();
+  });
+
+  it("le 278 voci delle carte diventano 62 voci (41 carte, 21 cromatiche) e 18 gruppi da 12, ognuno subito dopo la sua base", () => {
+    expect(carte).toHaveLength(278);
+    const fuori = vociInGruppi(carte);
+    const gruppi = fuori.filter((x) => "linea" in x);
+    expect(fuori.length - gruppi.length).toBe(62);
+    expect(gruppi).toHaveLength(18);
+    fuori.forEach((x, i) => {
+      if (!("linea" in x)) return;
+      expect(x.voci, x.linea).toHaveLength(formeDellaLinea(x.linea).length * 2);
+      // Prima del gruppo c'è la base, o la sua cromatica: mai la voce di un'altra creatura.
+      const prima = fuori[i - 1];
+      expect(prima && !("linea" in prima) && [x.linea, `${x.linea}-cromatico`].includes(prima.nome), x.linea).toBe(true);
+    });
+    // Niente si perde e niente cambia ordine: aperti tutti i gruppi, è il catalogo di prima.
+    expect(fuori.flatMap((x) => ("linea" in x ? x.voci : [x]))).toEqual(carte);
+    const dentro = gruppi.flatMap((g) => ("linea" in g ? g.voci.map((a) => a.nome) : []));
+    expect(dentro.filter((n) => !n.endsWith("-cromatico")).sort()).toEqual([...ID_FORME].sort());
+  });
+
+  it("nelle altre cartelle non c'è nessun gruppo", () => {
+    const altre = voci.filter((a) => a.cartella !== "carte");
+    expect(vociInGruppi(altre)).toEqual(altre);
+  });
+
+  it("i gruppi si aprono da soli quando si cerca o si guardano le personalizzate, non con «Da fare»", () => {
+    expect(gruppiApertiDaSoli("", "tutte")).toBe(false);
+    expect(gruppiApertiDaSoli("   ", "tutte")).toBe(false);
+    expect(gruppiApertiDaSoli("", "da-fare")).toBe(false);
+    expect(gruppiApertiDaSoli("control", "tutte")).toBe(true);
+    expect(gruppiApertiDaSoli("control", "da-fare")).toBe(true);
+    expect(gruppiApertiDaSoli("", "personalizzate")).toBe(true);
+  });
+
+  it("la ricerca trova le forme per via, per id di prima e per la base da cui nascono", () => {
+    expect(corrisponde(voce("carte/tizzone-control-1"), "control")).toBe(true);
+    expect(corrisponde(voce("carte/tizzone-control-1"), "tizzone control 1")).toBe(true);
+    expect(corrisponde(voce("carte/fiammardo"), "fiammardo")).toBe(true);
+    expect(corrisponde(voce("carte/fiammardo"), "aggro")).toBe(true);
+    // Cercando la base escono anche le sue forme, comprese quelle con l'id di prima.
+    const perFavillo = carte.filter((a) => corrisponde(a, "favillo")).map((a) => a.nome);
+    for (const f of formeDellaLinea("favillo")) expect(perFavillo, f).toContain(f);
+    expect(perFavillo).toContain("fiammardo");
+    expect(perFavillo).toHaveLength(14);
+    // Anche la cromatica di un'evoluta di prima, che nell'id non dice né la base né la via.
+    expect(corrisponde(voce("carte/muschione-cromatico"), "muschietto control")).toBe(true);
+    expect(corrisponde(voce("carte/muschione-cromatico"), "muschietto aggro")).toBe(false);
+    expect(corrisponde(voce("carte/tizzone-control-1"), "favillo")).toBe(false);
   });
 });

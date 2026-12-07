@@ -2,6 +2,7 @@ import { ESTENSIONI, idDaPercorso, piuVicino, type Asset, type Formato } from ".
 import { conchiglie } from "../avventura/economia.ts";
 import { BUSTE, carteDellaBusta, type SerieBusta } from "../carte/buste.ts";
 import { CARTE, ID_CARTE, carta, eBase } from "../carte/carte.ts";
+import { FORME } from "../carte/forme.ts";
 import { CARTE_PER_MAZZO, COPIE_MASSIME, conteggi } from "../carte/mazzi.ts";
 import type { Carta, Serie } from "../carte/modello.ts";
 import { TIPI, type Tipo } from "../motore/tipi.ts";
@@ -232,12 +233,63 @@ export function normalizza(s: string): string {
     .toLowerCase();
 }
 
-/** La voce corrisponde alla ricerca? Ogni parola cercata deve comparire da qualche parte. */
+/**
+ * La voce corrisponde alla ricerca? Ogni parola cercata deve comparire da qualche parte. Una forma
+ * evoluta, e la sua cromatica, si trova anche dall'id della sua base e dalla sua via: l'etichetta
+ * le dice col NOME della base («— Control 1, da Braciere»), che non è l'id appena la base ha un
+ * nome in `nomi.txt`, e le evolute di prima («muschione-cromatico») non le dicono da nessun'altra
+ * parte. Così «favillo» trova sempre tutte e quattordici le sue voci: la base, le sei
+ * forme e le loro sette cromatiche.
+ */
 export function corrisponde(a: Asset, ricerca: string): boolean {
   const parole = normalizza(ricerca).split(/\s+/).filter(Boolean);
   if (!parole.length) return true;
-  const dove = normalizza(`${a.etichetta} ${a.nome} ${a.cartella} ${a.id}`);
+  const f = a.cartella === "carte" ? FORME[a.nome.replace(/-cromatico$/, "")] : undefined;
+  const dove = normalizza(`${a.etichetta} ${a.nome} ${a.cartella} ${a.id}${f ? ` ${f.linea} ${f.via} ${f.fase}` : ""}`);
   return parole.every((p) => dove.includes(p));
+}
+
+/**
+ * Di quale base è una voce di `carte/` che appartiene a una forma evoluta (la forma o la sua
+ * cromatica), o null per tutte le altre voci. Nessun id di carta finisce in «-cromatico», quindi
+ * togliere il suffisso non confonde mai una carta con l'altra.
+ */
+export function baseDellaVoce(a: Asset): string | null {
+  if (a.cartella !== "carte") return null;
+  return FORME[a.nome.replace(/-cromatico$/, "")]?.linea ?? null;
+}
+
+/** Le forme di una base, nell'Officina: un gruppo che si apre e si chiude. */
+export interface GruppoForme {
+  linea: string;
+  voci: Asset[];
+}
+
+/**
+ * Le voci di una cartella dell'Officina, con le forme evolute raccolte in un gruppo per base
+ * subito dopo la base e la sua cromatica, nell'ordine del catalogo. Le carte erano 62 voci; con
+ * le forme sono 278, e in fila non si trovava più niente: chiuse sotto la loro base restano 62
+ * voci e 18 gruppi.
+ */
+export function vociInGruppi(voci: readonly Asset[]): Array<Asset | GruppoForme> {
+  const fuori: Array<Asset | GruppoForme> = [];
+  for (const a of voci) {
+    const linea = baseDellaVoce(a);
+    const ultimo = fuori.at(-1);
+    if (!linea) fuori.push(a);
+    else if (ultimo && "linea" in ultimo && ultimo.linea === linea) ultimo.voci.push(a);
+    else fuori.push({ linea, voci: [a] });
+  }
+  return fuori;
+}
+
+/**
+ * I gruppi delle forme si aprono da soli quando si cerca qualcosa o si guardano solo le voci
+ * personalizzate: lì chi cerca vuole vedere le voci trovate, non un titolo chiuso. Con «Da fare»
+ * no: è quasi tutto, e aprire diciotto gruppi da dodici voci riempirebbe la pagina.
+ */
+export function gruppiApertiDaSoli(ricerca: string, mostra: "tutte" | "personalizzate" | "da-fare"): boolean {
+  return normalizza(ricerca).trim() !== "" || mostra === "personalizzate";
 }
 
 /** Il percorso da usare per il file, con l'estensione consigliata per quel formato. */

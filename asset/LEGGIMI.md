@@ -21,18 +21,167 @@ dal codice**, e questa cartella serve a sostituirla, una voce alla volta.
    le creature, è `asset/carte/<id>-cromatico.png`: finché manca, il gioco ricolora la carta
    normale e ci mette il riflesso.
 
+Anche le **forme evolute** si disegnano così: ogni base ne ha 6, che in tabella stanno subito
+dopo di lei (`asset/carte/fiammardo.png`, `asset/carte/favillo-control-1.png`). Una forma non
+ha costo né rarità: al loro posto, sulla carta, la via e la fase. Finché manca, si gioca con la
+provvisoria col segno della via. La sua cromatica è facoltativa: se manca e la base è
+cromatica, il gioco ricolora il disegno della forma.
+
 Nel duello il gioco aggiunge alla tua immagine solo i danni, le condizioni e la luce sulle
 carte che puoi pagare, fuori dal margine di sicurezza. Sul campo,
 dove lo spazio è poco, si vede la zona dell'illustrazione suggerita dalle guide.
 
 ## I nomi: `asset/nomi.txt`
 
-Una riga per carta, che parte vuota: `favillo =`. Scrivi il nome **dopo** l'uguale e salva: il
-gioco lo usa nei messaggi del duello, nell'album e nei mazzi, quindi conviene che sia quello
-scritto sulla carta. Finché una riga è vuota il gioco usa l'identificativo. Quello **prima**
-dell'uguale non si tocca: è il nome del file e quello che c'è nei salvataggi. Meglio nomi fino a 12 lettere.
+Una riga per carta e una per forma evoluta, che partono vuote: `favillo =`,
+`favillo-control-1 =`. Scrivi il nome **dopo** l'uguale e salva: il gioco lo usa nei messaggi
+del duello, nell'album e nei mazzi, quindi conviene che sia quello scritto sulla carta. Finché
+una riga è vuota il gioco usa l'identificativo. Quello **prima** dell'uguale non si tocca: è il
+nome del file e quello che c'è nei salvataggi. Meglio nomi fino a 12 lettere.
 
-Nomi scritti: **0** su 41.
+Nomi scritti: **0** su 41 carte e **0** su 108 forme evolute.
+
+### Le righe da aggiungere: 96
+
+Queste righe in `nomi.txt` non ci sono ancora. Il gioco non scrive nel tuo file: copiale tu,
+dove vuoi (anche tutte in fondo), e scrivi il nome dopo l'uguale quando l'hai deciso. Sono a
+gruppi, ogni creatura con le sue forme; quelle che hai già, anche vuote, qui non compaiono.
+
+```text
+# ── favillo (Brace) e le sue forme ──
+favillo-control-1 =
+favillo-control-2 =
+favillo-utility-1 =
+favillo-utility-2 =
+
+# ── tizzone (Brace) e le sue forme ──
+tizzone-aggro-2 =
+tizzone-control-1 =
+tizzone-control-2 =
+tizzone-utility-1 =
+tizzone-utility-2 =
+
+# ── cenerino (Brace) e le sue forme ──
+cenerino-aggro-1 =
+cenerino-aggro-2 =
+cenerino-control-1 =
+cenerino-control-2 =
+cenerino-utility-2 =
+
+# ── muschietto (Germoglio) e le sue forme ──
+muschietto-aggro-1 =
+muschietto-aggro-2 =
+muschietto-utility-1 =
+muschietto-utility-2 =
+
+# ── felcina (Germoglio) e le sue forme ──
+felcina-aggro-1 =
+felcina-aggro-2 =
+felcina-control-1 =
+felcina-control-2 =
+felcina-utility-2 =
+
+# ── ghiandino (Germoglio) e le sue forme ──
+ghiandino-aggro-1 =
+ghiandino-aggro-2 =
+ghiandino-control-2 =
+ghiandino-utility-1 =
+ghiandino-utility-2 =
+
+# ── grevo (Pietra) e le sue forme ──
+grevo-aggro-1 =
+grevo-aggro-2 =
+grevo-control-2 =
+grevo-utility-1 =
+grevo-utility-2 =
+
+# ── basaltino (Pietra) e le sue forme ──
+basaltino-aggro-1 =
+basaltino-aggro-2 =
+basaltino-control-1 =
+basaltino-control-2 =
+basaltino-utility-2 =
+
+# ── ciottolo (Pietra) e le sue forme ──
+ciottolo-aggro-2 =
+ciottolo-control-1 =
+ciottolo-control-2 =
+ciottolo-utility-1 =
+ciottolo-utility-2 =
+
+# ── scattino (Tuono) e le sue forme ──
+scattino-aggro-2 =
+scattino-control-1 =
+scattino-control-2 =
+scattino-utility-1 =
+scattino-utility-2 =
+
+# ── volticchio (Tuono) e le sue forme ──
+volticchio-aggro-1 =
+volticchio-aggro-2 =
+volticchio-control-1 =
+volticchio-control-2 =
+volticchio-utility-2 =
+
+# ── nembino (Tuono) e le sue forme ──
+nembino-aggro-1 =
+nembino-aggro-2 =
+nembino-control-2 =
+nembino-utility-1 =
+nembino-utility-2 =
+
+# ── ondina (Marea) e le sue forme ──
+ondina-control-1 =
+ondina-control-2 =
+ondina-utility-1 =
+ondina-utility-2 =
+
+# ── corallina (Marea) e le sue forme ──
+corallina-aggro-1 =
+corallina-aggro-2 =
+corallina-control-2 =
+corallina-utility-1 =
+corallina-utility-2 =
+
+# ── medusella (Marea) e le sue forme ──
+medusella-aggro-1 =
+medusella-aggro-2 =
+medusella-control-1 =
+medusella-control-2 =
+medusella-utility-2 =
+
+# ── fosco (Ombra) e le sue forme ──
+fosco-aggro-2 =
+fosco-control-1 =
+fosco-control-2 =
+fosco-utility-1 =
+fosco-utility-2 =
+
+# ── nebbiolo (Ombra) e le sue forme ──
+nebbiolo-aggro-1 =
+nebbiolo-aggro-2 =
+nebbiolo-control-1 =
+nebbiolo-control-2 =
+nebbiolo-utility-2 =
+
+# ── penombra (Ombra) e le sue forme ──
+penombra-aggro-1 =
+penombra-aggro-2 =
+penombra-control-2 =
+penombra-utility-1 =
+penombra-utility-2 =
+
+# ── Aiuti ──
+lente =
+ancora =
+amuleto =
+fionda =
+scudo =
+seme =
+tamburo =
+zaino =
+nebbia =
+```
 
 ## La cromatica
 

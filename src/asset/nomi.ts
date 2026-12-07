@@ -1,14 +1,20 @@
 import { piuVicino } from "./vicino.ts";
 
 /**
- * I NOMI DELLE CARTE scelti da te: il file `asset/nomi.txt`, una riga per carta.
+ * I NOMI DELLE CARTE scelti da te: il file `asset/nomi.txt`, una riga per carta e una per forma
+ * evoluta (brief delle vie, §9).
  *
  *     favillo = Brucio
+ *     favillo-control-1 = Brucione
  *
  * Prima dell'uguale l'id, che non cambia mai (è anche il nome del file dell'immagine,
  * `asset/carte/favillo.png`, e quello che c'è nei salvataggi); dopo, il nome che si vede nel gioco.
  * Il file PARTE VUOTO (`favillo =`): finché una riga è vuota, l'avventura usa l'id, e la Spedizione
  * il nome del codice. Le righe vuote e quelle che cominciano con `#` non contano.
+ *
+ * Il file lo crea `npm run asset` la prima volta e poi non lo riscrive MAI: è tuo. Quando il gioco
+ * ha carte o forme che il file non elenca (le 87 forme nuove delle vie, i 9 aiuti nuovi), le righe
+ * che mancano le elenca `LEGGIMI.md`, pronte da copiare (`righeMancanti`).
  *
  * Un file di testo e non un JSON di proposito: lo modifica chi non programma, e un JSON si rompe
  * per una virgola o una virgoletta (e allora non vale più niente). Qui una riga sbagliata si
@@ -35,7 +41,18 @@ export interface ProblemaNome {
 export interface NomiLetti {
   /** id → nome scelto (solo le righe valide; può essere uguale al nome del codice). */
   nomi: Map<string, string>;
+  /**
+   * Gli id che hanno una riga nel file, col nome o vuota (`favillo =`), anche se il nome è da
+   * sistemare: chi ha già la riga la completa lì, e non deve vedersela fra quelle da aggiungere.
+   */
+  righe: Set<string>;
   problemi: ProblemaNome[];
+}
+
+/** Un gruppo di righe di `nomi.txt`: il titolo (in un commento) e gli id, uno per riga. */
+export interface GruppoNomi {
+  titolo: string;
+  ids: readonly string[];
 }
 
 /**
@@ -46,6 +63,7 @@ export interface NomiLetti {
  */
 export function leggiNomi(testo: string, ids?: readonly string[]): NomiLetti {
   const nomi = new Map<string, string>();
+  const righe = new Set<string>();
   const rigaDi = new Map<string, number>();
   const problemi: ProblemaNome[] = [];
   const esistono = ids ? new Set(ids) : null;
@@ -68,6 +86,7 @@ export function leggiNomi(testo: string, ids?: readonly string[]): NomiLetti {
         problemi.push({ riga, perche: `«${id}» non è una carta${forse ? `: forse «${forse}»?` : ""} (la parte prima di «=» non si cambia)` });
         return;
       }
+      righe.add(id);
       if (!nome) return;
       // I nomi finiscono dentro l'HTML (titoli, `aria-label="…"`) e nelle battute, dove `{nome}`
       // diventa il nome di chi gioca: questi segni romperebbero la pagina o la frase.
@@ -97,13 +116,35 @@ export function leggiNomi(testo: string, ids?: readonly string[]): NomiLetti {
     }
   }
   problemi.sort((a, b) => a.riga - b.riga);
-  return { nomi, problemi };
+  return { nomi, righe, problemi };
 }
 
-/** Il file come lo crea `npm run asset` la prima volta: una riga vuota per carta, a gruppi. */
-export function modelloNomi(gruppi: Array<{ titolo: string; ids: readonly string[] }>): string {
+/**
+ * I gruppi come righe di `nomi.txt`: il titolo in un commento, poi una riga vuota per id. Ogni
+ * gruppo comincia con una riga bianca, così nel file si vedono staccati.
+ */
+export function righeDeiGruppi(gruppi: readonly GruppoNomi[]): string[] {
+  const r: string[] = [];
+  for (const g of gruppi) {
+    r.push("", `# ── ${g.titolo} ──`);
+    for (const id of g.ids) r.push(`${id} =`);
+  }
+  return r;
+}
+
+/**
+ * Le righe che mancano in `nomi.txt`, negli stessi gruppi del file nuovo: solo gli id senza
+ * NESSUNA riga (vedi `NomiLetti.righe`). Un nome già scritto, o una riga lasciata vuota, non si
+ * ripropone. I gruppi rimasti senza righe spariscono.
+ */
+export function righeMancanti(gruppi: readonly GruppoNomi[], righe: ReadonlySet<string>): GruppoNomi[] {
+  return gruppi.map((g) => ({ titolo: g.titolo, ids: g.ids.filter((id) => !righe.has(id)) })).filter((g) => g.ids.length > 0);
+}
+
+/** Il file come lo crea `npm run asset` la prima volta: una riga vuota per carta e per forma, a gruppi. */
+export function modelloNomi(gruppi: readonly GruppoNomi[]): string {
   const r = [
-    "# I NOMI DELLE CARTE",
+    "# I NOMI DELLE CARTE E DELLE FORME",
     "#",
     "# Scrivi il nome DOPO l'uguale e salva: il gioco lo usa nei messaggi del duello, nell'album e",
     "# nei mazzi. Conviene che sia lo stesso che hai scritto sulla carta. Con «npm run dev» acceso la",
@@ -112,13 +153,15 @@ export function modelloNomi(gruppi: Array<{ titolo: string; ids: readonly string
     "# Quello PRIMA dell'uguale non si tocca: è il nome del file dell'immagine",
     "# (asset/carte/favillo.png) e quello che c'è nei salvataggi.",
     "#",
+    "# Ogni creatura è seguita dalle sue forme evolute: favillo-control-1 è la fase 1 della via",
+    "# Control di favillo. Le evolute di prima (fiammardo…) hanno tenuto il loro nome.",
+    "#",
     `# Meglio nomi fino a ${NOME_LUNGO} lettere: più lunghi, sulle carte piccole si vedono tagliati.`,
     "# Lettere, spazi e apostrofi vanno bene; < > \" & { } no.",
     "# Le righe che cominciano con # non contano. «npm run asset» controlla che sia tutto a posto.",
+    "# Questo file è tuo: il gioco non lo riscrive. Se un giorno arrivano carte o forme nuove,",
+    "# le righe da aggiungere qui le trovi in asset/LEGGIMI.md, pronte da copiare.",
   ];
-  for (const g of gruppi) {
-    r.push("", `# ── ${g.titolo} ──`);
-    for (const id of g.ids) r.push(`${id} =`);
-  }
+  r.push(...righeDeiGruppi(gruppi));
   return r.join("\n") + "\n";
 }

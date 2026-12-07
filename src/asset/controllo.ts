@@ -1,7 +1,8 @@
 import { CARTELLE, ESTENSIONI, catalogo, idDaPercorso, misuraDi, piuVicino, type Asset } from "./catalogo.ts";
 import { GARANZIA_CROMATICO, PROBABILITA } from "../avventura/economia.ts";
-import { ID_CARTE } from "../carte/carte.ts";
-import { FILE_NOMI, NOME_LUNGO, type ProblemaNome } from "./nomi.ts";
+import { ID_AIUTI, ID_CARTE, ID_CREATURE_CARTE, cartaCreatura, nomeTipo } from "../carte/carte.ts";
+import { ID_FORME, formeDellaLinea } from "../carte/forme.ts";
+import { FILE_NOMI, NOME_LUNGO, righeDeiGruppi, righeMancanti, type GruppoNomi, type ProblemaNome } from "./nomi.ts";
 import { FILE_VALORI } from "./valori.ts";
 
 /**
@@ -172,10 +173,33 @@ export function nomeSuggerito(a: Asset): string {
 
 const MISURE_PER_VOCE = new Set(["interfaccia"]);
 
-/** Com'è messo `asset/nomi.txt`: i nomi scritti (id → nome) e le righe da sistemare. */
+/**
+ * Com'è messo `asset/nomi.txt`: i nomi scritti (id → nome, carte e forme), le righe da sistemare
+ * e gli id che una riga ce l'hanno già (vedi `NomiLetti.righe`). Senza `righe` è come un file
+ * senza righe: mancano tutte.
+ */
 export interface StatoNomi {
-  scritti: Map<string, string>;
+  scritti: ReadonlyMap<string, string>;
   problemi: ProblemaNome[];
+  righe?: ReadonlySet<string>;
+}
+
+/**
+ * Le righe di `nomi.txt` a gruppi, nell'ordine dell'album: ogni base seguita dalle sue 6 forme
+ * (il brief delle vie, §9, le vuole «raggruppate per creatura»: chi dà un nome a una creatura
+ * pensa anche alle sue forme), poi le leggendarie e gli aiuti. Così il file nuovo e le righe da
+ * copiare del LEGGIMI hanno la stessa forma.
+ */
+export function gruppiDeiNomi(): GruppoNomi[] {
+  const leggendarie = ID_CREATURE_CARTE.filter((id) => cartaCreatura(id).leggendaria);
+  return [
+    ...ID_CREATURE_CARTE.filter((id) => !cartaCreatura(id).leggendaria).map((id) => ({
+      titolo: `${id} (${nomeTipo(cartaCreatura(id).tipo)}) e le sue forme`,
+      ids: [id, ...formeDellaLinea(id)],
+    })),
+    { titolo: "Leggendarie", ids: leggendarie },
+    { titolo: "Aiuti", ids: ID_AIUTI },
+  ];
 }
 
 /** Il testo di `asset/LEGGIMI.md`. */
@@ -184,6 +208,9 @@ export function leggimi(esito: Esito, nomi: StatoNomi = { scritti: new Map(), pr
   const conti = riepilogo(esito);
   const tuoi = conti.reduce((n, c) => n + c.tuoi, 0);
   const percento = (x: number) => `${(x * 100).toLocaleString("it-IT", { maximumFractionDigits: 1 })}%`;
+  const mancanti = righeMancanti(gruppiDeiNomi(), nomi.righe ?? new Set());
+  const quanteMancano = mancanti.reduce((n, g) => n + g.ids.length, 0);
+  const scritti = (ids: readonly string[]) => ids.filter((id) => nomi.scritti.has(id)).length;
   const r: string[] = [];
 
   r.push(
@@ -210,24 +237,48 @@ export function leggimi(esito: Esito, nomi: StatoNomi = { scritti: new Map(), pr
     "   le creature, è `asset/carte/<id>-cromatico.png`: finché manca, il gioco ricolora la carta",
     "   normale e ci mette il riflesso.",
     "",
+    "Anche le **forme evolute** si disegnano così: ogni base ne ha 6, che in tabella stanno subito",
+    "dopo di lei (`asset/carte/fiammardo.png`, `asset/carte/favillo-control-1.png`). Una forma non",
+    "ha costo né rarità: al loro posto, sulla carta, la via e la fase. Finché manca, si gioca con la",
+    "provvisoria col segno della via. La sua cromatica è facoltativa: se manca e la base è",
+    "cromatica, il gioco ricolora il disegno della forma.",
+    "",
     "Nel duello il gioco aggiunge alla tua immagine solo i danni, le condizioni e la luce sulle",
     "carte che puoi pagare, fuori dal margine di sicurezza. Sul campo,",
     "dove lo spazio è poco, si vede la zona dell'illustrazione suggerita dalle guide.",
     "",
     "## I nomi: `asset/nomi.txt`",
     "",
-    "Una riga per carta, che parte vuota: `favillo =`. Scrivi il nome **dopo** l'uguale e salva: il",
-    "gioco lo usa nei messaggi del duello, nell'album e nei mazzi, quindi conviene che sia quello",
-    "scritto sulla carta. Finché una riga è vuota il gioco usa l'identificativo. Quello **prima**",
-    `dell'uguale non si tocca: è il nome del file e quello che c'è nei salvataggi. Meglio nomi fino a ${NOME_LUNGO} lettere.`,
+    "Una riga per carta e una per forma evoluta, che partono vuote: `favillo =`,",
+    "`favillo-control-1 =`. Scrivi il nome **dopo** l'uguale e salva: il gioco lo usa nei messaggi",
+    "del duello, nell'album e nei mazzi, quindi conviene che sia quello scritto sulla carta. Finché",
+    "una riga è vuota il gioco usa l'identificativo. Quello **prima** dell'uguale non si tocca: è il",
+    `nome del file e quello che c'è nei salvataggi. Meglio nomi fino a ${NOME_LUNGO} lettere.`,
     "",
-    `Nomi scritti: **${nomi.scritti.size}** su ${ID_CARTE.length}.`,
+    `Nomi scritti: **${scritti(ID_CARTE)}** su ${ID_CARTE.length} carte e **${scritti(ID_FORME)}** su ${ID_FORME.length} forme evolute.`,
     "",
   );
   if (nomi.problemi.length) {
     r.push(`Da sistemare in \`${FILE_NOMI}\`:`, "");
     for (const p of nomi.problemi) r.push(`- riga ${p.riga}: ${p.perche}.`);
     r.push("");
+  }
+  // Le righe che il file non ha ancora (le forme delle vie, gli aiuti nuovi): il gioco non scrive
+  // dentro `nomi.txt`, che è di chi gioca, quindi gliele prepara qui da copiare.
+  r.push(`### Le righe da aggiungere: ${quanteMancano}`, "");
+  if (quanteMancano) {
+    r.push(
+      `Queste righe in \`${FILE_NOMI}\` non ci sono ancora. Il gioco non scrive nel tuo file: copiale tu,`,
+      "dove vuoi (anche tutte in fondo), e scrivi il nome dopo l'uguale quando l'hai deciso. Sono a",
+      "gruppi, ogni creatura con le sue forme; quelle che hai già, anche vuote, qui non compaiono.",
+      "",
+      "```text",
+      ...righeDeiGruppi(mancanti).slice(1),
+      "```",
+      "",
+    );
+  } else {
+    r.push(`Nessuna: in \`${FILE_NOMI}\` c'è già una riga per ogni carta e ogni forma.`, "");
   }
 
   r.push(

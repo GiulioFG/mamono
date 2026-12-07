@@ -5,7 +5,7 @@ import type { Lato, Posto, StatoDuello, InGioco } from "../duello/regole.ts";
 import { MANA_MASSIMO, POSTI_PANCHINA, PREMI, pvRimasti } from "../duello/regole.ts";
 import { coloreDi } from "../grafica/icone.ts";
 import { esc } from "./app.ts";
-import { aspettoDelLato, aspettoVisibile, htmlArte, htmlCarta, htmlDorso, htmlSegnoVia } from "./carta-vista.ts";
+import { aspettoDelLato, aspettoVisibile, htmlArte, htmlCarta, htmlDorso, htmlSegnoVia, nomeInTesta } from "./carta-vista.ts";
 import { condizioni, difese as difeseDi, indicatoreGiro, nomeCondizione, segnoVia, spiegaCondizione } from "./duello-vista.ts";
 import { ricordaPosizioni } from "./duello-effetti.ts";
 
@@ -189,7 +189,11 @@ function aggiornaCreatura(el: HTMLElement, ig: InGioco, s: StatoDuello, lato: La
     // forma porta il segno della via nell'angolo dell'illustrazione: la via è pubblica (brief §3).
     el.querySelector(".cr-arte")!.innerHTML = htmlArte(ig.carta, aspettoDelLato(lato)) + (c.via ? htmlSegnoVia(c.via, c.fase, "cr-via") : "");
     el.classList.toggle("cr--cromatica", !!aspettoVisibile(ig.carta, aspettoDelLato(lato))?.cromatico);
-    el.querySelector(".cr-nome")!.textContent = c.nome;
+    // Una forma senza nome si chiama col suo id, che qui diventava «tizzone-co…»: si scrive la
+    // base, perché «Control 1» c'è già accanto (vedi `nomeInTesta`).
+    const nome = el.querySelector<HTMLElement>(".cr-nome")!;
+    nome.textContent = nomeInTesta(ig.carta, c.nome);
+    nome.title = nome.textContent === c.nome ? "" : ig.carta;
     el.querySelector(".cr-stadio")!.textContent = c.via ? segnoVia(ig.carta) : c.leggendaria ? "Legg." : "Base";
   }
 

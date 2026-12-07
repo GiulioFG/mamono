@@ -991,3 +991,74 @@ che trova i file. Ora ogni base è seguita nel catalogo dalle sue 6 forme, ognun
 cromatica facoltativa: 108 forme, 278 voci nella cartella delle carte. `npm run asset` le
 riconosce e `LEGGIMI.md` le elenca, con la via, la fase e la base da cui nascono. Provato col
 server di sviluppo: nella finestra delle forme dell'album i disegni di due forme si vedono subito.
+
+**Le righe di `nomi.txt` per le forme** (`src/asset/nomi.ts`, `controllo.ts`, `scripts/asset.ts`).
+Cosa: `npm run asset` non scrive dentro `nomi.txt`; lo crea solo se manca. In `LEGGIMI.md`,
+sotto «Le righe da aggiungere», c'è un blocco da copiare con le sole righe che mancano, a gruppi:
+`# ── tizzone (Brace) e le sue forme ──`, poi la base e le sue 6 forme; in fondo le leggendarie e
+gli aiuti. Una riga che c'è, anche vuota o con un nome sbagliato, non si ripropone: un nome
+sbagliato lo segnala il controllo dei nomi, come prima. Il conto separa le due cose: «Nomi
+scritti: 0 su 41 carte e 0 su 108 forme evolute». Il file di partenza (`modelloNomi`) dice che
+il file è tuo e che le forme si chiamano anche dalla base. Perché: la sezione 9 chiede di non
+scrivere nel file di chi gioca, e copiare un blocco è più semplice che cercare quali righe
+mancano fra 149. Nella copia pulita (il `nomi.txt` del repo, ancora con le righe di prima) le
+righe da aggiungere sono 96: le 87 forme con l'id nuovo e i 9 aiuti nuovi.
+
+**`VALORI.md` per forma** (`src/asset/valori.ts`). Cosa: ci sono tutte le 129 forme e i 20 aiuti,
+divisi per tipo; sotto ogni base le sue 6 forme (via e fase, PV, ritirata, attacco con nome, mana,
+danni ed effetto, debolezza, resistenza), poi le leggendarie, in fondo gli aiuti. Le impronte
+valgono anche per le forme. Una forma che il file di prima non conosce prende «valori di
+partenza», cioè nessun cambio: un `VALORI.md` vecchio, senza forme, non manda niente in «Da
+ridisegnare». I campi delle 41 carte sono quelli di prima, nello stesso ordine, quindi le loro
+impronte non cambiano. Misurato rigenerando: 149 impronte, le 41 di prima identiche (data
+compresa), «Da ridisegnare: 0».
+
+**Il mana per evolvere non va sulla carta, e nemmeno nell'impronta.** Tre ragioni: la fase 2 ha
+due numeri (4 dalla fase 1, 6 col salto dalla base) e sulla carta ne starebbe uno; il gioco lo
+mostra già dove si paga, nel foglio «Evolvi» e nella finestra delle forme dell'album; ed è uguale
+per tutte le 108 forme, quindi se un giorno si ritara `COSTO_EVOLUZIONE` andrebbero ridisegnate
+tutte per un numero che il gioco scrive comunque accanto. In `VALORI.md` si dice una volta sola,
+in testa. Il ragionamento è scritto anche sopra `valoriDi`.
+
+**La provvisoria di una forma senza nome** (`carta-vista.ts`, `duello-campo.ts`). Cosa: una forma
+con l'id nuovo che non ha ancora un nome in `nomi.txt` mostra in testa il nome della sua base
+(«tizzone»), con l'id intero nel `title`; via e fase le dice il segno accanto. Lo stesso per il
+nome della creatura sul campo del duello, dove accanto c'è già «Control 1». Un nome scritto da te
+e le evolute di prima («fiammardo») restano come sono. Perché: «tizzone-control-1» non ci stava
+e diventava «tizzone-contr…» a ogni misura, perché la testa è in em. Misure della carta e carta
+immagine non cambiano. Misurato su tutte le creature e le forme, a 98, 160, 240, 300 e 330 px: le
+forme col nome tagliato nella carta intera erano 83, ora 0; sul campo del duello «tizzone» non è
+tagliato. Nella carta piccola (84 e 110 px: mano, tessere) i nomi si tagliano ancora: lì la testa
+non basta nemmeno per le basi, e succedeva già prima.
+
+**L'Officina con le forme** (`officina.ts`, `officina.css`, `collezione-calcoli.ts`). Cosa: nella
+cartella delle carte restano in fila 62 voci (41 carte e 21 cromatiche); le 216 voci delle forme
+stanno in 18 gruppi chiusi, uno per base, subito dopo la base e la sua cromatica, con il conto
+(«0/12 personalizzati»). Un gruppo si apre col tocco. La ricerca e «Personalizzate» aprono da sole
+i gruppi che hanno qualcosa da mostrare e nascondono gli altri; finita la ricerca, i gruppi
+tornano come li avevi lasciati. «Da fare» no: è quasi tutto, e aprirebbe 216 voci. La ricerca
+trova una forma dal suo id, dalla via, dall'id della base anche quando la base ha un nome, e trova
+anche le cromatiche delle evolute di prima («muschione-cromatico»), che nell'id non dicono né la
+base né la via. Dentro il gruppo ogni voce è quella di sempre: anteprima, «Prova un file…»,
+«Scarica la carta vuota», «Con le guide». Perché: 278 voci in fila non si scorrevano più.
+
+L'apertura resta veloce perché le anteprime si disegnano quando arrivano sullo schermo, e quelle
+dentro un gruppo chiuso non hanno misura, quindi non ci arrivano. Misurato a 1280×800, sei
+aperture di fila: la prima 53-55 ms di lavoro e circa 150 ms fino al disegno, le altre 10-14 ms e
+33-40 ms (prima di questo passo, alla prima apertura: 54 e 176 ms). All'apertura si disegnano 4
+anteprime (1 a 360×640); aprire un gruppo ne disegna 12 (3 a 360×640).
+
+**Provato a video**, a 1280×800 e a 360×640, nessun errore in console: l'Officina con i gruppi
+chiusi, un gruppo aperto, la ricerca «tizzone-control» (4 voci, un gruppo solo, aperto) e il
+ritorno com'era; nell'album la finestra delle forme di Tizzone e `tizzone-control-1` in grande;
+nel duello la stessa forma sul campo e in «Dettagli».
+
+**Cosa resta aperto.**
+
+- Invio e Spazio non aprono un gruppo: `src/schermi/input.ts` li prende per il tasto A e ferma il
+  resto. Nell'Officina era già così per «Come funziona» e per tutti i tasti: si usa col mouse o
+  col tocco. Va deciso a parte, per tutta l'Officina.
+- Nella carta piccola il nome di una forma si taglia ancora, come quello delle basi; e il titolo
+  della tessera nella finestra delle forme («tizzone-contro…») resta l'id finché non c'è un nome,
+  con sotto «Control · fase 1». Si risolve scrivendo i nomi in `nomi.txt`.
+- I disegni delle forme e i loro nomi sono di chi gioca: non ne ho fatto nessuno.

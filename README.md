@@ -168,8 +168,8 @@ asset/musica/duello.mp3            → la musica dei duelli
 asset/font/testo.woff2             → il carattere di tutto il gioco
 ```
 
-Sono **132 voci** in 7 cartelle: carte (41 carte e 21 cromatiche), ritratti, mappe delle
-regioni, interfaccia (logo, retro delle carte, buste, sigilli, sfondi), effetti sonori, musiche,
+Sono **348 voci** in 7 cartelle: carte (41 carte e 21 cromatiche, più le 108 forme evolute
+ognuna con la sua cromatica facoltativa: 278 voci), ritratti, mappe delle regioni, interfaccia (logo, retro delle carte, buste, sigilli, sfondi), effetti sonori, musiche,
 carattere. Le mappe delle regioni hanno i pulsanti sempre negli stessi punti: dall'Officina si
 scarica il modello con i posti segnati.
 
@@ -181,7 +181,9 @@ scarica il modello con i posti segnati.
    sbagliato, maiuscole, cartella sbagliata o che non si usa più, estensione non ammessa), con il
    nome giusto quando lo indovina, e riscrive `LEGGIMI.md` e `VALORI.md`.
 4. Dentro il gioco, dal titolo, l'**Officina degli asset** mostra ogni voce con quello che il
-   gioco sta usando, e permette di **provare** un file dal computer prima di copiarlo.
+   gioco sta usando, e permette di **provare** un file dal computer prima di copiarlo. Le forme
+   evolute stanno in un gruppo chiuso sotto la loro base (con quante ne hai già fatte): si apre
+   col tocco, e la ricerca o «Personalizzate» lo aprono da sole.
 
 Per tornare alla versione del codice basta cancellare il file. Se usi immagini o suoni presi da
 internet, annota autore e licenza in `asset/CREDITI.md` (per le licenze CC-BY è obbligatorio).
@@ -195,13 +197,17 @@ internet, annota autore e licenza in `asset/CREDITI.md` (per le licenze CC-BY è
   consiglio, tranne una: sul campo del duello, dove lo spazio è poco, si vede solo la zona
   dell'illustrazione. Tutte e due si scaricano anche dall'Officina.
 - **I numeri da scrivere**: `asset/VALORI.md`, carta per carta (costo, PV, attacco con costo,
-  danno ed effetto, debolezza, resistenza, ritirata, rarità). Lo riscrive `npm run asset`: se un
-  numero cambia perché lo si tara, la carta prende il giorno e l'ora del cambio e, se la sua
-  immagine è più vecchia, finisce in «Da ridisegnare». Per ora ci sono solo le 41 carte: le 108
-  forme evolute ci entreranno col passo degli asset. Una forma si può già disegnare
-  (`asset/carte/<forma>.png`); finché manca, in campo c'è la sua carta provvisoria.
+  danno ed effetto, debolezza, resistenza, ritirata, rarità), diviso per tipo e per creatura:
+  sotto ogni base le sue 6 forme evolute, con via e fase al posto di costo e rarità, poi le
+  leggendarie e gli aiuti. Lo riscrive `npm run asset`: se un numero cambia perché lo si tara,
+  la carta (o la forma) prende il giorno e l'ora del cambio e, se la sua immagine è più vecchia,
+  finisce in «Da ridisegnare». Il mana per evolvere non si scrive sulla carta: è uguale per
+  tutte le forme e il gioco lo mostra dove si paga. Una forma si disegna come una carta
+  (`asset/carte/<forma>.png`, e `<forma>-cromatico.png` se vuoi la sua cromatica).
 - **Finché una carta manca** si gioca con la **carta provvisoria**: la carta vuota coi numeri e
-  il nome, senza disegno. Così si gioca da subito e le carte arrivano una alla volta.
+  il nome, senza disegno. Così si gioca da subito e le carte arrivano una alla volta. Quella di
+  una forma ha il segno della via al posto del costo; se la forma non ha ancora un nome, in testa
+  c'è il nome della sua base (via e fase le dice il segno accanto).
 - **La cromatica** (`<id>-cromatico.png`): finché manca, il gioco ricolora la carta normale e ci
   mette il riflesso.
 - Le cartelle di prima (`creature/`, `aspetti/`, `aiuti/`, `energie/`, `cornici/`) e i file
@@ -210,14 +216,16 @@ internet, annota autore e licenza in `asset/CREDITI.md` (per le licenze CC-BY è
 
 ### I nomi delle carte: `asset/nomi.txt`
 
-Una riga per carta, che parte vuota: `favillo =`. Scrivi il nome **dopo** l'uguale e il gioco lo
+Una riga per carta e una per forma evoluta, che parte vuota: `favillo =`. Scrivi il nome **dopo** l'uguale e il gioco lo
 usa nei messaggi del duello, nell'album e nei mazzi (e per le creature anche nella Spedizione),
 quindi conviene che sia quello scritto sulla carta. Finché una riga è vuota, il gioco usa
 l'identificativo. Quello **prima** dell'uguale resta com'è: è il nome del file della carta
 (`asset/carte/favillo.png`) e quello che c'è nei salvataggi, quindi dare un nome non rompe le
 partite salvate. `npm run asset` crea il file se manca e lo controlla (righe senza «=», carte che
 non esistono, due carte con lo stesso nome, nomi oltre 12 lettere che sulle carte piccole si
-vedono tagliati). Una riga sbagliata si ignora da sola, le altre valgono. I test non leggono il
+vedono tagliati). Il file è tuo e `npm run asset` non lo riscrive: le righe che mancano, per
+esempio quelle delle forme nuove, le elenca in `LEGGIMI.md` raggruppate per creatura (la base e
+le sue 6 forme), in un blocco pronto da copiare. Una riga sbagliata si ignora da sola, le altre valgono. I test non leggono il
 file: lì le carte si chiamano col loro id e le creature della Spedizione col nome del codice.
 Valgono anche le righe delle forme evolute (`fiammardo =`, `favillo-control-1 =`): le evolute di
 prima sono diventate forme e hanno tenuto il loro id, quindi i nomi già scritti restano.
@@ -244,11 +252,11 @@ src/
     economia.ts, sfide.ts, obiettivi.ts   Conchiglie e buste, sfide del giorno, obiettivi
     personaggi.ts l'aspetto dei 23 personaggi, per i ritratti
   asset/        il sistema di sostituzione:
-    catalogo.ts   le 132 voci sostituibili, con cartelle, formati e misure (puro: lo usa anche lo script)
+    catalogo.ts   le 348 voci sostituibili, forme comprese, con cartelle, formati e misure (puro: lo usa anche lo script)
     risorse.ts    trova i file in asset/ e li dà al gioco; le prove dall'Officina
     controllo.ts  cosa è sostituito e cosa non va: lo usa `npm run asset`
-    valori.ts     asset/VALORI.md: i numeri delle carte e quali ridisegnare
-    nomi.ts       asset/nomi.txt: come si legge e il file di partenza
+    valori.ts     asset/VALORI.md: i numeri delle carte e delle forme, e quali ridisegnare
+    nomi.ts       asset/nomi.txt: come si legge, il file di partenza e le righe che mancano
   audio/        effetti sintetizzati e musiche di ripiego (brani.ts: le partiture, note.ts: come si leggono)
   grafica/      quello che disegna il codice: la carta vuota e le sue zone, ritratti a pixel,
                 sfondi delle regioni, icone

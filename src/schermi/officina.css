@@ -220,8 +220,48 @@
   box-shadow: 0 3px 0 #0a0b16;
 }
 .off-voce[hidden],
-.off-cartella[hidden] {
+.off-cartella[hidden],
+.off-forme[hidden] {
   display: none;
+}
+/* Le forme evolute di una base: una riga intera della griglia, chiusa finché non la apri tu o
+   non la apre la ricerca. Chiusa occupa una riga sola: le 278 voci delle carte tornano 62 più
+   diciotto titoli. */
+.off-forme {
+  grid-column: 1 / -1;
+  border: 3px solid var(--notte-3);
+  border-radius: 8px;
+}
+.off-forme-testa {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  padding: 8px 12px;
+  cursor: pointer;
+  list-style: none;
+  font-size: 0.88rem;
+  color: var(--carta-2);
+}
+.off-forme-testa::-webkit-details-marker {
+  display: none;
+}
+.off-forme-testa:focus-visible {
+  outline: 3px solid var(--oro);
+  outline-offset: 2px;
+}
+.off-forme-titolo::before {
+  content: "▸ ";
+  color: var(--oro);
+}
+.off-forme[open] .off-forme-titolo::before {
+  content: "▾ ";
+}
+.off-forme-titolo b {
+  color: var(--oro);
+}
+.off-forme > .off-voci {
+  padding: 0 12px 12px;
 }
 .off-voce.personalizzata {
   border-color: #2f7a3a;

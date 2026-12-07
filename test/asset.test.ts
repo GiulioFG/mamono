@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { CARTELLE, catalogo, idDaPercorso, piuVicino } from "../src/asset/catalogo.ts";
-import { analizza, leggimi, riepilogo } from "../src/asset/controllo.ts";
-import { ID_AIUTI, ID_CARTE, ID_CREATURE_CARTE, carta } from "../src/carte/carte.ts";
+import { analizza, gruppiDeiNomi, leggimi, riepilogo } from "../src/asset/controllo.ts";
+import { ID_AIUTI, ID_CARTE, ID_CREATURE_CARTE, carta, cartaCreatura } from "../src/carte/carte.ts";
 import { PERSONAGGI } from "../src/avventura/personaggi.ts";
 import { REGIONI } from "../src/avventura/regioni.ts";
 import { MUSICHE, SUONI } from "../src/audio/elenco.ts";
-import { NOME_LUNGO, leggiNomi, modelloNomi } from "../src/asset/nomi.ts";
+import { NOME_LUNGO, leggiNomi, modelloNomi, righeMancanti } from "../src/asset/nomi.ts";
 import { CREATURE } from "../src/dati/creature.ts";
-import { FORME, ID_FORME } from "../src/carte/forme.ts";
+import { FORME, ID_FORME, formeDellaLinea } from "../src/carte/forme.ts";
 
 describe("catalogo degli asset", () => {
   const voci = catalogo();
@@ -218,5 +218,78 @@ describe("i nomi delle carte (asset/nomi.txt)", () => {
     expect(testo).toContain("| `carte/favillo-cromatico.png` | **Brucio** · ");
     expect(testo).toContain("- riga 3: prova.");
     expect(testo).toContain(`Nomi scritti: **1** su ${ID_CARTE.length}`);
+  });
+});
+
+describe("le righe di nomi.txt per le forme", () => {
+  const gruppi = gruppiDeiNomi();
+  const basi = ID_CREATURE_CARTE.filter((id) => !cartaCreatura(id).leggendaria);
+
+  it("i gruppi: ogni base con le sue 6 forme, poi le leggendarie e gli aiuti; ogni carta e ogni forma una volta sola", () => {
+    expect(gruppi).toHaveLength(basi.length + 2);
+    for (const [k, base] of basi.entries()) {
+      expect(gruppi[k].ids, base).toEqual([base, ...formeDellaLinea(base)]);
+      expect(gruppi[k].titolo, base).toContain(base);
+    }
+    expect(gruppi.at(-2)).toEqual({ titolo: "Leggendarie", ids: ID_CREATURE_CARTE.filter((id) => cartaCreatura(id).leggendaria) });
+    expect(gruppi.at(-1)).toEqual({ titolo: "Aiuti", ids: ID_AIUTI });
+    const tutti = gruppi.flatMap((g) => g.ids);
+    expect(new Set(tutti).size).toBe(tutti.length);
+    expect([...tutti].sort()).toEqual([...ID_CARTE, ...ID_FORME].sort());
+  });
+
+  it("le righe ci sono anche vuote o col nome da sistemare; quelle di un id che non esiste no", () => {
+    const { righe, nomi } = leggiNomi("favillo =\nfiammardo = Fiammardo\nfavillo-control-1 = <b>\nfavilo = Sbagliato\n# tizzone =", [...ID_CARTE, ...ID_FORME]);
+    expect([...righe].sort()).toEqual(["favillo", "favillo-control-1", "fiammardo"]);
+    expect([...nomi.keys()]).toEqual(["fiammardo"]);
+  });
+
+  it("da copiare solo le righe che mancano, a gruppi per creatura: chi ha già scritto un nome non la rivede", () => {
+    // Un file di prima delle vie: le 41 carte di allora, con qualche nome, più le evolute di prima.
+    const testo = ["favillo = Brucio", "fiammardo = Fiammardo", "fiammagno =", "tizzone =", "taccuino = Quaderno"].join("\n");
+    const { righe } = leggiNomi(testo, [...ID_CARTE, ...ID_FORME]);
+    const mancanti = righeMancanti(gruppi, righe);
+    const primo = mancanti[0];
+    expect(primo.titolo).toContain("favillo");
+    // favillo e le due evolute di prima hanno la riga: restano le altre 4 forme.
+    expect(primo.ids).toEqual(formeDellaLinea("favillo").filter((id) => id !== "fiammardo" && id !== "fiammagno"));
+    expect(mancanti[1].ids).toEqual(formeDellaLinea("tizzone"));
+    for (const id of ["favillo", "fiammardo", "fiammagno", "tizzone", "taccuino"]) {
+      expect(mancanti.some((g) => g.ids.includes(id)), id).toBe(false);
+    }
+    // Con tutte le righe non manca niente, e i gruppi vuoti spariscono.
+    expect(righeMancanti(gruppi, new Set([...ID_CARTE, ...ID_FORME]))).toEqual([]);
+  });
+
+  it("il file nuovo ha una riga per carta e per forma, a gruppi per creatura, e non lascia niente da copiare", () => {
+    const testo = modelloNomi(gruppi);
+    for (const id of [...ID_CARTE, ...ID_FORME]) expect(testo, id).toContain(`\n${id} =\n`);
+    expect(testo.indexOf("\nfavillo =\n")).toBeLessThan(testo.indexOf("\nfavillo-control-1 =\n"));
+    expect(testo.indexOf("\nfavillo-utility-2 =\n")).toBeLessThan(testo.indexOf("\ntizzone =\n"));
+    const letti = leggiNomi(testo, [...ID_CARTE, ...ID_FORME]);
+    expect(letti.problemi).toEqual([]);
+    expect(letti.nomi.size).toBe(0);
+    expect(righeMancanti(gruppi, letti.righe)).toEqual([]);
+  });
+
+  it("il LEGGIMI conta carte e forme a parte, ed elenca da copiare solo le righe che mancano", () => {
+    const { nomi, righe, problemi } = leggiNomi(["favillo = Brucio", "fiammardo = Fiammardo", "tizzone-aggro-2 ="].join("\n"), [...ID_CARTE, ...ID_FORME]);
+    const testo = leggimi(analizza([]), { scritti: nomi, problemi, righe });
+    expect(testo).toContain(`Nomi scritti: **1** su ${ID_CARTE.length} carte e **1** su ${ID_FORME.length} forme evolute.`);
+    const blocco = /### Le righe da aggiungere: (\d+)[\s\S]*?```text\n([\s\S]*?)```/.exec(testo)!;
+    expect(Number(blocco[1])).toBe(ID_CARTE.length + ID_FORME.length - 3);
+    const daCopiare = blocco[2].split("\n").filter((r) => r && !r.startsWith("#"));
+    expect(daCopiare).toHaveLength(ID_CARTE.length + ID_FORME.length - 3);
+    for (const r of daCopiare) expect(r).toMatch(/^[a-z0-9-]+ =$/);
+    for (const id of ["favillo", "fiammardo", "tizzone-aggro-2"]) expect(daCopiare, id).not.toContain(`${id} =`);
+    expect(daCopiare).toContain("favillo-control-1 =");
+    // Il blocco si incolla così com'è: letto da solo, è un nomi.txt buono.
+    expect(leggiNomi(blocco[2], [...ID_CARTE, ...ID_FORME]).problemi).toEqual([]);
+    // Il nome di una forma si vede anche nella tabella delle voci.
+    expect(testo).toContain("| `carte/fiammardo.png` | **Fiammardo** · fiammardo — Aggro 1, da favillo |");
+    // Con tutte le righe, niente da copiare.
+    const pieno = leggimi(analizza([]), { scritti: new Map(), problemi: [], righe: new Set([...ID_CARTE, ...ID_FORME]) });
+    expect(pieno).toContain("### Le righe da aggiungere: 0");
+    expect(pieno).not.toContain("```text");
   });
 });

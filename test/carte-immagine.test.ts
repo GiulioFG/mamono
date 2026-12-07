@@ -19,9 +19,9 @@ import { readFileSync } from "node:fs";
 import { CARTELLE_DI_PRIMA, CARTELLA_MODELLI, analizza } from "../src/asset/controllo.ts";
 import { fileDelleCarte, impronta, istante, leggiImpronte, testoValori, valoriDi, type ImmagineCarta } from "../src/asset/valori.ts";
 import { ID_CARTE, carta, cartaCreatura } from "../src/carte/carte.ts";
-import { forma } from "../src/carte/forme.ts";
+import { FORME, ID_FORME, forma, formeDellaLinea } from "../src/carte/forme.ts";
 import { CARTA, ZONA_ILLUSTRAZIONE, ZONE, stileRitaglio } from "../src/grafica/carta-vuota.ts";
-import { coloreCarta, htmlArte, htmlCarta } from "../src/schermi/carta-vista.ts";
+import { coloreCarta, htmlArte, htmlCarta, nomeInTesta } from "../src/schermi/carta-vista.ts";
 import { coloreDi } from "../src/grafica/icone.ts";
 
 const CROMATICA = { carta: "favillo", cromatico: true } as const;
@@ -53,6 +53,25 @@ describe("la carta provvisoria (finché l'immagine manca)", () => {
     expect(html).not.toContain("carta-costo");
     // Anche piccola (il foglio «Evolvi», le griglie) la testa tiene il segno.
     expect(htmlCarta("favillo-control-2", { aspetto: null, piccola: true })).toContain("segno-via--control carta-via");
+  });
+
+  it("una forma senza nome: nella testa la sua base, perché via e fase le dice il segno; l'id intero nel title", () => {
+    // Nei test i nomi di nomi.txt non si leggono: ogni forma si chiama col suo id.
+    expect(forma("tizzone-control-1").nome).toBe("tizzone-control-1");
+    for (const piccola of [false, true]) {
+      const html = htmlCarta("tizzone-control-1", { aspetto: null, piccola });
+      expect(html).toContain('<span class="carta-nome" title="tizzone-control-1">tizzone</span>');
+      expect(html).toContain('aria-label="Control, fase 1"');
+    }
+    // Le evolute di prima hanno un id che è già un nome: restano come sono.
+    expect(htmlCarta("fiammardo", { aspetto: null })).toContain('<span class="carta-nome">fiammardo</span>');
+    // Il sottotitolo della carta intera dice comunque via, fase e base.
+    expect(htmlCarta("tizzone-control-1", { aspetto: null })).toContain("Control · fase 1 · da tizzone");
+    // La stessa regola vale per il nome sul campo del duello: un nome scritto da chi gioca resta.
+    expect(nomeInTesta("tizzone-control-1", "tizzone-control-1")).toBe("tizzone");
+    expect(nomeInTesta("tizzone-control-1", "Braciere")).toBe("Braciere");
+    expect(nomeInTesta("fiammardo", "fiammardo")).toBe("fiammardo");
+    expect(nomeInTesta("favillo", "favillo")).toBe("favillo");
   });
 
   it("il colore di fondo: quello del tipo, anche per una forma (le miniature dei menu del duello); beige per gli aiuti", () => {
@@ -313,7 +332,94 @@ describe("VALORI.md", () => {
   it("il VALORI.md della cartella è allineato al codice: se si tarano i numeri, va rigenerato", () => {
     const file = readFileSync(new URL("../asset/VALORI.md", import.meta.url), "utf8");
     const prima = leggiImpronte(file);
-    expect(prima.size).toBe(ID_CARTE.length);
+    expect(prima.size).toBe(ID_CARTE.length + ID_FORME.length);
     expect(testoValori(prima, ORA, vuote).cambiate).toEqual([]);
+  });
+});
+
+describe("VALORI.md con le forme", () => {
+  const vuote = new Map<string, ImmagineCarta[]>();
+  const ORA = Date.UTC(2026, 11, 20, 17, 0);
+  const ore = (n: number) => n * 3_600_000;
+  const immagine = (file: string, quando: number): ImmagineCarta => ({ file, quando, cromatica: file.includes("-cromatico") });
+
+  it("elenca le 129 forme di creatura e i 20 aiuti, ogni base seguita dalle sue 6 forme", () => {
+    const { testo } = testoValori(new Map(), ORA, vuote);
+    expect(leggiImpronte(testo).size).toBe(ID_CARTE.length + ID_FORME.length);
+    expect(ID_CARTE.length + ID_FORME.length - 20).toBe(129);
+    // La base è un titolo di terzo livello, le sue forme di quarto, nell'ordine di formeDellaLinea.
+    const dove = (titolo: string) => testo.indexOf(`\n${titolo}`);
+    let prima = dove("### `favillo`");
+    expect(prima).toBeGreaterThan(0);
+    for (const f of formeDellaLinea("favillo")) {
+      expect(dove(`#### \`${f}\``), f).toBeGreaterThan(prima);
+      prima = dove(`#### \`${f}\``);
+    }
+    expect(dove("### `tizzone`")).toBeGreaterThan(prima);
+    // Le leggendarie non hanno forme, e una forma non ha mai un titolo di terzo livello.
+    expect(testo).toContain("### `fornace`");
+    for (const f of ID_FORME) expect(testo, f).not.toContain(`\n### \`${f}\``);
+  });
+
+  it("una forma: via e fase al posto di costo e rarità, il suo attacco, debolezza, resistenza e ritirata", () => {
+    const { testo } = testoValori(new Map(), ORA, vuote);
+    const f = FORME["favillo-control-1"];
+    const pezzo = testo.slice(testo.indexOf("#### `favillo-control-1`"), testo.indexOf("<!-- valori favillo-control-1 "));
+    expect(pezzo).toContain(`Forma evoluta · Brace · **Control, fase 1** · PV **${f.pv}** · ritirata 1`);
+    expect(pezzo).toContain(`| ${f.attacco.nome} | ${f.attacco.costo} |`);
+    expect(pezzo).toMatch(/Debolezza: Ombra \(×2\) · Resistenza: Germoglio \(−20\)/);
+    expect(pezzo).not.toMatch(/costo \*\*|comune|rara/);
+    // Le Aggro e le Utility la resistenza non ce l'hanno.
+    const aggro = testo.slice(testo.indexOf("#### `fiammardo`"), testo.indexOf("<!-- valori fiammardo "));
+    expect(aggro).toContain("Resistenza: nessuna");
+    // Il costo per arrivarci si dice una volta sola, in testa, coi numeri del gioco.
+    expect(testo).toContain("2 mana dalla base alla fase 1, 4 dalla fase 1 alla fase 2, 6 col salto");
+  });
+
+  it("le impronte delle forme: diverse fra loro, e una forma tarata dopo il suo disegno va ridisegnata", () => {
+    const tutte = new Set(ID_FORME.map((id) => impronta(valoriDi(id))));
+    expect(tutte.size).toBe(ID_FORME.length);
+    expect(valoriDi("fiammardo")).not.toHaveProperty("nome");
+    expect(valoriDi("fiammardo")).not.toHaveProperty("rarita");
+    const prima = leggiImpronte(testoValori(new Map(), ORA, vuote).testo);
+    prima.set("fiammardo", { impronta: "00000000", cambio: "mai" });
+    const immagini = new Map([["fiammardo", [immagine("carte/fiammardo.png", ORA - ore(3)), immagine("carte/fiammardo-cromatico.png", ORA + ore(1))]]]);
+    const esito = testoValori(prima, ORA, immagini);
+    expect(esito.cambiate).toEqual(["fiammardo"]);
+    expect(esito.daRidisegnare).toEqual([{ id: "fiammardo", file: "carte/fiammardo.png", immagine: ORA - ore(3), valori: ORA }]);
+    expect(esito.testo).toContain("#### `fiammardo` — ✏️ da ridisegnare");
+    expect(esito.testo).toContain(`Forme evolute con un'immagine: **1** su ${ID_FORME.length}`);
+    expect(esito.testo).toContain(`Carte con un'immagine: **0** su ${ID_CARTE.length}`);
+  });
+
+  it("dal file di prima, che le forme non le conosce: nessun disegno risulta da ridisegnare, e le carte tengono il loro momento", () => {
+    // Il file di prima del passo degli asset: le stesse impronte delle carte, con un cambio vero, e nessuna forma.
+    const cambio = "2026-12-06T18:15:40.949Z";
+    const diPrima = new Map(ID_CARTE.map((id) => [id, { impronta: impronta(valoriDi(id)), cambio }]));
+    // Disegni di tutte le età: una forma salvata molto prima, una base dopo il cambio, una forma nuova.
+    const immagini = new Map([
+      ["fiammardo", [immagine("carte/fiammardo.png", Date.UTC(2025, 0, 1))]],
+      ["fiammagno", [immagine("carte/fiammagno.png", Date.parse(cambio) - ore(30))]],
+      ["favillo", [immagine("carte/favillo.png", Date.parse(cambio) + ore(1))]],
+      ["tizzone-control-1", [immagine("carte/tizzone-control-1.png", ORA)]],
+    ]);
+    const esito = testoValori(diPrima, ORA, immagini);
+    expect(esito.cambiate).toEqual([]);
+    expect(esito.daRidisegnare).toEqual([]);
+    const nuove = leggiImpronte(esito.testo);
+    for (const id of ID_FORME) expect(nuove.get(id)?.cambio, id).toBe("mai");
+    for (const id of ID_CARTE) expect(nuove.get(id)?.cambio, id).toBe(cambio);
+    // Il giro dopo il file non cambia.
+    expect(testoValori(nuove, ORA + ore(24), immagini).testo).toBe(esito.testo);
+  });
+
+  it("i disegni delle forme contano, anche la cromatica di una forma (ma da sola non basta)", () => {
+    const esito = analizza(["carte/fiammardo.webp", "carte/favillo-control-1-cromatico.png", "carte/favillo-control-9.png"]);
+    const file = fileDelleCarte(esito.usati);
+    expect(file.get("fiammardo")).toEqual([{ file: "carte/fiammardo.webp", cromatica: false }]);
+    expect(file.get("favillo-control-1")).toEqual([{ file: "carte/favillo-control-1-cromatico.png", cromatica: true }]);
+    expect(file.has("favillo-control-9")).toBe(false);
+    const testo = testoValori(new Map(), ORA, new Map([["favillo-control-1", [immagine("carte/favillo-control-1-cromatico.png", ORA)]]])).testo;
+    expect(testo).toContain("#### `favillo-control-1` — senza immagine");
   });
 });
