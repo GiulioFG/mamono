@@ -1062,3 +1062,100 @@ nel duello la stessa forma sul campo e in «Dettagli».
   della tessera nella finestra delle forme («tizzone-contro…») resta l'id finché non c'è un nome,
   con sotto «Control · fase 1». Si risolve scrivendo i nomi in `nomi.txt`.
 - I disegni delle forme e i loro nomi sono di chi gioca: non ne ho fatto nessuno.
+
+### Revisione della fase 3
+
+*Le correzioni della revisione della fase 3 (0cb5bf8 e b6168e0), il 07/12/2026. Regole del
+duello, numeri, IA e Spedizione non sono cambiati.*
+
+- **Le 21 forme con l'id di prima, scritte a schema** (`src/carte/id-di-prima.ts`, `controllo.ts`,
+  `collezione-calcoli.ts`, `nomi.ts`). Cosa: un disegno chiamato con l'id a schema di una forma
+  che ha tenuto quello di prima (`carte/tizzone-aggro-1.png`, anche `-cromatico`, anche in
+  maiuscolo) non prende più il suggerimento del nome più vicino: `npm run asset` e l'Officina
+  dicono «questa forma ha tenuto il nome di prima: il file si chiama «tizzonante»» e danno il
+  percorso giusto, con la stessa estensione se è ammessa. In `nomi.txt` la riga a schema
+  (`tizzone-aggro-1 = Nome`) vale per l'id vero, nel controllo e nel gioco, con un avviso; una
+  riga a schema vuota conta come la riga che c'è. Se ci sono tutte e due e dicono nomi diversi
+  **vince quella con l'id vero, prima o dopo che stia**, e l'avviso lo dice: è l'id che resta
+  (nel nome del file, nei salvataggi), l'altra è una comodità; con lo stesso nome nessun
+  conflitto. Perché: chi scrive le righe e salva i disegni costruisce l'id dalla regola del §9,
+  e `piuVicino` fra 278 id quasi uguali sbagliava forma (`tizzone-aggro-1` → `tizzone-aggro-2`,
+  `favillo-aggro-1` → `favillo-control-1`, `ondina-aggro-1` → `felcina-aggro-1`), mentre la riga
+  di `nomi.txt` spariva in silenzio. La tabella delle 21 forme sta in un file senza dipendenze,
+  perché `nomi.ts` non può importare `forme.ts` (carte → nomi-tuoi → nomi → forme → carte);
+  `forme.ts` la riesporta. Misurato: i sei casi della revisione e quello in maiuscolo, nei test
+  di `analizza`, `diagnosi` e `leggiNomi`, compresi i due ordini del conflitto.
+
+  **Il disegno a schema si segnala, non si usa.** Il gioco trova le immagini per nome esatto in
+  più posti (la cartella, l'Officina, `VALORI.md`, `npm run asset`); un secondo nome per la
+  stessa forma vorrebbe dire due file che si contendono una carta, e una regola in più da
+  ricordare in ognuno di quei posti. Rinominare è un gesto solo, e il messaggio dà già il nome.
+  Per `nomi.txt` la scelta è l'opposta perché lì il nome sta dentro il file che scrivi tu: se la
+  riga non valesse, il nome si perderebbe senza che niente nel gioco lo mostri.
+- **La ricerca col nome della base** (`corrisponde`). Cosa: una forma e la sua cromatica si
+  trovano anche col nome scritto della base. Perché: l'etichetta di una cromatica dice solo «—
+  cromatica», quindi col nome della base si trovavano le forme e non le loro cromatiche. Un test
+  con un nome finto («Brucio» per favillo, in un file di test a parte): «brucio» trova le stesse
+  14 voci di «favillo». A video: 14 voci, 6 cromatiche di forme comprese.
+- **Lo stato dei gruppi** (`officina.ts`). Cosa: al posto del clic sul titolo si ascolta
+  `toggle`, all'andata perché non risale, e `apertiDaTe` cambia solo quando lo stato è diverso da
+  quello che `filtra` gli darebbe. Così vale per il clic, per la tastiera e per la ricerca del
+  browser (Ctrl+F), che apre da sé un gruppo chiuso. A video: un gruppo aperto da fuori resta
+  aperto dopo una ricerca; uno chiuso durante una ricerca resta chiuso dopo.
+- **Il triangolo fuori dal nome** (`officina.css`). Cosa: `content: "▸ " / "";` (e «▾»), con la
+  riga di prima davanti per chi non capisce la seconda. Misurato dall'albero di accessibilità:
+  «Le 6 forme evolute di cenerino, con le loro cromatiche 0/12 personalizzati», ruolo
+  `DisclosureTriangle`, espanso sì o no.
+- **Invio e Spazio nell'Officina** (`officina.ts`). Cosa: Invio, Spazio (e Z, J: tutto il tasto A
+  di `input.ts`) premono il titolo o il tasto che ha il fuoco, una volta per pressione; tenere
+  premuto non ripete. Solo nell'Officina, che lo dice al suo `ascoltaIndietro`: `input.ts` non
+  cambia, e le altre schermate nemmeno. A video, alle due misure: Invio apre, Spazio chiude,
+  Invio riapre e la scelta resta dopo una ricerca; Invio tenuto giù cambia il gruppo una volta
+  sola; Invio su «Da fare», Spazio su «Tutte»; nella ricerca lo Spazio scrive; Esc torna al
+  titolo. Come prima: nel menu del titolo ↓ e Invio aprono «C'è già una partita salvata…» e B la
+  chiude; nell'album → e Invio aprono «Le forme di…», B chiude, B ancora torna al titolo; nel
+  duello Invio apre il foglio della carta col fuoco, ↓ scende, B lo chiude.
+- **Le forme pronte prima dell'evoluzione** (`risorse.ts`, `duello-vista.ts`, `duello.ts`). Cosa:
+  a ogni disegno del tavolo `formeRaggiungibili` dice quali forme possono prendere le creature in
+  campo, dei due lati (da una base tutte e sei, da una fase 1 la sua fase 2), e `preparaForme`
+  scarica e decodifica quelle che hanno un disegno, con la cromatica giusta per il lato. Aggiunge
+  senza toccare le carte del mazzo e senza aspettare; tiene solo quelle che riceve, quindi una
+  forma che nessuno in campo può più prendere si lascia; un duello nuovo e la fine del duello le
+  lasciano tutte. Perché: le forme non sono nel mazzo, e un'evoluzione in una forma disegnata
+  arrivava a lampo. Memoria: una carta decodificata pesa circa 3 MB, e il conto segue chi è in
+  campo adesso; il caso peggiore, otto basi diverse in campo con tutte le forme disegnate, sono 48
+  immagini. A video con un disegno di prova per `tizzone-control-1`: tizzone entra in campo e la
+  forma si decodifica subito; un altro disegno del tavolo non scarica niente; tolto tizzone dal
+  campo e rimesso, si riprepara; evoluta, il campo mostra il disegno. Test con l'`Image` finta.
+- **`VALORI.md` per le 21 forme con l'id di prima** (`valori.ts`). Decisione: la proposta della
+  revisione, un po' più larga. Per quei 21 id, assenti dal file di prima **o scritti con «mai»**,
+  l'istante di cambio è quello della fase 1 (`2026-12-06T18:15:40.949Z`), lo stesso delle 41
+  carte. Il «mai» va compreso perché il `VALORI.md` di b6168e0 le ha già, con «mai»: la sola
+  regola dell'assente non sarebbe mai scattata sul file vero. Una volta scritta la data, resta.
+  Perché: i loro numeri sono cambiati davvero con le vie (sono diventate forme), quindi un loro
+  disegno salvato prima ha i numeri di prima e deve finire in «Da ridisegnare». Le altre forme
+  partono da «mai», com'era. Misurato nella copia pulita: le 21 passano da «valori di partenza»
+  a «valori cambiati il 2026-12-06 alle 19:15», le altre 128 voci identiche, «Da ridisegnare:
+  0», e la seconda rigenerazione dà gli stessi byte.
+- **Le cose minori.**
+  - «non è né una carta né una forma» per un id che non esiste in `nomi.txt`.
+  - Il `LEGGIMI.md` dice come il README che una forma con l'id nuovo, senza nome, mostra in testa
+    il nome della sua base; e spiega le righe a schema.
+  - Il nome accorciato di `nomeInTesta` vale dove accanto c'è il segno della via o «Control 1»:
+    la tessera della finestra delle forme (con l'id intero nel `title`), l'`aria-label` della
+    creatura sul campo, il titolo del suo foglio nel duello. Il registro, le voci «Evolvi…» e gli
+    elenchi tengono l'id intero, che lì serve a distinguere.
+  - `catalogo.ts`: una regola sola per le cromatiche, di carte e di forme (`conCromatica`); le
+    voci restano 278, nello stesso ordine.
+  - I conti: «Da fare» lascia fuori le cromatiche, che sono facoltative (il chip lo dice nel
+    `title`); la cartella delle carte le conta a parte («0/278 personalizzati, di cui 0/129
+    cromatiche (facoltative)», a cartella vuota); il totale in alto le comprende e lo dice nel `title`. Contarle a
+    parte e non toglierle: una cromatica che hai fatto è lavoro fatto.
+  - Una forma con la sola cromatica è «solo la cromatica», non «senza immagine»; se i suoi
+    valori cambiano, «✏️ cromatica da ridisegnare».
+  - Un'impronta rovinata in `VALORI.md` resta nel conto: la voce riparte dai valori di partenza
+    (o dal giorno delle vie, per le 21), non conta come un cambio dei numeri, e `npm run asset`
+    lo scrive in console. Provato nella copia pulita con l'impronta di favillo rovinata.
+
+**Cosa resta aperto.** Il primo punto aperto della fase 3 (Invio e Spazio) è chiuso, per la sola
+Officina. Il pallino del conto delle carte, a 360 px, va su due righe.

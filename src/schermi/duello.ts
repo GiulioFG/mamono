@@ -1,5 +1,5 @@
 import "./duello.css";
-import { lasciaImmagini, precaricaImmagini } from "../asset/risorse.ts";
+import { lasciaImmagini, precaricaImmagini, preparaForme } from "../asset/risorse.ts";
 import { musica, suona } from "../audio/audio.ts";
 import { FINALE, avversario as cercaAvversario, importante, type Avversario } from "../avventura/avversari.ts";
 import type { Premio } from "../avventura/economia.ts";
@@ -34,6 +34,7 @@ import {
   applicaVoce,
   durataVoce,
   esitoPerTe,
+  formeRaggiungibili,
   motivoBloccata,
   nomeCondizione,
   opzioneRitirata,
@@ -721,6 +722,9 @@ class SchermoDuello {
 
   /** Ridisegna il tavolo da `vista` (mano compresa) e rimette il fuoco dov'era. */
   private disegna(nuoveDa?: number): Disegno {
+    // Le forme che chi è in campo può prendere: pronte prima dell'evoluzione, non durante (vedi
+    // `preparaForme`). Dallo stato vero e non dalla vista, che durante le animazioni resta indietro.
+    preparaForme(formeRaggiungibili(this.s).flatMap(({ id, lato }) => urlCarta(id, aspettoDelLato(lato)) ?? []));
     const promozione = this.modo === "promozione" || (this.vista.fase === "promozione" && this.vista.daPromuovere.includes(0));
     const d = disegnaCampo(this.t, this.vista, promozione ? { vuotaAttiva: ["Chi entra?", "scegli dalla panchina"] } : {});
     const mano = this.vista.giocatori[0].mano;

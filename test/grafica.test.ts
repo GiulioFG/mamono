@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
  * pronte prima di servire.
  */
 import { readFileSync } from "node:fs";
-import { lasciaImmagini, precaricaImmagini } from "../src/asset/risorse.ts";
+import { lasciaImmagini, precaricaImmagini, preparaForme } from "../src/asset/risorse.ts";
 import { DURATE, annuncio, bagliore, durata, entra, pop, ricordaPosizioni, scossa, slancio, svanisci } from "../src/schermi/duello-effetti.ts";
 import { INCLINAZIONE_MASSIMA, inclinazione } from "../src/schermi/inclina.ts";
 
@@ -221,6 +221,38 @@ describe("le immagini del duello si preparano prima", () => {
     expect(finito).toBe(false);
     await vi.advanceTimersByTimeAsync(500);
     expect(finito).toBe(true);
+    lasciaImmagini();
+  });
+
+  it("le forme di chi è in campo: si aggiungono senza aspettare, si tengono finché servono, poi si lasciano", async () => {
+    const create = finta("appesa");
+    preparaForme(["f1.png", "f2.png", "f1.png"]);
+    expect(create).toEqual(["f1.png", "f2.png"]);
+    // Un altro disegno del tavolo con le stesse forme: niente di nuovo da scaricare.
+    preparaForme(["f2.png", "f1.png"]);
+    expect(create).toHaveLength(2);
+    // Una base nuova in campo: si scarica solo la forma nuova, le altre restano.
+    preparaForme(["f2.png", "f3.png"]);
+    expect(create).toEqual(["f1.png", "f2.png", "f3.png"]);
+    // f1 non serve più (la sua base è uscita dal campo): lasciata, se torna si riprepara.
+    preparaForme(["f1.png"]);
+    expect(create.at(-1)).toBe("f1.png");
+    expect(create).toHaveLength(4);
+    // A fine duello si lascia tutto; e anche un duello nuovo riparte da zero.
+    lasciaImmagini();
+    preparaForme(["f1.png"]);
+    expect(create).toHaveLength(5);
+    void precaricaImmagini(["a.png"], 10);
+    preparaForme(["f1.png"]);
+    expect(create.slice(-2)).toEqual(["a.png", "f1.png"]);
+    lasciaImmagini();
+  });
+
+  it("una forma col file rotto non dà errori", async () => {
+    // Una promessa rifiutata e lasciata lì Vitest la segnala da sé, e il giro dei test diventa rosso.
+    finta("rotta");
+    expect(() => preparaForme(["rotta.png"])).not.toThrow();
+    await new Promise((r) => setTimeout(r, 0));
     lasciaImmagini();
   });
 });

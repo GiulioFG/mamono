@@ -134,6 +134,11 @@ export function immagine(id: string): HTMLImageElement | null {
  * e a ogni duello nuovo: una carta decodificata, 750×1050, pesa circa 3 MB.
  */
 let pronte = new Map<string, HTMLImageElement>();
+/**
+ * Le forme che le creature in campo possono prendere (`preparaForme`), a parte da `pronte`: quelle
+ * si tengono per tutto il duello, queste cambiano con chi è in campo.
+ */
+let formePronte = new Map<string, HTMLImageElement>();
 
 /**
  * Scarica e decodifica le immagini di `urls` prima che servano (brief, sezione 7: «niente
@@ -147,6 +152,7 @@ export function precaricaImmagini(urls: Iterable<string>, limite = 2500): Promis
   // prima voleva dire non aspettarle, anche se erano ancora a metà (un duello lasciato subito) o il
   // browser le aveva già buttate. Il file viene dalla cache; ridecodificarlo costa poco.
   pronte = new Map();
+  formePronte = new Map();
   const attese: Promise<unknown>[] = [];
   for (const url of urls) {
     if (pronte.has(url)) continue;
@@ -166,9 +172,38 @@ export function precaricaImmagini(urls: Iterable<string>, limite = 2500): Promis
   });
 }
 
-/** A fine duello: le immagini preparate non servono più a tenerle vive (vedi `pronte`). */
+/**
+ * Le immagini delle forme in cui le creature in campo possono evolversi, decodificate prima che
+ * servano: le forme non sono nel mazzo, quindi `precaricaImmagini` non le conosce, e un'evoluzione
+ * in una forma disegnata arrivava a lampo (brief delle partite veloci, §7). AGGIUNGE senza toccare
+ * `pronte` e senza aspettare: il duello è già cominciato.
+ *
+ * Tiene SOLO quelle di `urls`: una forma che nessuno in campo può più prendere (la base è caduta o
+ * è già passata alla fase 2) si lascia andare. Una carta decodificata pesa circa 3 MB: così il
+ * conto segue chi è in campo adesso (e solo le forme che hanno un disegno), invece di crescere con
+ * ogni base incontrata nel duello. Si chiama a ogni disegno del tavolo: le immagini già preparate
+ * si tengono, solo le nuove si scaricano.
+ */
+export function preparaForme(urls: Iterable<string>): void {
+  const tenute = new Map<string, HTMLImageElement>();
+  for (const url of urls) {
+    if (tenute.has(url)) continue;
+    let img = formePronte.get(url);
+    if (!img) {
+      img = new Image();
+      img.decoding = "async";
+      img.src = url;
+      void img.decode().catch(() => undefined);
+    }
+    tenute.set(url, img);
+  }
+  formePronte = tenute;
+}
+
+/** A fine duello: le immagini preparate non servono più a tenerle vive (vedi `pronte` e `preparaForme`). */
 export function lasciaImmagini(): void {
   pronte = new Map();
+  formePronte = new Map();
 }
 
 /** Prova un file scelto dal computer al posto di un asset, fino alla chiusura della pagina. */

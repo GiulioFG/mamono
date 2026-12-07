@@ -7,7 +7,8 @@ import { REGIONI } from "../src/avventura/regioni.ts";
 import { MUSICHE, SUONI } from "../src/audio/elenco.ts";
 import { NOME_LUNGO, leggiNomi, modelloNomi, righeMancanti } from "../src/asset/nomi.ts";
 import { CREATURE } from "../src/dati/creature.ts";
-import { FORME, ID_FORME, formeDellaLinea } from "../src/carte/forme.ts";
+import { FORME, ID_DI_PRIMA, ID_FORME, formeDellaLinea } from "../src/carte/forme.ts";
+import { idDiPrima } from "../src/carte/id-di-prima.ts";
 
 describe("catalogo degli asset", () => {
   const voci = catalogo();
@@ -291,5 +292,93 @@ describe("le righe di nomi.txt per le forme", () => {
     const pieno = leggimi(analizza([]), { scritti: new Map(), problemi: [], righe: new Set([...ID_CARTE, ...ID_FORME]) });
     expect(pieno).toContain("### Le righe da aggiungere: 0");
     expect(pieno).not.toContain("```text");
+  });
+});
+
+describe("le 21 forme che hanno tenuto il nome di prima, scritte a schema", () => {
+  const tutti = [...ID_CARTE, ...ID_FORME];
+
+  it("l'id vero di un id a schema, anche cromatico; null per tutto il resto", () => {
+    expect(Object.keys(ID_DI_PRIMA)).toHaveLength(21);
+    expect(idDiPrima("tizzone-aggro-1")).toBe("tizzonante");
+    expect(idDiPrima("basaltino-utility-1-cromatico")).toBe("basaltone-cromatico");
+    expect(idDiPrima("tizzone-aggro-2")).toBeNull();
+    expect(idDiPrima("tizzonante")).toBeNull();
+    expect(idDiPrima("constructor")).toBeNull();
+    // Gli id veri sono forme, quelli a schema no: nessuno dei due nomi può confondersi con l'altro.
+    for (const [schema, vero] of Object.entries(ID_DI_PRIMA)) {
+      expect(ID_FORME, vero).toContain(vero);
+      expect(ID_FORME, schema).not.toContain(schema);
+    }
+  });
+
+  it("un disegno col nome a schema: si dice il nome giusto, non il più vicino, e il file non si usa", () => {
+    const esito = analizza([
+      "carte/tizzone-aggro-1.png",
+      "carte/favillo-aggro-1.png",
+      "carte/ondina-aggro-1.svg",
+      "carte/grevo-control-1.webp",
+      "carte/basaltino-utility-1-cromatico.png",
+      "carte/Cenerino-Utility-1.PNG",
+    ]);
+    expect(esito.usati.size).toBe(0);
+    const per = Object.fromEntries(esito.problemi.map((p) => [p.percorso, p]));
+    expect(per["carte/tizzone-aggro-1.png"].prova).toBe("carte/tizzonante.png");
+    expect(per["carte/tizzone-aggro-1.png"].perche).toMatch(/ha tenuto il nome di prima: il file si chiama «tizzonante»/);
+    expect(per["carte/favillo-aggro-1.png"].prova).toBe("carte/fiammardo.png");
+    expect(per["carte/ondina-aggro-1.svg"].prova).toBe("carte/ondalta.svg");
+    expect(per["carte/grevo-control-1.webp"].prova).toBe("carte/grevone.webp");
+    expect(per["carte/basaltino-utility-1-cromatico.png"].prova).toBe("carte/basaltone-cromatico.png");
+    expect(per["carte/Cenerino-Utility-1.PNG"].prova).toBe("carte/ceneraccio.png");
+    expect(esito.problemi).toHaveLength(6);
+    // Una forma a schema vera resta quella che è, e un refuso vicino a un id a schema va al più vicino.
+    expect(analizza(["carte/tizzone-aggro-2.png"]).usati.get("carte/tizzone-aggro-2")).toBe("carte/tizzone-aggro-2.png");
+    expect(analizza(["carte/tizzone-agro-2.png"]).problemi[0].prova).toBe("carte/tizzone-aggro-2.png");
+    // Fuori da carte/ non c'è nessuna forma.
+    expect(analizza(["regioni/tizzone-aggro-1.png"]).problemi[0].perche).not.toMatch(/nome di prima/);
+  });
+
+  it("in nomi.txt la riga a schema vale per l'id vero, nel controllo e nel gioco, con un avviso", () => {
+    const controllo = leggiNomi("tizzone-aggro-1 = Vampone\ncenerino-utility-1 =\ncenerino-utility-2 = Cenere", tutti);
+    expect([...controllo.nomi]).toEqual([
+      ["tizzonante", "Vampone"],
+      ["cenerino-utility-2", "Cenere"],
+    ]);
+    expect([...controllo.righe]).toEqual(["tizzonante", "ceneraccio", "cenerino-utility-2"]);
+    expect(controllo.problemi.map((p) => p.riga)).toEqual([1, 2]);
+    expect(controllo.problemi[0].perche).toBe("«tizzone-aggro-1» va bene, ma questa forma ha tenuto il nome di prima: l'id vero è «tizzonante», e il nome vale per lei");
+    expect(controllo.problemi[1].perche).toMatch(/l'id vero è «ceneraccio»/);
+    // Il gioco legge senza l'elenco degli id: il nome arriva lo stesso alla forma giusta.
+    const gioco = leggiNomi("tizzone-aggro-1 = Vampone");
+    expect(gioco.nomi.get("tizzonante")).toBe("Vampone");
+    expect(gioco.nomi.has("tizzone-aggro-1")).toBe(false);
+    // E il LEGGIMI non chiede più di aggiungere la riga di tizzonante.
+    const testo = leggimi(analizza([]), { scritti: controllo.nomi, problemi: controllo.problemi, righe: controllo.righe });
+    expect(testo).not.toContain("\ntizzonante =\n");
+    expect(testo).toContain("- riga 1: «tizzone-aggro-1» va bene");
+  });
+
+  it("se ci sono tutte e due le righe vince quella con l'id vero, prima o dopo che stia", () => {
+    const dopo = leggiNomi("tizzonante = Vampone\ntizzone-aggro-1 = Fuocone", tutti);
+    expect(dopo.nomi.get("tizzonante")).toBe("Vampone");
+    expect(dopo.problemi.map((p) => `${p.riga}: ${p.perche}`)).toContain("2: «tizzonante» ha già il nome «Vampone» alla riga 1: vale quello, perché è scritto con l'id vero");
+    const prima = leggiNomi("tizzone-aggro-1 = Fuocone\ntizzonante = Vampone", tutti);
+    expect(prima.nomi.get("tizzonante")).toBe("Vampone");
+    expect(prima.problemi.map((p) => `${p.riga}: ${p.perche}`)).toContain(
+      "2: alla riga 1 la stessa forma, scritta a schema, si chiama «Fuocone»: vale questa, perché è scritta con l'id vero",
+    );
+    // Lo stesso nome nelle due righe: nessun conflitto da segnalare, solo l'avviso della riga a schema.
+    const uguali = leggiNomi("tizzonante = Vampone\ntizzone-aggro-1 = Vampone", tutti);
+    expect(uguali.nomi.get("tizzonante")).toBe("Vampone");
+    expect(uguali.problemi).toHaveLength(1);
+    // Due righe a schema: come due righe uguali, vale l'ultima.
+    const doppie = leggiNomi("tizzone-aggro-1 = Fuocone\ntizzone-aggro-1 = Vampone", tutti);
+    expect(doppie.nomi.get("tizzonante")).toBe("Vampone");
+    expect(doppie.problemi.at(-1)?.perche).toBe("«tizzone-aggro-1» compare anche alla riga 1: vale questa");
+  });
+
+  it("un id che non esiste non è «né una carta né una forma»", () => {
+    const { problemi } = leggiNomi("tizzone-aggro-9 = Boh", tutti);
+    expect(problemi[0].perche).toMatch(/^«tizzone-aggro-9» non è né una carta né una forma: forse «tizzone-aggro-2»\?/);
   });
 });

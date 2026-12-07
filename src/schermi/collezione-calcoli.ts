@@ -3,6 +3,7 @@ import { conchiglie } from "../avventura/economia.ts";
 import { BUSTE, carteDellaBusta, type SerieBusta } from "../carte/buste.ts";
 import { CARTE, ID_CARTE, carta, eBase } from "../carte/carte.ts";
 import { FORME } from "../carte/forme.ts";
+import { idDiPrima } from "../carte/id-di-prima.ts";
 import { CARTE_PER_MAZZO, COPIE_MASSIME, conteggi } from "../carte/mazzi.ts";
 import type { Carta, Serie } from "../carte/modello.ts";
 import { TIPI, type Tipo } from "../motore/tipi.ts";
@@ -235,17 +236,19 @@ export function normalizza(s: string): string {
 
 /**
  * La voce corrisponde alla ricerca? Ogni parola cercata deve comparire da qualche parte. Una forma
- * evoluta, e la sua cromatica, si trova anche dall'id della sua base e dalla sua via: l'etichetta
- * le dice col NOME della base («— Control 1, da Braciere»), che non è l'id appena la base ha un
- * nome in `nomi.txt`, e le evolute di prima («muschione-cromatico») non le dicono da nessun'altra
- * parte. Così «favillo» trova sempre tutte e quattordici le sue voci: la base, le sei
- * forme e le loro sette cromatiche.
+ * evoluta, e la sua cromatica, si trova anche dalla sua base, per id e per nome, e dalla sua via.
+ * L'etichetta della forma dice solo il NOME della base («— Control 1, da Braciere»), che non è
+ * l'id appena la base ha un nome in `nomi.txt`; quella della cromatica non dice nemmeno quello
+ * («— cromatica»); e le evolute di prima («muschione-cromatico») non dicono né base né via. Così
+ * «favillo», o il nome che gli hai dato, trova sempre tutte e quattordici le sue voci: la base, le
+ * sei forme e le loro sette cromatiche.
  */
 export function corrisponde(a: Asset, ricerca: string): boolean {
   const parole = normalizza(ricerca).split(/\s+/).filter(Boolean);
   if (!parole.length) return true;
   const f = a.cartella === "carte" ? FORME[a.nome.replace(/-cromatico$/, "")] : undefined;
-  const dove = normalizza(`${a.etichetta} ${a.nome} ${a.cartella} ${a.id}${f ? ` ${f.linea} ${f.via} ${f.fase}` : ""}`);
+  const forma = f ? ` ${f.linea} ${carta(f.linea).nome} ${f.via} ${f.fase}` : "";
+  const dove = normalizza(`${a.etichetta} ${a.nome} ${a.cartella} ${a.id}${forma}`);
   return parole.every((p) => dove.includes(p));
 }
 
@@ -292,6 +295,23 @@ export function gruppiApertiDaSoli(ricerca: string, mostra: "tutte" | "personali
   return normalizza(ricerca).trim() !== "" || mostra === "personalizzate";
 }
 
+/** Una cromatica (di una carta o di una forma): facoltativa, se manca il gioco ricolora il disegno normale. */
+export function eCromatica(a: Asset): boolean {
+  return a.cartella === "carte" && a.nome.endsWith("-cromatico");
+}
+
+/**
+ * La voce passa il filtro dell'Officina? `tua`: il gioco usa un file tuo (dalla cartella o in
+ * prova). «Da fare» lascia fuori le cromatiche: sono facoltative, e con le forme sono 129 su 278
+ * voci delle carte, cioè quasi metà di un elenco che deve dire cosa manca. Restano in «Tutte», e
+ * in «Personalizzate» quando ne hai fatta una.
+ */
+export function passaIlFiltro(a: Asset, tua: boolean, mostra: "tutte" | "personalizzate" | "da-fare"): boolean {
+  if (mostra === "tutte") return true;
+  if (mostra === "personalizzate") return tua;
+  return !tua && !eCromatica(a);
+}
+
 /** Il percorso da usare per il file, con l'estensione consigliata per quel formato. */
 export function percorsoAsset(a: Asset): string {
   return `asset/${a.cartella}/${a.nome}.${ESTENSIONI[a.formato][0]}`;
@@ -324,6 +344,16 @@ export function diagnosi(percorso: string, voci: Asset[]): Diagnosi {
       problema: `il formato .${trovato.estensione} non va per questa voce (vanno: ${ammesse.join(", ")})`,
       suggerimento: `asset/${esatto.id}.${ammesse[0]}`,
     };
+  }
+  // Una forma che ha tenuto l'id di prima, scritta a schema: come in `npm run asset` (vedi
+  // `analizza`), il nome giusto e il perché, non il più vicino, che sbaglierebbe forma.
+  const [cartella, nome] = trovato.id.split("/");
+  const prima = cartella === "carte" ? idDiPrima(nome.toLowerCase()) : null;
+  const diPrima = prima ? per.get(`carte/${prima}`) : undefined;
+  if (diPrima) {
+    const ammesse = ESTENSIONI[diPrima.formato];
+    const estensione = ammesse.includes(trovato.estensione) ? trovato.estensione : ammesse[0];
+    return { percorso, problema: `questa forma ha tenuto il nome di prima: il file si chiama «${prima}»`, suggerimento: `asset/${diPrima.id}.${estensione}` };
   }
   const vicino = piuVicino(trovato.id, [...per.keys()]);
   if (!vicino) return { percorso, problema: "nessuna voce del catalogo ha questo nome", suggerimento: null };

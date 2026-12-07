@@ -155,18 +155,27 @@ function voce(cartella: string, nome: string, etichetta: string): Asset {
   return { id: `${cartella}/${nome}`, cartella, nome, etichetta, formato };
 }
 
+/**
+ * La voce di una carta o di una forma, seguita dalla sua cromatica se ce l'ha. La regola è una
+ * sola: ha la cromatica chi è una creatura (`haAspetti`), carta o forma che sia; una forma è
+ * creatura come la sua base, gli aiuti non lo sono. La cromatica è sempre facoltativa: se manca,
+ * il gioco ricolora il disegno normale.
+ */
+function conCromatica(id: string, etichetta: string, nome: string): Asset[] {
+  const creatura = haAspetti(FORME[id]?.linea ?? id);
+  return [voce("carte", id, etichetta), ...(creatura ? [voce("carte", `${id}-cromatico`, `${nome} — cromatica`)] : [])];
+}
+
 /** Tutti gli asset sostituibili, nell'ordine delle cartelle. */
 export function catalogo(): Asset[] {
   return [
     // Nell'ordine dell'album, ogni creatura seguita dalla sua cromatica e poi dalle sue forme
     // evolute (brief delle vie, §9), ognuna con la sua cromatica. Le forme non sono carte, ma un
     // disegno ce l'hanno: senza una voce qui il loro file finiva fra quelli sconosciuti e il gioco
-    // non lo leggeva (fino al 07/12/2026). La cromatica di una forma è facoltativa: se manca, la
-    // forma di una base cromatica ricolora il disegno normale, come le carte.
+    // non lo leggeva (fino al 07/12/2026).
     ...ID_CARTE.flatMap((id) => [
-      voce("carte", id, etichettaCarta(id)),
-      ...(haAspetti(id) ? [voce("carte", `${id}-cromatico`, `${carta(id).nome} — cromatica`)] : []),
-      ...formeDellaLinea(id).flatMap((f) => [voce("carte", f, etichettaForma(f)), voce("carte", `${f}-cromatico`, `${FORME[f].nome} — cromatica`)]),
+      ...conCromatica(id, etichettaCarta(id), carta(id).nome),
+      ...formeDellaLinea(id).flatMap((f) => conCromatica(f, etichettaForma(f), FORME[f].nome)),
     ]),
     ...PERSONAGGI.map((p) => voce("ritratti", p.id, p.nome)),
     ...REGIONI.map((r) => voce("regioni", r.id, r.nome)),

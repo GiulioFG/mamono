@@ -12,12 +12,14 @@ import {
   corrisponde,
   dentroBusta,
   diagnosi,
+  eCromatica,
   estensioneAccettata,
   filtraCarte,
   gruppiAlbum,
   gruppiApertiDaSoli,
   mancantiBusta,
   normalizza,
+  passaIlFiltro,
   percorsoAsset,
   proporzioniGiuste,
   puoAggiungere,
@@ -206,6 +208,38 @@ describe("officina", () => {
     expect(diagnosi("carte/zzzzzzzzzz.png", voci).suggerimento).toBeNull();
     // Un suono con l'estensione di un'immagine: si propone quella giusta per i suoni.
     expect(diagnosi("suoni/bustaa.png", voci).suggerimento).toBe("asset/suoni/busta.wav");
+  });
+
+  it("un disegno con l'id a schema di una forma che ha tenuto quello di prima: il nome giusto, non il più vicino", () => {
+    const tizzone = diagnosi("carte/tizzone-aggro-1.png", voci);
+    expect(tizzone.suggerimento).toBe("asset/carte/tizzonante.png");
+    expect(tizzone.problema).toBe("questa forma ha tenuto il nome di prima: il file si chiama «tizzonante»");
+    expect(diagnosi("carte/favillo-aggro-1.svg", voci).suggerimento).toBe("asset/carte/fiammardo.svg");
+    expect(diagnosi("carte/ondina-aggro-1.png", voci).suggerimento).toBe("asset/carte/ondalta.png");
+    expect(diagnosi("carte/grevo-control-1.png", voci).suggerimento).toBe("asset/carte/grevone.png");
+    expect(diagnosi("carte/basaltino-utility-1-cromatico.png", voci).suggerimento).toBe("asset/carte/basaltone-cromatico.png");
+    // Con le maiuscole e un formato che le carte non prendono: il nome giusto, col formato giusto.
+    expect(diagnosi("carte/Cenerino-Utility-1.mp3", voci).suggerimento).toBe("asset/carte/ceneraccio.png");
+    // Le forme a schema vere restano al più vicino.
+    expect(diagnosi("carte/tizzone-agro-2.png", voci).suggerimento).toBe("asset/carte/tizzone-aggro-2.png");
+  });
+
+  it("«Da fare» lascia fuori le cromatiche, che sono facoltative; «Tutte» e «Personalizzate» no", () => {
+    expect(eCromatica(voce("carte/favillo-cromatico"))).toBe(true);
+    expect(eCromatica(voce("carte/fiammardo-cromatico"))).toBe(true);
+    expect(eCromatica(voce("carte/favillo"))).toBe(false);
+    expect(eCromatica(voce("regioni/verdi"))).toBe(false);
+    const cromatica = voce("carte/favillo-control-1-cromatico");
+    const forma = voce("carte/favillo-control-1");
+    expect(passaIlFiltro(cromatica, false, "da-fare")).toBe(false);
+    expect(passaIlFiltro(forma, false, "da-fare")).toBe(true);
+    expect(passaIlFiltro(forma, true, "da-fare")).toBe(false);
+    expect(passaIlFiltro(cromatica, false, "tutte")).toBe(true);
+    expect(passaIlFiltro(cromatica, true, "personalizzate")).toBe(true);
+    expect(passaIlFiltro(cromatica, false, "personalizzate")).toBe(false);
+    // Delle 278 voci delle carte, «Da fare» (senza niente di tuo) ne mostra 149: carte e forme.
+    const carte = voci.filter((a) => a.cartella === "carte");
+    expect(carte.filter((a) => passaIlFiltro(a, false, "da-fare"))).toHaveLength(ID_CARTE.length + ID_FORME.length);
   });
 
   it("proporzioni ed estensioni", () => {

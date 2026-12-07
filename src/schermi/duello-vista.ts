@@ -494,6 +494,23 @@ export function dove(posto: Posto): string {
   return posto === "attiva" ? "attiva" : `panchina ${posto + 1}`;
 }
 
+/**
+ * Le forme che le creature in campo, tue e dell'avversario, possono prendere adesso: da una base
+ * tutte e sei (le fasi 2 col salto), da una fase 1 la sua fase 2. Ognuna col lato, perché la
+ * cromatica dipende da chi la gioca (`aspettoDelLato`). Servono per preparare le loro immagini
+ * prima dell'evoluzione (`preparaForme`).
+ */
+export function formeRaggiungibili(s: StatoDuello): Array<{ id: string; lato: Lato }> {
+  const fuori: Array<{ id: string; lato: Lato }> = [];
+  s.giocatori.forEach((g, l) => {
+    const lato = l as Lato;
+    for (const ig of [g.attiva, ...g.panchina]) {
+      if (ig) for (const id of evoluzioniDi(ig.carta)) fuori.push({ id, lato });
+    }
+  });
+  return fuori;
+}
+
 /** «Aggro 1»: la via e la fase di una forma, in breve (vuoto per basi e leggendarie). */
 export function segnoVia(id: string): string {
   const f = forma(id);

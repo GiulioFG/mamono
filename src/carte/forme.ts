@@ -1,4 +1,5 @@
 import { CARTE, cartaCreatura, debolezzaDi, ID_CREATURE_CARTE, nomeCarta, resistenzaDi } from "./carte.ts";
+import { ID_DI_PRIMA } from "./id-di-prima.ts";
 import type { Creatura, Effetto, Via } from "./modello.ts";
 import {
   ATTACCHI_FORME,
@@ -148,31 +149,10 @@ const VIE: Record<string, Record<Via, DueFasi>> = {
 /**
  * Le evolute e le supreme di prima: la forma che sono diventate (§9). Tengono l'id per i nomi in
  * `nomi.txt`, i disegni in `asset/carte/` e le cromatiche; e per i salvataggi di prima, che le
- * convertono (`avventura/partita.ts`).
+ * convertono (`avventura/partita.ts`). L'elenco sta in `id-di-prima.ts`, un file senza
+ * dipendenze, perché lo leggono anche i nomi di `nomi.txt` (vedi lì); qui si riesporta.
  */
-export const ID_DI_PRIMA: Record<string, string> = {
-  "favillo-aggro-1": "fiammardo",
-  "favillo-aggro-2": "fiammagno",
-  "tizzone-aggro-1": "tizzonante",
-  "cenerino-utility-1": "ceneraccio",
-  "muschietto-control-1": "muschione",
-  "muschietto-control-2": "selvarbo",
-  "felcina-utility-1": "frondosa",
-  "ghiandino-control-1": "quercione",
-  "grevo-control-1": "grevone",
-  "basaltino-utility-1": "basaltone",
-  "ciottolo-aggro-1": "macigno",
-  "scattino-aggro-1": "saettone",
-  "volticchio-utility-1": "anellampo",
-  "nembino-control-1": "nembone",
-  "ondina-aggro-1": "ondalta",
-  "ondina-aggro-2": "marosone",
-  "corallina-control-1": "scogliera",
-  "medusella-utility-1": "medusalta",
-  "fosco-aggro-1": "foscuro",
-  "nebbiolo-utility-1": "caligine",
-  "penombra-control-1": "tenebrone",
-};
+export { ID_DI_PRIMA };
 
 /** L'effetto di un attacco dal suo segno, coi numeri di `numeri.ts`. */
 export function effettoDi(f: Firma): Effetto {

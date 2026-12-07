@@ -179,11 +179,18 @@ scarica il modello con i posti segnati.
    ricarica da solo.
 3. **`npm run asset`** controlla i nomi: ti dice quali file il gioco non userà e perché (nome
    sbagliato, maiuscole, cartella sbagliata o che non si usa più, estensione non ammessa), con il
-   nome giusto quando lo indovina, e riscrive `LEGGIMI.md` e `VALORI.md`.
+   nome giusto quando lo indovina, e riscrive `LEGGIMI.md` e `VALORI.md`. Le 21 forme che hanno
+   tenuto il nome di prima si disegnano con quello: un file chiamato con l'id a schema
+   (`tizzone-aggro-1.png`) non si usa, e `npm run asset` e l'Officina dicono il nome giusto
+   (`tizzonante.png`) invece del più vicino, che sarebbe un'altra forma.
 4. Dentro il gioco, dal titolo, l'**Officina degli asset** mostra ogni voce con quello che il
    gioco sta usando, e permette di **provare** un file dal computer prima di copiarlo. Le forme
    evolute stanno in un gruppo chiuso sotto la loro base (con quante ne hai già fatte): si apre
-   col tocco, e la ricerca o «Personalizzate» lo aprono da sole.
+   col tocco o, da tastiera, con Invio o Spazio, e la ricerca o «Personalizzate» lo aprono da
+   sole. La ricerca trova una base e tutte le sue voci anche col nome che le hai dato in
+   `nomi.txt`. «Da fare» elenca le carte e le forme ancora del gioco: le cromatiche no, perché
+   sono facoltative (il conto in alto le comprende, quello della cartella delle carte le dice a
+   parte).
 
 Per tornare alla versione del codice basta cancellare il file. Se usi immagini o suoni presi da
 internet, annota autore e licenza in `asset/CREDITI.md` (per le licenze CC-BY è obbligatorio).
@@ -201,7 +208,10 @@ internet, annota autore e licenza in `asset/CREDITI.md` (per le licenze CC-BY è
   sotto ogni base le sue 6 forme evolute, con via e fase al posto di costo e rarità, poi le
   leggendarie e gli aiuti. Lo riscrive `npm run asset`: se un numero cambia perché lo si tara,
   la carta (o la forma) prende il giorno e l'ora del cambio e, se la sua immagine è più vecchia,
-  finisce in «Da ridisegnare». Il mana per evolvere non si scrive sulla carta: è uguale per
+  finisce in «Da ridisegnare». Le 21 forme che hanno tenuto l'id di prima partono dal giorno
+  delle vie (06/12/2026), quando i loro numeri sono cambiati; le altre forme da «mai», cioè dai
+  valori di partenza. Un'impronta rovinata a mano nel file non sparisce: la voce riparte come
+  nuova e lo script lo dice. Il mana per evolvere non si scrive sulla carta: è uguale per
   tutte le forme e il gioco lo mostra dove si paga. Una forma si disegna come una carta
   (`asset/carte/<forma>.png`, e `<forma>-cromatico.png` se vuoi la sua cromatica).
 - **Finché una carta manca** si gioca con la **carta provvisoria**: la carta vuota coi numeri e
@@ -228,7 +238,10 @@ esempio quelle delle forme nuove, le elenca in `LEGGIMI.md` raggruppate per crea
 le sue 6 forme), in un blocco pronto da copiare. Una riga sbagliata si ignora da sola, le altre valgono. I test non leggono il
 file: lì le carte si chiamano col loro id e le creature della Spedizione col nome del codice.
 Valgono anche le righe delle forme evolute (`fiammardo =`, `favillo-control-1 =`): le evolute di
-prima sono diventate forme e hanno tenuto il loro id, quindi i nomi già scritti restano.
+prima sono diventate forme e hanno tenuto il loro id, quindi i nomi già scritti restano. Per
+quelle 21 vale anche la riga con l'id a schema (`tizzone-aggro-1 = Nome` dà il nome a
+`tizzonante`), con un avviso nel `LEGGIMI.md`; se ci sono tutte e due e dicono nomi diversi, vince
+quella con l'id vero, che è l'id che resta.
 
 ## Com'è fatto
 
@@ -237,6 +250,7 @@ src/
   main.ts       sceglie il gioco: l'avventura, o la Spedizione con ?modo=spedizione
   gioco.ts      l'avventura: registra le schermate e parte dal titolo
   carte/        le 41 carte (18 basi, 3 leggendarie, 20 aiuti); forme.ts: le 108 forme evolute;
+                id-di-prima.ts: le 21 che hanno tenuto l'id di prima (senza dipendenze: lo legge anche nomi.ts);
                 numeri.ts: tutti i numeri da tarare; i mazzi iniziali da 20; le tre serie di buste
   duello/       le regole del duello, pure e deterministiche (stesso seme, stessa partita):
     regole.ts     preparazione, turni, mana, evocazione ed evoluzione, attacchi ed effetti, il
@@ -276,9 +290,11 @@ test/
   vie-mazzi.test.ts, vie-coppie.test.ts   le misure del brief delle vie (§14); vie.ts le fa per tutti e due
   regioni.test.ts       regioni e palestre, chi apre cosa, i salvataggi di prima, i ritratti
   collezione.test.ts    editor dei mazzi, album, buste, Bottega (cosa c'è, quante ne mancano), Officina
+  officina-nomi.test.ts la ricerca dell'Officina con un nome scritto in nomi.txt (finto)
   asset.test.ts         catalogo, controllo della cartella, nomi.txt
   carte-immagine.test.ts  carta immagine e provvisoria, la cromatica, il ritaglio, VALORI.md
-  grafica.test.ts       durata delle animazioni del duello, carta che si inclina, carte pronte prima del tavolo
+  grafica.test.ts       durata delle animazioni del duello, carta che si inclina, carte pronte prima del
+                        tavolo, forme pronte prima dell'evoluzione
   audio.test.ts         le partiture delle musiche
   (gli altri)           la Spedizione
 ```

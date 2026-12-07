@@ -19,9 +19,9 @@ import { readFileSync } from "node:fs";
 import { CARTELLE_DI_PRIMA, CARTELLA_MODELLI, analizza } from "../src/asset/controllo.ts";
 import { fileDelleCarte, impronta, istante, leggiImpronte, testoValori, valoriDi, type ImmagineCarta } from "../src/asset/valori.ts";
 import { ID_CARTE, carta, cartaCreatura } from "../src/carte/carte.ts";
-import { FORME, ID_FORME, forma, formeDellaLinea } from "../src/carte/forme.ts";
+import { FORME, ID_DI_PRIMA, ID_FORME, forma, formeDellaLinea } from "../src/carte/forme.ts";
 import { CARTA, ZONA_ILLUSTRAZIONE, ZONE, stileRitaglio } from "../src/grafica/carta-vuota.ts";
-import { coloreCarta, htmlArte, htmlCarta, nomeInTesta } from "../src/schermi/carta-vista.ts";
+import { coloreCarta, htmlArte, htmlCarta, htmlTesseraForma, nomeInTesta } from "../src/schermi/carta-vista.ts";
 import { coloreDi } from "../src/grafica/icone.ts";
 
 const CROMATICA = { carta: "favillo", cromatico: true } as const;
@@ -72,6 +72,10 @@ describe("la carta provvisoria (finché l'immagine manca)", () => {
     expect(nomeInTesta("tizzone-control-1", "Braciere")).toBe("Braciere");
     expect(nomeInTesta("fiammardo", "fiammardo")).toBe("fiammardo");
     expect(nomeInTesta("favillo", "favillo")).toBe("favillo");
+    // E per il titolo della tessera delle forme, accanto al segno della via, come la carta piccola.
+    expect(htmlTesseraForma("tizzone-control-1", "")).toContain('<b title="tizzone-control-1">tizzone</b>');
+    expect(htmlTesseraForma("fiammardo", "")).toContain("<b>fiammardo</b>");
+    expect(htmlTesseraForma("tizzone", "")).toContain("<b>tizzone</b>");
   });
 
   it("il colore di fondo: quello del tipo, anche per una forma (le miniature dei menu del duello); beige per gli aiuti", () => {
@@ -325,7 +329,7 @@ describe("VALORI.md", () => {
     expect(file.has("bussola")).toBe(false);
     // Solo la cromatica non basta: ogni copia normale si vede ancora come provvisoria.
     const testo = testoValori(new Map(), ORA, new Map([["ondina", [immagine("carte/ondina-cromatico.png", ORA)]]])).testo;
-    expect(testo).toContain("### `ondina` — senza immagine");
+    expect(testo).toContain("### `ondina` — solo la cromatica");
     expect(testo).toContain(`Carte con un'immagine: **0** su ${ID_CARTE.length}`);
   });
 
@@ -392,7 +396,7 @@ describe("VALORI.md con le forme", () => {
     expect(esito.testo).toContain(`Carte con un'immagine: **0** su ${ID_CARTE.length}`);
   });
 
-  it("dal file di prima, che le forme non le conosce: nessun disegno risulta da ridisegnare, e le carte tengono il loro momento", () => {
+  it("dal file di prima, che le forme non le conosce: le forme nuove partono da «mai», quelle con l'id di prima dal cambio delle vie", () => {
     // Il file di prima del passo degli asset: le stesse impronte delle carte, con un cambio vero, e nessuna forma.
     const cambio = "2026-12-06T18:15:40.949Z";
     const diPrima = new Map(ID_CARTE.map((id) => [id, { impronta: impronta(valoriDi(id)), cambio }]));
@@ -405,9 +409,13 @@ describe("VALORI.md con le forme", () => {
     ]);
     const esito = testoValori(diPrima, ORA, immagini);
     expect(esito.cambiate).toEqual([]);
-    expect(esito.daRidisegnare).toEqual([]);
+    // fiammardo e fiammagno erano carte, coi numeri di prima delle vie: i loro disegni più vecchi
+    // del cambio vanno rifatti. favillo è stato disegnato dopo, tizzone-control-1 è nuova.
+    expect(esito.daRidisegnare.map((d) => d.file)).toEqual(["carte/fiammardo.png", "carte/fiammagno.png"]);
     const nuove = leggiImpronte(esito.testo);
-    for (const id of ID_FORME) expect(nuove.get(id)?.cambio, id).toBe("mai");
+    const diPrimaId = new Set(Object.values(ID_DI_PRIMA));
+    expect(diPrimaId.size).toBe(21);
+    for (const id of ID_FORME) expect(nuove.get(id)?.cambio, id).toBe(diPrimaId.has(id) ? cambio : "mai");
     for (const id of ID_CARTE) expect(nuove.get(id)?.cambio, id).toBe(cambio);
     // Il giro dopo il file non cambia.
     expect(testoValori(nuove, ORA + ore(24), immagini).testo).toBe(esito.testo);
@@ -420,6 +428,62 @@ describe("VALORI.md con le forme", () => {
     expect(file.get("favillo-control-1")).toEqual([{ file: "carte/favillo-control-1-cromatico.png", cromatica: true }]);
     expect(file.has("favillo-control-9")).toBe(false);
     const testo = testoValori(new Map(), ORA, new Map([["favillo-control-1", [immagine("carte/favillo-control-1-cromatico.png", ORA)]]])).testo;
-    expect(testo).toContain("#### `favillo-control-1` — senza immagine");
+    expect(testo).toContain("#### `favillo-control-1` — solo la cromatica");
+  });
+
+  it("una forma con la sola cromatica, se i suoi valori cambiano: da rifare è la cromatica", () => {
+    const prima = leggiImpronte(testoValori(new Map(), ORA, vuote).testo);
+    prima.set("favillo-control-1", { impronta: "00000000", cambio: "mai" });
+    const immagini = new Map([["favillo-control-1", [immagine("carte/favillo-control-1-cromatico.png", ORA - ore(2))]]]);
+    const esito = testoValori(prima, ORA, immagini);
+    expect(esito.daRidisegnare.map((d) => d.file)).toEqual(["carte/favillo-control-1-cromatico.png"]);
+    expect(esito.testo).toContain("#### `favillo-control-1` — ✏️ cromatica da ridisegnare, solo la cromatica");
+  });
+
+  it("le 21 forme con l'id di prima: il «mai» del file del 07/12 diventa il cambio delle vie, e poi resta", () => {
+    const cambio = "2026-12-06T18:15:40.949Z";
+    // Il file com'era dopo il primo passo degli asset: tutte le voci, le forme con «mai».
+    const vecchio = new Map([...ID_CARTE, ...ID_FORME].map((id) => [id, { impronta: impronta(valoriDi(id)), cambio: ID_CARTE.includes(id) ? cambio : "mai" }]));
+    const immagini = new Map([
+      ["fiammardo", [immagine("carte/fiammardo.png", Date.parse(cambio) - ore(5))]],
+      ["fiammagno", [immagine("carte/fiammagno.png", Date.parse(cambio) + ore(5))]],
+      ["favillo-control-1", [immagine("carte/favillo-control-1.png", Date.UTC(2025, 0, 1))]],
+    ]);
+    const esito = testoValori(vecchio, ORA, immagini);
+    expect(esito.cambiate).toEqual([]);
+    expect(esito.daRidisegnare.map((d) => d.file)).toEqual(["carte/fiammardo.png"]);
+    const nuove = leggiImpronte(esito.testo);
+    for (const id of Object.values(ID_DI_PRIMA)) expect(nuove.get(id)?.cambio, id).toBe(cambio);
+    expect(nuove.get("favillo-control-1")?.cambio).toBe("mai");
+    // Senza immagini nessuna è da ridisegnare, e alla seconda volta il file è lo stesso.
+    const senza = testoValori(vecchio, ORA, vuote);
+    expect(senza.testo).toContain("Da ridisegnare: 0");
+    expect(testoValori(leggiImpronte(senza.testo), ORA + ore(24), vuote).testo).toBe(senza.testo);
+  });
+
+  it("un'impronta rovinata non sparisce: resta nell'elenco, segnata, e la voce riparte come se fosse nuova", () => {
+    const giusta = impronta(valoriDi("favillo"));
+    const rovinate = leggiImpronte(
+      [
+        `<!-- valori favillo zz${giusta.slice(2)} 2026-12-06T18:15:40.949Z -->`,
+        `<!-- valori tizzone ${impronta(valoriDi("tizzone"))} ieri -->`,
+        `<!-- valori fiammardo 1234 mai -->`,
+        `<!-- valori ondina ${impronta(valoriDi("ondina"))} 2026-12-06T18:15:40.949Z -->`,
+      ].join("\n"),
+    );
+    expect(rovinate.size).toBe(4);
+    expect(rovinate.get("favillo")).toEqual({ impronta: `zz${giusta.slice(2)}`, cambio: "mai", illeggibile: true });
+    expect(rovinate.get("tizzone")?.illeggibile).toBe(true);
+    expect(rovinate.get("fiammardo")?.illeggibile).toBe(true);
+    expect(rovinate.get("ondina")?.illeggibile).toBeUndefined();
+    const immagini = new Map([["favillo", [immagine("carte/favillo.png", Date.UTC(2025, 0, 1))]]]);
+    const esito = testoValori(rovinate, ORA, immagini);
+    // Non è un cambio dei numeri: nessuna data nuova, niente da ridisegnare per favillo.
+    expect(esito.cambiate).toEqual([]);
+    expect(esito.daRidisegnare).toEqual([]);
+    const nuove = leggiImpronte(esito.testo);
+    expect(nuove.get("favillo")).toEqual({ impronta: giusta, cambio: "mai" });
+    // Una forma con l'id di prima, come se mancasse: il cambio delle vie.
+    expect(nuove.get("fiammardo")?.cambio).toBe("2026-12-06T18:15:40.949Z");
   });
 });

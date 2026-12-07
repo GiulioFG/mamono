@@ -250,12 +250,16 @@
   outline: 3px solid var(--oro);
   outline-offset: 2px;
 }
+/* Il triangolo è un disegno: «/ ""» lo toglie dal nome letto dai lettori di schermo, che sanno già
+   da soli se il gruppo è aperto. La prima riga resta per chi non capisce la seconda. */
 .off-forme-titolo::before {
   content: "▸ ";
+  content: "▸ " / "";
   color: var(--oro);
 }
 .off-forme[open] .off-forme-titolo::before {
   content: "▾ ";
+  content: "▾ " / "";
 }
 .off-forme-titolo b {
   color: var(--oro);

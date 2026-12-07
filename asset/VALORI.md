@@ -46,8 +46,8 @@ Forma evoluta · Brace · **Aggro, fase 1** · PV **90** · ritirata 1
 
 Debolezza: Ombra (×2) · Resistenza: nessuna
 
-<!-- valori fiammardo 8a2f363a mai -->
-<sub>valori di partenza</sub>
+<!-- valori fiammardo 8a2f363a 2026-12-06T18:15:40.949Z -->
+<sub>valori cambiati il 2026-12-06 alle 19:15</sub>
 
 #### `fiammagno` — senza immagine
 
@@ -59,8 +59,8 @@ Forma evoluta · Brace · **Aggro, fase 2** · PV **150** · ritirata 1
 
 Debolezza: Ombra (×2) · Resistenza: nessuna
 
-<!-- valori fiammagno c3fb6a71 mai -->
-<sub>valori di partenza</sub>
+<!-- valori fiammagno c3fb6a71 2026-12-06T18:15:40.949Z -->
+<sub>valori cambiati il 2026-12-06 alle 19:15</sub>
 
 #### `favillo-control-1` — senza immagine
 
@@ -137,8 +137,8 @@ Forma evoluta · Brace · **Aggro, fase 1** · PV **100** · ritirata 1
 
 Debolezza: Ombra (×2) · Resistenza: nessuna
 
-<!-- valori tizzonante 8c677b42 mai -->
-<sub>valori di partenza</sub>
+<!-- valori tizzonante 8c677b42 2026-12-06T18:15:40.949Z -->
+<sub>valori cambiati il 2026-12-06 alle 19:15</sub>
 
 #### `tizzone-aggro-2` — senza immagine
 
@@ -280,8 +280,8 @@ Forma evoluta · Brace · **Utility, fase 1** · PV **100** · ritirata 1
 
 Debolezza: Ombra (×2) · Resistenza: nessuna
 
-<!-- valori ceneraccio 71ca21e5 mai -->
-<sub>valori di partenza</sub>
+<!-- valori ceneraccio 71ca21e5 2026-12-06T18:15:40.949Z -->
+<sub>valori cambiati il 2026-12-06 alle 19:15</sub>
 
 #### `cenerino-utility-2` — senza immagine
 
@@ -360,8 +360,8 @@ Forma evoluta · Germoglio · **Control, fase 1** · PV **150** · ritirata 1
 
 Debolezza: Brace (×2) · Resistenza: Pietra (−20)
 
-<!-- valori muschione d83df7db mai -->
-<sub>valori di partenza</sub>
+<!-- valori muschione d83df7db 2026-12-06T18:15:40.949Z -->
+<sub>valori cambiati il 2026-12-06 alle 19:15</sub>
 
 #### `selvarbo` — senza immagine
 
@@ -373,8 +373,8 @@ Forma evoluta · Germoglio · **Control, fase 2** · PV **210** · ritirata 1
 
 Debolezza: Brace (×2) · Resistenza: Pietra (−20)
 
-<!-- valori selvarbo e9c6947c mai -->
-<sub>valori di partenza</sub>
+<!-- valori selvarbo e9c6947c 2026-12-06T18:15:40.949Z -->
+<sub>valori cambiati il 2026-12-06 alle 19:15</sub>
 
 #### `muschietto-utility-1` — senza immagine
 
@@ -477,8 +477,8 @@ Forma evoluta · Germoglio · **Utility, fase 1** · PV **100** · ritirata 1
 
 Debolezza: Brace (×2) · Resistenza: nessuna
 
-<!-- valori frondosa 4ab4f0bb mai -->
-<sub>valori di partenza</sub>
+<!-- valori frondosa 4ab4f0bb 2026-12-06T18:15:40.949Z -->
+<sub>valori cambiati il 2026-12-06 alle 19:15</sub>
 
 #### `felcina-utility-2` — senza immagine
 
@@ -542,8 +542,8 @@ Forma evoluta · Germoglio · **Control, fase 1** · PV **140** · ritirata 1
 
 Debolezza: Brace (×2) · Resistenza: Pietra (−20)
 
-<!-- valori quercione 87bf15cb mai -->
-<sub>valori di partenza</sub>
+<!-- valori quercione 87bf15cb 2026-12-06T18:15:40.949Z -->
+<sub>valori cambiati il 2026-12-06 alle 19:15</sub>
 
 #### `ghiandino-control-2` — senza immagine
 
@@ -635,8 +635,8 @@ Forma evoluta · Pietra · **Control, fase 1** · PV **160** · ritirata 1
 
 Debolezza: Germoglio (×2) · Resistenza: Tuono (−20)
 
-<!-- valori grevone cffbb988 mai -->
-<sub>valori di partenza</sub>
+<!-- valori grevone cffbb988 2026-12-06T18:15:40.949Z -->
+<sub>valori cambiati il 2026-12-06 alle 19:15</sub>
 
 #### `grevo-control-2` — senza immagine
 
@@ -752,8 +752,8 @@ Forma evoluta · Pietra · **Utility, fase 1** · PV **110** · ritirata 1
 
 Debolezza: Germoglio (×2) · Resistenza: nessuna
 
-<!-- valori basaltone 39684632 mai -->
-<sub>valori di partenza</sub>
+<!-- valori basaltone 39684632 2026-12-06T18:15:40.949Z -->
+<sub>valori cambiati il 2026-12-06 alle 19:15</sub>
 
 #### `basaltino-utility-2` — senza immagine
 
@@ -791,8 +791,8 @@ Forma evoluta · Pietra · **Aggro, fase 1** · PV **80** · ritirata 1
 
 Debolezza: Germoglio (×2) · Resistenza: nessuna
 
-<!-- valori macigno 999f67e1 mai -->
-<sub>valori di partenza</sub>
+<!-- valori macigno 999f67e1 2026-12-06T18:15:40.949Z -->
+<sub>valori cambiati il 2026-12-06 alle 19:15</sub>
 
 #### `ciottolo-aggro-2` — senza immagine
 
@@ -884,8 +884,8 @@ Forma evoluta · Tuono · **Aggro, fase 1** · PV **80** · ritirata 1
 
 Debolezza: Pietra (×2) · Resistenza: nessuna
 
-<!-- valori saettone 7ce5f94b mai -->
-<sub>valori di partenza</sub>
+<!-- valori saettone 7ce5f94b 2026-12-06T18:15:40.949Z -->
+<sub>valori cambiati il 2026-12-06 alle 19:15</sub>
 
 #### `scattino-aggro-2` — senza immagine
 
@@ -1027,8 +1027,8 @@ Forma evoluta · Tuono · **Utility, fase 1** · PV **110** · ritirata 1
 
 Debolezza: Pietra (×2) · Resistenza: nessuna
 
-<!-- valori anellampo 7a657719 mai -->
-<sub>valori di partenza</sub>
+<!-- valori anellampo 7a657719 2026-12-06T18:15:40.949Z -->
+<sub>valori cambiati il 2026-12-06 alle 19:15</sub>
 
 #### `volticchio-utility-2` — senza immagine
 
@@ -1092,8 +1092,8 @@ Forma evoluta · Tuono · **Control, fase 1** · PV **150** · ritirata 1
 
 Debolezza: Pietra (×2) · Resistenza: Marea (−20)
 
-<!-- valori nembone bb98caee mai -->
-<sub>valori di partenza</sub>
+<!-- valori nembone bb98caee 2026-12-06T18:15:40.949Z -->
+<sub>valori cambiati il 2026-12-06 alle 19:15</sub>
 
 #### `nembino-control-2` — senza immagine
 
@@ -1172,8 +1172,8 @@ Forma evoluta · Marea · **Aggro, fase 1** · PV **90** · ritirata 1
 
 Debolezza: Tuono (×2) · Resistenza: nessuna
 
-<!-- valori ondalta d35ae340 mai -->
-<sub>valori di partenza</sub>
+<!-- valori ondalta d35ae340 2026-12-06T18:15:40.949Z -->
+<sub>valori cambiati il 2026-12-06 alle 19:15</sub>
 
 #### `marosone` — senza immagine
 
@@ -1185,8 +1185,8 @@ Forma evoluta · Marea · **Aggro, fase 2** · PV **150** · ritirata 1
 
 Debolezza: Tuono (×2) · Resistenza: nessuna
 
-<!-- valori marosone 3c17dec1 mai -->
-<sub>valori di partenza</sub>
+<!-- valori marosone 3c17dec1 2026-12-06T18:15:40.949Z -->
+<sub>valori cambiati il 2026-12-06 alle 19:15</sub>
 
 #### `ondina-control-1` — senza immagine
 
@@ -1289,8 +1289,8 @@ Forma evoluta · Marea · **Control, fase 1** · PV **150** · ritirata 1
 
 Debolezza: Tuono (×2) · Resistenza: Ombra (−20)
 
-<!-- valori scogliera 717385f8 mai -->
-<sub>valori di partenza</sub>
+<!-- valori scogliera 717385f8 2026-12-06T18:15:40.949Z -->
+<sub>valori cambiati il 2026-12-06 alle 19:15</sub>
 
 #### `corallina-control-2` — senza immagine
 
@@ -1406,8 +1406,8 @@ Forma evoluta · Marea · **Utility, fase 1** · PV **100** · ritirata 1
 
 Debolezza: Tuono (×2) · Resistenza: nessuna
 
-<!-- valori medusalta f90e9160 mai -->
-<sub>valori di partenza</sub>
+<!-- valori medusalta f90e9160 2026-12-06T18:15:40.949Z -->
+<sub>valori cambiati il 2026-12-06 alle 19:15</sub>
 
 #### `medusella-utility-2` — senza immagine
 
@@ -1447,8 +1447,8 @@ Forma evoluta · Ombra · **Aggro, fase 1** · PV **90** · ritirata 1
 
 Debolezza: Marea (×2) · Resistenza: nessuna
 
-<!-- valori foscuro ffb5c607 mai -->
-<sub>valori di partenza</sub>
+<!-- valori foscuro ffb5c607 2026-12-06T18:15:40.949Z -->
+<sub>valori cambiati il 2026-12-06 alle 19:15</sub>
 
 #### `fosco-aggro-2` — senza immagine
 
@@ -1590,8 +1590,8 @@ Forma evoluta · Ombra · **Utility, fase 1** · PV **100** · ritirata 1
 
 Debolezza: Marea (×2) · Resistenza: nessuna
 
-<!-- valori caligine 1bd0f9e2 mai -->
-<sub>valori di partenza</sub>
+<!-- valori caligine 1bd0f9e2 2026-12-06T18:15:40.949Z -->
+<sub>valori cambiati il 2026-12-06 alle 19:15</sub>
 
 #### `nebbiolo-utility-2` — senza immagine
 
@@ -1655,8 +1655,8 @@ Forma evoluta · Ombra · **Control, fase 1** · PV **150** · ritirata 1
 
 Debolezza: Marea (×2) · Resistenza: Brace (−20)
 
-<!-- valori tenebrone 3b210ddb mai -->
-<sub>valori di partenza</sub>
+<!-- valori tenebrone 3b210ddb 2026-12-06T18:15:40.949Z -->
+<sub>valori cambiati il 2026-12-06 alle 19:15</sub>
 
 #### `penombra-control-2` — senza immagine
 

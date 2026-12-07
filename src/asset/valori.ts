@@ -1,5 +1,5 @@
 import { CARTE, ID_AIUTI, ID_CREATURE_CARTE, carta, cartaCreatura, nomeTipo, scrittaDanno, testoAttacco } from "../carte/carte.ts";
-import { FORME, ID_FORME, NOMI_VIA, costoEvoluzione, formeDellaLinea, idForma } from "../carte/forme.ts";
+import { FORME, ID_DI_PRIMA, ID_FORME, NOMI_VIA, costoEvoluzione, formeDellaLinea, idForma } from "../carte/forme.ts";
 import type { Creatura } from "../carte/modello.ts";
 import { COSTO_RITIRATA, SCONTO_RESISTENZA } from "../duello/regole.ts";
 import { TIPI } from "../motore/tipi.ts";
@@ -32,7 +32,9 @@ import { TIPI } from "../motore/tipi.ts";
  * ogni base con sotto le sue 6 forme evolute, poi le leggendarie; e i 20 aiuti come prima. Una
  * forma che il file di prima non conosce (il primo giro dopo l'aggiornamento) ha i valori «di
  * partenza», come una carta al primo giro: nessun disegno già fatto risulta da ridisegnare, e le
- * impronte delle carte non cambiano, perché `valoriDi` per le carte è quello di sempre.
+ * impronte delle carte non cambiano, perché `valoriDi` per le carte è quello di sempre. Fanno
+ * eccezione le 21 forme che hanno tenuto l'id di prima: i loro numeri sono cambiati con le vie, e
+ * partono da quel momento (`CAMBIO_DELLE_VIE`).
  *
  * Puro: riceve il file di prima, l'istante e le immagini, restituisce il testo. L'I/O lo fa
  * `scripts/asset.ts`.
@@ -107,16 +109,40 @@ export interface Impronta {
    * giorno (AAAA-MM-GG): si legge ancora, e vale dalla sua mezzanotte.
    */
   cambio: string;
+  /**
+   * Il commento c'è ma non si legge (impronta o data rovinate, per esempio da una modifica a
+   * mano): la voce vale come se il file di prima non l'avesse, e lo script lo dice.
+   */
+  illeggibile?: true;
 }
 
-const COMMENTO = /<!-- valori ([a-z0-9-]+) ([0-9a-f]{8}) (mai|\d{4}-\d{2}-\d{2}(?:T[0-9:.]+Z)?) -->/g;
+/** Il commento di una voce, preso largo: quello che non è come `BUONO` è illeggibile, non sparisce. */
+const COMMENTO = /<!-- valori (\S+) (\S+) (\S+) -->/g;
+const BUONO = /^([a-z0-9-]+) ([0-9a-f]{8}) (mai|\d{4}-\d{2}-\d{2}(?:T[0-9:.]+Z)?)$/;
 
-/** Le impronte scritte in un `VALORI.md` di prima (vuoto se il file non c'era). */
+/**
+ * Le impronte scritte in un `VALORI.md` di prima (vuoto se il file non c'era). Un commento
+ * rovinato resta nell'elenco, segnato `illeggibile`: prima spariva in silenzio, e la voce perdeva
+ * la sua data senza che nessuno lo sapesse.
+ */
 export function leggiImpronte(testo: string): Map<string, Impronta> {
   const fuori = new Map<string, Impronta>();
-  for (const m of testo.matchAll(COMMENTO)) fuori.set(m[1], { impronta: m[2], cambio: m[3] });
+  for (const m of testo.matchAll(COMMENTO)) {
+    const b = BUONO.exec(`${m[1]} ${m[2]} ${m[3]}`);
+    if (b && istante(b[3]) !== null) fuori.set(b[1], { impronta: b[2], cambio: b[3] });
+    else if (b && b[3] === "mai") fuori.set(b[1], { impronta: b[2], cambio: "mai" });
+    else fuori.set(m[1], { impronta: m[2], cambio: "mai", illeggibile: true });
+  }
   return fuori;
 }
+
+/**
+ * Quando sono cambiati i numeri delle carte con le vie (la fase 1 del brief, il 06/12/2026): è il
+ * cambio che le carte hanno preso allora in `VALORI.md`.
+ */
+const CAMBIO_DELLE_VIE = "2026-12-06T18:15:40.949Z";
+/** Le 21 forme che hanno tenuto l'id di prima: le evolute e le supreme di prima delle vie. */
+const DI_PRIMA = new Set(Object.values(ID_DI_PRIMA));
 
 /** L'istante (ms) di un `cambio`, o null per `mai` (e per un testo che non si legge). */
 export function istante(cambio: string): number | null {
@@ -234,17 +260,27 @@ export function testoValori(prima: ReadonlyMap<string, Impronta>, adesso: number
 
   const voce = (id: string, titolo: string) => {
     const ora = impronta(valoriDi(id));
-    const vecchia = prima.get(id);
+    const letta = prima.get(id);
+    const vecchia = letta?.illeggibile ? undefined : letta;
     const cambiata = !!vecchia && vecchia.impronta !== ora;
     if (cambiata) cambiate.push(id);
     // Un id che il file di prima non ha (una forma, al primo giro dopo il passo degli asset) parte
-    // da «mai»: nessuna immagine è indietro rispetto a valori che non sono mai cambiati.
-    const cambio = cambiata ? new Date(adesso).toISOString() : (vecchia?.cambio ?? "mai");
+    // da «mai»: nessuna immagine è indietro rispetto a valori che non sono mai cambiati. Tranne le
+    // 21 forme con l'id di prima: erano carte, coi loro numeri, e le vie li hanno cambiati. Nel
+    // file di prima delle vie c'erano, in quello dopo no (non erano più carte) e in quello del
+    // 07/12 avevano «mai»: per loro «mai» non è vero, e vale il cambio delle vie. Così un disegno
+    // di `fiammardo` fatto coi numeri di prima risulta da ridisegnare, come una carta.
+    const partenza = DI_PRIMA.has(id) ? CAMBIO_DELLE_VIE : "mai";
+    const cambio = cambiata ? new Date(adesso).toISOString() : vecchia && vecchia.cambio !== "mai" ? vecchia.cambio : partenza;
     const quando = istante(cambio);
     const sue = immagini.get(id) ?? [];
     const indietro = quando === null ? [] : sue.filter((im) => im.quando < quando);
     for (const im of indietro) daRidisegnare.push({ id, file: im.file, immagine: im.quando, valori: quando! });
-    const segni = [indietro.length ? "✏️ da ridisegnare" : "", conDisegno(id) ? "" : "senza immagine"].filter(Boolean);
+    // Una forma può avere la sola cromatica: allora non è «senza immagine», e da ridisegnare c'è
+    // la cromatica.
+    const daRifare = !indietro.length ? "" : indietro.every((im) => im.cromatica) ? "✏️ cromatica da ridisegnare" : "✏️ da ridisegnare";
+    const disegno = conDisegno(id) ? "" : sue.length ? "solo la cromatica" : "senza immagine";
+    const segni = [daRifare, disegno].filter(Boolean);
     corpo.push(
       `${titolo} \`${id}\`${segni.length ? ` — ${segni.join(", ")}` : ""}`,
       "",

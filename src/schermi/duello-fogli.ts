@@ -17,7 +17,7 @@ import {
   type StatoDuello,
 } from "../duello/regole.ts";
 import { esc } from "./app.ts";
-import { aspettoDelLato, coloreCarta, htmlArte, htmlCarta, htmlCosaFannoLeVie, htmlMana, htmlSegnoVia, htmlTesseraForma, type QualeAspetto } from "./carta-vista.ts";
+import { aspettoDelLato, coloreCarta, htmlArte, htmlCarta, htmlCosaFannoLeVie, htmlMana, htmlSegnoVia, htmlTesseraForma, nomeInTesta, type QualeAspetto } from "./carta-vista.ts";
 import { elementoCreatura, htmlCondizione, type Tavolo } from "./duello-campo.ts";
 import {
   condizioni,
@@ -279,7 +279,7 @@ export class FogliDuello {
     // Le condizioni si spiegano qui, al tocco: in campo c'è posto solo per il segno.
     const conds = condizioni(ig);
     this.apriFoglio({
-      titolo: `${c.via ? `${htmlSegnoVia(c.via, c.fase)} ` : ""}${esc(c.nome)} <small>${dove(posto)} · PV ${pvRimasti(ig)}/${c.pv}</small>`,
+      titolo: `${c.via ? `${htmlSegnoVia(c.via, c.fase)} ` : ""}${esc(nomeInTesta(ig.carta, c.nome))} <small>${dove(posto)} · PV ${pvRimasti(ig)}/${c.pv}</small>`,
       nota: conds.length ? conds.map((k) => `${htmlCondizione(k)} ${esc(spiegaCondizione(k))}`).join("<br>") : undefined,
       anteprima: htmlCarta(ig.carta),
       voci,

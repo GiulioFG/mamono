@@ -2,6 +2,7 @@ import { CARTELLE, ESTENSIONI, catalogo, idDaPercorso, misuraDi, piuVicino, type
 import { GARANZIA_CROMATICO, PROBABILITA } from "../avventura/economia.ts";
 import { ID_AIUTI, ID_CARTE, ID_CREATURE_CARTE, cartaCreatura, nomeTipo } from "../carte/carte.ts";
 import { ID_FORME, formeDellaLinea } from "../carte/forme.ts";
+import { idDiPrima } from "../carte/id-di-prima.ts";
 import { FILE_NOMI, NOME_LUNGO, righeDeiGruppi, righeMancanti, type GruppoNomi, type ProblemaNome } from "./nomi.ts";
 import { FILE_VALORI } from "./valori.ts";
 
@@ -111,6 +112,20 @@ export function analizza(percorsi: string[]): Esito {
     const id = trovato ? trovato.id : `${parti[0]}/${base}`;
     const a = perId.get(id) ?? perId.get(id.toLowerCase());
     if (!a) {
+      // Una forma che ha tenuto l'id di prima, scritta a schema: il più vicino sbaglierebbe forma
+      // («tizzone-aggro-1» → «tizzone-aggro-2»), quindi si dice il nome giusto e perché. Il file
+      // NON si usa con questo nome: il gioco trova le immagini per nome esatto in più posti
+      // (cartella, Officina, VALORI.md), e due nomi per la stessa forma vorrebbero dire due file
+      // che si contendono la stessa carta. Si rinomina una volta e basta.
+      const prima = parti[0] === "carte" ? idDiPrima(base.toLowerCase()) : null;
+      if (prima) {
+        problemi.push({
+          percorso,
+          perche: `questa forma ha tenuto il nome di prima: il file si chiama «${prima}»`,
+          prova: `carte/${prima}.${estensione.toLowerCase()}`,
+        });
+        continue;
+      }
       const vicino = piuVicino(id.toLowerCase(), ids.filter((x) => x.startsWith(`${parti[0]}/`)));
       problemi.push({
         percorso,
@@ -252,8 +267,14 @@ export function leggimi(esito: Esito, nomi: StatoNomi = { scritti: new Map(), pr
     "Una riga per carta e una per forma evoluta, che partono vuote: `favillo =`,",
     "`favillo-control-1 =`. Scrivi il nome **dopo** l'uguale e salva: il gioco lo usa nei messaggi",
     "del duello, nell'album e nei mazzi, quindi conviene che sia quello scritto sulla carta. Finché",
-    "una riga è vuota il gioco usa l'identificativo. Quello **prima** dell'uguale non si tocca: è il",
-    `nome del file e quello che c'è nei salvataggi. Meglio nomi fino a ${NOME_LUNGO} lettere.`,
+    "una riga è vuota il gioco usa l'identificativo; una forma con l'id nuovo (`favillo-control-1`),",
+    "accanto al segno della via, mostra invece il nome della sua base, perché via e fase le dice il",
+    "segno. Quello **prima** dell'uguale non si tocca: è il nome del file e quello che c'è nei",
+    `salvataggi. Meglio nomi fino a ${NOME_LUNGO} lettere.`,
+    "",
+    "Le 21 forme che hanno tenuto il nome di prima (`fiammardo`, `tizzonante`…) si scrivono con",
+    "quello. Se scrivi `tizzone-aggro-1 =`, la riga vale lo stesso per `tizzonante` e qui sotto te",
+    "lo ricordo; se ci sono tutte e due e dicono nomi diversi, vale quella con l'id vero.",
     "",
     `Nomi scritti: **${scritti(ID_CARTE)}** su ${ID_CARTE.length} carte e **${scritti(ID_FORME)}** su ${ID_FORME.length} forme evolute.`,
     "",

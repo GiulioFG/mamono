@@ -227,7 +227,7 @@ function aggiornaCreatura(el: HTMLElement, ig: InGioco, s: StatoDuello, lato: La
 
   const condTesto = conds.length ? `, ${conds.map(nomeCondizione).join(", ")}` : "";
   const via = c.via ? `, ${segnoVia(ig.carta)}` : "";
-  el.setAttribute("aria-label", `${c.nome}${via}, ${posto === "attiva" ? "attiva" : "in panchina"}, PV ${rimasti} su ${c.pv}${condTesto}`);
+  el.setAttribute("aria-label", `${nomeInTesta(ig.carta, c.nome)}${via}, ${posto === "attiva" ? "attiva" : "in panchina"}, PV ${rimasti} su ${c.pv}${condTesto}`);
 }
 
 export interface Disegno {

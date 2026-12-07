@@ -36,8 +36,14 @@ dove lo spazio è poco, si vede la zona dell'illustrazione suggerita dalle guide
 Una riga per carta e una per forma evoluta, che partono vuote: `favillo =`,
 `favillo-control-1 =`. Scrivi il nome **dopo** l'uguale e salva: il gioco lo usa nei messaggi
 del duello, nell'album e nei mazzi, quindi conviene che sia quello scritto sulla carta. Finché
-una riga è vuota il gioco usa l'identificativo. Quello **prima** dell'uguale non si tocca: è il
-nome del file e quello che c'è nei salvataggi. Meglio nomi fino a 12 lettere.
+una riga è vuota il gioco usa l'identificativo; una forma con l'id nuovo (`favillo-control-1`),
+accanto al segno della via, mostra invece il nome della sua base, perché via e fase le dice il
+segno. Quello **prima** dell'uguale non si tocca: è il nome del file e quello che c'è nei
+salvataggi. Meglio nomi fino a 12 lettere.
+
+Le 21 forme che hanno tenuto il nome di prima (`fiammardo`, `tizzonante`…) si scrivono con
+quello. Se scrivi `tizzone-aggro-1 =`, la riga vale lo stesso per `tizzonante` e qui sotto te
+lo ricordo; se ci sono tutte e due e dicono nomi diversi, vale quella con l'id vero.
 
 Nomi scritti: **0** su 41 carte e **0** su 108 forme evolute.
 

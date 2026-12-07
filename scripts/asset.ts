@@ -113,6 +113,13 @@ for (const [id, file] of fileDelleCarte(esito.usati)) {
 }
 const fileValori = join(RADICE, FILE_VALORI);
 const prima = existsSync(fileValori) ? leggiImpronte(readFileSync(fileValori, "utf8")) : new Map();
+// Un commento rovinato (a mano, o da un copia e incolla) non sparisce in silenzio: la voce riparte
+// dai valori di partenza, e lo si dice.
+const illeggibili = [...prima].filter(([, i]) => i.illeggibile).map(([id]) => id);
+if (illeggibili.length) {
+  console.warn(`
+  Attenzione: in asset/${FILE_VALORI} non si legge l'impronta di ${illeggibili.join(", ")}. Riparte dai valori di partenza: se ha un disegno, controlla tu i suoi numeri.`);
+}
 const valori = testoValori(prima, Date.now(), immagini);
 const valoriCambiato = scriviSeCambia(fileValori, valori.testo);
 console.log(`\nasset/${FILE_VALORI} ${valoriCambiato ? "aggiornato" : "già aggiornato"}: i numeri da scrivere sulle carte.`);

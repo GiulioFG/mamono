@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { AVVERSARI, avversario } from "../src/avventura/avversari.ts";
-import { forma } from "../src/carte/forme.ts";
+import { evoluzioniDi, forma } from "../src/carte/forme.ts";
 import { MAZZI_INIZIALI } from "../src/carte/mazzi.ts";
 import { mossaIA, preparaIA, type Livello } from "../src/duello/ia.ts";
 import {
@@ -21,6 +21,7 @@ import { htmlSegnoVia } from "../src/schermi/carta-vista.ts";
 import {
   applicaVoce,
   durataVoce,
+  formeRaggiungibili,
   indicatoreGiro,
   motivoBloccata,
   opzioneEvolvi,
@@ -518,5 +519,26 @@ describe("i segni del duello a video", () => {
     const dopo = esegui(s, 0, { a: "evolvi", posto: "attiva", forma: "favillo-utility-1" });
     const v = dopo.registro.slice(prima).find((x) => x.v === "evolve")!;
     expect(v.testo).toMatch(new RegExp(` si evolve in ${forma("favillo-utility-1").nome}: via Utility, fase 1!$`));
+  });
+});
+
+describe("le forme da preparare prima dell'evoluzione", () => {
+  it("da chi è in campo, dei due lati: tutte e sei da una base, la fase 2 da una fase 1, niente dalle altre", () => {
+    const s = tavoloVista();
+    const creatura = (id: number, carta: string): InGioco => ({ id, carta, danni: 0, veleno: false, stato: null, entrataAlTurno: 0 });
+    s.giocatori[0].panchina = [creatura(3, "tizzonante"), creatura(4, "vorago")];
+    s.giocatori[1].attiva = creatura(2, "favillo-control-2");
+    s.giocatori[1].panchina = [creatura(5, "favillo")];
+    const forme = formeRaggiungibili(s);
+    expect(forme.filter((f) => f.lato === 0).map((f) => f.id)).toEqual([...evoluzioniDi("favillo"), "tizzone-aggro-2"]);
+    expect(forme.filter((f) => f.lato === 1).map((f) => f.id)).toEqual(evoluzioniDi("favillo"));
+    expect(evoluzioniDi("favillo")).toHaveLength(6);
+    expect(evoluzioniDi("favillo")).toContain("fiammagno");
+    // Senza nessuno in campo, niente da preparare.
+    s.giocatori.forEach((g) => {
+      g.attiva = null;
+      g.panchina = [];
+    });
+    expect(formeRaggiungibili(s)).toEqual([]);
   });
 });

@@ -1,3 +1,4 @@
+import { ID_DI_PRIMA } from "../carte/id-di-prima.ts";
 import { piuVicino } from "./vicino.ts";
 
 /**
@@ -60,11 +61,19 @@ export interface GruppoNomi {
  * sbagliati e due carte che finirebbero per chiamarsi allo stesso modo; senza, legge e basta (lo
  * fa il gioco, che il controllo lo lascia a `npm run asset`). Nei `nomi` ci sono solo le righe
  * col nome scritto: quelle vuote sono il punto di partenza, non un errore.
+ *
+ * Una delle 21 forme che hanno tenuto l'id di prima, scritta a schema (`tizzone-aggro-1 = Nome`),
+ * vale per l'id vero (`tizzonante`), nel gioco come nel controllo, con un avviso che lo dice: chi
+ * scrive le righe delle forme le costruisce dalla regola, e prima la riga spariva in silenzio. Se
+ * ci sono tutte e due le righe e dicono nomi diversi, vince quella con l'id vero, dovunque stia:
+ * è l'id che resta (nei salvataggi, nel nome del file), l'altra è una comodità.
  */
 export function leggiNomi(testo: string, ids?: readonly string[]): NomiLetti {
   const nomi = new Map<string, string>();
   const righe = new Set<string>();
   const rigaDi = new Map<string, number>();
+  // Gli id il cui nome viene da una riga scritta a schema (vedi sopra): una riga con l'id vero li scavalca.
+  const daSchema = new Set<string>();
   const problemi: ProblemaNome[] = [];
   const esistono = ids ? new Set(ids) : null;
   testo
@@ -79,14 +88,19 @@ export function leggiNomi(testo: string, ids?: readonly string[]): NomiLetti {
         problemi.push({ riga, perche: `manca «=»: si scrive «id = Nome», per esempio «favillo = Brucio»` });
         return;
       }
-      const id = r.slice(0, uguale).trim().toLowerCase();
+      const scritto = r.slice(0, uguale).trim().toLowerCase();
+      const schema = Object.hasOwn(ID_DI_PRIMA, scritto);
+      const id = schema ? ID_DI_PRIMA[scritto] : scritto;
       const nome = r.slice(uguale + 1).trim();
       if (esistono && !esistono.has(id)) {
         const forse = piuVicino(id, ids!);
-        problemi.push({ riga, perche: `«${id}» non è una carta${forse ? `: forse «${forse}»?` : ""} (la parte prima di «=» non si cambia)` });
+        problemi.push({ riga, perche: `«${id}» non è né una carta né una forma${forse ? `: forse «${forse}»?` : ""} (la parte prima di «=» non si cambia)` });
         return;
       }
       righe.add(id);
+      if (schema) {
+        problemi.push({ riga, perche: `«${scritto}» va bene, ma questa forma ha tenuto il nome di prima: l'id vero è «${id}», e il nome vale per lei` });
+      }
       if (!nome) return;
       // I nomi finiscono dentro l'HTML (titoli, `aria-label="…"`) e nelle battute, dove `{nome}`
       // diventa il nome di chi gioca: questi segni romperebbero la pagina o la frase.
@@ -95,7 +109,17 @@ export function leggiNomi(testo: string, ids?: readonly string[]): NomiLetti {
         problemi.push({ riga, perche: `«${nome}» contiene ${vietati.map((c) => `«${c}»`).join(" ")}, che nei nomi non si possono usare: resta «${id}»` });
         return;
       }
-      if (nomi.has(id)) problemi.push({ riga, perche: `«${id}» compare anche alla riga ${rigaDi.get(id)}: vale questa` });
+      const prima = nomi.get(id);
+      if (prima !== undefined && schema && !daSchema.has(id)) {
+        // Una riga a schema dopo quella con l'id vero: non conta.
+        if (prima !== nome) problemi.push({ riga, perche: `«${id}» ha già il nome «${prima}» alla riga ${rigaDi.get(id)}: vale quello, perché è scritto con l'id vero` });
+        return;
+      }
+      if (prima !== undefined && !schema && daSchema.has(id)) {
+        if (prima !== nome) problemi.push({ riga, perche: `alla riga ${rigaDi.get(id)} la stessa forma, scritta a schema, si chiama «${prima}»: vale questa, perché è scritta con l'id vero` });
+      } else if (prima !== undefined) problemi.push({ riga, perche: `«${scritto}» compare anche alla riga ${rigaDi.get(id)}: vale questa` });
+      if (schema) daSchema.add(id);
+      else daSchema.delete(id);
       if (nome.length > NOME_LUNGO) {
         problemi.push({ riga, perche: `«${nome}» ha ${nome.length} lettere: sulle carte piccole si vedrà tagliato (meglio fino a ${NOME_LUNGO})` });
       }

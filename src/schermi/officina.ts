@@ -15,7 +15,18 @@ import { disegnaSfondoRegione, urlSfondoRegione } from "../grafica/sfondo-region
 import type { Tipo } from "../motore/tipi.ts";
 import { esc, torna, type Dopo, type Schermata } from "./app.ts";
 import { htmlBusta, htmlCarta, htmlDorso, htmlLogo, htmlSigillo } from "./carta-vista.ts";
-import { corrisponde, diagnosi, estensioneAccettata, gruppiApertiDaSoli, percorsoAsset, proporzioniGiuste, vociInGruppi, type GruppoForme } from "./collezione-calcoli.ts";
+import {
+  corrisponde,
+  diagnosi,
+  eCromatica,
+  estensioneAccettata,
+  gruppiApertiDaSoli,
+  passaIlFiltro,
+  percorsoAsset,
+  proporzioniGiuste,
+  vociInGruppi,
+  type GruppoForme,
+} from "./collezione-calcoli.ts";
 import { ascoltaIndietro, copiaTesto } from "./collezione-comune.ts";
 import { avviso } from "./menu.ts";
 import { impostazioni } from "./stato.ts";
@@ -440,7 +451,7 @@ const officina: Schermata = (sezione, dati) => {
         <div class="off-mostra" role="group" aria-label="Quali mostrare">
           <button type="button" class="col-chip" data-mostra="tutte" aria-pressed="true">Tutte</button>
           <button type="button" class="col-chip" data-mostra="personalizzate" aria-pressed="false">Personalizzate</button>
-          <button type="button" class="col-chip" data-mostra="da-fare" aria-pressed="false">Da fare</button>
+          <button type="button" class="col-chip" data-mostra="da-fare" aria-pressed="false" title="Le voci ancora col disegno o il suono del gioco. Le cromatiche no: sono facoltative (se mancano, il gioco ricolora la carta normale).">Da fare</button>
         </div>
         <div class="off-cartelle" role="group" aria-label="Cartella">
           <button type="button" class="col-chip" data-cartella="tutte" aria-pressed="true">Tutte</button>
@@ -555,9 +566,14 @@ const officina: Schermata = (sezione, dati) => {
       fatti += v.fatti;
       totale += v.totale;
       const span = sezione.querySelector(`[data-conto="${id}"]`);
-      if (span) span.textContent = `${v.fatti}/${v.totale} personalizzati`;
+      // Nelle carte le cromatiche, facoltative, si contano anche a parte: sono quasi metà delle voci.
+      const crom = voci.filter((a) => a.cartella === id && eCromatica(a));
+      const dentro = crom.length ? `, di cui ${crom.filter((a) => origine(a.id) !== "ripiego").length}/${crom.length} cromatiche (facoltative)` : "";
+      if (span) span.textContent = `${v.fatti}/${v.totale} personalizzati${dentro}`;
     }
-    sezione.querySelector(".off-totale")!.innerHTML = `<b>${fatti}</b>/${totale} <span class="off-totale-parola">personalizzati</span>`;
+    const tot = sezione.querySelector<HTMLElement>(".off-totale")!;
+    tot.innerHTML = `<b>${fatti}</b>/${totale} <span class="off-totale-parola">personalizzati</span>`;
+    tot.title = "Le voci con un file tuo, su tutte quelle che puoi sostituire: cromatiche comprese, che sono facoltative.";
     // Il conto di ogni gruppo di forme: si legge chiuso, senza aprirlo per sapere se c'è qualcosa.
     for (const g of gruppi) {
       const dentro = [...g.querySelectorAll<HTMLElement>(".off-voce")];
@@ -573,11 +589,7 @@ const officina: Schermata = (sezione, dati) => {
       let qui = 0;
       for (const v of el.querySelectorAll<HTMLElement>(".off-voce")) {
         const a = perId.get(v.dataset.id!)!;
-        const o = origine(a.id);
-        const ok =
-          (cartellaScelta === "tutte" || cartellaScelta === cartella) &&
-          corrisponde(a, ricerca) &&
-          (mostra === "tutte" || (mostra === "personalizzate" ? o !== "ripiego" : o === "ripiego"));
+        const ok = (cartellaScelta === "tutte" || cartellaScelta === cartella) && corrisponde(a, ricerca) && passaIlFiltro(a, origine(a.id) !== "ripiego", mostra);
         v.hidden = !ok;
         if (ok) qui++;
       }
@@ -666,18 +678,6 @@ const officina: Schermata = (sezione, dati) => {
   };
   sezioni.addEventListener("click", async (e) => {
     const t = e.target as HTMLElement;
-    // Il titolo di un gruppo di forme: il browser lo apre o lo chiude da sé, subito dopo questo
-    // clic. Qui ci si ricorda solo cosa hai scelto tu; mentre la ricerca tiene aperto tutto, il
-    // gesto vale per adesso e non si ricorda.
-    const testa = t.closest<HTMLElement>(".off-forme-testa");
-    if (testa) {
-      const g = testa.parentElement as HTMLDetailsElement;
-      if (!gruppiApertiDaSoli(ricerca, mostra)) {
-        if (g.open) apertiDaTe.delete(g.dataset.linea!);
-        else apertiDaTe.add(g.dataset.linea!);
-      }
-      return;
-    }
     const el = t.closest<HTMLElement>(".off-voce");
     if (!el) return;
     const a = perId.get(el.dataset.id!)!;
@@ -702,6 +702,22 @@ const officina: Schermata = (sezione, dati) => {
       }
     }
   });
+  // Un gruppo di forme si apre o si chiude: col clic sul titolo, con Invio o Spazio, o perché la
+  // ricerca del browser (Ctrl+F) lo apre da sé per mostrare la parola trovata. Anche `filtra` lo
+  // apre e lo chiude: quando lo stato è quello che `filtra` gli darebbe, il gesto non è tuo e non
+  // si ricorda. «toggle» non risale, quindi lo si prende all'andata (`true`).
+  sezioni.addEventListener(
+    "toggle",
+    (e) => {
+      const g = e.target;
+      if (!(g instanceof HTMLDetailsElement) || !g.classList.contains("off-forme")) return;
+      const linea = g.dataset.linea!;
+      if (g.open === (gruppiApertiDaSoli(ricerca, mostra) || apertiDaTe.has(linea))) return;
+      if (g.open) apertiDaTe.add(linea);
+      else apertiDaTe.delete(linea);
+    },
+    true,
+  );
   sezioni.addEventListener("change", (e) => {
     const input = e.target as HTMLInputElement;
     if (!input.classList.contains("off-input")) return;
@@ -776,7 +792,14 @@ const officina: Schermata = (sezione, dati) => {
     suona("annulla");
     indietro();
   });
-  const smetti = ascoltaIndietro(indietro);
+  // Invio e Spazio sono il tasto A del gioco (`input.ts`), che ferma il resto: senza questo, da
+  // tastiera nessun titolo a scomparsa si apriva e nessun tasto dell'Officina si premeva. Qui A
+  // preme quello che ha il fuoco; le altre schermate non cambiano.
+  const smetti = ascoltaIndietro(indietro, (t, ripetuto) => {
+    if (t !== "a" || ripetuto) return;
+    const f = document.activeElement;
+    if (f instanceof HTMLElement && sezione.contains(f) && f.matches("summary, button")) f.click();
+  });
 
   voci.forEach(disegnaVoce);
   aggiornaConti();

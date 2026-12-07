@@ -134,8 +134,12 @@ export function coloreCarta(id: string): string {
  * fase le dice già il segno, quindi lì si scrive solo la base, col nome che ha (quello di
  * `nomi.txt` o il suo id): «tizzone» e accanto lo scudo con un pallino. L'id intero resta nel
  * `title`, e nella tessera e nel registro del duello la forma si chiama come sempre. Un nome
- * scritto da chi gioca, e le evolute di prima (`fiammardo`), restano come sono. Vale anche per la
- * creatura sul campo del duello, dove accanto al nome c'è già «Control 1».
+ * scritto da chi gioca, e le evolute di prima (`fiammardo`), restano come sono.
+ *
+ * La regola vale dovunque il nome stia ACCANTO al segno della via o a «Control 1»: la creatura sul
+ * campo del duello (anche nell'`aria-label`, che dice la via), il titolo del suo foglio, la tessera
+ * delle forme. Dove il nome è da solo resta l'id intero, che serve a distinguere: il registro del
+ * duello, «Evolvi …», gli elenchi da cui si sceglie.
  */
 export function nomeInTesta(id: string, nome: string): string {
   const f = FORME[id];
@@ -207,8 +211,10 @@ export function htmlTesseraForma(id: string, piede: string, aspetto?: QualeAspet
   const a = x.attacco;
   const effetto = testoAttacco(a);
   const genere = x.via ? `${NOMI_VIA[x.via]} · fase ${x.fase}` : `${x.leggendaria ? "Leggendaria" : "Base"} · ${nomeTipo(x.tipo)}`;
+  // Lo stesso nome della carta piccola accanto (`nomeInTesta`): il segno della via c'è anche qui.
+  const nome = nomeInTesta(id, x.nome);
   return `<span class="tessera-forma"><span class="tessera-forma-carta">${htmlCarta(id, { aspetto, piccola: true })}</span><span class="tessera-forma-info">
-      <span class="tessera-forma-nome">${x.via ? htmlSegnoVia(x.via, x.fase) : ""}<b>${esc(x.nome)}</b></span>
+      <span class="tessera-forma-nome">${x.via ? htmlSegnoVia(x.via, x.fase) : ""}<b${nome === x.nome ? "" : ` title="${esc(id)}"`}>${esc(nome)}</b></span>
       <span class="tessera-forma-via">${genere} · <b>PV&nbsp;${x.pv}</b></span>
       <span class="tessera-forma-att">${htmlMana(a.costo, "costo")}<span class="tessera-forma-att-nome">${esc(a.nome)}</span><b>${scrittaDanno(a)}</b></span>
       ${effetto ? `<span class="tessera-forma-effetto">${esc(effetto)}</span>` : ""}
