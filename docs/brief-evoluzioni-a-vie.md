@@ -977,3 +977,17 @@ dalla fatica: costa quanto «entro 8 turni») il premio resta 70. Il primo grupp
 per duello con la misura della fase 2 (334 vittorie libere e 173 col vecchio ripiego, come
 allora), quindi la copia dell'IA è fedele. Il secondo no (67% invece del 65% della tabella): non
 ho ritrovato lo spostamento dei semi usato allora, e ne ho preso un altro.
+
+### Fase 3: gli asset
+
+*Dal 07/12/2026.*
+
+**Il gioco legge i disegni delle forme** (il primo pezzo, anticipato). Fino ad adesso no: il
+catalogo degli asset (`src/asset/catalogo.ts`) conosceva solo le 41 carte, quindi un
+`asset/carte/fiammardo.svg` o un `asset/carte/favillo-control-1.png` finiva fra i file
+sconosciuti e il gioco usava la provvisoria. Quello che la sezione 16 diceva («o il disegno
+`asset/carte/<forma>.png` se c'è») era vero per il codice che disegna la carta, non per quello
+che trova i file. Ora ogni base è seguita nel catalogo dalle sue 6 forme, ognuna con la sua
+cromatica facoltativa: 108 forme, 278 voci nella cartella delle carte. `npm run asset` le
+riconosce e `LEGGIMI.md` le elenca, con la via, la fase e la base da cui nascono. Provato col
+server di sviluppo: nella finestra delle forme dell'album i disegni di due forme si vedono subito.

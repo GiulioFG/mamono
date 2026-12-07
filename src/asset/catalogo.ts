@@ -1,6 +1,7 @@
 import { haAspetti } from "../carte/aspetti.ts";
 import { ID_CARTE, carta, nomeTipo } from "../carte/carte.ts";
 import { BUSTE } from "../carte/buste.ts";
+import { FORME, NOMI_VIA, formeDellaLinea } from "../carte/forme.ts";
 import { PERSONAGGI } from "../avventura/personaggi.ts";
 import { MISURA_MAPPA, REGIONI } from "../avventura/regioni.ts";
 import { MUSICHE, SUONI } from "../audio/elenco.ts";
@@ -14,6 +15,7 @@ import { TIPI } from "../motore/tipi.ts";
  * mettere un file con il nome giusto nella cartella giusta:
  *
  *     asset/carte/favillo.png         → la carta di favillo, intera: su album, mano e duelli
+ *     asset/carte/favillo-control-1.png → una sua forma evoluta: nel duello, quando si evolve
  *     asset/regioni/ardenti.png       → la mappa delle Isole Ardenti
  *     asset/musica/duello.mp3         → la musica dei duelli
  *
@@ -131,6 +133,16 @@ export function misuraDi(a: Asset): string {
   return CARTELLE.find((c) => c.id === a.cartella)?.misura ?? "";
 }
 
+/**
+ * Cosa dice di una forma evoluta la colonna «Cosa»: il nome, la via con la fase e da quale base
+ * nasce. La base serve: finché il nome non è scritto in `nomi.txt` l'etichetta è l'id, e quelli
+ * delle evolute di prima («fiammardo») non dicono di chi sono.
+ */
+function etichettaForma(id: string): string {
+  const f = FORME[id];
+  return `${f.nome} — ${NOMI_VIA[f.via!]} ${f.fase}, da ${carta(f.linea).nome}`;
+}
+
 /** Cosa dice di una carta la colonna «Cosa»: il nome (o l'id) e che carta è. */
 function etichettaCarta(id: string): string {
   const c = carta(id);
@@ -146,10 +158,15 @@ function voce(cartella: string, nome: string, etichetta: string): Asset {
 /** Tutti gli asset sostituibili, nell'ordine delle cartelle. */
 export function catalogo(): Asset[] {
   return [
-    // Nell'ordine dell'album, ogni creatura seguita dalla sua cromatica.
+    // Nell'ordine dell'album, ogni creatura seguita dalla sua cromatica e poi dalle sue forme
+    // evolute (brief delle vie, §9), ognuna con la sua cromatica. Le forme non sono carte, ma un
+    // disegno ce l'hanno: senza una voce qui il loro file finiva fra quelli sconosciuti e il gioco
+    // non lo leggeva (fino al 07/12/2026). La cromatica di una forma è facoltativa: se manca, la
+    // forma di una base cromatica ricolora il disegno normale, come le carte.
     ...ID_CARTE.flatMap((id) => [
       voce("carte", id, etichettaCarta(id)),
       ...(haAspetti(id) ? [voce("carte", `${id}-cromatico`, `${carta(id).nome} — cromatica`)] : []),
+      ...formeDellaLinea(id).flatMap((f) => [voce("carte", f, etichettaForma(f)), voce("carte", `${f}-cromatico`, `${FORME[f].nome} — cromatica`)]),
     ]),
     ...PERSONAGGI.map((p) => voce("ritratti", p.id, p.nome)),
     ...REGIONI.map((r) => voce("regioni", r.id, r.nome)),

@@ -7,6 +7,7 @@ import { REGIONI } from "../src/avventura/regioni.ts";
 import { MUSICHE, SUONI } from "../src/audio/elenco.ts";
 import { NOME_LUNGO, leggiNomi, modelloNomi } from "../src/asset/nomi.ts";
 import { CREATURE } from "../src/dati/creature.ts";
+import { FORME, ID_FORME } from "../src/carte/forme.ts";
 
 describe("catalogo degli asset", () => {
   const voci = catalogo();
@@ -25,9 +26,24 @@ describe("catalogo degli asset", () => {
     for (const id of ID_CARTE) expect(ids.has(`carte/${id}`), id).toBe(true);
     for (const id of ID_CREATURE_CARTE) expect(ids.has(`carte/${id}-cromatico`), id).toBe(true);
     for (const id of ID_AIUTI) expect(ids.has(`carte/${id}-cromatico`), id).toBe(false);
-    expect(voci.filter((a) => a.cartella === "carte")).toHaveLength(ID_CARTE.length + ID_CREATURE_CARTE.length);
+    // Le carte, le cromatiche delle creature, e ogni forma evoluta con la sua cromatica.
+    expect(voci.filter((a) => a.cartella === "carte")).toHaveLength(ID_CARTE.length + ID_CREATURE_CARTE.length + 2 * ID_FORME.length);
     // Nessun id di carta finisce in «-cromatico»: l'Officina e lo script lo tolgono per sapere di che carta è.
     for (const id of ID_CARTE) expect(id.endsWith("-cromatico"), id).toBe(false);
+  });
+
+  it("ogni forma evoluta ha la sua immagine e la sua cromatica, dopo la sua base", () => {
+    expect(ID_FORME).toHaveLength(108);
+    const ordine = voci.map((a) => a.id);
+    for (const f of ID_FORME) {
+      expect(ids.has(`carte/${f}`), f).toBe(true);
+      expect(ids.has(`carte/${f}-cromatico`), f).toBe(true);
+      expect(ordine.indexOf(`carte/${f}`), f).toBeGreaterThan(ordine.indexOf(`carte/${FORME[f].linea}`));
+      expect(voci.find((a) => a.id === `carte/${f}`)!.etichetta, f).toMatch(/— (Aggro|Control|Utility) [12], da /);
+    }
+    // Le evolute di prima tengono il loro id: il disegno già fatto con quel nome vale.
+    expect(ids.has("carte/fiammardo")).toBe(true);
+    expect(ids.has("carte/favillo-control-1")).toBe(true);
   });
 
   it("le vecchie cartelle non ci sono più", () => {
@@ -60,6 +76,14 @@ describe("catalogo degli asset", () => {
 });
 
 describe("controllo della cartella", () => {
+  it("il disegno di una forma evoluta si usa, anche in .svg, e non finisce fra i file sconosciuti", () => {
+    const esito = analizza(["carte/fiammardo.svg", "carte/favillo-control-1.png", "carte/favillo-control-1-cromatico.webp"]);
+    expect(esito.usati.get("carte/fiammardo")).toBe("carte/fiammardo.svg");
+    expect(esito.usati.get("carte/favillo-control-1")).toBe("carte/favillo-control-1.png");
+    expect(esito.usati.get("carte/favillo-control-1-cromatico")).toBe("carte/favillo-control-1-cromatico.webp");
+    expect(esito.problemi).toEqual([]);
+  });
+
   it("riconosce i file buoni e spiega perché gli altri non servono", () => {
     const esito = analizza([
       "LEGGIMI.md",
