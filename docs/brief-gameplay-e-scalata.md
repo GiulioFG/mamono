@@ -58,6 +58,9 @@ senza limite.
 | Carica (Aggro) | l'attacco costa 1 mana in meno se la creatura è entrata o si è evoluta in questo turno | **+20 danni** se la creatura è entrata o si è evoluta in questo turno |
 | Peso (Control) | il prossimo attacco avversario costa 1 mana in più | nel suo prossimo turno l'avversario paga **1 mana in più per ogni evoluzione** |
 
+Il Peso conta le **azioni** di evoluzione: il salto alla fase 2 (6 mana) è una sola, e paga 1 in
+più, non 2. Anche il Risveglio è un'evoluzione, per il Peso come per la Carica (§4.4).
+
 **Gli altri effetti sul mana:**
 - Gelo, Sovraccarico, Pugno di sabbia e Acqua di fonte tolgono ancora mana: adesso rallentano la
   crescita invece del colpo.
@@ -66,10 +69,24 @@ senza limite.
 - La Rete da pesca (2 mana in più, ma non per evolvere) resta così. Se le misure dicono che non
   serve più a niente, si cambia.
 
+**L'ordine dei danni** resta quello del brief delle vie (§5), con i bonus nuovi al loro posto:
+1. il danno scritto, più i bonus: quello dell'effetto della mossa (Furia, Grazia, Sovraccarico),
+   la Carica e, dalle fasi dopo, Focolare, Branco, ninnoli e stelle. I bonus che non vengono
+   dalla mossa, tutti insieme, fanno al massimo **+40**;
+2. il Tramonto, poi il Tamburo;
+3. il ×2 della debolezza;
+4. le riduzioni, Roccia madre compresa, con il tetto di 30;
+5. se chi attacca è confuso, la metà;
+6. il minimo di 10.
+
+Riduzioni e minimo valgono solo per gli attacchi: veleno, Burrasca e Piove su di te fanno sempre
+10.
+
 **I danni si ritarano.** Prima un attacco che costava poco faceva meno danni proprio perché
 costava poco; adesso costano tutti uguale. La tabella degli attacchi (`ATTACCHI_FORME` in
 `numeri.ts`) perde la colonna del mana e riparte dai danni di oggi. Le misure (sezione 9) dicono
-dove spostarli.
+dove spostarli. In fase 1 si toccano solo quanto serve a tenere verdi le soglie: la ritaratura
+vera la fa la fase 2, che rifà i numeri per ruolo.
 
 ## 2. La preparazione: la panchina gratis
 
@@ -77,6 +94,8 @@ dove spostarli.
 - Poi ognuno sceglie **l'attiva e fino a 3 basi** per la panchina, **coperte**. Le leggendarie
   no: non sono basi.
 - Quando tutti e due sono pronti, le carte si girano **insieme**.
+- La carta in più di chi gioca per secondo si pesca **dopo** la preparazione, non prima: così
+  non sceglie la panchina fra 6 carte mentre l'altro la sceglie fra 5.
 - L'IA sceglie le sue **senza guardare le tue**. Un test lo verifica: sceglie le stesse carte,
   qualunque cosa abbia scelto tu.
 - **A video:** trascini (o tocchi) l'attiva e le basi nei posti coperti e premi «Pronto». Poi una
@@ -119,6 +138,13 @@ L'editor lo dice accanto alla regola, e consiglia **7–8 basi**.
 - **La leggendaria** resta a 6, non si evolve e non si risveglia.
 - **Evolvere** costa come adesso: 2 per la fase 1, altri 4 per la fase 2, 6 col salto.
 - **Il Risveglio** costa 4, come il passo alla fase 2. Il numero è da tarare.
+- **Se la bestia esce troppo forte.** Con la panchina gratis i suoi 3 mana non li paga più. Se le
+  misure dei ruoli (fase 2) la danno troppo forte, le leve sono, in quest'ordine:
+  - il Risveglio a 5–6 mana, oppure non prima del tuo 5° turno;
+  - la fase 2 dell'umanoide nettamente sopra la forma risvegliata.
+
+  Un limite alla preparazione (gratis solo le basi da 1, oppure 3 mana di basi in tutto)
+  cambierebbe una tua decisione: si usa solo col tuo sì.
 
 ### 4.2 Chi fa cosa
 
@@ -163,8 +189,12 @@ adesso, tutti i numeri stanno in `numeri.ts`.
   forma risvegliata, unica scelta: niente vie.
 - **La creatura resta lei.** Ha lo stesso tipo, la stessa debolezza e la stessa resistenza. Il suo
   attacco è lo stesso, con lo stesso nome e lo stesso effetto, ma fa più danni. Ha anche più PV.
-- **Danni e condizioni.** Come in ogni evoluzione, i danni restano e le condizioni si tolgono. La
-  Regressione la riporta base.
+- **Danni e condizioni.** Come in ogni evoluzione, i danni restano e le condizioni si tolgono.
+- **Conta come un'evoluzione** per la Carica (+20 nel turno del Risveglio), per il Peso (+1 mana,
+  come ogni evoluzione) e per la Rete da pesca (il suo mana non paga il Risveglio). Non ha una
+  via, quindi non entra nei conti delle vie.
+- **La Regressione non la tocca.** Con gli attacchi gratis la Regressione non costa niente: se
+  togliesse un Risveglio pagato 4 mana, si potrebbe ripeterla ogni due turni.
 - **L'abilità passiva.** In più la forma risvegliata ha un'abilità passiva, che vale finché è in campo,
   **anche in panchina**. Sulla carta è una riga sotto l'attacco.
 
@@ -172,13 +202,14 @@ adesso, tutti i numeri stanno in `numeri.ts`.
 |---|---|---|
 | tizzone | Focolare | le tue creature Brace fanno 10 danni in più |
 | muschietto | Fotosintesi | alla fine del tuo turno ognuna delle tue creature Germoglio recupera 10 PV |
-| grevo | Roccia madre | le tue creature Pietra subiscono 10 danni in meno (dentro il tetto di 30) |
+| grevo | Roccia madre | le tue creature Pietra subiscono 10 danni in meno dagli attacchi (dentro il tetto di 30) |
 | nembino | Piove su di te | alla fine di ogni tuo turno l'attiva avversaria prende 10 danni |
 | corallina | Pesciolini pulitori | le tue creature Marea non prendono condizioni |
 | fosco | Ombra qualsiasi | le tue creature Ombra non hanno debolezza |
 
 Ogni abilità viene dalla descrizione della creatura. Quelle che parlano del tipo valgono anche per
-la forma risvegliata stessa.
+la forma risvegliata stessa. Fotosintesi non conta come la cura del turno: non blocca una
+Borraccia, e una Borraccia non blocca lei.
 
 **Il nome.** Nel gioco si chiama **Risveglio**: «Tizzone si risveglia». «Megaevoluzione» è il nome
 di una meccanica dei Pokémon, e un nome tuo tiene il gioco originale.
@@ -188,7 +219,10 @@ di una meccanica dei Pokémon, e un nome tuo tiene il gioco originale.
 - **Quante.** Le forme evolute passano da **108 a 54**, più **6 forme risvegliate**: 60 in tutto.
 - **Quali spariscono.** Tutte le forme delle sei «solo base» (36) e le fasi 2 delle sei «una
   evoluzione» (18).
-- **I tuoi disegni restano tutti**: sono della linea di Favillo, che resta intera.
+- **I tuoi disegni restano tutti**: sono della linea di Favillo, che resta intera. Se ci hai scritto
+  i numeri di `VALORI.md`, come chiede la guida, dalla fase 1 non tornano più (l'attacco non ha più
+  un costo): il LEGGIMI li segnala da ridisegnare. Conviene ritoccarli dopo la fase 2, che cambia
+  anche PV e danni.
 - **Sei forme col tuo nome spariscono**: tizzonante, muschione, grevone, nembone, scogliera,
   foscuro. Spariscono anche selvarbo e marosone, che un nome non ce l'hanno.
   - Ogni linea ha un'evoluta di prima col tuo nome, quindi qualunque base diventi «solo base» ne
@@ -199,28 +233,44 @@ di una meccanica dei Pokémon, e un nome tuo tiene il gioco originale.
     `tizzone-risveglio`), e finché è vuota si chiama come la base.
 - **Il disegno della forma risvegliata.** Può avere il suo (`asset/carte/tizzone-risveglio.svg`);
   finché non c'è, usa quello della base con una cornice sua.
-- **I salvataggi non si rompono**: le forme non sono carte, e nella collezione non ci sono.
+- **I salvataggi vecchi vanno protetti.** La conversione dei salvataggi di prima (`convertiForme`
+  e `RARITA_DI_PRIMA` in `src/avventura/partita.ts`) cerca in `FORME` la linea delle 21 evolute di
+  prima, e 8 di quelle spariscono. Senza correzione un salvataggio non ancora convertito, o
+  esportato prima del 06/12, non si aprirebbe più, e «Nuova partita» ci scriverebbe sopra. Nella
+  fase 2 la linea si ricava da `ID_DI_PRIMA` (è il prefisso della chiave), e un test apre un
+  salvataggio con tutti e 8 quegli id.
 - **Obiettivi e sfide** che parlano di fasi e vie restano validi; se ne aggiunge uno per il primo
   Risveglio.
 
 ## 5. Gli eventi
 
-- **Quale.** Uno per duello fra i quattro, tutti con la stessa probabilità. Lo sceglie il seme del
-  duello all'inizio, come i mescolamenti: stesso seme, stesso evento.
+- **Quale.** Uno per duello fra i quattro, tutti con la stessa probabilità. Lo sceglie un seme
+  **derivato** da quello del duello: stesso seme, stesso evento, e i mescolamenti di oggi non
+  cambiano. Finché non è annunciato, non sta nella parte dello stato che l'IA legge.
 - **Quando.** Si annuncia **alla fine del turno 2**, cioè alla fine del 1° giro. Arriva **alla
   fine del turno 4**, cioè alla fine del 2° giro, e vale dal 3° giro fino alla fine, per tutti e
   due.
 - **Col Tramonto.** Dall'8° giro i due si sommano.
-- **Se intendevi un'altra cosa.** Se per «turno 4» intendevi il tuo 4° turno, cioè il 4° giro,
-  l'evento arriverebbe dal 5° giro: si cambia un numero solo.
 - **Niente eventi fissi**: né per isola, né per sfidante, né nella Scalata.
 
 | Evento | Cosa fa |
 |---|---|
-| **Luna piena** | 1 mana in più a ogni turno, per tutti e due, anche oltre l'8 |
-| **Burrasca** | la ritirata è gratis e senza limite (Radici e Sonno la bloccano ancora); alla fine di ogni turno l'attiva di chi ha giocato prende 10 danni |
-| **Arsura** | niente cure: Borraccia, Acqua di fonte, Rigenera e Fotosintesi non tolgono danni. Le Erbe funzionano, perché tolgono condizioni |
-| **Stelle cadenti** | chi subisce un KO pesca 1 carta e nel suo turno dopo ha 1 mana in più |
+| **Luna piena** | 1 mana in più a ogni turno, per tutti e due. Si aggiunge dopo le penalità (Gelo, Peso…) e arriva fino a 9; il massimo normale resta 8. A video, una gemma in più |
+| **Burrasca** | la ritirata è gratis, ma sempre una per turno (Radici e Sonno la bloccano ancora); alla fine di ogni turno l'attiva di chi ha giocato prende 10 danni |
+| **Arsura** | niente cure: Rigenera e Fotosintesi non tolgono danni, Borraccia e Acqua di fonte non si giocano (a video sono spente). Le Erbe funzionano, perché tolgono condizioni. Quando una creatura regredisce, i danni restano dentro i suoi PV come sempre: non è una cura, evita un KO senza attacco |
+| **Stelle cadenti** | chi subisce un KO pesca 1 carta e nel suo prossimo turno ha 1 mana in più, fino a 9. Ogni KO dà una carta, il mana in più è uno solo per turno. A mazzo vuoto non pesca, e non perde |
+
+**La fine del turno** ha un ordine fisso, e le previsioni dell'IA usano lo stesso:
+1. Fotosintesi;
+2. veleno;
+3. Burrasca;
+4. Piove su di te;
+5. risveglio dal sonno;
+6. KO e premi;
+7. Stelle cadenti;
+8. annuncio o arrivo dell'evento.
+
+Se le ultime creature di tutti e due cadono insieme, è pareggio, come adesso.
 
 **A video:**
 - all'annuncio, una scritta («Alla fine del prossimo giro: Luna piena») e il segno dell'evento
@@ -236,7 +286,7 @@ arrivo non tiene da parte le cure; con la Luna piena sa che avrà più mana.
 
 - **Le abilità delle forme risvegliate** (sezione 4.4): cinque su sei premiano le creature del loro tipo.
 - **Un effetto nuovo, Branco**: +10 danni per ogni altra tua creatura in campo dello stesso tipo
-  dell'attaccante, al massimo +30.
+  dell'attaccante, al massimo +30 (dentro il tetto dei bonus, §1).
   - Lo prende **una forma per tipo**, al posto di un effetto che nella sua linea si ripete.
   - Quali forme, si decide nella fase 3, con le misure.
 - **Nell'editor**, accanto alle regole del mazzo, c'è il conto delle basi per tipo.
@@ -255,7 +305,14 @@ più duri dei maestri. Il livello 3 nuovo:
   che vede: il tavolo e quante carte hai in mano, mai quali;
 - tiene conto dell'evento annunciato, delle abilità delle forme risvegliate e del Branco.
 
-Deve restare veloce: un suo turno dura meno di mezzo secondo su un PC normale. Campioni e Nico
+**Senza barare.** Il motore di oggi simula sullo stato vero, che contiene la tua mano e l'ordine
+del tuo mazzo: simulare lì la tua risposta vorrebbe dire leggerle. Il livello 3 simula su una
+copia in cui le carte che non ha visto sono estratte fra quelle possibili (oppure guarda solo le
+mosse pubbliche, come attacco e ritirata). Un test lo verifica, come per la preparazione: fa la
+stessa mossa se cambiano la tua mano, l'ordine dei mazzi o l'evento non ancora annunciato.
+
+Deve restare veloce: un suo turno dura meno di mezzo secondo su un PC normale. Nei test ha un
+limite di nodi (circa 5 ms per turno), così la suite resta sotto il minuto. Campioni e Nico
 giocano al livello 3, come adesso.
 
 ## 8. Rigiocare
@@ -281,33 +338,48 @@ lucchetto e una frase che dice come aprirla.
   - un duello;
   - un duello duro, col **miniboss** e un premio migliore;
   - il mercante;
-  - una sorpresa, cioè una scelta con un rischio.
+  - una sorpresa: una scelta a carte scoperte, con un prezzo dichiarato (per esempio, un ninnolo
+    in più, ma il duello dopo è col miniboss). Mai un tiro a caso: niente monete, anche qui.
 
-  Una run fa 8–10 duelli e dura circa tre quarti d'ora. Si interrompe e si riprende quando vuoi.
+  Una run fa 8–10 duelli e dura circa tre quarti d'ora. Si interrompe e si riprende quando vuoi:
+  il duello in corso si salva con la run dopo ogni azione, e riaprendo sei nello stesso punto,
+  non all'inizio. Un duello non si rigioca da capo; un pareggio sì, con un seme nuovo.
 - **Boss e miniboss si rimescolano a ogni run**, senza ripetersi nella stessa run:
   - i boss si pescano a caso fra i tre campioni e Nico;
-  - i miniboss fra i sei maestri;
+  - i miniboss fra i sei maestri; se una run ne chiede più di sei (Quota 4), si ripetono con un
+    mazzo diverso;
   - i duelli normali sono con i membri delle palestre.
-- **Gli sfidanti crescono a ogni isola.** Sulla prima giocano come nell'avventura, poi passano al
-  livello 3 e a mazzi più forti. Di quanto, lo dicono le misure.
+- **Gli sfidanti crescono a ogni isola.** Sulla prima giocano come nell'avventura: i membri al
+  livello 1, i maestri al 2. Poi a ogni isola hanno mazzi più forti. I boss giocano al livello 3.
+  Di quanto crescono, lo dicono le soglie della Scalata (§9).
 - **Le regole dei duelli** sono quelle di sempre, eventi casuali compresi.
+- **Il mazzo della run.**
+  - Una sostituzione non può portare il mazzo sotto le 4 basi.
+  - Il compagno non si sostituisce.
+  - Le offerte di carte non propongono carte che hai già nel mazzo (una copia per carta). Se
+    l'album non ne ha più, l'offerta diventa un potenziamento.
+  - Se sostituisci una carta potenziata, il potenziamento va perso.
 
 **Dopo ogni vittoria scegli 1 fra 3** offerte. Ogni offerta è una di queste tre cose:
 - una **carta** del tuo album, da mettere al posto di una del mazzo;
 - un **potenziamento** di una carta del mazzo, per questa run. Per esempio: Borraccia+ toglie 60
   danni, Taccuino+ pesca 3, una base+ ha 20 PV in più in tutte le sue forme;
 - un **ninnolo**: una regola che cambia il duello per tutta la run. Per esempio:
-  - inizi ogni duello con 2 mana invece di 1;
-  - la prima evoluzione di ogni turno costa 1 mana in meno;
+  - al tuo primo turno di ogni duello hai 2 mana invece di 1;
+  - le tue forme evolute hanno 20 PV in più;
   - le tue creature Brace fanno 10 danni in più (ce n'è uno per tipo);
   - la prima ritirata di ogni turno è gratis;
-  - all'inizio del duello cerchi una base nel mazzo e la prendi in mano.
+  - all'inizio del duello cerchi una base nel mazzo: è una delle 5 carte della mano iniziale,
+    quindi non accorcia il mazzo.
 
 I ninnoli sono quello che rende diversa ogni run, perché le combinazioni cambiano sempre. Dopo il
-miniboss scegli fra tre carte o ninnoli migliori; il boss dà un ninnolo raro.
+miniboss scegli fra tre carte o ninnoli migliori; il boss dà un ninnolo raro. Come le Quote,
+nessun ninnolo tocca le tue regole fisse: per questo non ce n'è uno che fa costare meno le
+evoluzioni.
 
-**I veterani.** Ogni KO dà una **stella** alla creatura che l'ha fatto, fino a 3. Ogni stella vale
-**+10 danni** per il resto della run, in tutte le sue forme, e si vede sulla carta.
+**I veterani.** Ogni KO fatto con un attacco dà una **stella** alla creatura che l'ha fatto, fino
+a 3; veleno, Burrasca e Piove su di te non ne danno. Ogni stella vale **+10 danni** per il resto
+della run, in tutte le sue forme (dentro il tetto dei bonus, §1), e si vede sulla carta.
 
 **Il mercante** vende carte, potenziamenti e ninnoli. Si paga in **perle**, che si guadagnano nei
 duelli della run e finiscono con lei.
@@ -339,7 +411,9 @@ duelli della run e finiscono con lei.
 - **Il livello.** Ogni base ha un livello di **maestria da 0 a 5**.
 - **Come sale.** Sale con le run in cui porti la base, anche quando perdi:
   - il compagno prende 3 punti per ogni duello vinto e 1 per ogni duello perso;
-  - le altre basi del mazzo prendono 1 punto per ogni duello vinto.
+  - le altre basi del mazzo prendono 1 punto per ogni duello vinto;
+  - della Scalata del giorno conta solo il primo tentativo, e un compagno prestato non prende
+    punti: così la cromatica non si fa in una sera.
 - **I premi sono solo estetici**, così le misure restano vere:
 
   | Livello | Premio |
@@ -359,7 +433,8 @@ duelli della run e finiscono con lei.
   - il colpo più forte;
   - i KO.
 - **La Scalata del giorno** è una run di un'isola sola, uguale per tutto il giorno:
-  - compagno, mappa, sfidanti e ricompense vengono dalla data;
+  - compagno, mappa, sfidanti e ricompense vengono dalla data; i mescolamenti dei duelli no,
+    cambiano a ogni tentativo, così la run non si impara a memoria;
   - se il compagno non ce l'hai, il gioco te lo presta;
   - la riprovi quante volte vuoi, e conta il record;
   - la prima volta che la vinci c'è un premio piccolo.
@@ -369,8 +444,9 @@ duelli della run e finiscono con lei.
 - **Quando si apre.** Dopo Nico: nella scelta della regione compare la **Seconda traversata**.
 - **Com'è.** Stesse isole, stesse palestre e stessi sfidanti, ognuno al suo posto (qui niente
   rimescolamento: ogni palestra tiene il suo tipo e il suo maestro), ma con **mazzi rifatti più forti**
-  (più fasi 2, forme risvegliate e leggendarie) e **tutti al livello 3**.
-- **I premi.** I sigilli sono d'argento, e i premi sono nuovi: più Conchiglie e le cornici.
+  (più leggendarie e aiuti migliori) e **tutti al livello 3**.
+- **I premi.** I sigilli sono d'argento, e i premi sono nuovi: più Conchiglie e cornici della
+  traversata, diverse da quelle della Maestria.
 - **Niente eventi fissi**: gli eventi restano quelli casuali di ogni duello.
 - **La prima traversata** resta com'è, rivincite comprese.
 
@@ -385,33 +461,59 @@ Le soglie del brief delle vie (§14) restano:
 
 Se ne aggiungono altre:
 - **chi comincia** vince fra il 40 e il 60% delle volte. Con gli attacchi gratis chi gioca per
-  secondo attacca subito, e ha già una carta in più;
+  secondo attacca subito, e ha già una carta in più. La prima correzione è già nel §2: la carta in
+  più si pesca dopo la preparazione. Se non basta, le altre leve («nessuno attacca nel 1° giro»,
+  oppure «chi comincia ha 2 mana al primo turno») cambiano una tua decisione: le sceglie tu;
 - **i tre ruoli a confronto**, con mazzi di soli ruoli uguali e degli stessi tipi: nessun ruolo
   vince fuori dal 40–60%;
 - **la durata**: un duello fra mazzi iniziali dura in media fra 6 e 10 giri;
 - **gli eventi**: con ognuno dei quattro le soglie qui sopra restano vere, e nessun evento sposta
   la durata media di più di due giri;
 - **il livello 3** vince almeno il 60% delle volte contro il livello 2, con lo stesso mazzo da tutte
-  e due le parti;
-- **la Scalata**: il giocatore automatico (livello 2, scelte semplici) vince una run alla Quota 0
-  fra il 25 e il 60% delle volte, alla Quota 10 meno del 10%.
+  e due le parti. Oggi sta al 48%: se entro il mezzo secondo per turno non ci arriva, se ne parla
+  con te;
+- **la Scalata**, con soglie per duello e non per run: una run è una catena, e per vincerne una su
+  quattro in 9 duelli servirebbe l'86% a duello. Alla Quota 0 il giocatore automatico (livello 2,
+  scelte semplici) vince almeno 9 duelli normali su 10, i miniboss fra il 70 e l'85% delle volte e
+  i boss fra il 55 e il 75%: ne viene circa una run su dieci, e chi sceglie bene fa di più. Alla
+  Quota 10 vince meno di una run su 50. Anche la soglia del mazzo vuoto si misura qui, perché
+  Taccuino+ e i ninnoli toccano l'orologio.
 
-Come adesso, i test guardano pochi semi e stanno sotto il minuto. Le misure lunghe le fanno gli
-script in `scripts/`.
+**Dove si misura.** I test guardano pochi semi e stanno sotto il minuto, e ci sono già vicini: «i
+tre mazzi iniziali si battono» da solo prende 35 s. Una banda come 40–60% su pochi semi scatta per
+caso, quindi nei test i margini sono larghi e la misura vera la fa uno script in `scripts/`.
+
+| Soglia | Dove | Da quando |
+|---|---|---|
+| mazzi iniziali, coppie di vie, ogni via, mazzo vuoto, 12° turno | test, come adesso | ora |
+| chi comincia | test, contato sui duelli che i test giocano già | fase 1 |
+| durata | contata nei test dalla fase 1; la soglia dalla fase 2, che rifà i numeri | fase 2 |
+| tre ruoli | script; nei test un caso solo, con margini larghi | fase 2 |
+| eventi | script; nei test un duello per evento | fase 3 |
+| livello 3 | script; nei test il limite di nodi e la prova che non bara (§7) | fase 3 |
+| Scalata | script | fase 5 |
 
 ## 10. Ordine dei lavori
 
 Ogni fase finisce col gioco giocabile, i test verdi e una revisione fatta da un agente separato.
 
 1. **Le regole.**
-   - Attacchi gratis, preparazione con la panchina coperta, almeno 4 basi, Carica e Peso nuovi.
-   - L'IA aggiornata: non spende più mana per attaccare.
+   - Attacchi gratis, preparazione con la panchina coperta e la carta in più dopo, almeno 4 basi,
+     Carica e Peso nuovi, l'ordine dei danni.
+   - L'IA aggiornata:
+     - non spende più mana per attaccare;
+     - Gelo, Peso e Pugno di sabbia valgono per quanto rallentano la crescita, non più il colpo;
+     - sceglie attiva e panchina senza guardare le tue;
+     - il livello 1 ha un'ingenuità nuova, perché quella di oggi (spendere senza tenere il mana per
+       attaccare) non esiste più.
    - A video, il campo senza i costi d'attacco e la preparazione nuova.
-   - Le misure.
+   - Le misure: a fine fase valgono le soglie di oggi più «chi comincia».
 2. **Le creature.**
    - I tre ruoli, i costi per ruolo, le forme che restano, il Risveglio con le abilità, i numeri.
+   - La conversione dei salvataggi vecchi senza passare da `FORME` (§4.5).
    - I mazzi iniziali e quelli degli sfidanti rifatti per i ruoli nuovi.
-   - L'IA che sa usare il Risveglio e le abilità.
+   - L'IA che sa usare il Risveglio e le abilità, e colpire la panchina quando serve (Piove su di
+     te funziona anche da lì).
    - Album, editor, Bottega e obiettivi aggiornati.
    - Le misure.
 3. **La profondità.**
@@ -422,6 +524,7 @@ Ogni fase finisce col gioco giocabile, i test verdi e una revisione fatta da un 
    - L'elenco delle forme che restano e di quelle che spariscono, e le righe delle forme risvegliate.
    - `LEGGIMI.md` e `VALORI.md`.
    - L'Officina e la carta della forma risvegliata.
+   - Il LEGGIMI dice quali tuoi disegni hanno i numeri vecchi.
    - Come sempre, i file che hai già in `asset/` non li tocco.
 5. **La Scalata.**
    - Mappa e duelli, con boss e miniboss rimescolati.
@@ -435,6 +538,11 @@ Scalata prende l'idea della mappa e dei ninnoli, ma con codice suo.
 
 ## 11. Da tarare
 
-Le scelte sono fatte (tabella in cima). Restano i numeri, da tarare giocando e con le misure: il
-costo del Risveglio (4) e tutti i numeri delle sezioni 1, 4, 5, 6 e 8. Come adesso, stanno in
-`numeri.ts`.
+Le scelte sono fatte (tabella in cima). Dopo la revisione del brief sono scritte anche le regole di
+dettaglio: l'ordine dei danni (§1), il Risveglio come evoluzione (§4.4), la fine del turno (§5),
+il livello 3 che non bara (§7), il mazzo della run (§8.1). Restano i numeri, da tarare giocando e
+con le misure: il costo del Risveglio (4), il tetto dei bonus (+40) e tutti i numeri delle sezioni
+1, 4, 5, 6 e 8. Come adesso, stanno in `numeri.ts`.
+
+Due leve cambierebbero una tua decisione, quindi si usano solo col tuo sì: quella per chi comincia
+(§9) e il limite alla preparazione (§4.1).
