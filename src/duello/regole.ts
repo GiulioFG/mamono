@@ -1,6 +1,7 @@
-import { carta, eBase } from "../carte/carte.ts";
-import { costoEvoluzione, evoluzioniDi, forma, formaPrecedente, NOMI_VIA } from "../carte/forme.ts";
-import type { CartaAiuto, Condizione } from "../carte/modello.ts";
+import { carta, eBase, nomeAbilita } from "../carte/carte.ts";
+import { costoEvoluzione, eRisvegliata, evoluzioniDi, forma, formaPrecedente, NOMI_VIA } from "../carte/forme.ts";
+import type { Abilita, CartaAiuto, Condizione, Creatura } from "../carte/modello.ts";
+import type { Tipo } from "../motore/tipi.ts";
 import {
   BONUS_TAMBURO,
   CARTE_LENTE,
@@ -9,6 +10,8 @@ import {
   CURA_BORRACCIA,
   DANNO_FIONDA,
   DANNO_VELENO,
+  FOCOLARE,
+  FOTOSINTESI,
   MANA_MASSIMO,
   MANA_PRIMO_TURNO_SECONDO,
   MANA_RETE,
@@ -17,12 +20,15 @@ import {
   MANO_ZAINO,
   MOLTIPLICATORE_DEBOLEZZA,
   PESCA_TACCUINO,
+  PIOVE_SU_DI_TE,
   POSTI_PANCHINA,
   PREMI,
   RIDUZIONE_SCUDO,
+  ROCCIA_MADRE,
   SCARTI_NEBBIA,
   SCONTO_RESISTENZA,
   SOVRACCARICO_FONTE,
+  TETTO_BONUS,
   TETTO_RIDUZIONI,
   TRAMONTO_DAL_GIRO,
   TRAMONTO_PER_GIRO,
@@ -57,8 +63,8 @@ export {
  * - La preparazione è gratis e coperta: ognuno sceglie fra le basi in mano l'attiva e fino a 3
  *   creature per la panchina, senza vedere quelle dell'altro; quando tutti e due sono pronti si
  *   girano insieme, e solo allora si pescano le carte in più: quella di chi gioca per secondo e
- *   quelle dei rimescolamenti. Dopo, la panchina (3 posti) si riempie pagando: una base 1 o 2 mana,
- *   una leggendaria 6.
+ *   quelle dei rimescolamenti. Dopo, la panchina (3 posti) si riempie pagando: una base 1, 2 o 3
+ *   mana secondo il ruolo, una leggendaria 6.
  * - Il MANA: al tuo primo turno 1, poi uno in più a ogni tuo turno fino a `MANA_MASSIMO`; chi
  *   gioca per secondo, al suo primo turno, ne ha `MANA_PRIMO_TURNO_SECONDO`, una volta sola. Si
  *   ricarica tutto a ogni turno; quello che non spendi si perde. Paga la crescita (evocare,
@@ -68,14 +74,21 @@ export {
  *   base alla fase 1 costa 2, dalla fase 1 alla fase 2 della sua via 4, dalla base alla fase 2
  *   (il salto) 6; col Peso avversario ogni evoluzione costa uno in più, e il salto ne è una sola.
  *   Niente turno d'attesa; i danni restano, le condizioni si tolgono. Il mana della Rete da pesca
- *   non paga le evoluzioni.
+ *   non paga le evoluzioni. Quante evoluzioni ha una base lo dice il suo ruolo; la bestia non ne
+ *   ha, ma si RISVEGLIA (4 mana): per Carica, Peso e Rete è un'evoluzione come le altre.
+ * - Le forme risvegliate hanno un'ABILITÀ che vale finché sono in campo, anche in panchina
+ *   (`abilitaInCampo`): Focolare e Roccia madre stanno nel conto del colpo, Ombra qualsiasi toglie
+ *   la debolezza, Pesciolini pulitori ferma le condizioni, Fotosintesi e Piove su di te agiscono a
+ *   fine turno.
  * - A ogni turno: si pesca (chi non può pescare perde), poi in qualunque ordine finché c'è mana:
  *   evocare, evolvere, aiuti, al massimo una ritirata. Il turno finisce con l'attacco
  *   dell'attiva (uno, gratis) o passando. Chi comincia non attacca nel suo primo turno.
- * - Il danno si conta così: danno scritto più il bonus dell'effetto (Carica compresa), più
- *   Tramonto e Tamburo, per 2 con la debolezza, meno Corazza, Scudo e resistenza (al massimo 30 in
- *   tutto), metà se l'attaccante è confuso (alla decina per difetto), e mai meno di 10
- *   (`calcolaColpo`).
+ * - Il danno si conta così: danno scritto più il bonus dell'effetto, più quelli che non vengono
+ *   dalla mossa (Carica e Focolare, insieme al massimo 40), più Tramonto e Tamburo, per 2 con la
+ *   debolezza, meno Corazza, Scudo, resistenza e Roccia madre (al massimo 30 in tutto), metà se
+ *   l'attaccante è confuso (alla decina per difetto), e mai meno di 10 (`calcolaColpo`).
+ * - La FINE DEL TURNO ha un ordine fisso (`fineTurno`): Fotosintesi, veleno, Piove su di te,
+ *   sveglia, KO e premi.
  * - Niente monete: le condizioni sono certe. AVVELENATO 10 danni alla fine di ogni turno;
  *   ADDORMENTATO non attacca né si ritira nel suo prossimo turno, e si sveglia alla fine di quel
  *   turno; CONFUSO il suo prossimo attacco fa metà. Tornare in panchina o evolvere le toglie.
@@ -437,9 +450,48 @@ function rallenta(s: StatoDuello, lato: Lato, fai: () => void): void {
   s.giocatori[lato].rallentatoAlTurno = s.turno + 1;
 }
 
+/**
+ * `lato` ha in campo, attiva o panchina, la forma risvegliata con l'abilità `a`? Le abilità valgono
+ * anche dalla panchina (brief del gameplay nuovo, §4.4). Si guarda chi c'è e non i PV: a fine turno
+ * una creatura a 0 PV resta in campo fino al passo dei KO (il sesto, §5), e fino ad allora la sua
+ * abilità vale. Un ciclo e non un array nuovo: la chiama `calcolaColpo`, cioè migliaia di volte a
+ * ogni mossa dell'IA.
+ */
+export function abilitaInCampo(s: StatoDuello, lato: Lato, a: Abilita): boolean {
+  const g = s.giocatori[lato];
+  if (g.attiva && forma(g.attiva.carta).abilita === a) return true;
+  for (const ig of g.panchina) if (forma(ig.carta).abilita === a) return true;
+  return false;
+}
+
+/**
+ * La debolezza di `c`, creatura di `lato`, adesso: nessuna per le Ombra con Ombra qualsiasi in
+ * campo (§4.4), quella scritta per tutti gli altri. La usano il conto dei danni e il livello 3
+ * dell'IA, che sceglie l'attiva guardando i tipi.
+ */
+export function debolezzaIn(s: StatoDuello, lato: Lato, c: Creatura): Tipo | null {
+  return c.tipo === "ombra" && abilitaInCampo(s, lato, "ombra-qualsiasi") ? null : c.debolezza;
+}
+
+/**
+ * `ig`, creatura di `lato`, non prende condizioni: è una Marea e c'è Pesciolini pulitori in campo
+ * (§4.4). Ferma le condizioni nuove; quelle che una Marea aveva già restano finché non se ne vanno
+ * da sé, perché il brief dice «non prendono». La guardano le regole e l'IA, che così non conta un
+ * veleno che non attacca.
+ */
+export function immuneAlleCondizioni(s: StatoDuello, lato: Lato, ig: InGioco): boolean {
+  return forma(ig.carta).tipo === "marea" && abilitaInCampo(s, lato, "pesciolini-pulitori");
+}
+
 function applicaCondizione(s: StatoDuello, lato: Lato, c: Condizione): void {
   const ig = s.giocatori[lato].attiva;
   if (!ig) return;
+  // Prima del sonno: chi non prende condizioni non dorme proprio, quindi non c'è un «appena
+  // svegliato» da scrivere.
+  if (immuneAlleCondizioni(s, lato, ig)) {
+    messaggio(s, `${nomeAbilita("pesciolini-pulitori")}: ${chi(s, lato, ig)} non prende condizioni.`, lato);
+    return;
+  }
   if (c === "addormentato" && ig.dormitaAlTurno === s.turno - 1) {
     messaggio(s, `${chi(s, lato, ig)} si è appena svegliato: non si riaddormenta subito.`, lato);
     return;
@@ -460,7 +512,8 @@ function regredisci(s: StatoDuello, lato: Lato): void {
   if (!ig || pvRimasti(ig) === 0) return;
   const prima = formaPrecedente(ig.carta);
   if (!prima) {
-    messaggio(s, `${chi(s, lato, ig)} non ha una forma di prima: non regredisce.`, lato);
+    const perche = eRisvegliata(ig.carta) ? "si è risvegliato, e il Risveglio non si disfa" : "non ha una forma di prima";
+    messaggio(s, `${chi(s, lato, ig)} ${perche}: non regredisce.`, lato);
     return;
   }
   if (ig.regreditaAlTurno === s.turno - 2) {
@@ -731,15 +784,58 @@ function iniziaTurno(s: StatoDuello, lato: Lato): void {
 }
 
 /**
- * Fra un turno e l'altro: il mana avanzato si perde; poi il veleno su tutte e due le attive (prima
- * quella di chi ha appena giocato), la sveglia per chi ha dormito in questo suo turno, i KO che ne
- * vengono fuori, e il turno dell'altro.
+ * I danni che avrà `c`, creatura di `lato`, dopo i passi della fine del turno di `giocato` che
+ * toccano i PV (Fotosintesi, veleno, Piove su di te), prima dei KO: le previsioni dell'IA (§5
+ * vuole che usino l'ordine delle regole). `attiva` dice dove sarà a fine turno: veleno e pioggia
+ * toccano solo l'attiva. I danni possono superare i PV: è il KO del sesto passo.
+ *
+ * L'ordine conta perché la cura viene prima: una Germoglio avvelenata a 10 PV con la Fotosintesi
+ * resta a 10 e non cade. `fineTurno` fa gli stessi passi, scrivendoli nel registro; un test
+ * confronta le due su duelli interi.
+ */
+export function danniAFineTurno(
+  s: StatoDuello,
+  giocato: Lato,
+  lato: Lato,
+  c: Pick<InGioco, "carta" | "danni" | "veleno">,
+  attiva: boolean,
+): number {
+  let danni = c.danni;
+  if (lato === giocato && forma(c.carta).tipo === "germoglio" && abilitaInCampo(s, giocato, "fotosintesi")) danni = Math.max(0, danni - FOTOSINTESI);
+  if (attiva && c.veleno) danni += DANNO_VELENO;
+  if (attiva && lato !== giocato && abilitaInCampo(s, giocato, "piove-su-di-te")) danni += PIOVE_SU_DI_TE;
+  return danni;
+}
+
+/**
+ * Fra un turno e l'altro, nell'ordine fisso del brief del gameplay nuovo (§5). Prima il mana
+ * avanzato si perde, poi:
+ * 1. Fotosintesi: le creature Germoglio di chi ha giocato, anche in panchina;
+ * 2. il veleno sulle due attive, prima quella di chi ha giocato;
+ * 3. (la Burrasca, fase 3);
+ * 4. Piove su di te: l'attiva dell'altro, se chi ha giocato ha la pioggia;
+ * 5. la sveglia per chi ha dormito in questo suo turno;
+ * 6. i KO e i premi;
+ * 7. (le Stelle cadenti, fase 3);
+ * 8. (l'annuncio o l'arrivo dell'evento, fase 3);
+ * poi il turno dell'altro. Le previsioni dell'IA fanno gli stessi passi (`danniAFineTurno`).
  */
 function fineTurno(s: StatoDuello): void {
   const giocato = s.diTurno;
   const g = s.giocatori[giocato];
   g.mana = 0;
   g.manaRete = 0;
+  // 1. Fotosintesi. Non è la cura del turno (§4.4): non guarda né segna `curaFatta`, così una
+  // Borraccia non la blocca e lei non blocca una Borraccia.
+  if (abilitaInCampo(s, giocato, "fotosintesi")) {
+    const curate = posti(g).filter((p) => {
+      const ig = prendi(g, p)!;
+      return forma(ig.carta).tipo === "germoglio" && ig.danni > 0;
+    });
+    if (curate.length) messaggio(s, `${nomeAbilita("fotosintesi")}: le creature Germoglio si riprendono.`, giocato);
+    for (const p of curate) cura(s, giocato, p, FOTOSINTESI);
+  }
+  // 2. Il veleno.
   for (const l of [giocato, altro(giocato)]) {
     const ig = s.giocatori[l].attiva;
     if (ig?.veleno) {
@@ -747,7 +843,15 @@ function fineTurno(s: StatoDuello): void {
       colpisci(s, l, "attiva", DANNO_VELENO);
     }
   }
-  // Il sonno dura un turno di chi dorme: si sveglia alla fine del SUO turno, non di quello in cui
+  // 3. La Burrasca (fase 3 del brief, con gli eventi): qui, fra il veleno e la pioggia, l'attiva di
+  //    chi ha giocato prenderà i suoi 10. Da scrivere anche in `danniAFineTurno`.
+  // 4. Piove su di te: sempre 10, come il veleno (niente riduzioni, niente minimo, niente Tramonto).
+  const suaAttiva = s.giocatori[altro(giocato)].attiva;
+  if (suaAttiva && abilitaInCampo(s, giocato, "piove-su-di-te")) {
+    messaggio(s, `${nomeAbilita("piove-su-di-te")}: piove su ${chi(s, altro(giocato), suaAttiva)}.`, giocato);
+    colpisci(s, altro(giocato), "attiva", PIOVE_SU_DI_TE);
+  }
+  // 5. Il sonno dura un turno di chi dorme: si sveglia alla fine del SUO turno, non di quello in cui
   // si è addormentato (sennò non perderebbe niente).
   const mia = g.attiva;
   if (mia?.stato === "addormentato") {
@@ -755,8 +859,12 @@ function fineTurno(s: StatoDuello): void {
     mia.dormitaAlTurno = s.turno;
     registra(s, { v: "condizione", lato: giocato, condizione: "guarita", testo: `${chi(s, giocato, mia)} si sveglia.` });
   }
+  // 6. I KO e i premi.
   controllaKO(s);
   if (s.fase === "fine") return;
+  // 7. Le Stelle cadenti (fase 3): chi ha subìto un KO pesca e avrà un mana in più. Qui, dopo i KO
+  //    e prima della promozione, così contano anche quelli di questa fine turno.
+  // 8. L'annuncio (fine del turno 2) o l'arrivo (fine del turno 4) dell'evento (fase 3).
   if (s.daPromuovere.length) {
     s.fase = "promozione";
     s.dopoPromozione = "inizio-turno";
@@ -860,11 +968,15 @@ export function costoEvolvere(s: StatoDuello, lato: Lato, da: string, a: string,
 
 /**
  * Il colpo di `att` (di `lato`) su `dif`, l'attiva avversaria, nel turno `turno`, nell'ordine del
- * brief delle vie (§5): danno scritto più il bonus dell'effetto (la Carica se `att` è entrata o si
- * è evoluta in quel turno); più Tramonto e Tamburo; per 2 con la debolezza; meno Corazza, Scudo e
- * resistenza (al massimo `TETTO_RIDUZIONI` in tutto, niente con lo Sfondamento); metà se
+ * brief del gameplay nuovo (§1): danno scritto più il bonus dell'effetto della mossa (Furia,
+ * Grazia, Sovraccarico) e quelli che dalla mossa non vengono, la Carica se `att` è entrata o si è
+ * evoluta in quel turno e il Focolare, questi insieme al massimo `TETTO_BONUS`; più Tramonto e
+ * Tamburo; per 2 con la debolezza (che Ombra qualsiasi toglie); meno Corazza, Scudo, resistenza e
+ * Roccia madre (al massimo `TETTO_RIDUZIONI` in tutto, niente con lo Sfondamento); metà se
  * l'attaccante è confuso, alla decina per difetto; mai meno di `COLPO_MINIMO`. Pura: la usano le
- * regole, l'IA e l'interfaccia, quindi le previsioni sono esatte.
+ * regole, l'IA e l'interfaccia, quindi le previsioni sono esatte. Le abilità si leggono dal campo
+ * di `s`: l'IA che vuole sapere cosa farebbe una forma che ancora non c'è le passa uno stato dove
+ * c'è già.
  */
 export function calcolaColpo(
   s: StatoDuello,
@@ -876,15 +988,19 @@ export function calcolaColpo(
   const ca = forma(att.carta);
   const cd = forma(dif.carta);
   const e = ca.attacco.effetto;
+  const suo = altro(lato);
   let d = ca.attacco.danno;
   if (e?.e === "furia" && att.danni > 0) d += e.danno;
   if (e?.e === "grazia" && pvRimasti(dif) * 2 <= cd.pv) d += e.danno;
   if (e?.e === "sovraccarico") d += e.danno;
-  if (e?.e === "carica" && att.entrataAlTurno === turno) d += e.danno;
+  let fuoriMossa = 0;
+  if (e?.e === "carica" && att.entrataAlTurno === turno) fuoriMossa += e.danno;
+  if (ca.tipo === "brace" && abilitaInCampo(s, lato, "focolare")) fuoriMossa += FOCOLARE;
+  d += Math.min(TETTO_BONUS, fuoriMossa);
   d += bonusTramonto(turno);
   if (s.giocatori[lato].tamburoAlTurno === turno) d += BONUS_TAMBURO;
   let effetto: "debolezza" | "resistenza" | null = null;
-  if (cd.debolezza === ca.tipo) {
+  if (debolezzaIn(s, suo, cd) === ca.tipo) {
     d *= MOLTIPLICATORE_DEBOLEZZA;
     effetto = "debolezza";
   }
@@ -896,6 +1012,7 @@ export function calcolaColpo(
     }
     if (dif.corazza && vale(dif.corazza.fino, turno)) r += dif.corazza.quanto;
     if (dif.scudo && vale(dif.scudo.fino, turno)) r += dif.scudo.quanto;
+    if (cd.tipo === "pietra" && abilitaInCampo(s, suo, "roccia-madre")) r += ROCCIA_MADRE;
     d -= Math.min(TETTO_RIDUZIONI, r);
   }
   if (att.stato === "confuso") d = Math.floor(d / 20) * 10;
@@ -1377,8 +1494,12 @@ export function esegui(s0: StatoDuello, lato: Lato, az: Azione): StatoDuello {
       ig.veleno = false;
       ig.stato = null;
       // La via nella frase: è un'informazione pubblica (brief §3), e nel registro resta anche dopo.
+      // Il Risveglio una via non ce l'ha: la frase dice l'abilità, che da adesso vale (§4.4).
       const nuova = forma(az.forma);
-      registra(s, { v: "evolve", lato, carta: az.forma, da, posto: az.posto, costo, testo: `${prima} si evolve in ${nuova.nome}: via ${NOMI_VIA[nuova.via!]}, fase ${nuova.fase}!` });
+      const testo = nuova.via
+        ? `${prima} si evolve in ${nuova.nome}: via ${NOMI_VIA[nuova.via]}, fase ${nuova.fase}!`
+        : `${prima} si risveglia: ${nomeAbilita(nuova.abilita!)}!`;
+      registra(s, { v: "evolve", lato, carta: az.forma, da, posto: az.posto, costo, testo });
       break;
     }
     case "aiuto":

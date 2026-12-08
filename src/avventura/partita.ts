@@ -1,7 +1,7 @@
 import { aspettoBase, chiaveAspetto, chiaveDiOggi, eBase, leggiChiave, type Aspetto } from "../carte/aspetti.ts";
 import { apriBusta, type SerieBusta } from "../carte/buste.ts";
 import { CARTE } from "../carte/carte.ts";
-import { FORME, VIE_IN_ORDINE } from "../carte/forme.ts";
+import { eRisvegliata, FORME, ID_DI_PRIMA, VIE_IN_ORDINE } from "../carte/forme.ts";
 import { mazzoIniziale, problemiMazzo } from "../carte/mazzi.ts";
 import type { Rarita, Via } from "../carte/modello.ts";
 import type { Lato, Voce } from "../duello/regole.ts";
@@ -88,6 +88,12 @@ export interface Contatori {
   fasi2: number;
   /** I duelli vinti in cui avevi evoluto in tutte e tre le vie, in quello stesso duello. */
   vittorieTreVie: number;
+  /**
+   * Dall'08/12/2026 (fase 2 del brief del gameplay nuovo): le tue creature risvegliate nei duelli.
+   * Il Risveglio non ha una via, quindi non entra in `evoluzioni`; serve all'obiettivo del primo
+   * Risveglio, e come gli altri parte da zero.
+   */
+  risvegli: number;
 }
 
 export const POSTI_MAZZO = 4;
@@ -127,6 +133,7 @@ function campiNuovi(): Pick<Partita, "conchiglie" | "aspetti" | "aspettoScelto" 
       evoluzioni: { aggro: 0, control: 0, utility: 0 },
       fasi2: 0,
       vittorieTreVie: 0,
+      risvegli: 0,
     },
   };
 }
@@ -167,6 +174,7 @@ export function leggiSalvataggio(p: Partita): { partita: Partita; conchiglie: nu
     evoluzioni: Object.fromEntries(VIE_IN_ORDINE.map((v) => [v, num(ev[v])])) as Record<Via, number>,
     fasi2: num(c.fasi2),
     vittorieTreVie: num(c.vittorieTreVie),
+    risvegli: num(c.risvegli),
   };
   q.sfide =
     p.sfide && typeof p.sfide.giorno === "string" && Array.isArray(p.sfide.vinte)
@@ -195,9 +203,10 @@ export function leggiSalvataggio(p: Partita): { partita: Partita; conchiglie: nu
  * La rarità che avevano le evolute e le supreme quando erano carte (fino al 06/12/2026, brief
  * delle vie): serve solo a pagarle come doppioni di allora quando un salvataggio di prima le
  * converte. Le rare erano le prime evolute delle linee più forti e le tre supreme; le altre non
- * comuni. Le chiavi sono gli id che quelle carte avevano, e che le forme hanno tenuto (`forme.ts`).
+ * comuni. Le chiavi sono gli id che quelle carte avevano: sono i valori di `ID_DI_PRIMA`, e un
+ * test controlla che siano proprio quelli.
  */
-const RARITA_DI_PRIMA: Record<string, Rarita> = {
+export const RARITA_DI_PRIMA: Record<string, Rarita> = {
   fiammardo: "rara", fiammagno: "rara", tizzonante: "noncomune", ceneraccio: "noncomune",
   muschione: "rara", selvarbo: "rara", frondosa: "noncomune", quercione: "rara",
   grevone: "rara", basaltone: "noncomune", macigno: "noncomune",
@@ -207,8 +216,20 @@ const RARITA_DI_PRIMA: Record<string, Rarita> = {
 };
 
 /**
+ * La linea di ogni evoluta di prima, dal suo id: è il prefisso della chiave di `ID_DI_PRIMA`
+ * («tizzone-aggro-1» → «tizzone»). Non si chiede a `FORME`, come si faceva fino alla fase 2 del
+ * brief del gameplay nuovo: otto di quelle forme non ci sono più (§4.5), e `FORME["tizzonante"]`
+ * avrebbe fatto lanciare la lettura. Un salvataggio che non si apre, a «Nuova partita», si
+ * sovrascrive.
+ */
+const LINEA_DI_PRIMA: Record<string, string> = Object.fromEntries(
+  Object.entries(ID_DI_PRIMA).map(([schema, id]) => [id, schema.replace(/-(aggro|control|utility)-[12]$/, "")]),
+);
+
+/**
  * Le evolute e le supreme di un salvataggio di prima, che adesso sono forme e non carte (brief
  * delle vie, §10). Cambia `q` sul posto e dice quante Conchiglie valgono (da dare a parte).
+ * Valgono anche quelle che come forme non esistono più: la linea la dice `LINEA_DI_PRIMA`.
  *
  * - La prima copia diventa la BASE della sua linea, se manca: chi aveva solo Fiammardo deve poter
  *   ancora arrivarci. Se la base c'è già, vale come un doppione di allora (`RARITA_DI_PRIMA`).
@@ -231,7 +252,7 @@ function convertiForme(q: Partita): number {
     }
     if (typeof n !== "number" || !(n > 0)) continue;
     // «fiammardo/notturno/cromatico» → «favillo/notturno/cromatico»: i temi li sistema poi `aspettiDiOggi`.
-    const nuova = [FORME[id].linea, ...resto].join("/");
+    const nuova = [LINEA_DI_PRIMA[id], ...resto].join("/");
     aspetti[nuova] = (typeof aspetti[nuova] === "number" ? aspetti[nuova] : 0) + n;
     if (resto.at(-1) === "cromatico") cromatiche.set(id, (cromatiche.get(id) ?? 0) + n);
   }
@@ -239,7 +260,7 @@ function convertiForme(q: Partita): number {
   for (const [id, k] of Object.entries(q.aspettoScelto ?? {})) if (!vecchia(id)) aspettoScelto[id] = k;
   for (const [id, k] of Object.entries(q.aspettoScelto ?? {})) {
     if (!vecchia(id) || typeof k !== "string") continue;
-    const linea = FORME[id].linea;
+    const linea = LINEA_DI_PRIMA[id];
     const [carta, ...resto] = k.split("/");
     if (carta === id && !aspettoScelto[linea]) aspettoScelto[linea] = [linea, ...resto].join("/");
   }
@@ -250,7 +271,7 @@ function convertiForme(q: Partita): number {
     if (!vecchia(id)) continue;
     delete collezione[id];
     if (typeof n !== "number" || !(n >= 1)) continue;
-    const linea = FORME[id].linea;
+    const linea = LINEA_DI_PRIMA[id];
     let copie = 1 + Math.max(0, Math.floor(n - 1 - (cromatiche.get(id) ?? 0)));
     if (!((collezione[linea] ?? 0) > 0)) {
       collezione[linea] = 1;
@@ -451,18 +472,23 @@ export interface VieDelDuello {
   evoluzioni: Record<Via, number>;
   /** Le voci «evolve» che portano alla fase 2, per gradi o col salto. */
   fasi2: number;
+  /** I Risvegli: voci «evolve» anche loro, ma senza via (brief del gameplay nuovo, §4.4). */
+  risvegli: number;
 }
 
 /**
  * Le evoluzioni di `lato` in un duello, contate dal registro: la voce «evolve» ha la forma
- * d'arrivo, e la forma dice via e fase (`FORME`). Una forma che il gioco non conosce più non conta:
- * il registro è dei duelli, che non si salvano, ma un id strano non deve far cadere la fine del
- * duello. Le sfide del giorno contano dallo stesso registro (`sfide.ts`).
+ * d'arrivo, e la forma dice via e fase (`FORME`); i Risvegli si contano a parte. Una forma che il
+ * gioco non conosce più non conta: il registro è dei duelli, che non si salvano, ma un id strano
+ * non deve far cadere la fine del duello. Le sfide del giorno contano dallo stesso registro
+ * (`sfide.ts`).
  */
 export function vieDelDuello(registro: ReadonlyArray<Pick<Voce, "v" | "lato"> & { carta?: string }>, lato: Lato = 0): VieDelDuello {
-  const fuori: VieDelDuello = { evoluzioni: { aggro: 0, control: 0, utility: 0 }, fasi2: 0 };
+  const fuori: VieDelDuello = { evoluzioni: { aggro: 0, control: 0, utility: 0 }, fasi2: 0, risvegli: 0 };
   for (const v of registro) {
-    if (v.v !== "evolve" || v.lato !== lato || !v.carta || !Object.hasOwn(FORME, v.carta)) continue;
+    if (v.v !== "evolve" || v.lato !== lato || !v.carta) continue;
+    if (eRisvegliata(v.carta)) fuori.risvegli++;
+    if (!Object.hasOwn(FORME, v.carta)) continue;
     const f = FORME[v.carta];
     fuori.evoluzioni[f.via!]++;
     if (f.fase === 2) fuori.fasi2++;
@@ -486,6 +512,7 @@ export function esitoDuello(p0: Partita, id: string, esito: "vinto" | "perso" | 
     const d = vieDelDuello(registro, 0);
     for (const v of VIE_IN_ORDINE) p.contatori.evoluzioni[v] += d.evoluzioni[v];
     p.contatori.fasi2 += d.fasi2;
+    p.contatori.risvegli += d.risvegli;
     if (esito === "vinto" && VIE_IN_ORDINE.every((v) => d.evoluzioni[v] > 0)) p.contatori.vittorieTreVie++;
   }
   const importante = eImportante(a);

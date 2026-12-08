@@ -906,3 +906,183 @@ in un altro un duello in meno finisce a mazzo vuoto; le coppie di vie stanno qui
 - **Il tetto di +40 ai bonus che non vengono dalla mossa** (§1) non è ancora nel codice. In fase 1
   l'unico è la Carica (+20), quindi non scatterebbe mai; va scritto quando arrivano il Focolare
   (col Risveglio), il Branco, i ninnoli e le stelle.
+
+## 13. Cosa è cambiato strada facendo (fase 2)
+
+*Il passo A della fase 2, dell'08/12/2026: i ruoli, il Risveglio con le sei abilità, la fine del
+turno in ordine, il tetto dei bonus, i salvataggi e l'intelligenza. Le soglie dei test sono tutte
+verdi e nessuna è stata allargata. A video c'è il minimo per giocare: il segno del Risveglio è di
+servizio, e la veste vera è del passo C.*
+
+### Passo A: i ruoli e il Risveglio
+
+**Le creature** (`src/carte/forme.ts`, `src/carte/carte.ts`; i numeri in `src/carte/numeri.ts`)
+
+- **I ruoli del §4.2**: l'umanoide ha le 6 forme di prima, lo spirito le 3 fasi 1, la bestia una
+  forma sola, la risvegliata (`tizzone-risveglio`…). Le forme evolute passano da 108 a 54, più le 6
+  risvegliate. Le risvegliate stanno in un elenco a parte (`RISVEGLIATE`): `FORME` è quello che
+  legge la fabbrica delle immagini, e i loro disegni sono della fase 4. `forma()` le trova tutte e
+  due.
+- **Evocare costa per ruolo** (`COSTO_EVOCARE`): 1 l'umanoide, 2 lo spirito, 3 la bestia; la
+  leggendaria resta a 6. Evolvere costa 2, 4 e 6 col salto, come prima.
+- **I numeri del §4.3**, tutti in `numeri.ts`: le basi per ruolo (`BASI_PER_RUOLO`: 50–60 PV e
+  10–20 danni l'umanoide, 70–80 e 20–30 lo spirito, 100–120 e 40–50 la bestia; ogni carta dice solo
+  dove sta nella fascia), la fase 1 dello spirito (`PV_FORME_SPIRITO`: Aggro 110–140, Control
+  160–190, Utility 130–160) e il suo danno (`DANNO_SPIRITO_FRA_LE_FASI`, sotto). Le forme
+  dell'umanoide sono quelle della fase 1.
+- **Il Risveglio** (§4.4): costa 4 (`COSTO_RISVEGLIO`) e nel foglio «Evolvi» è l'unica scelta,
+  senza via. Stesso tipo, debolezza, resistenza e attacco; 70 PV e 40 danni in più (`RISVEGLIO`):
+  le risvegliate hanno 170–190 PV e attaccano per 90. I danni restano, veleno e condizioni se ne
+  vanno, il registro dice «Nembino si risveglia: Piove su di te!». Conta come un'evoluzione per la
+  Carica, il Peso e la Rete; non ha via, quindi non entra nei conti delle vie. La Regressione non
+  la tocca, e il registro dice perché.
+- **Le sei abilità** valgono anche dalla panchina (`abilitaInCampo`). Focolare sta coi bonus che non
+  vengono dalla mossa, insieme alla Carica; Roccia madre sta dentro il tetto di 30 delle riduzioni,
+  e lo Sfondamento la ignora; Ombra qualsiasi toglie la debolezza alle Ombra (`debolezzaIn`);
+  Pesciolini pulitori ferma le condizioni nuove sulle Marea (`immuneAlleCondizioni`), quelle che
+  c'erano restano finché passano. Fotosintesi non è la cura del turno: non blocca una Borraccia e
+  non ne è bloccata. Piove su di te fa sempre 10, come il veleno: niente riduzioni, niente minimo,
+  niente Tramonto. Quelle che parlano del tipo valgono anche per la risvegliata stessa.
+- **Il tetto di +40** (`TETTO_BONUS`) somma la Carica e il Focolare prima del Tramonto. Con i numeri
+  veri non scatta mai (20 + 10); un test lo prova con un Focolare finto da 50.
+
+**Le regole** (`src/duello/regole.ts`)
+
+- **La fine del turno ha l'ordine del §5**: Fotosintesi, veleno, [Burrasca], Piove su di te,
+  sveglia, KO e premi, [Stelle cadenti], [evento]. I tre posti fra parentesi sono un commento, per la
+  fase 3. Una creatura a 0 PV resta in campo fino al passo dei KO, e fino ad allora la sua abilità
+  vale. Le previsioni dell'intelligenza (`danniAFineTurno`) fanno gli stessi passi: un test le
+  confronta con le regole su 30 duelli interi, 2.791 confronti (16 con la pioggia, 9 con la
+  Fotosintesi, 8 col veleno).
+
+**L'intelligenza** (`src/duello/ia.ts`)
+
+- **Risveglia** come evolve: valuta la risvegliata contro la bestia di adesso, abilità comprese, e
+  la paga col suo prezzo. Le abilità si leggono da uno stato in cui la bestia è già risvegliata
+  (`conForma`), cioè lo stato che il Risveglio produrrebbe: niente di quello che il tavolo non
+  mostra. Il Risveglio non ha via, quindi anche le intelligenze a via fissa lo fanno: senza, nelle
+  coppie di vie le bestie resterebbero basi tutto il duello.
+- **Conta le abilità**, le sue e quelle dell'avversario, che sono sul tavolo: quello che l'abilità
+  fa alle altre creature lo pesa `valoreAbilitaPerLaSquadra`, a punti come gli effetti degli
+  attacchi.
+- **Colpisce la panchina** quando lì c'è una risvegliata (`bersaglioConAbilita`): +20 per la
+  pioggia, +10 per le altre abilità, il doppio se il colpo la manda KO. Un test lo controlla con le
+  Schegge (Nembino risvegliato sì, Nembino base no) e con le carte coperte dell'avversario cambiate:
+  la scelta non cambia.
+- **Tiene in campo una risvegliata**: si ritira se il prossimo colpo avversario la manda KO e chi
+  entra regge di più.
+
+**I salvataggi** (`src/avventura/partita.ts`)
+
+- La linea delle evolute di prima si ricava da `ID_DI_PRIMA`, non più da `FORME`: 8 di quelle 21
+  (tizzonante, muschione, selvarbo, grevone, nembone, marosone, scogliera, foscuro) non ci sono più.
+  Un salvataggio vecchio che le nomina si apre, e quello che davano torna come la base della linea o
+  come Conchiglie, coi prezzi di allora. Un salvataggio di oggi che nomina forme sparite (viste,
+  aspetti, aspetto scelto) e un obiettivo che non esiste si apre lo stesso, e i contatori prendono
+  `risvegli: 0`.
+
+**Obiettivi e sfide** (`src/avventura/obiettivi.ts`): i contatori hanno i risvegli, e c'è
+l'obiettivo del primo Risveglio (40 Conchiglie, come la prima fase 2). Gli obiettivi e le sfide
+che parlano di fasi e vie restano validi. Il Risveglio non è una fase 2 e non ha una via: la sfida
+della fase 1 non lo conta, e in quella di una via sola non è «anche un'altra via». Un duello vinto
+col solo Risveglio, però, quella sfida lo chiama «senza evolvere» (serviva un'evoluzione nella
+via): è vero per la regola, ma la parola stona.
+
+**I mazzi** non sono cambiati. Ogni tipo ha una bestia, uno spirito e un umanoide, e i mazzi
+iniziali e degli sfidanti sono fatti di tipi interi: i ruoli sono già in parti uguali, le basi
+sono 6 o più, e la curva è quella misurata. Un test lo controlla.
+
+**A video** (`src/schermi/`): la carta e la tessera della risvegliata hanno una stella al posto del
+segno della via e l'abilità sotto l'attacco (`carta-vista.ts`); sul campo la stella e «Risv.»
+(`duello-campo.ts`); il foglio «Evolvi» della bestia dice cosa dà il Risveglio, coi numeri di
+`numeri.ts`, e il titolo del foglio della creatura ha la stella (`duello-fogli.ts`); la voce del
+menu dice «Risveglio · 4 mana» e non promette più un salto a chi non ha una fase 2
+(`duello-vista.ts`); le forme di una base sono quelle di `evoluzioniDi`, col Risveglio per la
+bestia (`collezione-comune.ts`), e l'album non conta più 6 forme per tutte (`album.ts`). Provato a
+video su un duello intero contro Rocco, a 1280×800 e a 390×844: Muschietto e Nembino in campo,
+Nembino si risveglia con 4 mana, piove sull'attiva di Rocco, Rocco risveglia il suo Muschietto e la
+Fotosintesi lavora; nessun errore in console.
+
+**La misura dei ruoli** sta in `scripts/misure-vie.ts` (sezione `ruoli`): due mazzi con le sei basi
+di un ruolo solo, una per tipo, quindi gli stessi tipi dalle due parti, più i 14 aiuti dei mazzi
+iniziali. Senza soglia: la mette il passo B.
+
+**Le misure** (semi dei test; i ruoli sui semi 0 dello script)
+
+| | Prima del passo A (c7b9a5f) | Dopo il passo A |
+|---|---|---|
+| Mazzi iniziali fra loro, 400 duelli a coppia | 42%, 44%, 46% | 50%, 53%, 55% |
+| Vie scelte dall'intelligenza libera: Aggro, Control, Utility | 35%, 29%, 36% | 35%, 33%, 32% |
+| Coppie di vie a via fissa, 360 duelli: Aggro–Control, Aggro–Utility, Control–Utility | 53%, 54%, 49% | 58%, 57%, 57% |
+| Chi comincia vince: mazzi iniziali, vie, palestre | 46%, 60% (59,7%), 52% | 46%, 57%, 49% |
+| Giri medi: mazzi iniziali, vie, palestre | 4,9; 7,8; 5,5 | 5,4; 7,8; 5,6 |
+| Finiti a mazzo vuoto: mazzi iniziali, vie, palestre | 2, 5, 0 | 0, 8, 0 |
+| Membri delle palestre (il più duro) | 82% (Ugo, 75%) | 71% (Vera, 58%) |
+| Maestri (il più duro) | 42% (Brunilde, 19%) | 44% (Folco, 36%) |
+| Campioni e Nico (il più duro) | 40% (Gaspare, 28%) | 40% (Nico, 36%) |
+| Livello 2 contro 1; 3 contro 2 | 81%; 48% | 72%; 49% |
+| Ruoli, 400 duelli a coppia: umanoide–spirito, umanoide–bestia, spirito–bestia | 53%, 43%, 37% | 40%, 37%, 47% |
+| Giri medi fra i ruoli | 5,6 | 5,0 |
+
+Prima del passo A i ruoli erano solo nomi: tutte le basi avevano le 6 forme e costavano secondo i
+PV. Il duello più lungo arriva al 23° turno, sotto il tetto del 24°. La suite resta sotto i 30
+secondi.
+
+Con altri gruppi di semi (fra parentesi prima): i mazzi iniziali a coppia fra il 48% e il 56%
+(37–47%); le coppie di vie fra il 53% e il 58% (47–59%); l'intelligenza libera sceglie l'Aggro il
+35–36% delle volte, il Control il 32–34%, l'Utility il 31–32%; chi comincia vince il 45–48% fra i
+mazzi iniziali (46–50%), il 56–57% nelle vie (57%) e il 41–50% nelle palestre (47–52%); i giri
+medi sono 5,3–5,4 (4,8–5,1), 7,6–7,7 e 5,4–6,2 (5,4–5,7); i membri 71–75% (73–80%; il più duro fino
+al 56%), i maestri 32–45% (38–43%; Ardesio scende al 22% in un gruppo), campioni e Nico 43–45%
+(43–47%); il livello 2 batte l'1 il 69–75% (75–77%), il 3 batte il 2 il 47–50% (43–50%). I ruoli:
+umanoide–spirito 41–44% (50–53%), umanoide–bestia 35–39% (40–44%), spirito–bestia 45–50%
+(37–42%); giri medi 5,0–5,1 (5,3–5,5).
+
+**Provato e scartato**
+
+- **Il danno dello spirito a metà** fra la fase 1 e la fase 2, come diceva il §4.3: l'Aggro batteva
+  l'Utility il 59–63% a via fissa (fuori dal 40–60% in tre gruppi di semi su quattro), e col mazzo
+  di Ondina il 72–78%. I due spiriti Utility di Ondina colpiscono con Richiamo e Regressione, che
+  restano ai 30 della fase 1 (il tetto del brief delle vie), e quelli Aggro con la Carica a 90 (110
+  nel turno in cui evolvono). A un terzo (`DANNO_SPIRITO_FRA_LE_FASI` = 0,3) le coppie stanno al
+  57–58% e i mazzi iniziali fra il 50 e il 55%: è la leva usata, fra i numeri di `numeri.ts`.
+- **A 0,4**: Aggro–Utility al 58–59%, Control–Utility fino al 60%, sul bordo.
+- **L'Utility dello spirito a 160–190 PV**, al posto del danno: non sposta quasi niente, il guaio
+  non sono i suoi PV.
+- **La Carica di fase 2 a 90**: nessun umanoide la usa in quella misura, le coppie restano al
+  58–60%.
+- **Il Risveglio a 5 e a 6 mana**, la prima leva del §4.1 per la bestia, misurato e non applicato:
+  il passo A fissa il Risveglio a 4 e i ruoli non hanno ancora una soglia. A 5, sui semi 0 e 2,
+  umanoide–bestia 51–52% e spirito–bestia 58–59%, umanoide–spirito fermo al 40–43%; sui semi dei
+  test i mazzi iniziali 51%, 51%, 55%, le coppie di vie 59%, 56%, 52%, chi comincia 45%, 56% e 47%,
+  i membri 72%, i maestri 43%, campioni e Nico 35% (Gaspare 19%, a quattro punti dal limite del
+  test);
+  la durata non cambia (5,4 giri). A 6 la bestia passa dall'altra parte: perde il 66–69%.
+
+### Cosa resta aperto
+
+- **Per il passo B (la taratura dei ruoli).** L'umanoide è il ruolo più debole: perde il 61–65%
+  contro la bestia e il 56–60% contro lo spirito, quindi la soglia del §9 (40–60%) oggi sarebbe
+  rossa fra umanoide e bestia, e sul bordo fra umanoide e spirito (40% sui semi 0). Il Risveglio a
+  5 porta la bestia nella banda (sopra), ma l'umanoide resta sul bordo contro lo spirito; la seconda leva del §4.1, la fase 2 dell'umanoide
+  sopra la risvegliata, non l'ho provata.
+- **La durata**: 5,4 giri fra i mazzi iniziali, contro i 6–10 del §9 (prima del passo A 4,9). Non ha
+  ancora una soglia nei test.
+- **Col mazzo di Ondina l'Aggro batte l'Utility fino al 68%** a via fissa: la soglia guarda la
+  coppia sui tre mazzi insieme (57%), ma lo spirito Utility di Ondina resta debole.
+- **Il tetto di +40** non scatta mai coi numeri di oggi. E **nessuna bestia ha la Carica**, quindi i
+  +20 del Risveglio come evoluzione sono una regola pronta che oggi non si vede.
+- **Il Furto non è più su nessuna forma**: stava sulle forme sparite.
+- **Per il passo C (la veste).** Il segno del Risveglio (una stella), il colore della carta
+  risvegliata, come si annuncia un'abilità a video, il «senza evolvere» della sfida di una via sola
+  dopo un Risveglio; e la misura di quanti duelli arrivano al primo Risveglio, per tarare il premio
+  dell'obiettivo.
+- **Per la fase 4 (gli asset).** Le righe delle 8 forme sparite restano in `nomi.txt`, e il LEGGIMI
+  le dà come errori «da sistemare», con un «forse «grevo»?» che manderebbe il nome di Grevone alla
+  base: il §4.5 vuole che le segnali come non più usate. Mancano anche le righe e i disegni delle
+  risvegliate: finché non ci sono, la risvegliata usa il disegno della base. Il LEGGIMI e
+  `VALORI.md` sono rigenerati con `node scripts/asset.ts`; nel LEGGIMI ho solo corretto i due
+  passaggi che il passo A aveva reso falsi (le forme per base, e le 13 forme col nome di prima con
+  un esempio che c'è ancora).
+- **In `personaggi.ts`** Aurelio e Selene «giocano Marosone» e «Selvarbo», che non ci sono più. La
+  frase oggi non si vede a video, e non l'ho toccata.

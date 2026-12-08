@@ -62,11 +62,15 @@ export interface GruppoNomi {
  * fa il gioco, che il controllo lo lascia a `npm run asset`). Nei `nomi` ci sono solo le righe
  * col nome scritto: quelle vuote sono il punto di partenza, non un errore.
  *
- * Una delle 21 forme che hanno tenuto l'id di prima, scritta a schema (`tizzone-aggro-1 = Nome`),
- * vale per l'id vero (`tizzonante`), nel gioco come nel controllo, con un avviso che lo dice: chi
+ * Una delle forme che hanno tenuto l'id di prima, scritta a schema (`ciottolo-aggro-1 = Nome`),
+ * vale per l'id vero (`macigno`), nel gioco come nel controllo, con un avviso che lo dice: chi
  * scrive le righe delle forme le costruisce dalla regola, e prima la riga spariva in silenzio. Se
  * ci sono tutte e due le righe e dicono nomi diversi, vince quella con l'id vero, dovunque stia:
  * è l'id che resta (nei salvataggi, nel nome del file), l'altra è una comodità.
+ *
+ * Dalla fase 2 del brief del gameplay nuovo (§4.5) 8 di quelle 21 forme non ci sono più: nel
+ * controllo la loro riga a schema non si converte, perché l'id vero non esiste, e resta un id
+ * sconosciuto col suo nome com'è scritto. Dirlo «non più usato» è il lavoro degli asset (fase 4).
  */
 export function leggiNomi(testo: string, ids?: readonly string[]): NomiLetti {
   const nomi = new Map<string, string>();
@@ -89,7 +93,7 @@ export function leggiNomi(testo: string, ids?: readonly string[]): NomiLetti {
         return;
       }
       const scritto = r.slice(0, uguale).trim().toLowerCase();
-      const schema = Object.hasOwn(ID_DI_PRIMA, scritto);
+      const schema = Object.hasOwn(ID_DI_PRIMA, scritto) && (!esistono || esistono.has(ID_DI_PRIMA[scritto]));
       const id = schema ? ID_DI_PRIMA[scritto] : scritto;
       const nome = r.slice(uguale + 1).trim();
       if (esistono && !esistono.has(id)) {

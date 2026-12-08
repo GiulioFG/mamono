@@ -96,26 +96,33 @@ describe("gli obiettivi", () => {
 const evolve = (lato: 0 | 1, linea: string, via: Via, fase: 1 | 2) => ({ v: "evolve" as const, lato, carta: idForma(linea, via, fase) });
 
 describe("gli obiettivi sulle vie", () => {
-  it("dal registro si contano solo le TUE evoluzioni, per via, e quante arrivano alla fase 2", () => {
+  it("dal registro si contano solo le TUE evoluzioni, per via, quante arrivano alla fase 2 e i Risvegli a parte", () => {
     const registro = [
       evolve(0, "favillo", "aggro", 1),
       evolve(0, "favillo", "aggro", 2),
-      evolve(0, "ondina", "utility", 2), // il salto conta come un'evoluzione sola
-      evolve(1, "grevo", "control", 1), // dell'avversario: non conta
+      evolve(0, "medusella", "utility", 2), // il salto conta come un'evoluzione sola
+      evolve(1, "ciottolo", "control", 1), // dell'avversario: non conta
+      // Il Risveglio passa dalla stessa voce «evolve», ma non ha una via: si conta da sé.
+      { v: "evolve" as const, lato: 0 as const, carta: "tizzone-risveglio" },
+      { v: "evolve" as const, lato: 1 as const, carta: "grevo-risveglio" },
       { v: "ko" as const, lato: 0 as const, carta: "favillo" },
       { v: "evolve" as const, lato: 0 as const, carta: "una-forma-che-non-esiste" },
     ];
-    expect(vieDelDuello(registro)).toEqual({ evoluzioni: { aggro: 2, control: 0, utility: 1 }, fasi2: 2 });
-    expect(vieDelDuello(registro, 1)).toEqual({ evoluzioni: { aggro: 0, control: 1, utility: 0 }, fasi2: 0 });
-    expect(vieDelDuello([])).toEqual({ evoluzioni: { aggro: 0, control: 0, utility: 0 }, fasi2: 0 });
+    expect(vieDelDuello(registro)).toEqual({ evoluzioni: { aggro: 2, control: 0, utility: 1 }, fasi2: 2, risvegli: 1 });
+    expect(vieDelDuello(registro, 1)).toEqual({ evoluzioni: { aggro: 0, control: 1, utility: 0 }, fasi2: 0, risvegli: 1 });
+    expect(vieDelDuello([])).toEqual({ evoluzioni: { aggro: 0, control: 0, utility: 0 }, fasi2: 0, risvegli: 0 });
   });
 
   it("a fine duello i contatori crescono anche se perdi; la vittoria con tre vie solo se vinci", () => {
     const p = conMazzo();
-    const tre = [evolve(0, "favillo", "aggro", 1), evolve(0, "tizzone", "control", 1), evolve(0, "cenerino", "utility", 2)];
+    const tre = [evolve(0, "favillo", "aggro", 1), evolve(0, "ciottolo", "control", 1), evolve(0, "felcina", "utility", 2)];
     const persa = esitoDuello(p, "rocco", "perso", tre).partita;
     expect(persa.contatori.evoluzioni).toEqual({ aggro: 1, control: 1, utility: 1 });
     expect(persa.contatori.fasi2).toBe(1);
+    expect(persa.contatori.risvegli).toBe(0);
+    // Un Risveglio cresce il suo contatore, anche lui pure se perdi, e non tocca quelli delle vie.
+    const risvegliata = esitoDuello(p, "rocco", "perso", [{ v: "evolve", lato: 0, carta: "nembino-risveglio" }]).partita;
+    expect(risvegliata.contatori).toMatchObject({ risvegli: 1, evoluzioni: p.contatori.evoluzioni, fasi2: 0 });
     expect(persa.contatori.vittorieTreVie).toBe(0);
     const vinta = esitoDuello(persa, "rocco", "vinto", tre).partita;
     expect(vinta.contatori.evoluzioni).toEqual({ aggro: 2, control: 2, utility: 2 });
@@ -138,7 +145,8 @@ describe("gli obiettivi sulle vie", () => {
       }
       const mie = s.registro.filter((v) => v.v === "evolve" && v.lato === 0).length;
       const d = vieDelDuello(s.registro);
-      expect(d.evoluzioni.aggro + d.evoluzioni.control + d.evoluzioni.utility, `seme ${seme}`).toBe(mie);
+      // Ogni voce va in un posto solo: una via, o i Risvegli.
+      expect(d.evoluzioni.aggro + d.evoluzioni.control + d.evoluzioni.utility + d.risvegli, `seme ${seme}`).toBe(mie);
       evoluzioni += mie;
     }
     expect(evoluzioni).toBeGreaterThan(0);
@@ -151,11 +159,15 @@ describe("gli obiettivi sulle vie", () => {
     expect(statoObiettivo(p, obiettivo("fase-due"))).toBe("da-riscuotere");
     expect(obiettivo("tre-vie").misura(p)).toEqual({ fatto: 1, totale: 3 });
     // Le altre due vie in duelli diversi: «Tre strade» sì, «Tutte le strade» no.
-    p = esitoDuello(p, "rocco", "vinto", [evolve(0, "tizzone", "control", 1)]).partita;
-    p = esitoDuello(p, "rocco", "vinto", [evolve(0, "tizzone", "utility", 1)]).partita;
+    p = esitoDuello(p, "rocco", "vinto", [evolve(0, "ciottolo", "control", 1)]).partita;
+    p = esitoDuello(p, "rocco", "vinto", [evolve(0, "ciottolo", "utility", 1)]).partita;
     expect(statoObiettivo(p, obiettivo("tre-vie"))).toBe("da-riscuotere");
     expect(statoObiettivo(p, obiettivo("vittoria-tre-vie"))).toBe("in-corso");
-    p = esitoDuello(p, "rocco", "vinto", [evolve(0, "favillo", "aggro", 1), evolve(0, "tizzone", "control", 1), evolve(0, "cenerino", "utility", 1)]).partita;
+    p = esitoDuello(p, "rocco", "vinto", [evolve(0, "favillo", "aggro", 1), evolve(0, "ciottolo", "control", 1), evolve(0, "cenerino", "utility", 1)]).partita;
     expect(statoObiettivo(p, obiettivo("vittoria-tre-vie"))).toBe("da-riscuotere");
+    // Nessuna di quelle era un Risveglio: il suo obiettivo aspetta ancora.
+    expect(statoObiettivo(p, obiettivo("primo-risveglio"))).toBe("in-corso");
+    p = esitoDuello(p, "rocco", "perso", [{ v: "evolve", lato: 0, carta: "corallina-risveglio" }]).partita;
+    expect(statoObiettivo(p, obiettivo("primo-risveglio"))).toBe("da-riscuotere");
   });
 });

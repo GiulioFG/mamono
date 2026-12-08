@@ -1,8 +1,8 @@
 import { aspettoMostrato } from "../avventura/partita.ts";
 import { eBase, haAspetti, idAssetAspetto, nomeAspetto, type Aspetto } from "../carte/aspetti.ts";
 import { BUSTE, type SerieBusta } from "../carte/buste.ts";
-import { carta, nomeTipo, scrittaDanno, testoAttacco } from "../carte/carte.ts";
-import { FORME, NOMI_VIA, VIE_IN_ORDINE, forma } from "../carte/forme.ts";
+import { carta, nomeAbilita, nomeTipo, scrittaDanno, testoAbilita, testoAttacco } from "../carte/carte.ts";
+import { FORME, NOMI_VIA, RISVEGLIATE, VIE_IN_ORDINE, forma } from "../carte/forme.ts";
 import type { CartaAiuto, Creatura, Via } from "../carte/modello.ts";
 import { COSTO_RITIRATA, SCONTO_RESISTENZA } from "../duello/regole.ts";
 import { stileRitaglio } from "../grafica/carta-vuota.ts";
@@ -61,9 +61,19 @@ export function aspettoVisibile(id: string, quale: QualeAspetto = undefined): As
   return risolvi(id, quale);
 }
 
+/**
+ * Una creatura che non è una carta: una forma con la sua via o una forma risvegliata (brief del
+ * gameplay nuovo, §4.4). `carta()` non conosce nessuna delle due e lancia: chi disegna passa da qui.
+ * La risvegliata sta in un elenco a parte (`RISVEGLIATE`), perché `FORME` è quello che legge la
+ * fabbrica delle immagini, e i disegni delle risvegliate arrivano con la fase 4.
+ */
+function nonCarta(id: string): Creatura | undefined {
+  return FORME[id] ?? RISVEGLIATE[id];
+}
+
 /** Per una forma l'aspetto è quello scelto per la sua base: la cromatica è della carta (brief §9). */
 function risolvi(id: string, quale: QualeAspetto): Aspetto | null {
-  const linea = FORME[id]?.linea ?? id;
+  const linea = nonCarta(id)?.linea ?? id;
   if (quale === null || !haAspetti(linea)) return null;
   const a = quale ?? (haPartita() ? aspettoMostrato(partita(), linea) : null);
   return a && !eBase(a) ? a : null;
@@ -76,7 +86,7 @@ function risolvi(id: string, quale: QualeAspetto): Aspetto | null {
  */
 function immagineCarta(id: string, a: Aspetto | null): { url: string; ricolorata: boolean } | null {
   if (a) {
-    const propria = urlAsset(FORME[id] ? `carte/${id}-cromatico` : idAssetAspetto(a));
+    const propria = urlAsset(nonCarta(id) ? `carte/${id}-cromatico` : idAssetAspetto(a));
     if (propria) return { url: propria, ricolorata: false };
   }
   const normale = urlAsset(`carte/${id}`);
@@ -111,7 +121,7 @@ export function htmlArte(id: string, aspetto?: QualeAspetto): string {
  * solo per le carte, la carta stessa (costo da evocare, rarità, testo dell'aiuto).
  */
 function daDisegnare(id: string): { nome: string; cr: Creatura | null; c: ReturnType<typeof carta> | null } {
-  const f = FORME[id];
+  const f = nonCarta(id);
   if (f) return { nome: f.nome, cr: f, c: null };
   const c = carta(id);
   return { nome: c.nome, cr: c.genere === "creatura" ? c : null, c };
@@ -170,6 +180,16 @@ const SAGOME_VIA: Record<Via, string> = {
 const LETTERA_Y: Record<Via, number> = { aggro: 17.4, control: 14.6, utility: 15 };
 
 /**
+ * Il segno della forma risvegliata, dove una forma ha quello della via: una stella, sagoma che
+ * nessuna via usa, senza lettera e senza pallini (la risvegliata non ha via e non va oltre). È un
+ * segno di servizio del passo A del brief del gameplay nuovo, perché carta e campo non restino
+ * con l'angolo vuoto: colore e disegno veri li decide il passo C, che veste le schermate.
+ */
+export function htmlSegnoRisveglio(classe = ""): string {
+  return `<span class="segno-via segno-via--risveglio ${classe}" role="img" aria-label="Risveglio" title="Risveglio"><svg viewBox="0 0 30 22" aria-hidden="true"><path class="segno-via-sagoma" d="M11 1 L13.7 7.9 L21 8.3 L15.3 13 L17.2 20.4 L11 16.3 L4.8 20.4 L6.7 13 L1 8.3 L8.3 7.9 Z"/></svg></span>`;
+}
+
+/**
  * Il SEGNO DELLA VIA di una forma: la sagoma della via con l'iniziale dentro e, accanto, un pallino
  * per fase (uno per la fase 1, due per la fase 2). Sta al posto del costo sulla carta provvisoria,
  * sull'angolo della carta immagine e sulle creature in campo. Il nome intero («Aggro, fase 1») è
@@ -210,14 +230,17 @@ export function htmlTesseraForma(id: string, piede: string, aspetto?: QualeAspet
   const x = forma(id);
   const a = x.attacco;
   const effetto = testoAttacco(a);
-  const genere = x.via ? `${NOMI_VIA[x.via]} · fase ${x.fase}` : `${x.leggendaria ? "Leggendaria" : "Base"} · ${nomeTipo(x.tipo)}`;
+  const genere = x.via
+    ? `${NOMI_VIA[x.via]} · fase ${x.fase}`
+    : `${x.abilita ? "Risveglio" : x.leggendaria ? "Leggendaria" : "Base"} · ${nomeTipo(x.tipo)}`;
   // Lo stesso nome della carta piccola accanto (`nomeInTesta`): il segno della via c'è anche qui.
   const nome = nomeInTesta(id, x.nome);
   return `<span class="tessera-forma"><span class="tessera-forma-carta">${htmlCarta(id, { aspetto, piccola: true })}</span><span class="tessera-forma-info">
-      <span class="tessera-forma-nome">${x.via ? htmlSegnoVia(x.via, x.fase) : ""}<b${nome === x.nome ? "" : ` title="${esc(id)}"`}>${esc(nome)}</b></span>
+      <span class="tessera-forma-nome">${x.via ? htmlSegnoVia(x.via, x.fase) : x.abilita ? htmlSegnoRisveglio() : ""}<b${nome === x.nome ? "" : ` title="${esc(id)}"`}>${esc(nome)}</b></span>
       <span class="tessera-forma-via">${genere} · <b>PV&nbsp;${x.pv}</b></span>
       <span class="tessera-forma-att"><span class="tessera-forma-att-nome">${esc(a.nome)}</span><b>${scrittaDanno(a)}</b></span>
       ${effetto ? `<span class="tessera-forma-effetto">${esc(effetto)}</span>` : ""}
+      ${x.abilita ? `<span class="tessera-forma-effetto"><b>${esc(nomeAbilita(x.abilita))}</b>: ${esc(testoAbilita(x.abilita))}</span>` : ""}
       ${piede}
     </span></span>`;
 }
@@ -247,14 +270,14 @@ export interface OpzioniCarta {
 /** Una carta intera, come HTML. */
 export function htmlCarta(id: string, o: OpzioniCarta = {}): string {
   const { nome, cr, c } = daDisegnare(id);
-  const f = FORME[id];
+  const f = nonCarta(id);
   const tipo = cr ? cr.tipo : "aiuto";
   const a = o.ignota ? null : risolvi(id, o.aspetto);
   const im = o.ignota ? null : immagineCarta(id, a);
   const classi = [
     "carta",
     `carta--${cr ? "creatura" : "aiuto"}`,
-    f ? `carta--forma via-${f.via}` : "",
+    f ? (f.via ? `carta--forma via-${f.via}` : "carta--forma carta--risvegliata") : "",
     `tipo-${tipo}`,
     // Una carta mai vista non deve tradire la rarità. Le forme una rarità non ce l'hanno.
     o.ignota || !c ? "" : `rarita-${c.rarita}`,
@@ -275,12 +298,17 @@ export function htmlCarta(id: string, o: OpzioniCarta = {}): string {
     return `<article ${attr}><div class="carta-dentro"><span class="carta-ignota-segno">?</span></div></article>`;
   }
   if (im) {
-    const via = f ? `<span class="carta-segno-via">${htmlSegnoVia(f.via!, f.fase)}<span> ${NOMI_VIA[f.via!]} ${f.fase}</span></span>` : "";
+    const via = !f
+      ? ""
+      : f.via
+        ? `<span class="carta-segno-via">${htmlSegnoVia(f.via, f.fase)}<span> ${NOMI_VIA[f.via]} ${f.fase}</span></span>`
+        : `<span class="carta-segno-via">${htmlSegnoRisveglio()}<span> Risveglio</span></span>`;
     return `<article ${attr}>${img(im.url, nome, `carta-img${im.ricolorata ? " ricolorata" : ""}`, "", o.pigra)}${via}${segno}${nuova}</article>`;
   }
 
-  // La carta provvisoria: la carta vuota coi numeri. Una forma al posto del costo ha il segno della via.
-  const angolo = f ? htmlSegnoVia(f.via!, f.fase, "carta-via") : htmlMana(c!.costo, "carta-costo");
+  // La carta provvisoria: la carta vuota coi numeri. Una forma al posto del costo ha il segno della
+  // via, la risvegliata il suo (una forma non si evoca: un costo lì sarebbe falso).
+  const angolo = !f ? htmlMana(c!.costo, "carta-costo") : f.via ? htmlSegnoVia(f.via, f.fase, "carta-via") : htmlSegnoRisveglio("carta-via");
   const testa = cr
     ? `<header class="carta-testa">${angolo}${htmlNomeInTesta(id, nome)}<span class="carta-pv"><small>PV</small>${cr.pv}</span>${htmlTipo(cr.tipo, "carta-tipo")}</header>`
     : `<header class="carta-testa">${angolo}${htmlNomeInTesta(id, nome)}</header>`;
@@ -291,14 +319,24 @@ export function htmlCarta(id: string, o: OpzioniCarta = {}): string {
 
   let corpo = "";
   if (cr) {
-    const sottotitolo = f
-      ? `${NOMI_VIA[f.via!]} · fase ${f.fase} · da ${esc(carta(f.linea).nome)}`
-      : `${cr.leggendaria ? "Leggendaria" : "Base"} · ${nomeTipo(cr.tipo)}`;
+    const sottotitolo = !f
+      ? `${cr.leggendaria ? "Leggendaria" : "Base"} · ${nomeTipo(cr.tipo)}`
+      : f.via
+        ? `${NOMI_VIA[f.via]} · fase ${f.fase} · da ${esc(carta(f.linea).nome)}`
+        : `Risveglio · da ${esc(carta(f.linea).nome)}`;
     const x = cr.attacco;
+    // L'abilità della risvegliata sta sotto l'attacco, nella stessa lista: non è un secondo colpo,
+    // e al posto dei danni dice che è un'abilità.
+    const abilita = cr.abilita
+      ? `<li class="attacco attacco--abilita">
+          <div class="attacco-riga"><span class="attacco-nome">${esc(nomeAbilita(cr.abilita))}</span><span class="attacco-danno">abilità</span></div>
+          <p class="attacco-testo">${esc(testoAbilita(cr.abilita))}</p>
+        </li>`
+      : "";
     const attacco = `<li class="attacco">
           <div class="attacco-riga"><span class="attacco-nome">${esc(x.nome)}</span><span class="attacco-danno">${scrittaDanno(x)}</span></div>
           ${x.effetto ? `<p class="attacco-testo">${testoAttacco(x)}</p>` : ""}
-        </li>`;
+        </li>${abilita}`;
     corpo = `<p class="carta-sotto">${sottotitolo}</p>
       <ul class="carta-attacchi">${attacco}</ul>
       <footer class="carta-piede">

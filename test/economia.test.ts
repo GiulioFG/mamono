@@ -7,6 +7,7 @@ import { testoRiepilogo } from "../src/schermi/collezione-calcoli.ts";
 import {
   apriBustaPartita,
   aspettiPosseduti,
+  completezza,
   aspettoMostrato,
   compraBusta,
   dai,
@@ -16,12 +17,16 @@ import {
   nuovaPartita,
   partitaValida,
   prendiBusteDaAprire,
+  RARITA_DI_PRIMA,
   scegliAspetto,
   scegliMazzoIniziale,
   valoreDoppioni,
+  type Contatori,
   type Partita,
 } from "../src/avventura/partita.ts";
+import { OBIETTIVI, daRiscuotere, obiettivo, statoObiettivo } from "../src/avventura/obiettivi.ts";
 import { MAZZI_INIZIALI } from "../src/carte/mazzi.ts";
+import { FORME, ID_DI_PRIMA } from "../src/carte/forme.ts";
 
 function conMazzo(seme = 7): Partita {
   return scegliMazzoIniziale(nuovaPartita(seme), MAZZI_INIZIALI[0].id);
@@ -404,6 +409,93 @@ describe("i salvataggi di prima", () => {
     const ids = [...Object.keys(q.collezione), ...Object.keys(q.viste), ...q.mazzi.flatMap((m) => m.carte), ...Object.keys(q.aspettoScelto)];
     for (const id of ids) expect(() => carta(id), id).not.toThrow();
     // Rileggerlo non paga due volte.
+    expect(leggiSalvataggio(q)).toEqual({ partita: q, conchiglie: 0 });
+  });
+
+  it("le rarità di allora sono quelle di tutte e 21 le evolute di prima, né una in più né una in meno", () => {
+    // Una chiave di troppo non avrebbe la sua linea; una che manca resterebbe nella collezione, e
+    // `carta()` lancerebbe aprendo l'album.
+    expect(Object.keys(RARITA_DI_PRIMA).sort()).toEqual(Object.values(ID_DI_PRIMA).sort());
+  });
+
+  it("un salvataggio con tutte e 8 le forme sparite con i ruoli (brief del gameplay nuovo, §4.5): si apre, e non si perde niente", () => {
+    // Un salvataggio della versione di oggi, mai convertito (per esempio esportato prima del
+    // 06/12): col mazzo di Favillo, che ha già Tizzone e Nembino, e le 8 evolute di prima che come
+    // forme non esistono più. Muschione prima di Selvarbo: la prima delle due dà Muschietto.
+    const sparite = ["tizzonante", "muschione", "selvarbo", "grevone", "nembone", "marosone", "scogliera", "foscuro"];
+    for (const id of sparite) expect(FORME[id], id).toBeUndefined();
+    const p = conMazzo();
+    expect([p.collezione.tizzone, p.collezione.nembino]).toEqual([1, 1]);
+    const vecchia = {
+      ...p,
+      conchiglie: 7,
+      collezione: { ...p.collezione, ...Object.fromEntries(sparite.map((id) => [id, 1])), foscuro: 2 },
+      aspetti: { "foscuro/base/cromatico": 1 },
+      aspettoScelto: { foscuro: "foscuro/base/cromatico" },
+      viste: { ...p.viste, ...Object.fromEntries(sparite.map((id) => [id, true])) },
+      mazzi: [{ nome: "Bestie", carte: [...p.mazzi[0].carte.slice(0, 18), "grevone", "scogliera"] }, ...p.mazzi.slice(1)],
+    } as Partita;
+    expect(partitaValida(vecchia)).toBe(true);
+    const { partita: q, conchiglie } = leggiSalvataggio(vecchia);
+    // Le basi che mancavano arrivano: Muschietto, Grevo, Ondina (da Marosone), Corallina, Fosco.
+    for (const base of ["muschietto", "grevo", "ondina", "corallina", "fosco"]) {
+      expect(q.collezione[base], base).toBe(1);
+      expect(q.viste[base], base).toBe(true);
+    }
+    // Pagano come doppioni di allora Tizzonante (Tizzone c'era), Selvarbo (Muschietto è appena
+    // arrivato da Muschione) e Nembone (Nembino c'era). Foscuro ha due copie, ma una è la
+    // cromatica: niente da pagare.
+    expect(conchiglie).toBe(VALORE_DOPPIONE.noncomune + 2 * VALORE_DOPPIONE.rara);
+    expect(q.conchiglie).toBe(7 + conchiglie);
+    expect(q.aspetti).toEqual({ "fosco/base/cromatico": 1 });
+    expect(q.aspettoScelto).toEqual({ fosco: "fosco/base/cromatico" });
+    for (const id of sparite) {
+      expect(q.collezione, id).not.toHaveProperty(id);
+      expect(q.viste, id).not.toHaveProperty(id);
+    }
+    // Niente si perde: le carte di prima ci sono tutte, i mazzi perdono solo le due sparite.
+    for (const [id, n] of Object.entries(p.collezione)) expect(q.collezione[id], id).toBe(n);
+    expect(q.mazzi[0]).toEqual({ nome: "Bestie", carte: p.mazzi[0].carte.slice(0, 18) });
+    expect(q.mazzi.slice(1)).toEqual(p.mazzi.slice(1));
+    // I contatori restano, e le Conchiglie della conversione contano come guadagnate.
+    expect(q.contatori).toEqual({ ...p.contatori, conchiglieGuadagnate: p.contatori.conchiglieGuadagnate + conchiglie });
+    const ids = [...Object.keys(q.collezione), ...Object.keys(q.viste), ...q.mazzi.flatMap((m) => m.carte), ...Object.keys(q.aspettoScelto)];
+    for (const id of ids) expect(() => carta(id), id).not.toThrow();
+    expect(leggiSalvataggio(q)).toEqual({ partita: q, conchiglie: 0 });
+  });
+
+  it("un salvataggio di oggi che nomina forme sparite (viste, album, obiettivi, contatori): si apre, e il resto resta com'è", () => {
+    // Fatto prima della fase 2 del brief del gameplay nuovo: i contatori senza i Risvegli, e qua e
+    // là id di forme che con i ruoli non ci sono più. Una forma non ha mai avuto un aspetto suo
+    // (l'aspetto è della carta): quelle chiavi sono rovinate, e si lasciano cadere come le altre.
+    const p = conMazzo();
+    const { risvegli: _, ...contatori } = { ...p.contatori, evoluzioni: { aggro: 3, control: 1, utility: 2 }, fasi2: 2, vittorieTreVie: 1 };
+    const oggi = {
+      ...p,
+      conchiglie: 120,
+      viste: { ...p.viste, "tizzone-control-1": true, "cenerino-aggro-2": true },
+      aspetti: { "favillo/base/cromatico": 1, "tizzone-control-1/base/cromatico": 1 },
+      aspettoScelto: { favillo: "favillo/base/cromatico", "tizzone-control-1": "tizzone-control-1/base/cromatico" },
+      obiettiviRiscossi: { "fase-due": true, "una-forma-sparita": true },
+      contatori,
+    } as unknown as Partita;
+    expect(partitaValida(oggi)).toBe(true);
+    const { partita: q, conchiglie } = leggiSalvataggio(oggi);
+    // Niente da convertire, niente da pagare, niente di perso.
+    expect([conchiglie, q.conchiglie]).toEqual([0, 120]);
+    expect(q.collezione).toEqual(p.collezione);
+    expect(q.mazzi).toEqual(p.mazzi);
+    expect(q.viste).toMatchObject(p.viste);
+    expect(q.contatori).toEqual<Contatori>({ ...contatori, risvegli: 0 });
+    expect(q.obiettiviRiscossi).toEqual(oggi.obiettiviRiscossi);
+    expect(q.aspetti).toEqual({ "favillo/base/cromatico": 1 });
+    expect(q.aspettoScelto).toEqual({ favillo: "favillo/base/cromatico" });
+    // Gli obiettivi si leggono tutti; quello del primo Risveglio parte da zero.
+    for (const o of OBIETTIVI) expect(() => statoObiettivo(q, o), o.id).not.toThrow();
+    expect(statoObiettivo(q, obiettivo("fase-due"))).toBe("riscosso");
+    expect(obiettivo("primo-risveglio").misura(q)).toEqual({ fatto: 0, totale: 1 });
+    expect(daRiscuotere(q)).toBeGreaterThanOrEqual(0);
+    expect(completezza(q)).toEqual(completezza(p));
     expect(leggiSalvataggio(q)).toEqual({ partita: q, conchiglie: 0 });
   });
 

@@ -2,7 +2,6 @@ import { suona } from "../audio/audio.ts";
 import { aspettiPosseduti, aspettoMostrato, completezza, scegliAspetto } from "../avventura/partita.ts";
 import { aspettiDi, eBase, type Aspetto } from "../carte/aspetti.ts";
 import { ID_CARTE, carta, eBase as eCartaBase } from "../carte/carte.ts";
-import { formeDellaLinea } from "../carte/forme.ts";
 import { esc, html, torna, vai, type Dopo, type Schermata } from "./app.ts";
 import { htmlCarta } from "./carta-vista.ts";
 import { gruppiAlbum, statoAlbum } from "./collezione-calcoli.ts";
@@ -36,16 +35,15 @@ const album: Schermata = (sezione, dati) => {
   sezione.append(testata("Album", () => torna(dopo), `<span class="album-totale"><b>${c.avute}</b>/${c.totale}</span>`));
 
   const numero = new Map(ID_CARTE.map((id, i) => [id, i + 1]));
-  // Quante forme mostra la finestra di una base, contate dai dati e non scritte a mano: le forme
-  // della sua linea (oggi 6, tre vie per due fasi) più la base stessa, che `formeDellaLinea` non
-  // conta. Tutte le basi ne hanno lo stesso numero, quindi basta la prima.
-  const formePerBase = formeDellaLinea(ID_CARTE.find(eCartaBase) ?? "").length + 1;
+  // Le forme non si contano più qui: dal brief del gameplay nuovo (§4.1) ogni famiglia ne ha un
+  // numero suo (7 l'umanoide, 4 lo spirito, 2 la bestia con la base), e la prima base avrebbe dato
+  // un numero falso per due terzi dell'album. La finestra di ciascuna le mostra tutte.
   const corpo = html(`<div class="album-corpo">
       <div class="album-progresso">
         <div class="album-barra" role="progressbar" aria-valuemin="0" aria-valuemax="${c.totale}" aria-valuenow="${c.avute}"><span style="width:${(100 * c.avute) / c.totale}%"></span></div>
         <p>Hai <b>${c.avute}</b> carte diverse su ${c.totale}${viste > c.avute ? `; altre ${viste - c.avute} le hai viste in mano agli avversari` : ""}.</p>
         <p class="album-aspetti">✦ Cromatiche trovate: <b>${aspettiTrovati}</b> su ${aspettiTotali}${aspettiTrovati ? ". Tocca una carta per scegliere quale versione usare." : "."}</p>
-        <p class="album-forme">Tocca una base per vedere le sue ${formePerBase} forme: le tre vie, con la fase 1 e la fase 2. Non sono carte da trovare: arrivano tutte con la base.</p>
+        <p class="album-forme">Tocca una base per vedere le sue forme: le vie che può prendere, o il suo Risveglio. Non sono carte da trovare: arrivano tutte con la base.</p>
       </div>
       ${gruppiAlbum()
         .map((g) => {

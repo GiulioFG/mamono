@@ -1,6 +1,6 @@
-import { carta, scrittaDanno } from "../carte/carte.ts";
+import { carta, nomeAbilita, scrittaDanno, testoAbilita } from "../carte/carte.ts";
 import { forma, NOMI_VIA } from "../carte/forme.ts";
-import { COLPO_MINIMO, COSTO_EVOLUZIONE, DANNO_VELENO, MANA_PRIMO_TURNO_SECONDO, PESO, TETTO_RIDUZIONI, TRAMONTO_DAL_GIRO, TRAMONTO_PER_GIRO } from "../carte/numeri.ts";
+import { COLPO_MINIMO, COSTO_EVOLUZIONE, DANNO_VELENO, MANA_PRIMO_TURNO_SECONDO, PESO, RISVEGLIO, TETTO_RIDUZIONI, TRAMONTO_DAL_GIRO, TRAMONTO_PER_GIRO } from "../carte/numeri.ts";
 import {
   COSTO_RITIRATA,
   MANA_MASSIMO,
@@ -17,7 +17,19 @@ import {
   type StatoDuello,
 } from "../duello/regole.ts";
 import { esc } from "./app.ts";
-import { aspettoDelLato, coloreCarta, htmlArte, htmlCarta, htmlCosaFannoLeVie, htmlMana, htmlSegnoVia, htmlTesseraForma, nomeInTesta, type QualeAspetto } from "./carta-vista.ts";
+import {
+  aspettoDelLato,
+  coloreCarta,
+  htmlArte,
+  htmlCarta,
+  htmlCosaFannoLeVie,
+  htmlMana,
+  htmlSegnoRisveglio,
+  htmlSegnoVia,
+  htmlTesseraForma,
+  nomeInTesta,
+  type QualeAspetto,
+} from "./carta-vista.ts";
 import { elementoCreatura, htmlCondizione, type Tavolo } from "./duello-campo.ts";
 import {
   condizioni,
@@ -278,7 +290,7 @@ export class FogliDuello {
     // Le condizioni si spiegano qui, al tocco: in campo c'è posto solo per il segno.
     const conds = condizioni(ig);
     this.apriFoglio({
-      titolo: `${c.via ? `${htmlSegnoVia(c.via, c.fase)} ` : ""}${esc(nomeInTesta(ig.carta, c.nome))} <small>${dove(posto)} · PV ${pvRimasti(ig)}/${c.pv}</small>`,
+      titolo: `${c.via ? `${htmlSegnoVia(c.via, c.fase)} ` : c.abilita ? `${htmlSegnoRisveglio()} ` : ""}${esc(nomeInTesta(ig.carta, c.nome))} <small>${dove(posto)} · PV ${pvRimasti(ig)}/${c.pv}</small>`,
       nota: conds.length ? conds.map((k) => `${htmlCondizione(k)} ${esc(spiegaCondizione(k))}`).join("<br>") : undefined,
       anteprima: htmlCarta(ig.carta),
       voci,
@@ -312,7 +324,15 @@ export class FogliDuello {
     voci.push({ testo: "Chiudi", azione: () => this.chiudiFoglio() });
     const per = g.mana - g.manaRete;
     const quanto = `hai ${per === 1 ? "un mana" : `${per} mana`} per evolvere${g.manaRete ? " (la Rete non paga)" : ""}`;
-    const spiega = c.fase === 0 ? htmlCosaFannoLeVie() : `La fase 2 resta nella via ${NOMI_VIA[c.via!]}.`;
+    // La bestia non sceglie una via (brief del gameplay nuovo, §4.4): la nota dice cosa le dà il
+    // Risveglio, coi numeri di `numeri.ts`. Lo spirito sceglie fra le vie come l'umanoide, e dalla
+    // sua fase 1 il foglio non si apre (`opzioneEvolvi` è null), quindi il resto non cambia.
+    const spiega =
+      c.fase !== 0
+        ? `La fase 2 resta nella via ${NOMI_VIA[c.via!]}.`
+        : c.ruolo === "solo-base"
+          ? `Si risveglia: stesso attacco con ${RISVEGLIO.danno} danni in più, ${RISVEGLIO.pv} PV in più e un'abilità che vale anche dalla panchina.`
+          : htmlCosaFannoLeVie();
     const resta = `${ig.danni ? ` I ${ig.danni} danni restano` : " I danni restano"}${condizioni(ig).length ? ", le condizioni se ne vanno." : "."}`;
     this.apriFoglio({
       titolo: `Evolvi ${esc(c.nome)} <small>${dove(posto)} · ${quanto}</small>`,
@@ -499,6 +519,7 @@ export class FogliDuello {
       ...conds.map((k) => `<p>${htmlCondizione(k)} ${esc(spiegaCondizione(k))}</p>`),
       ...difese(ig, this.c.vista().turno).map(([nome, spiega]) => `<p><span class="cr-stato cr-stato--protetta">${nome}</span> ${esc(spiega)}, fino al prossimo turno.</p>`),
       c.via ? `<p>${htmlSegnoVia(c.via, c.fase)} <b>${NOMI_VIA[c.via]}, fase ${c.fase}</b>: si è evoluta da ${esc(carta(c.linea).nome)}.</p>` : "",
+      c.abilita ? `<p>${htmlSegnoRisveglio()} <b>${esc(nomeAbilita(c.abilita))}</b>: ${esc(testoAbilita(c.abilita))}</p>` : "",
       `<p class="du-dettaglio-piccolo">${lato === 0 ? "Tua" : `Di ${esc(g.nome)}`}, ${dove(posto)} · ${debolezzaResistenza(ig.carta)}</p>`,
     ];
     const { box, chiudi } = this.modale(`<div class="du-dettaglio">${htmlCarta(ig.carta, { aspetto: aspettoDelLato(lato) })}<div class="du-dettaglio-stato riquadro">${righe.join("")}</div></div>`, {

@@ -1,4 +1,4 @@
-import type { Via } from "./modello.ts";
+import type { Ruolo, Via } from "./modello.ts";
 
 /**
  * I numeri del gioco di carte, tutti qui (brief delle vie, §15: «stanno in un solo file di
@@ -54,12 +54,27 @@ export const BASI_MINIME = 4;
 
 // ── Evocare ────────────────────────────────────────────────────────────────────────────────────
 
-/** Una base fino a questi PV costa `COSTO_BASE_LEGGERA`, dai successivi `COSTO_BASE_ROBUSTA`. */
-export const PV_BASE_LEGGERA = 60;
-export const COSTO_BASE_LEGGERA = 1;
-export const COSTO_BASE_ROBUSTA = 2;
+/**
+ * Il mana per evocare una base dipende dal ruolo, non più dai PV (brief del gameplay nuovo, §4.1;
+ * prima era 1 fino a 60 PV e 2 da 70 in su). Nella preparazione le basi entrano gratis, quindi
+ * questo prezzo lo paga solo chi evoca dopo: se la bestia esce troppo forte la leva non è qui ma
+ * nel Risveglio (§4.1, `COSTO_RISVEGLIO`).
+ */
+export const COSTO_EVOCARE: Record<Ruolo, number> = { "due-evoluzioni": 1, "una-evoluzione": 2, "solo-base": 3 };
 /** Le leggendarie si giocano solo dalla mano: con 1 o 2 mana sarebbero un regalo al primo turno. */
 export const COSTO_LEGGENDARIA = 6;
+
+/**
+ * I numeri delle basi per ruolo (§4.3), [minimo, massimo]. Dove cade una base dentro la fascia lo
+ * scrive la carta (`carte.ts`, una posizione da 0 a 1 per i PV); il danno sta in fondo se
+ * l'attacco ha un effetto e in cima se non ne ha. Così chi tara sposta una fascia e tutte le basi
+ * di quel ruolo si muovono insieme.
+ */
+export const BASI_PER_RUOLO: Record<Ruolo, { pv: [number, number]; danno: [number, number] }> = {
+  "due-evoluzioni": { pv: [50, 60], danno: [10, 20] },
+  "una-evoluzione": { pv: [70, 80], danno: [20, 30] },
+  "solo-base": { pv: [100, 120], danno: [40, 50] },
+};
 
 // ── Evolvere ───────────────────────────────────────────────────────────────────────────────────
 
@@ -72,9 +87,10 @@ export const COSTO_LEGGENDARIA = 6;
 export const COSTO_EVOLUZIONE = { fase1: 2, fase2: 4, salto: 6 } as const;
 
 /**
- * I PV di ogni forma evoluta, [minimo, massimo] per via e fase (brief delle vie, §4). Dove cade
- * una forma dentro la fascia lo decide la sua base: quella da 50 PV sta in fondo, quella da 90 in
- * cima (`pvForma` in `forme.ts`). La fase 0 non c'è: le basi hanno i PV scritti in `carte.ts`.
+ * I PV di ogni forma evoluta dell'umanoide (il ruolo con due evoluzioni), [minimo, massimo] per
+ * via e fase (brief delle vie, §4; brief del gameplay nuovo, §4.3). Dove cade una forma dentro la
+ * fascia lo decide la sua base: la più leggera del ruolo in fondo, la più robusta in cima (`pvForma`
+ * in `forme.ts`). La fase 0 non c'è: le basi stanno in `BASI_PER_RUOLO`.
  *
  * La Control 2 è scesa da 210–250 a 190–230 nel passo B: con 250 PV la via Control vinceva il 65%
  * dei duelli contro l'Aggro e contro l'Utility (stesso mazzo, IA a via fissa, brief §14), e i
@@ -94,8 +110,42 @@ export const PV_FORME: Record<Via, { 1: [number, number]; 2: [number, number] }>
   control: { 1: [130, 160], 2: [190, 230] },
   utility: { 1: [110, 140], 2: [180, 210] },
 };
-/** I PV delle basi vanno da qui a qui: servono a mettere ogni forma al suo posto nella fascia. */
-export const PV_BASI: [number, number] = [50, 90];
+
+/**
+ * La fase 1 dello spirito, che non ha una fase 2 (brief del gameplay nuovo, §4.3): sta fra la fase
+ * 1 e la fase 2 dell'umanoide, perché deve reggere da sola la seconda metà del duello. Dentro la
+ * fascia la forma si mette come quelle dell'umanoide: la base più robusta del suo ruolo in cima.
+ */
+export const PV_FORME_SPIRITO: Record<Via, [number, number]> = {
+  aggro: [110, 140],
+  control: [160, 190],
+  utility: [130, 160],
+};
+/**
+ * Il danno dell'attacco dello spirito: a che punto sta fra quello di fase 1 e quello di fase 2
+ * della stessa firma in `ATTACCHI_FORME` (0 = come la fase 1, 1 = come la fase 2), alla decina.
+ * Richiamo e Regressione una fase 2 non ce l'hanno e restano ai 30 della fase 1, il tetto del brief
+ * delle vie (§5): il loro valore è l'effetto, che con gli attacchi gratis si ripeterebbe ogni turno.
+ *
+ * Il brief (§4.3) diceva a metà, 0,5: la Furia a 70, la Carica a 90. Misurato l'08/12/2026 (passo A
+ * della fase 2), a metà l'Aggro vinceva il 59–63% contro l'Utility a via fissa (quattro gruppi di
+ * semi, fuori dal 40–60% in tre), e col mazzo di Ondina il 72–78%: i suoi due spiriti Utility
+ * colpiscono con Richiamo e Regressione, cioè per 30 tutta la partita, e quelli Aggro con la Carica
+ * per 90 (110 nel turno in cui evolvono). A un terzo (0,3) le coppie stanno al 57–58% e i mazzi
+ * iniziali fra il 50 e il 55%. Scartati: 0,4 (Aggro-Utility 58–59%, Control-Utility fino al 60%),
+ * l'Utility dello spirito a 160–190 PV (quasi niente: il guaio non sono i suoi PV) e la Carica di
+ * fase 2 a 90, che nessun umanoide usa (58–60%).
+ */
+export const DANNO_SPIRITO_FRA_LE_FASI = 0.3;
+
+/**
+ * Il Risveglio (§4.4): costa quanto il passo alla fase 2, e la forma risvegliata ha i PV e il danno
+ * della base più questi. Con una base da 100–120 PV e 40–50 danni diventa 170–190 e 80–90, cioè
+ * quasi una fase 2 dell'umanoide. Il mana è lo stesso (3 + 4 contro 1 + 6), ma la bestia lo spende
+ * dopo aver colpito forte dal primo turno, e l'umanoide dopo averlo passato a 50 PV.
+ */
+export const COSTO_RISVEGLIO = 4;
+export const RISVEGLIO = { pv: 70, danno: 40 } as const;
 
 /**
  * Il segno di un attacco di una forma evoluta: quale effetto ha. Ogni via ha la sua famiglia
@@ -198,6 +248,27 @@ export const CONTRACCOLPO = 20;
 export const PESO = 1;
 /** Utility: Studio pesca finché la mano arriva a tanto. */
 export const STUDIO = 4;
+
+// ── Le abilità delle forme risvegliate (brief del gameplay nuovo, §4.4) ───────────────────────
+
+/** Focolare: le tue creature Brace fanno tanto in più. Sta coi bonus che non vengono dalla mossa. */
+export const FOCOLARE = 10;
+/** Fotosintesi: alla fine del tuo turno ognuna delle tue creature Germoglio recupera tanto. */
+export const FOTOSINTESI = 10;
+/** Roccia madre: le tue creature Pietra subiscono tanto in meno, dentro `TETTO_RIDUZIONI`. */
+export const ROCCIA_MADRE = 10;
+/**
+ * Piove su di te: alla fine di ogni tuo turno l'attiva avversaria prende tanto. Come il veleno,
+ * sempre questo: niente riduzioni, niente minimo, niente Tramonto (§1).
+ */
+export const PIOVE_SU_DI_TE = 10;
+/**
+ * I bonus che non vengono dalla mossa, tutti insieme, non fanno più di così (§1): oggi la Carica e
+ * il Focolare, dalla fase 3 anche Branco, ninnoli e stelle. Con la Carica a 20 e il Focolare a 10
+ * il tetto non scatta ancora; c'è perché ogni bonus nuovo che si aggiunge lo trovi già lì, invece
+ * di scoprire dopo un colpo da 150.
+ */
+export const TETTO_BONUS = 40;
 
 // ── Le difese e la fine della partita ──────────────────────────────────────────────────────────
 

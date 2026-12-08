@@ -1,10 +1,11 @@
 import type { IdSuono } from "../audio/elenco.ts";
 import { carta, nomeTipo, testoAttacco } from "../carte/carte.ts";
-import { costoEvoluzione, evoluzioniDi, forma, NOMI_VIA } from "../carte/forme.ts";
+import { costoEvoluzione, eRisvegliata, evoluzioniDi, forma, NOMI_VIA } from "../carte/forme.ts";
 import type { Attacco, CartaAiuto, Condizione } from "../carte/modello.ts";
 import {
   CARTE_LENTE,
   COSTO_EVOLUZIONE,
+  COSTO_RISVEGLIO,
   DANNO_VELENO,
   MANO_ZAINO,
   RIDUZIONE_SCUDO,
@@ -679,8 +680,10 @@ export interface OpzioneEvolvi {
 /**
  * Il foglio «Evolvi» di una creatura in campo (brief delle vie, §3): le forme in cui può evolvere,
  * comprese quelle che adesso non si pagano (spente, col motivo), così chi gioca vede dove può
- * arrivare e quanto gli manca. Null per chi non si evolve più (le fasi 2 e le leggendarie). Le
- * mosse vengono da `possibili`: il foglio non ne inventa.
+ * arrivare e quanto gli manca. Null per chi non si evolve più (le fasi 2, le fasi 1 dello spirito,
+ * le risvegliate e le leggendarie). Le mosse vengono da `possibili`: il foglio non ne inventa. La
+ * bestia ha una forma sola, la risvegliata, e lo spirito le sole fasi 1 (brief del gameplay
+ * nuovo, §4.1): le forme sono quelle di `evoluzioniDi`, e il foglio ne mostra quante ce ne sono.
  *
  * Una base mostra le tre fasi 1 e, da quando il mana arriva al costo del salto (quello del turno o
  * quello che hai adesso, Rete compresa), anche le tre fasi 2. Prima sarebbero tre carte spente in
@@ -717,10 +720,14 @@ export function opzioneEvolvi(s: StatoDuello, lato: Lato, posto: Posto): Opzione
   });
   const si = forme.some((f) => f.azione);
   const peso = costoEvolvere(s, lato, ig.carta, ids[0]) - costoEvoluzione(ig.carta, ids[0]);
+  // Il salto si nomina solo se fra le forme c'è una fase 2: lo spirito non ce l'ha, e «col salto»
+  // gli prometterebbe una forma che non esiste.
   const prezzi =
-    (da.fase === 1
-      ? `${segnoVia(ids[0])} · ${COSTO_EVOLUZIONE.fase2} mana`
-      : `Aggro, Control o Utility · ${COSTO_EVOLUZIONE.fase1} mana${salto ? ` · fase 2 col salto: ${COSTO_EVOLUZIONE.salto}` : ""}`) +
+    (eRisvegliata(ids[0])
+      ? `Risveglio · ${COSTO_RISVEGLIO} mana`
+      : da.fase === 1
+        ? `${segnoVia(ids[0])} · ${COSTO_EVOLUZIONE.fase2} mana`
+        : `Aggro, Control o Utility · ${COSTO_EVOLUZIONE.fase1} mana${ids.some((id) => forma(id).fase === 2) ? ` · fase 2 col salto: ${COSTO_EVOLUZIONE.salto}` : ""}`) +
     (peso ? ` · Peso: +${peso} a evoluzione` : "");
   return { forme, si, nota: si ? prezzi : `${prezzi} · ${forme[0].motivo}` };
 }

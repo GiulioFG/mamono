@@ -29,6 +29,13 @@ import { ULTIMO_TURNO, VIE, misuraMazzi, type MisuraMazzi } from "./vie.ts";
  * vinceva il 66%; coi 2 mana di chi gioca per secondo vince il 46% (fra il 48 e il 50% con altri
  * tre gruppi di semi), e il test controlla il 40–60% del brief. La durata è di 5 giri in media; la
  * soglia di 6–10 arriva con la fase 2.
+ *
+ * Rimisurato coi ruoli e il Risveglio (passo A della fase 2, §13 del brief del gameplay), mazzi
+ * com'erano: Favillo contro Muschietto 50%, Favillo contro Ondina 53%, Muschietto contro Ondina
+ * 55%; vie scelte Aggro 35%, Control 33%, Utility 32%; nessun duello a mazzo vuoto, il più lungo al
+ * 22° turno; chi comincia vince il 46%. La durata sale a 5,4 giri, ancora sotto i 6–10: la soglia
+ * arriva con la taratura dei ruoli. Con altri quattro gruppi di semi le coppie stanno fra il 48% e
+ * il 56%, chi comincia fra il 45 e il 48%, la durata fra 5,3 e 5,4 giri.
  */
 describe("le misure delle vie: i mazzi iniziali fra loro", () => {
   let m: MisuraMazzi;

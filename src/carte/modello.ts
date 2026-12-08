@@ -22,8 +22,22 @@ export type Serie = "sorgente" | "abisso" | "corona";
 export type Condizione = "avvelenato" | "addormentato" | "confuso";
 /** La strada che una base prende evolvendo (brief delle vie, §3). */
 export type Via = "aggro" | "control" | "utility";
-/** 0 = la carta (base o leggendaria), 1 e 2 = le forme evolute. */
+/**
+ * 0 = la carta (base o leggendaria), 1 e 2 = le forme evolute. La forma risvegliata è una fase 1
+ * senza via: viene dalla base con un passo solo, come una fase 1, e non va oltre.
+ */
 export type Fase = 0 | 1 | 2;
+/**
+ * Quante volte cresce una base (brief del gameplay nuovo, §4.1). Lo decide la famiglia (§4.2):
+ * l'umanoide due volte, come un eroe; lo spirito una; la bestia mai, ma si risveglia. Costa da
+ * evocare 1, 2 o 3 (`COSTO_EVOCARE`): chi parte forte paga di più.
+ */
+export type Ruolo = "due-evoluzioni" | "una-evoluzione" | "solo-base";
+/**
+ * Le abilità passive delle sei forme risvegliate (§4.4), una per bestia. Valgono finché la forma
+ * risvegliata è in campo, anche in panchina; dove agiscono lo dice `duello/regole.ts`.
+ */
+export type Abilita = "focolare" | "fotosintesi" | "roccia-madre" | "piove-su-di-te" | "pesciolini-pulitori" | "ombra-qualsiasi";
 
 /**
  * Cosa fa un attacco oltre al danno scritto: al massimo una cosa (brief delle vie, §5). I numeri
@@ -107,8 +121,12 @@ export interface Creatura {
   resistenza: Tipo | null;
   leggendaria: boolean;
   fase: Fase;
-  /** null per basi e leggendarie. */
+  /** null per basi, leggendarie e forme risvegliate. */
   via: Via | null;
+  /** Il ruolo della sua linea; null per le leggendarie, che non crescono. */
+  ruolo: Ruolo | null;
+  /** Solo le forme risvegliate ne hanno una. */
+  abilita: Abilita | null;
   /**
    * L'id della carta da cui viene: per una forma è la sua base, per una carta è sé stessa. È la
    * carta che va negli scarti quando la creatura va KO (le forme non sono carte).
@@ -130,6 +148,7 @@ export interface CartaCreatura extends Comune, Creatura {
   genere: "creatura";
   fase: 0;
   via: null;
+  abilita: null;
   /** Una riga per l'album. */
   descrizione: string;
 }

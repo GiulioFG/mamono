@@ -1,21 +1,27 @@
 import { carta, eBase } from "../carte/carte.ts";
-import { costoEvoluzione, evoluzioniDi, forma } from "../carte/forme.ts";
+import { costoEvoluzione, eRisvegliata, evoluzioniDi, forma, formaPrecedente } from "../carte/forme.ts";
 import type { CartaAiuto, Via } from "../carte/modello.ts";
 import {
   COLPO_MINIMO,
   DANNO_FIONDA,
+  FOTOSINTESI,
   MANA_TOLTO_SABBIA,
   MANO_ZAINO,
   PESCA_TACCUINO,
+  PIOVE_SU_DI_TE,
   TRAMONTO_DAL_GIRO,
 } from "../carte/numeri.ts";
 import {
+  abilitaInCampo,
   altro,
   basiInMano,
   bersagliAttacco,
   DANNO_VELENO,
+  danniAFineTurno,
   dannoAtteso,
+  debolezzaIn,
   esegui,
+  immuneAlleCondizioni,
   MANA_RETE,
   manaPrevisto,
   possibili,
@@ -28,6 +34,7 @@ import {
   pvRimasti,
   rallentamentoBloccato,
   type Azione,
+  type Giocatore,
   type InGioco,
   type Lato,
   type StatoDuello,
@@ -51,6 +58,12 @@ import {
  * pescare guarda il mazzo (`scorta`): a mazzo vuoto si perde, e una carta pescata in più è un turno
  * in meno. Per le misure c'è anche l'IA a via fissa, che evolve solo nella via del piano. Niente
  * monete: i danni che prevede sono esatti (`calcolaColpo`).
+ *
+ * Dalla fase 2 del brief del gameplay nuovo sa anche risvegliare le bestie (il Risveglio è
+ * un'evoluzione, e si valuta come le altre col suo prezzo), mette nel conto le abilità delle forme
+ * risvegliate (le sue e quelle dell'avversario, che sono sul tavolo) e la fine del turno nell'ordine
+ * delle regole (`danniAFineTurno`), e colpisce la panchina quando lì c'è una risvegliata che lavora
+ * anche da ferma.
  *
  * Tre livelli. Il 1 è onesto e ingenuo, in un modo che si riconosce giocandoci contro: schiera le
  * basi nell'ordine in cui le ha in mano; nel turno riempie prima il campo, poi fa crescere, e gli
@@ -77,9 +90,10 @@ function incastro(s: StatoDuello, lato: Lato, ig: InGioco): number {
   const mia = forma(ig.carta);
   const sua = forma(dif.carta);
   let v = 0;
-  if (sua.debolezza === mia.tipo) v += 35;
+  // La debolezza di adesso: Ombra qualsiasi la toglie alle Ombra (§4.4).
+  if (debolezzaIn(s, altro(lato), sua) === mia.tipo) v += 35;
   if (sua.resistenza === mia.tipo) v -= 15;
-  if (mia.debolezza === sua.tipo) v -= 35;
+  if (debolezzaIn(s, lato, mia) === sua.tipo) v -= 35;
   if (mia.resistenza === sua.tipo) v += 15;
   return v;
 }
@@ -91,7 +105,7 @@ function valoreComeAttiva(s: StatoDuello, lato: Lato, ig: InGioco): number {
 
 /**
  * La preparazione (brief del gameplay nuovo, §2): l'attiva e, in panchina, tutte le altre basi che
- * ci stanno. Metterle giù adesso è gratis, evocarle dopo costa 1 o 2 mana: conviene quasi sempre.
+ * ci stanno. Metterle giù adesso è gratis, evocarle dopo costa 1, 2 o 3 mana: conviene quasi sempre.
  * Se le basi sono più dei posti, in mano resta quella che costa meno evocare dopo.
  *
  * Guarda solo la sua mano. Le carte dell'altro sono coperte, ma potrebbero già essere nello stato
@@ -172,7 +186,7 @@ const TENUTA_MASSIMA = 5;
  * (`strade`: i prezzi dei passi di ognuna, presi da `costoEvoluzione`), e le carte che avrà in mano
  * (`carte`: quelle che ha più quella che pescherà). Da una base: la fase 1 (2), la fase 2 col salto
  * (6, un'evoluzione sola per il Peso) o in due passi (2 e 4, due evoluzioni); da una fase 1, la
- * fase 2 (4). I due passi nello stesso turno ci sono perché `possibili` offre di evolvere anche la
+ * fase 2 (4); dalla bestia il Risveglio (4). Quali ci sono lo dice `evoluzioniDi`, che sa i ruoli. I due passi nello stesso turno ci sono perché `possibili` offre di evolvere anche la
  * forma appena evoluta. Fino alla seconda revisione della fase 1 qui c'era solo la forma più
  * economica: a 6 mana con una base e la mano vuota, Peso e Gelo che gli toglievano la fase 2
  * valevano 0 invece di 3. Le sue carte non le guarda: costano da 1 a 3, le basi 1 o 2, e un mana a
@@ -266,6 +280,53 @@ export function manaPerso(s: StatoDuello, lato: Lato, meno: number, perEvoluzion
 const PUNTI_MANA = 8;
 
 /**
+ * Lo stato come sarebbe se `ig` (di `lato`) fosse la forma `id`, con veleno e condizioni tolti come
+ * dopo un'evoluzione. Solo i pezzi che cambiano sono copie (il giocatore e la sua panchina): serve a
+ * `valoreForma` perché `calcolaColpo` e la fine del turno leggono le abilità dal campo, e nel campo
+ * vero c'è ancora la base, non la forma risvegliata che l'IA sta valutando. È lo stesso stato che
+ * l'evoluzione produrrebbe, quindi non vede niente che il tavolo non mostri.
+ */
+function conForma(s: StatoDuello, lato: Lato, ig: InGioco, id: string): { s: StatoDuello; ig: InGioco } {
+  const ipotetica: InGioco = { ...ig, carta: id, veleno: false, stato: null };
+  const g = s.giocatori[lato];
+  const nuovo: Giocatore = {
+    ...g,
+    attiva: g.attiva?.id === ig.id ? ipotetica : g.attiva,
+    panchina: g.panchina.map((x) => (x.id === ig.id ? ipotetica : x)),
+  };
+  const giocatori: [Giocatore, Giocatore] = lato === 0 ? [nuovo, s.giocatori[1]] : [s.giocatori[0], nuovo];
+  return { s: { ...s, giocatori }, ig: ipotetica };
+}
+
+/**
+ * Quanto vale per le ALTRE creature di `lato` l'abilità della forma risvegliata che `ig` diventerebbe
+ * (quello che fa su di lei è già nei colpi di `valoreForma`). Punti a occhio, come gli effetti in
+ * `valutaAttacco`: 10 danni in più o in meno a colpo per un'alleata in campo valgono 10, in panchina
+ * 5, perché lì servirà dopo. Ombra qualsiasi vale molto solo quando l'attiva avversaria è proprio
+ * del tipo che batte le Ombra; Pesciolini pulitori quando l'avversaria dà condizioni.
+ */
+function valoreAbilitaPerLaSquadra(s: StatoDuello, lato: Lato, ig: InGioco, id: string): number {
+  const a = forma(id).abilita;
+  if (!a) return 0;
+  const g = s.giocatori[lato];
+  const sua = s.giocatori[altro(lato)].attiva;
+  const suoTipo = sua ? forma(sua.carta).tipo : null;
+  const suoEffetto = sua ? forma(sua.carta).attacco.effetto?.e : undefined;
+  let punti = 0;
+  for (const x of [g.attiva, ...g.panchina]) {
+    if (!x || x.id === ig.id) continue;
+    const f = forma(x.carta);
+    const peso = x === g.attiva ? 1 : 0.5;
+    if (a === "focolare" && f.tipo === "brace") punti += 10 * peso;
+    else if (a === "roccia-madre" && f.tipo === "pietra") punti += 10 * peso;
+    else if (a === "fotosintesi" && f.tipo === "germoglio") punti += (x.danni > 0 ? 10 : 5) * peso;
+    else if (a === "pesciolini-pulitori" && f.tipo === "marea") punti += (suoEffetto === "condizione" ? 15 : 3) * peso;
+    else if (a === "ombra-qualsiasi" && f.tipo === "ombra") punti += (suoTipo === f.debolezza ? 30 : 3) * peso;
+  }
+  return punti;
+}
+
+/**
  * Quanto vale `ig` se fosse la forma `id`, in punti, contro l'attiva avversaria di adesso: è il
  * metro con cui l'IA sceglie fra le forme (brief delle vie, §11: i danni, i colpi che regge,
  * l'effetto).
@@ -281,20 +342,29 @@ const PUNTI_MANA = 8;
  * conta: vale un colpo solo, quello del turno in cui la forma arriva, e quello lo vede il passo
  * avanti di `mossaIA`. In panchina il colpo conta la metà: lì la forma servirà dopo, contro
  * un'attiva che non si conosce.
+ *
+ * Le abilità (brief del gameplay nuovo, §4.4) si leggono da uno stato dove `ig` è già la forma
+ * `id` (`conForma`): Focolare, Roccia madre e Ombra qualsiasi entrano nei colpi da sé, attraverso
+ * `calcolaColpo`; Piove su di te si somma ai colpi dati (10 a ogni tuo turno, comunque vada il tuo
+ * attacco) e quella avversaria ai colpi subiti; la Fotosintesi toglie 10 a ogni colpo subito da
+ * una Germoglio. Quello che l'abilità fa alle altre creature lo conta `valoreAbilitaPerLaSquadra`.
  */
-function valoreForma(s: StatoDuello, lato: Lato, ig: InGioco, id: string, attiva: boolean): number {
+function valoreForma(s0: StatoDuello, lato: Lato, ig: InGioco, id: string, attiva: boolean): number {
+  const { s, ig: ipotetica } = conForma(s0, lato, ig, id);
   const g = s.giocatori[lato];
   const av = s.giocatori[altro(lato)];
   const dif = av.attiva;
-  const ipotetica: InGioco = { ...ig, carta: id, veleno: false, stato: null };
   const f = forma(id);
   const pv = pvRimasti(ipotetica);
-  if (!dif) return 15 * Math.min(TENUTA_MASSIMA, pv / 40);
+  if (!dif) return 15 * Math.min(TENUTA_MASSIMA, pv / 40) + valoreAbilitaPerLaSquadra(s, lato, ipotetica, id);
   const e = f.attacco.effetto;
   const suo = forma(dif.carta).attacco.effetto;
   let colpo = dannoAtteso(s, lato, ipotetica, dif);
   let subito = dannoAtteso(s, altro(lato), dif, ipotetica);
-  let punti = 0;
+  if (abilitaInCampo(s, lato, "piove-su-di-te")) colpo += PIOVE_SU_DI_TE;
+  if (attiva && abilitaInCampo(s, altro(lato), "piove-su-di-te")) subito += PIOVE_SU_DI_TE;
+  if (f.tipo === "germoglio" && abilitaInCampo(s, lato, "fotosintesi")) subito = Math.max(0, subito - FOTOSINTESI);
+  let punti = valoreAbilitaPerLaSquadra(s, lato, ipotetica, id);
   // Le riduzioni contano solo se l'avversaria non le sfonda.
   const riduce = (quanto: number) => (suo?.e === "sfondamento" ? subito : Math.max(COLPO_MINIMO, subito - quanto));
   switch (e?.e) {
@@ -309,6 +379,8 @@ function valoreForma(s: StatoDuello, lato: Lato, ig: InGioco, id: string, attiva
       colpo += e.quanto;
       break;
     case "condizione":
+      // Contro una Marea con Pesciolini pulitori la condizione non attacca: vale zero.
+      if (immuneAlleCondizioni(s, altro(lato), dif)) break;
       if (e.condizione === "avvelenato") colpo += dif.veleno ? 0 : 2 * DANNO_VELENO;
       else subito *= e.condizione === "addormentato" ? 0.6 : 0.8;
       break;
@@ -336,8 +408,9 @@ function valoreForma(s: StatoDuello, lato: Lato, ig: InGioco, id: string, attiva
     case "richiamo":
       punti += av.panchina.some((x) => pvRimasti(x) <= colpo) ? 25 : av.panchina.length ? 8 : 0;
       break;
+    // La forma risvegliata è una fase 1 ma non regredisce (§4.4): conta chi una forma di prima ce l'ha.
     case "regressione":
-      punti += forma(dif.carta).fase > 0 ? 15 + 15 * forma(dif.carta).fase : 0;
+      punti += formaPrecedente(dif.carta) ? 15 + 15 * forma(dif.carta).fase : 0;
       break;
     case "colpisci-e-torna":
       punti += g.panchina.length ? 8 : 0;
@@ -363,8 +436,25 @@ function valoreForma(s: StatoDuello, lato: Lato, ig: InGioco, id: string, attiva
 }
 
 /**
+ * Quanto vale, in punti, colpire una creatura dell'avversario per la sua abilità, sopra il danno:
+ * una risvegliata in panchina lavora anche da lì (brief del gameplay nuovo, §4.4), e Piove su di te
+ * morde a ogni turno, quindi fra i bersagli della panchina (Schegge, Schizzo, Fionda, Richiamo,
+ * Esca) è lei quella da prendere. Zero per chi non ha un'abilità. Il doppio se il colpo la manda KO.
+ */
+function bersaglioConAbilita(ig: InGioco, ko: boolean): number {
+  const a = forma(ig.carta).abilita;
+  if (!a) return 0;
+  return (a === "piove-su-di-te" ? 20 : 10) * (ko ? 2 : 1);
+}
+
+/**
  * Punti di un attacco (non un danno): il danno sull'attiva (o su chi il Richiamo porta in campo),
  * i premi che fa prendere o che regala, e quello che l'effetto fa oltre al danno.
+ *
+ * La fine del turno si guarda con le previsioni delle regole (`danniAFineTurno`, l'ordine del §5):
+ * il veleno e la pioggia possono finire il difensore che il colpo lascia in piedi (un premio anche
+ * quello, alla fine del turno), il veleno può finire l'attaccante (un premio regalato), e la
+ * Fotosintesi salvarlo. Prima c'era solo il veleno dell'attaccante, contato a mano.
  */
 function valutaAttacco(s: StatoDuello, lato: Lato, bersaglio: number | undefined): number {
   const g = s.giocatori[lato];
@@ -375,33 +465,42 @@ function valutaAttacco(s: StatoDuello, lato: Lato, bersaglio: number | undefined
   const dif = richiamata ? av.panchina[bersaglio] : av.attiva!;
   const danno = dannoAtteso(s, lato, att, dif);
   const ko = danno >= pvRimasti(dif);
+  const amuleto = dif.amuletoFino !== undefined && dif.amuletoFino >= s.turno;
+  const immune = immuneAlleCondizioni(s, altro(lato), dif);
   // I premi che l'attacco fa prendere: il difensore, più la creatura della panchina che non regge
   // il colpo alla panchina. Si vince anche lasciando l'avversario senza creature in campo.
   const cadeSua = e?.e === "panchina" && bersaglio !== undefined && pvRimasti(av.panchina[bersaglio]) <= e.quanto ? 1 : 0;
-  const presi = (ko ? 1 : 0) + cadeSua;
-  const restanoSue = 1 + av.panchina.length - presi;
-  const vince = presi > 0 && (presi >= PREMI - g.premiPresi || restanoSue <= 0);
-  // I premi che l'attacco regala: il contraccolpo del difensore, e il veleno a fine turno (che
-  // non arriva se l'attaccante torna in panchina o se l'attacco fa vincere).
+  const presiSubito = (ko ? 1 : 0) + cadeSua;
+  const vinceSubito = presiSubito > 0 && (presiSubito >= PREMI - g.premiPresi || 1 + av.panchina.length - presiSubito <= 0);
+  // Il difensore in piedi a fine turno: il veleno che aveva o che il colpo gli dà, e la pioggia.
+  const avvelena = e?.e === "condizione" && e.condizione === "avvelenato" && !amuleto && !immune;
+  const danniDif = danniAFineTurno(s, lato, altro(lato), { carta: dif.carta, danni: dif.danni + danno, veleno: dif.veleno || avvelena }, true);
+  const cadeAFine = !ko && !vinceSubito && danniDif >= forma(dif.carta).pv ? 1 : 0;
+  const presi = presiSubito + cadeAFine;
+  const vince = presi > 0 && (presi >= PREMI - g.premiPresi || 1 + av.panchina.length - presi <= 0);
+  // I premi che l'attacco regala: il contraccolpo del difensore, e la fine del turno (che non
+  // arriva se l'attacco fa vincere subito; il veleno no, se l'attaccante torna in panchina).
   const contro = dif.contraccolpo && dif.contraccolpo.fino >= s.turno && !richiamata ? dif.contraccolpo.quanto : 0;
   const cura = e?.e === "rigenera" ? e.quanto : 0;
-  const pvDopo = Math.min(forma(att.carta).pv, pvRimasti(att) - contro + cura);
+  const pvAtt = forma(att.carta).pv;
+  const pvDopo = Math.min(pvAtt, pvRimasti(att) - contro + cura);
   const torna = e?.e === "colpisci-e-torna" && bersaglio !== undefined;
-  const cadeVeleno = att.veleno && !torna && !vince && pvDopo > 0 && pvDopo <= DANNO_VELENO;
-  const regalati = pvDopo <= 0 || cadeVeleno ? 1 : 0;
+  const danniAtt = danniAFineTurno(s, lato, lato, { carta: att.carta, danni: pvAtt - pvDopo, veleno: att.veleno && !torna }, !torna);
+  const cadeAttaccante = !vinceSubito && pvDopo > 0 && danniAtt >= pvAtt;
+  const regalati = pvDopo <= 0 || cadeAttaccante ? 1 : 0;
   const perde = regalati > 0 && (regalati >= PREMI - av.premiPresi || g.panchina.length === 0);
   // Vincere e perdere insieme è un pareggio: meglio di una sconfitta, peggio di quasi tutto il resto.
-  let punti = danno + (ko ? 50 : 0) + (vince && !perde ? 200 : 0) - (perde ? (vince ? 100 : 300) : 0);
-  const amuleto = dif.amuletoFino !== undefined && dif.amuletoFino >= s.turno;
+  let punti = danno + (ko || cadeAFine ? 50 : 0) + (vince && !perde ? 200 : 0) - (perde ? (vince ? 100 : 300) : 0);
+  if (richiamata) punti += bersaglioConAbilita(dif, ko || cadeAFine === 1);
   switch (e?.e) {
     case "condizione":
-      if (ko || amuleto) break;
+      if (ko || amuleto || immune) break;
       if (e.condizione === "avvelenato") punti += dif.veleno ? 0 : 12;
       else if (e.condizione === "addormentato") punti += dif.stato === "addormentato" || dif.dormitaAlTurno === s.turno - 1 ? 0 : 25;
       else punti += dif.stato ? 0 : 15;
       break;
     case "panchina":
-      if (bersaglio !== undefined) punti += e.quanto * 0.6 + cadeSua * 40;
+      if (bersaglio !== undefined) punti += e.quanto * 0.6 + cadeSua * 40 + bersaglioConAbilita(av.panchina[bersaglio], cadeSua === 1);
       break;
     case "sovraccarico":
       // Un mana in meno il turno dopo vale circa una carta giocata in meno: costa, ma meno di un KO.
@@ -425,7 +524,7 @@ function valutaAttacco(s: StatoDuello, lato: Lato, bersaglio: number | undefined
       punti += ko ? 0 : 5;
       break;
     case "regressione":
-      if (!ko && !amuleto && forma(dif.carta).fase > 0 && dif.regreditaAlTurno !== s.turno - 2) punti += 10 + 10 * forma(dif.carta).fase;
+      if (!ko && !amuleto && formaPrecedente(dif.carta) && dif.regreditaAlTurno !== s.turno - 2) punti += 10 + 10 * forma(dif.carta).fase;
       break;
     case "colpisci-e-torna":
       if (torna) {
@@ -547,8 +646,8 @@ function valutaAiuto(s: StatoDuello, lato: Lato, mossa: Extract<Azione, { a: "ai
       // `esegui`), ma il punteggio lo dice lo stesso: prima valeva 60 anche allora, e un'evoluzione
       // o un attacco le passavano davanti (revisione della fase 1).
       const ig = prendi(av, b!.avversario!)!;
-      if (pvRimasti(ig) > DANNO_FIONDA) return 10;
-      return g.premiPresi + 1 >= PREMI ? 300 : 60;
+      if (pvRimasti(ig) > DANNO_FIONDA) return 10 + bersaglioConAbilita(ig, false);
+      return g.premiPresi + 1 >= PREMI ? 300 : 60 + bersaglioConAbilita(ig, true);
     }
     case "seme":
       // Anche la base del Seme esce dal mazzo (vedi `scorta`).
@@ -580,7 +679,7 @@ function valutaAiuto(s: StatoDuello, lato: Lato, mossa: Extract<Azione, { a: "ai
       const dopo = esegui(s, lato, mossa);
       const bersaglio = dopo.giocatori[altro(lato)].attiva!;
       const colpo = puoAttaccareOra(dopo) ? dannoAtteso(dopo, lato) : 0;
-      if (colpo >= pvRimasti(bersaglio)) return 70;
+      if (colpo >= pvRimasti(bersaglio)) return 70 + bersaglioConAbilita(bersaglio, true);
       return forma(bersaglio.carta).debolezza === forma(att.carta).tipo && colpo > 0 ? 35 : -1;
     }
   }
@@ -602,10 +701,16 @@ function valutaRitirata(s: StatoDuello, lato: Lato, mossa: Extract<Azione, { a: 
   if (pvRimasti(att) <= 20 && pvRimasti(nuova) > 40) punti = 40;
   if (att.stato === "confuso") punti = Math.max(punti, 30);
   if (livello === 3 && incastro(s, lato, nuova) - incastro(s, lato, att) >= 50) punti = Math.max(punti, 45);
-  // Il veleno a fine turno finisce l'attiva e all'avversario manca un premio solo: restare è
-  // perdere, e ritirarsi toglie il veleno. Vale molto purché chi entra regga il colpo che
-  // l'avversario potrà darle nel suo turno: se no la sconfitta arriva solo un turno dopo.
-  if (att.veleno && pvRimasti(att) <= DANNO_VELENO && PREMI - av.premiPresi === 1) {
+  // Una risvegliata che il prossimo colpo avversario manda KO lavora anche dalla panchina (§4.4):
+  // tenerla in campo vale più dei suoi colpi, purché chi entra al suo posto regga di più.
+  if (eRisvegliata(att.carta) && dannoAtteso(s, altro(lato), av.attiva, att) >= pvRimasti(att) && pvRimasti(nuova) > pvRimasti(att)) {
+    punti = Math.max(punti, 45);
+  }
+  // Il veleno a fine turno (con la Fotosintesi, se c'è: `danniAFineTurno`) finisce l'attiva e
+  // all'avversario manca un premio solo: restare è perdere, e ritirarsi toglie il veleno. Vale
+  // molto purché chi entra regga il colpo che l'avversario potrà darle nel suo turno: se no la
+  // sconfitta arriva solo un turno dopo.
+  if (att.veleno && danniAFineTurno(s, lato, lato, att, true) >= forma(att.carta).pv && PREMI - av.premiPresi === 1) {
     const dopo = esegui(s, lato, mossa);
     const colpo = dannoAtteso(dopo, altro(lato));
     punti = Math.max(punti, colpo < pvRimasti(nuova) ? 100 : 10);
@@ -626,10 +731,15 @@ export const BONUS_PIANO = 0.15;
  * se è della via del piano: così una palestra Control sceglie Control anche quando un'altra via è
  * appena meglio, ma non quando è molto peggio. Con `fissa` le altre vie non si prendono affatto:
  * è l'IA delle misure (brief §14), che deve giocare una via sola anche quando non le conviene.
+ *
+ * Il Risveglio passa di qui come ogni evoluzione: la forma risvegliata contro la bestia di adesso,
+ * abilità comprese (`valoreForma`). Non ha una via, quindi niente `BONUS_PIANO` e niente divieto
+ * per l'IA a via fissa: la bestia non sceglie una strada, e senza Risveglio nelle coppie di vie
+ * le tre bestie dei mazzi iniziali resterebbero basi per tutto il duello.
  */
 function valutaEvoluzione(s: StatoDuello, lato: Lato, m: Extract<Azione, { a: "evolvi" }>, piano: Via | undefined, fissa: boolean): number {
   const via = forma(m.forma).via;
-  if (fissa && piano && via !== piano) return -1;
+  if (fissa && piano && via !== null && via !== piano) return -1;
   const ig = prendi(s.giocatori[lato], m.posto)!;
   const attiva = m.posto === "attiva";
   const nuova = valoreForma(s, lato, ig, m.forma, attiva) * (piano && via === piano ? 1 + BONUS_PIANO : 1);

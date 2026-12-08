@@ -228,6 +228,13 @@ describe("la curva di difficoltà", () => {
    * e il 78%, i maestri fra il 38% e il 42% (Brunilde fra il 19% e il 33%), campioni e Nico fra il
    * 43% e il 47%, chi comincia fra il 47% e il 53%. Coi danni del Control più bassi al posto dei PV
    * dell'Utility, Brunilde scendeva al 14%, sotto il 15% del test.
+   *
+   * Coi ruoli e il Risveglio (passo A della fase 2 del brief del gameplay, §13; i mazzi degli
+   * sfidanti com'erano, stesse soglie e stessi semi): membri 71% (la più dura Vera, 58%), maestri
+   * 44% (Folco 36%), campioni e Nico 40% (Nico 36%); nessun duello a mazzo vuoto, il più lungo al
+   * 21° turno; chi comincia vince il 49%. Con altri tre gruppi di semi i membri stanno fra il 71% e
+   * il 75% (il più duro fino al 56%), i maestri fra il 32% e il 45% (Ardesio scende al 22% in un
+   * gruppo), campioni e Nico fra il 43% e il 45%, chi comincia fra il 41% e il 50%.
    */
   it("i membri delle palestre si battono, nessuno è un muro", () => {
     const N = 12;

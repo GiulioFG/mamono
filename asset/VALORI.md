@@ -3,8 +3,8 @@
 > Questo file lo riscrive `npm run asset` ogni volta che lo lanci: le modifiche a mano si perdono.
 
 I numeri che il gioco usa davvero: sono quelli da scrivere sulle tue carte (`asset/carte/<id>.png`,
-750×1050). Ci sono tutte le 129 forme di creatura, divise per creatura: le 18 basi, ognuna
-con sotto le sue 6 forme evolute, e le 3 leggendarie. In fondo i 20 aiuti. Il nome non c'è perché lo
+750×1050). Ci sono tutte le 75 forme di creatura, divise per creatura: le 18 basi, ognuna
+con sotto le sue forme evolute (6, 3 o 0, secondo il ruolo), e le 3 leggendarie. In fondo i 20 aiuti. Il nome non c'è perché lo
 decidi tu, in `asset/nomi.txt`.
 
 Una **forma evoluta** non ha costo né rarità: sulla carta, al loro posto, vanno la via e la fase.
@@ -18,7 +18,7 @@ il nome, il danno e l'effetto. Le carte disegnate prima, col mana dell'attacco, 
 Quando un numero cambia perché lo si tara, qui la carta prende il giorno e l'ora del cambio, e
 se una sua immagine è stata salvata prima finisce nell'elenco «Da ridisegnare» qui sotto.
 
-Carte con un'immagine: **0** su 41. Forme evolute con un'immagine: **0** su 108.
+Carte con un'immagine: **0** su 41. Forme evolute con un'immagine: **0** su 54.
 
 ## Da ridisegnare: 0
 
@@ -41,7 +41,7 @@ Debolezza: Ombra (×2) · Resistenza: nessuna
 
 #### `fiammardo` — senza immagine
 
-Forma evoluta · Brace · **Aggro, fase 1** · PV **90** · ritirata 1
+Forma evoluta · Brace · **Aggro, fase 1** · PV **110** · ritirata 1
 
 | Attacco | Danno | Effetto |
 |---|---|---|
@@ -49,12 +49,12 @@ Forma evoluta · Brace · **Aggro, fase 1** · PV **90** · ritirata 1
 
 Debolezza: Ombra (×2) · Resistenza: nessuna
 
-<!-- valori fiammardo 7d1de7d0 2026-12-08T00:25:43.005Z -->
-<sub>valori cambiati il 2026-12-08 alle 01:25</sub>
+<!-- valori fiammardo 1140926f 2026-12-08T13:29:57.416Z -->
+<sub>valori cambiati il 2026-12-08 alle 14:29</sub>
 
 #### `fiammagno` — senza immagine
 
-Forma evoluta · Brace · **Aggro, fase 2** · PV **150** · ritirata 1
+Forma evoluta · Brace · **Aggro, fase 2** · PV **170** · ritirata 1
 
 | Attacco | Danno | Effetto |
 |---|---|---|
@@ -62,12 +62,12 @@ Forma evoluta · Brace · **Aggro, fase 2** · PV **150** · ritirata 1
 
 Debolezza: Ombra (×2) · Resistenza: nessuna
 
-<!-- valori fiammagno a6da6bb8 2026-12-08T00:25:43.005Z -->
-<sub>valori cambiati il 2026-12-08 alle 01:25</sub>
+<!-- valori fiammagno 340c5a26 2026-12-08T13:29:57.416Z -->
+<sub>valori cambiati il 2026-12-08 alle 14:29</sub>
 
 #### `favillo-control-1` — senza immagine
 
-Forma evoluta · Brace · **Control, fase 1** · PV **140** · ritirata 1
+Forma evoluta · Brace · **Control, fase 1** · PV **160** · ritirata 1
 
 | Attacco | Danno | Effetto |
 |---|---|---|
@@ -75,12 +75,12 @@ Forma evoluta · Brace · **Control, fase 1** · PV **140** · ritirata 1
 
 Debolezza: Ombra (×2) · Resistenza: Germoglio (−20)
 
-<!-- valori favillo-control-1 de874b6a 2026-12-08T00:25:43.005Z -->
-<sub>valori cambiati il 2026-12-08 alle 01:25</sub>
+<!-- valori favillo-control-1 28ed1860 2026-12-08T13:29:57.416Z -->
+<sub>valori cambiati il 2026-12-08 alle 14:29</sub>
 
 #### `favillo-control-2` — senza immagine
 
-Forma evoluta · Brace · **Control, fase 2** · PV **200** · ritirata 1
+Forma evoluta · Brace · **Control, fase 2** · PV **230** · ritirata 1
 
 | Attacco | Danno | Effetto |
 |---|---|---|
@@ -88,12 +88,12 @@ Forma evoluta · Brace · **Control, fase 2** · PV **200** · ritirata 1
 
 Debolezza: Ombra (×2) · Resistenza: Germoglio (−20)
 
-<!-- valori favillo-control-2 b5621b37 2026-12-08T00:25:43.005Z -->
-<sub>valori cambiati il 2026-12-08 alle 01:25</sub>
+<!-- valori favillo-control-2 1640e44a 2026-12-08T13:29:57.416Z -->
+<sub>valori cambiati il 2026-12-08 alle 14:29</sub>
 
 #### `favillo-utility-1` — senza immagine
 
-Forma evoluta · Brace · **Utility, fase 1** · PV **120** · ritirata 1
+Forma evoluta · Brace · **Utility, fase 1** · PV **140** · ritirata 1
 
 | Attacco | Danno | Effetto |
 |---|---|---|
@@ -101,12 +101,12 @@ Forma evoluta · Brace · **Utility, fase 1** · PV **120** · ritirata 1
 
 Debolezza: Ombra (×2) · Resistenza: nessuna
 
-<!-- valori favillo-utility-1 f8a41727 2026-12-08T01:23:33.692Z -->
-<sub>valori cambiati il 2026-12-08 alle 02:23</sub>
+<!-- valori favillo-utility-1 71bc3c95 2026-12-08T13:29:57.416Z -->
+<sub>valori cambiati il 2026-12-08 alle 14:29</sub>
 
 #### `favillo-utility-2` — senza immagine
 
-Forma evoluta · Brace · **Utility, fase 2** · PV **190** · ritirata 1
+Forma evoluta · Brace · **Utility, fase 2** · PV **210** · ritirata 1
 
 | Attacco | Danno | Effetto |
 |---|---|---|
@@ -114,190 +114,73 @@ Forma evoluta · Brace · **Utility, fase 2** · PV **190** · ritirata 1
 
 Debolezza: Ombra (×2) · Resistenza: nessuna
 
-<!-- valori favillo-utility-2 ea10b2c6 2026-12-08T01:23:33.692Z -->
-<sub>valori cambiati il 2026-12-08 alle 02:23</sub>
+<!-- valori favillo-utility-2 f3539589 2026-12-08T13:29:57.416Z -->
+<sub>valori cambiati il 2026-12-08 alle 14:29</sub>
 
 ### `tizzone` — senza immagine
+
+Base · Brace · comune · costo **3** · PV **110** · ritirata 1
+
+| Attacco | Danno | Effetto |
+|---|---|---|
+| Morso ardente | 50 | — |
+
+Debolezza: Ombra (×2) · Resistenza: nessuna
+
+<!-- valori tizzone 302a2af8 2026-12-08T13:29:57.416Z -->
+<sub>valori cambiati il 2026-12-08 alle 14:29</sub>
+
+### `cenerino` — senza immagine
 
 Base · Brace · comune · costo **2** · PV **70** · ritirata 1
 
 | Attacco | Danno | Effetto |
 |---|---|---|
-| Morso ardente | 30 | — |
+| Scintille | 20 | Anche 10 danni a una creatura della panchina avversaria, a tua scelta. |
 
 Debolezza: Ombra (×2) · Resistenza: nessuna
 
-<!-- valori tizzone 7cdd2bee 2026-12-08T00:25:43.005Z -->
-<sub>valori cambiati il 2026-12-08 alle 01:25</sub>
+<!-- valori cenerino f16f4dfe 2026-12-08T13:29:57.416Z -->
+<sub>valori cambiati il 2026-12-08 alle 14:29</sub>
 
-#### `tizzonante` — senza immagine
+#### `cenerino-aggro-1` — senza immagine
 
-Forma evoluta · Brace · **Aggro, fase 1** · PV **100** · ritirata 1
+Forma evoluta · Brace · **Aggro, fase 1** · PV **110** · ritirata 1
 
 | Attacco | Danno | Effetto |
 |---|---|---|
-| Venature roventi | 40+ | Furia: 30 danni in più se questa creatura ha già danni addosso. |
+| Pioggia di scintille | 70 | Anche 20 danni a una creatura della panchina avversaria, a tua scelta. |
 
 Debolezza: Ombra (×2) · Resistenza: nessuna
 
-<!-- valori tizzonante 25580f2b 2026-12-08T00:25:43.005Z -->
-<sub>valori cambiati il 2026-12-08 alle 01:25</sub>
+<!-- valori cenerino-aggro-1 befe0222 2026-12-08T13:29:57.416Z -->
+<sub>valori cambiati il 2026-12-08 alle 14:29</sub>
 
-#### `tizzone-aggro-2` — senza immagine
+#### `cenerino-control-1` — senza immagine
 
-Forma evoluta · Brace · **Aggro, fase 2** · PV **160** · ritirata 1
-
-| Attacco | Danno | Effetto |
-|---|---|---|
-| Rogo che divampa | 90+ | Sovraccarico: 40 danni in più, ma nel tuo prossimo turno hai un mana in meno. |
-
-Debolezza: Ombra (×2) · Resistenza: nessuna
-
-<!-- valori tizzone-aggro-2 6eaff281 2026-12-08T00:25:43.005Z -->
-<sub>valori cambiati il 2026-12-08 alle 01:25</sub>
-
-#### `tizzone-control-1` — senza immagine
-
-Forma evoluta · Brace · **Control, fase 1** · PV **150** · ritirata 1
+Forma evoluta · Brace · **Control, fase 1** · PV **160** · ritirata 1
 
 | Attacco | Danno | Effetto |
 |---|---|---|
-| Cova la brace | 30 | Rigenera: togli 30 danni da questa creatura. |
+| Coltre di cenere | 40 | Peso: nel suo prossimo turno l'avversario paga un mana in più per ogni evoluzione. |
 
 Debolezza: Ombra (×2) · Resistenza: Germoglio (−20)
 
-<!-- valori tizzone-control-1 7632f3b8 2026-12-08T00:25:43.005Z -->
-<sub>valori cambiati il 2026-12-08 alle 01:25</sub>
+<!-- valori cenerino-control-1 cfa94e27 2026-12-08T13:29:57.416Z -->
+<sub>valori cambiati il 2026-12-08 alle 14:29</sub>
 
-#### `tizzone-control-2` — senza immagine
-
-Forma evoluta · Brace · **Control, fase 2** · PV **210** · ritirata 1
-
-| Attacco | Danno | Effetto |
-|---|---|---|
-| Ceppo ardente | 60 | Corazza: fino al tuo prossimo turno questa creatura subisce 30 danni in meno. |
-
-Debolezza: Ombra (×2) · Resistenza: Germoglio (−20)
-
-<!-- valori tizzone-control-2 5fc58d16 2026-12-08T00:25:43.005Z -->
-<sub>valori cambiati il 2026-12-08 alle 01:25</sub>
-
-#### `tizzone-utility-1` — senza immagine
+#### `ceneraccio` — senza immagine
 
 Forma evoluta · Brace · **Utility, fase 1** · PV **130** · ritirata 1
 
 | Attacco | Danno | Effetto |
 |---|---|---|
-| Scintilla e via | 40 | Colpisci e torna: dopo il colpo questa creatura si scambia, gratis, con una della tua panchina. |
+| Nube di cenere | 60 | Il difensore è addormentato. |
 
 Debolezza: Ombra (×2) · Resistenza: nessuna
 
-<!-- valori tizzone-utility-1 624cba3e 2026-12-08T01:23:33.692Z -->
-<sub>valori cambiati il 2026-12-08 alle 02:23</sub>
-
-#### `tizzone-utility-2` — senza immagine
-
-Forma evoluta · Brace · **Utility, fase 2** · PV **200** · ritirata 1
-
-| Attacco | Danno | Effetto |
-|---|---|---|
-| Fuoco fatuo | 90 | Furto: guarda la mano avversaria e scarta un aiuto. |
-
-Debolezza: Ombra (×2) · Resistenza: nessuna
-
-<!-- valori tizzone-utility-2 13199f08 2026-12-08T01:23:33.692Z -->
-<sub>valori cambiati il 2026-12-08 alle 02:23</sub>
-
-### `cenerino` — senza immagine
-
-Base · Brace · comune · costo **1** · PV **50** · ritirata 1
-
-| Attacco | Danno | Effetto |
-|---|---|---|
-| Scintille | 10 | Anche 10 danni a una creatura della panchina avversaria, a tua scelta. |
-
-Debolezza: Ombra (×2) · Resistenza: nessuna
-
-<!-- valori cenerino 1591878e 2026-12-08T00:25:43.005Z -->
-<sub>valori cambiati il 2026-12-08 alle 01:25</sub>
-
-#### `cenerino-aggro-1` — senza immagine
-
-Forma evoluta · Brace · **Aggro, fase 1** · PV **80** · ritirata 1
-
-| Attacco | Danno | Effetto |
-|---|---|---|
-| Pioggia di scintille | 50 | Anche 20 danni a una creatura della panchina avversaria, a tua scelta. |
-
-Debolezza: Ombra (×2) · Resistenza: nessuna
-
-<!-- valori cenerino-aggro-1 bd700f3a 2026-12-08T00:25:43.005Z -->
-<sub>valori cambiati il 2026-12-08 alle 01:25</sub>
-
-#### `cenerino-aggro-2` — senza immagine
-
-Forma evoluta · Brace · **Aggro, fase 2** · PV **140** · ritirata 1
-
-| Attacco | Danno | Effetto |
-|---|---|---|
-| Ultimo tizzone | 90+ | Colpo di grazia: 40 danni in più se il difensore ha metà dei PV o meno. |
-
-Debolezza: Ombra (×2) · Resistenza: nessuna
-
-<!-- valori cenerino-aggro-2 71415496 2026-12-08T00:25:43.005Z -->
-<sub>valori cambiati il 2026-12-08 alle 01:25</sub>
-
-#### `cenerino-control-1` — senza immagine
-
-Forma evoluta · Brace · **Control, fase 1** · PV **130** · ritirata 1
-
-| Attacco | Danno | Effetto |
-|---|---|---|
-| Coltre di cenere | 30 | Peso: nel suo prossimo turno l'avversario paga un mana in più per ogni evoluzione. |
-
-Debolezza: Ombra (×2) · Resistenza: Germoglio (−20)
-
-<!-- valori cenerino-control-1 a379c2f3 2026-12-08T00:25:43.005Z -->
-<sub>valori cambiati il 2026-12-08 alle 01:25</sub>
-
-#### `cenerino-control-2` — senza immagine
-
-Forma evoluta · Brace · **Control, fase 2** · PV **190** · ritirata 1
-
-| Attacco | Danno | Effetto |
-|---|---|---|
-| Cielo di cenere | 70 | Gelo: l'avversario ha un mana in meno nel suo prossimo turno. |
-
-Debolezza: Ombra (×2) · Resistenza: Germoglio (−20)
-
-<!-- valori cenerino-control-2 1a162d32 2026-12-08T00:25:43.005Z -->
-<sub>valori cambiati il 2026-12-08 alle 01:25</sub>
-
-#### `ceneraccio` — senza immagine
-
-Forma evoluta · Brace · **Utility, fase 1** · PV **110** · ritirata 1
-
-| Attacco | Danno | Effetto |
-|---|---|---|
-| Nube di cenere | 40 | Il difensore è addormentato. |
-
-Debolezza: Ombra (×2) · Resistenza: nessuna
-
-<!-- valori ceneraccio f9cbc632 2026-12-08T01:23:33.692Z -->
-<sub>valori cambiati il 2026-12-08 alle 02:23</sub>
-
-#### `cenerino-utility-2` — senza immagine
-
-Forma evoluta · Brace · **Utility, fase 2** · PV **180** · ritirata 1
-
-| Attacco | Danno | Effetto |
-|---|---|---|
-| Turbine grigio | 90 | Il difensore è confuso. |
-
-Debolezza: Ombra (×2) · Resistenza: nessuna
-
-<!-- valori cenerino-utility-2 b4cef31d 2026-12-08T01:23:33.692Z -->
-<sub>valori cambiati il 2026-12-08 alle 02:23</sub>
+<!-- valori ceneraccio e53de53e 2026-12-08T13:29:57.416Z -->
+<sub>valori cambiati il 2026-12-08 alle 14:29</sub>
 
 ### `fornace` — senza immagine
 
@@ -316,94 +199,16 @@ Debolezza: Ombra (×2) · Resistenza: Germoglio (−20)
 
 ### `muschietto` — senza immagine
 
-Base · Germoglio · comune · costo **2** · PV **70** · ritirata 1
+Base · Germoglio · comune · costo **3** · PV **110** · ritirata 1
 
 | Attacco | Danno | Effetto |
 |---|---|---|
-| Frustata | 30 | — |
+| Frustata | 50 | — |
 
 Debolezza: Brace (×2) · Resistenza: nessuna
 
-<!-- valori muschietto 59454b09 2026-12-08T00:25:43.005Z -->
-<sub>valori cambiati il 2026-12-08 alle 01:25</sub>
-
-#### `muschietto-aggro-1` — senza immagine
-
-Forma evoluta · Germoglio · **Aggro, fase 1** · PV **100** · ritirata 1
-
-| Attacco | Danno | Effetto |
-|---|---|---|
-| Scatto di germoglio | 50+ | Carica: 20 danni in più se questa creatura è entrata in campo o si è evoluta in questo turno. |
-
-Debolezza: Brace (×2) · Resistenza: nessuna
-
-<!-- valori muschietto-aggro-1 9b45ac35 2026-12-08T00:25:43.005Z -->
-<sub>valori cambiati il 2026-12-08 alle 01:25</sub>
-
-#### `muschietto-aggro-2` — senza immagine
-
-Forma evoluta · Germoglio · **Aggro, fase 2** · PV **160** · ritirata 1
-
-| Attacco | Danno | Effetto |
-|---|---|---|
-| Rovo furioso | 90+ | Furia: 30 danni in più se questa creatura ha già danni addosso. |
-
-Debolezza: Brace (×2) · Resistenza: nessuna
-
-<!-- valori muschietto-aggro-2 956fbf7d 2026-12-08T00:25:43.005Z -->
-<sub>valori cambiati il 2026-12-08 alle 01:25</sub>
-
-#### `muschione` — senza immagine
-
-Forma evoluta · Germoglio · **Control, fase 1** · PV **150** · ritirata 1
-
-| Attacco | Danno | Effetto |
-|---|---|---|
-| Abbraccio verde | 30 | Rigenera: togli 30 danni da questa creatura. |
-
-Debolezza: Brace (×2) · Resistenza: Pietra (−20)
-
-<!-- valori muschione 13d53d61 2026-12-08T00:25:43.005Z -->
-<sub>valori cambiati il 2026-12-08 alle 01:25</sub>
-
-#### `selvarbo` — senza immagine
-
-Forma evoluta · Germoglio · **Control, fase 2** · PV **210** · ritirata 1
-
-| Attacco | Danno | Effetto |
-|---|---|---|
-| Selva in cammino | 80 | Radici: l'attiva avversaria non può ritirarsi nel suo prossimo turno. |
-
-Debolezza: Brace (×2) · Resistenza: Pietra (−20)
-
-<!-- valori selvarbo 349c74b9 2026-12-08T00:25:43.005Z -->
-<sub>valori cambiati il 2026-12-08 alle 01:25</sub>
-
-#### `muschietto-utility-1` — senza immagine
-
-Forma evoluta · Germoglio · **Utility, fase 1** · PV **130** · ritirata 1
-
-| Attacco | Danno | Effetto |
-|---|---|---|
-| Liana che tira | 30 | Richiamo: prima di colpire scegli tu l'attiva avversaria fra quelle in panchina. |
-
-Debolezza: Brace (×2) · Resistenza: nessuna
-
-<!-- valori muschietto-utility-1 1b0c7f31 2026-12-08T01:23:33.692Z -->
-<sub>valori cambiati il 2026-12-08 alle 02:23</sub>
-
-#### `muschietto-utility-2` — senza immagine
-
-Forma evoluta · Germoglio · **Utility, fase 2** · PV **200** · ritirata 1
-
-| Attacco | Danno | Effetto |
-|---|---|---|
-| Mille fioriture | 90 | Studio: pesca finché hai 4 carte in mano. |
-
-Debolezza: Brace (×2) · Resistenza: nessuna
-
-<!-- valori muschietto-utility-2 f91e39cd 2026-12-08T01:23:33.692Z -->
-<sub>valori cambiati il 2026-12-08 alle 02:23</sub>
+<!-- valori muschietto 62b3f803 2026-12-08T13:29:57.416Z -->
+<sub>valori cambiati il 2026-12-08 alle 14:29</sub>
 
 ### `felcina` — senza immagine
 
@@ -498,72 +303,46 @@ Debolezza: Brace (×2) · Resistenza: nessuna
 
 ### `ghiandino` — senza immagine
 
-Base · Germoglio · comune · costo **1** · PV **60** · ritirata 1
+Base · Germoglio · comune · costo **2** · PV **80** · ritirata 1
 
 | Attacco | Danno | Effetto |
 |---|---|---|
-| Seme nascosto | 10 | Chiamata: cerca nel tuo mazzo una creatura base e mettila in panchina. |
+| Seme nascosto | 20 | Chiamata: cerca nel tuo mazzo una creatura base e mettila in panchina. |
 
 Debolezza: Brace (×2) · Resistenza: nessuna
 
-<!-- valori ghiandino a29037a9 2026-12-08T00:25:43.005Z -->
-<sub>valori cambiati il 2026-12-08 alle 01:25</sub>
+<!-- valori ghiandino 51a6249d 2026-12-08T13:29:57.416Z -->
+<sub>valori cambiati il 2026-12-08 alle 14:29</sub>
 
 #### `ghiandino-aggro-1` — senza immagine
 
-Forma evoluta · Germoglio · **Aggro, fase 1** · PV **90** · ritirata 1
+Forma evoluta · Germoglio · **Aggro, fase 1** · PV **140** · ritirata 1
 
 | Attacco | Danno | Effetto |
 |---|---|---|
-| Ghianda rabbiosa | 40+ | Furia: 30 danni in più se questa creatura ha già danni addosso. |
+| Ghianda rabbiosa | 60+ | Furia: 30 danni in più se questa creatura ha già danni addosso. |
 
 Debolezza: Brace (×2) · Resistenza: nessuna
 
-<!-- valori ghiandino-aggro-1 ab6e2fb9 2026-12-08T00:25:43.005Z -->
-<sub>valori cambiati il 2026-12-08 alle 01:25</sub>
-
-#### `ghiandino-aggro-2` — senza immagine
-
-Forma evoluta · Germoglio · **Aggro, fase 2** · PV **150** · ritirata 1
-
-| Attacco | Danno | Effetto |
-|---|---|---|
-| Pioggia di ghiande | 100 | Anche 20 danni a una creatura della panchina avversaria, a tua scelta. |
-
-Debolezza: Brace (×2) · Resistenza: nessuna
-
-<!-- valori ghiandino-aggro-2 7f90d376 2026-12-08T00:25:43.005Z -->
-<sub>valori cambiati il 2026-12-08 alle 01:25</sub>
+<!-- valori ghiandino-aggro-1 56c62671 2026-12-08T13:29:57.416Z -->
+<sub>valori cambiati il 2026-12-08 alle 14:29</sub>
 
 #### `quercione` — senza immagine
 
-Forma evoluta · Germoglio · **Control, fase 1** · PV **140** · ritirata 1
+Forma evoluta · Germoglio · **Control, fase 1** · PV **190** · ritirata 1
 
 | Attacco | Danno | Effetto |
 |---|---|---|
-| Radici profonde | 40 | Radici: l'attiva avversaria non può ritirarsi nel suo prossimo turno. |
+| Radici profonde | 50 | Radici: l'attiva avversaria non può ritirarsi nel suo prossimo turno. |
 
 Debolezza: Brace (×2) · Resistenza: Pietra (−20)
 
-<!-- valori quercione 2bb4b675 2026-12-08T00:25:43.005Z -->
-<sub>valori cambiati il 2026-12-08 alle 01:25</sub>
-
-#### `ghiandino-control-2` — senza immagine
-
-Forma evoluta · Germoglio · **Control, fase 2** · PV **200** · ritirata 1
-
-| Attacco | Danno | Effetto |
-|---|---|---|
-| Linfa di quercia | 60 | Rigenera: togli 30 danni da questa creatura. |
-
-Debolezza: Brace (×2) · Resistenza: Pietra (−20)
-
-<!-- valori ghiandino-control-2 201aa82e 2026-12-08T00:25:43.005Z -->
-<sub>valori cambiati il 2026-12-08 alle 01:25</sub>
+<!-- valori quercione 7803fca9 2026-12-08T13:29:57.416Z -->
+<sub>valori cambiati il 2026-12-08 alle 14:29</sub>
 
 #### `ghiandino-utility-1` — senza immagine
 
-Forma evoluta · Germoglio · **Utility, fase 1** · PV **120** · ritirata 1
+Forma evoluta · Germoglio · **Utility, fase 1** · PV **160** · ritirata 1
 
 | Attacco | Danno | Effetto |
 |---|---|---|
@@ -571,183 +350,66 @@ Forma evoluta · Germoglio · **Utility, fase 1** · PV **120** · ritirata 1
 
 Debolezza: Brace (×2) · Resistenza: nessuna
 
-<!-- valori ghiandino-utility-1 ca10352d 2026-12-08T01:23:33.692Z -->
-<sub>valori cambiati il 2026-12-08 alle 02:23</sub>
-
-#### `ghiandino-utility-2` — senza immagine
-
-Forma evoluta · Germoglio · **Utility, fase 2** · PV **190** · ritirata 1
-
-| Attacco | Danno | Effetto |
-|---|---|---|
-| Rotola nel sottobosco | 90 | Colpisci e torna: dopo il colpo questa creatura si scambia, gratis, con una della tua panchina. |
-
-Debolezza: Brace (×2) · Resistenza: nessuna
-
-<!-- valori ghiandino-utility-2 4c7eef09 2026-12-08T01:23:33.692Z -->
-<sub>valori cambiati il 2026-12-08 alle 02:23</sub>
+<!-- valori ghiandino-utility-1 2cf17159 2026-12-08T13:29:57.416Z -->
+<sub>valori cambiati il 2026-12-08 alle 14:29</sub>
 
 ## Pietra
 
 ### `grevo` — senza immagine
 
-Base · Pietra · comune · costo **2** · PV **90** · ritirata 1
+Base · Pietra · comune · costo **3** · PV **120** · ritirata 1
 
 | Attacco | Danno | Effetto |
 |---|---|---|
-| Rotola | 30 | — |
+| Rotola | 50 | — |
 
 Debolezza: Germoglio (×2) · Resistenza: Tuono (−20)
 
-<!-- valori grevo fe8f266e 2026-12-08T00:25:43.005Z -->
-<sub>valori cambiati il 2026-12-08 alle 01:25</sub>
-
-#### `grevo-aggro-1` — senza immagine
-
-Forma evoluta · Pietra · **Aggro, fase 1** · PV **110** · ritirata 1
-
-| Attacco | Danno | Effetto |
-|---|---|---|
-| Testata di granito | 50 | Sfondamento: ignora Corazza, Scudo e resistenza. |
-
-Debolezza: Germoglio (×2) · Resistenza: nessuna
-
-<!-- valori grevo-aggro-1 1a47eaee 2026-12-08T00:25:43.005Z -->
-<sub>valori cambiati il 2026-12-08 alle 01:25</sub>
-
-#### `grevo-aggro-2` — senza immagine
-
-Forma evoluta · Pietra · **Aggro, fase 2** · PV **170** · ritirata 1
-
-| Attacco | Danno | Effetto |
-|---|---|---|
-| Frana rabbiosa | 90+ | Furia: 30 danni in più se questa creatura ha già danni addosso. |
-
-Debolezza: Germoglio (×2) · Resistenza: nessuna
-
-<!-- valori grevo-aggro-2 596f0b5a 2026-12-08T00:25:43.005Z -->
-<sub>valori cambiati il 2026-12-08 alle 01:25</sub>
-
-#### `grevone` — senza immagine
-
-Forma evoluta · Pietra · **Control, fase 1** · PV **160** · ritirata 1
-
-| Attacco | Danno | Effetto |
-|---|---|---|
-| Guscio di roccia | 30 | Corazza: fino al tuo prossimo turno questa creatura subisce 30 danni in meno. |
-
-Debolezza: Germoglio (×2) · Resistenza: Tuono (−20)
-
-<!-- valori grevone 4b733f6a 2026-12-08T00:25:43.005Z -->
-<sub>valori cambiati il 2026-12-08 alle 01:25</sub>
-
-#### `grevo-control-2` — senza immagine
-
-Forma evoluta · Pietra · **Control, fase 2** · PV **230** · ritirata 1
-
-| Attacco | Danno | Effetto |
-|---|---|---|
-| Spuntoni di pietra | 70 | Contraccolpo: chi attacca questa creatura nel prossimo turno subisce 20 danni. |
-
-Debolezza: Germoglio (×2) · Resistenza: Tuono (−20)
-
-<!-- valori grevo-control-2 2be6edbe 2026-12-08T00:25:43.005Z -->
-<sub>valori cambiati il 2026-12-08 alle 01:25</sub>
-
-#### `grevo-utility-1` — senza immagine
-
-Forma evoluta · Pietra · **Utility, fase 1** · PV **140** · ritirata 1
-
-| Attacco | Danno | Effetto |
-|---|---|---|
-| Erosione | 30 | Regressione: l'attiva avversaria torna alla forma di prima. Non la manda KO. |
-
-Debolezza: Germoglio (×2) · Resistenza: nessuna
-
-<!-- valori grevo-utility-1 a63c2425 2026-12-08T01:23:33.692Z -->
-<sub>valori cambiati il 2026-12-08 alle 02:23</sub>
-
-#### `grevo-utility-2` — senza immagine
-
-Forma evoluta · Pietra · **Utility, fase 2** · PV **210** · ritirata 1
-
-| Attacco | Danno | Effetto |
-|---|---|---|
-| Rotola e ritorna | 90 | Colpisci e torna: dopo il colpo questa creatura si scambia, gratis, con una della tua panchina. |
-
-Debolezza: Germoglio (×2) · Resistenza: nessuna
-
-<!-- valori grevo-utility-2 0f8699a0 2026-12-08T01:23:33.692Z -->
-<sub>valori cambiati il 2026-12-08 alle 02:23</sub>
+<!-- valori grevo d6483543 2026-12-08T13:29:57.416Z -->
+<sub>valori cambiati il 2026-12-08 alle 14:29</sub>
 
 ### `basaltino` — senza immagine
 
-Base · Pietra · comune · costo **1** · PV **60** · ritirata 1
+Base · Pietra · comune · costo **2** · PV **80** · ritirata 1
 
 | Attacco | Danno | Effetto |
 |---|---|---|
-| Spallata | 20 | — |
+| Spallata | 30 | — |
 
 Debolezza: Germoglio (×2) · Resistenza: nessuna
 
-<!-- valori basaltino 609bd94e 2026-12-08T00:25:43.005Z -->
-<sub>valori cambiati il 2026-12-08 alle 01:25</sub>
+<!-- valori basaltino 3d9414ae 2026-12-08T13:29:57.416Z -->
+<sub>valori cambiati il 2026-12-08 alle 14:29</sub>
 
 #### `basaltino-aggro-1` — senza immagine
 
-Forma evoluta · Pietra · **Aggro, fase 1** · PV **90** · ritirata 1
+Forma evoluta · Pietra · **Aggro, fase 1** · PV **140** · ritirata 1
 
 | Attacco | Danno | Effetto |
 |---|---|---|
-| Colata improvvisa | 50+ | Carica: 20 danni in più se questa creatura è entrata in campo o si è evoluta in questo turno. |
+| Colata improvvisa | 70+ | Carica: 20 danni in più se questa creatura è entrata in campo o si è evoluta in questo turno. |
 
 Debolezza: Germoglio (×2) · Resistenza: nessuna
 
-<!-- valori basaltino-aggro-1 021e339b 2026-12-08T00:25:43.005Z -->
-<sub>valori cambiati il 2026-12-08 alle 01:25</sub>
-
-#### `basaltino-aggro-2` — senza immagine
-
-Forma evoluta · Pietra · **Aggro, fase 2** · PV **150** · ritirata 1
-
-| Attacco | Danno | Effetto |
-|---|---|---|
-| Eruzione di basalto | 90+ | Sovraccarico: 40 danni in più, ma nel tuo prossimo turno hai un mana in meno. |
-
-Debolezza: Germoglio (×2) · Resistenza: nessuna
-
-<!-- valori basaltino-aggro-2 9e49f90d 2026-12-08T00:25:43.005Z -->
-<sub>valori cambiati il 2026-12-08 alle 01:25</sub>
+<!-- valori basaltino-aggro-1 9ac69a53 2026-12-08T13:29:57.416Z -->
+<sub>valori cambiati il 2026-12-08 alle 14:29</sub>
 
 #### `basaltino-control-1` — senza immagine
 
-Forma evoluta · Pietra · **Control, fase 1** · PV **140** · ritirata 1
+Forma evoluta · Pietra · **Control, fase 1** · PV **190** · ritirata 1
 
 | Attacco | Danno | Effetto |
 |---|---|---|
-| Lastra di basalto | 30 | Peso: nel suo prossimo turno l'avversario paga un mana in più per ogni evoluzione. |
+| Lastra di basalto | 40 | Peso: nel suo prossimo turno l'avversario paga un mana in più per ogni evoluzione. |
 
 Debolezza: Germoglio (×2) · Resistenza: Tuono (−20)
 
-<!-- valori basaltino-control-1 884efeea 2026-12-08T00:25:43.005Z -->
-<sub>valori cambiati il 2026-12-08 alle 01:25</sub>
-
-#### `basaltino-control-2` — senza immagine
-
-Forma evoluta · Pietra · **Control, fase 2** · PV **200** · ritirata 1
-
-| Attacco | Danno | Effetto |
-|---|---|---|
-| Colonne esagonali | 60 | Corazza: fino al tuo prossimo turno questa creatura subisce 30 danni in meno. |
-
-Debolezza: Germoglio (×2) · Resistenza: Tuono (−20)
-
-<!-- valori basaltino-control-2 0e6c8912 2026-12-08T00:25:43.005Z -->
-<sub>valori cambiati il 2026-12-08 alle 01:25</sub>
+<!-- valori basaltino-control-1 2e1445e4 2026-12-08T13:29:57.416Z -->
+<sub>valori cambiati il 2026-12-08 alle 14:29</sub>
 
 #### `basaltone` — senza immagine
 
-Forma evoluta · Pietra · **Utility, fase 1** · PV **120** · ritirata 1
+Forma evoluta · Pietra · **Utility, fase 1** · PV **160** · ritirata 1
 
 | Attacco | Danno | Effetto |
 |---|---|---|
@@ -755,21 +417,8 @@ Forma evoluta · Pietra · **Utility, fase 1** · PV **120** · ritirata 1
 
 Debolezza: Germoglio (×2) · Resistenza: nessuna
 
-<!-- valori basaltone d6b85f31 2026-12-08T01:23:33.692Z -->
-<sub>valori cambiati il 2026-12-08 alle 02:23</sub>
-
-#### `basaltino-utility-2` — senza immagine
-
-Forma evoluta · Pietra · **Utility, fase 2** · PV **190** · ritirata 1
-
-| Attacco | Danno | Effetto |
-|---|---|---|
-| Cuore tiepido | 90 | Studio: pesca finché hai 4 carte in mano. |
-
-Debolezza: Germoglio (×2) · Resistenza: nessuna
-
-<!-- valori basaltino-utility-2 a0f4ca8b 2026-12-08T01:23:33.692Z -->
-<sub>valori cambiati il 2026-12-08 alle 02:23</sub>
+<!-- valori basaltone c9295a95 2026-12-08T13:29:57.416Z -->
+<sub>valori cambiati il 2026-12-08 alle 14:29</sub>
 
 ### `ciottolo` — senza immagine
 
@@ -957,185 +606,68 @@ Debolezza: Pietra (×2) · Resistenza: nessuna
 
 ### `volticchio` — senza immagine
 
-Base · Tuono · comune · costo **1** · PV **60** · ritirata 1
+Base · Tuono · comune · costo **2** · PV **80** · ritirata 1
 
 | Attacco | Danno | Effetto |
 |---|---|---|
-| Scintilla | 10 | Pesca una carta. |
+| Scintilla | 20 | Pesca una carta. |
 
 Debolezza: Pietra (×2) · Resistenza: nessuna
 
-<!-- valori volticchio e5aa7ab9 2026-12-08T00:25:43.005Z -->
-<sub>valori cambiati il 2026-12-08 alle 01:25</sub>
+<!-- valori volticchio ee38e8ed 2026-12-08T13:29:57.416Z -->
+<sub>valori cambiati il 2026-12-08 alle 14:29</sub>
 
 #### `volticchio-aggro-1` — senza immagine
 
-Forma evoluta · Tuono · **Aggro, fase 1** · PV **90** · ritirata 1
+Forma evoluta · Tuono · **Aggro, fase 1** · PV **140** · ritirata 1
 
 | Attacco | Danno | Effetto |
 |---|---|---|
-| Anello elettrico | 50 | Anche 20 danni a una creatura della panchina avversaria, a tua scelta. |
+| Anello elettrico | 70 | Anche 20 danni a una creatura della panchina avversaria, a tua scelta. |
 
 Debolezza: Pietra (×2) · Resistenza: nessuna
 
-<!-- valori volticchio-aggro-1 3e7eb597 2026-12-08T00:25:43.005Z -->
-<sub>valori cambiati il 2026-12-08 alle 01:25</sub>
-
-#### `volticchio-aggro-2` — senza immagine
-
-Forma evoluta · Tuono · **Aggro, fase 2** · PV **150** · ritirata 1
-
-| Attacco | Danno | Effetto |
-|---|---|---|
-| Corto circuito | 90+ | Colpo di grazia: 40 danni in più se il difensore ha metà dei PV o meno. |
-
-Debolezza: Pietra (×2) · Resistenza: nessuna
-
-<!-- valori volticchio-aggro-2 ca7aa8f5 2026-12-08T00:25:43.005Z -->
-<sub>valori cambiati il 2026-12-08 alle 01:25</sub>
+<!-- valori volticchio-aggro-1 2d1caadf 2026-12-08T13:29:57.416Z -->
+<sub>valori cambiati il 2026-12-08 alle 14:29</sub>
 
 #### `volticchio-control-1` — senza immagine
 
-Forma evoluta · Tuono · **Control, fase 1** · PV **140** · ritirata 1
+Forma evoluta · Tuono · **Control, fase 1** · PV **190** · ritirata 1
 
 | Attacco | Danno | Effetto |
 |---|---|---|
-| Assorbi corrente | 30 | Gelo: l'avversario ha un mana in meno nel suo prossimo turno. |
+| Assorbi corrente | 40 | Gelo: l'avversario ha un mana in meno nel suo prossimo turno. |
 
 Debolezza: Pietra (×2) · Resistenza: Marea (−20)
 
-<!-- valori volticchio-control-1 4d271f01 2026-12-08T00:25:43.005Z -->
-<sub>valori cambiati il 2026-12-08 alle 01:25</sub>
-
-#### `volticchio-control-2` — senza immagine
-
-Forma evoluta · Tuono · **Control, fase 2** · PV **200** · ritirata 1
-
-| Attacco | Danno | Effetto |
-|---|---|---|
-| Anello ronzante | 70 | Contraccolpo: chi attacca questa creatura nel prossimo turno subisce 20 danni. |
-
-Debolezza: Pietra (×2) · Resistenza: Marea (−20)
-
-<!-- valori volticchio-control-2 cb456fa8 2026-12-08T00:25:43.005Z -->
-<sub>valori cambiati il 2026-12-08 alle 01:25</sub>
+<!-- valori volticchio-control-1 bd2c108d 2026-12-08T13:29:57.416Z -->
+<sub>valori cambiati il 2026-12-08 alle 14:29</sub>
 
 #### `anellampo` — senza immagine
 
-Forma evoluta · Tuono · **Utility, fase 1** · PV **120** · ritirata 1
+Forma evoluta · Tuono · **Utility, fase 1** · PV **160** · ritirata 1
 
 | Attacco | Danno | Effetto |
 |---|---|---|
-| Luce per i viandanti | 40 | Studio: pesca finché hai 4 carte in mano. |
+| Luce per i viandanti | 60 | Studio: pesca finché hai 4 carte in mano. |
 
 Debolezza: Pietra (×2) · Resistenza: nessuna
 
-<!-- valori anellampo 73545be3 2026-12-08T01:23:33.692Z -->
-<sub>valori cambiati il 2026-12-08 alle 02:23</sub>
-
-#### `volticchio-utility-2` — senza immagine
-
-Forma evoluta · Tuono · **Utility, fase 2** · PV **190** · ritirata 1
-
-| Attacco | Danno | Effetto |
-|---|---|---|
-| Scarica che fruga | 90 | Furto: guarda la mano avversaria e scarta un aiuto. |
-
-Debolezza: Pietra (×2) · Resistenza: nessuna
-
-<!-- valori volticchio-utility-2 54c88642 2026-12-08T01:23:33.692Z -->
-<sub>valori cambiati il 2026-12-08 alle 02:23</sub>
+<!-- valori anellampo f4723365 2026-12-08T13:29:57.416Z -->
+<sub>valori cambiati il 2026-12-08 alle 14:29</sub>
 
 ### `nembino` — senza immagine
 
-Base · Tuono · comune · costo **2** · PV **70** · ritirata 1
+Base · Tuono · comune · costo **3** · PV **110** · ritirata 1
 
 | Attacco | Danno | Effetto |
 |---|---|---|
-| Nube carica | 30 | — |
+| Nube carica | 50 | — |
 
 Debolezza: Pietra (×2) · Resistenza: nessuna
 
-<!-- valori nembino 161aae9e 2026-12-08T00:25:43.005Z -->
-<sub>valori cambiati il 2026-12-08 alle 01:25</sub>
-
-#### `nembino-aggro-1` — senza immagine
-
-Forma evoluta · Tuono · **Aggro, fase 1** · PV **100** · ritirata 1
-
-| Attacco | Danno | Effetto |
-|---|---|---|
-| Grandine | 50 | Anche 20 danni a una creatura della panchina avversaria, a tua scelta. |
-
-Debolezza: Pietra (×2) · Resistenza: nessuna
-
-<!-- valori nembino-aggro-1 f0258241 2026-12-08T00:25:43.005Z -->
-<sub>valori cambiati il 2026-12-08 alle 01:25</sub>
-
-#### `nembino-aggro-2` — senza immagine
-
-Forma evoluta · Tuono · **Aggro, fase 2** · PV **160** · ritirata 1
-
-| Attacco | Danno | Effetto |
-|---|---|---|
-| Diluvio elettrico | 90+ | Sovraccarico: 40 danni in più, ma nel tuo prossimo turno hai un mana in meno. |
-
-Debolezza: Pietra (×2) · Resistenza: nessuna
-
-<!-- valori nembino-aggro-2 1ca6cbf1 2026-12-08T00:25:43.005Z -->
-<sub>valori cambiati il 2026-12-08 alle 01:25</sub>
-
-#### `nembone` — senza immagine
-
-Forma evoluta · Tuono · **Control, fase 1** · PV **150** · ritirata 1
-
-| Attacco | Danno | Effetto |
-|---|---|---|
-| Cielo grigio | 30 | Gelo: l'avversario ha un mana in meno nel suo prossimo turno. |
-
-Debolezza: Pietra (×2) · Resistenza: Marea (−20)
-
-<!-- valori nembone 00cfb82c 2026-12-08T00:25:43.005Z -->
-<sub>valori cambiati il 2026-12-08 alle 01:25</sub>
-
-#### `nembino-control-2` — senza immagine
-
-Forma evoluta · Tuono · **Control, fase 2** · PV **210** · ritirata 1
-
-| Attacco | Danno | Effetto |
-|---|---|---|
-| Nuvola di piombo | 60 | Corazza: fino al tuo prossimo turno questa creatura subisce 30 danni in meno. |
-
-Debolezza: Pietra (×2) · Resistenza: Marea (−20)
-
-<!-- valori nembino-control-2 b5d437bf 2026-12-08T00:25:43.005Z -->
-<sub>valori cambiati il 2026-12-08 alle 01:25</sub>
-
-#### `nembino-utility-1` — senza immagine
-
-Forma evoluta · Tuono · **Utility, fase 1** · PV **130** · ritirata 1
-
-| Attacco | Danno | Effetto |
-|---|---|---|
-| Pioggia che culla | 40 | Il difensore è addormentato. |
-
-Debolezza: Pietra (×2) · Resistenza: nessuna
-
-<!-- valori nembino-utility-1 5d7fe77e 2026-12-08T01:23:33.692Z -->
-<sub>valori cambiati il 2026-12-08 alle 02:23</sub>
-
-#### `nembino-utility-2` — senza immagine
-
-Forma evoluta · Tuono · **Utility, fase 2** · PV **200** · ritirata 1
-
-| Attacco | Danno | Effetto |
-|---|---|---|
-| Nebbia temporalesca | 90 | Il difensore è confuso. |
-
-Debolezza: Pietra (×2) · Resistenza: nessuna
-
-<!-- valori nembino-utility-2 10c51879 2026-12-08T01:23:33.692Z -->
-<sub>valori cambiati il 2026-12-08 alle 02:23</sub>
+<!-- valori nembino 7593585c 2026-12-08T13:29:57.416Z -->
+<sub>valori cambiati il 2026-12-08 alle 14:29</sub>
 
 ### `tempestra` — senza immagine
 
@@ -1154,72 +686,46 @@ Debolezza: Pietra (×2) · Resistenza: Marea (−20)
 
 ### `ondina` — senza immagine
 
-Base · Marea · comune · costo **1** · PV **60** · ritirata 1
+Base · Marea · comune · costo **2** · PV **80** · ritirata 1
 
 | Attacco | Danno | Effetto |
 |---|---|---|
-| Spruzzo | 20 | — |
+| Spruzzo | 30 | — |
 
 Debolezza: Tuono (×2) · Resistenza: nessuna
 
-<!-- valori ondina 6b4a1502 2026-12-08T00:25:43.005Z -->
-<sub>valori cambiati il 2026-12-08 alle 01:25</sub>
+<!-- valori ondina ac875c88 2026-12-08T13:29:57.416Z -->
+<sub>valori cambiati il 2026-12-08 alle 14:29</sub>
 
 #### `ondalta` — senza immagine
 
-Forma evoluta · Marea · **Aggro, fase 1** · PV **90** · ritirata 1
+Forma evoluta · Marea · **Aggro, fase 1** · PV **140** · ritirata 1
 
 | Attacco | Danno | Effetto |
 |---|---|---|
-| Alta marea | 50+ | Carica: 20 danni in più se questa creatura è entrata in campo o si è evoluta in questo turno. |
+| Alta marea | 70+ | Carica: 20 danni in più se questa creatura è entrata in campo o si è evoluta in questo turno. |
 
 Debolezza: Tuono (×2) · Resistenza: nessuna
 
-<!-- valori ondalta 4112170c 2026-12-08T00:25:43.005Z -->
-<sub>valori cambiati il 2026-12-08 alle 01:25</sub>
-
-#### `marosone` — senza immagine
-
-Forma evoluta · Marea · **Aggro, fase 2** · PV **150** · ritirata 1
-
-| Attacco | Danno | Effetto |
-|---|---|---|
-| Mareggiata | 90+ | Colpo di grazia: 40 danni in più se il difensore ha metà dei PV o meno. |
-
-Debolezza: Tuono (×2) · Resistenza: nessuna
-
-<!-- valori marosone 2220bedb 2026-12-08T00:25:43.005Z -->
-<sub>valori cambiati il 2026-12-08 alle 01:25</sub>
+<!-- valori ondalta 66a3fd4e 2026-12-08T13:29:57.416Z -->
+<sub>valori cambiati il 2026-12-08 alle 14:29</sub>
 
 #### `ondina-control-1` — senza immagine
 
-Forma evoluta · Marea · **Control, fase 1** · PV **140** · ritirata 1
+Forma evoluta · Marea · **Control, fase 1** · PV **190** · ritirata 1
 
 | Attacco | Danno | Effetto |
 |---|---|---|
-| Acqua che ristora | 30 | Rigenera: togli 30 danni da questa creatura. |
+| Acqua che ristora | 40 | Rigenera: togli 30 danni da questa creatura. |
 
 Debolezza: Tuono (×2) · Resistenza: Ombra (−20)
 
-<!-- valori ondina-control-1 6c37f818 2026-12-08T00:25:43.005Z -->
-<sub>valori cambiati il 2026-12-08 alle 01:25</sub>
-
-#### `ondina-control-2` — senza immagine
-
-Forma evoluta · Marea · **Control, fase 2** · PV **200** · ritirata 1
-
-| Attacco | Danno | Effetto |
-|---|---|---|
-| Corrente fredda | 70 | Gelo: l'avversario ha un mana in meno nel suo prossimo turno. |
-
-Debolezza: Tuono (×2) · Resistenza: Ombra (−20)
-
-<!-- valori ondina-control-2 b2392c6e 2026-12-08T00:25:43.005Z -->
-<sub>valori cambiati il 2026-12-08 alle 01:25</sub>
+<!-- valori ondina-control-1 561df1f6 2026-12-08T13:29:57.416Z -->
+<sub>valori cambiati il 2026-12-08 alle 14:29</sub>
 
 #### `ondina-utility-1` — senza immagine
 
-Forma evoluta · Marea · **Utility, fase 1** · PV **120** · ritirata 1
+Forma evoluta · Marea · **Utility, fase 1** · PV **160** · ritirata 1
 
 | Attacco | Danno | Effetto |
 |---|---|---|
@@ -1227,112 +733,21 @@ Forma evoluta · Marea · **Utility, fase 1** · PV **120** · ritirata 1
 
 Debolezza: Tuono (×2) · Resistenza: nessuna
 
-<!-- valori ondina-utility-1 b648f858 2026-12-08T01:23:33.692Z -->
-<sub>valori cambiati il 2026-12-08 alle 02:23</sub>
-
-#### `ondina-utility-2` — senza immagine
-
-Forma evoluta · Marea · **Utility, fase 2** · PV **190** · ritirata 1
-
-| Attacco | Danno | Effetto |
-|---|---|---|
-| Onda di ritorno | 90 | Colpisci e torna: dopo il colpo questa creatura si scambia, gratis, con una della tua panchina. |
-
-Debolezza: Tuono (×2) · Resistenza: nessuna
-
-<!-- valori ondina-utility-2 caf48173 2026-12-08T01:23:33.692Z -->
-<sub>valori cambiati il 2026-12-08 alle 02:23</sub>
+<!-- valori ondina-utility-1 e753a4bc 2026-12-08T13:29:57.416Z -->
+<sub>valori cambiati il 2026-12-08 alle 14:29</sub>
 
 ### `corallina` — senza immagine
 
-Base · Marea · comune · costo **2** · PV **80** · ritirata 1
+Base · Marea · comune · costo **3** · PV **110** · ritirata 1
 
 | Attacco | Danno | Effetto |
 |---|---|---|
-| Bolla | 30 | — |
+| Bolla | 50 | — |
 
 Debolezza: Tuono (×2) · Resistenza: Ombra (−20)
 
-<!-- valori corallina 26849f1d 2026-12-08T00:25:43.005Z -->
-<sub>valori cambiati il 2026-12-08 alle 01:25</sub>
-
-#### `corallina-aggro-1` — senza immagine
-
-Forma evoluta · Marea · **Aggro, fase 1** · PV **100** · ritirata 1
-
-| Attacco | Danno | Effetto |
-|---|---|---|
-| Rostro di corallo | 50 | Sfondamento: ignora Corazza, Scudo e resistenza. |
-
-Debolezza: Tuono (×2) · Resistenza: nessuna
-
-<!-- valori corallina-aggro-1 0887eb4f 2026-12-08T00:25:43.005Z -->
-<sub>valori cambiati il 2026-12-08 alle 01:25</sub>
-
-#### `corallina-aggro-2` — senza immagine
-
-Forma evoluta · Marea · **Aggro, fase 2** · PV **160** · ritirata 1
-
-| Attacco | Danno | Effetto |
-|---|---|---|
-| Barriera che morde | 90+ | Furia: 30 danni in più se questa creatura ha già danni addosso. |
-
-Debolezza: Tuono (×2) · Resistenza: nessuna
-
-<!-- valori corallina-aggro-2 90c311c6 2026-12-08T00:25:43.005Z -->
-<sub>valori cambiati il 2026-12-08 alle 01:25</sub>
-
-#### `scogliera` — senza immagine
-
-Forma evoluta · Marea · **Control, fase 1** · PV **150** · ritirata 1
-
-| Attacco | Danno | Effetto |
-|---|---|---|
-| Muraglia d'acqua | 30 | Corazza: fino al tuo prossimo turno questa creatura subisce 30 danni in meno. |
-
-Debolezza: Tuono (×2) · Resistenza: Ombra (−20)
-
-<!-- valori scogliera 7aa8328a 2026-12-08T00:25:43.005Z -->
-<sub>valori cambiati il 2026-12-08 alle 01:25</sub>
-
-#### `corallina-control-2` — senza immagine
-
-Forma evoluta · Marea · **Control, fase 2** · PV **220** · ritirata 1
-
-| Attacco | Danno | Effetto |
-|---|---|---|
-| Corallo tagliente | 70 | Contraccolpo: chi attacca questa creatura nel prossimo turno subisce 20 danni. |
-
-Debolezza: Tuono (×2) · Resistenza: Ombra (−20)
-
-<!-- valori corallina-control-2 f496ffeb 2026-12-08T00:25:43.005Z -->
-<sub>valori cambiati il 2026-12-08 alle 01:25</sub>
-
-#### `corallina-utility-1` — senza immagine
-
-Forma evoluta · Marea · **Utility, fase 1** · PV **130** · ritirata 1
-
-| Attacco | Danno | Effetto |
-|---|---|---|
-| Corrente che trascina | 30 | Richiamo: prima di colpire scegli tu l'attiva avversaria fra quelle in panchina. |
-
-Debolezza: Tuono (×2) · Resistenza: nessuna
-
-<!-- valori corallina-utility-1 f6d9a762 2026-12-08T01:23:33.692Z -->
-<sub>valori cambiati il 2026-12-08 alle 02:23</sub>
-
-#### `corallina-utility-2` — senza immagine
-
-Forma evoluta · Marea · **Utility, fase 2** · PV **200** · ritirata 1
-
-| Attacco | Danno | Effetto |
-|---|---|---|
-| Pesciolini amici | 90 | Studio: pesca finché hai 4 carte in mano. |
-
-Debolezza: Tuono (×2) · Resistenza: nessuna
-
-<!-- valori corallina-utility-2 757c34f0 2026-12-08T01:23:33.692Z -->
-<sub>valori cambiati il 2026-12-08 alle 02:23</sub>
+<!-- valori corallina 143e7af6 2026-12-08T13:29:57.416Z -->
+<sub>valori cambiati il 2026-12-08 alle 14:29</sub>
 
 ### `medusella` — senza immagine
 
@@ -1429,202 +844,85 @@ Debolezza: Tuono (×2) · Resistenza: nessuna
 
 ### `fosco` — senza immagine
 
-Base · Ombra · comune · costo **1** · PV **60** · ritirata 1
+Base · Ombra · comune · costo **3** · PV **100** · ritirata 1
 
 | Attacco | Danno | Effetto |
 |---|---|---|
-| Morso | 20 | — |
+| Morso | 50 | — |
 
 Debolezza: Marea (×2) · Resistenza: nessuna
 
-<!-- valori fosco 771bace7 2026-12-08T00:25:43.005Z -->
-<sub>valori cambiati il 2026-12-08 alle 01:25</sub>
-
-#### `foscuro` — senza immagine
-
-Forma evoluta · Ombra · **Aggro, fase 1** · PV **90** · ritirata 1
-
-| Attacco | Danno | Effetto |
-|---|---|---|
-| Agguato | 40+ | Colpo di grazia: 40 danni in più se il difensore ha metà dei PV o meno. |
-
-Debolezza: Marea (×2) · Resistenza: nessuna
-
-<!-- valori foscuro 27e1e41e 2026-12-08T00:25:43.005Z -->
-<sub>valori cambiati il 2026-12-08 alle 01:25</sub>
-
-#### `fosco-aggro-2` — senza immagine
-
-Forma evoluta · Ombra · **Aggro, fase 2** · PV **150** · ritirata 1
-
-| Attacco | Danno | Effetto |
-|---|---|---|
-| Ombra che trapassa | 110 | Sfondamento: ignora Corazza, Scudo e resistenza. |
-
-Debolezza: Marea (×2) · Resistenza: nessuna
-
-<!-- valori fosco-aggro-2 0553e580 2026-12-08T00:25:43.005Z -->
-<sub>valori cambiati il 2026-12-08 alle 01:25</sub>
-
-#### `fosco-control-1` — senza immagine
-
-Forma evoluta · Ombra · **Control, fase 1** · PV **140** · ritirata 1
-
-| Attacco | Danno | Effetto |
-|---|---|---|
-| Ombra pesante | 30 | Peso: nel suo prossimo turno l'avversario paga un mana in più per ogni evoluzione. |
-
-Debolezza: Marea (×2) · Resistenza: Brace (−20)
-
-<!-- valori fosco-control-1 d6ccad78 2026-12-08T00:25:43.005Z -->
-<sub>valori cambiati il 2026-12-08 alle 01:25</sub>
-
-#### `fosco-control-2` — senza immagine
-
-Forma evoluta · Ombra · **Control, fase 2** · PV **200** · ritirata 1
-
-| Attacco | Danno | Effetto |
-|---|---|---|
-| Ombra che lega | 80 | Radici: l'attiva avversaria non può ritirarsi nel suo prossimo turno. |
-
-Debolezza: Marea (×2) · Resistenza: Brace (−20)
-
-<!-- valori fosco-control-2 21f00261 2026-12-08T00:25:43.005Z -->
-<sub>valori cambiati il 2026-12-08 alle 01:25</sub>
-
-#### `fosco-utility-1` — senza immagine
-
-Forma evoluta · Ombra · **Utility, fase 1** · PV **120** · ritirata 1
-
-| Attacco | Danno | Effetto |
-|---|---|---|
-| Mano lesta | 40 | Furto: guarda la mano avversaria e scarta un aiuto. |
-
-Debolezza: Marea (×2) · Resistenza: nessuna
-
-<!-- valori fosco-utility-1 7f7aebd1 2026-12-08T01:23:33.692Z -->
-<sub>valori cambiati il 2026-12-08 alle 02:23</sub>
-
-#### `fosco-utility-2` — senza immagine
-
-Forma evoluta · Ombra · **Utility, fase 2** · PV **190** · ritirata 1
-
-| Attacco | Danno | Effetto |
-|---|---|---|
-| Incubo | 90 | Il difensore è addormentato. |
-
-Debolezza: Marea (×2) · Resistenza: nessuna
-
-<!-- valori fosco-utility-2 912dbb64 2026-12-08T01:23:33.692Z -->
-<sub>valori cambiati il 2026-12-08 alle 02:23</sub>
+<!-- valori fosco 0519f781 2026-12-08T13:29:57.416Z -->
+<sub>valori cambiati il 2026-12-08 alle 14:29</sub>
 
 ### `nebbiolo` — senza immagine
-
-Base · Ombra · comune · costo **1** · PV **50** · ritirata 1
-
-| Attacco | Danno | Effetto |
-|---|---|---|
-| Tocco gelido | 10 | Pesca una carta. |
-
-Debolezza: Marea (×2) · Resistenza: nessuna
-
-<!-- valori nebbiolo cbf5725c 2026-12-08T00:25:43.005Z -->
-<sub>valori cambiati il 2026-12-08 alle 01:25</sub>
-
-#### `nebbiolo-aggro-1` — senza immagine
-
-Forma evoluta · Ombra · **Aggro, fase 1** · PV **80** · ritirata 1
-
-| Attacco | Danno | Effetto |
-|---|---|---|
-| Brina rabbiosa | 40+ | Furia: 30 danni in più se questa creatura ha già danni addosso. |
-
-Debolezza: Marea (×2) · Resistenza: nessuna
-
-<!-- valori nebbiolo-aggro-1 06ea9615 2026-12-08T00:25:43.005Z -->
-<sub>valori cambiati il 2026-12-08 alle 01:25</sub>
-
-#### `nebbiolo-aggro-2` — senza immagine
-
-Forma evoluta · Ombra · **Aggro, fase 2** · PV **140** · ritirata 1
-
-| Attacco | Danno | Effetto |
-|---|---|---|
-| Aghi di brina | 100 | Anche 20 danni a una creatura della panchina avversaria, a tua scelta. |
-
-Debolezza: Marea (×2) · Resistenza: nessuna
-
-<!-- valori nebbiolo-aggro-2 4b6db8a9 2026-12-08T00:25:43.005Z -->
-<sub>valori cambiati il 2026-12-08 alle 01:25</sub>
-
-#### `nebbiolo-control-1` — senza immagine
-
-Forma evoluta · Ombra · **Control, fase 1** · PV **130** · ritirata 1
-
-| Attacco | Danno | Effetto |
-|---|---|---|
-| Foschia gelida | 30 | Gelo: l'avversario ha un mana in meno nel suo prossimo turno. |
-
-Debolezza: Marea (×2) · Resistenza: Brace (−20)
-
-<!-- valori nebbiolo-control-1 7260fcae 2026-12-08T00:25:43.005Z -->
-<sub>valori cambiati il 2026-12-08 alle 01:25</sub>
-
-#### `nebbiolo-control-2` — senza immagine
-
-Forma evoluta · Ombra · **Control, fase 2** · PV **190** · ritirata 1
-
-| Attacco | Danno | Effetto |
-|---|---|---|
-| Nebbia fitta | 70 | Peso: nel suo prossimo turno l'avversario paga un mana in più per ogni evoluzione. |
-
-Debolezza: Marea (×2) · Resistenza: Brace (−20)
-
-<!-- valori nebbiolo-control-2 0a38ddb4 2026-12-08T00:25:43.005Z -->
-<sub>valori cambiati il 2026-12-08 alle 01:25</sub>
-
-#### `caligine` — senza immagine
-
-Forma evoluta · Ombra · **Utility, fase 1** · PV **110** · ritirata 1
-
-| Attacco | Danno | Effetto |
-|---|---|---|
-| Foschia | 40 | Il difensore è confuso. |
-
-Debolezza: Marea (×2) · Resistenza: nessuna
-
-<!-- valori caligine 17c1fc40 2026-12-08T01:23:33.692Z -->
-<sub>valori cambiati il 2026-12-08 alle 02:23</sub>
-
-#### `nebbiolo-utility-2` — senza immagine
-
-Forma evoluta · Ombra · **Utility, fase 2** · PV **180** · ritirata 1
-
-| Attacco | Danno | Effetto |
-|---|---|---|
-| Sentiero perduto | 90 | Furto: guarda la mano avversaria e scarta un aiuto. |
-
-Debolezza: Marea (×2) · Resistenza: nessuna
-
-<!-- valori nebbiolo-utility-2 abe51bc7 2026-12-08T01:23:33.692Z -->
-<sub>valori cambiati il 2026-12-08 alle 02:23</sub>
-
-### `penombra` — senza immagine
 
 Base · Ombra · comune · costo **2** · PV **70** · ritirata 1
 
 | Attacco | Danno | Effetto |
 |---|---|---|
-| Mano d'ombra | 30 | — |
+| Tocco gelido | 20 | Pesca una carta. |
 
 Debolezza: Marea (×2) · Resistenza: nessuna
 
-<!-- valori penombra 0a7846c5 2026-12-08T00:25:43.005Z -->
-<sub>valori cambiati il 2026-12-08 alle 01:25</sub>
+<!-- valori nebbiolo a8c2087a 2026-12-08T13:29:57.416Z -->
+<sub>valori cambiati il 2026-12-08 alle 14:29</sub>
+
+#### `nebbiolo-aggro-1` — senza immagine
+
+Forma evoluta · Ombra · **Aggro, fase 1** · PV **110** · ritirata 1
+
+| Attacco | Danno | Effetto |
+|---|---|---|
+| Brina rabbiosa | 60+ | Furia: 30 danni in più se questa creatura ha già danni addosso. |
+
+Debolezza: Marea (×2) · Resistenza: nessuna
+
+<!-- valori nebbiolo-aggro-1 5c3f3ec1 2026-12-08T13:29:57.416Z -->
+<sub>valori cambiati il 2026-12-08 alle 14:29</sub>
+
+#### `nebbiolo-control-1` — senza immagine
+
+Forma evoluta · Ombra · **Control, fase 1** · PV **160** · ritirata 1
+
+| Attacco | Danno | Effetto |
+|---|---|---|
+| Foschia gelida | 40 | Gelo: l'avversario ha un mana in meno nel suo prossimo turno. |
+
+Debolezza: Marea (×2) · Resistenza: Brace (−20)
+
+<!-- valori nebbiolo-control-1 c7bebdca 2026-12-08T13:29:57.416Z -->
+<sub>valori cambiati il 2026-12-08 alle 14:29</sub>
+
+#### `caligine` — senza immagine
+
+Forma evoluta · Ombra · **Utility, fase 1** · PV **130** · ritirata 1
+
+| Attacco | Danno | Effetto |
+|---|---|---|
+| Foschia | 60 | Il difensore è confuso. |
+
+Debolezza: Marea (×2) · Resistenza: nessuna
+
+<!-- valori caligine e22fb988 2026-12-08T13:29:57.416Z -->
+<sub>valori cambiati il 2026-12-08 alle 14:29</sub>
+
+### `penombra` — senza immagine
+
+Base · Ombra · comune · costo **1** · PV **60** · ritirata 1
+
+| Attacco | Danno | Effetto |
+|---|---|---|
+| Mano d'ombra | 20 | — |
+
+Debolezza: Marea (×2) · Resistenza: nessuna
+
+<!-- valori penombra 109e8c5a 2026-12-08T13:29:57.416Z -->
+<sub>valori cambiati il 2026-12-08 alle 14:29</sub>
 
 #### `penombra-aggro-1` — senza immagine
 
-Forma evoluta · Ombra · **Aggro, fase 1** · PV **100** · ritirata 1
+Forma evoluta · Ombra · **Aggro, fase 1** · PV **110** · ritirata 1
 
 | Attacco | Danno | Effetto |
 |---|---|---|
@@ -1632,12 +930,12 @@ Forma evoluta · Ombra · **Aggro, fase 1** · PV **100** · ritirata 1
 
 Debolezza: Marea (×2) · Resistenza: nessuna
 
-<!-- valori penombra-aggro-1 e75cb584 2026-12-08T00:25:43.005Z -->
-<sub>valori cambiati il 2026-12-08 alle 01:25</sub>
+<!-- valori penombra-aggro-1 0c8c02f7 2026-12-08T13:29:57.416Z -->
+<sub>valori cambiati il 2026-12-08 alle 14:29</sub>
 
 #### `penombra-aggro-2` — senza immagine
 
-Forma evoluta · Ombra · **Aggro, fase 2** · PV **160** · ritirata 1
+Forma evoluta · Ombra · **Aggro, fase 2** · PV **170** · ritirata 1
 
 | Attacco | Danno | Effetto |
 |---|---|---|
@@ -1645,12 +943,12 @@ Forma evoluta · Ombra · **Aggro, fase 2** · PV **160** · ritirata 1
 
 Debolezza: Marea (×2) · Resistenza: nessuna
 
-<!-- valori penombra-aggro-2 e6fe4e12 2026-12-08T00:25:43.005Z -->
-<sub>valori cambiati il 2026-12-08 alle 01:25</sub>
+<!-- valori penombra-aggro-2 265e0849 2026-12-08T13:29:57.416Z -->
+<sub>valori cambiati il 2026-12-08 alle 14:29</sub>
 
 #### `tenebrone` — senza immagine
 
-Forma evoluta · Ombra · **Control, fase 1** · PV **150** · ritirata 1
+Forma evoluta · Ombra · **Control, fase 1** · PV **160** · ritirata 1
 
 | Attacco | Danno | Effetto |
 |---|---|---|
@@ -1658,12 +956,12 @@ Forma evoluta · Ombra · **Control, fase 1** · PV **150** · ritirata 1
 
 Debolezza: Marea (×2) · Resistenza: Brace (−20)
 
-<!-- valori tenebrone a822aad1 2026-12-08T00:25:43.005Z -->
-<sub>valori cambiati il 2026-12-08 alle 01:25</sub>
+<!-- valori tenebrone 04948ad0 2026-12-08T13:29:57.416Z -->
+<sub>valori cambiati il 2026-12-08 alle 14:29</sub>
 
 #### `penombra-control-2` — senza immagine
 
-Forma evoluta · Ombra · **Control, fase 2** · PV **210** · ritirata 1
+Forma evoluta · Ombra · **Control, fase 2** · PV **230** · ritirata 1
 
 | Attacco | Danno | Effetto |
 |---|---|---|
@@ -1671,12 +969,12 @@ Forma evoluta · Ombra · **Control, fase 2** · PV **210** · ritirata 1
 
 Debolezza: Marea (×2) · Resistenza: Brace (−20)
 
-<!-- valori penombra-control-2 a2d5fbe2 2026-12-08T00:25:43.005Z -->
-<sub>valori cambiati il 2026-12-08 alle 01:25</sub>
+<!-- valori penombra-control-2 5d5edc50 2026-12-08T13:29:57.416Z -->
+<sub>valori cambiati il 2026-12-08 alle 14:29</sub>
 
 #### `penombra-utility-1` — senza immagine
 
-Forma evoluta · Ombra · **Utility, fase 1** · PV **130** · ritirata 1
+Forma evoluta · Ombra · **Utility, fase 1** · PV **140** · ritirata 1
 
 | Attacco | Danno | Effetto |
 |---|---|---|
@@ -1684,12 +982,12 @@ Forma evoluta · Ombra · **Utility, fase 1** · PV **130** · ritirata 1
 
 Debolezza: Marea (×2) · Resistenza: nessuna
 
-<!-- valori penombra-utility-1 0bbe4f92 2026-12-08T01:23:33.692Z -->
-<sub>valori cambiati il 2026-12-08 alle 02:23</sub>
+<!-- valori penombra-utility-1 c6995d7d 2026-12-08T13:29:57.416Z -->
+<sub>valori cambiati il 2026-12-08 alle 14:29</sub>
 
 #### `penombra-utility-2` — senza immagine
 
-Forma evoluta · Ombra · **Utility, fase 2** · PV **200** · ritirata 1
+Forma evoluta · Ombra · **Utility, fase 2** · PV **210** · ritirata 1
 
 | Attacco | Danno | Effetto |
 |---|---|---|
@@ -1697,8 +995,8 @@ Forma evoluta · Ombra · **Utility, fase 2** · PV **200** · ritirata 1
 
 Debolezza: Marea (×2) · Resistenza: nessuna
 
-<!-- valori penombra-utility-2 b7d9cbb5 2026-12-08T01:23:33.692Z -->
-<sub>valori cambiati il 2026-12-08 alle 02:23</sub>
+<!-- valori penombra-utility-2 89170040 2026-12-08T13:29:57.416Z -->
+<sub>valori cambiati il 2026-12-08 alle 14:29</sub>
 
 ### `vorago` — senza immagine
 

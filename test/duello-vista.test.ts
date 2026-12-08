@@ -220,17 +220,17 @@ describe("i menu delle carte", () => {
     const g = s.giocatori[0];
     g.mano = ["tizzone", "borraccia", "fischietto", "vorago"];
     g.mana = 1;
-    expect(motivoBloccata(s, 0, 0)).toBe("Costa 2 mana: ne hai 1.");
+    expect(motivoBloccata(s, 0, 0)).toBe("Costa 3 mana: ne hai 1.");
     expect(motivoBloccata(s, 0, 1)).toBe("Nessuna tua creatura ha danni da togliere.");
     expect(motivoBloccata(s, 0, 2)).toBe("Non hai creature in panchina.");
     expect(motivoBloccata(s, 0, 3)).toBe("Costa 6 mana: ne hai 1.");
     g.attiva!.danni = 20;
     s.curaFatta = true;
     expect(motivoBloccata(s, 0, 1)).toBe("Una cura sola per turno: l'hai già fatta.");
-    g.mana = 2;
+    g.mana = 3;
     expect(motivoBloccata(s, 0, 0)).toBeNull();
     // Dalla mano una creatura si evoca e basta: evolvere non è una carta.
-    expect(scelteMano(s, 0, 0).map((c) => [c.testo, c.nota])).toEqual([["Evoca in panchina", "2 mana"]]);
+    expect(scelteMano(s, 0, 0).map((c) => [c.testo, c.nota])).toEqual([["Evoca in panchina", "3 mana"]]);
     s.diTurno = 1;
     expect(motivoBloccata(s, 0, 0)).toMatch(/turno/);
   });
@@ -437,7 +437,7 @@ describe("il trascinamento", () => {
     g.panchina = [{ id: 3, carta: "muschietto", danni: 0, veleno: false, stato: null, entrataAlTurno: 0 }];
     g.mano = ["tizzone"];
     g.mana = 6;
-    expect(rilasciMano(s, 0, 0)).toEqual([{ approdo: { su: "panchina" }, azione: { a: "panchina", mano: 0 }, testo: "tizzone va in panchina · 2 mana" }]);
+    expect(rilasciMano(s, 0, 0)).toEqual([{ approdo: { su: "panchina" }, azione: { a: "panchina", mano: 0 }, testo: "tizzone va in panchina · 3 mana" }]);
     expect(rilasciPanchina(s, 0, 0)).toEqual([{ approdo: { su: "attiva" }, azione: { a: "ritirata", panchina: 0 }, testo: "Ritirata: entra muschietto · 1 mana" }]);
   });
 });
@@ -546,14 +546,19 @@ describe("i segni del duello a video", () => {
 });
 
 describe("le forme da preparare prima dell'evoluzione", () => {
-  it("da chi è in campo, dei due lati: tutte e sei da una base, la fase 2 da una fase 1, niente dalle altre", () => {
+  it("da chi è in campo, dei due lati: le sei da una base a due vie, la fase 2 da una fase 1, la risvegliata da una bestia, niente dalle altre", () => {
     const s = tavoloVista();
     const creatura = (id: number, carta: string): InGioco => ({ id, carta, danni: 0, veleno: false, stato: null, entrataAlTurno: 0 });
-    s.giocatori[0].panchina = [creatura(3, "tizzonante"), creatura(4, "vorago")];
+    s.giocatori[0].panchina = [creatura(3, "macigno"), creatura(4, "vorago"), creatura(6, "tizzone")];
     s.giocatori[1].attiva = creatura(2, "favillo-control-2");
-    s.giocatori[1].panchina = [creatura(5, "favillo")];
+    // Non vanno oltre né la fase 1 di uno spirito (lo spirito ha solo quella) né una risvegliata.
+    s.giocatori[1].panchina = [creatura(5, "favillo"), creatura(7, "cenerino-aggro-1"), creatura(8, "grevo-risveglio")];
     const forme = formeRaggiungibili(s);
-    expect(forme.filter((f) => f.lato === 0).map((f) => f.id)).toEqual([...evoluzioniDi("favillo"), "tizzone-aggro-2"]);
+    expect(forme.filter((f) => f.lato === 0).map((f) => f.id)).toEqual([
+      ...evoluzioniDi("favillo"),
+      "ciottolo-aggro-2",
+      "tizzone-risveglio",
+    ]);
     expect(forme.filter((f) => f.lato === 1).map((f) => f.id)).toEqual(evoluzioniDi("favillo"));
     expect(evoluzioniDi("favillo")).toHaveLength(6);
     expect(evoluzioniDi("favillo")).toContain("fiammagno");

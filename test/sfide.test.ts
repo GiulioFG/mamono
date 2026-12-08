@@ -175,17 +175,23 @@ describe("com'è andata una sfida", () => {
     const r: Regola = { r: "fase-1" };
     expect(testoRegola(r)).toBe("Vinci senza portare nessuna creatura alla fase 2.");
     expect(valutaSfida(sfida(r), finale({})).riuscita).toBe(true);
-    expect(valutaSfida(sfida(r), finale({ registro: [evolve(0, "aggro", 1), evolve(0, "utility", 1, "tizzone"), evolve(1, "control", 2)] })).riuscita).toBe(true);
+    expect(valutaSfida(sfida(r), finale({ registro: [evolve(0, "aggro", 1), evolve(0, "utility", 1, "ciottolo"), evolve(1, "control", 2)] })).riuscita).toBe(true);
     expect(valutaSfida(sfida(r), finale({ registro: [evolve(0, "aggro", 1), evolve(0, "aggro", 2)] }))).toEqual({ riuscita: false, perche: "Hai vinto, ma sei arrivato alla fase 2." });
     // Si contano le volte, non le creature: l'esito dice «2 volte», non «2 creature».
-    expect(valutaSfida(sfida(r), finale({ registro: [evolve(0, "control", 2), evolve(0, "utility", 2, "tizzone")] })).perche).toBe("Hai vinto, ma sei arrivato 2 volte alla fase 2.");
+    expect(valutaSfida(sfida(r), finale({ registro: [evolve(0, "control", 2), evolve(0, "utility", 2, "ciottolo")] })).perche).toBe("Hai vinto, ma sei arrivato 2 volte alla fase 2.");
+    // Il Risveglio non è una fase 2 (brief del gameplay nuovo, §4.4): la bestia la regola la rispetta.
+    expect(valutaSfida(sfida(r), finale({ registro: [{ v: "evolve", lato: 0, carta: "tizzone-risveglio" }] })).riuscita).toBe(true);
   });
 
   it("una via sola: almeno un'evoluzione in quella via, e nessuna nelle altre (le TUE)", () => {
     const r: Regola = { r: "una-via", via: "control" };
     expect(testoRegola(r)).toBe("Vinci evolvendo solo nella via Control, almeno una volta.");
     expect(valutaSfida(sfida(r), finale({ registro: [evolve(0, "control", 1), evolve(0, "control", 2), evolve(1, "aggro", 1)] }))).toEqual({ riuscita: true, perche: "Hai evoluto solo nella via Control." });
-    expect(valutaSfida(sfida(r), finale({ registro: [evolve(0, "control", 1), evolve(0, "aggro", 1, "tizzone")] }))).toEqual({ riuscita: false, perche: "Hai vinto, ma hai evoluto anche nella via Aggro." });
+    expect(valutaSfida(sfida(r), finale({ registro: [evolve(0, "control", 1), evolve(0, "aggro", 1, "ciottolo")] }))).toEqual({ riuscita: false, perche: "Hai vinto, ma hai evoluto anche nella via Aggro." });
+    // Il Risveglio non ha una via: non è «anche un'altra», e da solo non basta.
+    const risveglio = { v: "evolve" as const, lato: 0 as const, carta: "grevo-risveglio" };
+    expect(valutaSfida(sfida(r), finale({ registro: [evolve(0, "control", 1), risveglio] })).riuscita).toBe(true);
+    expect(valutaSfida(sfida(r), finale({ registro: [risveglio] })).perche).toMatch(/senza evolvere/);
     // Senza nessuna evoluzione la regola sarebbe un «vinci» e basta: non vale.
     expect(valutaSfida(sfida(r), finale({ registro: [evolve(1, "control", 1)] }))).toEqual({ riuscita: false, perche: expect.stringMatching(/senza evolvere/) });
     // Perdere resta perdere.
@@ -195,7 +201,7 @@ describe("com'è andata una sfida", () => {
   it("una via sola, evoluto solo in un'altra: l'esito dice «invece che», non «anche»", () => {
     const r: Regola = { r: "una-via", via: "control" };
     expect(valutaSfida(sfida(r), finale({ registro: [evolve(0, "aggro", 1), evolve(0, "aggro", 2)] }))).toEqual({ riuscita: false, perche: "Hai vinto, ma hai evoluto nella via Aggro invece che nella Control." });
-    expect(valutaSfida(sfida(r), finale({ registro: [evolve(0, "aggro", 1), evolve(0, "utility", 1, "tizzone")] })).perche).toBe("Hai vinto, ma hai evoluto nella via Aggro e nella via Utility invece che nella Control.");
+    expect(valutaSfida(sfida(r), finale({ registro: [evolve(0, "aggro", 1), evolve(0, "utility", 1, "ciottolo")] })).perche).toBe("Hai vinto, ma hai evoluto nella via Aggro e nella via Utility invece che nella Control.");
   });
 
   it("le regole sulle vie non escono a vuoto: ogni via ha la sua variante", () => {

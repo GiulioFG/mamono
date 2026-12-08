@@ -39,9 +39,16 @@ import { REGIONI, regione, sigilliDelCampione, type Regione } from "./regioni.ts
  * tre volte su quattro, i maestri e i campioni una volta su due. Che i campioni non siano più duri
  * dei maestri è un limite noto: il livello 3 gioca quasi come il 2 (vedi il brief, §16).
  *
- * Le supreme di prima (Fiammagno, Selvarbo, Marosone) erano la firma dei campioni; adesso sono
- * forme che chiunque raggiunge evolvendo la base. La firma di un campione è la sua leggendaria e il
- * suo piano (brief delle vie, §9).
+ * Le supreme di prima (Fiammagno, Selvarbo, Marosone) erano la firma dei campioni; dal brief delle
+ * vie sono forme che chiunque raggiunge evolvendo la base, e dalla fase 2 del gameplay nuovo Selvarbo
+ * e Marosone non ci sono più (le loro linee sono una bestia e uno spirito). La firma di un campione è
+ * la sua leggendaria e il suo piano (brief delle vie, §9).
+ *
+ * I ruoli (brief del gameplay nuovo, §4.2), dall'08/12/2026: ogni tipo ha una bestia, uno spirito e
+ * un umanoide, quindi un mazzo fatto di tipi interi ha i tre ruoli in parti uguali (3 ciascuno per
+ * membri e maestri, 2 per i campioni e Nico, più le leggendarie). Per questo i mazzi non si sono
+ * rifatti: ognuno ha già più delle 4 basi che servono, e la curva (membri, maestri, campioni, Nico)
+ * è quella che `test/avventura.test.ts` misura. `test/risveglio.test.ts` controlla basi e ruoli.
  */
 
 export interface Palestra {

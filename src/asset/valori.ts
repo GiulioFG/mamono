@@ -29,7 +29,8 @@ import { TIPI } from "../motore/tipi.ts";
  * attacchi sì, perché li scrive il gioco nei messaggi del duello.
  *
  * Dal 07/12/2026 (brief delle vie, §9) ci sono tutte le 129 forme di creatura, divise per creatura:
- * ogni base con sotto le sue 6 forme evolute, poi le leggendarie; e i 20 aiuti come prima. Una
+ * ogni base con sotto le sue forme evolute (dalla fase 2 del brief del gameplay nuovo 6, 3 o
+ * nessuna, secondo il ruolo), poi le leggendarie; e i 20 aiuti come prima. Una
  * forma che il file di prima non conosce (il primo giro dopo l'aggiornamento) ha i valori «di
  * partenza», come una carta al primo giro: nessun disegno già fatto risulta da ridisegnare, e le
  * impronte delle carte non cambiano, perché `valoriDi` per le carte è quello di sempre. Fanno
@@ -51,7 +52,7 @@ export const FILE_VALORI = "VALORI.md";
  * - per una fase 2 sono due numeri (4 o 6, dipende da dove parte): scritti sulla carta, si
  *   leggerebbero come un prezzo solo;
  * - il gioco lo mostra già dove si paga, accanto alla carta: nel foglio «Evolvi» e nell'album;
- * - è lo stesso per tutte le 108 forme: se fosse nell'impronta, ritoccare `COSTO_EVOLUZIONE`
+ * - è lo stesso per tutte le forme: se fosse nell'impronta, ritoccare `COSTO_EVOLUZIONE`
  *   manderebbe a ridisegnare ogni forma per un numero che la carta non ha bisogno di dire.
  * `VALORI.md` lo dice una volta sola, in testa.
  *
@@ -143,7 +144,10 @@ export function leggiImpronte(testo: string): Map<string, Impronta> {
  * cambio che le carte hanno preso allora in `VALORI.md`.
  */
 const CAMBIO_DELLE_VIE = "2026-12-06T18:15:40.949Z";
-/** Le 21 forme che hanno tenuto l'id di prima: le evolute e le supreme di prima delle vie. */
+/**
+ * Gli id che le evolute e le supreme di prima delle vie hanno tenuto. Sono 21, ma dalla fase 2 del
+ * brief del gameplay nuovo forme ne restano 13: le altre 8 qui non si incontrano più.
+ */
 const DI_PRIMA = new Set(Object.values(ID_DI_PRIMA));
 
 /** L'istante (ms) di un `cambio`, o null per `mai` (e per un testo che non si legge). */
@@ -247,9 +251,12 @@ function costiDelleForme(): { fase1: number; fase2: number; salto: number } {
  * (ms), che diventa il cambio delle carte e delle forme i cui numeri sono diversi. `immagini`: id
  * della carta o della forma → i suoi file (vedi `fileDelleCarte`) con l'istante del salvataggio.
  *
- * Divise per creatura: in ogni tipo, ogni base (`###`) è seguita dalle sue 6 forme (`####`), poi
- * vengono le leggendarie; gli aiuti in fondo. Chi disegna una creatura ha le sue sette carte una
- * sotto l'altra.
+ * Divise per creatura: in ogni tipo, ogni base (`###`) è seguita dalle sue forme (`####`), poi
+ * vengono le leggendarie; gli aiuti in fondo. Chi disegna una creatura ha le sue carte una sotto
+ * l'altra.
+ *
+ * Quante forme ha una base dipende dal ruolo (brief del gameplay nuovo, §4.2): la testa le conta
+ * dal codice invece di dividere il totale per le basi, che dava «3» quando sono 6, 3 o nessuna.
  *
  * Una voce senza cambi resta identica, commento compreso: lanciato due volte senza toccare niente,
  * il file non cambia (e lo script non lo riscrive).
@@ -307,6 +314,10 @@ export function testoValori(prima: ReadonlyMap<string, Impronta>, adesso: number
   const carte = [...ID_CREATURE_CARTE, ...ID_AIUTI];
   const basi = ID_CREATURE_CARTE.filter((id) => !cartaCreatura(id).leggendaria).length;
   const leggendarie = ID_CREATURE_CARTE.length - basi;
+  const quante = [
+    ...new Set(ID_CREATURE_CARTE.filter((id) => !cartaCreatura(id).leggendaria).map((id) => formeDellaLinea(id).length)),
+  ].sort((a, b) => b - a);
+  const quanteTesto = quante.length > 1 ? `${quante.slice(0, -1).join(", ")} o ${quante.at(-1)}` : `${quante[0]}`;
   const costi = costiDelleForme();
   const testa = [
     "# I valori delle carte e delle forme",
@@ -315,7 +326,7 @@ export function testoValori(prima: ReadonlyMap<string, Impronta>, adesso: number
     "",
     "I numeri che il gioco usa davvero: sono quelli da scrivere sulle tue carte (`asset/carte/<id>.png`,",
     `750×1050). Ci sono tutte le ${ID_CREATURE_CARTE.length + ID_FORME.length} forme di creatura, divise per creatura: le ${basi} basi, ognuna`,
-    `con sotto le sue ${ID_FORME.length / basi} forme evolute, e le ${leggendarie} leggendarie. In fondo i ${ID_AIUTI.length} aiuti. Il nome non c'è perché lo`,
+    `con sotto le sue forme evolute (${quanteTesto}, secondo il ruolo), e le ${leggendarie} leggendarie. In fondo i ${ID_AIUTI.length} aiuti. Il nome non c'è perché lo`,
     "decidi tu, in `asset/nomi.txt`.",
     "",
     "Una **forma evoluta** non ha costo né rarità: sulla carta, al loro posto, vanno la via e la fase.",

@@ -5,7 +5,7 @@ import type { Lato, Posto, StatoDuello, InGioco } from "../duello/regole.ts";
 import { MANA_MASSIMO, POSTI_PANCHINA, PREMI, pvRimasti } from "../duello/regole.ts";
 import { coloreDi } from "../grafica/icone.ts";
 import { esc } from "./app.ts";
-import { aspettoDelLato, aspettoVisibile, htmlArte, htmlCarta, htmlDorso, htmlSegnoVia, nomeInTesta } from "./carta-vista.ts";
+import { aspettoDelLato, aspettoVisibile, htmlArte, htmlCarta, htmlDorso, htmlSegnoRisveglio, htmlSegnoVia, nomeInTesta } from "./carta-vista.ts";
 import { condizioni, difese as difeseDi, indicatoreGiro, nomeCondizione, segnoVia, spiegaCondizione } from "./duello-vista.ts";
 import { ricordaPosizioni } from "./duello-effetti.ts";
 
@@ -187,14 +187,16 @@ function aggiornaCreatura(el: HTMLElement, ig: InGioco, s: StatoDuello, lato: La
     el.style.setProperty("--tipo", coloreDi(c.tipo));
     // Le tue creature col tuo aspetto, quelle dell'avversario di base (vedi `aspettoDelLato`). Una
     // forma porta il segno della via nell'angolo dell'illustrazione: la via è pubblica (brief §3).
-    el.querySelector(".cr-arte")!.innerHTML = htmlArte(ig.carta, aspettoDelLato(lato)) + (c.via ? htmlSegnoVia(c.via, c.fase, "cr-via") : "");
+    // La risvegliata, che una via non ce l'ha, porta il suo: si vede da lontano che ha un'abilità.
+    const segno = c.via ? htmlSegnoVia(c.via, c.fase, "cr-via") : c.abilita ? htmlSegnoRisveglio("cr-via") : "";
+    el.querySelector(".cr-arte")!.innerHTML = htmlArte(ig.carta, aspettoDelLato(lato)) + segno;
     el.classList.toggle("cr--cromatica", !!aspettoVisibile(ig.carta, aspettoDelLato(lato))?.cromatico);
     // Una forma senza nome si chiama col suo id, che qui diventava «tizzone-co…»: si scrive la
     // base, perché «Control 1» c'è già accanto (vedi `nomeInTesta`).
     const nome = el.querySelector<HTMLElement>(".cr-nome")!;
     nome.textContent = nomeInTesta(ig.carta, c.nome);
     nome.title = nome.textContent === c.nome ? "" : ig.carta;
-    el.querySelector(".cr-stadio")!.textContent = c.via ? segnoVia(ig.carta) : c.leggendaria ? "Legg." : "Base";
+    el.querySelector(".cr-stadio")!.textContent = c.via ? segnoVia(ig.carta) : c.abilita ? "Risv." : c.leggendaria ? "Legg." : "Base";
   }
 
   const rimasti = pvRimasti(ig);
@@ -226,7 +228,7 @@ function aggiornaCreatura(el: HTMLElement, ig: InGioco, s: StatoDuello, lato: La
   if (notaEl.innerHTML !== nota) notaEl.innerHTML = nota;
 
   const condTesto = conds.length ? `, ${conds.map(nomeCondizione).join(", ")}` : "";
-  const via = c.via ? `, ${segnoVia(ig.carta)}` : "";
+  const via = c.via ? `, ${segnoVia(ig.carta)}` : c.abilita ? ", risvegliata" : "";
   el.setAttribute("aria-label", `${nomeInTesta(ig.carta, c.nome)}${via}, ${posto === "attiva" ? "attiva" : "in panchina"}, PV ${rimasti} su ${c.pv}${condTesto}`);
 }
 

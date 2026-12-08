@@ -1,7 +1,7 @@
 import { suona } from "../audio/audio.ts";
 import { chiaveAspetto, eBase, nomeAspetto, type Aspetto } from "../carte/aspetti.ts";
 import { cartaCreatura, eBase as eCartaBase } from "../carte/carte.ts";
-import { NOMI_VIA, VIE_IN_ORDINE, costoEvoluzione, idForma } from "../carte/forme.ts";
+import { NOMI_VIA, VIE_IN_ORDINE, costoEvoluzione, eRisvegliata, evoluzioniDi, idForma } from "../carte/forme.ts";
 import { esc, html } from "./app.ts";
 import { COSA_FA_LA_VIA, htmlCarta, htmlMana, htmlTesseraForma } from "./carta-vista.ts";
 import { ascolta, type Tasto } from "./input.ts";
@@ -174,8 +174,11 @@ export interface OpzioniForme {
 }
 
 /**
- * Le 7 FORME di una base (brief delle vie, §10): la base in cima, sotto le tre vie con la fase 1 e
- * la fase 2. Ogni forma è la tessera del foglio «Evolvi» del duello (`htmlTesseraForma`), col
+ * Le FORME di una base (brief delle vie, §10): la base in cima, sotto le tre vie con la fase 1 e,
+ * per l'umanoide, la fase 2; per la bestia, al posto delle vie, la sua risvegliata (brief del
+ * gameplay nuovo, §4.1). Quali siano lo dice `evoluzioniDi`, non questo foglio: con le forme
+ * scritte a mano lo spirito avrebbe mostrato tre fasi 2 che non esistono, e la bestia sei.
+ * Ogni forma è la tessera del foglio «Evolvi» del duello (`htmlTesseraForma`), col
  * costo per arrivarci al posto del prezzo: 2 dalla base, poi 4, o 6 col salto, dai conti di
  * `costoEvoluzione` e non scritti qui. Le forme non sono carte: non si trovano nelle buste e si
  * hanno tutte appena si ha la base; per una base solo vista lo dice la nota in cima.
@@ -209,15 +212,25 @@ export function formeDellaBase(id: string, o: OpzioniForme): Promise<void> {
       return `<button type="button" class="col-forme-tessera" data-forma="${forma}">${interno(forma)}</button>`;
     };
     const disegna = () => {
-      const vie = VIE_IN_ORDINE.map((via) => {
-        const uno = idForma(id, via, 1);
-        const due = idForma(id, via, 2);
-        return `<section class="col-forme-via" aria-label="Via ${NOMI_VIA[via]}">
+      const evo = evoluzioniDi(id);
+      const risveglio = evo.find(eRisvegliata);
+      const vie = risveglio
+        ? `<section class="col-forme-via" aria-label="Risveglio">
+            <h3><b>Risveglio</b> resta sé stessa, più forte, con un'abilità</h3>
+            ${tessera(risveglio, passo(`Dalla base ${htmlMana(costoEvoluzione(id, risveglio))}`))}
+          </section>`
+        : VIE_IN_ORDINE.map((via) => {
+            const uno = idForma(id, via, 1);
+            const due = idForma(id, via, 2);
+            const fase2 = evo.includes(due)
+              ? tessera(due, `${passo(`Dalla fase 1 ${htmlMana(costoEvoluzione(uno, due))} ·`)}${passo(`col salto ${htmlMana(costoEvoluzione(id, due))}`)}`)
+              : "";
+            return `<section class="col-forme-via" aria-label="Via ${NOMI_VIA[via]}">
             <h3><b>${NOMI_VIA[via]}</b> ${COSA_FA_LA_VIA[via]}</h3>
             ${tessera(uno, passo(`Dalla base ${htmlMana(costoEvoluzione(id, uno))}`))}
-            ${tessera(due, `${passo(`Dalla fase 1 ${htmlMana(costoEvoluzione(uno, due))} ·`)}${passo(`col salto ${htmlMana(costoEvoluzione(id, due))}`)}`)}
+            ${fase2}
           </section>`;
-      }).join("");
+          }).join("");
       return `<section class="col-forme-base" aria-label="La carta">
           ${tessera(id, passo(`Si evoca con ${htmlMana(base.costo)}`))}
           ${

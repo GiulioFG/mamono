@@ -2,7 +2,7 @@ import { CARTELLE, ESTENSIONI, catalogo, idDaPercorso, misuraDi, piuVicino, type
 import { GARANZIA_CROMATICO, PROBABILITA } from "../avventura/economia.ts";
 import { ID_AIUTI, ID_CARTE, ID_CREATURE_CARTE, cartaCreatura, nomeTipo } from "../carte/carte.ts";
 import { ID_FORME, formeDellaLinea } from "../carte/forme.ts";
-import { idDiPrima } from "../carte/id-di-prima.ts";
+import { ID_DI_PRIMA, idDiPrima } from "../carte/id-di-prima.ts";
 import { FILE_NOMI, NOME_LUNGO, righeDeiGruppi, righeMancanti, type GruppoNomi, type ProblemaNome } from "./nomi.ts";
 import { FILE_VALORI } from "./valori.ts";
 
@@ -113,12 +113,14 @@ export function analizza(percorsi: string[]): Esito {
     const a = perId.get(id) ?? perId.get(id.toLowerCase());
     if (!a) {
       // Una forma che ha tenuto l'id di prima, scritta a schema: il più vicino sbaglierebbe forma
-      // («tizzone-aggro-1» → «tizzone-aggro-2»), quindi si dice il nome giusto e perché. Il file
+      // («ciottolo-aggro-1» → «ciottolo-aggro-2»), quindi si dice il nome giusto e perché. Il file
       // NON si usa con questo nome: il gioco trova le immagini per nome esatto in più posti
       // (cartella, Officina, VALORI.md), e due nomi per la stessa forma vorrebbero dire due file
-      // che si contendono la stessa carta. Si rinomina una volta e basta.
+      // che si contendono la stessa carta. Si rinomina una volta e basta. Solo se l'id vero è
+      // ancora una voce: 8 di quelle forme sono sparite con la fase 2 del brief del gameplay nuovo
+      // (§4.5), e mandare il file a «tizzonante» vorrebbe dire mandarlo a un altro nome sbagliato.
       const prima = parti[0] === "carte" ? idDiPrima(base.toLowerCase()) : null;
-      if (prima) {
+      if (prima && perId.has(`carte/${prima}`)) {
         problemi.push({
           percorso,
           perche: `questa forma ha tenuto il nome di prima: il file si chiama «${prima}»`,
@@ -200,10 +202,11 @@ export interface StatoNomi {
 }
 
 /**
- * Le righe di `nomi.txt` a gruppi, nell'ordine dell'album: ogni base seguita dalle sue 6 forme
- * (il brief delle vie, §9, le vuole «raggruppate per creatura»: chi dà un nome a una creatura
- * pensa anche alle sue forme), poi le leggendarie e gli aiuti. Così il file nuovo e le righe da
- * copiare del LEGGIMI hanno la stessa forma.
+ * Le righe di `nomi.txt` a gruppi, nell'ordine dell'album: ogni base seguita dalle sue forme (il
+ * brief delle vie, §9, le vuole «raggruppate per creatura»: chi dà un nome a una creatura pensa
+ * anche alle sue forme), poi le leggendarie e gli aiuti. Così il file nuovo e le righe da copiare
+ * del LEGGIMI hanno la stessa forma. Le forme sono 6, 3 o nessuna, secondo il ruolo (brief del
+ * gameplay nuovo, §4.2): una base senza forme ha un gruppo di una riga sola.
  */
 export function gruppiDeiNomi(): GruppoNomi[] {
   const leggendarie = ID_CREATURE_CARTE.filter((id) => cartaCreatura(id).leggendaria);
@@ -217,7 +220,11 @@ export function gruppiDeiNomi(): GruppoNomi[] {
   ];
 }
 
-/** Il testo di `asset/LEGGIMI.md`. */
+/**
+ * Il testo di `asset/LEGGIMI.md`. Le forme col nome di prima si contano dai dati: erano 21 e con la
+ * fase 2 del brief del gameplay nuovo (§4.5) ne restano 13, e un numero scritto a mano era già
+ * rimasto indietro una volta. L'esempio (`ciottolo-aggro-1`, `macigno`) è una di quelle che restano.
+ */
 export function leggimi(esito: Esito, nomi: StatoNomi = { scritti: new Map(), problemi: [] }): string {
   const voci = catalogo();
   const conti = riepilogo(esito);
@@ -226,6 +233,7 @@ export function leggimi(esito: Esito, nomi: StatoNomi = { scritti: new Map(), pr
   const mancanti = righeMancanti(gruppiDeiNomi(), nomi.righe ?? new Set());
   const quanteMancano = mancanti.reduce((n, g) => n + g.ids.length, 0);
   const scritti = (ids: readonly string[]) => ids.filter((id) => nomi.scritti.has(id)).length;
+  const tenuti = Object.values(ID_DI_PRIMA).filter((id) => ID_FORME.includes(id)).length;
   const r: string[] = [];
 
   r.push(
@@ -252,8 +260,9 @@ export function leggimi(esito: Esito, nomi: StatoNomi = { scritti: new Map(), pr
     "   le creature, è `asset/carte/<id>-cromatico.png`: finché manca, il gioco ricolora la carta",
     "   normale e ci mette il riflesso.",
     "",
-    "Anche le **forme evolute** si disegnano così: ogni base ne ha 6, che in tabella stanno subito",
-    "dopo di lei (`asset/carte/fiammardo.png`, `asset/carte/favillo-control-1.png`). Una forma non",
+    "Anche le **forme evolute** si disegnano così: ogni base ne ha 6, 3 o nessuna secondo il ruolo,",
+    "e in tabella stanno subito dopo di lei (`asset/carte/fiammardo.png`,",
+    "`asset/carte/favillo-control-1.png`). Una forma non",
     "ha costo né rarità: al loro posto, sulla carta, la via e la fase. Finché manca, si gioca con la",
     "provvisoria col segno della via. La sua cromatica è facoltativa: se manca e la base è",
     "cromatica, il gioco ricolora il disegno della forma.",
@@ -272,8 +281,8 @@ export function leggimi(esito: Esito, nomi: StatoNomi = { scritti: new Map(), pr
     "segno. Quello **prima** dell'uguale non si tocca: è il nome del file e quello che c'è nei",
     `salvataggi. Meglio nomi fino a ${NOME_LUNGO} lettere.`,
     "",
-    "Le 21 forme che hanno tenuto il nome di prima (`fiammardo`, `tizzonante`…) si scrivono con",
-    "quello. Se scrivi `tizzone-aggro-1 =`, la riga vale lo stesso per `tizzonante` e qui sotto te",
+    `Le ${tenuti} forme che hanno tenuto il nome di prima (\`fiammardo\`, \`macigno\`…) si scrivono con`,
+    "quello. Se scrivi `ciottolo-aggro-1 =`, la riga vale lo stesso per `macigno` e qui sotto te",
     "lo ricordo; se ci sono tutte e due e dicono nomi diversi, vale quella con l'id vero.",
     "",
     `Nomi scritti: **${scritti(ID_CARTE)}** su ${ID_CARTE.length} carte e **${scritti(ID_FORME)}** su ${ID_FORME.length} forme evolute.`,

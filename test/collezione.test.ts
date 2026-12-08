@@ -211,17 +211,22 @@ describe("officina", () => {
   });
 
   it("un disegno con l'id a schema di una forma che ha tenuto quello di prima: il nome giusto, non il più vicino", () => {
-    const tizzone = diagnosi("carte/tizzone-aggro-1.png", voci);
-    expect(tizzone.suggerimento).toBe("asset/carte/tizzonante.png");
-    expect(tizzone.problema).toBe("questa forma ha tenuto il nome di prima: il file si chiama «tizzonante»");
+    const ciottolo = diagnosi("carte/ciottolo-aggro-1.png", voci);
+    expect(ciottolo.suggerimento).toBe("asset/carte/macigno.png");
+    expect(ciottolo.problema).toBe("questa forma ha tenuto il nome di prima: il file si chiama «macigno»");
     expect(diagnosi("carte/favillo-aggro-1.svg", voci).suggerimento).toBe("asset/carte/fiammardo.svg");
     expect(diagnosi("carte/ondina-aggro-1.png", voci).suggerimento).toBe("asset/carte/ondalta.png");
-    expect(diagnosi("carte/grevo-control-1.png", voci).suggerimento).toBe("asset/carte/grevone.png");
+    expect(diagnosi("carte/penombra-control-1.png", voci).suggerimento).toBe("asset/carte/tenebrone.png");
     expect(diagnosi("carte/basaltino-utility-1-cromatico.png", voci).suggerimento).toBe("asset/carte/basaltone-cromatico.png");
     // Con le maiuscole e un formato che le carte non prendono: il nome giusto, col formato giusto.
     expect(diagnosi("carte/Cenerino-Utility-1.mp3", voci).suggerimento).toBe("asset/carte/ceneraccio.png");
     // Le forme a schema vere restano al più vicino.
-    expect(diagnosi("carte/tizzone-agro-2.png", voci).suggerimento).toBe("asset/carte/tizzone-aggro-2.png");
+    expect(diagnosi("carte/ciottolo-agro-2.png", voci).suggerimento).toBe("asset/carte/ciottolo-aggro-2.png");
+    // Una delle 8 sparite con i ruoli (brief del gameplay nuovo, §4.5): il nome di prima non è una
+    // voce, quindi non lo si propone.
+    const sparita = diagnosi("carte/tizzone-aggro-1.png", voci);
+    expect(sparita.problema).not.toMatch(/nome di prima/);
+    expect(sparita.suggerimento ?? "").not.toContain("tizzonante");
   });
 
   it("«Da fare» lascia fuori le cromatiche, che sono facoltative; «Tutte» e «Personalizzate» no", () => {
@@ -237,7 +242,7 @@ describe("officina", () => {
     expect(passaIlFiltro(cromatica, false, "tutte")).toBe(true);
     expect(passaIlFiltro(cromatica, true, "personalizzate")).toBe(true);
     expect(passaIlFiltro(cromatica, false, "personalizzate")).toBe(false);
-    // Delle 278 voci delle carte, «Da fare» (senza niente di tuo) ne mostra 149: carte e forme.
+    // Delle 170 voci delle carte, «Da fare» (senza niente di tuo) ne mostra 95: carte e forme.
     const carte = voci.filter((a) => a.cartella === "carte");
     expect(carte.filter((a) => passaIlFiltro(a, false, "da-fare"))).toHaveLength(ID_CARTE.length + ID_FORME.length);
   });
@@ -265,19 +270,22 @@ describe("officina: le forme evolute raccolte sotto la loro base", () => {
   it("ogni forma e la sua cromatica sanno di quale base sono, le carte no", () => {
     expect(baseDellaVoce(voce("carte/fiammardo"))).toBe("favillo");
     expect(baseDellaVoce(voce("carte/fiammardo-cromatico"))).toBe("favillo");
-    expect(baseDellaVoce(voce("carte/tizzone-control-1"))).toBe("tizzone");
-    expect(baseDellaVoce(voce("carte/tizzone-control-1-cromatico"))).toBe("tizzone");
+    expect(baseDellaVoce(voce("carte/ciottolo-control-1"))).toBe("ciottolo");
+    expect(baseDellaVoce(voce("carte/ciottolo-control-1-cromatico"))).toBe("ciottolo");
     expect(baseDellaVoce(voce("carte/favillo"))).toBeNull();
     expect(baseDellaVoce(voce("carte/favillo-cromatico"))).toBeNull();
     expect(baseDellaVoce(voce("regioni/verdi"))).toBeNull();
   });
 
-  it("le 278 voci delle carte diventano 62 voci (41 carte, 21 cromatiche) e 18 gruppi da 12, ognuno subito dopo la sua base", () => {
-    expect(carte).toHaveLength(278);
+  it("le 170 voci delle carte diventano 62 voci (41 carte, 21 cromatiche) e 12 gruppi, da 12 o da 6, ognuno subito dopo la sua base", () => {
+    expect(carte).toHaveLength(170);
     const fuori = vociInGruppi(carte);
     const gruppi = fuori.filter((x) => "linea" in x);
     expect(fuori.length - gruppi.length).toBe(62);
-    expect(gruppi).toHaveLength(18);
+    // Un gruppo per umanoide (6 forme, 12 voci) e per spirito (3 forme, 6 voci); la bestia, senza
+    // forme (brief del gameplay nuovo, §4.2), resta una voce sola come le leggendarie.
+    expect(gruppi).toHaveLength(12);
+    expect(gruppi.map((g) => ("linea" in g ? g.voci.length : 0)).sort()).toEqual([...Array(6).fill(12), ...Array(6).fill(6)].sort());
     fuori.forEach((x, i) => {
       if (!("linea" in x)) return;
       expect(x.voci, x.linea).toHaveLength(formeDellaLinea(x.linea).length * 2);
@@ -306,8 +314,8 @@ describe("officina: le forme evolute raccolte sotto la loro base", () => {
   });
 
   it("la ricerca trova le forme per via, per id di prima e per la base da cui nascono", () => {
-    expect(corrisponde(voce("carte/tizzone-control-1"), "control")).toBe(true);
-    expect(corrisponde(voce("carte/tizzone-control-1"), "tizzone control 1")).toBe(true);
+    expect(corrisponde(voce("carte/ciottolo-control-1"), "control")).toBe(true);
+    expect(corrisponde(voce("carte/ciottolo-control-1"), "ciottolo control 1")).toBe(true);
     expect(corrisponde(voce("carte/fiammardo"), "fiammardo")).toBe(true);
     expect(corrisponde(voce("carte/fiammardo"), "aggro")).toBe(true);
     // Cercando la base escono anche le sue forme, comprese quelle con l'id di prima.
@@ -316,8 +324,8 @@ describe("officina: le forme evolute raccolte sotto la loro base", () => {
     expect(perFavillo).toContain("fiammardo");
     expect(perFavillo).toHaveLength(14);
     // Anche la cromatica di un'evoluta di prima, che nell'id non dice né la base né la via.
-    expect(corrisponde(voce("carte/muschione-cromatico"), "muschietto control")).toBe(true);
-    expect(corrisponde(voce("carte/muschione-cromatico"), "muschietto aggro")).toBe(false);
-    expect(corrisponde(voce("carte/tizzone-control-1"), "favillo")).toBe(false);
+    expect(corrisponde(voce("carte/quercione-cromatico"), "ghiandino control")).toBe(true);
+    expect(corrisponde(voce("carte/quercione-cromatico"), "ghiandino aggro")).toBe(false);
+    expect(corrisponde(voce("carte/ciottolo-control-1"), "favillo")).toBe(false);
   });
 });

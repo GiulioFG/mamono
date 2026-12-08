@@ -1,22 +1,25 @@
 import { creatura, radiceDi } from "../dati/creature.ts";
 import { nomeTuo } from "../dati/nomi-tuoi.ts";
 import { TIPI, type Tipo } from "../motore/tipi.ts";
-import type { Attacco, Carta, CartaAiuto, CartaCreatura, Condizione, Effetto, EffettoAiuto, Rarita, Serie } from "./modello.ts";
+import type { Abilita, Attacco, Carta, CartaAiuto, CartaCreatura, Condizione, Effetto, EffettoAiuto, Rarita, Ruolo, Serie } from "./modello.ts";
 import {
+  BASI_PER_RUOLO,
   CARTE_LENTE,
   COSTO_AIUTO,
-  COSTO_BASE_LEGGERA,
-  COSTO_BASE_ROBUSTA,
+  COSTO_EVOCARE,
   COSTO_LEGGENDARIA,
   CURA_BORRACCIA,
   DANNO_FIONDA,
+  FOCOLARE,
+  FOTOSINTESI,
   MANA_RETE,
   MANA_TOLTO_SABBIA,
   MANO_ZAINO,
   PESCA_BASE,
   PESCA_TACCUINO,
-  PV_BASE_LEGGERA,
+  PIOVE_SU_DI_TE,
   RIDUZIONE_SCUDO,
+  ROCCIA_MADRE,
   BONUS_TAMBURO,
   SCARTI_NEBBIA,
   SCHIZZO,
@@ -43,12 +46,12 @@ export function nomeCarta(id: string): string {
  * aggiunge solo come combattono sul tavolo. Così una creatura ha un nome solo in tutto il gioco, e
  * un ritratto solo (l'id della carta è l'id della creatura).
  *
- * Scala delle basi (brief delle vie, §4): 50–90 PV; le leggere (si evocano con 1 mana) attaccano
- * per 10–20 danni, le robuste (2 mana) per 30, con un effetto piccolo o nessuno. Le leggendarie:
- * 180–200 PV e un attacco che fa 100–120 più il Sovraccarico, il loro prezzo insieme ai 6 mana per
- * evocarle. Gli attacchi sono gratis (brief del gameplay nuovo, §1): prima le basi pagavano 1 o 2
- * mana per colpire, e il danno seguiva quel costo. Tutti i numeri che si tarano stanno in
- * `numeri.ts`, tranne PV e attacco di ogni singola carta, che sono qui.
+ * Dalla fase 2 del brief del gameplay nuovo (§4) ogni base ha un RUOLO, che segue la famiglia
+ * (§4.2): l'umanoide cresce due volte, lo spirito una, la bestia non cresce ma si risveglia. PV e
+ * danno delle basi vengono dalle fasce del ruolo (`BASI_PER_RUOLO` in `numeri.ts`): qui ogni carta
+ * dice solo dove cade nella fascia dei PV, come si chiama l'attacco e che effetto ha. Le
+ * leggendarie non hanno un ruolo e tengono i loro numeri scritti qui: 180–200 PV e un attacco che
+ * fa 100–120 più il Sovraccarico, il loro prezzo insieme ai 6 mana per evocarle.
  */
 
 function att(nome: string, danno: number, effetto: Effetto | null = null): Attacco {
@@ -63,7 +66,11 @@ const sovraccarico: Effetto = { e: "sovraccarico", danno: SOVRACCARICO.danno, ma
 interface Opzioni {
   /** Ha la resistenza (sempre al tipo che batte, vedi `resistenzaDi`). */
   res?: boolean;
-  leggendaria?: boolean;
+  /**
+   * Dove cade la base nella fascia dei PV del suo ruolo: 0 in fondo (il default), 1 in cima. Le
+   * sue forme la seguono: la base più robusta ha le forme più robuste (`pvForma`).
+   */
+  robustezza?: number;
 }
 
 /** Il tipo che batte `t` nel ciclo: è la sua debolezza. */
@@ -76,12 +83,16 @@ export function resistenzaDi(t: Tipo): Tipo {
 }
 
 /**
- * Il mana per evocare una carta creatura dalla mano: le basi leggere 1, le robuste 2, le
- * leggendarie sempre `COSTO_LEGGENDARIA` (brief delle vie, §2).
+ * Il mana per evocare una carta creatura dalla mano: per le basi lo dice il ruolo (1, 2 o 3, brief
+ * del gameplay nuovo §4.1), le leggendarie (ruolo null) costano sempre `COSTO_LEGGENDARIA`.
  */
-export function costoCreatura(pv: number, leggendaria: boolean): number {
-  if (leggendaria) return COSTO_LEGGENDARIA;
-  return pv <= PV_BASE_LEGGERA ? COSTO_BASE_LEGGERA : COSTO_BASE_ROBUSTA;
+export function costoCreatura(ruolo: Ruolo | null): number {
+  return ruolo ? COSTO_EVOCARE[ruolo] : COSTO_LEGGENDARIA;
+}
+
+/** Arrotonda alla decina: PV e danni del gioco sono tutti decine. */
+function decina(x: number): number {
+  return Math.round(x / 10) * 10;
 }
 
 const SERIE_ABISSO = new Set(["cenerino", "ghiandino", "ciottolo", "nembino", "medusella", "penombra"]);
@@ -89,11 +100,12 @@ const SERIE_ABISSO = new Set(["cenerino", "ghiandino", "ciottolo", "nembino", "m
 /**
  * Una carta creatura. La serie si ricava dalla linea (le leggendarie stanno nella Corona); tutte
  * le basi sono comuni, le leggendarie rare. `linea` è la carta stessa: è lei che va negli scarti.
+ * `ruolo` null vuol dire leggendaria.
  */
-function cr(id: string, pv: number, attacco: Attacco, descrizione: string, o: Opzioni = {}): CartaCreatura {
+function cr(id: string, ruolo: Ruolo | null, pv: number, attacco: Attacco, descrizione: string, res: boolean): CartaCreatura {
   const c = creatura(id);
   if (radiceDi(id) !== id) throw new Error(`${id} non è una base: le evolute sono forme (forme.ts).`);
-  const leggendaria = o.leggendaria ?? false;
+  const leggendaria = ruolo === null;
   return {
     id,
     nome: nomeCarta(id),
@@ -101,12 +113,14 @@ function cr(id: string, pv: number, attacco: Attacco, descrizione: string, o: Op
     tipo: c.tipo,
     fase: 0,
     via: null,
+    ruolo,
+    abilita: null,
     linea: id,
-    costo: costoCreatura(pv, leggendaria),
+    costo: costoCreatura(ruolo),
     pv,
     attacco,
     debolezza: debolezzaDi(c.tipo),
-    resistenza: o.res ? resistenzaDi(c.tipo) : null,
+    resistenza: res ? resistenzaDi(c.tipo) : null,
     leggendaria,
     rarita: leggendaria ? "rara" : "comune",
     serie: leggendaria ? "corona" : SERIE_ABISSO.has(id) ? "abisso" : "sorgente",
@@ -114,65 +128,85 @@ function cr(id: string, pv: number, attacco: Attacco, descrizione: string, o: Op
   };
 }
 
+/**
+ * Una base: PV e danno dalla fascia del suo ruolo. Il danno sta in fondo alla fascia se l'attacco
+ * ha un effetto, in cima se non ne ha, come prima (le basi con Veleno o Pesca colpivano per 10, le
+ * altre per 20 o 30): un effetto vale una decina di danni.
+ */
+function base(id: string, ruolo: Ruolo, nomeAttacco: string, effetto: Effetto | null, descrizione: string, o: Opzioni = {}): CartaCreatura {
+  const f = BASI_PER_RUOLO[ruolo];
+  const pv = decina(f.pv[0] + (o.robustezza ?? 0) * (f.pv[1] - f.pv[0]));
+  return cr(id, ruolo, pv, att(nomeAttacco, effetto ? f.danno[0] : f.danno[1], effetto), descrizione, o.res ?? false);
+}
+
+/** Una leggendaria: niente ruolo, i suoi numeri scritti qui, sempre con la resistenza. */
+function leggendaria(id: string, pv: number, attacco: Attacco, descrizione: string): CartaCreatura {
+  return cr(id, null, pv, attacco, descrizione, true);
+}
+
+// I ruoli per famiglia (§4.2): in ogni tipo l'umanoide ha due evoluzioni, lo spirito una, la
+// bestia è la solo base. Le robustezze rifanno l'ordine dei PV di prima dentro ogni ruolo (Favillo
+// e Penombra erano gli umanoidi più robusti, Grevo e Corallina le bestie, Fosco la più leggera).
+const DUE: Ruolo = "due-evoluzioni";
+const UNA: Ruolo = "una-evoluzione";
+const SOLO: Ruolo = "solo-base";
+
 const CREATURE_CARTE: CartaCreatura[] = [
   // ── brace ──
-  cr("favillo", 60, att("Graffio rovente", 20),
-    "Nasce dove una scintilla cade sul muschio secco, e da allora non sta ferma un attimo."),
-  cr("tizzone", 70, att("Morso ardente", 30),
-    "Un pezzo di legno che ha deciso di non spegnersi mai. Scalda le tasche d'inverno."),
-  cr("cenerino", 50, att("Scintille", 10, schizzo),
+  base("favillo", DUE, "Graffio rovente", null,
+    "Nasce dove una scintilla cade sul muschio secco, e da allora non sta ferma un attimo.", { robustezza: 1 }),
+  base("tizzone", SOLO, "Morso ardente", null,
+    "Un pezzo di legno che ha deciso di non spegnersi mai. Scalda le tasche d'inverno.", { robustezza: 0.5 }),
+  base("cenerino", UNA, "Scintille", schizzo,
     "Lascia una scia grigia ovunque passi. Le braci sulla pancia si riaccendono quando ride."),
 
   // ── germoglio ──
-  cr("muschietto", 70, att("Frustata", 30),
-    "Dorme al sole con la foglia aperta. Se lo svegli, la foglia si chiude di scatto."),
-  cr("felcina", 50, att("Nube di spore", 10, veleno),
+  base("muschietto", SOLO, "Frustata", null,
+    "Dorme al sole con la foglia aperta. Se lo svegli, la foglia si chiude di scatto.", { robustezza: 0.5 }),
+  base("felcina", DUE, "Nube di spore", veleno,
     "Leggera come una foglia: il vento la sposta da un bosco all'altro."),
-  cr("ghiandino", 60, att("Seme nascosto", 10, chiamata),
-    "Sotterra semi ovunque e si dimentica dove. Metà dei boschi dell'isola li ha piantati lui."),
+  base("ghiandino", UNA, "Seme nascosto", chiamata,
+    "Sotterra semi ovunque e si dimentica dove. Metà dei boschi dell'isola li ha piantati lui.", { robustezza: 1 }),
 
   // ── pietra ──
-  cr("grevo", 90, att("Rotola", 30),
-    "Un sasso che ha imparato a camminare. Ci mette un po', ma non si ferma.", { res: true }),
-  cr("basaltino", 60, att("Spallata", 20),
-    "Nato dalla lava raffreddata, conserva un cuore tiepido sotto la crosta nera."),
-  cr("ciottolo", 50, att("Sassata", 20),
+  base("grevo", SOLO, "Rotola", null,
+    "Un sasso che ha imparato a camminare. Ci mette un po', ma non si ferma.", { res: true, robustezza: 1 }),
+  base("basaltino", UNA, "Spallata", null,
+    "Nato dalla lava raffreddata, conserva un cuore tiepido sotto la crosta nera.", { robustezza: 1 }),
+  base("ciottolo", DUE, "Sassata", null,
     "Liscio come un sasso di fiume, rimbalza sull'acqua per divertimento."),
 
   // ── tuono ──
-  cr("scattino", 50, att("Scossa", 20),
+  base("scattino", DUE, "Scossa", null,
     "Una stellina carica di elettricità: dove passa, i capelli si drizzano."),
-  cr("volticchio", 60, att("Scintilla", 10, pesca),
-    "Gira su se stesso per caricarsi. Se gira troppo, gli viene il capogiro."),
-  cr("nembino", 70, att("Nube carica", 30),
-    "Una nuvoletta che brontola. Se è di cattivo umore, piove solo su di te."),
+  base("volticchio", UNA, "Scintilla", pesca,
+    "Gira su se stesso per caricarsi. Se gira troppo, gli viene il capogiro.", { robustezza: 1 }),
+  base("nembino", SOLO, "Nube carica", null,
+    "Una nuvoletta che brontola. Se è di cattivo umore, piove solo su di te.", { robustezza: 0.5 }),
 
   // ── marea ──
-  cr("ondina", 60, att("Spruzzo", 20),
-    "Una goccia che non si asciuga mai. Lascia piccole pozzanghere dove dorme."),
-  cr("corallina", 80, att("Bolla", 30),
-    "I suoi rami ospitano pesciolini minuscoli che la puliscono in cambio di riparo.", { res: true }),
-  cr("medusella", 50, att("Puntura", 10, veleno),
+  base("ondina", UNA, "Spruzzo", null,
+    "Una goccia che non si asciuga mai. Lascia piccole pozzanghere dove dorme.", { robustezza: 1 }),
+  base("corallina", SOLO, "Bolla", null,
+    "I suoi rami ospitano pesciolini minuscoli che la puliscono in cambio di riparo.", { res: true, robustezza: 0.5 }),
+  base("medusella", DUE, "Puntura", veleno,
     "Trasparente come il vetro: la vedi solo quando la luce la attraversa."),
 
   // ── ombra ──
-  cr("fosco", 60, att("Morso", 20),
+  base("fosco", SOLO, "Morso", null,
     "Vive negli angoli delle stanze. Se ti giri di scatto, fa finta di essere un'ombra qualsiasi."),
-  cr("nebbiolo", 50, att("Tocco gelido", 10, pesca),
+  base("nebbiolo", UNA, "Tocco gelido", pesca,
     "Compare all'alba nelle valli e svanisce appena il sole scalda l'aria."),
-  cr("penombra", 70, att("Mano d'ombra", 30),
-    "Abita il confine fra luce e buio, dove le cose non sono né l'una né l'altro."),
+  base("penombra", DUE, "Mano d'ombra", null,
+    "Abita il confine fra luce e buio, dove le cose non sono né l'una né l'altro.", { robustezza: 1 }),
 
   // ── leggendarie: i tre boss della Spedizione, che qui si trovano solo nelle buste Corona ──
-  cr("vorago", 200, att("Voragine", 100, sovraccarico),
-    "Un vortice di buio che inghiotte la luce. Si dice dorma sul fondo della valle.",
-    { res: true, leggendaria: true }),
-  cr("fornace", 190, att("Eruzione", 110, sovraccarico),
-    "Il cuore della montagna. Quando respira, le grotte si scaldano per giorni.",
-    { res: true, leggendaria: true }),
-  cr("tempestra", 180, att("Tempesta perfetta", 120, sovraccarico),
-    "Si vede solo dalla vetta, nei giorni di temporale: un lampo che non si spegne.",
-    { res: true, leggendaria: true }),
+  leggendaria("vorago", 200, att("Voragine", 100, sovraccarico),
+    "Un vortice di buio che inghiotte la luce. Si dice dorma sul fondo della valle."),
+  leggendaria("fornace", 190, att("Eruzione", 110, sovraccarico),
+    "Il cuore della montagna. Quando respira, le grotte si scaldano per giorni."),
+  leggendaria("tempestra", 180, att("Tempesta perfetta", 120, sovraccarico),
+    "Si vede solo dalla vetta, nei giorni di temporale: un lampo che non si spegne."),
 ];
 
 const NOME_TIPO: Record<Tipo, string> = {
@@ -307,6 +341,26 @@ export function testoAttacco(a: Attacco): string {
     case "studio":
       return `Studio: pesca finché hai ${e.finche} carte in mano.`;
   }
+}
+
+/**
+ * Il nome e la riga sotto l'attacco di ogni abilità (brief del gameplay nuovo, §4.4), coi numeri di
+ * `numeri.ts`. Il nome lo leggono anche le frasi del duello («Tizzone si risveglia: Focolare!»).
+ */
+const ABILITA: Record<Abilita, { nome: string; testo: string }> = {
+  focolare: { nome: "Focolare", testo: `Le tue creature Brace fanno ${FOCOLARE} danni in più.` },
+  fotosintesi: { nome: "Fotosintesi", testo: `Alla fine del tuo turno ognuna delle tue creature Germoglio recupera ${FOTOSINTESI} PV.` },
+  "roccia-madre": { nome: "Roccia madre", testo: `Le tue creature Pietra subiscono ${ROCCIA_MADRE} danni in meno dagli attacchi.` },
+  "piove-su-di-te": { nome: "Piove su di te", testo: `Alla fine di ogni tuo turno l'attiva avversaria prende ${PIOVE_SU_DI_TE} danni.` },
+  "pesciolini-pulitori": { nome: "Pesciolini pulitori", testo: "Le tue creature Marea non prendono condizioni." },
+  "ombra-qualsiasi": { nome: "Ombra qualsiasi", testo: "Le tue creature Ombra non hanno debolezza." },
+};
+export function nomeAbilita(a: Abilita): string {
+  return ABILITA[a].nome;
+}
+/** Cosa fa un'abilità, in una frase: vale finché la forma risvegliata è in campo, anche in panchina. */
+export function testoAbilita(a: Abilita): string {
+  return ABILITA[a].testo;
 }
 
 /** Il danno come si scrive sulla carta: «30», o «30+» se un effetto può farlo crescere. */

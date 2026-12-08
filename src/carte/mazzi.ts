@@ -80,6 +80,11 @@ const AIUTI_INIZIALI = [
  * sua brace; Muschietto ha il germoglio sulla pietra di Ondina, che ha la marea sulla sua ombra;
  * Ondina ha la pietra sul tuono di Favillo, che ha il tuono sulla sua marea. Prima (brace e pietra
  * contro germoglio e tuono) Favillo batteva Muschietto 3 volte su 4.
+ *
+ * Con i ruoli (brief del gameplay nuovo, §4.2) i mazzi non sono cambiati: ogni tipo ha una bestia,
+ * uno spirito e un umanoide, quindi due tipi interi danno due creature per ruolo: gli umanoidi
+ * scendono con 1 mana e crescono evolvendo, le bestie costano 3 e sono subito grandi (si risvegliano
+ * con 4), così il mazzo ha già una curva dentro.
  */
 export const MAZZI_INIZIALI: MazzoIniziale[] = [
   {

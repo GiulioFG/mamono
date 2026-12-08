@@ -29,6 +29,14 @@ import { ULTIMO_TURNO, misuraVie, type MisuraVie } from "./vie.ts";
  * Chi comincia vince il 59,7% di questi duelli (fra il 57 e il 60% con altri tre gruppi di semi):
  * dentro il 40–60% del brief del gameplay (§9), ma sul bordo, quindi il test qui sotto ha un
  * margine largo. La durata è di 7,8 giri in media.
+ *
+ * Coi ruoli e il Risveglio (passo A della fase 2, §13 del brief del gameplay), con gli spiriti che
+ * colpiscono a un terzo fra la fase 1 e la fase 2 (`DANNO_SPIRITO_FRA_LE_FASI`): Aggro contro
+ * Control 58%, Aggro contro Utility 57%, Control contro Utility 57%; 8 duelli su 1080 a mazzo
+ * vuoto, il più lungo al 23° turno; chi comincia vince il 57%, in 7,8 giri. Con altri tre gruppi di
+ * semi le coppie stanno fra il 53% e il 58%, chi comincia fra il 56 e il 57%. Col mazzo di Ondina
+ * l'Aggro batte l'Utility fino al 68% (65–68% in tre gruppi di semi su quattro): la soglia guarda
+ * la coppia su tutti e tre i mazzi insieme.
  */
 describe("le misure delle vie: le coppie di vie", () => {
   let m: MisuraVie;

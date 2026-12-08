@@ -67,6 +67,10 @@ export const OBIETTIVI: Obiettivo[] = [
   // diversi: 50), e una vittoria con tutte e tre in un duello su quattro (una busta, come «Dieci
   // vittorie»). Chi gioca sempre la stessa via ci arriva solo cambiando apposta.
   conta("fase-due", "Fino in fondo", "Porta una creatura alla fase 2 in un duello.", (p) => p.contatori.fasi2, 1, { conchiglie: 40 }),
+  // Il Risveglio (brief del gameplay nuovo, §4.4) vale quanto la prima fase 2: è il traguardo della
+  // bestia come la fase 2 lo è dell'umanoide, e costa lo stesso mana. La misura su quanti duelli ci
+  // arrivano non c'è ancora: la schermata è del passo C.
+  conta("primo-risveglio", "Il risveglio", "Risveglia una creatura in un duello.", (p) => p.contatori.risvegli, 1, { conchiglie: 40 }),
   {
     id: "tre-vie",
     titolo: "Tre strade",

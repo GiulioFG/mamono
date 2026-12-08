@@ -2,18 +2,21 @@
  * `node scripts/misure-vie.ts [sezione] [semi] [scala]`: le misure del brief delle vie (§14) più
  * lunghe di quelle che stanno nei test, per vedere se un numero tiene anche con altri semi.
  *
- * - `sezione`: `iniziali`, `vie`, `livelli`, `palestre` o `tutto` (il default);
+ * - `sezione`: `iniziali`, `vie`, `livelli`, `palestre`, `ruoli` o `tutto` (il default);
  * - `semi`: il gruppo di semi, 0 per quelli dei test delle palestre e delle coppie di vie, 1 per
  *   quelli del test dei mazzi iniziali (`test/vie-mazzi.test.ts`); ogni altro numero dà semi nuovi;
- * - `scala`: moltiplica il numero di duelli (1 = quanti ne fanno i test).
+ * - `scala`: moltiplica il numero di duelli (1 = quanti ne fanno i test; per `ruoli`, che un test
+ *   non ce l'ha, 400 duelli a coppia).
  *
  * I test guardano un gruppo di semi solo, per stare sotto il minuto: questo script serve quando si
  * tara qualcosa, per non scambiare la fortuna di un gruppo di semi per un equilibrio. Le sezioni
- * sono indipendenti: per fare prima si lanciano in quattro finestre. Gira con Node 24 senza
+ * sono indipendenti: per fare prima si lanciano in cinque finestre. Gira con Node 24 senza
  * compilare niente, come `scripts/asset.ts`, e non scrive niente.
  */
 import { AVVERSARI } from "../src/avventura/avversari.ts";
+import { ID_AIUTI, ID_CREATURE_CARTE, cartaCreatura, eBase } from "../src/carte/carte.ts";
 import { MAZZI_INIZIALI } from "../src/carte/mazzi.ts";
+import type { Ruolo } from "../src/carte/modello.ts";
 import { VIE, conta, duelloConPiani, misuraMazzi, misuraVie, nuovaFine, type Fine } from "../test/vie.ts";
 
 const sezione = process.argv[2] ?? "tutto";
@@ -90,5 +93,35 @@ if (tutto || sezione === "palestre") {
     console.log(`  ${a.nome.padEnd(9)} L${a.livello} ${a.piano.padEnd(8)}${quote.map((q) => pct(q).padStart(5)).join("")}  media ${pct(media)}`);
   }
   for (const [g, v] of gruppi) console.log(`  ${g}: ${pct(v.reduce((x, y) => x + y, 0) / v.length)} (il più duro ${pct(Math.min(...v))})`);
+  console.log(comeFinisce(fine));
+}
+
+// I tre ruoli a confronto (brief del gameplay nuovo, §4.2), senza soglia: ogni mazzo ha le sei basi
+// di un ruolo solo, cioè una per tipo, quindi i tipi sono gli stessi dalle due parti e la
+// debolezza non sposta niente; più i 14 aiuti dei mazzi iniziali. Livello 2 contro 2, ogni coppia
+// giocata coi lati scambiati. I semi sono quelli della misura dell'08/12/2026 fatta prima di
+// toccare le regole: cambiarli rende i numeri del brief (§13) non più confrontabili.
+if (tutto || sezione === "ruoli") {
+  const n = Math.round(200 * scala);
+  const aiuti = MAZZI_INIZIALI[0].carte.filter((id) => ID_AIUTI.includes(id));
+  const ruoli: Ruolo[] = ["due-evoluzioni", "una-evoluzione", "solo-base"];
+  const mazzo = (r: Ruolo) => [...ID_CREATURE_CARTE.filter((id) => eBase(id) && cartaCreatura(id).ruolo === r), ...aiuti];
+  const fine = nuovaFine();
+  console.log(`== Ruoli fra loro (stessi tipi, livello 2, ${2 * n} duelli a coppia; nessuna soglia) ==`);
+  for (let i = 0; i < 3; i++) {
+    for (let j = i + 1; j < 3; j++) {
+      let vinte = 0;
+      const f = nuovaFine();
+      for (const [x, y] of [[i, j], [j, i]]) {
+        for (let k = 1; k <= n; k++) {
+          const s = duelloConPiani(k * 17 + x * 5 + y + 77 + semi * SPOSTA, [mazzo(ruoli[x]), mazzo(ruoli[y])]);
+          if (s.vincitore === (x === i ? 0 : 1)) vinte++;
+          conta(f, s);
+          conta(fine, s);
+        }
+      }
+      console.log(`  ${ruoli[i]} contro ${ruoli[j]}: ${pct(vinte / (2 * n))} (giri medi ${(f.giri / f.duelli).toFixed(1)})`);
+    }
+  }
   console.log(comeFinisce(fine));
 }

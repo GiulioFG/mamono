@@ -57,23 +57,23 @@ describe("la carta provvisoria (finché l'immagine manca)", () => {
 
   it("una forma senza nome: nella testa la sua base, perché via e fase le dice il segno; l'id intero nel title", () => {
     // Nei test i nomi di nomi.txt non si leggono: ogni forma si chiama col suo id.
-    expect(forma("tizzone-control-1").nome).toBe("tizzone-control-1");
+    expect(forma("ciottolo-control-1").nome).toBe("ciottolo-control-1");
     for (const piccola of [false, true]) {
-      const html = htmlCarta("tizzone-control-1", { aspetto: null, piccola });
-      expect(html).toContain('<span class="carta-nome" title="tizzone-control-1">tizzone</span>');
+      const html = htmlCarta("ciottolo-control-1", { aspetto: null, piccola });
+      expect(html).toContain('<span class="carta-nome" title="ciottolo-control-1">ciottolo</span>');
       expect(html).toContain('aria-label="Control, fase 1"');
     }
     // Le evolute di prima hanno un id che è già un nome: restano come sono.
     expect(htmlCarta("fiammardo", { aspetto: null })).toContain('<span class="carta-nome">fiammardo</span>');
     // Il sottotitolo della carta intera dice comunque via, fase e base.
-    expect(htmlCarta("tizzone-control-1", { aspetto: null })).toContain("Control · fase 1 · da tizzone");
+    expect(htmlCarta("ciottolo-control-1", { aspetto: null })).toContain("Control · fase 1 · da ciottolo");
     // La stessa regola vale per il nome sul campo del duello: un nome scritto da chi gioca resta.
-    expect(nomeInTesta("tizzone-control-1", "tizzone-control-1")).toBe("tizzone");
-    expect(nomeInTesta("tizzone-control-1", "Braciere")).toBe("Braciere");
+    expect(nomeInTesta("ciottolo-control-1", "ciottolo-control-1")).toBe("ciottolo");
+    expect(nomeInTesta("ciottolo-control-1", "Braciere")).toBe("Braciere");
     expect(nomeInTesta("fiammardo", "fiammardo")).toBe("fiammardo");
     expect(nomeInTesta("favillo", "favillo")).toBe("favillo");
     // E per il titolo della tessera delle forme, accanto al segno della via, come la carta piccola.
-    expect(htmlTesseraForma("tizzone-control-1", "")).toContain('<b title="tizzone-control-1">tizzone</b>');
+    expect(htmlTesseraForma("ciottolo-control-1", "")).toContain('<b title="ciottolo-control-1">ciottolo</b>');
     expect(htmlTesseraForma("fiammardo", "")).toContain("<b>fiammardo</b>");
     expect(htmlTesseraForma("tizzone", "")).toContain("<b>tizzone</b>");
   });
@@ -347,10 +347,13 @@ describe("VALORI.md con le forme", () => {
   const ore = (n: number) => n * 3_600_000;
   const immagine = (file: string, quando: number): ImmagineCarta => ({ file, quando, cromatica: file.includes("-cromatico") });
 
-  it("elenca le 129 forme di creatura e i 20 aiuti, ogni base seguita dalle sue 6 forme", () => {
+  it("elenca le 75 forme di creatura e i 20 aiuti, ogni base seguita dalle sue forme", () => {
     const { testo } = testoValori(new Map(), ORA, vuote);
     expect(leggiImpronte(testo).size).toBe(ID_CARTE.length + ID_FORME.length);
-    expect(ID_CARTE.length + ID_FORME.length - 20).toBe(129);
+    expect(ID_CARTE.length + ID_FORME.length - 20).toBe(75);
+    // Quante forme ha una base lo dice il ruolo (brief del gameplay nuovo, §4.2): la testa non fa
+    // la media, che verrebbe 3.
+    expect(testo).toContain("ognuna\ncon sotto le sue forme evolute (6, 3 o 0, secondo il ruolo)");
     // La base è un titolo di terzo livello, le sue forme di quarto, nell'ordine di formeDellaLinea.
     const dove = (titolo: string) => testo.indexOf(`\n${titolo}`);
     let prima = dove("### `favillo`");
@@ -407,12 +410,12 @@ describe("VALORI.md con le forme", () => {
       ["fiammardo", [immagine("carte/fiammardo.png", Date.UTC(2025, 0, 1))]],
       ["fiammagno", [immagine("carte/fiammagno.png", Date.parse(cambio) - ore(30))]],
       ["favillo", [immagine("carte/favillo.png", Date.parse(cambio) + ore(1))]],
-      ["tizzone-control-1", [immagine("carte/tizzone-control-1.png", ORA)]],
+      ["ciottolo-control-1", [immagine("carte/ciottolo-control-1.png", ORA)]],
     ]);
     const esito = testoValori(diPrima, ORA, immagini);
     expect(esito.cambiate).toEqual([]);
     // fiammardo e fiammagno erano carte, coi numeri di prima delle vie: i loro disegni più vecchi
-    // del cambio vanno rifatti. favillo è stato disegnato dopo, tizzone-control-1 è nuova.
+    // del cambio vanno rifatti. favillo è stato disegnato dopo, ciottolo-control-1 è nuova.
     expect(esito.daRidisegnare.map((d) => d.file)).toEqual(["carte/fiammardo.png", "carte/fiammagno.png"]);
     const nuove = leggiImpronte(esito.testo);
     const diPrimaId = new Set(Object.values(ID_DI_PRIMA));
@@ -442,7 +445,7 @@ describe("VALORI.md con le forme", () => {
     expect(esito.testo).toContain("#### `favillo-control-1` — ✏️ cromatica da ridisegnare, solo la cromatica");
   });
 
-  it("le 21 forme con l'id di prima: il «mai» del file del 07/12 diventa il cambio delle vie, e poi resta", () => {
+  it("le forme con l'id di prima (13 dalla fase 2): il «mai» del file del 07/12 diventa il cambio delle vie, e poi resta", () => {
     const cambio = "2026-12-06T18:15:40.949Z";
     // Il file com'era dopo il primo passo degli asset: tutte le voci, le forme con «mai».
     const vecchio = new Map([...ID_CARTE, ...ID_FORME].map((id) => [id, { impronta: impronta(valoriDi(id)), cambio: ID_CARTE.includes(id) ? cambio : "mai" }]));
@@ -455,7 +458,8 @@ describe("VALORI.md con le forme", () => {
     expect(esito.cambiate).toEqual([]);
     expect(esito.daRidisegnare.map((d) => d.file)).toEqual(["carte/fiammardo.png"]);
     const nuove = leggiImpronte(esito.testo);
-    for (const id of Object.values(ID_DI_PRIMA)) expect(nuove.get(id)?.cambio, id).toBe(cambio);
+    // Le 8 sparite con i ruoli non sono più nel file: nessuna impronta orfana.
+    for (const id of Object.values(ID_DI_PRIMA)) expect(nuove.get(id)?.cambio, id).toBe(ID_FORME.includes(id) ? cambio : undefined);
     expect(nuove.get("favillo-control-1")?.cambio).toBe("mai");
     // Senza immagini nessuna è da ridisegnare, e alla seconda volta il file è lo stesso.
     const senza = testoValori(vecchio, ORA, vuote);
