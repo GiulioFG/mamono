@@ -2,13 +2,19 @@
  * `node scripts/misure-vie.ts [sezione] [semi] [scala]`: le misure del brief delle vie (§14) più
  * lunghe di quelle che stanno nei test, per vedere se un numero tiene anche con altri semi.
  *
- * - `sezione`: `iniziali`, `vie`, `livelli`, `palestre`, `ruoli`, `eventi` o `tutto` (il default,
- *   che però non comprende `eventi`: costa quanto tutte le altre insieme, cinque volte);
+ * - `sezione`: `iniziali`, `vie`, `livelli`, `palestre`, `ruoli`, `eventi`, `soglie` o `tutto` (il
+ *   default, che però non comprende `eventi` e `soglie`: costano molto più di tutte le altre);
  * - `semi`: il gruppo di semi, 0 per quelli dei test delle palestre e delle coppie di vie, 1 per
  *   quelli del test dei mazzi iniziali (`test/vie-mazzi.test.ts`); ogni altro numero dà semi nuovi;
  * - `scala`: moltiplica il numero di duelli (1 = quanti ne fanno i test; per `ruoli`, il cui test
  *   gioca una coppia sola, 400 duelli a coppia; per le palestre il doppio del test, vedi
  *   `DUELLI_PALESTRE`).
+ *
+ * `node scripts/misure-vie.ts soglie [evento] [scala]` è diverso: non prende un gruppo, gira da sé
+ * i gruppi 0-4 e legge le due soglie del livello 3 come le legge il §9, sui cinque gruppi insieme
+ * (vedi `soglie` più sotto). `evento`: `seme` (il default, l'evento che il seme dà a ogni duello),
+ * uno dei quattro (`luna-piena`, `burrasca`, `arsura`, `stelle-cadenti`) o `tutti`, cioè il seme e
+ * poi i quattro imposti.
  *
  * I test guardano un gruppo di semi solo, per stare sotto il minuto: questo script serve quando si
  * tara qualcosa, per non scambiare la fortuna di un gruppo di semi per un equilibrio. Le sezioni
@@ -87,29 +93,43 @@ function duelloCronometrato(seme: number, mazzi: [string[], string[]], livelli: 
   return s;
 }
 
-// Stesso mazzo dalle due parti, i lati alternati: chi comincia lo decide la moneta, ma un livello
-// sempre a sinistra si porterebbe dietro i semi di quel lato. Il tempo del livello 3 è di questo
-// PC con lo script da solo: lanciato in cinque finestre insieme, i turni durano di più.
+/**
+ * Il duello `k` del 3 contro il 2 nel gruppo di semi `gruppo`: stesso mazzo dalle due parti, i lati
+ * alternati (chi comincia lo decide la moneta, ma un livello sempre a sinistra si porterebbe dietro
+ * i semi di quel lato). True se vince il livello 3. Una funzione sola per `livelli` e `soglie`,
+ * così le due sezioni giocano gli stessi duelli.
+ */
+function vinceIlTre(k: number, gruppo: number, tempi: number[]): boolean {
+  const m = MAZZI_INIZIALI[k % 3].carte;
+  const sinistra = k % 2 === 0;
+  const s = duelloCronometrato(k + 5000 + gruppo * SPOSTA, [m, m], sinistra ? [3, 2] : [2, 3], tempi);
+  return s.vincitore === (sinistra ? 0 : 1);
+}
+
+/** Medio, 95° percentile e massimo dei turni in `tempi` (che ordina), col FUORI oltre il mezzo secondo. */
+function scriviTempi(tempi: number[]): string {
+  tempi.sort((x, y) => x - y);
+  const ms = (x: number) => `${x.toFixed(1)} ms`;
+  const massimo = tempi[tempi.length - 1];
+  return `turno del livello 3 (${tempi.length} turni): medio ${ms(tempi.reduce((x, y) => x + y, 0) / tempi.length)}, 95° percentile ${ms(tempi[Math.floor(tempi.length * 0.95)])}, massimo ${ms(massimo)}${massimo > 500 ? " (FUORI: oltre il mezzo secondo)" : ""}`;
+}
+
+// Il tempo del livello 3 è di questo PC con lo script da solo: lanciato in cinque finestre
+// insieme, i turni durano di più.
 if (tutto || sezione === "livelli") {
   const n = Math.round(300 * scala);
   let v32 = 0;
   let v21 = 0;
   const tempi: number[] = [];
   for (let k = 1; k <= n; k++) {
+    if (vinceIlTre(k, semi, tempi)) v32++;
     const m = MAZZI_INIZIALI[k % 3].carte;
     const sinistra = k % 2 === 0;
-    const a = duelloCronometrato(k + 5000 + semi * SPOSTA, [m, m], sinistra ? [3, 2] : [2, 3], tempi);
-    if (a.vincitore === (sinistra ? 0 : 1)) v32++;
     const b = duelloConPiani(k + 9000 + semi * SPOSTA, [m, m], undefined, undefined, sinistra ? [2, 1] : [1, 2]);
     if (b.vincitore === (sinistra ? 0 : 1)) v21++;
   }
-  tempi.sort((x, y) => x - y);
-  const ms = (x: number) => `${x.toFixed(1)} ms`;
-  const massimo = tempi[tempi.length - 1];
   console.log(`== Livelli (${n} duelli, stesso mazzo) ==\n  2 contro 1: ${pct(v21 / n)}; 3 contro 2: ${pct(v32 / n)}${v32 / n < 0.6 ? " (sotto il 60% in questo gruppo: il §9 legge la soglia sui cinque gruppi insieme)" : ""}`);
-  console.log(
-    `  turno del livello 3 (${tempi.length} turni): medio ${ms(tempi.reduce((x, y) => x + y, 0) / tempi.length)}, 95° percentile ${ms(tempi[Math.floor(tempi.length * 0.95)])}, massimo ${ms(massimo)}${massimo > 500 ? " (FUORI: oltre il mezzo secondo)" : ""}`,
-  );
+  console.log(`  ${scriviTempi(tempi)}`);
 }
 
 /**
@@ -151,6 +171,65 @@ if (tutto || sezione === "palestre") {
   const p = palestre(n, undefined, true);
   for (const r of p.righe) console.log(`  ${r}`);
   console.log(comeFinisce(p.fine));
+}
+
+/**
+ * Le due soglie del livello 3 lette come le legge il §9 (scelta dell'utente dell'08/12/2026): sui
+ * cinque gruppi di semi 0-4 insieme, perché un gruppo solo oscilla di 3-5 punti per caso. Il 3
+ * contro il 2 sui 1500 duelli della sezione `livelli` (300 per gruppo) deve stare almeno al 60%; il
+ * campione più duro, coi duelli della sezione `palestre` (24 per mazzo iniziale, 72 per campione e
+ * gruppo, 360 insieme), sopra il 15% per il giocatore automatico. Stessi semi delle due sezioni,
+ * quindi le letture per gruppo, che stampa per trasparenza, sono quelle che danno loro. Il più duro
+ * insieme è il campione con meno vittorie sui 360 duelli, non la media dei più duri di ogni gruppo.
+ * Tutto in un processo solo: a scala 1 con un evento sono circa 3300 duelli del livello 3.
+ */
+if (sezione === "soglie") {
+  const scelta = process.argv[3] ?? "seme";
+  const eventi: Array<Evento | undefined> = scelta === "tutti" ? [undefined, ...EVENTI] : scelta === "seme" ? [undefined] : [scelta as Evento];
+  if (eventi.some((e) => e !== undefined && !EVENTI.includes(e))) throw new Error(`evento sconosciuto: ${scelta} (seme, tutti, ${EVENTI.join(", ")})`);
+  const GRUPPI = [0, 1, 2, 3, 4];
+  const n3 = Math.round(300 * scala);
+  const nP = Math.round(DUELLI_PALESTRE * scala);
+  const dec = (v: number, n: number) => `${((100 * v) / n).toFixed(1)}`;
+  let tengono = true;
+  console.log(`== Soglie del livello 3, sui cinque gruppi di semi insieme (§9) ==`);
+  const tempi: number[] = [];
+  const v3 = GRUPPI.map((g) => {
+    let v = 0;
+    for (let k = 1; k <= n3; k++) if (vinceIlTre(k, g, tempi)) v++;
+    return v;
+  });
+  const tot3 = v3.reduce((x, y) => x + y, 0);
+  const sotto3 = tot3 / (5 * n3) < 0.6;
+  if (sotto3) tengono = false;
+  console.log(`  3 contro 2, per gruppo: ${v3.map((v) => dec(v, n3)).join(" / ")}; insieme ${dec(tot3, 5 * n3)}% (${tot3} su ${5 * n3})${sotto3 ? " (FUORI: sotto il 60%)" : ""}`);
+  console.log(`  ${scriviTempi(tempi)}`);
+  const campioni = AVVERSARI.filter((a) => a.livello === 3);
+  for (const evento of eventi) {
+    const insieme = new Map<string, number>();
+    const perGruppo = GRUPPI.map((g) => {
+      let duro = { nome: "", vinte: Infinity };
+      for (const a of campioni) {
+        let vinte = 0;
+        MAZZI_INIZIALI.forEach((m, i) => {
+          for (let k = 1; k <= nP; k++) {
+            const s = duelloConPiani(k * 7 + i + g * SPOSTA, [m.carte, a.mazzo], [undefined, a.piano], undefined, [2, a.livello], evento);
+            if (s.vincitore === 0) vinte++;
+          }
+        });
+        insieme.set(a.nome, (insieme.get(a.nome) ?? 0) + vinte);
+        if (vinte < duro.vinte) duro = { nome: a.nome, vinte };
+      }
+      return `${dec(duro.vinte, 3 * nP)} (${duro.nome})`;
+    });
+    const nI = 5 * 3 * nP;
+    const minimo = Math.min(...insieme.values());
+    const piuDuri = [...insieme].filter(([, v]) => v === minimo).map(([nome]) => nome);
+    const sotto = minimo / nI <= 0.15;
+    if (sotto) tengono = false;
+    console.log(`  il campione più duro, ${evento ? nomeEvento(evento) : "evento del seme"}: per gruppo ${perGruppo.join(" / ")}; insieme ${piuDuri.join(" e ")} ${dec(minimo, nI)}% (${minimo} su ${nI})${sotto ? " (FUORI: non sopra il 15%)" : ""}`);
+  }
+  console.log(tengono ? "  le soglie lette insieme tengono" : "  FUORI: una soglia letta insieme non tiene");
 }
 
 // I tre ruoli a confronto (brief del gameplay nuovo, §4.2 e §9): ogni mazzo ha le sei basi di un

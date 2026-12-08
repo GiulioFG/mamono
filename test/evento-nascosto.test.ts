@@ -81,7 +81,10 @@ describe("l'IA non legge l'evento coperto né il seme (brief §5)", () => {
     // 48 duelli, 1528 mosse dell'IA (misurato l'08/12); la soglia sta sotto, per lasciar cambiare le carte.
     // Rimettendo la copia di prima in `vistaIA`, o una lettura del seme in `preparaIA`, si rompe qui.
     expect(mosse).toBeGreaterThan(1000);
-  });
+    // 48 duelli interi, 16 col livello 3: da solo ci mette circa 1,6 secondi (1,2-1,4 prima della
+    // revisione del passo B), ma nella suite intera arriva a 3,3-4, e con altri test sulla stessa
+    // macchina passava i 5 secondi di default, fallendo senza un errore vero.
+  }, 20_000);
 
   it("anche quando sceglie cosa scartare per la Nebbia, che nei mazzi dei duelli qui sopra non c'è", () => {
     // Un tavolo costruito come quello della Nebbia in `eventi-duello.test.ts`: al turno 1, con

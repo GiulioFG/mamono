@@ -494,7 +494,11 @@ Se ne aggiungono altre:
   più duro sopra il 15% per il giocatore automatico) si leggono sui cinque gruppi di semi dello
   script insieme, cioè 1500 duelli per il 3 contro il 2 e 360 per campione, e non gruppo per
   gruppo, che per caso oscilla di 3–5 punti; le letture per gruppo si riportano lo stesso, per
-  trasparenza. L'istinto del livello 3 è a 55 (§14, «Correzioni della revisione del passo B»);
+  trasparenza. La lettura la fa lo script: `node scripts/misure-vie.ts soglie [evento] [scala]`
+  gira da sé i gruppi 0–4 con gli stessi duelli delle sezioni `livelli` e `palestre`, stampa le
+  letture per gruppo e il totale dei cinque, e scrive FUORI se una soglia letta insieme non tiene
+  (`evento`: `seme`, il default, uno dei quattro o `tutti`). L'istinto del livello 3 è a 55 (§14,
+  «Correzioni della revisione del passo B»);
 - **la Scalata**, con soglie per duello e non per run: una run è una catena, e per vincerne una su
   quattro in 9 duelli servirebbe l'86% a duello. Alla Quota 0 il giocatore automatico (livello 2,
   scelte semplici) vince almeno 9 duelli normali su 10, i miniboss fra il 70 e l'85% delle volte e
@@ -1963,9 +1967,10 @@ leggono sui cinque gruppi di semi insieme, con l'istinto a 55.*
   Provato al contrario: con la lista vera nei mondi, o con il seme e la moneta presi dalle carte
   nascoste vere, il test diventa rosso. Con tutte le correzioni insieme, a istinto 60, il 3
   contro il 2 scende dal 62,8 al 60,3% sui 1500 duelli, circa due punti e mezzo. Nei duelli
-  misurati le mosse le cambiano solo la lista e le giocate finali (m1): nessuna forma porta il
-  Furto, la memoria lascia le impronte uguali e la Lente non sposta niente (sotto). Quanto pesa
-  ciascuna delle due non l'ho misurato.
+  misurati le mosse le cambiano la lista, le giocate finali (m1) e la Lente (m3): nessuna forma
+  porta il Furto e la memoria lascia le impronte uguali. La Lente cambia le mosse (giocata 46
+  volte invece di 28 su 150 duelli, e i gruppi si spostano di qualche decimo) ma non il totale,
+  60,3% con e senza (sotto). Quanto pesano la lista e m1, ciascuna, non l'ho misurato.
 - **Le soglie del livello 3 si leggono sui cinque gruppi insieme, e l'istinto va a 55** (la riga
   nuova del §9). Senza la lista nessun istinto teneva le due soglie in ogni gruppo: dal 52 in su
   il 3 contro il 2 scende sotto il 60% nel gruppo 2 (dal 55 anche nel 3), al 52 e al 50 un
@@ -1984,7 +1989,8 @@ leggono sui cinque gruppi di semi insieme, con l'istinto a 55.*
 
   (300 duelli per gruppo contro il livello 2; campioni su 24 duelli per mazzo iniziale, 72 per
   campione e gruppo. Con l'istinto a 60 e la Lente di prima, per vedere se la correzione m3
-  spostava qualcosa: 62,0 / 59,7 / 57,0 / 59,0 / 63,7, ancora 60,3%. Non sposta niente.)
+  spostava qualcosa: 62,0 / 59,7 / 57,0 / 59,0 / 63,7, ancora 60,3%. Sposta i gruppi, non il
+  totale.)
 
 **Le correzioni**
 
@@ -2011,14 +2017,15 @@ leggono sui cinque gruppi di semi insieme, con l'istinto a 55.*
   aperto».
 - **m4, i commenti che non dicevano il vero.** Il seme dei mondi e la moneta (ora `pubblico`)
   dicono quando cambiano dentro il turno: con la Bussola, il Seme, il Taccuino, lo Zaino, il Vento
-  nuovo e un premio preso cambiano le carte nascoste del livello 3, con la Nebbia e un KO della
-  Fionda le tue carte viste. La chiave della memoria non contiene i limiti, e non serve. In
+  nuovo e un premio preso (anche dopo un KO della Fionda) cambiano le carte nascoste del livello
+  3, con la Nebbia le tue carte viste; il KO le viste non le cambia, la carta va dal campo agli
+  scarti. La chiave della memoria non contiene i limiti, e non serve. In
   `test/limiti-ia.ts` il motivo vero del limite dei test: coi limiti del gioco la suite dura
   circa quanto adesso (32 s), ma tre test superano i 5 secondi che vitest dà a ognuno e uno di
   `duello-vista.test.ts`, che cerca tutte e sei le abilità in pochi duelli interi, ne vede cinque.
 - **m5, le coperture.** Un test coi limiti del gioco in `test/livello3.test.ts`: 13 tavoli, tutto
-  cambiato insieme, e 12 arrivano al sesto mondo (l'altro è una promozione); circa mezzo
-  secondo. In `test/risveglio.test.ts` il livello 3 ha di nuovo un'asserzione: davanti al colpo
+  cambiato insieme, e 12 arrivano al sesto mondo (nell'altro l'attacco vince subito e `mossaIA`
+  lo gioca prima di chiedere al livello 3); circa mezzo secondo. In `test/risveglio.test.ts` il livello 3 ha di nuovo un'asserzione: davanti al colpo
   di Penombra sceglie fra attacco e ritirata, e non passa. `LIMITI_GIOCO` è congelato
   (`Object.freeze`). Il test dell'invarianza ha un tempo massimo di 30 secondi: da solo dura circa
   due, ma con gli altri file in parallelo superava i 5 di vitest.
@@ -2052,6 +2059,19 @@ l'Arsura nel gruppo 4). Membri e maestri non passano dal livello 3: i loro numer
 Le misure del livello 2 (mazzi iniziali, coppie di vie, ruoli) non cambiano.
 
 La suite: 544 test in 31–32 secondi.
+
+**Dopo il ricontrollo** (APPROVE, con cinque note):
+- due test lenti, «mano, attacchi, ritirata e «passa»» (`test/duello-vista.test.ts`) e
+  «preparaIA e mossaIA» (`test/evento-nascosto.test.ts`), hanno un tempo massimo di 20 secondi,
+  come quello accanto: nella suite arrivavano a 4–4,3 s, l'83–86% dei 5 di default, e con la
+  macchina carica li passavano;
+- con il Furto le giocate finali si contano per passo e non per azione: gli attacchi col Furto
+  verso bersagli diversi sono una mossa sola, perché `traduci` li gioca allo stesso modo. Le
+  impronte dei duelli di oggi non cambiano (cec129ed69d1 a istinto 55, 85781eb29ff4 a 0);
+- tre frasi corrette: il tredicesimo tavolo del test a 6000 nodi, il KO della Fionda (non cambia
+  le carte viste), la Lente (cambia le mosse, non il totale);
+- lo script legge le soglie sui cinque gruppi insieme (sezione `soglie`, §9);
+- le mani grandi sono in «Cosa resta aperto».
 
 ### Passo C: gli eventi e il Branco a video
 
@@ -2251,6 +2271,15 @@ in più.». Nessun errore in console. Foto `c-*` in `scratchpad/f3c-video/foto/`
   dovrebbe arrivare alla pescata del turno dopo, cioè a un giro in più nei mondi, che il passo B ha
   provato: il turno dura il doppio. Anche Amuleto e Ricordo il livello 3 li gioca meno del 2 (12 e
   12 volte contro 41 e 46): perché, non l'ho guardato.
+- **Con le mani grandi il limite di nodi non tiene il tempo.** I `valoreMossa` di `candidate` non
+  contano nodi (dalla m3 la Lente ne chiama fino a sei). Su tavoli costruiti al turno 11, con 13–20
+  carte in mano, 9 mana e la Luna piena, a istinto 0 un turno intero dura fino a 0,83 s (0,27–0,83;
+  prima delle correzioni 0,27–0,66, e senza la m3 0,34–0,89: la differenza sta nel rumore). Nei
+  duelli veri non succede: 150 duelli contro il livello 2 a istinto 0, coi mazzi iniziali e dei
+  campioni e i quattro eventi, arrivano a mani di 11 carte e il turno più lungo dura 270 ms; 80
+  duelli fra due livelli 3 coi limiti del gioco stanno a 15 ms di media e 193 ms al più (misure
+  del ricontrollo). La strada: contare nei nodi ogni `valoreMossa` di `candidate` e rifare tempi
+  e misure, perché col limite che morde prima cambiano anche le mosse.
 - **Passo C (a video): fatto** (sopra). Restano tre cose piccole: il contrassegno della ritirata
   sulla carta col disegno è provato dai test e non a video (nella worktree le carte del duello sono
   tutte provvisorie); i colori dei quattro segni sono fissi nel CSS, come quelli delle vie; fra la

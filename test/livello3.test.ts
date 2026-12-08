@@ -133,8 +133,8 @@ describe("il livello 3 (brief del gameplay nuovo, §7)", () => {
 
   it("coi limiti del gioco, dove la risposta si guarda in più mondi, non bara lo stesso", () => {
     // A 100 nodi (quelli dei test) le giocate hanno 25 nodi e la risposta si guarda solo nel primo
-    // mondo; a 6000 arriva al sesto (contato l'08/12/2026: 12 di questi 13 tavoli, l'altro è una
-    // promozione). Pochi tavoli e una variante sola, con tutto cambiato insieme, perché a questi
+    // mondo; a 6000 arriva al sesto (contato l'08/12/2026: 12 di questi 13 tavoli; nell'altro
+    // l'attacco vince subito, e `mossaIA` lo gioca prima di chiedere al livello 3). Pochi tavoli e una variante sola, con tutto cambiato insieme, perché a questi
     // limiti una mossa costa qualche centesimo di secondo. Senza istinto: con l'istinto più di metà
     // dei turni non arriverebbe alla risposta.
     const prima = limitaLivello3({ ...LIMITI_GIOCO, istinto: 0 });

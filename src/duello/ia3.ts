@@ -186,8 +186,9 @@ function possibiliAvversario(g: Giocatore): string[] {
  * barare. Il turno e il lato; QUALI carte ha nascoste lui (mai dove: sono ordinate); le carte viste
  * dell'avversario e quante ne ha in mano, nel mazzo e nei premi. Niente della lista del mazzo
  * avversario, che il livello 3 non conosce. Dentro il turno cambia: con la Bussola, il Seme, il
- * Taccuino, lo Zaino, il Vento nuovo e un premio preso cambiano le sue carte nascoste, con la
- * Nebbia o un KO della Fionda quelle viste dell'avversario. Da lì i mondi sono altri e la memoria
+ * Taccuino, lo Zaino, il Vento nuovo e un premio preso (anche dopo un KO della Fionda) cambiano le
+ * sue carte nascoste, con la Nebbia quelle viste dell'avversario; il KO no, la carta va dal campo
+ * agli scarti e resta vista. Da lì i mondi sono altri e la memoria
  * non trova i tavoli di prima; finché non cambia, alla mossa dopo li ritrova.
  */
 function pubblico(v: StatoDuello, lato: Lato): string {
@@ -589,7 +590,7 @@ function provaNelMondo(w: StatoDuello, lato: Lato, g: Giocata, piano: Via | unde
  * Se questa mossa il livello 3 la gioca d'istinto, come il 2 (`istinto` mosse su cento, a monete
  * che girano a ogni turno). La moneta viene da `pubblico`, come il seme dei mondi: quasi sempre
  * vale per il turno intero, ma gira a metà turno quando `pubblico` cambia (la Bussola, il Seme, il
- * Taccuino, lo Zaino, il Vento nuovo, un premio preso, la Nebbia, un KO della Fionda). Il 2 gioca
+ * Taccuino, lo Zaino, il Vento nuovo, un premio preso, la Nebbia). Il 2 gioca
  * nel primo mondo, non sul tavolo vero: anche d'istinto il livello 3 non vede la mano avversaria,
  * la lista del suo mazzo né l'ordine dei mazzi.
  */
@@ -625,12 +626,15 @@ export function mossaLivello3(v: StatoDuello, lato: Lato, piano: Via | undefined
   const tutte = giocate(radice, lato, piano, fissa);
   // Le migliori del primo mondo, una per prima mossa: si gioca solo la prima, e tre giocate con la
   // stessa prima mossa non lascerebbero ai mondi della risposta niente da scegliere. Con la chiave
-  // sulla giocata intera succedeva nel 13% delle chiamate (la revisione del passo B, m1).
+  // sulla giocata intera succedeva nel 13% delle chiamate (la revisione del passo B, m1). Gli
+  // attacchi col Furto sono una mossa sola qualunque sia il bersaglio pensato: al tavolo `traduci`
+  // li gioca tutti allo stesso modo.
   const ordinate = [...tutte].sort((x, y) => y.voto - x.voto);
   const finali: Giocata[] = [];
   const prime = new Set<string>();
   for (const g of ordinate) {
-    const k = JSON.stringify(g.passi[0]?.az ?? g.fine?.az);
+    const p = g.passi[0] ?? g.fine;
+    const k = p?.furto ? "furto" : JSON.stringify(p?.az);
     if (prime.has(k)) continue;
     prime.add(k);
     finali.push(g);

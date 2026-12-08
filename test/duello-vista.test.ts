@@ -235,7 +235,10 @@ describe("i menu delle carte", () => {
       );
     }
     expect(controllati).toBeGreaterThan(1000);
-  });
+    // 60 duelli interi, un terzo col livello 3: da solo ci mette circa 2,5 secondi (1,8-2,0 prima
+    // della revisione del passo B), ma nella suite intera arriva a 4-4,3, l'83-86% dei 5 secondi di
+    // default, e con altri test sulla stessa macchina li passava, fallendo senza un errore vero.
+  }, 20_000);
 
   it("dice perché una carta non si gioca: il mana, la cura già fatta, la panchina vuota, il turno", () => {
     const s = tavoloVista();
