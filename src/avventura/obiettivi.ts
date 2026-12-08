@@ -62,11 +62,15 @@ export const OBIETTIVI: Obiettivo[] = [
   },
 
   // ── Le vie (brief delle vie, §10) ──
-  // Premi da obiettivi dei primi duelli, misurati il 07/12/2026 col livello 3 e i mazzi iniziali
-  // contro i primi dodici sfidanti (1080 duelli): una fase 2 arriva nel 92% dei duelli (come la
-  // prima sfida, 40), tutte e tre le vie nello stesso duello nel 39–44% (le tre vie anche in duelli
-  // diversi: 50), e una vittoria con tutte e tre in un duello su quattro (una busta, come «Dieci
-  // vittorie»). Chi gioca sempre la stessa via ci arriva solo cambiando apposta.
+  // Premi da obiettivi dei primi duelli: una fase 2, 40 (come la prima sfida); le tre vie anche in
+  // duelli diversi, 50; una vittoria con tutte e tre in un duello, una busta (come «Dieci
+  // vittorie»). Misurati col livello 3 e i mazzi iniziali contro i primi dodici sfidanti (1080
+  // duelli). Il 07/12/2026: fase 2 nel 92% dei duelli, tre vie nello stesso duello nel 39–44%,
+  // vittoria con tre vie in un duello su quattro. Rimisurati l'08/12/2026 sui numeri del passo B
+  // del gameplay nuovo (anche col livello 2): fase 2 nel 66–70%, tre vie nello stesso duello nel
+  // 17–18%, vittoria con tre vie nell'11%. I premi non sono cambiati: se le tre vie, ora più rare,
+  // vadano ripagate di più è una domanda aperta nel brief (§13, «Cosa resta aperto»). Chi gioca
+  // sempre la stessa via ci arriva solo cambiando apposta.
   conta("fase-due", "Fino in fondo", "Porta una creatura alla fase 2 in un duello.", (p) => p.contatori.fasi2, 1, { conchiglie: 40 }),
   // Il Risveglio (brief del gameplay nuovo, §4.4) vale quanto la prima fase 2: è il traguardo della
   // bestia come la fase 2 lo è dell'umanoide. Misurato l'08/12/2026 col metodo di sopra, sui numeri

@@ -216,17 +216,21 @@ export function formeDellaBase(id: string, o: OpzioniForme): Promise<void> {
     // Il Risveglio (brief del gameplay nuovo, §4.4) occupa la riga intera sotto la base, non la
     // prima di tre colonne: è l'unica forma, e il titolo dice cosa dà, coi numeri delle due forme.
     // Il turno da cui si fa sta accanto al prezzo, nel piede della tessera: «Dalla base 2» da solo
-    // farebbe credere che bastino 2 mana in qualunque turno.
+    // farebbe credere che bastino 2 mana in qualunque turno. I due pezzi sono legati da una virgola
+    // in coda al primo, che va a capo con lui: un «·» restava appeso in fondo alla riga a 390 px.
+    // La gemma e la virgola stanno in uno span solo, sennò lo spazio fra i pezzi del `passo` le
+    // separerebbe («2 ,»).
+    // Il segno nel titolo è solo un disegno: la parola «Risveglio» è scritta subito dopo.
     const titoloRisveglio = (r: string) => {
       const x = formaDi(r);
-      return `${htmlSegnoRisveglio()}<b>Risveglio</b> una scelta sola, senza vie: resta sé stessa, con +${x.pv - base.pv} PV, +${x.attacco.danno - base.attacco.danno} danni e l'abilità ${esc(nomeAbilita(x.abilita!))}`;
+      return `${htmlSegnoRisveglio("", "")}<b>Risveglio</b> una scelta sola, senza vie: resta sé stessa, con +${x.pv - base.pv} PV, +${x.attacco.danno - base.attacco.danno} danni e l'abilità ${esc(nomeAbilita(x.abilita!))}`;
     };
     const disegna = () => {
       const evo = evoluzioniDi(id);
       const vie = risveglio
         ? `<section class="col-forme-via col-forme-via--risveglio" aria-label="Risveglio">
             <h3>${titoloRisveglio(risveglio)}</h3>
-            ${tessera(risveglio, `${passo(`Dalla base ${htmlMana(costoEvoluzione(id, risveglio))} ·`)}${passo(`dal tuo ${RISVEGLIO_DAL_TURNO}° turno`)}`)}
+            ${tessera(risveglio, `${passo(`Dalla base <span>${htmlMana(costoEvoluzione(id, risveglio))},</span>`)}${passo(`dal tuo ${RISVEGLIO_DAL_TURNO}° turno`)}`)}
           </section>`
         : VIE_IN_ORDINE.map((via) => {
             const uno = idForma(id, via, 1);

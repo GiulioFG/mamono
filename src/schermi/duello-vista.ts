@@ -1,6 +1,6 @@
 import type { IdSuono } from "../audio/elenco.ts";
 import { carta, nomeAbilita, nomeTipo, testoAttacco } from "../carte/carte.ts";
-import { costoEvoluzione, eRisvegliata, evoluzioniDi, forma, idRisveglio, NOMI_VIA, RISVEGLIATE } from "../carte/forme.ts";
+import { costoEvoluzione, eRisvegliata, evoluzioniDi, forma, idRisveglio, NOMI_VIA } from "../carte/forme.ts";
 import type { Abilita, Attacco, CartaAiuto, Condizione } from "../carte/modello.ts";
 import {
   CARTE_LENTE,
@@ -432,22 +432,18 @@ export const DURATA_ABILITA = 1600;
 // Le abilità delle risvegliate, a video (passo C del brief del gameplay nuovo, §13)
 // ─────────────────────────────────────────────────────────────────────────────────────────────
 
-/** Le sei abilità, dalle forme risvegliate: una lista sola, che segue `forme.ts`. */
-const ABILITA_DEL_GIOCO: Abilita[] = Object.values(RISVEGLIATE).flatMap((r) => (r.abilita ? [r.abilita] : []));
-
 /**
  * L'abilità che una voce del registro annuncia, o null. Due casi:
  * - il Risveglio («Tizzone si risveglia: Focolare!»): la voce «evolve» verso una risvegliata;
  * - le abilità che le regole raccontano da sole con un messaggio (Fotosintesi, Piove su di te,
- *   Pesciolini pulitori), che comincia sempre col nome dell'abilità e i due punti.
- * Il messaggio si riconosce dal testo perché la voce non ha un campo suo, e aggiungerlo vorrebbe
- * dire toccare le regole per una cosa che le regole già scrivono. Il patto col testo lo controlla
- * un test (`duello-vista.test.ts`), che fa scattare le tre abilità.
+ *   Pesciolini pulitori): il messaggio porta il campo `abilita`, scritto dalle regole.
+ * Si legge il campo e non la frase: fino alla revisione del passo C si guardava se il testo
+ * cominciava col nome dell'abilità, un patto che una frase riscritta avrebbe rotto in silenzio.
  */
 export function abilitaDellaVoce(v: Voce): Abilita | null {
   if (v.v === "evolve") return eRisvegliata(v.carta) ? forma(v.carta).abilita : null;
   if (v.v !== "messaggio") return null;
-  return ABILITA_DEL_GIOCO.find((a) => v.testo.startsWith(`${nomeAbilita(a)}:`)) ?? null;
+  return v.abilita ?? null;
 }
 
 /** Dove stanno le creature di `lato` che portano l'abilità `a`: l'attiva e i posti della panchina. */
@@ -495,7 +491,9 @@ function senzaCampo(s: StatoDuello, l: Lato): StatoDuello {
  * Ombra qualsiasi stanno dentro il conto del colpo (`calcolaColpo`) e le regole non le raccontano:
  * qui si rifà il conto togliendo il campo di chi le porta, e la differenza è quello che hanno fatto
  * davvero (col tetto dei bonus, il tetto delle riduzioni e il colpo minimo già dentro). Un'abilità
- * in campo che non ha cambiato niente non si nomina.
+ * in campo che non ha cambiato niente non si nomina: vale anche per Ombra qualsiasi, che si annuncia
+ * solo se il punto debole tolto ha cambiato i danni (contro uno Scudo o una creatura confusa che
+ * fanno comunque il colpo minimo, il punto debole non conta).
  *
  * Null se il conto rifatto sulla vista non dà `quanto`: vuol dire che la vista non sa qualcosa che
  * lo stato vero sapeva, e una spiegazione sbagliata è peggio di nessuna. Il test che gioca duelli
@@ -520,7 +518,7 @@ export function abilitaNelColpo(s: StatoDuello, lato: Lato, quanto: number): Abi
     const n = senza(suo).danno - vero.danno;
     if (n > 0) fuori.push({ abilita: "roccia-madre", lato: suo, frase: `${nomeAbilita("roccia-madre")}: ${n} danni in meno.`, breve: `${nomeAbilita("roccia-madre")} −${n}` });
   }
-  if (tipoDif === "ombra" && abilitaInCampo(s, suo, "ombra-qualsiasi") && senza(suo).effetto === "debolezza") {
+  if (tipoDif === "ombra" && abilitaInCampo(s, suo, "ombra-qualsiasi") && senza(suo).effetto === "debolezza" && senza(suo).danno !== vero.danno) {
     fuori.push({ abilita: "ombra-qualsiasi", lato: suo, frase: `${nomeAbilita("ombra-qualsiasi")}: niente punto debole.`, breve: nomeAbilita("ombra-qualsiasi") });
   }
   return fuori;

@@ -127,6 +127,12 @@ class SchermoDuello {
   private vivo = true;
   private resa = false;
   private readonly pulizie: Array<() => void> = [];
+  /**
+   * Le creature accese d'ambra dalla voce che si sta mostrando (`annunciaAbilita`). Si spengono
+   * quando la voce finisce davvero, cioè quando comincia la prossima o la riproduzione si chiude:
+   * così restano accese anche in pausa, che si ferma fra una voce e l'altra.
+   */
+  private accese: HTMLElement[] = [];
 
   private risolviScelta: ((d: Decisione) => void) | null = null;
   private finePreparazione: (() => void) | null = null;
@@ -659,6 +665,7 @@ class SchermoDuello {
       await this.attendiPausa();
       await this.mostraVoce(v, mossa);
     }
+    this.spegniAbilita();
     this.vista = structuredClone(finale);
     this.disegna();
   }
@@ -691,6 +698,7 @@ class SchermoDuello {
 
   private async mostraVoce(v: Voce, mossa: Mossa | null): Promise<void> {
     this.saltato = false;
+    this.spegniAbilita();
     // Le abilità che hanno cambiato il colpo si cercano sulla vista di PRIMA del colpo, cioè adesso.
     const spiegate = this.abilitaDelColpo(v);
     const frasi = spiegate.map((x) => x.frase).join(" ");
@@ -772,7 +780,7 @@ class SchermoDuello {
         if (lato === 1 && v.v === "regressione") cartaInMostra(t.strato, htmlCarta(v.carta, { aspetto: aspettoDelLato(lato) }), Math.max(900, durata * 0.95));
         // Il Risveglio porta in campo un'abilità: il suo nome sale dalla creatura appena cambiata.
         const nuova = abilitaDellaVoce(v);
-        if (nuova) this.annunciaAbilita([{ abilita: nuova, lato, breve: nomeAbilita(nuova), posti: [v.posto] }], durata);
+        if (nuova) this.annunciaAbilita([{ abilita: nuova, lato, breve: nomeAbilita(nuova), posti: [v.posto] }]);
         break;
       }
       case "aiuto":
@@ -805,7 +813,7 @@ class SchermoDuello {
           scossa(el, v.effetto === "debolezza");
           if (v.effetto) setTimeout(() => numero(t.strato, el, v.effetto === "debolezza" ? "Punto debole!" : "Resiste", "nota-effetto"), 220);
         }
-        if (spiegate.length) this.annunciaAbilita(spiegate, durata);
+        if (spiegate.length) this.annunciaAbilita(spiegate);
         break;
       }
       case "cura": {
@@ -860,7 +868,7 @@ class SchermoDuello {
         // Fotosintesi, Piove su di te e Pesciolini pulitori le racconta un messaggio delle regole:
         // la frase è già nella barra, qui si accende chi porta l'abilità.
         const a = abilitaDellaVoce(v);
-        if (a && lato !== null) this.annunciaAbilita([{ abilita: a, lato, breve: nomeAbilita(a) }], durata);
+        if (a && lato !== null) this.annunciaAbilita([{ abilita: a, lato, breve: nomeAbilita(a) }]);
         break;
       }
     }
@@ -877,19 +885,27 @@ class SchermoDuello {
 
   /**
    * Un'abilità che scatta, sul tavolo: chi la porta si accende d'ambra (`cr--abilita`, una luce
-   * ferma, quindi anche con «riduci movimento») per la durata della voce, e dal primo sale il nome
-   * (con quanto ha fatto, se si conta). La frase intera sta nella barra dei messaggi e nel registro.
-   * La scritta parte un attimo dopo il numero del danno, e più in alto, così non ci finisce sopra.
+   * ferma, quindi anche con «riduci movimento») finché dura la voce (vedi `accese`), e dal primo
+   * sale il nome (con quanto ha fatto, se si conta). La frase intera sta nella barra dei messaggi e
+   * nel registro. La scritta parte un attimo dopo il numero del danno, e più in alto, così non ci
+   * finisce sopra; da una creatura in panchina parte più in basso (`abilita--panchina`), sennò
+   * salendo coprirebbe l'attiva che le sta accanto.
    */
-  private annunciaAbilita(lista: Array<Pick<AbilitaNelColpo, "abilita" | "lato" | "breve"> & { posti?: Posto[] }>, ms: number): void {
+  private annunciaAbilita(lista: Array<Pick<AbilitaNelColpo, "abilita" | "lato" | "breve"> & { posti?: Posto[] }>): void {
     const t = this.t;
     for (const x of lista) {
       const els = (x.posti ?? portatori(this.vista, x.lato, x.abilita)).flatMap((p) => elementoCreatura(t, x.lato, p) ?? []);
       for (const el of els) el.classList.add("cr--abilita");
-      window.setTimeout(() => els.forEach((el) => el.classList.remove("cr--abilita")), Math.max(600, ms));
+      this.accese.push(...els);
       const primo = els[0];
-      if (primo) window.setTimeout(() => numero(t.strato, primo, x.breve, "abilita"), 300);
+      const classe = primo?.closest(".du-posto-attiva") ? "abilita" : "abilita abilita--panchina";
+      if (primo) window.setTimeout(() => numero(t.strato, primo, x.breve, classe), 300);
     }
+  }
+
+  /** Spegne la luce ambra accesa da `annunciaAbilita`: la voce che l'aveva accesa è finita. */
+  private spegniAbilita(): void {
+    for (const el of this.accese.splice(0)) el.classList.remove("cr--abilita");
   }
 
   /** Ridisegna il tavolo da `vista` (mano compresa) e rimette il fuoco dov'era. */

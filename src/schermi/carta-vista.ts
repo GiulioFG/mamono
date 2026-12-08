@@ -203,21 +203,25 @@ const LETTERA_Y: Record<Via, number> = { aggro: 17.4, control: 14.6, utility: 15
  * l'ambra dell'alba (`--risveglio` in `gioco.css`), la stessa della cornice della risvegliata; chi
  * non distingue i colori legge la sagoma. Stessa scatola e stesso contorno scuro del segno della
  * via, così sta negli stessi posti: l'angolo della carta, il campo, i fogli. Il nome è nel `title`
- * e nell'`aria-label`, che si possono allungare (`nome`) con l'abilità.
+ * e nell'`aria-label`, che si possono allungare (`nome`) con l'abilità. Con `nome` vuoto il segno è
+ * solo un disegno (`aria-hidden`): serve dove la parola «Risveglio» è già scritta accanto, sennò
+ * il lettore di schermo direbbe «Risveglio Risveglio».
  */
 export function htmlSegnoRisveglio(classe = "", nome = "Risveglio"): string {
-  return `<span class="segno-via segno-via--risveglio ${classe}" role="img" aria-label="${esc(nome)}" title="${esc(nome)}"><svg viewBox="0 0 30 22" aria-hidden="true"><path class="segno-via-sagoma" d="M14.1 .7h1.8l-.4 4h-1z"/><path class="segno-via-sagoma" d="M6.6 1.9l1.6-.9 2.2 3.6-.9.6z"/><path class="segno-via-sagoma" d="M23.4 1.9l-1.6-.9-2.2 3.6.9.6z"/><path class="segno-via-sagoma" d="M2 13Q15 1.6 28 13 15 24.4 2 13z"/><circle class="segno-risveglio-pupilla" cx="15" cy="13" r="4.3"/><circle class="segno-risveglio-luce" cx="16.6" cy="11.5" r="1.35"/></svg></span>`;
+  const voce = nome ? `role="img" aria-label="${esc(nome)}" title="${esc(nome)}"` : `aria-hidden="true"`;
+  return `<span class="segno-via segno-via--risveglio ${classe}" ${voce}><svg viewBox="0 0 30 22" aria-hidden="true"><path class="segno-via-sagoma" d="M14.1 .7h1.8l-.4 4h-1z"/><path class="segno-via-sagoma" d="M6.6 1.9l1.6-.9 2.2 3.6-.9.6z"/><path class="segno-via-sagoma" d="M23.4 1.9l-1.6-.9-2.2 3.6.9.6z"/><path class="segno-via-sagoma" d="M2 13Q15 1.6 28 13 15 24.4 2 13z"/><circle class="segno-risveglio-pupilla" cx="15" cy="13" r="4.3"/><circle class="segno-risveglio-luce" cx="16.6" cy="11.5" r="1.35"/></svg></span>`;
 }
 
 /**
  * Il RUOLO di una base in due parole (brief del gameplay nuovo, §4.1): quante volte cresce, o il
- * Risveglio. Lo dicono la carta, la tessera delle forme, l'editor e la scelta del primo mazzo,
+ * Risveglio («col Risveglio»: «Base · Risveglio» si leggeva come il nome della forma già
+ * risvegliata). Lo dicono la carta, la tessera delle forme, l'editor e la scelta del primo mazzo,
  * accanto al costo che il ruolo decide (1, 2 o 3). Le leggendarie un ruolo non ce l'hanno.
  */
 export const RUOLO_IN_BREVE: Record<Ruolo, string> = {
   "due-evoluzioni": "2 evoluzioni",
   "una-evoluzione": "1 evoluzione",
-  "solo-base": "Risveglio",
+  "solo-base": "col Risveglio",
 };
 
 /**
@@ -333,7 +337,7 @@ export function htmlCarta(id: string, o: OpzioniCarta = {}): string {
       ? ""
       : f.via
         ? `<span class="carta-segno-via">${htmlSegnoVia(f.via, f.fase)}<span> ${NOMI_VIA[f.via]} ${f.fase}</span></span>`
-        : `<span class="carta-segno-via">${htmlSegnoRisveglio()}<span> Risveglio</span></span>`;
+        : `<span class="carta-segno-via">${htmlSegnoRisveglio("", "")}<span> Risveglio</span></span>`;
     return `<article ${attr}>${img(im.url, nome, `carta-img${im.ricolorata ? " ricolorata" : ""}`, "", o.pigra)}${via}${segno}${nuova}</article>`;
   }
 

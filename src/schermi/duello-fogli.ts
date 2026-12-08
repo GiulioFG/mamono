@@ -297,9 +297,11 @@ export class FogliDuello {
       });
     } else {
       // Chi non cresce più ha la voce spenta, col perché: una bestia appena risvegliata, o una
-      // leggendaria, senza «Evolvi» sembrerebbe un guasto.
+      // leggendaria, senza «Evolvi» sembrerebbe un guasto. `du-att--perche` la fa leggere a pieno
+      // (duello.css): la voce esiste solo per quella frase, e la velatura delle voci spente la
+      // portava sotto il contrasto che si legge.
       const no = perCheNonEvolve(this.c.stato(), 0, posto);
-      if (no) voci.push({ testo: `<span class="du-att"><span class="du-att-nome">Evolvi…</span></span>`, nota: esc(no), spenta: true, azione: () => undefined });
+      if (no) voci.push({ testo: `<span class="du-att du-att--perche"><span class="du-att-nome">Evolvi…</span></span>`, nota: esc(no), spenta: true, azione: () => undefined });
     }
     for (const sc of scelteSuCreatura(this.c.stato(), 0, posto)) {
       voci.push({
@@ -363,8 +365,10 @@ export class FogliDuello {
           ? `<b>Una scelta sola, senza vie: il Risveglio, per ${o.forme[0].costo} mana, dal tuo ${RISVEGLIO_DAL_TURNO}° turno.</b> ${esc(c.nome)} resta sé stessa, con lo stesso attacco: <b>+${r.pv - c.pv} PV</b>, <b>+${r.attacco.danno - c.attacco.danno} danni</b> e l'abilità <b>${esc(nomeAbilita(r.abilita!))}</b>, che vale anche dalla panchina. Il Risveglio è uno: dopo non cresce più.`
           : htmlCosaFannoLeVie();
     const resta = `${ig.danni ? ` I ${ig.danni} danni restano` : " I danni restano"}${condizioni(ig).length ? ", le condizioni se ne vanno." : "."}`;
+    // Nel titolo «Risveglia» è già scritto: il segno accanto è solo un disegno, e il lettore di
+    // schermo non lo ripete.
     this.apriFoglio({
-      titolo: `${risveglio ? `${htmlSegnoRisveglio()} Risveglia` : "Evolvi"} ${esc(c.nome)} <small>${dove(posto)} · ${quanto}</small>`,
+      titolo: `${risveglio ? `${htmlSegnoRisveglio("", "")} Risveglia` : "Evolvi"} ${esc(c.nome)} <small>${dove(posto)} · ${quanto}</small>`,
       nota: spiega + resta,
       voci,
       indietro: () => this.chiudiFoglio(),

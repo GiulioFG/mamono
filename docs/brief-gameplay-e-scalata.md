@@ -1369,6 +1369,54 @@ mana, col turno come perché) che si accende al giro giusto; e 60 duelli interi 
 con un'abilità in campo deve tornare col registro e col testo a video (più di 400 colpi, tutte e
 sei le abilità viste).
 
+### Correzioni della revisione del passo C
+
+*Una revisione indipendente del passo C l'ha approvato con correzioni minori: una voce spenta che
+non si leggeva, un'abilità annunciata anche quando non cambiava niente, un anello che in pausa si
+spegneva da solo, un testo a 5 px, due testi rimasti ai numeri vecchi e qualche ritocco. Ha anche
+chiesto di togliere il patto col testo delle regole, ora che il passo B è su main.*
+
+- **«Evolvi…» spenta si legge.** Era velata come tutte le voci spente (opacità .4), e il perché,
+  che è l'unica ragione per cui la voce c'è, stava a 1,63:1 (il titolo a 2,42:1). Ora resta a
+  opacità piena, con l'inchiostro secondario e un tratteggio che dice «spenta», come le forme spente
+  del foglio di Evolvi (`du-att--perche` in `duello-fogli.ts` e `duello.css`): titolo e perché a
+  7,1:1, misurati sulla pagina al PC e al telefono. Gli attacchi spenti restano come prima.
+- **Ombra qualsiasi si annuncia solo se cambia i danni**, come Focolare e Roccia madre. Contro uno
+  Scudo, o con l'attaccante confuso, col punto debole e senza si finisce comunque al colpo minimo:
+  prima si diceva «niente punto debole» per un colpo identico. Test: Medusella su Penombra senza
+  niente (si nomina), dietro lo Scudo e confusa (no); a video lo stesso.
+- **L'anello d'ambra si spegne quando la voce finisce davvero**: quando comincia la voce dopo, o
+  quando la riproduzione si chiude. Prima lo spegneva un timer, anche a duello in pausa. La pausa
+  si ferma fra una voce e l'altra, quindi in pausa l'anello resta acceso; a video, Esc durante
+  Focolare: dopo 2,5 s l'anello c'è ancora, «Riprendi» fa proseguire e a mosse finite non resta
+  acceso niente. L'etichetta che sale invece dura 1,1 s come i numeri dei danni, e la pausa non
+  ferma le animazioni: in pausa sparisce, la frase resta nella barra e nel registro.
+- **Sulla carta piccola accanto al menu** dell'abilità restano il nome e il segno: il testo usciva a
+  4,8 px al telefono. La frase intera sta in «Dettagli» e nel riquadro sotto il menu.
+- **I testi coi numeri vecchi.** Il commento dei premi delle vie in `obiettivi.ts` dice le misure
+  di prima (07/12) e quelle di oggi sui numeri del passo B: fase 2 nel 66–70% dei duelli (era 92%),
+  tre vie nello stesso duello nel 17–18% (39–44%), vittoria con tre vie nell'11% (uno su quattro).
+  I premi non li ho cambiati: vedi «Cosa resta aperto». Il README dice «le sue forme evolute (sei
+  o tre, secondo il ruolo)» dove diceva «le sue 6 forme».
+- **Ritocchi.** Nell'album «Dalla base 2, dal tuo 5° turno»: la virgola va a capo col suo pezzo,
+  il «·» restava appeso in fondo alla riga a 390 px. Il ruolo della base è «col Risveglio» («Base ·
+  Brace · col Risveglio»): «Risveglio» da solo sembrava il nome della forma già risvegliata. Dove
+  la parola «Risveglio» è già scritta accanto (la carta immagine, il titolo della sezione
+  nell'album, il titolo «Risveglia X») il segno dell'occhio è solo un disegno (`aria-hidden`), e il
+  lettore di schermo non dice più «Risveglio Risveglio». L'etichetta che sale da una creatura in
+  panchina parte dentro la carta e non copre più l'attiva (misurato: zero pixel dell'attiva
+  coperti). Il registro dice ancora «Turno 9» accanto al «giro 5» del foglio: lasciato com'è.
+- **Il campo `abilita` nel registro.** `regole.ts` scrive l'abilità nella voce del messaggio per
+  Fotosintesi, Piove su di te e Pesciolini pulitori (`{ v: "messaggio"; abilita?: Abilita }`), e la
+  vista legge il campo invece di guardare se la frase comincia col nome: una frase riscritta non
+  spegne più l'annuncio in silenzio. Il cambio è piccolo: un campo facoltativo e tre chiamate, nessun
+  conto toccato. Test: un messaggio che comincia col nome ma senza il campo non accende niente; nei
+  60 duelli interi ogni messaggio che nomina un'abilità porta il campo, e solo quelli.
+- **Test mirati sugli annunci del colpo**: col tetto dei bonus (Focolare portato a 50 con
+  `vi.mock`, in `test/tetto-bonus.test.ts`) la scritta dice «Focolare +40», non +50; lo
+  Sfondamento salta Roccia madre e non la nomina; Focolare dalla panchina contro uno Scudo finisce
+  al colpo minimo e non si nomina; Ombra qualsiasi senza differenza nei danni, sopra.
+
 ### Cosa resta aperto
 
 - **Il Risveglio a 2 mana dal 5° turno l'hai scelto tu l'08/12**, sapendo che diventa quasi
@@ -1386,7 +1434,8 @@ sei le abilità viste).
   soglia del 15%. Il più facile arriva al 92% in un gruppo, contro il tetto del 95%.
 - **Col mazzo di Ondina il Control batte l'Utility fino al 65%** a via fissa (la coppia sui tre
   mazzi sta al 53–59%); l'Aggro contro l'Utility è sceso dal 68% al 64%.
-- **Il tetto di +40** non scatta mai coi numeri di oggi. E **nessuna bestia ha la Carica**, quindi i
+- **Il tetto di +40** non scatta mai coi numeri di oggi (la scritta a video col tetto la prova un
+  test, con Focolare finto a 50). E **nessuna bestia ha la Carica**, quindi i
   +20 del Risveglio come evoluzione sono una regola pronta che oggi non si vede.
 - **Il Furto non è più su nessuna forma**: stava sulle forme sparite. Il ramo resta nelle regole e
   nell'IA, e `test/furto.test.ts` lo prova prestandolo a una forma finta.
@@ -1398,9 +1447,14 @@ sei le abilità viste).
 - **Dopo il passo C (la veste).** Fatto: vedi «Passo C: la veste delle creature», compreso quello
   che il passo B chiedeva (il perché del Risveglio prima del 5° turno con `risveglioAperto`, il
   prezzo letto da `COSTO_RISVEGLIO`, la misura del primo Risveglio rifatta sui numeri nuovi).
-  Restano: il disegno vero delle risvegliate (fase 4, sotto); il commento della fase 2 in
-  `obiettivi.ts` col 92% di prima del passo A; nell'Officina degli asset il conto «Le N forme
-  evolute» non distingue le risvegliate (è uno strumento per chi disegna, fuori dal gioco).
+  Restano: il disegno vero delle risvegliate (fase 4, sotto); nell'Officina degli asset il conto
+  «Le N forme evolute» non distingue le risvegliate (è uno strumento per chi disegna, fuori dal
+  gioco).
+- **I premi delle tre vie sono stati scelti su numeri che non ci sono più.** Il 07/12 le tre vie
+  nello stesso duello arrivavano nel 39–44% dei duelli e la vittoria con tre vie in uno su quattro;
+  sui numeri del passo B sono al 17–18% e all'11% (la fase 2 dal 92% al 66–70%). I premi sono
+  rimasti gli stessi (fase 2 40, tre vie 50, vittoria con tre vie una busta): se le tre vie, ora
+  più rare, vadano pagate di più lo decidi tu.
 - **Per la fase 4 (gli asset).** Mancano le righe e i disegni delle risvegliate: finché non ci
   sono, la risvegliata usa il disegno della base. (Le righe delle 8 forme sparite in `nomi.txt` non
   sono più un problema: vedi «Correzioni della revisione del passo A».) Il LEGGIMI e

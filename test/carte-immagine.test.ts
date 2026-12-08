@@ -228,11 +228,11 @@ describe("l'illustrazione fuori dalla carta (campo del duello, miniature)", () =
  */
 describe("la risvegliata e il ruolo, sulla carta", () => {
   it("la base dice il suo ruolo accanto al tipo; la leggendaria no", () => {
-    expect(htmlCarta("tizzone", { aspetto: null })).toContain("Base · Brace · Risveglio");
+    expect(htmlCarta("tizzone", { aspetto: null })).toContain("Base · Brace · col Risveglio");
     expect(htmlCarta("favillo", { aspetto: null })).toContain("Base · Brace · 2 evoluzioni");
     expect(htmlCarta("cenerino", { aspetto: null })).toContain("Base · Brace · 1 evoluzione");
     expect(htmlCarta("vorago", { aspetto: null })).toMatch(/Leggendaria · [^<·]+<\/p>/);
-    expect(htmlTesseraForma("tizzone", "")).toContain("Base · Brace · Risveglio · <b>PV");
+    expect(htmlTesseraForma("tizzone", "")).toContain("Base · Brace · col Risveglio · <b>PV");
     // Le forme non ripetono il ruolo: la loro riga dice via e fase.
     expect(htmlTesseraForma("fiammardo", "")).not.toContain("evoluzion");
   });
@@ -277,6 +277,10 @@ describe("la risvegliata e il ruolo, sulla carta", () => {
     expect(html).toContain("carta--risvegliata");
     expect(html).toContain('src="u/tizzone-risveglio.png"');
     expect(html).toMatch(/<span class="carta-segno-via"><span class="segno-via segno-via--risveglio "[^>]*>.*<\/span><span> Risveglio<\/span><\/span>/);
+    // La parola «Risveglio» è scritta accanto: il segno è solo un disegno, il lettore di schermo
+    // non dice «Risveglio Risveglio».
+    expect(html).toContain('<span class="segno-via segno-via--risveglio " aria-hidden="true">');
+    expect(html).not.toContain('role="img" aria-label="Risveglio"');
     expect(urlCarta("tizzone-risveglio", null)).toBe("u/tizzone-risveglio.png");
   });
 });

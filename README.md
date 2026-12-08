@@ -233,10 +233,10 @@ internet, annota autore e licenza in `asset/CREDITI.md` (per le licenze CC-BY è
   dell'illustrazione. Tutte e due si scaricano anche dall'Officina.
 - **I numeri da scrivere**: `asset/VALORI.md`, carta per carta (costo, PV, attacco con danno ed
   effetto, senza costo, debolezza, resistenza, ritirata, rarità), diviso per tipo e per creatura:
-  sotto ogni base le sue 6 forme evolute, con via e fase al posto di costo e rarità, poi le
-  leggendarie e gli aiuti. Lo riscrive `npm run asset`: se un numero cambia perché lo si tara,
-  la carta (o la forma) prende il giorno e l'ora del cambio e, se la sua immagine è più vecchia,
-  finisce in «Da ridisegnare». Le 21 forme che hanno tenuto l'id di prima partono dal giorno
+  sotto ogni base le sue forme evolute (sei o tre, secondo il ruolo), con via e fase al posto di
+  costo e rarità, poi le leggendarie e gli aiuti. Lo riscrive `npm run asset`: se un numero
+  cambia perché lo si tara, la carta (o la forma) prende il giorno e l'ora del cambio e, se la
+  sua immagine è più vecchia, finisce in «Da ridisegnare». Le 21 forme che hanno tenuto l'id di prima partono dal giorno
   delle vie (06/12/2026), quando i loro numeri sono cambiati; le altre forme da «mai», cioè dai
   valori di partenza. Un'impronta rovinata a mano nel file non sparisce: la voce riparte come
   nuova e lo script lo dice. Il mana per evolvere non si scrive sulla carta: è uguale per
@@ -263,7 +263,7 @@ partite salvate. `npm run asset` crea il file se manca e lo controlla (righe sen
 non esistono, due carte con lo stesso nome, nomi oltre 12 lettere che sulle carte piccole si
 vedono tagliati). Il file è tuo e `npm run asset` non lo riscrive: le righe che mancano, per
 esempio quelle delle forme nuove, le elenca in `LEGGIMI.md` raggruppate per creatura (la base e
-le sue 6 forme), in un blocco pronto da copiare. Una riga sbagliata si ignora da sola, le altre valgono. I test non leggono il
+le sue forme evolute), in un blocco pronto da copiare. Una riga sbagliata si ignora da sola, le altre valgono. I test non leggono il
 file: lì le carte si chiamano col loro id e le creature della Spedizione col nome del codice.
 Valgono anche le righe delle forme evolute (`fiammardo =`, `favillo-control-1 =`): le evolute di
 prima sono diventate forme e hanno tenuto il loro id, quindi i nomi già scritti restano. Per

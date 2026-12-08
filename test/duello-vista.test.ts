@@ -19,11 +19,13 @@ import {
 } from "../src/duello/regole.ts";
 import { casuale, type ConSeme } from "../src/motore/casuale.ts";
 import {
+  COLPO_MINIMO,
   COSTO_RISVEGLIO,
   DANNO_VELENO,
   FOCOLARE,
   RISVEGLIO,
   RISVEGLIO_DAL_TURNO,
+  RIDUZIONE_SCUDO,
   ROCCIA_MADRE,
   TRAMONTO_DAL_GIRO,
   TRAMONTO_PER_GIRO,
@@ -685,7 +687,7 @@ describe("il Risveglio e le abilità, a video", () => {
     expect(perCheNonEvolve(s, 0, 4)).toBeNull();
   });
 
-  it("le abilità che le regole raccontano con un messaggio si riconoscono, e chi le porta si trova", () => {
+  it("le abilità che le regole raccontano con un messaggio si riconoscono dal campo, e chi le porta si trova", () => {
     const mie = (s: StatoDuello, az: Azione) => {
       const dopo = esegui(s, 0, az);
       return dopo.registro.map((v) => [abilitaDellaVoce(v), v.lato]).filter(([a]) => a);
@@ -709,8 +711,10 @@ describe("il Risveglio e le abilità, a video", () => {
     expect(abilitaDellaVoce(v({ v: "evolve", carta: "grevo-risveglio", da: "grevo", posto: "attiva", costo: 4 }))).toBe("roccia-madre");
     expect(abilitaDellaVoce(v({ v: "evolve", carta: "fiammardo", da: "favillo", posto: "attiva", costo: 2 }))).toBeNull();
     expect(abilitaDellaVoce(v({ v: "messaggio", testo: "Passi il turno." }))).toBeNull();
-    // Il nome deve aprire la frase: dentro un'altra frase non conta.
-    expect(abilitaDellaVoce(v({ v: "messaggio", testo: `Niente ${nomeAbilita("fotosintesi")}: oggi no.` }))).toBeNull();
+    // Conta il campo scritto dalle regole, non la frase: una frase che comincia col nome
+    // dell'abilità ma non porta il campo non accende niente, e il campo vale anche con un'altra frase.
+    expect(abilitaDellaVoce(v({ v: "messaggio", testo: `${nomeAbilita("focolare")}: una frase qualunque.` }))).toBeNull();
+    expect(abilitaDellaVoce(v({ v: "messaggio", testo: "Le Germoglio si riprendono.", abilita: "fotosintesi" }))).toBe("fotosintesi");
   });
 
   it("le abilità dentro il colpo: Focolare (anche dalla panchina), Roccia madre, Ombra qualsiasi, coi numeri veri", () => {
@@ -746,9 +750,36 @@ describe("il Risveglio e le abilità, a video", () => {
     // Il colpo è già al minimo: con o senza Roccia madre fa gli stessi danni.
     const minimo = campo("medusella", "grevo-risveglio");
     expect(abilitaNelColpo(minimo, 0, calcolaColpoVista(minimo))).toEqual([]);
+    // Lo stesso per Focolare: Favillo (20) col Focolare dalla panchina contro uno Scudo da 30 fa
+    // 30 − 30, senza Focolare 20 − 30; tutti e due finiscono al colpo minimo.
+    const scudoFuoco = campo("favillo", "ondina", ["tizzone-risveglio"]);
+    scudoFuoco.giocatori[1].attiva!.scudo = { quanto: RIDUZIONE_SCUDO, fino: scudoFuoco.turno + 1 };
+    expect(calcolaColpoVista(scudoFuoco)).toBe(COLPO_MINIMO);
+    expect(abilitaNelColpo(scudoFuoco, 0, COLPO_MINIMO)).toEqual([]);
+    // Lo Sfondamento salta le riduzioni, Roccia madre compresa: la Pietra colpita la porta in campo,
+    // ma il colpo è quello di sempre.
+    const sfonda = campo("scattino-aggro-2", "ciottolo", [], ["grevo-risveglio"]);
+    expect(forma("scattino-aggro-2").attacco.effetto?.e).toBe("sfondamento");
+    expect(abilitaNelColpo(sfonda, 0, calcolaColpoVista(sfonda))).toEqual([]);
     // La vista non sa qualcosa che le regole sapevano: meglio niente che una spiegazione sbagliata.
     const fuoco = campo("tizzone-risveglio", "ondina");
     expect(abilitaNelColpo(fuoco, 0, calcolaColpoVista(fuoco) + 10)).toBeNull();
+  });
+
+  it("Ombra qualsiasi si nomina solo se il punto debole tolto cambiava i danni", () => {
+    // Medusella (10) su Penombra, debole alla Marea: col punto debole 20, senza 10. Qui si nomina.
+    const nuda = campo("medusella", "penombra", [], ["fosco-risveglio"]);
+    expect(abilitaNelColpo(nuda, 0, calcolaColpoVista(nuda))!.map((x) => x.abilita)).toEqual(["ombra-qualsiasi"]);
+    // Dietro lo Scudo (−30): 20 − 30 e 10 − 30 finiscono tutti e due al colpo minimo.
+    const scudo = campo("medusella", "penombra", [], ["fosco-risveglio"]);
+    scudo.giocatori[1].attiva!.scudo = { quanto: RIDUZIONE_SCUDO, fino: scudo.turno + 1 };
+    expect(calcolaColpoVista(scudo)).toBe(COLPO_MINIMO);
+    expect(abilitaNelColpo(scudo, 0, COLPO_MINIMO)).toEqual([]);
+    // Medusella confusa: 20 diventa 10, 10 diventa 0 e poi il minimo. Stessi danni, niente nome.
+    const confusa = campo("medusella", "penombra", [], ["fosco-risveglio"]);
+    confusa.giocatori[0].attiva!.stato = "confuso";
+    expect(calcolaColpoVista(confusa)).toBe(COLPO_MINIMO);
+    expect(abilitaNelColpo(confusa, 0, COLPO_MINIMO)).toEqual([]);
   });
 
   it("il filo del colpo: l'attacco lo apre, il primo danno lo chiude, ed è il colpo solo sull'attiva dell'altro", () => {
@@ -766,7 +797,7 @@ describe("il Risveglio e le abilità, a video", () => {
 
   it("un'abilità che scatta resta a schermo di più, e il tuo Risveglio non va svelto", () => {
     const v = (x: Partial<Voce> & Pick<Voce, "v">) => ({ lato: 0, testo: "", ...x }) as Voce;
-    const pioggia = v({ v: "messaggio", testo: `${nomeAbilita("piove-su-di-te")}: piove su ondina.` });
+    const pioggia = v({ v: "messaggio", testo: `${nomeAbilita("piove-su-di-te")}: piove su ondina.`, abilita: "piove-su-di-te" });
     expect(durataVoce(pioggia, false)).toBe(DURATA_ABILITA);
     expect(durataVoce(v({ v: "messaggio", testo: "Passi il turno." }), false)).toBeLessThan(DURATA_ABILITA);
     const risveglio = v({ v: "evolve", carta: "tizzone-risveglio", da: "tizzone", posto: "attiva", costo: 4 });
@@ -802,7 +833,7 @@ describe("il Risveglio e le abilità, a video", () => {
             }
             const a = v.v === "messaggio" ? abilitaDellaVoce(v) : null;
             if (a) segna(a);
-            // Il patto col testo delle regole: un messaggio che nomina un'abilità comincia col nome.
+            // Le regole segnano il campo su ogni messaggio che nomina un'abilità, e solo su quelli.
             if (v.v === "messaggio") {
               const nominata = ["focolare", "fotosintesi", "roccia-madre", "piove-su-di-te", "pesciolini-pulitori", "ombra-qualsiasi"].find((x) => v.testo.includes(nomeAbilita(x as Abilita)));
               expect(a, v.testo).toBe(nominata ?? null);

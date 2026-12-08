@@ -213,7 +213,12 @@ export interface Giocatore {
 }
 
 type DatiVoce =
-  | { v: "messaggio" }
+  /**
+   * Una frase e basta. `abilita` c'è quando la frase racconta un'abilità che ha appena fatto
+   * qualcosa (Fotosintesi, Piove su di te, Pesciolini pulitori): l'interfaccia accende chi la porta
+   * leggendo questo campo, non l'inizio della frase, che può cambiare.
+   */
+  | { v: "messaggio"; abilita?: Abilita }
   /** Solo il sorteggio di chi comincia: dentro il duello le monete non ci sono più. */
   | { v: "moneta"; testa: boolean }
   | { v: "pesca"; quante: number }
@@ -362,8 +367,8 @@ function registra(s: StatoDuello, voce: Voce): void {
   s.registro.push(voce);
 }
 
-function messaggio(s: StatoDuello, testo: string, lato: Lato | null = null): void {
-  registra(s, { v: "messaggio", lato, testo });
+function messaggio(s: StatoDuello, testo: string, lato: Lato | null = null, abilita?: Abilita): void {
+  registra(s, abilita ? { v: "messaggio", lato, testo, abilita } : { v: "messaggio", lato, testo });
 }
 
 function pesca(s: StatoDuello, lato: Lato, quante: number): number {
@@ -491,7 +496,7 @@ function applicaCondizione(s: StatoDuello, lato: Lato, c: Condizione): void {
   // Prima del sonno: chi non prende condizioni non dorme proprio, quindi non c'è un «appena
   // svegliato» da scrivere.
   if (immuneAlleCondizioni(s, lato, ig)) {
-    messaggio(s, `${nomeAbilita("pesciolini-pulitori")}: ${chi(s, lato, ig)} non prende condizioni.`, lato);
+    messaggio(s, `${nomeAbilita("pesciolini-pulitori")}: ${chi(s, lato, ig)} non prende condizioni.`, lato, "pesciolini-pulitori");
     return;
   }
   if (c === "addormentato" && ig.dormitaAlTurno === s.turno - 1) {
@@ -839,7 +844,7 @@ function fineTurno(s: StatoDuello): void {
       const ig = prendi(g, p)!;
       return forma(ig.carta).tipo === "germoglio" && ig.danni > 0;
     });
-    if (curate.length) messaggio(s, `${nomeAbilita("fotosintesi")}: le creature Germoglio si riprendono.`, giocato);
+    if (curate.length) messaggio(s, `${nomeAbilita("fotosintesi")}: le creature Germoglio si riprendono.`, giocato, "fotosintesi");
     for (const p of curate) cura(s, giocato, p, FOTOSINTESI);
   }
   // 2. Il veleno.
@@ -857,7 +862,7 @@ function fineTurno(s: StatoDuello): void {
   // registro direbbe che subisce 10 danni una creatura già KO.
   const suaAttiva = s.giocatori[altro(giocato)].attiva;
   if (suaAttiva && pvRimasti(suaAttiva) > 0 && abilitaInCampo(s, giocato, "piove-su-di-te")) {
-    messaggio(s, `${nomeAbilita("piove-su-di-te")}: piove su ${chi(s, altro(giocato), suaAttiva)}.`, giocato);
+    messaggio(s, `${nomeAbilita("piove-su-di-te")}: piove su ${chi(s, altro(giocato), suaAttiva)}.`, giocato, "piove-su-di-te");
     colpisci(s, altro(giocato), "attiva", PIOVE_SU_DI_TE);
   }
   // 5. Il sonno dura un turno di chi dorme: si sveglia alla fine del SUO turno, non di quello in cui

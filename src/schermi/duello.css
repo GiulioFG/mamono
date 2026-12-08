@@ -1055,6 +1055,11 @@
 .du-foglio-anteprima .carta {
   --w: clamp(112px, 32vw, 200px);
 }
+/* Sulla carta piccola accanto al menu il testo dell'abilità usciva a 5 px al telefono: lì restano
+   il nome e il segno, la frase intera la dicono «Dettagli» e il riquadro sotto il menu. */
+.du-foglio-anteprima .attacco--abilita .attacco-testo {
+  display: none;
+}
 .du-foglio-menu {
   flex: 1;
   min-width: 0;
@@ -1084,6 +1089,20 @@
   align-items: center;
   gap: 0.4em;
   width: 100%;
+}
+/* «Evolvi…» spenta (duello-fogli.ts) c'è solo per dire perché la creatura non cresce più, e la
+   velatura .4 di tutte le voci spente (gioco.css) portava quel perché a 1,6:1. Qui si legge a
+   pieno; che è spenta lo dicono il tratteggio e l'inchiostro più chiaro, come le forme spente del
+   foglio di Evolvi. Gli attacchi spenti restano come prima. */
+.du-sopra .voce-menu:disabled:has(.du-att--perche) {
+  opacity: 1;
+  color: var(--inchiostro-2);
+  outline: 1.5px dashed color-mix(in srgb, var(--inchiostro-2) 60%, transparent);
+  outline-offset: -3px;
+  background: rgba(0, 0, 0, 0.04);
+}
+.du-sopra .voce-menu:disabled:has(.du-att--perche) .voce-nota {
+  opacity: 1;
 }
 .du-att .costo {
   flex: none;
@@ -1569,6 +1588,11 @@
   border: 2px solid var(--inchiostro);
   text-shadow: none;
   box-shadow: 0 3px 0 var(--inchiostro);
+}
+/* Dalla panchina la scritta parte dentro la carta e non sopra: salendo, dal −34 px finirebbe
+   sull'attiva che sta appena sopra la tua panchina, e la coprirebbe per tutto l'annuncio. */
+.du-numero.abilita.abilita--panchina {
+  margin-top: 14px;
 }
 .du-numero.cond {
   font-size: 1.1rem;
