@@ -822,11 +822,13 @@
 /*
  * In preparazione le basi vanno giù gratis: la bolla del costo, piena, diceva 1 o 2 accanto al
  * mana a 0 e all'invito «gratis». Si attenua invece di sparire (il costo conta dal primo turno),
- * e intera resta nel dettaglio della carta; si spegne anche sulla copia che segue il dito. Dopo
- * «Pronto» `data-modo` cambia al primo ridisegno (circa 190 ms): fino ad allora resta spenta.
+ * e intera resta nel dettaglio della carta; si spegne anche sulle copie che seguono il dito o
+ * volano dalla mano al posto. Dopo «Pronto» `data-modo` cambia al primo ridisegno (circa 190 ms):
+ * fino ad allora resta spenta.
  */
 .duello[data-modo="preparazione"] .du-carta-mano .carta-costo,
-.duello[data-modo="preparazione"] .du-trascinata .carta-costo {
+.duello[data-modo="preparazione"] .du-trascinata .carta-costo,
+.duello[data-modo="preparazione"] .du-volante .carta-costo {
   opacity: 0.3;
 }
 /*

@@ -342,7 +342,9 @@ class SchermoDuello {
    * Un tocco (o A) in preparazione sulla carta `i` della mano, posata o no: la posa o la riprende.
    * Dopo «Pronto» non fa niente: `this.s` è già lo stato dopo `prepara`, la mano ha perso le carte
    * posate e `i` sarebbe un'altra carta. Una carta ripresa porta con sé il fuoco: il ridisegno lo
-   * lascerebbe alla stessa posizione della stessa fila, cioè sul mazzo, dove A non fa niente.
+   * lascerebbe alla stessa posizione della fila da cui è partita, su un'altra cosa o su niente
+   * (dall'attiva finiva sul mazzo, dove A non fa niente; dalla panchina restava in panchina o si
+   * perdeva).
    */
   private toccaPreparazione(i: number): void {
     if (this.modo !== "preparazione") return;
@@ -402,7 +404,8 @@ class SchermoDuello {
    * Dopo ogni attesa si guarda se hai lasciato il duello: la resa lo chiude, e qui non si riapre.
    * Una base toccata appena prima di «Pronto» sta ancora volando dalla mano, nascosta nel suo
    * posto (`posaInCampo`): si rimette in vista prima del giro, sennò farebbe il primo mezzo giro
-   * invisibile e a fine volo comparirebbe da sola, a faccia in su, mentre le altre si girano.
+   * invisibile e a fine volo comparirebbe da sola, a faccia in su, mentre le altre si girano. E il
+   * suo volo finisce subito: la copia, a faccia in su, volerebbe ancora sopra la carta che si gira.
    */
   private async confermaPreparazione(): Promise<void> {
     const { attiva, panchina } = this.prep;
@@ -423,6 +426,10 @@ class SchermoDuello {
       el.style.visibility = "";
       mie.push(el);
     });
+    // `finish` e non `remove`: `vola` toglie la copia da sé appena l'animazione finisce, e
+    // `posaInCampo` riparte subito (trova il modo cambiato e non fa `entra`). In preparazione le
+    // sole `.du-volo-carta` sono quelle di `posaInCampo`.
+    for (const v of this.t.strato.querySelectorAll<HTMLElement>(".du-volo-carta")) for (const a of v.getAnimations()) a.finish();
 
     this.s = s;
     this.modo = "riproduzione";
@@ -956,7 +963,12 @@ class SchermoDuello {
     };
     // Una carta coperta non si guarda da vicino: di quelle dell'avversario si vedrebbe la faccia.
     const quale = (e: Event) => (e.target as HTMLElement).closest<HTMLElement>(".du-tavolo .cr[data-ig]:not(.cr--coperta), .du-tavolo .du-carta-mano");
+    // Ogni pressione nuova spegne `ignoraClic`: il clic del rilascio della pressione lunga arriva
+    // sempre prima del pointerdown dopo. Spesso quel clic non arriva a consumarlo: chiude il
+    // dettaglio (il velo è sotto il dito), si toglie dal documento e `clic` esce prima; o non c'è
+    // proprio (il sistema annulla il tocco). Acceso, il flag si mangiava il tocco successivo.
     const giu = (e: PointerEvent) => {
+      this.ignoraClic = false;
       if (e.pointerType !== "mouse") r.classList.remove("tastiera");
       const el = quale(e);
       if (!el || e.button !== 0) return;
@@ -1049,6 +1061,9 @@ class SchermoDuello {
    *   gestore di un bottone del foglio («Riprendi», una voce di menu) lo toglie dal documento
    *   prima che il clic risalga fin qui, e `sopra.contains` lo dava per un tocco sul tavolo, cioè
    *   per `saltaAttesa` della riproduzione appena ripartita (la scoperta durava 167 ms invece di 1,3 s).
+   * - `ignoraClic` (il rilascio di una pressione lunga) si consuma solo dopo questi controlli: il
+   *   clic che chiude il dettaglio esce prima e lo lascia acceso. Lo spegne il pointerdown dopo
+   *   (`giu` in `collegaComandi`), sennò il tocco successivo andava perso.
    */
   private clic(e: MouseEvent): void {
     if (this.trascina?.attivo) return;
