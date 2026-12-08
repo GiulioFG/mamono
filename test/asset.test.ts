@@ -6,7 +6,7 @@ import { PERSONAGGI } from "../src/avventura/personaggi.ts";
 import { REGIONI } from "../src/avventura/regioni.ts";
 import { MUSICHE, SUONI } from "../src/audio/elenco.ts";
 import { NOME_LUNGO, leggiNomi, modelloNomi, righeMancanti } from "../src/asset/nomi.ts";
-import { CREATURE } from "../src/dati/creature.ts";
+import { CREATURE, ID_CREATURE } from "../src/dati/creature.ts";
 import { FORME, ID_DI_PRIMA, ID_FORME, formeDellaLinea } from "../src/carte/forme.ts";
 import { idDiPrima } from "../src/carte/id-di-prima.ts";
 
@@ -378,12 +378,37 @@ describe("le forme che hanno tenuto il nome di prima, scritte a schema", () => {
     for (const id of SPARITE) expect(testo, id).not.toContain(`\`${id}\``);
   });
 
-  it("la riga a schema di una forma sparita non si converte: è un id che non c'è, scritto com'è", () => {
+  it("senza gli id della Spedizione, la riga a schema di una forma sparita non si converte: è un id che non c'è, scritto com'è", () => {
     const { nomi, righe, problemi } = leggiNomi("tizzone-aggro-1 = Rocciaccio", tutti);
     expect(nomi.size).toBe(0);
     expect(righe.size).toBe(0);
     expect(problemi).toHaveLength(1);
     expect(problemi[0].perche).toMatch(/^«tizzone-aggro-1» non è né una carta né una forma/);
+  });
+
+  it("un id della Spedizione in nomi.txt non è un errore e non riceve suggerimenti: il LEGGIMI dice di lasciarlo", () => {
+    // Le sparite sono esattamente le creature della Spedizione che non sono più carte.
+    expect(ID_CREATURE.filter((id) => !tutti.includes(id)).sort()).toEqual([...SPARITE].sort());
+    const testo = SPARITE.map((id, k) => `${id} = Nome${String.fromCharCode(65 + k)}`).join("\n");
+    const letti = leggiNomi(testo, tutti, ID_CREATURE);
+    expect(letti.problemi).toEqual([]);
+    expect([...letti.righe]).toEqual(SPARITE);
+    expect(letti.nomi.get("grevone")).toBe("NomeD");
+    // La riga a schema arriva all'id vero, come nel gioco, e anche lei senza avvisi.
+    const schema = leggiNomi("tizzone-aggro-1 = Rocciaccio", tutti, ID_CREATURE);
+    expect(schema.problemi).toEqual([]);
+    expect(schema.nomi.get("tizzonante")).toBe("Rocciaccio");
+    // Un id sbagliato resta sbagliato, e il suggerimento non propone mai una creatura solo della Spedizione.
+    const sbagliato = leggiNomi("grevonee = Boh", tutti, ID_CREATURE);
+    expect(sbagliato.problemi).toHaveLength(1);
+    for (const id of SPARITE) expect(sbagliato.problemi[0].perche, id).not.toContain(`«${id}»`);
+    const leggi = leggimi(analizza([]), { scritti: letti.nomi, problemi: letti.problemi, righe: letti.righe });
+    expect(leggi).toContain("Queste righe vanno bene così, anche se non sono più carte dell'avventura");
+    for (const id of SPARITE) expect(leggi, id).toContain(`\`${id}\``);
+    expect(leggi).not.toContain("Da sistemare in `nomi.txt`");
+    expect(leggi).not.toContain("forse");
+    // Le loro righe non sono da aggiungere né contano fra le carte o le forme scritte.
+    expect(leggi).toContain(`Nomi scritti: **0** su ${ID_CARTE.length} carte e **0** su ${ID_FORME.length} forme evolute.`);
   });
 
   it("se ci sono tutte e due le righe vince quella con l'id vero, prima o dopo che stia", () => {

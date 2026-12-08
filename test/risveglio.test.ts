@@ -132,6 +132,12 @@ describe("le forme risvegliate (brief del gameplay nuovo, §4.4)", () => {
       expect(new Set(Object.values(quanti)).size, `${m.id}: ${JSON.stringify(quanti)}`).toBe(1);
     }
   });
+
+  it("gli sfidanti hanno almeno 6 basi, più del minimo di 4 che vale per i mazzi di chi gioca", () => {
+    // È il patto del brief delle vie (§11), scritto in testa a `avversari.ts`: un mazzo di
+    // sfidante a 5 basi passerebbe il controllo qui sopra.
+    for (const a of AVVERSARI) expect(a.mazzo.filter(eBase).length, a.id).toBeGreaterThanOrEqual(6);
+  });
 });
 
 describe("il Risveglio nel duello", () => {
@@ -342,6 +348,19 @@ describe("la fine del turno a ordine fisso (§5)", () => {
     expect(esegui(senza, 0, { a: "passa" }).registro.filter((v) => v.v === "ko").map((v) => v.lato).sort()).toEqual([0, 1]);
   });
 
+  it("la pioggia non cade su chi il veleno ha già portato a 0 PV: niente messaggio, niente danno, un premio solo", () => {
+    // Grevo di Rino avvelenato a 10 PV, Nembino risvegliato in campo: il veleno lo finisce al
+    // secondo passo, e al quarto la pioggia non ha più nessuno da bagnare.
+    const sua = { ...inGioco("grevo", forma("grevo").pv - 10), veleno: true };
+    const s = tavolo({ mio: inGioco("nembino-risveglio"), suo: sua, panchinaSua: [inGioco("favillo")] });
+    expect(danniAFineTurno(s, 0, 1, sua, true)).toBe(forma("grevo").pv);
+    const t = esegui(s, 0, { a: "passa" });
+    expect(messaggi(t).filter((m) => m.startsWith(nomeAbilita("piove-su-di-te")))).toEqual([]);
+    expect(t.registro.filter((v) => v.v === "danno").map((v) => v.quanto)).toEqual([10]);
+    expect(t.registro.filter((v) => v.v === "ko").map((v) => v.lato)).toEqual([1]);
+    expect(t.giocatori[0].premiPresi).toBe(1);
+  });
+
   it("nei duelli veri le previsioni della fine del turno sono quelle delle regole, creatura per creatura", () => {
     // Prima di ogni mossa dell'IA: cosa direbbe `danniAFineTurno` se il turno finisse adesso, e
     // cosa fa davvero la fine del turno (`passa`). I mazzi iniziali hanno Nembino e Muschietto,
@@ -423,6 +442,28 @@ describe("l'IA con il Risveglio e le abilità", () => {
       expect(mossaIA(s(inGioco("nembino-risveglio"), [inGioco("grevo")]), 0, livello), `livello ${livello}`).toEqual({ a: "attacca" });
       // Chi entrerebbe cade prima di lei: niente ritirata.
       expect(mossaIA(s(inGioco("nembino-risveglio", forma("nembino-risveglio").pv - 30), [inGioco("favillo", 40)]), 0, livello).a, `livello ${livello}`).not.toBe("ritirata");
+    }
+  });
+
+  it("non conta la pioggia di chi attacca se il contraccolpo lo manda KO durante l'attacco", () => {
+    // Premi 2 a 2. Nembino risvegliato a 20 PV contro Grevo risvegliato addormentato, a 10 PV più
+    // del colpo, con un contraccolpo di 20: l'attacco lo lascia a 10, ma il contraccolpo manda KO
+    // Nembino, la pioggia non cade e Rino prende l'ultimo premio. Passando, la pioggia lo porta a
+    // un colpo, lui dorme, e il turno dopo si vince (la tabella della revisione del passo A).
+    const s = (contraccolpo: boolean) => {
+      const t = tavolo({ mio: inGioco("nembino-risveglio", forma("nembino-risveglio").pv - 20), suo: { ...inGioco("grevo-risveglio"), stato: "addormentato" }, panchinaMia: [inGioco("favillo")], mana: 0 });
+      const [g, a] = t.giocatori;
+      g.premiPresi = a.premiPresi = 2;
+      a.attiva!.danni = forma("grevo-risveglio").pv - (dannoAtteso(t, 0, g.attiva!, a.attiva!) + 10);
+      if (contraccolpo) a.attiva!.contraccolpo = { quanto: 20, fino: t.turno };
+      return t;
+    };
+    expect(esegui(s(true), 0, { a: "attacca" }).vincitore).toBe(1);
+    for (const livello of [2, 3] as Livello[]) {
+      expect(mossaIA(s(true), 0, livello).a, `livello ${livello}`).not.toBe("attacca");
+      // Senza contraccolpo Nembino resta in piedi, piove, e l'attacco vince: lì attacca.
+      expect(mossaIA(s(false), 0, livello), `livello ${livello}`).toEqual({ a: "attacca" });
+      expect(esegui(s(false), 0, { a: "attacca" }).vincitore).toBe(0);
     }
   });
 

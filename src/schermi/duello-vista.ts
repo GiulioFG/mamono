@@ -1,5 +1,5 @@
 import type { IdSuono } from "../audio/elenco.ts";
-import { carta, nomeTipo, testoAttacco } from "../carte/carte.ts";
+import { carta, nomeAbilita, nomeTipo, testoAttacco } from "../carte/carte.ts";
 import { costoEvoluzione, eRisvegliata, evoluzioniDi, forma, NOMI_VIA } from "../carte/forme.ts";
 import type { Attacco, CartaAiuto, Condizione } from "../carte/modello.ts";
 import {
@@ -19,6 +19,7 @@ import {
   calcolaColpo,
   costoEvolvere,
   COSTO_RITIRATA,
+  debolezzaIn,
   giroDi,
   MANA_MASSIMO,
   MANA_RETE,
@@ -924,11 +925,18 @@ export function opzioneRitirata(s: StatoDuello, lato: Lato): OpzioneRitirata | n
   return { costo, mosse, motivo };
 }
 
-/** «Debole a Brace (×2)» e simili, per il dettaglio di una creatura (carta o forma). */
-export function debolezzaResistenza(id: string): string {
+/**
+ * «Debole a Brace (×2)» e simili, per il dettaglio di una creatura (carta o forma) di `lato`. La
+ * debolezza è quella di adesso (`debolezzaIn`), come nel conto dei danni: con Ombra qualsiasi in
+ * campo un'Ombra non ne ha, e il dettaglio lo dice invece di promettere un ×2 che non arriva.
+ */
+export function debolezzaResistenza(s: StatoDuello, lato: Lato, id: string): string {
   const c = forma(id);
   const res = c.resistenza ? ` · resiste a ${nomeTipo(c.resistenza)} (−${SCONTO_RESISTENZA})` : "";
-  return `debole a ${nomeTipo(c.debolezza)} (×2)${res}`;
+  const deb = debolezzaIn(s, lato, c)
+    ? `debole a ${nomeTipo(c.debolezza)} (×2)`
+    : `nessuna debolezza: ${nomeAbilita("ombra-qualsiasi")} toglie quella a ${nomeTipo(c.debolezza)}`;
+  return `${deb}${res}`;
 }
 
 /** Com'è finita per chi gioca. */

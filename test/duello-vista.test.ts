@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { AVVERSARI, avversario } from "../src/avventura/avversari.ts";
+import { nomeAbilita, nomeTipo } from "../src/carte/carte.ts";
 import { evoluzioniDi, forma } from "../src/carte/forme.ts";
 import { MAZZI_INIZIALI } from "../src/carte/mazzi.ts";
 import { mossaIA, preparaIA, type Livello } from "../src/duello/ia.ts";
@@ -20,6 +21,7 @@ import { DANNO_VELENO, TRAMONTO_DAL_GIRO, TRAMONTO_PER_GIRO } from "../src/carte
 import { htmlSegnoVia } from "../src/schermi/carta-vista.ts";
 import {
   applicaVoce,
+  debolezzaResistenza,
   durataVoce,
   formeRaggiungibili,
   indicatoreGiro,
@@ -477,6 +479,22 @@ describe("suoni e tempi", () => {
 });
 
 describe("i segni del duello a video", () => {
+  it("il dettaglio dice la debolezza di adesso: con Ombra qualsiasi in campo un'Ombra non ne ha", () => {
+    const s = tavoloVista();
+    const ig = (id: number, carta: string): InGioco => ({ id, carta, danni: 0, veleno: false, stato: null, entrataAlTurno: 0 });
+    s.giocatori[0].attiva = ig(1, "penombra");
+    s.giocatori[1].attiva = ig(2, "penombra");
+    const debole = `debole a ${nomeTipo("marea")} (×2)`;
+    expect(debolezzaResistenza(s, 0, "penombra")).toBe(debole);
+    // Fosco risvegliato nella tua panchina: la tua Penombra non è più debole, e il dettaglio lo dice.
+    s.giocatori[0].panchina = [ig(3, "fosco-risveglio"), ig(4, "favillo")];
+    expect(debolezzaResistenza(s, 0, "penombra")).toBe(`nessuna debolezza: ${nomeAbilita("ombra-qualsiasi")} toglie quella a ${nomeTipo("marea")}`);
+    expect(debolezzaResistenza(s, 0, "fosco-risveglio")).toMatch(/^nessuna debolezza/);
+    // Le creature degli altri tipi restano deboli; e quella dell'altro lato non ne approfitta.
+    expect(debolezzaResistenza(s, 0, "favillo")).toBe(`debole a ${nomeTipo("ombra")} (×2)`);
+    expect(debolezzaResistenza(s, 1, "penombra")).toBe(debole);
+  });
+
   it("il segno della via: sagoma, lettera e pallini diversi per via e fase, e il nome intero per chi non vede i colori", () => {
     const sagoma = (h: string) => h.match(/<(path|circle) class="segno-via-sagoma"[^>]*>/)![0];
     const pallini = (h: string) => h.match(/segno-via-fase/g)!.length;

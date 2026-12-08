@@ -791,7 +791,11 @@ function iniziaTurno(s: StatoDuello, lato: Lato): void {
  *
  * L'ordine conta perché la cura viene prima: una Germoglio avvelenata a 10 PV con la Fotosintesi
  * resta a 10 e non cade. `fineTurno` fa gli stessi passi, scrivendoli nel registro; un test
- * confronta le due su duelli interi.
+ * confronta le due su duelli interi. La pioggia non cade su chi il veleno ha già portato a 0 PV.
+ *
+ * `piove` dice se chi ha giocato avrà la pioggia in campo a fine turno; di solito è quello che c'è
+ * adesso. L'IA lo cambia quando prevede un attacco in cui il contraccolpo manda KO la creatura
+ * della pioggia: lì cade prima della fine del turno, e la sua pioggia con lei.
  */
 export function danniAFineTurno(
   s: StatoDuello,
@@ -799,11 +803,12 @@ export function danniAFineTurno(
   lato: Lato,
   c: Pick<InGioco, "carta" | "danni" | "veleno">,
   attiva: boolean,
+  piove = abilitaInCampo(s, giocato, "piove-su-di-te"),
 ): number {
   let danni = c.danni;
   if (lato === giocato && forma(c.carta).tipo === "germoglio" && abilitaInCampo(s, giocato, "fotosintesi")) danni = Math.max(0, danni - FOTOSINTESI);
   if (attiva && c.veleno) danni += DANNO_VELENO;
-  if (attiva && lato !== giocato && abilitaInCampo(s, giocato, "piove-su-di-te")) danni += PIOVE_SU_DI_TE;
+  if (attiva && lato !== giocato && piove && danni < forma(c.carta).pv) danni += PIOVE_SU_DI_TE;
   return danni;
 }
 
@@ -846,8 +851,10 @@ function fineTurno(s: StatoDuello): void {
   // 3. La Burrasca (fase 3 del brief, con gli eventi): qui, fra il veleno e la pioggia, l'attiva di
   //    chi ha giocato prenderà i suoi 10. Da scrivere anche in `danniAFineTurno`.
   // 4. Piove su di te: sempre 10, come il veleno (niente riduzioni, niente minimo, niente Tramonto).
+  // Non su chi il veleno ha appena portato a 0 PV: resta in campo fino al sesto passo, ma il
+  // registro direbbe che subisce 10 danni una creatura già KO.
   const suaAttiva = s.giocatori[altro(giocato)].attiva;
-  if (suaAttiva && abilitaInCampo(s, giocato, "piove-su-di-te")) {
+  if (suaAttiva && pvRimasti(suaAttiva) > 0 && abilitaInCampo(s, giocato, "piove-su-di-te")) {
     messaggio(s, `${nomeAbilita("piove-su-di-te")}: piove su ${chi(s, altro(giocato), suaAttiva)}.`, giocato);
     colpisci(s, altro(giocato), "attiva", PIOVE_SU_DI_TE);
   }

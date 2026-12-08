@@ -2,7 +2,7 @@ import { carta } from "../carte/carte.ts";
 import { forma } from "../carte/forme.ts";
 import type { Condizione } from "../carte/modello.ts";
 import type { Lato, Posto, StatoDuello, InGioco } from "../duello/regole.ts";
-import { MANA_MASSIMO, POSTI_PANCHINA, PREMI, pvRimasti } from "../duello/regole.ts";
+import { MANA_MASSIMO, POSTI_PANCHINA, PREMI, debolezzaIn, pvRimasti } from "../duello/regole.ts";
 import { coloreDi } from "../grafica/icone.ts";
 import { esc } from "./app.ts";
 import { aspettoDelLato, aspettoVisibile, htmlArte, htmlCarta, htmlDorso, htmlSegnoRisveglio, htmlSegnoVia, nomeInTesta } from "./carta-vista.ts";
@@ -217,11 +217,12 @@ function aggiornaCreatura(el: HTMLElement, ig: InGioco, s: StatoDuello, lato: La
   }
   el.classList.toggle("cr--protetta", !!(ig.corazza && ig.corazza.fino >= s.turno) || !!(ig.scudo && ig.scudo.fino >= s.turno));
 
-  // Il segno sull'attiva: quanto le fa male l'attiva che ha davanti.
+  // Il segno sull'attiva: quanto le fa male l'attiva che ha davanti. La debolezza è quella di
+  // adesso, come nel conto dei danni: con Ombra qualsiasi in campo un'Ombra non prende il ×2.
   let nota = "";
   if (posto === "attiva" && contro) {
     const tipo = forma(contro.carta).tipo;
-    if (c.debolezza === tipo) nota = `<span class="cr-nota-debole" title="Debole al tipo dell'avversaria: danni ×2">×2</span>`;
+    if (debolezzaIn(s, lato, c) === tipo) nota = `<span class="cr-nota-debole" title="Debole al tipo dell'avversaria: danni ×2">×2</span>`;
     else if (c.resistenza === tipo) nota = `<span class="cr-nota-resiste" title="Resiste al tipo dell'avversaria: danni −20">−20</span>`;
   }
   const notaEl = el.querySelector<HTMLElement>(".cr-nota")!;

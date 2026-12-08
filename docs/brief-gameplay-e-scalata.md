@@ -227,12 +227,14 @@ di una meccanica dei Pokémon, e un nome tuo tiene il gioco originale.
   i numeri di `VALORI.md`, come chiede la guida, dalla fase 1 non tornano più (l'attacco non ha più
   un costo): il LEGGIMI li segnala da ridisegnare. Conviene ritoccarli dopo la fase 2, che cambia
   anche PV e danni.
-- **Sei forme col tuo nome spariscono**: tizzonante, muschione, grevone, nembone, scogliera,
-  foscuro. Spariscono anche selvarbo e marosone, che un nome non ce l'hanno.
+- **Sei forme col tuo nome spariscono dall'avventura**: tizzonante, muschione, grevone, nembone,
+  scogliera, foscuro. Spariscono anche selvarbo e marosone, che un nome non ce l'hanno.
   - Ogni linea ha un'evoluta di prima col tuo nome, quindi qualunque base diventi «solo base» ne
     perde una.
-  - Le righe restano in `nomi.txt`, perché il gioco non lo riscrive mai, e il LEGGIMI le segnala
-    come non più usate.
+  - Restano però creature della **Spedizione**, che prende i nomi dallo stesso `nomi.txt`: le loro
+    righe sono ancora buone. Il gioco non riscrive mai il file, e il LEGGIMI le nomina a parte,
+    «vanno bene così», non fra quelle da sistemare (corretto dopo la revisione del passo A: prima
+    diceva «non più usate», che non era vero).
   - Se vuoi, quel nome lo dai alla forma risvegliata. Ha la sua riga (per esempio
     `tizzone-risveglio`), e finché è vuota si chiama come la base.
 - **Il disegno della forma risvegliata.** Può avere il suo (`asset/carte/tizzone-risveglio.svg`);
@@ -1059,6 +1061,33 @@ umanoide–spirito 41–44% (50–53%), umanoide–bestia 35–39% (40–44%), s
   test);
   la durata non cambia (5,4 giri). A 6 la bestia passa dall'altra parte: perde il 66–69%.
 
+### Correzioni della revisione del passo A
+
+*Una revisione indipendente del passo A ha trovato un errore nel controllo dei nomi, due previsioni
+dell'IA e due segni a video che non guardavano la debolezza di adesso, e tre buchi nei test.*
+
+- **`nomi.txt` e la Spedizione.** Le righe delle 8 forme sparite (tizzonante, grevone…) il LEGGIMI
+  le dava «da sistemare», e per tre suggeriva un altro id («forse «grevo»?»): chi seguiva il
+  consiglio toglieva il nome a una creatura della Spedizione, o lo dava alla base. Ora
+  `scripts/asset.ts` passa al controllo anche gli id della Spedizione (`ID_CREATURE`, letti da
+  `src/dati` senza toccarlo): quelle righe sono buone, non ricevono suggerimenti, e il LEGGIMI le
+  nomina a parte («lasciale come sono»). Corretto il §4.5, che diceva «non più usate».
+- **La pioggia di chi attacca e il contraccolpo.** L'IA contava la pioggia anche quando il
+  contraccolpo del difensore mandava KO la creatura che la porta, durante l'attacco: a premi 2 a 2
+  attaccava per un KO a fine turno che non arrivava, e regalava l'ultimo premio. Ora la pioggia
+  conta solo se a fine turno c'è ancora qualcuno che la porta (`danniAFineTurno` ha un parametro
+  per dirlo).
+- **La pioggia su chi è già a 0 PV.** Se il veleno finiva l'attiva, la pioggia le cadeva addosso lo
+  stesso: «subisce 10 danni» su una creatura già KO. Ora salta lei, e la previsione dice lo stesso.
+- **La debolezza a video.** Il «×2» sul campo e il dettaglio della creatura guardavano la debolezza
+  scritta: con Ombra qualsiasi in campo promettevano un ×2 che non arriva. Ora usano `debolezzaIn`,
+  e il dettaglio dice «nessuna debolezza: Ombra qualsiasi toglie quella a Marea». Lo stesso per
+  l'Esca nell'IA.
+- **I test**: il Furto torna provato, con una forma finta (`test/furto.test.ts`); gli sfidanti
+  devono avere almeno 6 basi, non 4; un id della Spedizione in `nomi.txt` non è un errore.
+- **Le misure non si muovono**: `scripts/misure-vie.ts tutto` sui semi 0 e 1, prima e dopo, dà le
+  stesse righe una per una. I due casi della pioggia sono rari nei duelli delle misure.
+
 ### Cosa resta aperto
 
 - **Per il passo B (la taratura dei ruoli).** L'umanoide è il ruolo più debole: perde il 61–65%
@@ -1072,15 +1101,20 @@ umanoide–spirito 41–44% (50–53%), umanoide–bestia 35–39% (40–44%), s
   coppia sui tre mazzi insieme (57%), ma lo spirito Utility di Ondina resta debole.
 - **Il tetto di +40** non scatta mai coi numeri di oggi. E **nessuna bestia ha la Carica**, quindi i
   +20 del Risveglio come evoluzione sono una regola pronta che oggi non si vede.
-- **Il Furto non è più su nessuna forma**: stava sulle forme sparite.
+- **Il Furto non è più su nessuna forma**: stava sulle forme sparite. Il ramo resta nelle regole e
+  nell'IA, e `test/furto.test.ts` lo prova prestandolo a una forma finta.
+- **La pioggia sulla creatura promossa.** Se l'attacco manda KO il difensore e l'avversario promuove
+  una creatura che la pioggia finisce, l'IA non conta quel premio in più. Non l'ho aggiunto: chi
+  entra lo sceglie l'avversario, quindi il premio è sicuro solo se la pioggia finirebbe chiunque
+  in panchina, e col Richiamo e i colpi alla panchina il conto di chi resta si intreccia. È una
+  sottostima: al più una mossa un po' meno buona, mai una partita regalata.
 - **Per il passo C (la veste).** Il segno del Risveglio (una stella), il colore della carta
   risvegliata, come si annuncia un'abilità a video, il «senza evolvere» della sfida di una via sola
   dopo un Risveglio; e la misura di quanti duelli arrivano al primo Risveglio, per tarare il premio
   dell'obiettivo.
-- **Per la fase 4 (gli asset).** Le righe delle 8 forme sparite restano in `nomi.txt`, e il LEGGIMI
-  le dà come errori «da sistemare», con un «forse «grevo»?» che manderebbe il nome di Grevone alla
-  base: il §4.5 vuole che le segnali come non più usate. Mancano anche le righe e i disegni delle
-  risvegliate: finché non ci sono, la risvegliata usa il disegno della base. Il LEGGIMI e
+- **Per la fase 4 (gli asset).** Mancano le righe e i disegni delle risvegliate: finché non ci
+  sono, la risvegliata usa il disegno della base. (Le righe delle 8 forme sparite in `nomi.txt` non
+  sono più un problema: vedi «Correzioni della revisione del passo A».) Il LEGGIMI e
   `VALORI.md` sono rigenerati con `node scripts/asset.ts`; nel LEGGIMI ho solo corretto i due
   passaggi che il passo A aveva reso falsi (le forme per base, e le 13 forme col nome di prima con
   un esempio che c'è ancora).

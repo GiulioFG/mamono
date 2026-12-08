@@ -62,17 +62,25 @@ export interface GruppoNomi {
  * fa il gioco, che il controllo lo lascia a `npm run asset`). Nei `nomi` ci sono solo le righe
  * col nome scritto: quelle vuote sono il punto di partenza, non un errore.
  *
+ * `spedizione` sono gli id delle creature della Spedizione (`dati/creature.ts`), che prende i nomi
+ * dallo stesso file. Una riga con uno di quegli id è buona anche se non è una carta: senza, le 8
+ * evolute di prima che l'avventura ha perso con la fase 2 del brief del gameplay nuovo (§4.5) e la
+ * Spedizione no (tizzonante, grevone…) risultavano «da sistemare», con un «forse «grevo»?» che
+ * avrebbe dato il nome di Grevone alla base, nella Spedizione e nell'avventura.
+ *
  * Una delle forme che hanno tenuto l'id di prima, scritta a schema (`ciottolo-aggro-1 = Nome`),
  * vale per l'id vero (`macigno`), nel gioco come nel controllo, con un avviso che lo dice: chi
  * scrive le righe delle forme le costruisce dalla regola, e prima la riga spariva in silenzio. Se
  * ci sono tutte e due le righe e dicono nomi diversi, vince quella con l'id vero, dovunque stia:
  * è l'id che resta (nei salvataggi, nel nome del file), l'altra è una comodità.
  *
- * Dalla fase 2 del brief del gameplay nuovo (§4.5) 8 di quelle 21 forme non ci sono più: nel
- * controllo la loro riga a schema non si converte, perché l'id vero non esiste, e resta un id
- * sconosciuto col suo nome com'è scritto. Dirlo «non più usato» è il lavoro degli asset (fase 4).
+ * Dalla fase 2 del brief del gameplay nuovo (§4.5) 8 di quelle 21 forme non sono più carte. La loro
+ * riga a schema (`tizzone-aggro-1`) vale per l'id vero se la Spedizione lo ha ancora, come già fa il
+ * gioco, che legge senza `ids`, e senza avviso: il LEGGIMI elenca a parte le righe che valgono solo
+ * per la Spedizione, e non sono da sistemare. Se l'id vero non c'è da nessuna parte, la riga resta
+ * un id sconosciuto.
  */
-export function leggiNomi(testo: string, ids?: readonly string[]): NomiLetti {
+export function leggiNomi(testo: string, ids?: readonly string[], spedizione: readonly string[] = []): NomiLetti {
   const nomi = new Map<string, string>();
   const righe = new Set<string>();
   const rigaDi = new Map<string, number>();
@@ -80,6 +88,8 @@ export function leggiNomi(testo: string, ids?: readonly string[]): NomiLetti {
   const daSchema = new Set<string>();
   const problemi: ProblemaNome[] = [];
   const esistono = ids ? new Set(ids) : null;
+  const diSpedizione = new Set(spedizione);
+  const buono = (id: string) => !esistono || esistono.has(id) || diSpedizione.has(id);
   testo
     .replace(/^﻿/, "")
     .split(/\r?\n/)
@@ -93,16 +103,16 @@ export function leggiNomi(testo: string, ids?: readonly string[]): NomiLetti {
         return;
       }
       const scritto = r.slice(0, uguale).trim().toLowerCase();
-      const schema = Object.hasOwn(ID_DI_PRIMA, scritto) && (!esistono || esistono.has(ID_DI_PRIMA[scritto]));
+      const schema = Object.hasOwn(ID_DI_PRIMA, scritto) && buono(ID_DI_PRIMA[scritto]);
       const id = schema ? ID_DI_PRIMA[scritto] : scritto;
       const nome = r.slice(uguale + 1).trim();
-      if (esistono && !esistono.has(id)) {
+      if (!buono(id)) {
         const forse = piuVicino(id, ids!);
         problemi.push({ riga, perche: `«${id}» non è né una carta né una forma${forse ? `: forse «${forse}»?` : ""} (la parte prima di «=» non si cambia)` });
         return;
       }
       righe.add(id);
-      if (schema) {
+      if (schema && (!esistono || esistono.has(id))) {
         problemi.push({ riga, perche: `«${scritto}» va bene, ma questa forma ha tenuto il nome di prima: l'id vero è «${id}», e il nome vale per lei` });
       }
       if (!nome) return;

@@ -189,8 +189,8 @@ const TENUTA_MASSIMA = 5;
  * fase 2 (4); dalla bestia il Risveglio (4). Quali ci sono lo dice `evoluzioniDi`, che sa i ruoli. I due passi nello stesso turno ci sono perché `possibili` offre di evolvere anche la
  * forma appena evoluta. Fino alla seconda revisione della fase 1 qui c'era solo la forma più
  * economica: a 6 mana con una base e la mano vuota, Peso e Gelo che gli toglievano la fase 2
- * valevano 0 invece di 3. Le sue carte non le guarda: costano da 1 a 3, le basi 1 o 2, e un mana a
- * carta è la stima onesta.
+ * valevano 0 invece di 3. Le sue carte non le guarda: gli aiuti costano da 1 a 3, le basi da 1 a 3,
+ * la leggendaria 6, e un mana a carta è la stima onesta.
  */
 function crescita(s: StatoDuello, lato: Lato): { carte: number; strade: number[][][] } {
   const g = s.giocatori[lato];
@@ -472,18 +472,22 @@ function valutaAttacco(s: StatoDuello, lato: Lato, bersaglio: number | undefined
   const cadeSua = e?.e === "panchina" && bersaglio !== undefined && pvRimasti(av.panchina[bersaglio]) <= e.quanto ? 1 : 0;
   const presiSubito = (ko ? 1 : 0) + cadeSua;
   const vinceSubito = presiSubito > 0 && (presiSubito >= PREMI - g.premiPresi || 1 + av.panchina.length - presiSubito <= 0);
+  // L'attaccante dopo il colpo: il contraccolpo del difensore lo può mandare KO durante l'attacco.
+  const contro = dif.contraccolpo && dif.contraccolpo.fino >= s.turno && !richiamata ? dif.contraccolpo.quanto : 0;
+  const cura = e?.e === "rigenera" ? e.quanto : 0;
+  const pvAtt = forma(att.carta).pv;
+  const pvDopo = Math.min(pvAtt, pvRimasti(att) - contro + cura);
   // Il difensore in piedi a fine turno: il veleno che aveva o che il colpo gli dà, e la pioggia.
+  // Se è l'attaccante a portare la pioggia e il contraccolpo lo manda KO, alla fine del turno non
+  // c'è più: senza questo l'IA attaccava contando un KO che non arriva, e regalava la partita.
   const avvelena = e?.e === "condizione" && e.condizione === "avvelenato" && !amuleto && !immune;
-  const danniDif = danniAFineTurno(s, lato, altro(lato), { carta: dif.carta, danni: dif.danni + danno, veleno: dif.veleno || avvelena }, true);
+  const piove = abilitaInCampo(s, lato, "piove-su-di-te") && (pvDopo > 0 || g.panchina.some((ig) => forma(ig.carta).abilita === "piove-su-di-te"));
+  const danniDif = danniAFineTurno(s, lato, altro(lato), { carta: dif.carta, danni: dif.danni + danno, veleno: dif.veleno || avvelena }, true, piove);
   const cadeAFine = !ko && !vinceSubito && danniDif >= forma(dif.carta).pv ? 1 : 0;
   const presi = presiSubito + cadeAFine;
   const vince = presi > 0 && (presi >= PREMI - g.premiPresi || 1 + av.panchina.length - presi <= 0);
   // I premi che l'attacco regala: il contraccolpo del difensore, e la fine del turno (che non
   // arriva se l'attacco fa vincere subito; il veleno no, se l'attaccante torna in panchina).
-  const contro = dif.contraccolpo && dif.contraccolpo.fino >= s.turno && !richiamata ? dif.contraccolpo.quanto : 0;
-  const cura = e?.e === "rigenera" ? e.quanto : 0;
-  const pvAtt = forma(att.carta).pv;
-  const pvDopo = Math.min(pvAtt, pvRimasti(att) - contro + cura);
   const torna = e?.e === "colpisci-e-torna" && bersaglio !== undefined;
   const danniAtt = danniAFineTurno(s, lato, lato, { carta: att.carta, danni: pvAtt - pvDopo, veleno: att.veleno && !torna }, !torna);
   const cadeAttaccante = !vinceSubito && pvDopo > 0 && danniAtt >= pvAtt;
@@ -680,7 +684,8 @@ function valutaAiuto(s: StatoDuello, lato: Lato, mossa: Extract<Azione, { a: "ai
       const bersaglio = dopo.giocatori[altro(lato)].attiva!;
       const colpo = puoAttaccareOra(dopo) ? dannoAtteso(dopo, lato) : 0;
       if (colpo >= pvRimasti(bersaglio)) return 70 + bersaglioConAbilita(bersaglio, true);
-      return forma(bersaglio.carta).debolezza === forma(att.carta).tipo && colpo > 0 ? 35 : -1;
+      // La debolezza di adesso, non quella scritta: con Ombra qualsiasi in campo un'Ombra non ne ha.
+      return debolezzaIn(dopo, altro(lato), forma(bersaglio.carta)) === forma(att.carta).tipo && colpo > 0 ? 35 : -1;
     }
   }
 }

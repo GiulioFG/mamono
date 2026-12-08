@@ -224,6 +224,10 @@ export function gruppiDeiNomi(): GruppoNomi[] {
  * Il testo di `asset/LEGGIMI.md`. Le forme col nome di prima si contano dai dati: erano 21 e con la
  * fase 2 del brief del gameplay nuovo (§4.5) ne restano 13, e un numero scritto a mano era già
  * rimasto indietro una volta. L'esempio (`ciottolo-aggro-1`, `macigno`) è una di quelle che restano.
+ *
+ * Le 8 che non sono più carte (tizzonante…) restano creature della Spedizione, che legge i nomi
+ * dallo stesso file: le loro righe, se ci sono, si nominano a parte e NON fra quelle da sistemare,
+ * perché chi le cancellasse toglierebbe il nome a una creatura che si gioca ancora.
  */
 export function leggimi(esito: Esito, nomi: StatoNomi = { scritti: new Map(), problemi: [] }): string {
   const voci = catalogo();
@@ -234,6 +238,7 @@ export function leggimi(esito: Esito, nomi: StatoNomi = { scritti: new Map(), pr
   const quanteMancano = mancanti.reduce((n, g) => n + g.ids.length, 0);
   const scritti = (ids: readonly string[]) => ids.filter((id) => nomi.scritti.has(id)).length;
   const tenuti = Object.values(ID_DI_PRIMA).filter((id) => ID_FORME.includes(id)).length;
+  const soloSpedizione = [...(nomi.righe ?? [])].filter((id) => !ID_CARTE.includes(id) && !ID_FORME.includes(id));
   const r: string[] = [];
 
   r.push(
@@ -288,6 +293,13 @@ export function leggimi(esito: Esito, nomi: StatoNomi = { scritti: new Map(), pr
     `Nomi scritti: **${scritti(ID_CARTE)}** su ${ID_CARTE.length} carte e **${scritti(ID_FORME)}** su ${ID_FORME.length} forme evolute.`,
     "",
   );
+  if (soloSpedizione.length) {
+    r.push(
+      "Queste righe vanno bene così, anche se non sono più carte dell'avventura: sono creature della",
+      `Spedizione, che prende il nome da qui. Lasciale come sono: ${soloSpedizione.map((id) => `\`${id}\``).join(", ")}.`,
+      "",
+    );
+  }
   if (nomi.problemi.length) {
     r.push(`Da sistemare in \`${FILE_NOMI}\`:`, "");
     for (const p of nomi.problemi) r.push(`- riga ${p.riga}: ${p.perche}.`);

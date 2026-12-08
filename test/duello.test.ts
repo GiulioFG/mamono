@@ -1263,8 +1263,9 @@ describe("gli effetti delle forme (brief delle vie, §5)", () => {
 
   it("Furto: nessuna forma lo porta più, perché stava solo sulle forme sparite (brief nuovo, §4.5)", () => {
     // Era delle vie di Tizzone e Fosco e delle fasi 2 di Volticchio e Nebbiolo: con la fase 2 del
-    // brief nuovo se ne sono andate tutte. Le regole lo sanno ancora fare (`regole.ts`), ma nessuna
-    // creatura lo usa: se torna su una forma, qui serve di nuovo la prova del colpo.
+    // brief nuovo se ne sono andate tutte. Le regole e l'IA lo sanno ancora fare, e la prova del
+    // colpo sta in `furto.test.ts`, che lo presta a una forma finta; se torna su una forma vera,
+    // quella prova si può riportare qui.
     expect(ID_FORME.filter((id) => FORME[id].attacco.effetto?.e === "furto")).toEqual([]);
   });
 

@@ -48,16 +48,8 @@ lo ricordo; se ci sono tutte e due e dicono nomi diversi, vale quella con l'id v
 
 Nomi scritti: **0** su 41 carte e **0** su 54 forme evolute.
 
-Da sistemare in `nomi.txt`:
-
-- riga 19: «tizzonante» non è né una carta né una forma (la parte prima di «=» non si cambia).
-- riga 26: «muschione» non è né una carta né una forma (la parte prima di «=» non si cambia).
-- riga 27: «selvarbo» non è né una carta né una forma (la parte prima di «=» non si cambia).
-- riga 35: «grevone» non è né una carta né una forma: forse «grevo»? (la parte prima di «=» non si cambia).
-- riga 47: «nembone» non è né una carta né una forma: forse «nembino»? (la parte prima di «=» non si cambia).
-- riga 53: «marosone» non è né una carta né una forma (la parte prima di «=» non si cambia).
-- riga 55: «scogliera» non è né una carta né una forma (la parte prima di «=» non si cambia).
-- riga 61: «foscuro» non è né una carta né una forma: forse «fosco»? (la parte prima di «=» non si cambia).
+Queste righe vanno bene così, anche se non sono più carte dell'avventura: sono creature della
+Spedizione, che prende il nome da qui. Lasciale come sono: `tizzonante`, `muschione`, `selvarbo`, `grevone`, `nembone`, `marosone`, `scogliera`, `foscuro`.
 
 ### Le righe da aggiungere: 50
 

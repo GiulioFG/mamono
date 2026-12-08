@@ -25,6 +25,7 @@ import { FILE_NOMI, leggiNomi, modelloNomi, righeMancanti } from "../src/asset/n
 import { FILE_VALORI, fileDelleCarte, leggibile, leggiImpronte, testoValori, type ImmagineCarta } from "../src/asset/valori.ts";
 import { ID_CARTE } from "../src/carte/carte.ts";
 import { ID_FORME } from "../src/carte/forme.ts";
+import { ID_CREATURE } from "../src/dati/creature.ts";
 
 const RADICE = fileURLToPath(new URL("../asset/", import.meta.url));
 
@@ -70,7 +71,9 @@ const nomiCreato = !existsSync(fileNomi);
 if (nomiCreato) writeFileSync(fileNomi, modelloNomi(gruppiDeiNomi()), "utf8");
 // Anche gli id delle forme sono righe buone: le evolute di prima (fiammardo…) hanno tenuto il loro
 // id come forme, e senza questo le righe già scritte in nomi.txt diventerebbero «non è una carta».
-const letti = leggiNomi(readFileSync(fileNomi, "utf8"), [...ID_CARTE, ...ID_FORME]);
+// E quelli della Spedizione, che prende i nomi dallo stesso file: 8 sue creature (tizzonante…)
+// non sono più carte dal passo A della fase 2, ma la Spedizione le usa ancora.
+const letti = leggiNomi(readFileSync(fileNomi, "utf8"), [...ID_CARTE, ...ID_FORME], ID_CREATURE);
 const daAggiungere = righeMancanti(gruppiDeiNomi(), letti.righe).reduce((n, g) => n + g.ids.length, 0);
 
 const esito = analizza(elenca(RADICE));
