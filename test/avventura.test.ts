@@ -211,6 +211,14 @@ describe("la curva di difficoltà", () => {
    * vuoto 6 duelli su 792, turni medi 17,3, il più lungo al 23° turno: da qui il test controlla
    * anche le ultime due righe del §14. Con altri semi e il doppio dei duelli
    * (`scripts/misure-vie.ts`) i membri stanno al 74–75%, i maestri al 49–50%, i campioni al 45–48%.
+   *
+   * Col gameplay nuovo (08/12/2026, fase 1 del brief del gameplay: attacchi gratis, panchina
+   * coperta, il livello 1 con l'ingenuità nuova; stesse soglie e stessi semi): membri 78% (i più
+   * duri Olga e Gemma, 72%), maestri 43% (Brunilde 28%), campioni e Nico 48% (Gaspare 44%); nessun
+   * duello a mazzo vuoto, il più lungo al 21° turno. Con l'ingenuità del livello 1 che evolveva solo
+   * dopo aver giocato tutte le carte della mano i membri erano all'89% e Remo al 97%, oltre il tetto
+   * del 95%. Con altri tre gruppi di semi i membri stanno fra il 71% e il 75%, i maestri fra il 38%
+   * e il 44% (il più duro, Brunilde, scende fino al 17% in un gruppo).
    */
   it("i membri delle palestre si battono, nessuno è un muro", () => {
     const N = 12;

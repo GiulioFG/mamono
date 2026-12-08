@@ -548,3 +548,169 @@ con le misure: il costo del Risveglio (4), il tetto dei bonus (+40) e tutti i nu
 Le due leve che cambiavano una tua decisione le hai già decise il 08/12: per chi comincia, se
 serve, nessuno attacca nel 1° giro (§9); la preparazione resta gratis, e se la bestia esce troppo
 forte si toccano solo il Risveglio e l'umanoide (§4.1).
+
+## 12. Cosa è cambiato strada facendo (fase 1)
+
+*I passi A e B della fase 1, dell'08/12/2026: regole, intelligenza, taratura minima e misure. A
+video c'è il minimo per giocare: la schermata di preparazione chiama `prepara` con la sola attiva,
+e la preparazione vera è del passo C. La fase non è chiusa: chi comincia vince troppo, e la leva
+del §9 lo fa vincere di più. I numeri sono più sotto, in «Chi comincia», e la scelta è tua.*
+
+### Passo A: le regole e l'intelligenza
+
+**Le regole** (`src/duello/regole.ts`; i numeri in `src/carte/numeri.ts`)
+
+- **L'attacco è gratis**: uno per turno, con l'attiva, e chiude il turno; chi comincia non attacca
+  nel suo primo turno. Il mana paga evocare, evolvere, gli aiuti e la ritirata. Il costo
+  dell'attacco è sparito dalle carte, dalle forme, dal foglio delle regole e da `VALORI.md`
+  (rigenerato in una copia pulita del repo: nomi scritti 0, da ridisegnare 0).
+- **La Carica** dà 20 danni in più (`CARICA`) nel turno in cui la creatura entra o si evolve, e si
+  conta insieme al danno scritto, come Furia, Grazia e Sovraccarico. L'ordine intero del conto:
+  danno scritto più il bonus dell'effetto, poi il Tramonto, poi il Tamburo, poi il ×2 della
+  debolezza, poi le riduzioni (al più 30, nessuna con lo Sfondamento), poi la confusione (la metà,
+  arrotondata alla decina sotto), e almeno 10. Un test lo fissa: con la Carica contata dopo la
+  debolezza, il colpo del test farebbe 340 invece di 360.
+- **Il Peso** fa pagare all'avversario 1 mana in più (`PESO`) per ogni evoluzione del suo
+  prossimo turno; il salto dalla base alla fase 2 conta come un'evoluzione sola. «Niente catene»
+  resta.
+- **Almeno 4 basi** (`BASI_MINIME`, erano 6). L'editor ne consiglia 7 o 8 e dice perché: con 4
+  basi una mano su quattro va rimescolata, e ogni volta l'avversario pesca una carta in più; e con
+  una creatura sola in campo, un KO fa perdere. I mazzi iniziali e quelli degli sfidanti non
+  cambiano.
+- **La preparazione** (`prepara`): l'attiva e fino a 3 basi in panchina, gratis e coperte. Quando
+  sono pronti tutti e due, le carte si girano insieme, con una voce «scoperta» nel registro.
+- **La carta in più di chi gioca per secondo si pesca dopo la preparazione**, a campo girato:
+  pescata prima, gli dava una carta in più fra cui scegliere la panchina gratis. Le carte in più
+  per i rimescolamenti dell'altro si pescano ancora prima: la correzione parlava solo di quella
+  carta, e non l'ho estesa. Sui semi dei test, con la carta prima chi comincia vinceva il 64% fra i
+  mazzi iniziali e il 76% nelle coppie di vie; con la carta dopo vince il 66% e il 77%. Togliere a
+  chi gioca per secondo quella scelta aiuta un po' chi comincia, che era già il lato forte.
+
+**L'intelligenza** (`src/duello/ia.ts`)
+
+- **Non spende per attaccare**: il mana va tutto alla crescita. Guarda ancora un passo avanti, ma
+  per vedere come una mossa cambia il colpo del turno (la Carica di un'evoluzione, il Tamburo, una
+  ritirata, l'Esca), non più per tenersi il mana dell'attacco.
+- **Gelo, Peso e Pugno di sabbia** valgono il mana che tolgono davvero alla crescita
+  dell'avversario (`crescita`, `manaPerso`): per ogni sua creatura che può ancora evolvere, il
+  prezzo della forma più economica, più un mana per ogni carta che avrà in mano. Con mana d'avanzo,
+  o niente da far crescere, non valgono niente, e la Sabbia resta in mano. Prima valevano molto
+  solo se l'attacco avversario diventava impagabile, e con l'attacco gratis non succede più.
+- **Prepara alla cieca** (`preparaIA`): guarda solo la sua mano e mette giù tutte le basi che ci
+  stanno, gratis adesso e a pagamento dopo. I livelli 2 e 3 mettono in attiva chi regge di più (il
+  3 conta anche quanto colpisce) e, se le basi sono più dei posti, tengono in mano quella che costa
+  meno evocare dopo; il livello 1 le prende nell'ordine della mano. Un test lo dimostra: su 12
+  semi, con due preparazioni diverse dall'altra parte, a tutti e tre i livelli sceglie le stesse
+  carte che sceglie quando dall'altra parte non c'è niente.
+- **Il livello 1 ha un'ingenuità nuova.** Quella di prima era spendere il mana che serviva per
+  attaccare: con l'attacco gratis non esiste più, e senza una nuova il livello 1 giocava quasi
+  come il 2. Adesso schiera le basi nell'ordine della mano, e nel turno fa la prima cosa che gli
+  serve in un ordine fisso: le creature della mano, poi le evoluzioni (l'attiva per prima), poi gli
+  aiuti. Non guarda avanti, non si ritira e non gioca gli aiuti «cattivi» (Sabbia, Nebbia, Esca,
+  Scudo, Tamburo). L'ordine è tarato sull'avventura: con le evoluzioni dopo tutte le carte della
+  mano, i mazzi iniziali battevano i membri delle palestre l'89% delle volte (Remo il 97%, oltre il
+  95% del test); con l'evoluzione dell'attiva prima di ogni altra cosa, il 54%, quasi come contro
+  il livello 2, perché con l'attacco gratis chi evolve prima colpisce prima. Così è il 78%.
+- **Il livello 3**: delle sue regole proprie è cambiato solo quello che parlava del costo
+  dell'attacco (la ritirata voleva una creatura capace di pagarlo). I tre livelli restano
+  distinti: il 2 batte l'1 il 70% delle volte, il 3 batte il 2 il 52% (300 duelli a coppia).
+
+### Passo B: le misure e la taratura
+
+**Dove si misura**
+
+- **Chi comincia e la durata** si contano sui duelli che i test giocano già (`primoVince` e
+  `giri` di `Fine`, in `test/vie.ts`), senza duelli in più: `vie-mazzi.test.ts` e
+  `vie-coppie.test.ts` li stampano accanto alle altre misure, e la suite resta sui 25 secondi. Le
+  soglie non ci sono: quella di chi comincia oggi sarebbe rossa, e quella della durata arriva con
+  la fase 2. Nessuna soglia dei test è stata allargata.
+- `scripts/misure-vie.ts` stampa le stesse due cose, anche per le palestre, con qualunque gruppo di
+  semi. Le misure qui sotto sono sui semi dei test, salvo dove è scritto: 1.200 duelli fra i mazzi
+  iniziali, 1.080 nelle coppie di vie, 792 nelle palestre, 300 per coppia di livelli. Poi, con lo
+  script, su altri tre gruppi di semi.
+
+**I numeri** (`ATTACCHI_FORME` in `src/carte/numeri.ts`: solo danni, fra le leve ammesse dal §9)
+
+- **Le fasi 2 Utility a 90 danni**: Studio da 70; Colpisci e torna, Furto, Veleno, Sonno e
+  Confusione da 80. Con gli attacchi gratis l'Utility ha perso il suo vantaggio, colpire spendendo
+  poco: a via fissa perdeva il 72% dei duelli contro l'Aggro e il 71% contro il Control.
+- **Richiamo e Regressione a 30** (da 20), il massimo che il brief delle vie dà loro.
+- **Carica e Sfondamento in fase 1 a 50** (da 60). Con l'Utility più forte l'Aggro restava al 59%
+  contro le altre due vie, e su altri semi passava il 60%: sono i colpi che chiudono i duelli nei
+  primi turni.
+- Nient'altro: è la taratura minima, e la fase 2 rifà i numeri per ruolo.
+
+**Chi comincia**
+
+Il §9 si aspettava un vantaggio per chi gioca per secondo, che con gli attacchi gratis colpisce
+subito e ha una carta in più. Le misure dicono il contrario: vince chi comincia, e vinceva ancora
+di più prima della fase 1.
+
+| Chi comincia vince (semi dei test) | Mazzi iniziali | Coppie di vie | Palestre |
+|---|---|---|---|
+| Prima della fase 1 (29184c8) | 72% | 80% | 69% |
+| Fase 1, carta in più prima della preparazione | 64% | 76% | 65% |
+| Fase 1, carta in più dopo (com'è adesso) | 66% | 77% | 66% |
+| Fase 1, e nessuno attacca nel 1° giro (la leva del §9) | 76% | 82% | 75% |
+
+- **Perché.** Chi comincia arriva per primo a 2 mana, cioè alla prima evoluzione. Su 1.200 duelli
+  fra i mazzi iniziali, in 968 chi comincia evolve al 3° turno e l'altro al 4°; il primo KO arriva
+  al 3° turno in 705 duelli; lo fa chi comincia il 72% delle volte, e chi lo fa vince il 71%. Quasi
+  metà dei duelli (547) finisce con chi perde senza creature in campo, non coi premi. Il colpo che
+  chi gioca per secondo dà al 2° turno, con la sua base, non pareggia; togliergli anche quello
+  («nessuno attacca nel 1° giro») allarga il vantaggio.
+- **La leva non è applicata.** È il caso del §9 «se il vantaggio passa a chi comincia»: ci si
+  ferma e se ne parla con te. Le regole, il foglio delle regole e i test dicono ancora «chi
+  comincia non attacca nel suo primo turno», e nei test la soglia di chi comincia non c'è.
+- **Le leve ammesse non bastano.** Prima della taratura dell'Utility ho provato i danni delle basi
+  e delle forme e le fasce di PV. Con gli attacchi delle basi più forti (30 → 40, 10 → 20) chi
+  comincia vince il 61% fra i mazzi iniziali e il 71% nelle vie; con in più 20 PV in meno alle
+  fasi 1, il 59% e il 69%, ma con duelli di 4 giri e il Control che batte l'Utility il 76%. Fra le
+  prove, nessuna porta le vie sotto il 68%.
+- **Due mana al primo turno di chi gioca per secondo**, solo per confronto: è l'altra leva del §9
+  girata dall'altra parte, e non è applicata. Chi comincia vince il 47% fra i mazzi iniziali, il
+  58% nelle vie e il 53% nelle palestre, dentro il 40–60%. Ma l'Utility torna indietro (l'Aggro la
+  batte il 64%, il Control il 63%) e campioni e Nico diventano più duri (i mazzi iniziali li
+  battono il 38%): servirebbe un'altra taratura. Con un mana in più per tutto il duello, chi
+  comincia scende al 30%.
+
+**Le misure**
+
+| | Prima della fase 1 (29184c8) | Regole nuove, prima della taratura | Dopo la fase 1 |
+|---|---|---|---|
+| Mazzi iniziali fra loro, 400 duelli a coppia | 40%, 41%, 48% | 48%, 45%, 44% | 44%, 46%, 46% |
+| Vie scelte dall'intelligenza libera: Aggro, Control, Utility | 26%, 41%, 33% | 50%, 27%, 23% | 40%, 30%, 31% |
+| Coppie di vie a via fissa, 360 duelli: Aggro–Control, Aggro–Utility, Control–Utility | 49%, 55%, 53% | 59%, 72%, 71% | 56%, 57%, 58% |
+| Giri medi: mazzi iniziali, vie, palestre | 8,4; 9,6; 8,9 | 4,6; 7,5; 5,1 | 5,0; 7,5; 5,5 |
+| Finiti a mazzo vuoto: mazzi iniziali, vie, palestre | 20, 41, 6 | 1, 10, 0 | 0, 4, 0 |
+| Membri delle palestre (il più duro) | 75% (64%) | 89% (78%) | 78% (Olga e Gemma, 72%) |
+| Maestri (il più duro) | 54% (39%) | 42% (28%) | 43% (Brunilde, 28%) |
+| Campioni e Nico (il più duro) | 50% (42%) | 52% (44%) | 48% (Gaspare, 44%) |
+| Livello 2 contro 1; 3 contro 2 | 64%; 48% | 90%; 48% | 70%; 52% |
+
+Nella colonna di mezzo il livello 1 metteva le evoluzioni dopo tutte le carte della mano. Il
+duello più lungo arriva al più al 23° turno, prima e dopo, sotto il tetto del 24°.
+
+Con altri tre gruppi di semi, dopo la taratura: i mazzi iniziali a coppia fra il 39% e il 47%; le
+coppie di vie fra il 52% e il 63% (in un gruppo l'Aggro batte l'Utility il 63%, in un altro il
+Control la batte il 61%); l'intelligenza libera sceglie l'Aggro il 40% delle volte, il Control il
+28–30%, l'Utility il 30–32%; chi comincia vince il 67–69% fra i mazzi iniziali, il 75–79% nelle
+vie e il 67% nelle palestre; i giri medi sono 4,9–5,0, 7,5–7,7 e 5,4–5,6; i membri 71–75%, i
+maestri 38–44% (Brunilde fino al 17%), campioni e Nico 47–50%; il livello 2 batte l'1 il 70–74%,
+il 3 batte il 2 il 48–53%.
+
+**Cosa resta aperto**
+
+- **Chi comincia**: la decisione è tua (sopra). Finché manca, la fase 1 non è chiusa: il §10
+  vuole a fine fase le soglie di oggi più chi comincia.
+- **La durata**: 5 giri fra i mazzi iniziali, contro i 6–10 che il §9 vorrà dalla fase 2; prima
+  della fase 1 erano 8,4. Con gli attacchi gratis i duelli durano quasi la metà.
+- **Le coppie di vie con altri semi**: coi semi dei test stanno fra il 56 e il 58%, ma in due
+  gruppi su tre una coppia passa il 60%, e in tutte e due perde l'Utility. La fase 2 rifà i numeri
+  per ruolo; se servisse prima, la leva resta l'Utility.
+- **I maestri sono più duri**: i mazzi iniziali li battono il 43% (prima il 54%), Brunilde il 28%,
+  e in un gruppo di semi il 17%, vicino al 15% del test.
+- **Le carte in più per i rimescolamenti** si pescano ancora prima della preparazione, quindi chi
+  le riceve ha più scelta per la panchina gratis. Non l'ho misurato a parte.
+- **A video**, finché non arriva il passo C, tu prepari solo l'attiva: la panchina gratis ce l'ha
+  solo l'intelligenza.

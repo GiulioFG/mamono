@@ -12,6 +12,17 @@ import { ULTIMO_TURNO, VIE, misuraMazzi, type MisuraMazzi } from "./vie.ts";
  * Control il 40%, in Utility il 34%; 19 duelli su 1200 a mazzo vuoto, il più lungo al 23° turno.
  * Con altri tre gruppi di semi (`scripts/misure-vie.ts`) le coppie restano fra il 38% e il 62%:
  * la più vicina al bordo è Favillo contro Ondina, perché Ondina ha il tipo giusto contro il fuoco.
+ *
+ * Rimisurato l'08/12/2026 col gameplay nuovo (fase 1: attacchi gratis, panchina coperta, la
+ * taratura minima del §12 del brief del gameplay): Favillo contro Muschietto 44%, Favillo contro
+ * Ondina 46%, Muschietto contro Ondina 46%; vie scelte Aggro 40%, Control 30%, Utility 31%; nessun
+ * duello a mazzo vuoto, il più lungo al 21° turno. Con altri tre gruppi di semi le coppie stanno
+ * fra il 39% e il 47%.
+ *
+ * Dagli stessi duelli si stampano chi comincia e la durata (brief del gameplay, §9). Chi comincia
+ * vince il 66%, fuori dal 40–60% che il brief vuole: la soglia non c'è ancora, perché la leva
+ * scelta per correggerlo («nessuno attacca nel 1° giro») sposta il vantaggio dalla parte sbagliata
+ * (§12 del brief). La durata è di 5 giri in media; la soglia di 6–10 arriva con la fase 2.
  */
 describe("le misure delle vie: i mazzi iniziali fra loro", () => {
   let m: MisuraMazzi;
@@ -24,6 +35,7 @@ describe("le misure delle vie: i mazzi iniziali fra loro", () => {
         ...m.coppie.map((c) => `${c.a} contro ${c.b}: ${pct(c.vinteA / c.duelli)}`),
         `Vie scelte: ${VIE.map((v) => `${v} ${pct(m.scelte[v] / tot)}`).join(", ")}`,
         `Finiti a mazzo vuoto: ${m.fine.mazzoVuoto} su ${m.fine.duelli}; turni medi ${(m.fine.turni / m.fine.duelli).toFixed(1)}, al massimo ${m.fine.turnoMassimo}`,
+        `Chi comincia vince il ${pct(m.fine.primoVince / m.fine.duelli)}; giri medi ${(m.fine.giri / m.fine.duelli).toFixed(1)}`,
       ].join("\n"),
     );
   }, 60_000);

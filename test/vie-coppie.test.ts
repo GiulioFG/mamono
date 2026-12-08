@@ -12,6 +12,16 @@ import { ULTIMO_TURNO, misuraVie, type MisuraVie } from "./vie.ts";
  * altri tre gruppi di semi (`scripts/misure-vie.ts`) le coppie restano fra il 46% e il 55%.
  * Prima del passo B il Control vinceva il 65% contro le altre due: i suoi PV di fase 2 sono scesi
  * (`carte/numeri.ts`) e gli attacchi Utility sono saliti di 10.
+ *
+ * Rimisurato l'08/12/2026 col gameplay nuovo (fase 1, §12 del brief del gameplay): con gli attacchi
+ * gratis l'Utility perdeva il 72% contro l'Aggro e il 71% contro il Control; dopo la taratura
+ * Aggro contro Control 56%, Aggro contro Utility 57%, Control contro Utility 58%; 4 duelli su 1080
+ * a mazzo vuoto, il più lungo al 22° turno. Con altri tre gruppi di semi le coppie stanno fra il
+ * 52% e il 63%: in un gruppo l'Aggro batte l'Utility il 63%, in un altro il Control la batte il
+ * 61%. Le soglie stanno sui semi del test; la fase 2 rifà i numeri per ruolo.
+ *
+ * Chi comincia vince il 77% di questi duelli (brief del gameplay, §9): la soglia del 40–60% non
+ * c'è ancora, vedi `vie-mazzi.test.ts`. La durata è di 7,5 giri in media.
  */
 describe("le misure delle vie: le coppie di vie", () => {
   let m: MisuraVie;
@@ -22,6 +32,7 @@ describe("le misure delle vie: le coppie di vie", () => {
       [
         ...m.coppie.map((c) => `${c.a} contro ${c.b}: ${pct(c.vinteA / c.duelli)} (${Object.entries(c.perMazzo).map(([id, q]) => `${id} ${pct(q)}`).join(", ")})`),
         `Finiti a mazzo vuoto: ${m.fine.mazzoVuoto} su ${m.fine.duelli}; turni medi ${(m.fine.turni / m.fine.duelli).toFixed(1)}, al massimo ${m.fine.turnoMassimo}`,
+        `Chi comincia vince il ${pct(m.fine.primoVince / m.fine.duelli)}; giri medi ${(m.fine.giri / m.fine.duelli).toFixed(1)}`,
       ].join("\n"),
     );
   }, 60_000);

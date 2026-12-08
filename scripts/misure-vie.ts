@@ -14,15 +14,18 @@
  */
 import { AVVERSARI } from "../src/avventura/avversari.ts";
 import { MAZZI_INIZIALI } from "../src/carte/mazzi.ts";
-import { VIE, duelloConPiani, finitoAMazzoVuoto, misuraMazzi, misuraVie, type Fine } from "../test/vie.ts";
+import { VIE, conta, duelloConPiani, misuraMazzi, misuraVie, nuovaFine, type Fine } from "../test/vie.ts";
 
 const sezione = process.argv[2] ?? "tutto";
 const semi = Number(process.argv[3] ?? 0);
 const scala = Number(process.argv[4] ?? 1);
 const SPOSTA = 100_000;
 const pct = (x: number) => `${Math.round(x * 100)}%`;
+// Chi comincia e la durata (brief del gameplay nuovo, §9) si contano sugli stessi duelli: il brief
+// vuole chi comincia fra il 40 e il 60%, e dalla fase 2 la durata fra 6 e 10 giri.
 const comeFinisce = (f: Fine) =>
-  `  mazzo vuoto ${f.mazzoVuoto} su ${f.duelli} (${pct(f.mazzoVuoto / f.duelli)}), turni medi ${(f.turni / f.duelli).toFixed(1)}, al massimo ${f.turnoMassimo}`;
+  `  mazzo vuoto ${f.mazzoVuoto} su ${f.duelli} (${pct(f.mazzoVuoto / f.duelli)}), turni medi ${(f.turni / f.duelli).toFixed(1)}, al massimo ${f.turnoMassimo}\n` +
+  `  chi comincia vince il ${pct(f.primoVince / f.duelli)}; giri medi ${(f.giri / f.duelli).toFixed(1)}`;
 const tutto = sezione === "tutto";
 
 if (tutto || sezione === "iniziali") {
@@ -66,7 +69,7 @@ if (tutto || sezione === "livelli") {
 // 2 al posto della persona, contro ogni sfidante col suo livello e il suo piano.
 if (tutto || sezione === "palestre") {
   const n = Math.round(12 * scala);
-  const fine: Fine = { duelli: 0, mazzoVuoto: 0, turni: 0, turnoMassimo: 0, nonFiniti: 0 };
+  const fine = nuovaFine();
   const gruppi = new Map<string, number[]>();
   console.log(`== Palestre (${n} duelli per mazzo iniziale: ${MAZZI_INIZIALI.map((m) => m.id).join(" / ")}) ==`);
   for (const a of AVVERSARI) {
@@ -75,10 +78,7 @@ if (tutto || sezione === "palestre") {
       for (let k = 1; k <= n; k++) {
         const s = duelloConPiani(k * 7 + i + semi * SPOSTA, [m.carte, a.mazzo], [undefined, a.piano], undefined, [2, a.livello]);
         if (s.vincitore === 0) vinte++;
-        fine.duelli++;
-        if (finitoAMazzoVuoto(s)) fine.mazzoVuoto++;
-        fine.turni += s.turno;
-        fine.turnoMassimo = Math.max(fine.turnoMassimo, s.turno);
+        conta(fine, s);
       }
       return vinte / n;
     });

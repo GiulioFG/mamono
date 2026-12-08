@@ -2,7 +2,7 @@ import { forma } from "../src/carte/forme.ts";
 import { MAZZI_INIZIALI } from "../src/carte/mazzi.ts";
 import type { Via } from "../src/carte/modello.ts";
 import { mossaIA, preparaIA, turnoIA, type Livello } from "../src/duello/ia.ts";
-import { chiTocca, esegui, nuovoDuello, type Lato, type StatoDuello } from "../src/duello/regole.ts";
+import { chiTocca, esegui, giroDi, nuovoDuello, type Lato, type StatoDuello } from "../src/duello/regole.ts";
 
 /**
  * Le misure del brief delle vie (§14), fatte giocare l'intelligenza contro sé stessa. Stanno qui e
@@ -50,25 +50,36 @@ export function finitoAMazzoVuoto(s: StatoDuello): boolean {
   return /pescare/.test(s.motivo ?? "");
 }
 
-/** Come sono finiti i duelli di una misura: le ultime due righe del §14 si contano su tutti. */
+/**
+ * Come sono finiti i duelli di una misura: le ultime due righe del §14 si contano su tutti, e dagli
+ * stessi duelli il brief del gameplay nuovo (§9) conta quante volte vince chi comincia e quanti giri
+ * dura un duello. Niente duelli in più per queste due: si contano su quelli che la misura gioca già.
+ */
 export interface Fine {
   duelli: number;
   mazzoVuoto: number;
   turni: number;
+  /** La somma dei giri (un tuo turno più uno dell'avversario): divisa per `duelli` è la durata media. */
+  giri: number;
   turnoMassimo: number;
   nonFiniti: number;
+  /** I duelli vinti da chi ha cominciato. I pareggi non sono di nessuno. */
+  primoVince: number;
 }
 
-function nuovaFine(): Fine {
-  return { duelli: 0, mazzoVuoto: 0, turni: 0, turnoMassimo: 0, nonFiniti: 0 };
+/** Una `Fine` vuota. Esportata, con `conta`, per lo script delle misure: le palestre le contano lì. */
+export function nuovaFine(): Fine {
+  return { duelli: 0, mazzoVuoto: 0, turni: 0, giri: 0, turnoMassimo: 0, nonFiniti: 0, primoVince: 0 };
 }
 
-function conta(f: Fine, s: StatoDuello): void {
+export function conta(f: Fine, s: StatoDuello): void {
   f.duelli++;
   if (s.fase !== "fine") f.nonFiniti++;
   if (finitoAMazzoVuoto(s)) f.mazzoVuoto++;
   f.turni += s.turno;
+  f.giri += giroDi(s.turno);
   f.turnoMassimo = Math.max(f.turnoMassimo, s.turno);
+  if (s.vincitore === s.primo) f.primoVince++;
 }
 
 /**
