@@ -9,6 +9,7 @@ import {
   DANNO_VELENO,
   MANO_ZAINO,
   RIDUZIONE_SCUDO,
+  RISVEGLIO_DAL_TURNO,
   SCARTI_NEBBIA,
   TRAMONTO_DAL_GIRO,
   TRAMONTO_PER_GIRO,
@@ -32,6 +33,7 @@ import {
   pvRimasti,
   POSTI_PANCHINA,
   rallentamentoBloccato,
+  risveglioAperto,
   SCONTO_RESISTENZA,
   type Azione,
   type Bersaglio,
@@ -794,6 +796,8 @@ export interface OpzioneEvolvi {
  * le risvegliate e le leggendarie). Le mosse vengono da `possibili`: il foglio non ne inventa. La
  * bestia ha una forma sola, la risvegliata, e lo spirito le sole fasi 1 (brief del gameplay
  * nuovo, §4.1): le forme sono quelle di `evoluzioniDi`, e il foglio ne mostra quante ce ne sono.
+ * Il Risveglio prima del suo giro (`risveglioAperto`) resta nel foglio, spento, col giro da cui
+ * si apre.
  *
  * Una base mostra le tre fasi 1 e, da quando il mana arriva al costo del salto (quello del turno o
  * quello che hai adesso, Rete compresa), anche le tre fasi 2. Prima sarebbero tre carte spente in
@@ -823,7 +827,12 @@ export function opzioneEvolvi(s: StatoDuello, lato: Lato, posto: Posto): Opzione
     if (azione) return { forma: id, costo, azione };
     let motivo = "Adesso non si può.";
     if (!tuo) motivo = "Non è il tuo turno.";
-    else if (costo > perEvolvere) {
+    // Prima del suo giro il Risveglio non è fra le mosse possibili (passo B della fase 2): senza
+    // questa riga il foglio direbbe solo «Adesso non si può.», o peggio il mana, che basterebbe.
+    // Il tuo n° turno è il giro n, quello scritto a video accanto alla barra.
+    else if (eRisvegliata(id) && !risveglioAperto(s, lato)) {
+      motivo = `Il Risveglio si fa dal tuo ${RISVEGLIO_DAL_TURNO}° turno (giro ${RISVEGLIO_DAL_TURNO}): ora è il giro ${giroDi(s.turno)}.`;
+    } else if (costo > perEvolvere) {
       motivo = g.manaRete ? `Costa ${costo} mana: per evolvere ne hai ${perEvolvere}, la Rete non paga.` : `Costa ${costo} mana: ne hai ${perEvolvere}.`;
     }
     return { forma: id, costo, motivo };

@@ -64,8 +64,9 @@ tutorial, niente dialoghi, niente da percorrere a piedi: dal titolo al primo due
   forme evolute non sono carte: si hanno tutte appena si ha la base. Toccando una base si vedono le
   sue forme, che dipende dal suo **ruolo** (scritto sulla carta accanto al tipo, e nell'editor):
   con **2 evoluzioni** le tre vie con la fase 1 e la fase 2, con **1 evoluzione** le tre fasi 1,
-  col **Risveglio** la sua forma risvegliata, sotto la base. Ognuna col costo per arrivarci, e la
-  scelta della cromatica; anche per una base solo vista.
+  col **Risveglio** la sua forma risvegliata, sotto la base. Ognuna col costo per arrivarci (la
+  risvegliata anche col turno da cui si fa), e la scelta della cromatica; anche per una base solo
+  vista.
 - La **Bottega** dice per ogni busta cosa c'è dentro (contato dalle liste della busta) e quante di
   quelle carte ti mancano. Le **sfide del giorno** hanno due regole sulle vie («niente fase 2» e
   «solo nella via X», con almeno un'evoluzione: il Risveglio non ha una via e non conta); fra gli
@@ -96,7 +97,7 @@ dopo (attacchi gratis, preparazione coperta, mazzi da 4 basi) in `docs/brief-gam
   2 costa 6. Niente turni d'attesa: si evolve anche una creatura appena arrivata. I danni restano,
   le condizioni se ne vanno.
 - **Il Risveglio**: le basi col Risveglio non hanno vie. Da «Evolvi» si risvegliano, una volta sola,
-  per 4 mana: restano loro, con lo stesso attacco, +70 PV, +40 danni e un'**abilità** che vale
+  per 2 mana, non prima del tuo 5° turno (il giro 5): restano loro, con lo stesso attacco, +70 PV, +40 danni e un'**abilità** che vale
   finché sono in campo, anche in panchina (Focolare, Fotosintesi, Roccia madre, Piove su di te,
   Pesciolini pulitori, Ombra qualsiasi). Le leggendarie non si evolvono e non si risvegliano.
 - Ogni creatura ha **un attacco**. Attacca solo l'attiva, una volta per turno, e l'attacco chiude
@@ -140,9 +141,10 @@ così: tocchi una tua creatura in campo, scegli **Evolvi…** e si apre un fogli
 ognuna come una carta con PV, attacco e costo; quelle che adesso non paghi restano spente, col
 motivo. Da una base sono le tre fasi 1 e, da quando il mana arriva a 6, anche le tre fasi 2 col
 salto; da una fase 1 la fase 2 della sua via. Per una base col Risveglio il foglio si chiama
-«Risveglia» e ha una scelta sola, la forma risvegliata, con scritto quanto costa e cosa dà. Chi non
-cresce più (una leggendaria, una risvegliata, un'ultima forma) ha «Evolvi…» spento, col perché. Il
-menu del duello ha il registro di tutto quello che è successo, gli scarti e le regole.
+«Risveglia» e ha una scelta sola, la forma risvegliata, con scritto quanto costa e cosa dà; prima
+del 5° turno la forma c'è, spenta, col giro da cui si apre. Chi non cresce più (una leggendaria,
+una risvegliata, un'ultima forma) ha «Evolvi…» spento, col perché. Il menu del duello ha il
+registro di tutto quello che è successo, gli scarti e le regole.
 
 Le forme portano il **segno della via**: triangolo Aggro, scudo Control, cerchio Utility, con
 l'iniziale dentro e uno o due pallini per la fase. Si vede in campo, sulle carte (al posto del

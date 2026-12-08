@@ -1,5 +1,6 @@
 import { leggiChiave } from "../carte/aspetti.ts";
 import { NOMI_VIA, VIE_IN_ORDINE } from "../carte/forme.ts";
+import { RISVEGLIO_DAL_TURNO } from "../carte/numeri.ts";
 import { REGIONI_CON_PALESTRE, SIGILLI_PER_IL_FARO, sfidantiDellaRegione } from "./avversari.ts";
 import type { Premio } from "./economia.ts";
 import { completezza, dai, type Partita } from "./partita.ts";
@@ -68,16 +69,18 @@ export const OBIETTIVI: Obiettivo[] = [
   // vittorie»). Chi gioca sempre la stessa via ci arriva solo cambiando apposta.
   conta("fase-due", "Fino in fondo", "Porta una creatura alla fase 2 in un duello.", (p) => p.contatori.fasi2, 1, { conchiglie: 40 }),
   // Il Risveglio (brief del gameplay nuovo, §4.4) vale quanto la prima fase 2: è il traguardo della
-  // bestia come la fase 2 lo è dell'umanoide, e costa lo stesso mana. Misurato l'08/12/2026 col
-  // metodo di sopra, dopo il passo A (le forme del gameplay nuovo; i numeri prima del passo B):
-  // un tuo Risveglio arriva nel 54% dei duelli (giro medio 5,3; con due gruppi di semi e col
-  // livello 2 invece del 3 resta 54%), una fase 2 nel 53–58%. Ogni mazzo iniziale ha due basi col
+  // bestia come la fase 2 lo è dell'umanoide. Misurato l'08/12/2026 col metodo di sopra, sui numeri
+  // del passo B (Risveglio a 2 mana dal 5° turno): un tuo Risveglio arriva nel 63–64% dei duelli
+  // (giro medio 5,6; due gruppi di semi, livello 3 e 2), una fase 2 nel 66–70% degli stessi
+  // duelli. Prima del passo B (4 mana, da subito) erano 54% e 53–58%: arriva più tardi ma più
+  // spesso, perché costa meno e i duelli durano di più. Ogni mazzo iniziale ha due basi col
   // Risveglio. Stessa rarità della prima fase 2, stesso premio (brief §13, passo C). La
-  // descrizione dice come si fa: «Evolvi» non fa pensare a un Risveglio.
+  // descrizione dice come si fa e da quando: «Evolvi» non fa pensare a un Risveglio, e prima del
+  // 5° turno il foglio lo mostra spento.
   conta(
     "primo-risveglio",
     "Il risveglio",
-    "Risveglia una creatura in un duello: tocca una base col Risveglio e scegli «Evolvi».",
+    `Risveglia una creatura in un duello: dal tuo ${RISVEGLIO_DAL_TURNO}° turno tocca una base col Risveglio e scegli «Evolvi».`,
     (p) => p.contatori.risvegli,
     1,
     { conchiglie: 40 },

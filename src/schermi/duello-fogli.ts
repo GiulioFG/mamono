@@ -10,6 +10,7 @@ import {
   MANA_PRIMO_TURNO_SECONDO,
   PESO,
   RISVEGLIO,
+  RISVEGLIO_DAL_TURNO,
   TETTO_RIDUZIONI,
   TRAMONTO_DAL_GIRO,
   TRAMONTO_PER_GIRO,
@@ -102,7 +103,7 @@ const REGOLE = `
     <li><b>Evocare.</b> Il costo, nell'angolo della carta, lo decide il ruolo della base: con 2 evoluzioni ${COSTO_EVOCARE["due-evoluzioni"]}, con 1 evoluzione ${COSTO_EVOCARE["una-evoluzione"]}, col Risveglio ${COSTO_EVOCARE["solo-base"]}. Una leggendaria costa ${COSTO_LEGGENDARIA}, e non si evolve né si risveglia.</li>
     <li><b>Il tuo turno.</b> Peschi una carta, poi nell'ordine che vuoi e finché hai mana: evochi basi in panchina (al massimo ${POSTI_PANCHINA}), evolvi, giochi aiuti, al massimo una ritirata. Il turno finisce quando attacchi o quando premi «Fine turno». Chi comincia non attacca nel suo primo turno.</li>
     <li><b>Evolvere.</b> Tocca una tua creatura in campo e scegli la forma. Con 2 evoluzioni ci sono tre vie (Aggro, Control, Utility) e due fasi ciascuna; con 1 evoluzione le tre vie e una fase sola. Dalla base alla fase 1 costa ${COSTO_EVOLUZIONE.fase1} mana, dalla fase 1 alla fase 2 ${COSTO_EVOLUZIONE.fase2}, dalla base dritta alla fase 2 ${COSTO_EVOLUZIONE.salto}. Si può anche appena entrata; i danni restano, le condizioni se ne vanno. Il mana della Rete non paga le evoluzioni; col Peso dell'avversario ognuna costa ${PESO} in più.</li>
-    <li><b>Il Risveglio</b> (il segno dell'occhio che si apre). Le basi col Risveglio non hanno vie: da «Evolvi» si risvegliano, una volta sola, per ${COSTO_RISVEGLIO} mana. Restano loro, con lo stesso attacco: +${RISVEGLIO.pv} PV, +${RISVEGLIO.danno} danni e un'abilità che vale finché sono in campo, anche in panchina. Quando un'abilità cambia qualcosa, chi la porta si accende d'ambra e la barra dei messaggi dice cosa ha fatto. Per Carica, Peso e Rete il Risveglio è un'evoluzione come le altre.</li>
+    <li><b>Il Risveglio</b> (il segno dell'occhio che si apre). Le basi col Risveglio non hanno vie: da «Evolvi» si risvegliano, una volta sola, per ${COSTO_RISVEGLIO} mana, dal tuo ${RISVEGLIO_DAL_TURNO}° turno (il giro ${RISVEGLIO_DAL_TURNO}). Restano loro, con lo stesso attacco: +${RISVEGLIO.pv} PV, +${RISVEGLIO.danno} danni e un'abilità che vale finché sono in campo, anche in panchina. Quando un'abilità cambia qualcosa, chi la porta si accende d'ambra e la barra dei messaggi dice cosa ha fatto. Per Carica, Peso e Rete il Risveglio è un'evoluzione come le altre.</li>
     <li><b>Attacchi.</b> Gratis: uno per turno, con l'attiva, e chiude il turno. Sul punto debole i danni raddoppiano; resistenza (−${SCONTO_RESISTENZA}), Corazza e Scudo insieme non tolgono più di ${TETTO_RIDUZIONI}; un colpo fa sempre almeno ${COLPO_MINIMO}.</li>
     <li><b>Il Tramonto.</b> Dal giro ${TRAMONTO_DAL_GIRO} ogni attacco fa ${TRAMONTO_PER_GIRO} danni in più, e ${TRAMONTO_PER_GIRO} in più a ogni giro dopo. Il giro, e dal Tramonto il bonus, si leggono accanto alla barra dei messaggi.</li>
     <li><b>Ritirata.</b> Costa ${COSTO_RITIRATA} mana e scambia l'attiva con una della panchina.</li>
@@ -350,15 +351,16 @@ export class FogliDuello {
     const per = g.mana - g.manaRete;
     const quanto = `hai ${per === 1 ? "un mana" : `${per} mana`} per evolvere${g.manaRete ? " (la Rete non paga)" : ""}`;
     // La bestia non sceglie una via (brief del gameplay nuovo, §4.4): la nota dice che la scelta è
-    // una sola, quanto costa (Peso compreso: è il costo della forma) e cosa dà, coi numeri letti
-    // dalle due forme. Lo spirito sceglie fra le vie come l'umanoide, e dalla sua fase 1 il foglio
-    // non si apre (`opzioneEvolvi` è null), quindi il resto non cambia.
+    // una sola, quanto costa (Peso compreso: è il costo della forma), da che turno si fa (prima,
+    // la forma resta spenta col giro da cui si apre) e cosa dà, coi numeri letti dalle due forme.
+    // Lo spirito sceglie fra le vie come l'umanoide, e dalla sua fase 1 il foglio non si apre
+    // (`opzioneEvolvi` è null), quindi il resto non cambia.
     const r = forma(o.forme[0].forma);
     const spiega =
       c.fase !== 0
         ? `La fase 2 resta nella via ${NOMI_VIA[c.via!]}.`
         : risveglio
-          ? `<b>Una scelta sola, senza vie: il Risveglio, per ${o.forme[0].costo} mana.</b> ${esc(c.nome)} resta sé stessa, con lo stesso attacco: <b>+${r.pv - c.pv} PV</b>, <b>+${r.attacco.danno - c.attacco.danno} danni</b> e l'abilità <b>${esc(nomeAbilita(r.abilita!))}</b>, che vale anche dalla panchina. Il Risveglio è uno: dopo non cresce più.`
+          ? `<b>Una scelta sola, senza vie: il Risveglio, per ${o.forme[0].costo} mana, dal tuo ${RISVEGLIO_DAL_TURNO}° turno.</b> ${esc(c.nome)} resta sé stessa, con lo stesso attacco: <b>+${r.pv - c.pv} PV</b>, <b>+${r.attacco.danno - c.attacco.danno} danni</b> e l'abilità <b>${esc(nomeAbilita(r.abilita!))}</b>, che vale anche dalla panchina. Il Risveglio è uno: dopo non cresce più.`
           : htmlCosaFannoLeVie();
     const resta = `${ig.danni ? ` I ${ig.danni} danni restano` : " I danni restano"}${condizioni(ig).length ? ", le condizioni se ne vanno." : "."}`;
     this.apriFoglio({

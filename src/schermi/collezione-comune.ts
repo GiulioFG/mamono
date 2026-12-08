@@ -2,6 +2,7 @@ import { suona } from "../audio/audio.ts";
 import { chiaveAspetto, eBase, nomeAspetto, type Aspetto } from "../carte/aspetti.ts";
 import { cartaCreatura, eBase as eCartaBase, nomeAbilita } from "../carte/carte.ts";
 import { NOMI_VIA, VIE_IN_ORDINE, costoEvoluzione, eRisvegliata, evoluzioniDi, forma as formaDi, idForma } from "../carte/forme.ts";
+import { RISVEGLIO_DAL_TURNO } from "../carte/numeri.ts";
 import { esc, html } from "./app.ts";
 import { COSA_FA_LA_VIA, htmlCarta, htmlMana, htmlSegnoRisveglio, htmlTesseraForma } from "./carta-vista.ts";
 import { ascolta, type Tasto } from "./input.ts";
@@ -213,7 +214,9 @@ export function formeDellaBase(id: string, o: OpzioniForme): Promise<void> {
     };
     const risveglio = evoluzioniDi(id).find(eRisvegliata);
     // Il Risveglio (brief del gameplay nuovo, §4.4) occupa la riga intera sotto la base, non la
-    // prima di tre colonne: è l'unica forma, e il titolo dice cosa dà coi numeri delle due forme.
+    // prima di tre colonne: è l'unica forma, e il titolo dice cosa dà, coi numeri delle due forme.
+    // Il turno da cui si fa sta accanto al prezzo, nel piede della tessera: «Dalla base 2» da solo
+    // farebbe credere che bastino 2 mana in qualunque turno.
     const titoloRisveglio = (r: string) => {
       const x = formaDi(r);
       return `${htmlSegnoRisveglio()}<b>Risveglio</b> una scelta sola, senza vie: resta sé stessa, con +${x.pv - base.pv} PV, +${x.attacco.danno - base.attacco.danno} danni e l'abilità ${esc(nomeAbilita(x.abilita!))}`;
@@ -223,7 +226,7 @@ export function formeDellaBase(id: string, o: OpzioniForme): Promise<void> {
       const vie = risveglio
         ? `<section class="col-forme-via col-forme-via--risveglio" aria-label="Risveglio">
             <h3>${titoloRisveglio(risveglio)}</h3>
-            ${tessera(risveglio, passo(`Dalla base ${htmlMana(costoEvoluzione(id, risveglio))}`))}
+            ${tessera(risveglio, `${passo(`Dalla base ${htmlMana(costoEvoluzione(id, risveglio))} ·`)}${passo(`dal tuo ${RISVEGLIO_DAL_TURNO}° turno`)}`)}
           </section>`
         : VIE_IN_ORDINE.map((via) => {
             const uno = idForma(id, via, 1);

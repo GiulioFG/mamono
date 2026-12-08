@@ -18,7 +18,16 @@ import {
   type Voce,
 } from "../src/duello/regole.ts";
 import { casuale, type ConSeme } from "../src/motore/casuale.ts";
-import { COSTO_RISVEGLIO, DANNO_VELENO, FOCOLARE, RISVEGLIO, ROCCIA_MADRE, TRAMONTO_DAL_GIRO, TRAMONTO_PER_GIRO } from "../src/carte/numeri.ts";
+import {
+  COSTO_RISVEGLIO,
+  DANNO_VELENO,
+  FOCOLARE,
+  RISVEGLIO,
+  RISVEGLIO_DAL_TURNO,
+  ROCCIA_MADRE,
+  TRAMONTO_DAL_GIRO,
+  TRAMONTO_PER_GIRO,
+} from "../src/carte/numeri.ts";
 import type { Abilita } from "../src/carte/modello.ts";
 import { htmlSegnoVia } from "../src/schermi/carta-vista.ts";
 import {
@@ -619,19 +628,49 @@ describe("il Risveglio e le abilità, a video", () => {
 
   it("il foglio della bestia: una forma sola, la risvegliata, e la nota dice costo, PV, danni e abilità", () => {
     const s = campo("tizzone", "ondina");
+    // Il tuo n° turno è il giro n: chi comincia gioca i turni dispari, quindi il suo 5° è il 9.
+    s.turno = 2 * RISVEGLIO_DAL_TURNO - 1;
     const g = s.giocatori[0];
-    g.manaMassimo = 4;
-    g.mana = 2;
+    g.manaMassimo = 5;
+    g.mana = COSTO_RISVEGLIO - 1;
     const poco = opzioneEvolvi(s, 0, "attiva")!;
     const cosa = `+${RISVEGLIO.pv} PV, +${RISVEGLIO.danno} danni, ${nomeAbilita("focolare")}`;
+    const manca = `Costa ${COSTO_RISVEGLIO} mana: ne hai ${COSTO_RISVEGLIO - 1}.`;
     expect(notaRisveglio("tizzone")).toBe(cosa);
-    expect(poco.forme.map((f) => [f.forma, f.costo, f.motivo])).toEqual([["tizzone-risveglio", COSTO_RISVEGLIO, `Costa ${COSTO_RISVEGLIO} mana: ne hai 2.`]]);
-    expect(poco.nota).toBe(`Risveglio · ${COSTO_RISVEGLIO} mana · ${cosa} · Costa ${COSTO_RISVEGLIO} mana: ne hai 2.`);
+    expect(poco.forme.map((f) => [f.forma, f.costo, f.motivo])).toEqual([["tizzone-risveglio", COSTO_RISVEGLIO, manca]]);
+    expect(poco.nota).toBe(`Risveglio · ${COSTO_RISVEGLIO} mana · ${cosa} · ${manca}`);
     g.mana = COSTO_RISVEGLIO;
     const si = opzioneEvolvi(s, 0, "attiva")!;
     expect(si).toMatchObject({ si: true, nota: `Risveglio · ${COSTO_RISVEGLIO} mana · ${cosa}` });
     expect(si.forme[0].azione).toEqual({ a: "evolvi", posto: "attiva", forma: "tizzone-risveglio" });
     expect(perCheNonEvolve(s, 0, "attiva")).toBeNull();
+  });
+
+  it("prima del suo turno il Risveglio resta nel foglio, spento, col giro da cui si apre", () => {
+    const s = campo("tizzone", "ondina");
+    const g = s.giocatori[0];
+    g.manaMassimo = 5;
+    g.mana = 5;
+    s.turno = 2 * RISVEGLIO_DAL_TURNO - 3;
+    const presto = opzioneEvolvi(s, 0, "attiva")!;
+    const perche = `Il Risveglio si fa dal tuo ${RISVEGLIO_DAL_TURNO}° turno (giro ${RISVEGLIO_DAL_TURNO}): ora è il giro ${RISVEGLIO_DAL_TURNO - 1}.`;
+    expect(presto.si).toBe(false);
+    expect(presto.forme.map((f) => [f.forma, f.costo, f.azione, f.motivo])).toEqual([["tizzone-risveglio", COSTO_RISVEGLIO, undefined, perche]]);
+    expect(presto.nota.endsWith(perche)).toBe(true);
+    // Il menu non lo nasconde: «Evolvi…» resta acceso e apre il foglio, che dice il perché.
+    expect(perCheNonEvolve(s, 0, "attiva")).toBeNull();
+    // Il mana basterebbe: il perché è il turno, non il mana.
+    expect(presto.nota).not.toMatch(/ne hai/);
+    // E se il mana mancasse, il perché resta il turno: «Costa 2 mana: ne hai 1.» farebbe credere
+    // che con un mana in più si possa già. Il mana si cita solo quando è l'unico ostacolo.
+    g.mana = COSTO_RISVEGLIO - 1;
+    const povero = opzioneEvolvi(s, 0, "attiva")!;
+    expect(povero.forme[0].motivo).toBe(perche);
+    expect(povero.nota).not.toMatch(/ne hai/);
+    g.mana = 5;
+    // Al giro giusto la forma si sblocca da sola.
+    s.turno = 2 * RISVEGLIO_DAL_TURNO - 1;
+    expect(opzioneEvolvi(s, 0, "attiva")!.forme[0].azione).toEqual({ a: "evolvi", posto: "attiva", forma: "tizzone-risveglio" });
   });
 
   it("chi non cresce più ha il suo perché: la leggendaria, la risvegliata, l'ultima forma", () => {
