@@ -192,7 +192,7 @@ const editor: Schermata = (sezione, dati: DatiEditor) => {
       <section class="editor-mazzo" aria-label="Il mazzo">
         <ul class="editor-regole" aria-label="Le regole del mazzo">
           <li><b>${CARTE_PER_MAZZO} carte</b>, una copia per carta.</li>
-          <li><b>Almeno ${BASI_MINIME} basi</b>; meglio 8 o 9, così la prima mano ne ha quasi sempre una.</li>
+          <li><b>Almeno ${BASI_MINIME} basi</b>; meglio 7 o 8. Con 4 basi una mano su quattro va rimescolata, e ogni volta l'avversario pesca una carta in più; e se in campo hai una creatura sola, un KO ti fa perdere.</li>
           <li><b>Le leggendarie</b> non sono basi: non partono in campo, si giocano dalla mano a ${htmlMana(COSTO_LEGGENDARIA)}.</li>
           <li><b>Le evoluzioni</b> non sono carte: le scegli in partita, con la via. Guarda una base per vederle.</li>
         </ul>

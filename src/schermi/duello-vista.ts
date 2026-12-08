@@ -16,12 +16,11 @@ import {
   altro,
   bonusTramonto,
   calcolaColpo,
-  costoAttacco,
+  costoEvolvere,
   COSTO_RITIRATA,
   giroDi,
   MANA_MASSIMO,
   MANA_RETE,
-  manaPrevisto,
   possibili,
   prendi,
   puoAttaccareOra,
@@ -94,8 +93,8 @@ function spesa(g: Giocatore, quanto: number, perEvolvere = false): void {
  * registro le racconta solo a parole: si vedono a mossa finita.
  *
  * Il MANA speso non ha una voce sua: si toglie sulla voce che la spesa produce (la creatura che
- * entra, l'evoluzione, l'aiuto, lo scambio della ritirata, l'attacco), col costo della voce o della
- * carta. Quello che il mana diventa a inizio turno o con la Rete, e il mana in meno per il turno
+ * entra, l'evoluzione, l'aiuto, lo scambio della ritirata), col costo della voce o della carta.
+ * L'attacco è gratis (brief del gameplay nuovo, §1): la sua voce non toglie niente. Quello che il mana diventa a inizio turno o con la Rete, e il mana in meno per il turno
  * dopo (sovraccarico, gelo, sabbia, fonte), lo dice invece la voce «mana». Il mana avanzato dopo un
  * attacco si perde senza voce: lo rimette a posto lo stato vero.
  */
@@ -307,11 +306,9 @@ export function applicaVoce(vista: StatoDuello, voce: Voce, mossa: Mossa | null)
       g.manaMassimo = Math.min(MANA_MASSIMO, g.manaMassimo + 1);
       g.menoMana = 0;
       break;
-    case "attacco":
-      if (dalla) spesa(g, voce.costo);
-      break;
     // La moneta è solo il sorteggio di chi comincia, che si mostra nella presentazione: dentro il
     // duello non ce ne sono più. Il Tramonto non cambia niente sul tavolo: il bonus si legge dal turno.
+    case "attacco":
     case "messaggio":
     case "moneta":
     case "tramonto":
@@ -401,6 +398,7 @@ export function durataVoce(v: Voce, mia: boolean): number {
     mana: 700,
     tramonto: 2600,
     turno: 1100,
+    scoperta: 1500,
     fine: 700,
   };
   // Il mana va svelto, ma non quando annuncia una penalità («avrai un mana in meno»): quella si
@@ -562,13 +560,13 @@ function motivoAiuto(s: StatoDuello, lato: Lato, c: CartaAiuto): string {
       return "Non hai altre carte in mano.";
     case "tamburo":
       // Le condizioni di `bersagliAiuto`, una per una: dalla revisione della fase 1 si spegne anche
-      // se l'attiva dorme o se, pagato il Tamburo, non resta il mana per l'attacco, e va detto quale.
+      // se l'attiva dorme, e va detto quale.
       if (!puoAttaccareOra(s)) return "Chi comincia non attacca nel suo primo turno.";
       if (g.tamburoAlTurno === s.turno) return "Il tamburo l'hai già suonato.";
       if (!g.attiva) return "Non hai una creatura attiva.";
       if (!puoMuoversi(g.attiva)) return "La tua creatura attiva dorme: in questo turno non attacca.";
       if (!av.attiva) return "L'avversario non ha una creatura attiva.";
-      return `Pagato il tamburo, ti resterebbero ${g.mana - c.costo} mana: l'attacco ne costa ${costoAttacco(s, lato)}.`;
+      return "Adesso non si può.";
     case "nebbia":
       return "L'avversario non ha carte in mano.";
     case "richiama":
@@ -703,8 +701,10 @@ export function opzioneEvolvi(s: StatoDuello, lato: Lato, posto: Posto): Opzione
   const mosse = possibili(s, lato).filter((m): m is Extract<Azione, { a: "evolvi" }> => m.a === "evolvi" && m.posto === posto);
   const tuo = s.fase === "turno" && s.diTurno === lato;
   const perEvolvere = g.mana - g.manaRete;
+  // Il Peso avversario (brief del gameplay nuovo, §1) rincara ogni evoluzione di questo turno: i
+  // prezzi del foglio sono quelli veri, Peso compreso, e la nota dice perché sono più alti.
   const forme = ids.map((id): FormaEvolvi => {
-    const costo = costoEvoluzione(ig.carta, id);
+    const costo = costoEvolvere(s, lato, ig.carta, id);
     const azione = mosse.find((m) => m.forma === id);
     if (azione) return { forma: id, costo, azione };
     let motivo = "Adesso non si può.";
@@ -715,10 +715,12 @@ export function opzioneEvolvi(s: StatoDuello, lato: Lato, posto: Posto): Opzione
     return { forma: id, costo, motivo };
   });
   const si = forme.some((f) => f.azione);
+  const peso = costoEvolvere(s, lato, ig.carta, ids[0]) - costoEvoluzione(ig.carta, ids[0]);
   const prezzi =
-    da.fase === 1
+    (da.fase === 1
       ? `${segnoVia(ids[0])} · ${COSTO_EVOLUZIONE.fase2} mana`
-      : `Aggro, Control o Utility · ${COSTO_EVOLUZIONE.fase1} mana${salto ? ` · fase 2 col salto: ${COSTO_EVOLUZIONE.salto}` : ""}`;
+      : `Aggro, Control o Utility · ${COSTO_EVOLUZIONE.fase1} mana${salto ? ` · fase 2 col salto: ${COSTO_EVOLUZIONE.salto}` : ""}`) +
+    (peso ? ` · Peso: +${peso} a evoluzione` : "");
   return { forme, si, nota: si ? prezzi : `${prezzi} · ${forme[0].motivo}` };
 }
 
@@ -813,8 +815,6 @@ export function rilasciPanchina(s: StatoDuello, lato: Lato, panchina: number): R
 
 export interface OpzioneAttacco {
   attacco: Attacco;
-  /** Il mana che costa adesso: quello scritto, con la Carica e il Peso. */
-  costo: number;
   /** La mossa, se adesso si può fare e c'è una mossa sola. */
   azione?: Azione;
   /** Se l'effetto chiede di scegliere (panchina da colpire, Richiamo, Colpisci e torna, Furto): una voce per scelta. */
@@ -823,8 +823,6 @@ export interface OpzioneAttacco {
   previsto: number;
   /** Debolezza o resistenza del difensore che cambiano il colpo. */
   effetto: "debolezza" | "resistenza" | null;
-  /** Quanto mana manca per pagarlo adesso (0 = basta). */
-  manca: number;
   /** Perché no, se non si può. */
   motivo?: string;
   /** Che cosa fa oltre al danno (vuoto se niente). */
@@ -866,27 +864,21 @@ export function opzioniAttacco(s: StatoDuello, lato: Lato): OpzioneAttacco[] {
   const a = forma(att.carta).attacco;
   const mosse = possibili(s, lato).filter((m): m is Extract<Azione, { a: "attacca" }> => m.a === "attacca");
   const tuo = s.fase === "turno" && s.diTurno === lato;
-  const costo = costoAttacco(s, lato);
-  // Fuori dal tuo turno si confronta col mana che avrai: dice già se il prossimo turno basta.
-  const manca = Math.max(0, costo - manaPrevisto(s, lato));
   let motivo: string | undefined;
   if (!mosse.length) {
     if (!tuo) motivo = "Non è il tuo turno.";
     else if (!puoAttaccareOra(s)) motivo = "Chi comincia non attacca nel suo primo turno.";
     else if (!puoMuoversi(att)) motivo = "Dorme: non può attaccare.";
-    else if (manca) motivo = `Costa ${costo} mana: ne hai ${g.mana}.`;
     else motivo = "Adesso non si può.";
   }
   const colpo = dif ? calcolaColpo(s, lato, att, dif) : null;
   return [
     {
       attacco: a,
-      costo,
       azione: mosse.length === 1 ? mosse[0] : undefined,
       bersagli: mosse.length > 1 ? mosse.map((m) => bersaglioAttacco(s, lato, m)) : undefined,
       previsto: colpo?.danno ?? 0,
       effetto: colpo?.effetto ?? null,
-      manca,
       motivo,
       testo: testoAttacco(a),
     },

@@ -198,10 +198,10 @@ export function htmlCosaFannoLeVie(): string {
 
 /**
  * Una creatura come TESSERA: la carta piccola e accanto, in caratteri che si leggono, il nome (col
- * segno della via, se è una forma), via e fase (o «Base», «Leggendaria») coi PV, l'attacco col suo
- * mana e i danni, l'effetto. In fondo `piede` (HTML): il foglio «Evolvi» del duello ci mette il
- * prezzo o il perché adesso no, le forme dell'album quanto costa arrivarci. La carta è piccola
- * apposta: i numeri li dice il testo, e sul telefono ce ne stanno di più senza scorrere.
+ * segno della via, se è una forma), via e fase (o «Base», «Leggendaria») coi PV, l'attacco coi suoi
+ * danni (è gratis: niente mana), l'effetto. In fondo `piede` (HTML): il foglio «Evolvi» del duello
+ * ci mette il prezzo o il perché adesso no, le forme dell'album quanto costa arrivarci. La carta è
+ * piccola apposta: i numeri li dice il testo, e sul telefono ce ne stanno di più senza scorrere.
  *
  * Le misure di base stanno in `gioco.css` (`.tessera-forma`), perché la usano due schermate; il
  * duello e l'album le ritoccano solo per stare nel loro spazio. Per `aspetto` vedi `QualeAspetto`.
@@ -216,7 +216,7 @@ export function htmlTesseraForma(id: string, piede: string, aspetto?: QualeAspet
   return `<span class="tessera-forma"><span class="tessera-forma-carta">${htmlCarta(id, { aspetto, piccola: true })}</span><span class="tessera-forma-info">
       <span class="tessera-forma-nome">${x.via ? htmlSegnoVia(x.via, x.fase) : ""}<b${nome === x.nome ? "" : ` title="${esc(id)}"`}>${esc(nome)}</b></span>
       <span class="tessera-forma-via">${genere} · <b>PV&nbsp;${x.pv}</b></span>
-      <span class="tessera-forma-att">${htmlMana(a.costo, "costo")}<span class="tessera-forma-att-nome">${esc(a.nome)}</span><b>${scrittaDanno(a)}</b></span>
+      <span class="tessera-forma-att"><span class="tessera-forma-att-nome">${esc(a.nome)}</span><b>${scrittaDanno(a)}</b></span>
       ${effetto ? `<span class="tessera-forma-effetto">${esc(effetto)}</span>` : ""}
       ${piede}
     </span></span>`;
@@ -296,7 +296,7 @@ export function htmlCarta(id: string, o: OpzioniCarta = {}): string {
       : `${cr.leggendaria ? "Leggendaria" : "Base"} · ${nomeTipo(cr.tipo)}`;
     const x = cr.attacco;
     const attacco = `<li class="attacco">
-          <div class="attacco-riga">${htmlMana(x.costo, "costo")}<span class="attacco-nome">${esc(x.nome)}</span><span class="attacco-danno">${scrittaDanno(x)}</span></div>
+          <div class="attacco-riga"><span class="attacco-nome">${esc(x.nome)}</span><span class="attacco-danno">${scrittaDanno(x)}</span></div>
           ${x.effetto ? `<p class="attacco-testo">${testoAttacco(x)}</p>` : ""}
         </li>`;
     corpo = `<p class="carta-sotto">${sottotitolo}</p>

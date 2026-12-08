@@ -139,7 +139,10 @@ describe("la vista del tavolo segue le voci del registro", () => {
     // che girano sulla stessa macchina) passava i 5 secondi di default e falliva senza un errore vero.
   }, 20_000);
 
-  it("dopo la preparazione: tolti il primo turno, il primo mana e la prima pescata, le voci li rifanno uguali", () => {
+  it("dopo la preparazione: tolti il primo turno, il primo mana e le prime pescate, le voci li rifanno uguali", () => {
+    // Le carte coperte si girano con la voce «scoperta», che è di tutti e due (lato null): lo
+    // schermo la lascia passare, e il campo è già quello girato. Poi chi gioca per secondo pesca
+    // la sua carta in più.
     for (let seme = 1; seme <= 40; seme++) {
       const mazzo = MAZZI_INIZIALI[seme % 3].carte;
       let s = nuovoDuello({ seme, mazzi: [mazzo, AVVERSARI[seme % AVVERSARI.length].mazzo], nomi: ["Tu", "Rino"] });
@@ -147,7 +150,7 @@ describe("la vista del tavolo segue le voci del registro", () => {
       const prima = s.registro.length;
       s = preparaIA(s, 1, 2);
       const voci = s.registro.slice(prima);
-      expect(voci.map((v) => v.v)).toEqual(["messaggio", "turno", "mana", "pesca"]);
+      expect(voci.map((v) => v.v)).toEqual(["scoperta", "pesca", "messaggio", "turno", "mana", "pesca"]);
       const vista = primaDelleVoci(s, voci);
       expect(vista.turno).toBe(0);
       expect(vista.giocatori.map((g) => g.mana)).toEqual([0, 0]);
@@ -231,16 +234,17 @@ describe("i menu delle carte", () => {
     expect(motivoBloccata(s, 0, 0)).toMatch(/turno/);
   });
 
-  it("dice perché il Tamburo non si suona: l'attiva dorme, o pagato il Tamburo non resta il mana dell'attacco", () => {
-    // Revisione della fase 1: il Tamburo si spegne in due casi nuovi, e prima con l'attiva
-    // addormentata il motivo era «Non hai una creatura attiva.».
+  it("dice perché il Tamburo non si suona: il mana, o l'attiva che dorme", () => {
+    // Revisione della fase 1: prima con l'attiva addormentata il motivo era «Non hai una creatura
+    // attiva.». Il caso «pagato il Tamburo non resta il mana dell'attacco» se n'è andato con gli
+    // attacchi gratis.
     const s = tavoloVista();
     const g = s.giocatori[0];
     g.mano = ["tamburo"];
     g.attiva = { ...g.attiva!, carta: "fiammagno" };
-    g.mana = 4;
-    expect(motivoBloccata(s, 0, 0)).toBe("Pagato il tamburo, ti resterebbero 2 mana: l'attacco ne costa 3.");
-    g.mana = 5;
+    g.mana = 1;
+    expect(motivoBloccata(s, 0, 0)).toBe("Costa 2 mana: ne hai 1.");
+    g.mana = 2;
     expect(motivoBloccata(s, 0, 0)).toBeNull();
     g.attiva.stato = "addormentato";
     expect(motivoBloccata(s, 0, 0)).toBe("La tua creatura attiva dorme: in questo turno non attacca.");
@@ -319,6 +323,25 @@ describe("i menu delle carte", () => {
     expect(opzioneEvolvi(s, 0, 0)).toBeNull();
   });
 
+  it("col Peso dell'avversario il foglio «Evolvi» scrive i prezzi veri, Peso compreso, e dice perché", () => {
+    const s = tavoloVista();
+    const g = s.giocatori[0];
+    g.mana = 2;
+    g.peso = { mana: 1, alTurno: s.turno };
+    const pesante = opzioneEvolvi(s, 0, "attiva")!;
+    expect(pesante.forme.map((f) => [f.forma, f.costo, f.motivo])).toEqual([
+      ["fiammardo", 3, "Costa 3 mana: ne hai 2."],
+      ["favillo-control-1", 3, "Costa 3 mana: ne hai 2."],
+      ["favillo-utility-1", 3, "Costa 3 mana: ne hai 2."],
+    ]);
+    expect(pesante.nota).toBe("Aggro, Control o Utility · 2 mana · Peso: +1 a evoluzione · Costa 3 mana: ne hai 2.");
+    g.mana = 3;
+    expect(opzioneEvolvi(s, 0, "attiva")).toMatchObject({ si: true, nota: "Aggro, Control o Utility · 2 mana · Peso: +1 a evoluzione" });
+    // Il Peso vale solo nel turno segnato.
+    g.peso.alTurno = s.turno - 2;
+    expect(opzioneEvolvi(s, 0, "attiva")!.nota).toBe("Aggro, Control o Utility · 2 mana");
+  });
+
   it("fuori dal tuo turno il foglio si apre lo stesso, tutto spento: «Non è il tuo turno.»", () => {
     const s = tavoloVista();
     s.giocatori[0].mana = 6;
@@ -328,19 +351,17 @@ describe("i menu delle carte", () => {
     expect(o.forme.every((f) => !f.azione && f.motivo === "Non è il tuo turno.")).toBe(true);
   });
 
-  it("l'attacco dice quanto farà e quanto mana manca; se chiede un bersaglio, li elenca", () => {
+  it("l'attacco dice quanto farà ed è gratis, anche senza mana; se chiede un bersaglio, li elenca", () => {
     const s = tavoloVista();
     s.giocatori[0].mana = 0;
     const [graffio] = opzioniAttacco(s, 0);
     expect(opzioniAttacco(s, 0)).toHaveLength(1);
     // Graffio rovente: 20, sul germoglio di Muschietto (debole alla brace) 40.
-    expect(graffio.azione).toBeUndefined();
+    expect(graffio.azione).toEqual({ a: "attacca" });
     expect(graffio.effetto).toBe("debolezza");
     expect(graffio.previsto).toBe(40);
-    expect(graffio.manca).toBe(1);
-    expect(graffio.motivo).toBe("Costa 1 mana: ne hai 0.");
-    s.giocatori[0].mana = 1;
-    expect(opzioniAttacco(s, 0)[0].azione).toEqual({ a: "attacca" });
+    expect(graffio.motivo).toBeUndefined();
+    expect(graffio).not.toHaveProperty("manca");
     s.turno = 1;
     expect(opzioniAttacco(s, 0)[0].motivo).toBe("Chi comincia non attacca nel suo primo turno.");
     // Le Scintille di Cenerino colpiscono anche la panchina: si sceglie chi.
@@ -430,7 +451,7 @@ describe("suoni e tempi", () => {
     expect(suonoDi(v({ v: "regressione", carta: "favillo", posto: "attiva", danni: 0 }))).toBe("evoluzione");
     expect(suonoDi(v({ v: "scarta", carta: "taccuino" }))).toBe("carta");
     expect(suonoDi(v({ v: "tramonto", bonus: 30 }))).toBeNull();
-    expect(suonoDi(v({ v: "attacco", carta: "favillo", attacco: "Graffio rovente", costo: 1 }))).toBe("attacco");
+    expect(suonoDi(v({ v: "attacco", carta: "favillo", attacco: "Graffio rovente" }))).toBe("attacco");
     expect(suonoDi(v({ v: "danno", posto: "attiva", quanto: 20, effetto: null }))).toBe("colpo");
     expect(suonoDi(v({ v: "danno", posto: "attiva", quanto: 40, effetto: "debolezza" }))).toBe("colpo-forte");
     expect(suonoDi(v({ v: "ko", carta: "favillo", posto: "attiva" }))).toBe("ko");

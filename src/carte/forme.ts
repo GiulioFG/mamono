@@ -3,6 +3,7 @@ import { ID_DI_PRIMA } from "./id-di-prima.ts";
 import type { Creatura, Effetto, Via } from "./modello.ts";
 import {
   ATTACCHI_FORME,
+  CARICA,
   CONTRACCOLPO,
   CORAZZA,
   COSTO_EVOLUZIONE,
@@ -32,7 +33,7 @@ import {
  * scritti in `nomi.txt` e i disegni già fatti valgono ancora; le altre 87 si chiamano
  * `<base>-<via>-<fase>`.
  *
- * I numeri NON si scrivono forma per forma: PV, costo e danno vengono dalle fasce di `numeri.ts`
+ * I numeri NON si scrivono forma per forma: PV e danno vengono dalle fasce di `numeri.ts`
  * (la base più robusta sta in cima alla fascia, il bonus più grosso in fondo). Qui per ogni forma
  * c'è solo quello che una formula non sa scegliere: quale effetto ha e come si chiama l'attacco.
  * Così chi tara cambia una fascia e tutte le forme si spostano insieme.
@@ -162,7 +163,7 @@ export function effettoDi(f: Firma): Effetto {
     case "grazia":
       return { e: "grazia", danno: GRAZIA };
     case "carica":
-      return { e: "carica" };
+      return { e: "carica", danno: CARICA };
     case "sfondamento":
       return { e: "sfondamento" };
     case "schegge":
@@ -230,15 +231,15 @@ function costruisci(): Creatura[] {
     for (const via of VIE_IN_ORDINE) {
       for (const fase of [1, 2] as const) {
         const [firma, nomeAttacco] = vie[via][fase - 1];
-        const numeri = ATTACCHI_FORME[firma][fase];
-        if (!numeri) throw new Error(`${linea}, ${via} ${fase}: l'effetto ${firma} non esiste in fase ${fase}.`);
+        const danno = ATTACCHI_FORME[firma][fase];
+        if (danno === null) throw new Error(`${linea}, ${via} ${fase}: l'effetto ${firma} non esiste in fase ${fase}.`);
         const id = idForma(linea, via, fase);
         fuori.push({
           id,
           nome: nomeCarta(id),
           tipo: base.tipo,
           pv: pvForma(base.pv, via, fase),
-          attacco: { nome: nomeAttacco, costo: numeri[0], danno: numeri[1], effetto: effettoDi(firma) },
+          attacco: { nome: nomeAttacco, danno, effetto: effettoDi(firma) },
           debolezza: debolezzaDi(base.tipo),
           // La resistenza è delle Control: sono loro i muri. Le altre vie la perdono anche se la
           // base l'aveva (Grevo, Corallina), così una Aggro resta fragile anche nata da un sasso.

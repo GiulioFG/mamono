@@ -370,7 +370,9 @@ describe("VALORI.md con le forme", () => {
     const f = FORME["favillo-control-1"];
     const pezzo = testo.slice(testo.indexOf("#### `favillo-control-1`"), testo.indexOf("<!-- valori favillo-control-1 "));
     expect(pezzo).toContain(`Forma evoluta · Brace · **Control, fase 1** · PV **${f.pv}** · ritirata 1`);
-    expect(pezzo).toContain(`| ${f.attacco.nome} | ${f.attacco.costo} |`);
+    // L'attacco senza la colonna del mana: dal brief del gameplay nuovo (§1) è gratis.
+    expect(pezzo).toContain("| Attacco | Danno | Effetto |");
+    expect(pezzo).toContain(`| ${f.attacco.nome} | ${f.attacco.danno} |`);
     expect(pezzo).toMatch(/Debolezza: Ombra \(×2\) · Resistenza: Germoglio \(−20\)/);
     expect(pezzo).not.toMatch(/costo \*\*|comune|rara/);
     // Le Aggro e le Utility la resistenza non ce l'hanno.

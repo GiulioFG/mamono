@@ -1,17 +1,24 @@
 import { carta, eBase } from "../carte/carte.ts";
-import { forma } from "../carte/forme.ts";
+import { costoEvoluzione, evoluzioniDi, forma } from "../carte/forme.ts";
 import type { CartaAiuto, Via } from "../carte/modello.ts";
-import { COLPO_MINIMO, DANNO_FIONDA, MANO_ZAINO, PESCA_TACCUINO, TRAMONTO_DAL_GIRO } from "../carte/numeri.ts";
+import {
+  COLPO_MINIMO,
+  COSTO_EVOLUZIONE,
+  DANNO_FIONDA,
+  MANA_TOLTO_SABBIA,
+  MANO_ZAINO,
+  PESCA_TACCUINO,
+  TRAMONTO_DAL_GIRO,
+} from "../carte/numeri.ts";
 import {
   altro,
   basiInMano,
   bersagliAttacco,
-  costoAttacco,
   DANNO_VELENO,
   dannoAtteso,
   esegui,
-  manaPrevisto,
   MANA_RETE,
+  manaPrevisto,
   possibili,
   POSTI_PANCHINA,
   PREMI,
@@ -33,9 +40,11 @@ import {
  * valgono qualcosa (evocare, evolvere, aiuti, ritirata), poi l'attacco migliore; se non può
  * attaccare, passa.
  *
- * Tutto si paga con lo stesso mana, quindi ogni spesa toglie qualcosa all'attacco: l'IA guarda UN
- * passo avanti (`esegui` sulla mossa) e confronta l'attacco migliore prima e dopo. Così non evolve
- * col mana che le serviva per colpire, a meno che la forma nuova valga di più del colpo.
+ * Dal brief del gameplay nuovo (§1) l'attacco è gratis: il mana paga solo la crescita, e nessuna
+ * spesa toglie più il colpo del turno. L'IA guarda comunque UN passo avanti (`esegui` sulla mossa)
+ * e confronta l'attacco migliore prima e dopo, perché alcune mosse il colpo lo cambiano: la Carica
+ * di una forma appena evoluta, il Tamburo, una ritirata verso chi colpisce meglio, l'Esca. Prima
+ * il confronto serviva soprattutto a non spendere il mana che pagava l'attacco.
  *
  * Dal 06/12/2026 (brief delle vie, §11) sa evolvere: per ogni forma che può pagare guarda quanti
  * colpi le servono per mandare KO l'attiva avversaria, quanti colpi suoi regge e cosa fa il suo
@@ -44,10 +53,16 @@ import {
  * in meno. Per le misure c'è anche l'IA a via fissa, che evolve solo nella via del piano. Niente
  * monete: i danni che prevede sono esatti (`calcolaColpo`).
  *
- * Tre livelli: 1 gioca onesto e ingenuo (spende il mana senza il passo avanti, niente ritirate,
- * niente aiuti «cattivi» come la sabbia, la nebbia o l'esca); 2 usa tutto; 3 in più legge i tipi
- * (manda avanti chi colpisce la debolezza avversaria, ritira chi la subisce), riempie la panchina
- * e cura prima. Tutti e tre, se una mossa vince il duello subito, fanno quella.
+ * Tre livelli. Il 1 è onesto e ingenuo, in un modo che si riconosce giocandoci contro: schiera le
+ * basi nell'ordine in cui le ha in mano; nel turno riempie prima il campo, poi fa crescere, e gli
+ * aiuti li gioca per ultimi: le creature della mano, poi le evoluzioni (l'attiva per prima), poi
+ * gli aiuti, sempre nell'ordine in cui li ha, il primo che gli serve, senza confrontarlo con gli
+ * altri; non guarda avanti, non si ritira, non gioca gli aiuti «cattivi» (Sabbia, Nebbia, Esca,
+ * Scudo, Tamburo). Prima la sua ingenuità era spendere il mana che serviva per attaccare: con
+ * l'attacco gratis quella non c'è più, e senza una nuova giocava quasi come il 2. Il 2 usa tutto;
+ * il 3 in più legge i tipi (manda avanti chi colpisce la debolezza avversaria, ritira chi la
+ * subisce), riempie la panchina e cura prima. Tutti e tre, se una mossa vince il duello subito,
+ * fanno quella.
  *
  * Deterministico: niente Math.random, gli stessi stati danno le stesse mosse.
  */
@@ -70,21 +85,34 @@ function incastro(s: StatoDuello, lato: Lato, ig: InGioco): number {
   return v;
 }
 
-/** Quanto vale una creatura come attiva nel prossimo turno: se può attaccare, quanto colpisce, quanto regge. */
+/** Quanto vale una creatura come attiva nel prossimo turno: quanto colpisce e quanto regge. */
 function valoreComeAttiva(s: StatoDuello, lato: Lato, ig: InGioco): number {
-  const pronta = costoAttacco(s, lato, ig) <= manaPrevisto(s, lato);
-  return (pronta ? 40 + dannoAtteso(s, lato, ig) : 0) + pvRimasti(ig) / 3;
+  return dannoAtteso(s, lato, ig) + pvRimasti(ig) / 3;
 }
 
+/**
+ * La preparazione (brief del gameplay nuovo, §2): l'attiva e, in panchina, tutte le altre basi che
+ * ci stanno. Metterle giù adesso è gratis, evocarle dopo costa 1 o 2 mana: conviene quasi sempre.
+ * Se le basi sono più dei posti, in mano resta quella che costa meno evocare dopo.
+ *
+ * Guarda solo la sua mano. Le carte dell'altro sono coperte, ma potrebbero già essere nello stato
+ * (in `coperte`, se ha preparato prima): non le legge, e un test controlla che con lo stesso seme
+ * scelga le stesse carte qualunque cosa abbia scelto l'altro.
+ *
+ * L'attiva è chi regge di più, perché dal secondo turno attacca e viene attaccata; il livello 3
+ * conta anche quanto colpisce. Il livello 1 non sceglie: le basi nell'ordine in cui le ha in mano.
+ */
 export function preparaIA(s: StatoDuello, lato: Lato, livello: Livello): StatoDuello {
   const g = s.giocatori[lato];
-  // L'attiva gioca dal primo turno con poco mana: conta chi regge e chi colpisce subito.
+  const basi = basiInMano(g);
+  if (livello === 1) return prepara(s, lato, basi[0], basi.slice(1, 1 + POSTI_PANCHINA));
   const punteggio = (i: number) => {
     const c = forma(g.mano[i]);
-    return c.pv - c.attacco.costo * 15 + (livello === 3 ? c.attacco.danno / 2 : 0);
+    return c.pv + (livello === 3 ? c.attacco.danno / 2 : 0);
   };
-  const ordinate = [...basiInMano(g)].sort((a, b) => punteggio(b) - punteggio(a));
-  return prepara(s, lato, ordinate[0]);
+  const [attiva, ...altre] = [...basi].sort((a, b) => punteggio(b) - punteggio(a));
+  const panchina = altre.sort((a, b) => carta(g.mano[b]).costo - carta(g.mano[a]).costo || punteggio(b) - punteggio(a)).slice(0, POSTI_PANCHINA);
+  return prepara(s, lato, attiva, panchina);
 }
 
 /**
@@ -140,6 +168,47 @@ function colpiPer(pv: number, colpo: number): number {
 const TENUTA_MASSIMA = 5;
 
 /**
+ * Quanto mana `lato` vorrebbe spendere nel suo prossimo turno per crescere, a occhio e solo con
+ * quello che si vede: per ogni sua creatura che può ancora evolvere il prezzo della forma più
+ * economica, e un mana per ogni carta che avrà in mano (quelle che ha più quella che pescherà). Le
+ * sue carte non le guarda: costano da 1 a 3, le basi 1 o 2, e uno a carta è la stima onesta.
+ */
+function crescita(s: StatoDuello, lato: Lato): { mana: number; evoluzioni: number } {
+  const g = s.giocatori[lato];
+  let mana = g.mano.length + 1;
+  let evoluzioni = 0;
+  for (const ig of [g.attiva, ...g.panchina]) {
+    const forme = ig ? evoluzioniDi(ig.carta) : [];
+    if (!ig || !forme.length) continue;
+    evoluzioni++;
+    mana += Math.min(...forme.map((f) => costoEvoluzione(ig.carta, f)));
+  }
+  return { mana, evoluzioni };
+}
+
+/**
+ * Il mana che `lato` perde davvero nel suo prossimo turno se gliene tolgono `meno` (Gelo, Sabbia)
+ * o se ogni sua evoluzione costa `perEvoluzione` in più (Peso). Dal brief del gameplay nuovo (§1)
+ * l'attacco è gratis: un rallentamento non gli toglie più il colpo, gli toglie la crescita, e conta
+ * solo il mana che gli sarebbe servito (`crescita`). Con mana d'avanzo, o niente da far crescere,
+ * non morde. Le regole contro le catene le guarda chi chiama.
+ */
+function manaPerso(s: StatoDuello, lato: Lato, meno: number, perEvoluzione = 0): number {
+  const avra = manaPrevisto(s, lato);
+  const vuole = crescita(s, lato);
+  const tolti = Math.min(meno, Math.max(0, vuole.mana - (avra - meno)));
+  // Il Peso si paga a ogni evoluzione che l'avversario potrà ancora permettersi.
+  const evoluzioni = perEvoluzione ? Math.min(vuole.evoluzioni, Math.floor(avra / (COSTO_EVOLUZIONE.fase1 + perEvoluzione))) : 0;
+  return tolti + evoluzioni * perEvoluzione;
+}
+
+/**
+ * Un mana fatto perdere all'avversario, in punti: poco più di quanto il Sovraccarico costa a chi lo
+ * usa (7), cioè circa una carta giocata in meno.
+ */
+const PUNTI_MANA = 8;
+
+/**
  * Quanto vale `ig` se fosse la forma `id`, in punti, contro l'attiva avversaria di adesso: è il
  * metro con cui l'IA sceglie fra le forme (brief delle vie, §11: i danni, i colpi che regge,
  * l'effetto).
@@ -148,10 +217,13 @@ const TENUTA_MASSIMA = 5;
  * (100 punti divisi per i colpi: un KO in un colpo vale 100, in due 50) e quanti ne regge prima di
  * cadere (fino a `TENUTA_MASSIMA`). Così 10 danni in più valgono tanto solo quando fanno saltare un
  * colpo, come al tavolo. L'effetto entra nello stesso conto, dove si può: la Corazza e il Rigenera
- * tolgono danni a ogni colpo subito, il Veleno e il Contraccolpo ne aggiungono a ogni giro, Sonno,
- * Gelo e Peso fanno saltare colpi avversari (al massimo uno ogni due, per le regole contro le
- * catene); gli altri valgono punti, come in `valutaAttacco`. In panchina il colpo conta la metà: lì
- * la forma servirà dopo, contro un'attiva che non si conosce.
+ * tolgono danni a ogni colpo subito, il Veleno e il Contraccolpo ne aggiungono a ogni giro, Sonno e
+ * Confusione tolgono forza ai colpi avversari; gli altri valgono punti, come in `valutaAttacco`.
+ * Gelo e Peso non fanno più saltare colpi, perché l'attacco è gratis: rallentano la crescita
+ * dell'avversario, e valgono il mana che gli fanno perdere davvero (`manaPerso`). La Carica qui non
+ * conta: vale un colpo solo, quello del turno in cui la forma arriva, e quello lo vede il passo
+ * avanti di `mossaIA`. In panchina il colpo conta la metà: lì la forma servirà dopo, contro
+ * un'attiva che non si conosce.
  */
 function valoreForma(s: StatoDuello, lato: Lato, ig: InGioco, id: string, attiva: boolean): number {
   const g = s.giocatori[lato];
@@ -187,14 +259,14 @@ function valoreForma(s: StatoDuello, lato: Lato, ig: InGioco, id: string, attiva
     case "rigenera":
       subito = riduce(e.quanto);
       break;
+    // Uno ogni due colpi, per le regole contro le catene: la metà di quanto vale un colpo solo
+    // (`valutaAttacco`).
     case "gelo":
-    case "peso": {
-      // Fa saltare un colpo se l'attacco avversario non si paga più con un mana in meno.
-      const morde = costoAttacco(s, altro(lato), dif) > manaPrevisto(s, altro(lato)) - e.mana;
-      if (morde && !rallentamentoBloccato(s, altro(lato))) subito *= 0.7;
-      else punti += 4;
+      punti += (PUNTI_MANA * manaPerso(s, altro(lato), e.mana)) / 2;
       break;
-    }
+    case "peso":
+      punti += (PUNTI_MANA * manaPerso(s, altro(lato), 0, e.mana)) / 2;
+      break;
     case "sovraccarico":
       punti -= 7 * e.mana;
       break;
@@ -285,9 +357,12 @@ function valutaAttacco(s: StatoDuello, lato: Lato, bersaglio: number | undefined
     case "rigenera":
       punti += Math.min(att.danni, e.quanto) / 2;
       break;
+    // Il mana che l'avversario perde davvero per crescere; niente, se le catene lo proteggono.
     case "gelo":
+      punti += rallentamentoBloccato(s, altro(lato)) ? 0 : PUNTI_MANA * manaPerso(s, altro(lato), e.mana);
+      break;
     case "peso":
-      punti += rallentamentoBloccato(s, altro(lato)) ? 0 : 8;
+      punti += rallentamentoBloccato(s, altro(lato)) ? 0 : PUNTI_MANA * manaPerso(s, altro(lato), 0, e.mana);
       break;
     case "radici":
       punti += ko ? 0 : 5;
@@ -321,13 +396,13 @@ function valutaAttacco(s: StatoDuello, lato: Lato, bersaglio: number | undefined
 
 /**
  * L'attacco migliore che `lato` può fare adesso, in punti (0 se non può attaccare). È il metro con
- * cui l'IA misura quanto le costa spendere mana prima di colpire.
+ * cui l'IA misura quanto una mossa cambia il colpo di questo turno (vedi `mossaIA`).
  */
 function attaccoMigliore(s: StatoDuello, lato: Lato): number {
   if (s.fase !== "turno" || s.diTurno !== lato || !puoAttaccareOra(s)) return 0;
   const g = s.giocatori[lato];
   const att = g.attiva;
-  if (!att || !s.giocatori[altro(lato)].attiva || !puoMuoversi(att) || costoAttacco(s, lato) > g.mana) return 0;
+  if (!att || !s.giocatori[altro(lato)].attiva || !puoMuoversi(att)) return 0;
   return Math.max(0, ...bersagliAttacco(s, lato).map((b) => valutaAttacco(s, lato, b)));
 }
 
@@ -390,12 +465,11 @@ function valutaAiuto(s: StatoDuello, lato: Lato, mossa: Extract<Azione, { a: "ai
       return inMano <= 1 || g.panchina.length < 2 ? valorePesca(s, lato, 1, 25) : -1;
     }
     case "mana-2": {
-      // Conviene se col mana in più si gioca qualcosa che adesso non si può pagare (non un'evoluzione).
+      // Conviene se col mana in più si gioca qualcosa che adesso non si può pagare (non
+      // un'evoluzione: la Rete non le paga; e non l'attacco, che è gratis).
       const prima = g.mana - c.costo;
       const dopo = prima + MANA_RETE;
-      const sblocca =
-        g.mano.some((id, i) => i !== mossa.mano && carta(id).costo > prima && carta(id).costo <= dopo) ||
-        (!!att && puoAttaccareOra(s) && costoAttacco(s, lato) > prima && costoAttacco(s, lato) <= dopo);
+      const sblocca = g.mano.some((id, i) => i !== mossa.mano && carta(id).costo > prima && carta(id).costo <= dopo);
       return sblocca ? 30 : -1;
     }
     case "lente": {
@@ -424,14 +498,19 @@ function valutaAiuto(s: StatoDuello, lato: Lato, mossa: Extract<Azione, { a: "ai
       return g.panchina.length < POSTI_PANCHINA ? valorePesca(s, lato, 1, 35 - g.panchina.length * 5) : -1;
     case "tamburo":
       // Il passo avanti dice da solo se i 30 in più valgono il mana; l'ingenuo non ci pensa. Le
-      // regole lo offrono solo se dopo resta il mana per l'attacco, ma l'attacco può non servire
-      // (uno che regala l'ultimo premio vale 0 in `attaccoMigliore`): allora il Tamburo è una
-      // carta rara buttata, e non si gioca (revisione della fase 1).
+      // regole lo offrono solo se l'attiva attaccherà, ma l'attacco può non servire (uno che regala
+      // l'ultimo premio vale 0 in `attaccoMigliore`): allora il Tamburo è una carta rara buttata, e
+      // non si gioca (revisione della fase 1).
       if (livello === 1) return -1;
       return attaccoMigliore(esegui(s, lato, mossa), lato) > 0 ? 1 : -1;
-    case "togli-mana":
+    case "togli-mana": {
+      // Come Gelo e Peso, vale il mana che toglie davvero alla crescita dell'avversario. È una carta
+      // giocata apposta che costa quanto toglie: vale di più a mana (15 invece di `PUNTI_MANA`),
+      // e quando non morde resta in mano.
       if (livello === 1) return -1;
-      return av.manaMassimo >= 3 ? 30 : 12;
+      const persi = manaPerso(s, altro(lato), MANA_TOLTO_SABBIA);
+      return persi > 0 ? 15 * persi : -1;
+    }
     case "nebbia":
       if (livello === 1) return -1;
       return av.mano.length >= 3 ? 25 : 10;
@@ -443,7 +522,7 @@ function valutaAiuto(s: StatoDuello, lato: Lato, mossa: Extract<Azione, { a: "ai
       if (livello === 1 || !att || !puoMuoversi(att)) return -1;
       const dopo = esegui(s, lato, mossa);
       const bersaglio = dopo.giocatori[altro(lato)].attiva!;
-      const colpo = costoAttacco(dopo, lato) <= dopo.giocatori[lato].mana ? dannoAtteso(dopo, lato) : 0;
+      const colpo = puoAttaccareOra(dopo) ? dannoAtteso(dopo, lato) : 0;
       if (colpo >= pvRimasti(bersaglio)) return 70;
       return forma(bersaglio.carta).debolezza === forma(att.carta).tipo && colpo > 0 ? 35 : -1;
     }
@@ -460,21 +539,18 @@ function valutaRitirata(s: StatoDuello, lato: Lato, mossa: Extract<Azione, { a: 
   const av = s.giocatori[altro(lato)];
   const att = g.attiva!;
   const nuova = g.panchina[mossa.panchina];
-  const resta = g.mana - 1;
-  const pronta = (ig: InGioco, mana: number) => costoAttacco(s, lato, ig) <= mana;
-  const nuovaPronta = pronta(nuova, resta);
+  // Prima contava anche chi poteva pagare l'attacco dopo la ritirata: con gli attacchi gratis lo
+  // possono tutti, e quello che cambia nel colpo lo vede il passo avanti di `mossaIA`.
   let punti = -1;
-  if (!pronta(att, g.mana) && nuovaPronta) punti = 35;
-  if (pvRimasti(att) <= 20 && pvRimasti(nuova) > 40 && nuovaPronta) punti = 40;
-  if (att.stato === "confuso" && nuovaPronta) punti = Math.max(punti, 30);
-  if (livello === 3 && nuovaPronta && incastro(s, lato, nuova) - incastro(s, lato, att) >= 50) punti = Math.max(punti, 45);
+  if (pvRimasti(att) <= 20 && pvRimasti(nuova) > 40) punti = 40;
+  if (att.stato === "confuso") punti = Math.max(punti, 30);
+  if (livello === 3 && incastro(s, lato, nuova) - incastro(s, lato, att) >= 50) punti = Math.max(punti, 45);
   // Il veleno a fine turno finisce l'attiva e all'avversario manca un premio solo: restare è
   // perdere, e ritirarsi toglie il veleno. Vale molto purché chi entra regga il colpo che
   // l'avversario potrà darle nel suo turno: se no la sconfitta arriva solo un turno dopo.
   if (att.veleno && pvRimasti(att) <= DANNO_VELENO && PREMI - av.premiPresi === 1) {
     const dopo = esegui(s, lato, mossa);
-    const sua = dopo.giocatori[altro(lato)].attiva;
-    const colpo = sua && costoAttacco(dopo, altro(lato), sua) <= manaPrevisto(dopo, altro(lato)) ? dannoAtteso(dopo, altro(lato)) : 0;
+    const colpo = dannoAtteso(dopo, altro(lato));
     punti = Math.max(punti, colpo < pvRimasti(nuova) ? 100 : 10);
   }
   return punti;
@@ -533,15 +609,6 @@ function valoreInMano(id: string): number {
 }
 
 /**
- * Una spesa che serve alla panchina e non all'attiva: evolvere chi aspetta, o evocare quando in
- * panchina c'è già qualcuno (la prima creatura no: senza, un KO chiude la partita).
- */
-function perLaPanchina(s: StatoDuello, lato: Lato, m: Azione): boolean {
-  if (m.a === "evolvi") return m.posto !== "attiva";
-  return m.a === "panchina" && s.giocatori[lato].panchina.length > 0;
-}
-
-/**
  * La prossima mossa dell'avversario (deve toccare a lui: turno, promozione o scarto). `piano` è la
  * via che preferisce (`Avversario.piano`): le sue forme valgono il `BONUS_PIANO` in più. Con
  * `fissa` evolve solo in quella via: serve alle misure delle vie (brief §14), non agli sfidanti.
@@ -589,22 +656,30 @@ export function mossaIA(s: StatoDuello, lato: Lato, livello: Livello, piano?: Vi
   };
   for (const m of mosse) if (m.a === "attacca" && vince(m)) return m;
 
-  // Ogni spesa si confronta con l'attacco che lascia: una mossa che toglie il colpo del turno
-  // deve valere più del colpo. Il passo avanti è `esegui` stesso, quindi vale anche per la
-  // ritirata verso un attaccante migliore o per la rete che sblocca un attacco più caro.
-  const primaAttacco = attaccoMigliore(s, lato);
+  // Ogni mossa si confronta con l'attacco che lascia: quanto cambia il colpo del turno. Il passo
+  // avanti è `esegui` stesso, quindi vede la Carica di un'evoluzione, il Tamburo, la ritirata
+  // verso un attaccante migliore e l'Esca. Il livello 1 è ingenuo e non lo guarda: prende la prima
+  // cosa che vuole fare, in un ordine fisso, e sceglie solo fra i modi di farla (il bersaglio, la
+  // forma). L'ordine: le creature della mano, poi le evoluzioni (l'attiva per prima), poi gli
+  // aiuti; dentro ogni gruppo vale l'ordine di `possibili`, cioè la mano com'è e il campo
+  // dall'attiva in giù. È tarato sulle misure dell'avventura (08/12/2026): con le evoluzioni in
+  // fondo, dopo tutte le carte della mano, i membri delle palestre perdevano l'89% dei duelli
+  // (Remo il 97%, oltre il 95% del test); con l'evoluzione dell'attiva per prima ne perdevano il
+  // 54%, quasi quanto il livello 2, perché con l'attacco gratis chi evolve prima colpisce prima.
+  // Così ne perdono il 78%.
+  const primaAttacco = livello === 1 ? 0 : attaccoMigliore(s, lato);
+  const cosa = (m: Azione) => ("mano" in m ? `mano ${m.mano}` : m.a === "evolvi" ? `evolvi ${m.posto}` : m.a);
+  const gruppo = (m: Azione) => (m.a === "panchina" ? 0 : m.a === "evolvi" ? (m.posto === "attiva" ? 1 : 2) : 3);
+  const ordine = livello === 1 ? [...mosse].sort((x, y) => gruppo(x) - gruppo(y)) : mosse;
   let migliore: Azione | null = null;
   let punti = 0;
-  for (const m of mosse) {
+  for (const m of ordine) {
     if (m.a === "attacca" || m.a === "passa") continue;
     const base = valoreMossa(s, lato, m, livello, piano, fissa);
     if (base <= 0) continue;
+    // Anche dopo aver scelto, il livello 1 continua a guardare: una mossa che vince si fa.
     if (vince(m)) return m;
-    // Il livello 1 è ingenuo: spende come gli viene, senza chiedersi se poi gli resta il colpo.
-    // Una cosa sola la sa: la panchina (evolverla, o riempirla quando c'è già qualcuno) si fa col
-    // mana che avanza dall'attacco, non con quello. Senza, evolveva tutta la panchina e passava
-    // turno dopo turno, e i suoi duelli finivano a mazzo vuoto invece che coi KO (passo B).
-    if (livello === 1 && primaAttacco > 0 && perLaPanchina(s, lato, m) && !attaccoMigliore(statoDopo(m), lato)) continue;
+    if (livello === 1 && migliore && cosa(m) !== cosa(migliore)) continue;
     const v = livello === 1 ? base : base + attaccoMigliore(statoDopo(m), lato) - primaAttacco;
     if (v > punti) {
       migliore = m;

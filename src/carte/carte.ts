@@ -43,14 +43,16 @@ export function nomeCarta(id: string): string {
  * aggiunge solo come combattono sul tavolo. Così una creatura ha un nome solo in tutto il gioco, e
  * un ritratto solo (l'id della carta è l'id della creatura).
  *
- * Scala delle basi (brief delle vie, §4): 50–90 PV, un attacco da 1 mana per 10–20 danni, o da 2
- * per 30 nelle più robuste, con un effetto piccolo o nessuno. Le leggendarie: 180–200 PV e un
- * attacco da 3 mana che fa 100–120 più il Sovraccarico, il loro prezzo. Tutti i numeri che si
- * tarano stanno in `numeri.ts`, tranne PV e attacco di ogni singola carta, che sono qui.
+ * Scala delle basi (brief delle vie, §4): 50–90 PV; le leggere (si evocano con 1 mana) attaccano
+ * per 10–20 danni, le robuste (2 mana) per 30, con un effetto piccolo o nessuno. Le leggendarie:
+ * 180–200 PV e un attacco che fa 100–120 più il Sovraccarico, il loro prezzo insieme ai 6 mana per
+ * evocarle. Gli attacchi sono gratis (brief del gameplay nuovo, §1): prima le basi pagavano 1 o 2
+ * mana per colpire, e il danno seguiva quel costo. Tutti i numeri che si tarano stanno in
+ * `numeri.ts`, tranne PV e attacco di ogni singola carta, che sono qui.
  */
 
-function att(nome: string, costo: number, danno: number, effetto: Effetto | null = null): Attacco {
-  return { nome, costo, danno, effetto };
+function att(nome: string, danno: number, effetto: Effetto | null = null): Attacco {
+  return { nome, danno, effetto };
 }
 const veleno: Effetto = { e: "condizione", condizione: "avvelenato" };
 const pesca: Effetto = { e: "pesca", quante: PESCA_BASE };
@@ -114,61 +116,61 @@ function cr(id: string, pv: number, attacco: Attacco, descrizione: string, o: Op
 
 const CREATURE_CARTE: CartaCreatura[] = [
   // ── brace ──
-  cr("favillo", 60, att("Graffio rovente", 1, 20),
+  cr("favillo", 60, att("Graffio rovente", 20),
     "Nasce dove una scintilla cade sul muschio secco, e da allora non sta ferma un attimo."),
-  cr("tizzone", 70, att("Morso ardente", 2, 30),
+  cr("tizzone", 70, att("Morso ardente", 30),
     "Un pezzo di legno che ha deciso di non spegnersi mai. Scalda le tasche d'inverno."),
-  cr("cenerino", 50, att("Scintille", 1, 10, schizzo),
+  cr("cenerino", 50, att("Scintille", 10, schizzo),
     "Lascia una scia grigia ovunque passi. Le braci sulla pancia si riaccendono quando ride."),
 
   // ── germoglio ──
-  cr("muschietto", 70, att("Frustata", 2, 30),
+  cr("muschietto", 70, att("Frustata", 30),
     "Dorme al sole con la foglia aperta. Se lo svegli, la foglia si chiude di scatto."),
-  cr("felcina", 50, att("Nube di spore", 1, 10, veleno),
+  cr("felcina", 50, att("Nube di spore", 10, veleno),
     "Leggera come una foglia: il vento la sposta da un bosco all'altro."),
-  cr("ghiandino", 60, att("Seme nascosto", 1, 10, chiamata),
+  cr("ghiandino", 60, att("Seme nascosto", 10, chiamata),
     "Sotterra semi ovunque e si dimentica dove. Metà dei boschi dell'isola li ha piantati lui."),
 
   // ── pietra ──
-  cr("grevo", 90, att("Rotola", 2, 30),
+  cr("grevo", 90, att("Rotola", 30),
     "Un sasso che ha imparato a camminare. Ci mette un po', ma non si ferma.", { res: true }),
-  cr("basaltino", 60, att("Spallata", 1, 20),
+  cr("basaltino", 60, att("Spallata", 20),
     "Nato dalla lava raffreddata, conserva un cuore tiepido sotto la crosta nera."),
-  cr("ciottolo", 50, att("Sassata", 1, 20),
+  cr("ciottolo", 50, att("Sassata", 20),
     "Liscio come un sasso di fiume, rimbalza sull'acqua per divertimento."),
 
   // ── tuono ──
-  cr("scattino", 50, att("Scossa", 1, 20),
+  cr("scattino", 50, att("Scossa", 20),
     "Una stellina carica di elettricità: dove passa, i capelli si drizzano."),
-  cr("volticchio", 60, att("Scintilla", 1, 10, pesca),
+  cr("volticchio", 60, att("Scintilla", 10, pesca),
     "Gira su se stesso per caricarsi. Se gira troppo, gli viene il capogiro."),
-  cr("nembino", 70, att("Nube carica", 2, 30),
+  cr("nembino", 70, att("Nube carica", 30),
     "Una nuvoletta che brontola. Se è di cattivo umore, piove solo su di te."),
 
   // ── marea ──
-  cr("ondina", 60, att("Spruzzo", 1, 20),
+  cr("ondina", 60, att("Spruzzo", 20),
     "Una goccia che non si asciuga mai. Lascia piccole pozzanghere dove dorme."),
-  cr("corallina", 80, att("Bolla", 2, 30),
+  cr("corallina", 80, att("Bolla", 30),
     "I suoi rami ospitano pesciolini minuscoli che la puliscono in cambio di riparo.", { res: true }),
-  cr("medusella", 50, att("Puntura", 1, 10, veleno),
+  cr("medusella", 50, att("Puntura", 10, veleno),
     "Trasparente come il vetro: la vedi solo quando la luce la attraversa."),
 
   // ── ombra ──
-  cr("fosco", 60, att("Morso", 1, 20),
+  cr("fosco", 60, att("Morso", 20),
     "Vive negli angoli delle stanze. Se ti giri di scatto, fa finta di essere un'ombra qualsiasi."),
-  cr("nebbiolo", 50, att("Tocco gelido", 1, 10, pesca),
+  cr("nebbiolo", 50, att("Tocco gelido", 10, pesca),
     "Compare all'alba nelle valli e svanisce appena il sole scalda l'aria."),
-  cr("penombra", 70, att("Mano d'ombra", 2, 30),
+  cr("penombra", 70, att("Mano d'ombra", 30),
     "Abita il confine fra luce e buio, dove le cose non sono né l'una né l'altro."),
 
   // ── leggendarie: i tre boss della Spedizione, che qui si trovano solo nelle buste Corona ──
-  cr("vorago", 200, att("Voragine", 3, 100, sovraccarico),
+  cr("vorago", 200, att("Voragine", 100, sovraccarico),
     "Un vortice di buio che inghiotte la luce. Si dice dorma sul fondo della valle.",
     { res: true, leggendaria: true }),
-  cr("fornace", 190, att("Eruzione", 3, 110, sovraccarico),
+  cr("fornace", 190, att("Eruzione", 110, sovraccarico),
     "Il cuore della montagna. Quando respira, le grotte si scaldano per giorni.",
     { res: true, leggendaria: true }),
-  cr("tempestra", 180, att("Tempesta perfetta", 3, 120, sovraccarico),
+  cr("tempestra", 180, att("Tempesta perfetta", 120, sovraccarico),
     "Si vede solo dalla vetta, nei giorni di temporale: un lampo che non si spegne.",
     { res: true, leggendaria: true }),
 ];
@@ -277,7 +279,7 @@ export function testoAttacco(a: Attacco): string {
     case "grazia":
       return `Colpo di grazia: ${e.danno} danni in più se il difensore ha metà dei PV o meno.`;
     case "carica":
-      return "Carica: costa 1 mana in meno se questa creatura è entrata o si è evoluta in questo turno.";
+      return `Carica: ${e.danno} danni in più se questa creatura è entrata in campo o si è evoluta in questo turno.`;
     case "sfondamento":
       return "Sfondamento: ignora Corazza, Scudo e resistenza.";
     case "sovraccarico":
@@ -293,7 +295,7 @@ export function testoAttacco(a: Attacco): string {
     case "contraccolpo":
       return `Contraccolpo: chi attacca questa creatura nel prossimo turno subisce ${e.quanto} danni.`;
     case "peso":
-      return `Peso: il prossimo attacco avversario costa ${e.mana === 1 ? "un mana" : `${e.mana} mana`} in più.`;
+      return `Peso: nel suo prossimo turno l'avversario paga ${e.mana === 1 ? "un mana" : `${e.mana} mana`} in più per ogni evoluzione.`;
     case "richiamo":
       return "Richiamo: prima di colpire scegli tu l'attiva avversaria fra quelle in panchina.";
     case "regressione":
@@ -309,6 +311,7 @@ export function testoAttacco(a: Attacco): string {
 
 /** Il danno come si scrive sulla carta: «30», o «30+» se un effetto può farlo crescere. */
 export function scrittaDanno(a: Attacco): string {
-  const cresce = a.effetto?.e === "furia" || a.effetto?.e === "grazia" || a.effetto?.e === "sovraccarico";
+  const e = a.effetto?.e;
+  const cresce = e === "furia" || e === "grazia" || e === "sovraccarico" || e === "carica";
   return cresce ? `${a.danno}+` : String(a.danno);
 }

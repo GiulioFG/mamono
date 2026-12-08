@@ -1,7 +1,6 @@
 import { forma } from "../src/carte/forme.ts";
 import { MAZZI_INIZIALI } from "../src/carte/mazzi.ts";
 import type { Via } from "../src/carte/modello.ts";
-import { COSTO_EVOLUZIONE } from "../src/carte/numeri.ts";
 import { mossaIA, preparaIA, turnoIA, type Livello } from "../src/duello/ia.ts";
 import { chiTocca, esegui, nuovoDuello, type Lato, type StatoDuello } from "../src/duello/regole.ts";
 
@@ -73,13 +72,13 @@ function conta(f: Fine, s: StatoDuello): void {
 }
 
 /**
- * Le vie scelte da `lato` in un duello. Conta solo le evoluzioni da una base (2 mana per la fase 1,
- * 6 per il salto alla fase 2): passare dalla fase 1 alla 2 della stessa via (4 mana) non è una
- * scelta, è la strada già presa.
+ * Le vie scelte da `lato` in un duello. Conta solo le evoluzioni da una base (alla fase 1, o col
+ * salto alla fase 2): passare dalla fase 1 alla 2 della stessa via non è una scelta, è la strada già
+ * presa. Si guarda la forma di partenza e non il prezzo, perché col Peso il prezzo cambia.
  */
 function contaScelte(s: StatoDuello, lato: Lato, scelte: Record<Via, number>): void {
   for (const v of s.registro) {
-    if (v.v !== "evolve" || v.lato !== lato || v.costo === COSTO_EVOLUZIONE.fase2) continue;
+    if (v.v !== "evolve" || v.lato !== lato || forma(v.da).fase !== 0) continue;
     const via = forma(v.carta).via;
     if (via) scelte[via]++;
   }

@@ -48,8 +48,8 @@ export type Effetto =
   | { e: "furia"; danno: number }
   /** `danno` in più se il difensore ha metà dei PV o meno. */
   | { e: "grazia"; danno: number }
-  /** Costa 1 mana in meno se l'attaccante è entrato o si è evoluto in questo turno (mai sotto 1). */
-  | { e: "carica" }
+  /** `danno` in più se l'attaccante è entrato in campo o si è evoluto in questo turno. */
+  | { e: "carica"; danno: number }
   /** Ignora Corazza, Scudo e resistenza. */
   | { e: "sfondamento" }
   /** `danno` in più, ma nel tuo prossimo turno hai `mana` in meno. */
@@ -64,7 +64,7 @@ export type Effetto =
   | { e: "radici" }
   /** Chi attacca questa creatura nel prossimo turno avversario subisce `quanto` danni. */
   | { e: "contraccolpo"; quanto: number }
-  /** Il prossimo attacco avversario costa `mana` in più. */
+  /** Nel suo prossimo turno l'avversario paga `mana` in più per ogni evoluzione. */
   | { e: "peso"; mana: number }
   // ── Utility ──
   /** Prima di colpire scegli l'attiva avversaria fra quelle in panchina. Solo in fase 1. */
@@ -79,12 +79,13 @@ export type Effetto =
   | { e: "studio"; finche: number };
 
 /**
- * Un attacco: uno per creatura, e costa sempre almeno 1 mana (brief delle vie: con gli attacchi
- * gratis il primo turno si attaccava senza pensare, e non c'era niente da scegliere).
+ * Un attacco: uno per creatura, ed è gratis (brief del gameplay nuovo, §1). Il mana paga la
+ * crescita (evocare, evolvere, aiuti, ritirata), non il colpo: così ogni turno è «come spendo il
+ * mana, poi attacco». Con gli attacchi a pagamento del brief delle vie il primo mana se ne andava
+ * quasi sempre nel colpo, e di scelte ne restavano poche.
  */
 export interface Attacco {
   nome: string;
-  costo: number;
   danno: number;
   effetto: Effetto | null;
 }

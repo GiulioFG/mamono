@@ -14,7 +14,7 @@ import {
 } from "../src/carte/forme.ts";
 import { CARTE_PER_MAZZO, MAZZI_INIZIALI, problemiMazzo } from "../src/carte/mazzi.ts";
 import type { Effetto, Via } from "../src/carte/modello.ts";
-import { COSTO_EVOLUZIONE, MANO_ZAINO, PV_FORME } from "../src/carte/numeri.ts";
+import { BASI_MINIME, CARICA, COSTO_EVOLUZIONE, MANO_ZAINO, PESO, PV_FORME } from "../src/carte/numeri.ts";
 import { mossaIA, preparaIA, turnoIA, type Livello } from "../src/duello/ia.ts";
 import {
   COSTO_RITIRATA,
@@ -28,7 +28,8 @@ import {
   bonusTramonto,
   calcolaColpo,
   chiTocca,
-  costoAttacco,
+  costoEvolvere,
+  costoMossa,
   dannoAtteso,
   esegui,
   nuovoDuello,
@@ -121,13 +122,14 @@ const FAMIGLIA: Partial<Record<Effetto["e"], Via>> = {
 };
 
 /**
- * Le fasce di mana e danno del brief delle vie (§4), per via e fase, ricopiate dal brief e non da
- * `numeri.ts`: il test serve proprio a dire se i numeri del gioco ci stanno dentro.
+ * Le fasce di danno del brief delle vie (§4), per via e fase, ricopiate dal brief e non da
+ * `numeri.ts`: il test serve proprio a dire se i numeri del gioco ci stanno dentro. Le fasce di
+ * mana dell'attacco se ne sono andate con gli attacchi gratis (brief del gameplay nuovo, §1).
  */
-const FASCE: Record<Via, Record<1 | 2, { mana: [number, number]; danno: [number, number] }>> = {
-  aggro: { 1: { mana: [1, 2], danno: [40, 70] }, 2: { mana: [2, 3], danno: [90, 130] } },
-  control: { 1: { mana: [2, 2], danno: [30, 40] }, 2: { mana: [3, 3], danno: [60, 80] } },
-  utility: { 1: { mana: [1, 2], danno: [20, 40] }, 2: { mana: [2, 3], danno: [60, 90] } },
+const FASCE: Record<Via, Record<1 | 2, { danno: [number, number] }>> = {
+  aggro: { 1: { danno: [40, 70] }, 2: { danno: [90, 130] } },
+  control: { 1: { danno: [30, 40] }, 2: { danno: [60, 80] } },
+  utility: { 1: { danno: [20, 40] }, 2: { danno: [60, 90] } },
 };
 
 /** La tabella del brief (§4): colpi per un KO fra fasi 2, [min, max]. La riga è chi attacca. */
@@ -147,9 +149,8 @@ describe("le carte", () => {
       expect(dentro(c.pv, [50, 90]), id).toBe(true);
       expect(c.costo, id).toBe(c.pv <= 60 ? 1 : 2);
       expect([c.fase, c.via, c.linea, c.leggendaria], id).toEqual([0, null, id, false]);
-      const a = c.attacco;
-      if (a.costo === 1) expect(dentro(a.danno, [10, 20]), id).toBe(true);
-      else expect([a.costo, dentro(a.danno, [30, 40])], id).toEqual([2, true]);
+      // L'attacco è gratis: la scala la tiene il costo della base, la leggera colpisce piano.
+      expect(dentro(c.attacco.danno, c.costo === 1 ? [10, 20] : [30, 40]), id).toBe(true);
       expect(formeDellaLinea(id), id).toHaveLength(6);
     }
     const leggendarie = ID_CREATURE_CARTE.filter((id) => !eBase(id));
@@ -157,7 +158,7 @@ describe("le carte", () => {
     for (const id of leggendarie) {
       const c = cartaCreatura(id);
       expect(dentro(c.pv, [180, 200]), id).toBe(true);
-      expect([c.costo, c.attacco.costo, c.attacco.effetto?.e, c.rarita], id).toEqual([6, 3, "sovraccarico", "rara"]);
+      expect([c.costo, c.attacco.effetto?.e, c.rarita], id).toEqual([6, "sovraccarico", "rara"]);
       expect(dentro(c.attacco.danno, [100, 120]), id).toBe(true);
       expect(evoluzioniDi(id), id).toEqual([]);
       expect(formaPrecedente(id), id).toBeNull();
@@ -179,8 +180,8 @@ describe("le carte", () => {
       const via = f.via!;
       const fase = f.fase as 1 | 2;
       expect(dentro(f.pv, PV_FORME[via][fase]), `${id}: ${f.pv} PV`).toBe(true);
-      expect(dentro(f.attacco.costo, FASCE[via][fase].mana), `${id}: ${f.attacco.costo} mana`).toBe(true);
       expect(dentro(f.attacco.danno, FASCE[via][fase].danno), `${id}: ${f.attacco.danno} danni`).toBe(true);
+      expect("costo" in f.attacco, id).toBe(false);
       expect(FAMIGLIA[f.attacco.effetto!.e], id).toBe(via);
       if (fase === 2) expect(["richiamo", "regressione"], id).not.toContain(f.attacco.effetto!.e);
       // La resistenza è delle Control: le altre vie restano fragili anche nate da Grevo o Corallina.
@@ -229,16 +230,21 @@ describe("le carte", () => {
     }
   });
 
-  it("i mazzi: 20 carte tutte diverse con almeno 6 basi; le leggendarie non contano come basi ma non hanno limite", () => {
+  it("i mazzi: 20 carte tutte diverse con almeno 4 basi; le leggendarie non contano come basi ma non hanno limite", () => {
+    expect(BASI_MINIME).toBe(4);
     for (const m of MAZZI_INIZIALI) {
       expect(m.carte).toHaveLength(CARTE_PER_MAZZO);
+      // I mazzi iniziali restano a 6 basi (brief del gameplay nuovo, §3): il minimo è sceso, loro no.
       expect(m.carte.filter(eBase)).toHaveLength(6);
       expect(problemiMazzo(m.carte)).toEqual([]);
     }
     const iniziale = MAZZI_INIZIALI[0].carte;
     const cambia = (da: Record<string, string>) => iniziale.map((id) => da[id] ?? id);
     expect(problemiMazzo(cambia({ taccuino: "favillo" })).join(" ")).toMatch(/una copia sola/);
-    expect(problemiMazzo(cambia({ favillo: "vorago" }))).toEqual(["Servono almeno 6 creature base (ora 5)."]);
+    expect(problemiMazzo(cambia({ favillo: "vorago", tizzone: "fornace" }))).toEqual([]);
+    expect(problemiMazzo(cambia({ favillo: "vorago", tizzone: "fornace", cenerino: "tempestra" }))).toEqual([
+      "Servono almeno 4 creature base (ora 3).",
+    ]);
     expect(problemiMazzo(cambia({ taccuino: "vorago", erbe: "fornace", borraccia: "tempestra" }))).toEqual([]);
     expect(problemiMazzo(cambia({ taccuino: "fiammardo" }))).toEqual(["Carta sconosciuta: fiammardo."]);
     expect(problemiMazzo(iniziale.slice(0, -1))).toEqual(["Il mazzo deve avere 20 carte (ora 19)."]);
@@ -276,7 +282,7 @@ describe("le carte", () => {
 });
 
 describe("inizio del duello", () => {
-  it("5 carte con almeno una base, una in più a chi gioca per secondo, 20 in tutto coi premi", () => {
+  it("5 carte con almeno una base, 20 in tutto coi premi; la carta in più di chi gioca per secondo arriva a campo girato", () => {
     let controllati = 0;
     for (let seme = 1; seme < 40; seme++) {
       const s = nuovoDuello({ seme, mazzi: [MAZZI_INIZIALI[0].carte, MAZZI_INIZIALI[1].carte], nomi: ["Tu", "Rino"] });
@@ -285,36 +291,101 @@ describe("inizio del duello", () => {
         const g = s.giocatori[l];
         expect(g.mano.some(eBase)).toBe(true);
         expect(g.mano.length + g.mazzo.length + g.premi.length).toBe(CARTE_PER_MAZZO);
-        if (!rimescolato) expect(g.mano).toHaveLength(MANO_INIZIALE + (l === s.primo ? 0 : 1));
+        if (!rimescolato) expect(g.mano).toHaveLength(MANO_INIZIALE);
       }
-      if (!rimescolato) controllati++;
+      if (rimescolato) continue;
+      controllati++;
+      // Pescata prima, la carta in più sarebbe stata una scelta in più per la panchina gratis.
+      const secondo = altro(s.primo);
+      let d = prepara(s, 0, basiInMano(s.giocatori[0])[0]);
+      d = prepara(d, 1, basiInMano(d.giocatori[1])[0]);
+      expect(d.giocatori[secondo].mano).toHaveLength(MANO_INIZIALE);
+      expect(d.registro.slice(-6).map((v) => [v.v, v.lato])).toEqual([
+        ["scoperta", null],
+        ["pesca", secondo],
+        ["messaggio", null],
+        ["turno", s.primo],
+        ["mana", s.primo],
+        ["pesca", s.primo],
+      ]);
     }
     expect(controllati).toBeGreaterThan(10);
   });
 
-  it("si sceglie solo l'attiva, fra le basi, ed è gratis; poi chi comincia ha 1 mana e pesca", () => {
+  it("l'attiva e fino a 3 basi in panchina, gratis e coperte; si girano insieme, poi chi comincia ha 1 mana e pesca", () => {
     let s = nuovoDuello({ seme: 5, mazzi: [MAZZI_INIZIALI[0].carte, MAZZI_INIZIALI[2].carte], nomi: ["Tu", "Rino"] });
-    const nonBase = s.giocatori[0].mano.findIndex((id) => !eBase(id));
-    if (nonBase >= 0) expect(() => prepara(s, 0, nonBase)).toThrow(/base/);
-    s = prepara(s, 0, basiInMano(s.giocatori[0])[0]);
-    expect(s.giocatori[0].attiva).not.toBeNull();
-    expect(s.giocatori[0].panchina).toEqual([]);
-    expect(s.fase).toBe("preparazione");
-    s = preparaIA(s, 1, 2);
-    expect(s.fase).toBe("turno");
-    expect(s.turno).toBe(1);
+    s.giocatori[0].mano = ["taccuino", "favillo", "tizzone", "vorago", "cenerino", "scattino"];
+    expect(() => prepara(s, 0, 0)).toThrow("Come attiva si sceglie una creatura base della mano.");
+    expect(() => prepara(s, 0, 1, [3])).toThrow("In panchina si mettono creature base della mano.");
+    expect(() => prepara(s, 0, 1, [1])).toThrow("Una carta della mano si sceglie una volta sola.");
+    expect(() => prepara(s, 0, 1, [2, 4, 5, 0])).toThrow("In panchina ci stanno 3 creature.");
+    s = prepara(s, 0, 1, [2, 4, 5]);
+    // Coperte: fuori dalla mano ma non ancora in campo, e nessun mana speso.
+    const g = s.giocatori[0];
+    expect([g.coperte, g.mano, g.attiva, g.panchina, g.mana]).toEqual([["favillo", "tizzone", "cenerino", "scattino"], ["taccuino", "vorago"], null, [], 0]);
+    expect([s.fase, s.registro.some((v) => v.v === "scoperta")]).toEqual(["preparazione", false]);
+    expect(() => prepara(s, 0, 0)).toThrow("Hai già preparato il campo.");
+
+    s = prepara(s, 1, basiInMano(s.giocatori[1])[0]);
+    const rino = s.giocatori[1].attiva!.carta;
+    expect([s.fase, s.turno]).toEqual(["turno", 1]);
+    expect([s.giocatori[0].attiva!.carta, ...s.giocatori[0].panchina.map((ig) => ig.carta)]).toEqual(["favillo", "tizzone", "cenerino", "scattino"]);
+    expect(s.giocatori.map((x) => x.coperte)).toEqual([[], []]);
     expect(mana(s, s.primo)).toBe(1);
     expect(mana(s, altro(s.primo))).toBe(0);
-    expect(s.registro.slice(-4).map((v) => v.v)).toEqual(["messaggio", "turno", "mana", "pesca"]);
+    expect(s.registro.slice(-6).map((v) => v.v)).toEqual(["scoperta", "pesca", "messaggio", "turno", "mana", "pesca"]);
+    const [fa, ti, ce, sc, ri] = ["favillo", "tizzone", "cenerino", "scattino", rino].map((id) => forma(id).nome);
+    expect(s.registro.find((v) => v.v === "scoperta")).toMatchObject({
+      lato: null,
+      campi: [["favillo", "tizzone", "cenerino", "scattino"], [rino]],
+      testo: `Si girano le carte. Tu: ${fa}, e in panchina ${ti}, ${ce} e ${sc}. Rino: ${ri}.`,
+    });
   });
 
-  it("una leggendaria non è una base: non fa da attiva, e un mazzo con sole leggendarie non si gioca", () => {
+  it("l'IA prepara senza guardare il campo dell'altro: qualunque cosa scelga tu, sceglie le stesse carte", () => {
+    for (let seme = 1; seme <= 12; seme++) {
+      const s0 = nuovoDuello({ seme, mazzi: [MAZZI_INIZIALI[seme % 3].carte, MAZZI_INIZIALI[(seme + 1) % 3].carte], nomi: ["Tu", "Rino"] });
+      const basi = basiInMano(s0.giocatori[0]);
+      const tue: Array<[number, number[]]> = [
+        [basi[0], []],
+        [basi[basi.length - 1], basi.slice(0, -1).slice(0, POSTI_PANCHINA)],
+      ];
+      for (const livello of [1, 2, 3] as Livello[]) {
+        // La scelta dell'IA quando dall'altra parte non c'è ancora niente da guardare.
+        const cieca = preparaIA(s0, 1, livello).giocatori[1].coperte;
+        expect(cieca.length).toBeGreaterThan(0);
+        for (const [attiva, panchina] of tue) {
+          const v = preparaIA(prepara(s0, 0, attiva, panchina), 1, livello).registro.find((x) => x.v === "scoperta");
+          expect(v?.v === "scoperta" && v.campi[1], `seme ${seme}, livello ${livello}`).toEqual(cieca);
+        }
+      }
+    }
+  });
+
+  it("l'IA mette giù tutte le basi che ha, fino a riempire la panchina: gratis adesso, a pagamento dopo", () => {
+    const s = nuovoDuello({ seme: 5, mazzi: [MAZZI_INIZIALI[0].carte, MAZZI_INIZIALI[2].carte], nomi: ["Tu", "Rino"] });
+    s.giocatori[1].mano = ["taccuino", "cenerino", "tizzone", "vorago", "favillo"];
+    // L'attiva dei livelli 2 e 3 è la più robusta (Tizzone, 70 PV); il livello 1 non sceglie, prende
+    // la prima base della mano. La leggendaria non è una base: resta in mano.
+    for (const [livello, attiva] of [[1, "cenerino"], [2, "tizzone"], [3, "tizzone"]] as const) {
+      const g = preparaIA(s, 1, livello).giocatori[1];
+      expect([g.coperte[0], [...g.coperte].sort(), g.mano], `livello ${livello}`).toEqual([attiva, ["cenerino", "favillo", "tizzone"], ["taccuino", "vorago"]]);
+    }
+    s.giocatori[1].mano = ["favillo", "tizzone", "cenerino", "scattino", "volticchio"];
+    for (const livello of [1, 2, 3] as Livello[]) {
+      const g = preparaIA(s, 1, livello).giocatori[1];
+      expect([g.coperte.length, g.mano.length], `livello ${livello}`).toEqual([1 + POSTI_PANCHINA, 1]);
+    }
+  });
+
+  it("una leggendaria non è una base: non fa da attiva né va in panchina, e un mazzo con sole leggendarie non si gioca", () => {
     const s = nuovoDuello({ seme: 5, mazzi: [MAZZI_INIZIALI[0].carte, MAZZI_INIZIALI[2].carte], nomi: ["Tu", "Rino"] });
     s.giocatori[0].mano = ["vorago", "favillo"];
     expect(eBase("vorago")).toBe(false);
     expect(basiInMano(s.giocatori[0])).toEqual([1]);
     expect(() => prepara(s, 0, 0)).toThrow("Come attiva si sceglie una creatura base della mano.");
-    expect(prepara(s, 0, 1).giocatori[0].attiva!.carta).toBe("favillo");
+    expect(() => prepara(s, 0, 1, [0])).toThrow("In panchina si mettono creature base della mano.");
+    expect(prepara(s, 0, 1).giocatori[0].coperte).toEqual(["favillo"]);
     const senzaBasi = ["vorago", "fornace", "tempestra", ...ID_AIUTI.slice(0, 17)];
     expect(() => nuovoDuello({ seme: 1, mazzi: [senzaBasi, MAZZI_INIZIALI[0].carte], nomi: ["Tu", "Rino"] })).toThrow(/non ha creature base/);
   });
@@ -337,18 +408,21 @@ describe("le carte premio", () => {
       if (s.registro.some((v) => v.v === "messaggio" && /rimescolato/.test(v.testo))) continue;
       // Senza rimescolamenti i due mazzi mescolati si rifanno a parte (la moneta di chi comincia,
       // poi un mazzo dopo l'altro), e si vede DOVE stavano le carte: le prime della mano, le tre
-      // dopo i premi, la successiva a chi gioca per secondo.
+      // dopo i premi, la successiva a chi gioca per secondo, che la pesca a campo girato.
       const dado = { seme };
       casuale(dado);
       const mescolati = mazzi.map((m) => mescola(dado, [...m]));
       const dopoPremi = MANO_INIZIALE + PREMI;
       for (const l of [0, 1] as Lato[]) {
         const m = mescolati[l];
-        const extra = l === s.primo ? 0 : 1;
-        expect(s.giocatori[l].mano).toEqual([...m.slice(0, MANO_INIZIALE), ...m.slice(dopoPremi, dopoPremi + extra)]);
+        expect(s.giocatori[l].mano).toEqual(m.slice(0, MANO_INIZIALE));
         expect(s.giocatori[l].premi).toEqual(m.slice(MANO_INIZIALE, dopoPremi));
-        expect(s.giocatori[l].mazzo).toEqual(m.slice(dopoPremi + extra));
+        expect(s.giocatori[l].mazzo).toEqual(m.slice(dopoPremi));
       }
+      const secondo = altro(s.primo);
+      let d = prepara(s, 0, basiInMano(s.giocatori[0])[0]);
+      d = prepara(d, 1, basiInMano(d.giocatori[1])[0]);
+      expect(d.giocatori[secondo].mano.at(-1)).toBe(mescolati[secondo][dopoPremi]);
       controllati++;
     }
     expect(controllati).toBeGreaterThan(10);
@@ -494,7 +568,7 @@ describe("il mana e l'evoluzione", () => {
     const ig = s.giocatori[0].attiva!;
     expect([ig.carta, ig.danni, ig.veleno, ig.stato, ig.entrataAlTurno]).toEqual(["fiammardo", 30, false, null, 3]);
     expect(mana(s)).toBe(6);
-    expect(s.registro.find((v) => v.v === "evolve")).toMatchObject({ lato: 0, carta: "fiammardo", posto: "attiva", costo: 2 });
+    expect(s.registro.find((v) => v.v === "evolve")).toMatchObject({ lato: 0, carta: "fiammardo", da: "favillo", posto: "attiva", costo: 2 });
     expect(evoluzioni(s)).toEqual([{ a: "evolvi", posto: "attiva", forma: "fiammagno" }]);
     s = esegui(s, 0, { a: "evolvi", posto: "attiva", forma: "fiammagno" });
     expect([mana(s), s.giocatori[0].attiva!.carta]).toEqual([2, "fiammagno"]);
@@ -532,22 +606,37 @@ describe("il mana e l'evoluzione", () => {
     expect(evoluzioni(s)).toEqual([]);
   });
 
-  it("chi comincia non attacca nel suo primo turno; nessun attacco è gratis", () => {
+  it("chi comincia non attacca nel suo primo turno; ogni attacco è gratis, e chiude il turno", () => {
     const s = tavolo({ mio: inGioco("favillo"), suo: inGioco("muschietto"), turno: 1, mana: 1 });
     expect(tipiMosse(s).has("attacca")).toBe(false);
     s.turno = 2;
-    expect(possibili(s, 0).filter((m) => m.a === "attacca")).toEqual([{ a: "attacca" }]);
     s.giocatori[0].mana = 0;
-    expect(tipiMosse(s).has("attacca")).toBe(false);
-    for (const id of [...ID_CREATURE_CARTE, ...ID_FORME]) expect(dentro(forma(id).attacco.costo, [1, 3]), id).toBe(true);
+    expect(possibili(s, 0).filter((m) => m.a === "attacca")).toEqual([{ a: "attacca" }]);
+    expect(costoMossa(s, 0, { a: "attacca" })).toBe(0);
+    const dopo = esegui(s, 0, { a: "attacca" });
+    // Graffio rovente: 20, per 2 sulla debolezza di Muschietto alla brace.
+    expect([dopo.diTurno, dopo.giocatori[1].attiva!.danni]).toEqual([1, 40]);
+    expect(dopo.registro.find((v) => v.v === "attacco")).not.toHaveProperty("costo");
+    for (const id of [...ID_CREATURE_CARTE, ...ID_FORME]) expect(forma(id).attacco, id).not.toHaveProperty("costo");
   });
 
-  it("Carica: l'attacco costa 1 in meno nel turno in cui la creatura arriva o si evolve", () => {
-    let s = tavolo({ mio: inGioco("muschietto"), suo: inGioco("grevo"), mana: 3 });
+  it("Carica: +20 danni nel turno in cui la creatura entra in campo o si evolve, poi più niente", () => {
+    // Muschietto Aggro 1 (germoglio) su Scattino Control 1 (tuono, resiste alla marea): né
+    // debolezza né resistenza, e 130 PV che reggono il colpo.
+    const scritto = forma("muschietto-aggro-1").attacco;
+    expect([scritto.effetto, CARICA]).toEqual([{ e: "carica", danno: 20 }, 20]);
+    let s = tavolo({ mio: inGioco("muschietto"), suo: inGioco("scattino-control-1"), mana: 3 });
     s = esegui(s, 0, { a: "evolvi", posto: "attiva", forma: "muschietto-aggro-1" });
-    expect([forma("muschietto-aggro-1").attacco.costo, costoAttacco(s, 0)]).toEqual([2, 1]);
-    expect(tipiMosse(s).has("attacca")).toBe(true);
-    expect(costoAttacco(tavolo({ mio: inGioco("muschietto-aggro-1"), suo: inGioco("grevo") }), 0)).toBe(2);
+    expect(dannoAtteso(s, 0)).toBe(scritto.danno + CARICA);
+    s = esegui(s, 0, { a: "attacca" });
+    expect(s.giocatori[1].attiva!.danni).toBe(scritto.danno + CARICA);
+    // In campo da prima di questo turno: il danno scritto e basta.
+    expect(dannoAtteso(tavolo({ mio: inGioco("muschietto-aggro-1"), suo: inGioco("scattino-control-1") }), 0)).toBe(scritto.danno);
+    // Conta il turno in cui si è evoluta, anche in panchina: se poi entra con la ritirata, ha la Carica.
+    let p = tavolo({ mio: inGioco("favillo"), suo: inGioco("scattino-control-1"), panchinaMia: [inGioco("muschietto")], mana: 3 });
+    p = esegui(p, 0, { a: "evolvi", posto: 0, forma: "muschietto-aggro-1" });
+    p = esegui(p, 0, { a: "ritirata", panchina: 0 });
+    expect([p.giocatori[0].attiva!.carta, dannoAtteso(p, 0)]).toEqual(["muschietto-aggro-1", scritto.danno + CARICA]);
   });
 
   it("Sovraccarico: più danno adesso, un mana in meno nel tuo prossimo turno", () => {
@@ -560,11 +649,38 @@ describe("il mana e l'evoluzione", () => {
     expect([s.giocatori[0].manaMassimo, mana(s), s.giocatori[0].menoMana]).toEqual([5, 4, 0]);
   });
 
-  it("Gelo toglie un mana all'avversario nel suo turno; Peso gli fa costare di più l'attacco", () => {
+  it("Gelo toglie un mana all'avversario nel suo turno; Peso gli fa pagare un mana in più a ogni evoluzione", () => {
     let s = esegui(tavolo({ mio: inGioco("scattino-control-1"), suo: inGioco("muschietto") }), 0, { a: "attacca" });
     expect([s.diTurno, mana(s, 1)]).toEqual([1, 2]);
-    s = esegui(tavolo({ mio: inGioco("cenerino-control-1"), suo: inGioco("muschietto") }), 0, { a: "attacca" });
-    expect([s.diTurno, mana(s, 1), costoAttacco(s, 1)]).toEqual([1, 3, 3]);
+
+    // Coltre di cenere di Cenerino Control 1. Rino ha 6 mana e due basi da far crescere.
+    const t = tavolo({ mio: inGioco("cenerino-control-1"), suo: inGioco("muschietto"), panchinaSua: [inGioco("favillo")] });
+    t.giocatori[1].manaMassimo = 5;
+    s = esegui(t, 0, { a: "attacca" });
+    expect([s.diTurno, mana(s, 1), PESO]).toEqual([1, 6, 1]);
+    expect(messaggi(s)).toContain("Rino ha il peso: nel suo prossimo turno ogni evoluzione gli costa un mana in più.");
+    expect(costoEvolvere(s, 1, "favillo", "fiammardo")).toBe(COSTO_EVOLUZIONE.fase1 + 1);
+    // Il salto dalla base alla fase 2 è un'evoluzione sola: un mana in più, non due.
+    expect(costoEvolvere(s, 1, "favillo", "fiammagno")).toBe(COSTO_EVOLUZIONE.salto + 1);
+    // Il salto (7) non ci sta più nei 6 mana: restano le fasi 1, a 3 l'una.
+    expect(evoluzioni(s, 1).map((m) => m.a === "evolvi" && forma(m.forma).fase)).toEqual(Array(6).fill(1));
+    expect(costoMossa(s, 1, evoluzioni(s, 1)[0])).toBe(3);
+    // Si paga a ogni evoluzione: due fasi 1 sono 6 mana, non 5.
+    s = esegui(s, 1, { a: "evolvi", posto: "attiva", forma: "muschietto-aggro-1" });
+    s = esegui(s, 1, { a: "evolvi", posto: 0, forma: "fiammardo" });
+    expect(mana(s, 1)).toBe(0);
+    expect(s.registro.filter((v) => v.v === "evolve").map((v) => v.v === "evolve" && v.costo)).toEqual([3, 3]);
+    // Il turno dopo il Peso non c'è più.
+    s = esegui(s, 1, { a: "passa" });
+    s = esegui(s, 0, { a: "passa" });
+    expect(costoEvolvere(s, 1, "fiammardo", "fiammagno")).toBe(COSTO_EVOLUZIONE.fase2);
+
+    // Niente catene anche per il Peso: rallentato nel suo ultimo turno, Rino non lo subisce.
+    const catena = tavolo({ mio: inGioco("cenerino-control-1"), suo: inGioco("muschietto") });
+    catena.giocatori[1].rallentatoAlTurno = catena.turno - 1;
+    s = esegui(catena, 0, { a: "attacca" });
+    expect([s.giocatori[1].peso, costoEvolvere(s, 1, "muschietto", "muschietto-aggro-1")]).toEqual([undefined, COSTO_EVOLUZIONE.fase1]);
+    expect(messaggi(s).some((t) => /già stato rallentato/.test(t))).toBe(true);
   });
 });
 
@@ -576,6 +692,33 @@ describe("il conto dei danni (brief delle vie, §5)", () => {
     const s = tavolo({ mio: inGioco("foscuro"), suo: inGioco("favillo", 30), turno: 17 });
     s.giocatori[0].tamburoAlTurno = 17;
     expect(calcolaColpo(s, 0, s.giocatori[0].attiva!, s.giocatori[1].attiva!)).toEqual({ danno: 380, effetto: "debolezza" });
+  });
+
+  it("la Carica sta col bonus dell'effetto: prima di Tramonto, Tamburo e debolezza, poi riduzioni, confusione e minimo", () => {
+    // Scatto di germoglio di Muschietto Aggro 1, evoluto in questo turno: 50 + 20 di Carica, +80 di
+    // Tramonto (9° giro), +30 di Tamburo = 180; Grevo (pietra) è debole al germoglio: 360. Con la
+    // Carica sommata dopo la debolezza sarebbe 340.
+    const s = tavolo({ mio: { ...inGioco("muschietto-aggro-1"), entrataAlTurno: 17 }, suo: inGioco("grevo"), turno: 17 });
+    s.giocatori[0].tamburoAlTurno = 17;
+    const att = s.giocatori[0].attiva!;
+    const dif = s.giocatori[1].attiva!;
+    expect(calcolaColpo(s, 0, att, dif)).toEqual({ danno: 360, effetto: "debolezza" });
+    // Le riduzioni si tolgono dal colpo già raddoppiato: Scudo e Corazza, 60 in tutto ma al massimo 30.
+    dif.scudo = { quanto: 30, fino: 17 };
+    dif.corazza = { quanto: 30, fino: 17 };
+    expect(calcolaColpo(s, 0, att, dif).danno).toBe(330);
+    // Poi la confusione: metà, alla decina per difetto (165 → 160).
+    att.stato = "confuso";
+    expect(calcolaColpo(s, 0, att, dif).danno).toBe(160);
+    // E il minimo per ultimo. Contro un muro, a inizio duello: (50 + 20 − 30) = 40, confuso 20;
+    // senza la Carica (50 − 30) = 20, confuso 10, che è anche il minimo.
+    const muro = tavolo({ mio: { ...inGioco("muschietto-aggro-1"), entrataAlTurno: 3, stato: "confuso" }, suo: inGioco("scattino-control-1") });
+    const sua = muro.giocatori[1].attiva!;
+    sua.scudo = { quanto: 30, fino: 3 };
+    sua.corazza = { quanto: 30, fino: 3 };
+    expect(calcolaColpo(muro, 0, muro.giocatori[0].attiva!, sua).danno).toBe(20);
+    muro.giocatori[0].attiva!.entrataAlTurno = 2;
+    expect(calcolaColpo(muro, 0, muro.giocatori[0].attiva!, sua).danno).toBe(10);
   });
 
   it("Corazza, Scudo e resistenza insieme tolgono al massimo 30; il colpo fa sempre almeno 10", () => {
@@ -619,9 +762,9 @@ describe("il conto dei danni (brief delle vie, §5)", () => {
   it("debolezza ×2 e resistenza −20", () => {
     let s = esegui(tavolo({ mio: inGioco("fosco"), suo: inGioco("favillo"), panchinaSua: [inGioco("tizzone")] }), 0, { a: "attacca" });
     expect(s.registro.find((v) => v.v === "danno")).toMatchObject({ quanto: 40, effetto: "debolezza" });
-    // Il Lampo di Saettone (60) su Grevo, che resiste al tuono.
+    // Il Lampo di Saettone (50) su Grevo, che resiste al tuono.
     s = esegui(tavolo({ mio: inGioco("saettone"), suo: inGioco("grevo"), panchinaSua: [inGioco("grevo")] }), 0, { a: "attacca" });
-    expect(s.giocatori[1].attiva!.danni).toBe(40);
+    expect(s.giocatori[1].attiva!.danni).toBe(30);
   });
 });
 
@@ -677,25 +820,26 @@ describe("regole senza fortuna (brief delle vie, §6)", () => {
   });
 
   it("Regressione: torna alla forma di prima coi danni, mai KO; non due volte di fila; niente su basi e con l'Amuleto", () => {
-    // Ritorno al seme di Ghiandino Utility 1: 20 danni, e Fiammagno torna Fiammardo.
-    let s = tavolo({ mio: inGioco("ghiandino-utility-1"), suo: inGioco("fiammagno"), panchinaSua: [inGioco("favillo")] });
+    // Ritorno al seme di Ghiandino Utility 1: 30 danni, e Tizzone Aggro 2 torna Tizzonante. Una
+    // linea da 100 PV in fase 1, perché tre colpi da 30 su Fiammardo (90 PV) lo manderebbero KO.
+    let s = tavolo({ mio: inGioco("ghiandino-utility-1"), suo: inGioco("tizzone-aggro-2"), panchinaSua: [inGioco("favillo")] });
     const sua = () => s.giocatori[1].attiva!;
     s = esegui(s, 0, { a: "attacca" });
-    expect([sua().carta, sua().danni]).toEqual(["fiammardo", 20]);
-    expect(s.registro.find((v) => v.v === "regressione")).toMatchObject({ lato: 1, carta: "fiammardo", posto: "attiva", danni: 20 });
+    expect([sua().carta, sua().danni]).toEqual(["tizzonante", 30]);
+    expect(s.registro.find((v) => v.v === "regressione")).toMatchObject({ lato: 1, carta: "tizzonante", posto: "attiva", danni: 30 });
     s = esegui(s, 1, { a: "passa" });
     s = esegui(s, 0, { a: "attacca" });
-    expect([sua().carta, sua().danni]).toEqual(["fiammardo", 40]);
+    expect([sua().carta, sua().danni]).toEqual(["tizzonante", 60]);
     expect(messaggi(s).some((t) => /è appena regredito/.test(t))).toBe(true);
     s = esegui(s, 1, { a: "passa" });
     s = esegui(s, 0, { a: "attacca" });
-    // Favillo ha 60 PV: i 60 danni diventano 50, perché la Regressione non manda KO.
-    expect([sua().carta, sua().danni]).toEqual(["favillo", 50]);
+    // Tizzone ha 70 PV: i 90 danni diventano 60, perché la Regressione non manda KO.
+    expect([sua().carta, sua().danni]).toEqual(["tizzone", 60]);
 
-    s = esegui(tavolo({ mio: inGioco("ghiandino-utility-1"), suo: inGioco("fiammagno", 120) }), 0, { a: "attacca" });
+    s = esegui(tavolo({ mio: inGioco("ghiandino-utility-1"), suo: inGioco("fiammagno", 110) }), 0, { a: "attacca" });
     expect([sua().carta, sua().danni]).toEqual(["fiammardo", 80]);
     s = esegui(tavolo({ mio: inGioco("ghiandino-utility-1"), suo: inGioco("favillo") }), 0, { a: "attacca" });
-    expect([sua().carta, sua().danni]).toEqual(["favillo", 20]);
+    expect([sua().carta, sua().danni]).toEqual(["favillo", 30]);
     expect(messaggi(s).some((t) => /non ha una forma di prima/.test(t))).toBe(true);
     const conAmuleto = tavolo({ mio: inGioco("ghiandino-utility-1"), suo: inGioco("fiammagno") });
     conAmuleto.giocatori[1].attiva!.amuletoFino = conAmuleto.turno;
@@ -864,14 +1008,13 @@ describe("gli aiuti (brief delle vie, §8)", () => {
     expect(giocate(s, "tamburo")).toEqual([]);
     expect(giocate(tavolo({ mio: inGioco("favillo"), suo: inGioco("grevo"), manoMia: ["tamburo"], turno: 1 }), "tamburo")).toEqual([]);
 
-    // Revisione della fase 1: non con l'attiva addormentata, né quando, pagato il Tamburo (2 mana),
-    // non resta il mana dell'attacco. Fiammagno attacca con 3: col Tamburo ne servono 5.
+    // Revisione della fase 1: non con l'attiva addormentata. Dagli attacchi gratis non serve più
+    // tenere da parte il mana dell'attacco: bastano i 2 del Tamburo.
     const fiammagno = (mana: number, stato: InGioco["stato"] = null) =>
       tavolo({ mio: { ...inGioco("fiammagno"), stato }, suo: inGioco("grevo"), manoMia: ["tamburo"], mana, turno: 6 });
     expect(giocate(fiammagno(8, "addormentato"), "tamburo")).toEqual([]);
-    expect(giocate(fiammagno(3), "tamburo")).toEqual([]);
-    expect(giocate(fiammagno(4), "tamburo")).toEqual([]);
-    expect(giocate(fiammagno(5), "tamburo")).toEqual([{ a: "aiuto", mano: 0 }]);
+    expect(giocate(fiammagno(1), "tamburo")).toEqual([]);
+    expect(giocate(fiammagno(2), "tamburo")).toEqual([{ a: "aiuto", mano: 0 }]);
     for (const livello of [1, 2, 3] as Livello[]) expect(mossaIA(fiammagno(3, "addormentato"), 0, livello), `livello ${livello}`).toEqual({ a: "passa" });
 
     // E l'IA non lo suona per un attacco che non farà: Fiammagno a 10 PV contro il contraccolpo di
@@ -959,16 +1102,23 @@ describe("gli effetti delle forme (brief delle vie, §5)", () => {
       1,
     );
     ultimo.giocatori[1].attiva!.contraccolpo = { quanto: 20, fino: ultimo.turno };
-    for (const livello of [1, 2, 3] as Livello[]) expect(mossaIA(ultimo, 0, livello), `livello ${livello}`).toEqual({ a: "passa" });
+    for (const livello of [1, 2, 3] as Livello[]) expect(mossaIA(ultimo, 0, livello), `livello ${livello}`).not.toEqual({ a: "attacca" });
     expect(esegui(ultimo, 0, { a: "attacca" })).toMatchObject({ fase: "fine", vincitore: 1 });
+    // Con l'attacco gratis i livelli 2 e 3 fanno di meglio che passare: l'unico mana paga la
+    // ritirata, ed entra Tizzone, che finisce Grevo e regge il contraccolpo.
+    for (const livello of [2, 3] as Livello[]) {
+      expect(mossaIA(ultimo, 0, livello), `livello ${livello}`).toEqual({ a: "ritirata", panchina: 0 });
+      const dopo = turnoIA(ultimo, 0, livello);
+      expect([dopo.fase, dopo.giocatori[0].premiPresi, dopo.giocatori[0].attiva!.carta, dopo.giocatori[0].attiva!.danni]).toEqual(["promozione", 1, "tizzone", 20]);
+    }
   });
 
   it("Richiamo: si può tirare in campo una creatura della panchina avversaria prima del colpo", () => {
     const s0 = tavolo({ mio: inGioco("muschietto-utility-1"), suo: inGioco("fosco"), panchinaSua: [inGioco("ondina"), inGioco("grevo")] });
     expect(bersagliAttacco(s0, 0)).toEqual([undefined, 0, 1]);
     const s = esegui(s0, 0, { a: "attacca", bersaglio: 1 });
-    // La Liana (20) colpisce Grevo, debole al germoglio.
-    expect([s.giocatori[1].attiva!.carta, s.giocatori[1].attiva!.danni]).toEqual(["grevo", 40]);
+    // La Liana (30) colpisce Grevo, debole al germoglio.
+    expect([s.giocatori[1].attiva!.carta, s.giocatori[1].attiva!.danni]).toEqual(["grevo", 60]);
     expect(s.giocatori[1].panchina.map((ig) => ig.carta)).toEqual(["ondina", "fosco"]);
   });
 
@@ -992,9 +1142,11 @@ describe("gli effetti delle forme (brief delle vie, §5)", () => {
   });
 
   it("Studio: dopo il colpo peschi finché hai 4 carte", () => {
-    const s = esegui(tavolo({ mio: inGioco("favillo-utility-2"), suo: inGioco("grevo"), manoMia: ["taccuino"] }), 0, { a: "attacca" });
+    // Grevone e non Grevo: i 90 danni di Studio manderebbero KO i 90 PV di Grevo, e il premio
+    // finirebbe in mano.
+    const s = esegui(tavolo({ mio: inGioco("favillo-utility-2"), suo: inGioco("grevone"), manoMia: ["taccuino"] }), 0, { a: "attacca" });
     expect(s.giocatori[0].mano).toHaveLength(4);
-    expect(s.giocatori[1].attiva!.danni).toBe(70);
+    expect(s.giocatori[1].attiva!.danni).toBe(90);
   });
 
   it("Schegge: 20 anche a una creatura della panchina avversaria", () => {
@@ -1219,9 +1371,10 @@ describe("l'avversario guidato dal gioco", () => {
     }
   });
 
-  it("anche il livello 1 prende la vittoria che ha davanti, invece di spendere il mana dell'attacco", () => {
-    // Muschietto ha 10 PV e manca l'ultimo premio. Il livello 1 evolveva Favillo coi suoi 2 mana
-    // e poi non poteva più attaccare: ingenuo nello spendere sì, cieco davanti alla vittoria no.
+  it("anche il livello 1 prende la vittoria che ha davanti, prima di ogni altra mossa", () => {
+    // Muschietto ha 10 PV e manca l'ultimo premio. Quando l'attacco costava, il livello 1 evolveva
+    // Favillo coi suoi 2 mana e poi non poteva più attaccare: ingenuo nello spendere sì, cieco
+    // davanti alla vittoria no. Adesso l'attacco è gratis, ma la vittoria si prende lo stesso subito.
     const s = premiRimasti(tavolo({ mio: inGioco("favillo"), suo: inGioco("muschietto", 60), panchinaSua: [inGioco("tizzone")], mana: 2 }), 0, 1);
     for (const livello of [1, 2, 3] as Livello[]) expect(mossaIA(s, 0, livello), `livello ${livello}`).toEqual({ a: "attacca" });
   });
@@ -1229,15 +1382,20 @@ describe("l'avversario guidato dal gioco", () => {
 
 describe("i KO che ci si fa da soli, e il mana quando l'attacco chiude il turno", () => {
   // Fosco con 10 PV contro Grevo col contraccolpo (20): il Morso non manda KO Grevo, il
-  // contraccolpo manda KO Fosco. Un mana solo: o si attacca o si passa.
-  const contraccolpo = (koSuoi: number, panchina: InGioco[] = []) => {
+  // contraccolpo manda KO Fosco. Un mana solo, che paga la ritirata: con `radici` nemmeno quella,
+  // e resta da scegliere fra attaccare e passare.
+  const contraccolpo = (koSuoi: number, panchina: InGioco[] = [], radici = false) => {
     const s = tavolo({ mio: inGioco("fosco", 50), suo: inGioco("grevo"), panchinaMia: panchina, panchinaSua: [inGioco("tizzone")], mana: 1 });
     s.giocatori[1].attiva!.contraccolpo = { quanto: 20, fino: s.turno };
+    if (radici) s.giocatori[0].attiva!.radiciAlTurno = s.turno;
     return premiRimasti(s, 1, PREMI - koSuoi);
   };
 
   it("l'IA non usa un attacco che regala all'avversario l'ultimo premio", () => {
-    expect(mossaIA(contraccolpo(0, [inGioco("tizzone")]), 0, 2)).toEqual({ a: "attacca" });
+    // Se il premio non è l'ultimo, il Morso vale Fosco; ma potendo ritirarsi è meglio far entrare
+    // Tizzone, che il contraccolpo non manda KO.
+    expect(mossaIA(contraccolpo(0, [inGioco("tizzone")], true), 0, 2)).toEqual({ a: "attacca" });
+    expect(mossaIA(contraccolpo(0, [inGioco("tizzone")]), 0, 2)).toEqual({ a: "ritirata", panchina: 0 });
     for (const livello of [1, 2, 3] as Livello[]) expect(mossaIA(contraccolpo(2), 0, livello), `livello ${livello}`).toEqual({ a: "passa" });
     const s = esegui(contraccolpo(2), 0, { a: "attacca" });
     expect([s.fase, s.vincitore]).toEqual(["fine", 1]);

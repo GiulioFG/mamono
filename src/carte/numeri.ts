@@ -31,11 +31,13 @@ export const DANNO_VELENO = 10;
 export const CARTE_PER_MAZZO = 20;
 export const COPIE_MASSIME = 1;
 /**
- * Basi minime (non creature: le leggendarie non contano). Con 6 su 20 una mano di 5 ha almeno una
- * base l'87% delle volte; sotto si rimescola troppo spesso, e ogni rimescolamento regala una
- * carta all'avversario (brief delle vie, §1).
+ * Basi minime (non creature: le leggendarie non contano). Erano 6; dal brief del gameplay nuovo
+ * (§3) sono 4, e il rischio è di chi gioca: con 4 basi su 20 una mano di 5 ne ha almeno una il 72%
+ * delle volte (con 6 l'87%, con 8 il 95%), quindi una mano su quattro si rimescola, e ogni
+ * rimescolamento regala una carta all'avversario. In più, con una creatura sola in campo un KO fa
+ * perdere. Per questo l'editor dice la regola e consiglia 7–8 basi.
  */
-export const BASI_MINIME = 6;
+export const BASI_MINIME = 4;
 
 // ── Evocare ────────────────────────────────────────────────────────────────────────────────────
 
@@ -49,8 +51,10 @@ export const COSTO_LEGGENDARIA = 6;
 // ── Evolvere ───────────────────────────────────────────────────────────────────────────────────
 
 /**
- * Il mana per evolvere (brief delle vie, §3). Il salto costa quanto i due passi insieme: si paga
- * la fretta con un turno senza attaccare, non con un prezzo più alto.
+ * Il mana per evolvere (brief delle vie, §3). Il salto costa quanto i due passi insieme: la fretta
+ * si paga col mana di un turno quasi intero (6 su 8 al massimo), non con un prezzo più alto. Con
+ * gli attacchi a pagamento si pagava con un turno senza attaccare; adesso l'attacco è gratis e il
+ * salto toglie invece le evocazioni e gli aiuti di quel turno.
  */
 export const COSTO_EVOLUZIONE = { fase1: 2, fase2: 4, salto: 6 } as const;
 
@@ -99,38 +103,47 @@ export type Firma =
   | "confusione";
 
 /**
- * [mana, danno] dell'attacco per ogni effetto, in fase 1 e in fase 2 (null = in quella fase non
+ * Il danno dell'attacco per ogni effetto, in fase 1 e in fase 2 (null = in quella fase non
  * esiste). Sono i danni SCRITTI, senza i bonus: chi ha un bonus grosso (Furia, Grazia,
- * Sovraccarico) sta in basso nella fascia; chi costa 1 in meno appena entrato (Carica) costa 1 in
- * più degli altri. Le fasce del brief (§4) le rispetta un test; la tabella dei colpi per KO la
- * rispetta un altro.
+ * Sovraccarico, Carica) sta in basso nella fascia. Le fasce del brief delle vie (§4) le rispetta
+ * un test; la tabella dei colpi per KO la rispetta un altro.
+ *
+ * Fino al brief del gameplay nuovo (§1) ogni attacco aveva anche un costo in mana, e un attacco
+ * che costava poco faceva meno danni proprio per quello. Con gli attacchi gratis la colonna del
+ * mana è sparita e i danni sono ripartiti da quelli di prima.
  *
  * Gli attacchi Utility (tranne Richiamo e Regressione, che il brief tiene a 30 al massimo) fanno
- * 10 in più dal passo B, in cima alla fascia: a via fissa l'Utility perdeva il 59% contro l'Aggro,
- * e l'IA libera la sceglieva una volta su cinque, al limite del brief (§14). Con 10 in più le
- * coppie di vie stanno fra il 46% e il 55%, e l'IA libera sceglie l'Utility una volta su tre.
+ * 10 in più dal passo B delle vie, in cima alla fascia: a via fissa l'Utility perdeva il 59%
+ * contro l'Aggro, e l'IA libera la sceglieva una volta su cinque, al limite del brief (§14).
+ *
+ * Con gli attacchi gratis (brief del gameplay nuovo, fase 1, 08/12/2026) l'Utility ha perso il suo
+ * vantaggio, che era colpire spendendo poco: a via fissa perdeva il 72% contro l'Aggro e il 71%
+ * contro il Control. Le sue fasi 2 sono salite a 90, in cima alla fascia (Studio da 70, le altre
+ * da 80), e Richiamo e Regressione a 30, il tetto del brief. Con l'Utility più forte l'Aggro
+ * restava al 59% contro le altre due, e su altri semi passava il 60%: Carica e Sfondamento in
+ * fase 1 sono scesi da 60 a 50, perché sono i colpi che chiudono i duelli nei primi turni.
  */
-export const ATTACCHI_FORME: Record<Firma, { 1: [number, number] | null; 2: [number, number] | null }> = {
-  furia: { 1: [1, 40], 2: [2, 90] },
-  grazia: { 1: [1, 40], 2: [2, 90] },
-  carica: { 1: [2, 60], 2: [3, 120] },
-  sfondamento: { 1: [2, 60], 2: [3, 110] },
-  schegge: { 1: [2, 50], 2: [3, 100] },
-  sovraccarico: { 1: [2, 40], 2: [3, 90] },
-  corazza: { 1: [2, 30], 2: [3, 60] },
-  rigenera: { 1: [2, 30], 2: [3, 60] },
-  gelo: { 1: [2, 30], 2: [3, 70] },
-  radici: { 1: [2, 40], 2: [3, 80] },
-  contraccolpo: { 1: [2, 30], 2: [3, 70] },
-  peso: { 1: [2, 30], 2: [3, 70] },
-  richiamo: { 1: [1, 20], 2: null },
-  regressione: { 1: [2, 20], 2: null },
-  "colpisci-e-torna": { 1: [1, 40], 2: [2, 80] },
-  furto: { 1: [1, 40], 2: [2, 80] },
-  studio: { 1: [1, 40], 2: [2, 70] },
-  veleno: { 1: [1, 40], 2: [2, 80] },
-  sonno: { 1: [2, 40], 2: [3, 80] },
-  confusione: { 1: [1, 40], 2: [2, 80] },
+export const ATTACCHI_FORME: Record<Firma, { 1: number | null; 2: number | null }> = {
+  furia: { 1: 40, 2: 90 },
+  grazia: { 1: 40, 2: 90 },
+  carica: { 1: 50, 2: 120 },
+  sfondamento: { 1: 50, 2: 110 },
+  schegge: { 1: 50, 2: 100 },
+  sovraccarico: { 1: 40, 2: 90 },
+  corazza: { 1: 30, 2: 60 },
+  rigenera: { 1: 30, 2: 60 },
+  gelo: { 1: 30, 2: 70 },
+  radici: { 1: 40, 2: 80 },
+  contraccolpo: { 1: 30, 2: 70 },
+  peso: { 1: 30, 2: 70 },
+  richiamo: { 1: 30, 2: null },
+  regressione: { 1: 30, 2: null },
+  "colpisci-e-torna": { 1: 40, 2: 90 },
+  furto: { 1: 40, 2: 90 },
+  studio: { 1: 40, 2: 90 },
+  veleno: { 1: 40, 2: 90 },
+  sonno: { 1: 40, 2: 90 },
+  confusione: { 1: 40, 2: 90 },
 };
 
 // ── Gli effetti degli attacchi ─────────────────────────────────────────────────────────────────
@@ -143,7 +156,18 @@ export const FURIA = 30;
 export const GRAZIA = 40;
 export const SCHEGGE = 20;
 export const SOVRACCARICO = { danno: 40, mana: 1 } as const;
-/** Control. Gelo e Peso valgono un mana: la Sabbia, che è una carta, ne toglie due. */
+/**
+ * I danni in più della Carica, nel turno in cui l'attaccante entra in campo o si evolve. Prima
+ * l'attacco costava un mana in meno; con gli attacchi gratis lo sconto non vuol dire più niente,
+ * e il premio per chi entra e colpisce subito è diventato un colpo più forte (brief del gameplay
+ * nuovo, §1).
+ */
+export const CARICA = 20;
+/**
+ * Control. Il Gelo vale un mana: la Sabbia, che è una carta, ne toglie due. Il Peso fa pagare
+ * all'avversario un mana in più per ogni evoluzione del suo prossimo turno: prima rendeva più
+ * caro il suo attacco, che adesso è gratis, quindi rallenta la crescita invece del colpo.
+ */
 export const CORAZZA = 30;
 export const RIGENERA = 30;
 export const GELO = 1;

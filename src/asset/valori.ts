@@ -56,7 +56,9 @@ export const FILE_VALORI = "VALORI.md";
  * `VALORI.md` lo dice una volta sola, in testa.
  *
  * L'ordine delle chiavi conta (l'impronta è sul JSON): quelle delle carte non si toccano, se no
- * ogni carta già disegnata risulterebbe cambiata.
+ * ogni carta già disegnata risulterebbe cambiata. È successo una volta di proposito, l'08/12/2026:
+ * con gli attacchi gratis (brief del gameplay nuovo, §1) il costo dell'attacco, che era scritto su
+ * ogni carta e su ogni forma, è uscito dai valori, e tutte le impronte sono cambiate insieme.
  */
 export function valoriDi(id: string): Record<string, unknown> {
   const f = FORME[id];
@@ -68,7 +70,7 @@ export function valoriDi(id: string): Record<string, unknown> {
       via: f.via,
       fase: f.fase,
       pv: f.pv,
-      attacco: { nome: a.nome, costo: a.costo, danno: scrittaDanno(a), effetto: testoAttacco(a) },
+      attacco: { nome: a.nome, danno: scrittaDanno(a), effetto: testoAttacco(a) },
       debolezza: f.debolezza,
       resistenza: f.resistenza,
       ritirata: COSTO_RITIRATA,
@@ -83,7 +85,7 @@ export function valoriDi(id: string): Record<string, unknown> {
     leggendaria: c.leggendaria,
     costo: c.costo,
     pv: c.pv,
-    attacco: { nome: a.nome, costo: a.costo, danno: scrittaDanno(a), effetto: testoAttacco(a) },
+    attacco: { nome: a.nome, danno: scrittaDanno(a), effetto: testoAttacco(a) },
     debolezza: c.debolezza,
     resistenza: c.resistenza,
     ritirata: COSTO_RITIRATA,
@@ -220,9 +222,9 @@ function righeCarta(id: string): string[] {
   return [
     testa,
     "",
-    "| Attacco | Costo | Danno | Effetto |",
-    "|---|---|---|---|",
-    `| ${a.nome} | ${a.costo} | ${scrittaDanno(a)} | ${a.effetto ? testoAttacco(a) : "—"} |`,
+    "| Attacco | Danno | Effetto |",
+    "|---|---|---|",
+    `| ${a.nome} | ${scrittaDanno(a)} | ${a.effetto ? testoAttacco(a) : "—"} |`,
     "",
     `Debolezza: ${nomeTipo(cr.debolezza)} (×2) · Resistenza: ${cr.resistenza ? `${nomeTipo(cr.resistenza)} (−${SCONTO_RESISTENZA})` : "nessuna"}`,
   ];
@@ -320,6 +322,9 @@ export function testoValori(prima: ReadonlyMap<string, Impronta>, adesso: number
     `Quanto costa arrivarci (${costi.fase1} mana dalla base alla fase 1, ${costi.fase2} dalla fase 1 alla fase 2, ${costi.salto} col salto`,
     "dalla base alla fase 2) non si scrive: lo dice il gioco accanto alla carta, nel foglio «Evolvi»",
     "e nell'album.",
+    "",
+    "Gli **attacchi** non hanno un costo: dall'08/12/2026 sono gratis, e accanto all'attacco vanno solo",
+    "il nome, il danno e l'effetto. Le carte disegnate prima, col mana dell'attacco, sono da rifare.",
     "",
     "Quando un numero cambia perché lo si tara, qui la carta prende il giorno e l'ora del cambio, e",
     "se una sua immagine è stata salvata prima finisce nell'elenco «Da ridisegnare» qui sotto.",

@@ -48,26 +48,31 @@ export {
  * riceve uno stato, ne fa una COPIA e restituisce la copia cambiata. Il caso (chi comincia, i
  * mescolamenti) sta nel seme dentro lo stato: stesso seme e stesse mosse, stessa partita.
  *
- * Come si gioca dal 06/12/2026 (brief delle vie, `docs/brief-evoluzioni-a-vie.md`, sopra quello
- * delle partite veloci):
+ * Come si gioca dal 08/12/2026 (brief del gameplay nuovo, `docs/brief-gameplay-e-scalata.md`,
+ * sopra quelli delle vie e delle partite veloci):
  * - Ognuno ha un mazzo di 20 carte tutte diverse: basi, leggendarie, aiuti. Si pescano 5 carte;
  *   chi non ha BASI le rimescola e ripesca (le leggendarie non bastano), e l'altro pesca una carta
- *   in più per ogni volta. Poi 3 carte premio da parte; chi gioca per secondo pesca una carta in più.
- * - Ognuno sceglie gratis la sua attiva fra le basi in mano. La panchina (3 posti) si riempie poi
- *   pagando: una base 1 o 2 mana, una leggendaria 6.
+ *   in più per ogni volta. Poi 3 carte premio da parte.
+ * - La preparazione è gratis e coperta: ognuno sceglie fra le basi in mano l'attiva e fino a 3
+ *   creature per la panchina, senza vedere quelle dell'altro; quando tutti e due sono pronti si
+ *   girano insieme, e solo allora chi gioca per secondo pesca la sua carta in più. Dopo, la
+ *   panchina (3 posti) si riempie pagando: una base 1 o 2 mana, una leggendaria 6.
  * - Il MANA: al tuo primo turno 1, poi uno in più a ogni tuo turno fino a `MANA_MASSIMO`. Si
- *   ricarica tutto a ogni turno; quello che non spendi si perde. Paga tutto. Alcuni effetti ne
- *   tolgono per il turno dopo (`menoMana`).
+ *   ricarica tutto a ogni turno; quello che non spendi si perde. Paga la crescita (evocare,
+ *   evolvere, aiuti, ritirata), mai il colpo. Alcuni effetti ne tolgono per il turno dopo
+ *   (`menoMana`).
  * - EVOLVERE è un'azione su una creatura in campo: si sceglie la forma (`carte/forme.ts`). Dalla
  *   base alla fase 1 costa 2, dalla fase 1 alla fase 2 della sua via 4, dalla base alla fase 2
- *   (il salto) 6. Niente turno d'attesa; i danni restano, le condizioni si tolgono. Il mana della
- *   Rete da pesca non paga le evoluzioni.
+ *   (il salto) 6; col Peso avversario ogni evoluzione costa uno in più, e il salto ne è una sola.
+ *   Niente turno d'attesa; i danni restano, le condizioni si tolgono. Il mana della Rete da pesca
+ *   non paga le evoluzioni.
  * - A ogni turno: si pesca (chi non può pescare perde), poi in qualunque ordine finché c'è mana:
- *   evocare, evolvere, aiuti, al massimo una ritirata. Il turno finisce con l'attacco (uno per
- *   creatura, mai gratis) o passando. Chi comincia non attacca nel suo primo turno.
- * - Il danno si conta così: danno scritto più il bonus dell'effetto, più Tramonto e Tamburo, per 2
- *   con la debolezza, meno Corazza, Scudo e resistenza (al massimo 30 in tutto), metà se
- *   l'attaccante è confuso (alla decina per difetto), e mai meno di 10 (`calcolaColpo`).
+ *   evocare, evolvere, aiuti, al massimo una ritirata. Il turno finisce con l'attacco
+ *   dell'attiva (uno, gratis) o passando. Chi comincia non attacca nel suo primo turno.
+ * - Il danno si conta così: danno scritto più il bonus dell'effetto (Carica compresa), più
+ *   Tramonto e Tamburo, per 2 con la debolezza, meno Corazza, Scudo e resistenza (al massimo 30 in
+ *   tutto), metà se l'attaccante è confuso (alla decina per difetto), e mai meno di 10
+ *   (`calcolaColpo`).
  * - Niente monete: le condizioni sono certe. AVVELENATO 10 danni alla fine di ogni turno;
  *   ADDORMENTATO non attacca né si ritira nel suo prossimo turno, e si sveglia alla fine di quel
  *   turno; CONFUSO il suo prossimo attacco fa metà. Tornare in panchina o evolvere le toglie.
@@ -111,7 +116,7 @@ export interface InGioco {
   danni: number;
   veleno: boolean;
   stato: "addormentato" | "confuso" | null;
-  /** Turno in cui è entrata in campo o si è evoluta: la Carica costa meno, l'interfaccia anima. */
+  /** Turno in cui è entrata in campo o si è evoluta: la Carica fa di più, l'interfaccia anima. */
   entrataAlTurno: number;
   corazza?: Difesa;
   scudo?: Difesa;
@@ -162,12 +167,19 @@ export interface Giocatore {
   premiPresi: number;
   /** L'Ancora: fino alla fine di questo turno l'avversario non sposta la tua attiva. */
   ancoraFino?: number;
-  /** Il Peso: in quel turno il tuo attacco costa `mana` in più. */
+  /** Il Peso: in quel turno ogni tua evoluzione costa `mana` in più. */
   peso?: { mana: number; alTurno: number };
   /** Il Tamburo: in questo turno l'attacco della tua attiva fa di più. */
   tamburoAlTurno?: number;
   /** L'ultimo tuo turno rallentato da Gelo, Peso o Sabbia (niente catene, brief §6). */
   rallentatoAlTurno?: number;
+  /**
+   * Le creature scelte nella preparazione, ancora coperte: l'attiva e poi la panchina. Sono già
+   * fuori dalla mano ma non ancora in campo, così finché l'altro non è pronto nessuno le vede: né
+   * l'interfaccia, né l'IA, che sceglie le sue senza leggerle (brief del gameplay nuovo, §2). Quando
+   * tutti e due sono pronti diventano creature in campo e l'elenco si svuota.
+   */
+  coperte: string[];
 }
 
 type DatiVoce =
@@ -177,13 +189,16 @@ type DatiVoce =
   | { v: "pesca"; quante: number }
   /** Una creatura evocata (o cercata da un attacco o dal Seme) arriva in campo. */
   | { v: "in-campo"; carta: string; posto: Posto }
-  /** La creatura in `posto` diventa la forma `carta`, pagando `costo`. */
-  | { v: "evolve"; carta: string; posto: Posto; costo: number }
+  /**
+   * La creatura in `posto` era la forma `da` e diventa la forma `carta`, pagando `costo` (col Peso,
+   * se c'era). `da` dice se la scelta è partita da una base: il costo da solo non basta più, perché
+   * il Peso lo cambia.
+   */
+  | { v: "evolve"; carta: string; da: string; posto: Posto; costo: number }
   /** La creatura in `posto` torna alla forma `carta` e ha `danni` danni (la Regressione non manda KO). */
   | { v: "regressione"; carta: string; posto: Posto; danni: number }
   | { v: "aiuto"; carta: string }
-  /** `costo` è quello pagato davvero (con Carica e Peso). */
-  | { v: "attacco"; carta: string; attacco: string; costo: number }
+  | { v: "attacco"; carta: string; attacco: string }
   /** `lato` è chi SUBISCE. */
   | { v: "danno"; posto: Posto; quanto: number; effetto: "debolezza" | "resistenza" | null }
   | { v: "cura"; posto: Posto; quanto: number }
@@ -212,6 +227,11 @@ type DatiVoce =
   /** Il Tramonto comincia: `bonus` è quanto fa in più ogni attacco da adesso (lato null, una volta sola). */
   | { v: "tramonto"; bonus: number }
   | { v: "turno"; turno: number }
+  /**
+   * Fine della preparazione: le creature coperte si girano insieme (lato null). `campi` dice, per
+   * ogni lato, la carta dell'attiva e poi quelle della panchina, nell'ordine in cui vanno in campo.
+   */
+  | { v: "scoperta"; campi: [string[], string[]] }
   | { v: "fine"; vincitore: Lato | "pareggio" };
 
 /** Una cosa successa nel duello. `lato` = di chi è (vedi i commenti sui singoli casi). */
@@ -256,7 +276,7 @@ export interface Bersaglio {
 export type Azione =
   /** Evoca la creatura in mano all'indice `mano` in panchina, pagando il suo costo. */
   | { a: "panchina"; mano: number }
-  /** Evolve la creatura in `posto` nella forma `forma`, pagando `costoEvoluzione`. */
+  /** Evolve la creatura in `posto` nella forma `forma`, pagando `costoEvolvere` (Peso compreso). */
   | { a: "evolvi"; posto: Posto; forma: string }
   | { a: "aiuto"; mano: number; bersaglio?: Bersaglio }
   | { a: "ritirata"; panchina: number }
@@ -481,8 +501,9 @@ export interface OpzioniDuello {
 /**
  * Prepara il tavolo: chi comincia (il solo sorteggio del duello), il mazzo mescolato, le 5 carte
  * (ripescate finché c'è una base), le `PREMI` carte premio messe da parte, poi le carte in più per
- * i rimescolamenti dell'altro e quella di chi gioca per secondo. Poi si aspetta che entrambi
- * scelgano l'attiva con `prepara`. Un mazzo che non basta per la mano e i premi è un errore.
+ * i rimescolamenti dell'altro. Poi si aspetta che entrambi scelgano attiva e panchina con
+ * `prepara`; la carta in più di chi gioca per secondo arriva dopo, a campo girato. Un mazzo che non
+ * basta per la mano e i premi è un errore.
  */
 export function nuovoDuello(o: OpzioniDuello): StatoDuello {
   const vuoto = (nome: string): Giocatore => ({
@@ -499,6 +520,7 @@ export function nuovoDuello(o: OpzioniDuello): StatoDuello {
     menoMana: 0,
     premi: [],
     premiPresi: 0,
+    coperte: [],
   });
   const s: StatoDuello = {
     seme: o.seme,
@@ -553,34 +575,73 @@ export function nuovoDuello(o: OpzioniDuello): StatoDuello {
   // mano + premi, e il controllo qui sopra basta. Non c'è una voce nel registro: i dorsi sono sul
   // tavolo fin dall'inizio.
   for (const g of s.giocatori) g.premi = g.mazzo.splice(0, PREMI);
-  for (const l of [0, 1] as Lato[]) {
-    const extra = rimescolamenti[altro(l)] + (l === s.primo ? 0 : 1);
-    if (extra) pesca(s, l, extra);
-  }
+  for (const l of [0, 1] as Lato[]) if (rimescolamenti[altro(l)]) pesca(s, l, rimescolamenti[altro(l)]);
   return s;
 }
 
-/** Sceglie l'attiva (indice nella mano: una base, mai una leggendaria). È gratis. */
-export function prepara(s0: StatoDuello, lato: Lato, attiva: number): StatoDuello {
+/**
+ * Prepara il campo di `lato` (brief del gameplay nuovo, §2): l'attiva e fino a `POSTI_PANCHINA`
+ * creature per la panchina, indici nella mano, tutte basi (mai una leggendaria). È gratis e
+ * coperto: le carte escono dalla mano ma restano in `coperte` finché anche l'altro non è pronto,
+ * poi si girano insieme (`scopri`). Così chi prepara per secondo, IA compresa, non sceglie in base
+ * alle carte dell'altro.
+ */
+export function prepara(s0: StatoDuello, lato: Lato, attiva: number, panchina: number[] = []): StatoDuello {
   if (s0.fase !== "preparazione") throw new Error("Il duello è già cominciato.");
   const g0 = s0.giocatori[lato];
   if (g0.pronto) throw new Error("Hai già preparato il campo.");
   if (!eBase(g0.mano[attiva] ?? "")) throw new Error("Come attiva si sceglie una creatura base della mano.");
+  if (panchina.length > POSTI_PANCHINA) throw new Error(`In panchina ci stanno ${POSTI_PANCHINA} creature.`);
+  if (new Set([attiva, ...panchina]).size !== panchina.length + 1) throw new Error("Una carta della mano si sceglie una volta sola.");
+  if (!panchina.every((i) => eBase(g0.mano[i] ?? ""))) throw new Error("In panchina si mettono creature base della mano.");
 
   const s = clona(s0);
   const g = s.giocatori[lato];
-  const id = g.mano.splice(attiva, 1)[0];
-  g.attiva = nuovaInGioco(s, id);
+  const scelte = [attiva, ...panchina];
+  g.coperte = scelte.map((i) => g.mano[i]);
+  // Dalla fine della mano all'inizio: togliendo una carta, gli indici dopo di lei cambiano.
+  for (const i of [...scelte].sort((x, y) => y - x)) g.mano.splice(i, 1);
   g.pronto = true;
 
   if (s.giocatori[0].pronto && s.giocatori[1].pronto) {
+    scopri(s);
+    // La carta in più di chi gioca per secondo si pesca adesso, a campo girato (revisione del
+    // brief del gameplay nuovo): pescata prima della preparazione gli dava una carta in più fra
+    // cui scegliere la panchina gratis, cioè spesso una base messa giù senza pagarla.
+    pesca(s, altro(s.primo), 1);
     messaggio(s, "Il duello comincia!");
     iniziaTurno(s, s.primo);
   }
   return s;
 }
 
-/** Le creature base nella mano (indici): fra queste si sceglie l'attiva. */
+/** «A», «A e B», «A, B e C». */
+function elencoNomi(ids: string[]): string {
+  const nomi = ids.map((id) => forma(id).nome);
+  return nomi.length < 2 ? (nomi[0] ?? "") : `${nomi.slice(0, -1).join(", ")} e ${nomi[nomi.length - 1]}`;
+}
+
+/**
+ * Le creature coperte di tutti e due vanno in campo insieme. L'ordine è fisso (prima il lato 0,
+ * l'attiva e poi la panchina, poi il lato 1) perché gli id delle creature li dà `nuovaInGioco` in
+ * fila: stesse scelte, stessi id, e l'interfaccia ritrova le sue creature.
+ */
+function scopri(s: StatoDuello): void {
+  const campi: [string[], string[]] = [[...s.giocatori[0].coperte], [...s.giocatori[1].coperte]];
+  for (const g of s.giocatori) {
+    const [attiva, ...panchina] = g.coperte;
+    g.attiva = nuovaInGioco(s, attiva);
+    g.panchina = panchina.map((id) => nuovaInGioco(s, id));
+    g.coperte = [];
+  }
+  const campo = (l: Lato) => {
+    const [attiva, ...panchina] = campi[l];
+    return `${forma(attiva).nome}${panchina.length ? `, e in panchina ${elencoNomi(panchina)}` : ""}`;
+  };
+  registra(s, { v: "scoperta", lato: null, campi, testo: `Si girano le carte. Tu: ${campo(0)}. ${s.giocatori[1].nome}: ${campo(1)}.` });
+}
+
+/** Le creature base nella mano (indici): fra queste si scelgono l'attiva e la panchina. */
 export function basiInMano(g: Giocatore): number[] {
   return g.mano.map((id, i) => (eBase(id) ? i : -1)).filter((i) => i >= 0);
 }
@@ -749,32 +810,28 @@ export function puoRitirarsi(s: StatoDuello, ig: InGioco): boolean {
   return puoMuoversi(ig) && ig.radiciAlTurno !== s.turno;
 }
 
-/** Il turno in cui `lato` attaccherà: questo se tocca a lui, altrimenti il prossimo. */
+/** Il turno in cui `lato` gioca: questo se tocca a lui, altrimenti il suo prossimo. */
 function turnoDi(s: StatoDuello, lato: Lato): number {
   return s.fase === "turno" && s.diTurno === lato ? s.turno : s.turno + 1;
 }
 
 /**
- * Il mana che costa l'attacco di `ig` (di `lato`) nel turno `turno`: il costo scritto, uno in meno
- * con la Carica se la creatura è entrata o si è evoluta in quel turno, più il Peso avversario. Mai
- * meno di 1: nessun attacco è gratis.
+ * Il mana che costa a `lato` far evolvere la forma `da` nella forma `a` nel turno `turno`: il
+ * prezzo di `costoEvoluzione` più il Peso avversario, se vale in quel turno (brief del gameplay
+ * nuovo, §1). Il Peso si paga a ogni evoluzione: chi ne fa due ne paga due.
  */
-export function costoAttacco(s: StatoDuello, lato: Lato, ig: InGioco | null = s.giocatori[lato].attiva, turno = turnoDi(s, lato)): number {
-  if (!ig) return 0;
-  const a = forma(ig.carta).attacco;
+export function costoEvolvere(s: StatoDuello, lato: Lato, da: string, a: string, turno = turnoDi(s, lato)): number {
   const g = s.giocatori[lato];
-  let c = a.costo;
-  if (a.effetto?.e === "carica" && ig.entrataAlTurno === turno) c -= 1;
-  if (g.peso?.alTurno === turno) c += g.peso.mana;
-  return Math.max(1, c);
+  return costoEvoluzione(da, a) + (g.peso?.alTurno === turno ? g.peso.mana : 0);
 }
 
 /**
  * Il colpo di `att` (di `lato`) su `dif`, l'attiva avversaria, nel turno `turno`, nell'ordine del
- * brief (§5): danno scritto più il bonus dell'effetto; più Tramonto e Tamburo; per 2 con la
- * debolezza; meno Corazza, Scudo e resistenza (al massimo `TETTO_RIDUZIONI` in tutto, niente con
- * lo Sfondamento); metà se l'attaccante è confuso, alla decina per difetto; mai meno di
- * `COLPO_MINIMO`. Pura: la usano le regole, l'IA e l'interfaccia, quindi le previsioni sono esatte.
+ * brief delle vie (§5): danno scritto più il bonus dell'effetto (la Carica se `att` è entrata o si
+ * è evoluta in quel turno); più Tramonto e Tamburo; per 2 con la debolezza; meno Corazza, Scudo e
+ * resistenza (al massimo `TETTO_RIDUZIONI` in tutto, niente con lo Sfondamento); metà se
+ * l'attaccante è confuso, alla decina per difetto; mai meno di `COLPO_MINIMO`. Pura: la usano le
+ * regole, l'IA e l'interfaccia, quindi le previsioni sono esatte.
  */
 export function calcolaColpo(
   s: StatoDuello,
@@ -790,6 +847,7 @@ export function calcolaColpo(
   if (e?.e === "furia" && att.danni > 0) d += e.danno;
   if (e?.e === "grazia" && pvRimasti(dif) * 2 <= cd.pv) d += e.danno;
   if (e?.e === "sovraccarico") d += e.danno;
+  if (e?.e === "carica" && att.entrataAlTurno === turno) d += e.danno;
   d += bonusTramonto(turno);
   if (s.giocatori[lato].tamburoAlTurno === turno) d += BONUS_TAMBURO;
   let effetto: "debolezza" | "resistenza" | null = null;
@@ -852,14 +910,14 @@ export function bersagliAttacco(s: StatoDuello, lato: Lato): Array<number | unde
   }
 }
 
-/** L'attacco, già pagato da `esegui` (`costo` è il prezzo vero, per il registro). */
-function risolviAttacco(s: StatoDuello, lato: Lato, bersaglio: number | undefined, costo: number): void {
+/** L'attacco dell'attiva di `lato`: gratis, e chiude il turno (`dopoAttacco`). */
+function risolviAttacco(s: StatoDuello, lato: Lato, bersaglio: number | undefined): void {
   const g = s.giocatori[lato];
   const av = s.giocatori[altro(lato)];
   const att = g.attiva!;
   const a = forma(att.carta).attacco;
   const e = a.effetto;
-  registra(s, { v: "attacco", lato, carta: att.carta, attacco: a.nome, costo, testo: `${chi(s, lato, att)} usa ${a.nome}!` });
+  registra(s, { v: "attacco", lato, carta: att.carta, attacco: a.nome, testo: `${chi(s, lato, att)} usa ${a.nome}!` });
 
   // Il Richiamo sposta l'attiva PRIMA del colpo: colpisce chi hai scelto.
   if (e?.e === "richiamo" && bersaglio !== undefined && av.panchina[bersaglio]) {
@@ -930,7 +988,12 @@ function risolviAttacco(s: StatoDuello, lato: Lato, bersaglio: number | undefine
     case "peso":
       rallenta(s, altro(lato), () => {
         av.peso = { mana: e.mana, alTurno: s.turno + 1 };
-        messaggio(s, frase(s, altro(lato), `Peso: il tuo prossimo attacco costa ${e.mana} mana in più.`, `ha il peso: il suo prossimo attacco costa ${e.mana} mana in più.`), altro(lato));
+        const n = e.mana === 1 ? "un mana" : `${e.mana} mana`;
+        messaggio(
+          s,
+          frase(s, altro(lato), `Peso: nel tuo prossimo turno ogni evoluzione ti costa ${n} in più.`, `ha il peso: nel suo prossimo turno ogni evoluzione gli costa ${n} in più.`),
+          altro(lato),
+        );
       });
       break;
     case "regressione":
@@ -966,10 +1029,9 @@ function permutazioni(n: number): number[][] {
 }
 
 /**
- * I bersagli possibili di un aiuto (il mana della carta lo controlla `possibili`; il Tamburo guarda
- * anche quello che deve restare per l'attacco). `[undefined]` = si gioca
- * senza scegliere niente; `[]` = ora non si può giocare (giocarlo non farebbe niente, o una
- * regola lo vieta, ed è meglio non sprecarlo per sbaglio).
+ * I bersagli possibili di un aiuto (il mana della carta lo controlla `possibili`). `[undefined]` =
+ * si gioca senza scegliere niente; `[]` = ora non si può giocare (giocarlo non farebbe niente, o
+ * una regola lo vieta, ed è meglio non sprecarlo per sbaglio).
  */
 export function bersagliAiuto(s: StatoDuello, lato: Lato, c: CartaAiuto): Array<Bersaglio | undefined> {
   const g = s.giocatori[lato];
@@ -1019,10 +1081,10 @@ export function bersagliAiuto(s: StatoDuello, lato: Lato, c: CartaAiuto): Array<
     case "seme":
       return g.panchina.length < POSTI_PANCHINA ? primiPerCarta(g.mazzo, eBase) : [];
     case "tamburo": {
-      // Solo se l'attiva colpirà davvero in questo turno: sveglia, con un'attiva avversaria davanti
-      // e, pagato il Tamburo, ancora col mana del suo attacco. Se no il Tamburo è una carta rara e
-      // 2 mana buttati: lo si giocava anche con l'attiva addormentata (revisione della fase 1).
-      const colpira = g.attiva && puoMuoversi(g.attiva) && puoAttaccareOra(s) && av.attiva && costoAttacco(s, lato) <= g.mana - c.costo;
+      // Solo se l'attiva colpirà davvero in questo turno: sveglia, e con un'attiva avversaria
+      // davanti. Se no il Tamburo è una carta rara e 2 mana buttati: lo si giocava anche con
+      // l'attiva addormentata (revisione della fase 1). Il mana per l'attacco non serve più: è gratis.
+      const colpira = g.attiva && puoMuoversi(g.attiva) && puoAttaccareOra(s) && av.attiva;
       return colpira && g.tamburoAlTurno !== s.turno ? [undefined] : [];
     }
     case "zaino":
@@ -1166,7 +1228,7 @@ function giocaAiuto(s: StatoDuello, lato: Lato, mano: number, b: Bersaglio | und
 // Le mosse legali e la loro esecuzione
 // ─────────────────────────────────────────────────────────────────────────────────────────────
 
-/** Quanto mana costa una mossa a chi la fa, adesso (0 per passare, promuovere e scartare). */
+/** Quanto mana costa una mossa a chi la fa, adesso (0 per attaccare, passare, promuovere e scartare). */
 export function costoMossa(s: StatoDuello, lato: Lato, az: Azione): number {
   const g = s.giocatori[lato];
   switch (az.a) {
@@ -1174,11 +1236,10 @@ export function costoMossa(s: StatoDuello, lato: Lato, az: Azione): number {
     case "aiuto":
       return carta(g.mano[az.mano]).costo;
     case "evolvi":
-      return costoEvoluzione(prendi(g, az.posto)!.carta, az.forma);
+      return costoEvolvere(s, lato, prendi(g, az.posto)!.carta, az.forma);
     case "ritirata":
       return COSTO_RITIRATA;
     case "attacca":
-      return costoAttacco(s, lato);
     case "passa":
     case "promuovi":
     case "scarta":
@@ -1229,14 +1290,14 @@ export function possibili(s: StatoDuello, lato: Lato): Azione[] {
   const perEvolvere = g.mana - g.manaRete;
   for (const posto of posti(g)) {
     const ig = prendi(g, posto)!;
-    for (const f of evoluzioniDi(ig.carta)) if (costoEvoluzione(ig.carta, f) <= perEvolvere) fuori.push({ a: "evolvi", posto, forma: f });
+    for (const f of evoluzioniDi(ig.carta)) if (costoEvolvere(s, lato, ig.carta, f) <= perEvolvere) fuori.push({ a: "evolvi", posto, forma: f });
   }
 
   const att = g.attiva;
   if (att && puoRitirarsi(s, att) && !s.ritirataFatta && g.panchina.length && g.mana >= COSTO_RITIRATA) {
     g.panchina.forEach((_, panchina) => fuori.push({ a: "ritirata", panchina }));
   }
-  if (att && puoMuoversi(att) && puoAttaccareOra(s) && s.giocatori[altro(lato)].attiva && costoAttacco(s, lato) <= g.mana) {
+  if (att && puoMuoversi(att) && puoAttaccareOra(s) && s.giocatori[altro(lato)].attiva) {
     for (const b of bersagliAttacco(s, lato)) fuori.push(b === undefined ? { a: "attacca" } : { a: "attacca", bersaglio: b });
   }
   fuori.push({ a: "passa" });
@@ -1277,13 +1338,14 @@ export function esegui(s0: StatoDuello, lato: Lato, az: Azione): StatoDuello {
     case "evolvi": {
       const ig = prendi(g, az.posto)!;
       const prima = chi(s, lato, ig);
+      const da = ig.carta;
       ig.carta = az.forma;
       ig.entrataAlTurno = s.turno;
       ig.veleno = false;
       ig.stato = null;
       // La via nella frase: è un'informazione pubblica (brief §3), e nel registro resta anche dopo.
       const nuova = forma(az.forma);
-      registra(s, { v: "evolve", lato, carta: az.forma, posto: az.posto, costo, testo: `${prima} si evolve in ${nuova.nome}: via ${NOMI_VIA[nuova.via!]}, fase ${nuova.fase}!` });
+      registra(s, { v: "evolve", lato, carta: az.forma, da, posto: az.posto, costo, testo: `${prima} si evolve in ${nuova.nome}: via ${NOMI_VIA[nuova.via!]}, fase ${nuova.fase}!` });
       break;
     }
     case "aiuto":
@@ -1296,7 +1358,7 @@ export function esegui(s0: StatoDuello, lato: Lato, az: Azione): StatoDuello {
       break;
     }
     case "attacca":
-      risolviAttacco(s, lato, az.bersaglio, costo);
+      risolviAttacco(s, lato, az.bersaglio);
       break;
     case "passa":
       messaggio(s, frase(s, lato, "Passi il turno.", "passa il turno."), lato);
@@ -1336,8 +1398,8 @@ export function esegui(s0: StatoDuello, lato: Lato, az: Azione): StatoDuello {
 // ─────────────────────────────────────────────────────────────────────────────────────────────
 
 /**
- * Il mana che `lato` avrà per un attacco: quello che gli resta se è il suo turno, altrimenti
- * quello del suo prossimo turno (mana massimo +1, meno le penalità già segnate).
+ * Il mana che `lato` ha da spendere: quello che gli resta se è il suo turno, altrimenti quello del
+ * suo prossimo turno (mana massimo +1, meno le penalità già segnate).
  */
 export function manaPrevisto(s: StatoDuello, lato: Lato): number {
   const g = s.giocatori[lato];

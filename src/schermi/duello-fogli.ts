@@ -1,6 +1,6 @@
 import { carta, scrittaDanno } from "../carte/carte.ts";
 import { forma, NOMI_VIA } from "../carte/forme.ts";
-import { COLPO_MINIMO, COSTO_EVOLUZIONE, DANNO_VELENO, TETTO_RIDUZIONI, TRAMONTO_DAL_GIRO, TRAMONTO_PER_GIRO } from "../carte/numeri.ts";
+import { COLPO_MINIMO, COSTO_EVOLUZIONE, DANNO_VELENO, PESO, TETTO_RIDUZIONI, TRAMONTO_DAL_GIRO, TRAMONTO_PER_GIRO } from "../carte/numeri.ts";
 import {
   COSTO_RITIRATA,
   MANA_MASSIMO,
@@ -71,10 +71,10 @@ const REGOLE = `
   <h2>Regole in breve</h2>
   <ul class="du-regole">
     <li><b>Come si vince.</b> All'inizio ognuno mette da parte ${PREMI} carte del suo mazzo, coperte: sono i premi (i dorsi sotto il mana). Ogni creatura avversaria che va KO te ne fa prendere uno in mano: vince chi prende l'ultimo. Si vince anche lasciando l'avversario senza creature in campo o senza carte da pescare.</li>
-    <li><b>Il mana.</b> Al tuo primo turno ne hai 1, poi uno in più a ogni turno, fino a ${MANA_MASSIMO}. Paga tutto, e quello che non spendi si perde.</li>
+    <li><b>Il mana.</b> Al tuo primo turno ne hai 1, poi uno in più a ogni turno, fino a ${MANA_MASSIMO}. Paga evocare, evolvere, gli aiuti e la ritirata; quello che non spendi si perde.</li>
     <li><b>Il tuo turno.</b> Peschi una carta, poi nell'ordine che vuoi e finché hai mana: evochi basi in panchina (al massimo ${POSTI_PANCHINA}), evolvi, giochi aiuti, al massimo una ritirata. Il turno finisce quando attacchi o quando premi «Fine turno». Chi comincia non attacca nel suo primo turno.</li>
-    <li><b>Evolvere.</b> Tocca una tua creatura in campo e scegli la forma: tre vie (Aggro, Control, Utility), due fasi ciascuna. Dalla base alla fase 1 costa ${COSTO_EVOLUZIONE.fase1} mana, dalla fase 1 alla fase 2 ${COSTO_EVOLUZIONE.fase2}, dalla base dritta alla fase 2 ${COSTO_EVOLUZIONE.salto}. Si può anche appena entrata; i danni restano, le condizioni se ne vanno. Il mana della Rete non paga le evoluzioni.</li>
-    <li><b>Attacchi.</b> Uno per creatura, mai gratis. Sul punto debole i danni raddoppiano; resistenza (−${SCONTO_RESISTENZA}), Corazza e Scudo insieme non tolgono più di ${TETTO_RIDUZIONI}; un colpo fa sempre almeno ${COLPO_MINIMO}.</li>
+    <li><b>Evolvere.</b> Tocca una tua creatura in campo e scegli la forma: tre vie (Aggro, Control, Utility), due fasi ciascuna. Dalla base alla fase 1 costa ${COSTO_EVOLUZIONE.fase1} mana, dalla fase 1 alla fase 2 ${COSTO_EVOLUZIONE.fase2}, dalla base dritta alla fase 2 ${COSTO_EVOLUZIONE.salto}. Si può anche appena entrata; i danni restano, le condizioni se ne vanno. Il mana della Rete non paga le evoluzioni; col Peso dell'avversario ognuna costa ${PESO} in più.</li>
+    <li><b>Attacchi.</b> Gratis: uno per turno, con l'attiva, e chiude il turno. Sul punto debole i danni raddoppiano; resistenza (−${SCONTO_RESISTENZA}), Corazza e Scudo insieme non tolgono più di ${TETTO_RIDUZIONI}; un colpo fa sempre almeno ${COLPO_MINIMO}.</li>
     <li><b>Il Tramonto.</b> Dal giro ${TRAMONTO_DAL_GIRO} ogni attacco fa ${TRAMONTO_PER_GIRO} danni in più, e ${TRAMONTO_PER_GIRO} in più a ogni giro dopo. Il giro, e dal Tramonto il bonus, si leggono accanto alla barra dei messaggi.</li>
     <li><b>Ritirata.</b> Costa ${COSTO_RITIRATA} mana e scambia l'attiva con una della panchina.</li>
     <li><b>KO.</b> Ogni KO fa prendere un premio all'avversario; chi ha perso la creatura sceglie una nuova attiva dalla panchina.</li>
@@ -233,11 +233,9 @@ export class FogliDuello {
           parti.push(`danno previsto <b>${o.previsto}</b>${extra}`);
         }
         const si = !!(o.azione || o.bersagli);
-        if (!si) {
-          parti.push(o.manca && s0(o.motivo).startsWith("Costa") ? `<span class="du-mancano">${esc(s0(o.motivo))}</span>` : esc(s0(o.motivo)));
-        }
+        if (!si) parti.push(esc(s0(o.motivo)));
         voci.push({
-          testo: `<span class="du-att">${htmlMana(o.costo, "costo")}<span class="du-att-nome">${esc(a.nome)}</span><span class="du-att-danno">${scrittaDanno(a)}</span></span>`,
+          testo: `<span class="du-att"><span class="du-att-nome">${esc(a.nome)}</span><span class="du-att-danno">${scrittaDanno(a)}</span></span>`,
           nota: parti.join("<br>"),
           spenta: !si,
           azione: () => {
