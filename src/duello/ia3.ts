@@ -63,8 +63,8 @@ import {
  * misure. Un quarto va alle giocate del primo mondo, il resto alle risposte nei mondi.
  *
  * `istinto`: su cento turni, quanti li gioca d'istinto, come il livello 2 (`distratto`). È la
- * manopola della difficoltà: pensando tutti i turni vince fra l'80 e l'87% contro il livello 2, e
- * i campioni, che giocano al livello 3, diventano un muro (il più duro sotto il 10% per il
+ * manopola della difficoltà: pensando tutti i turni vince fra il 79 e l'85% contro il livello 2, e
+ * i campioni, che giocano al livello 3, diventano un muro (il più duro fra il 7 e il 12% per il
  * giocatore automatico). Le altre manopole provate tengono peggio le due soglie insieme: vedi il
  * brief, §14.
  */
@@ -76,9 +76,10 @@ export interface LimitiLivello3 {
 /**
  * I limiti del gioco: un turno del livello 3 sotto il mezzo secondo su questo PC, misurato dallo
  * script (`scripts/misure-vie.ts`, sezione `livelli`), il 3 almeno al 60% contro il 2 (stessa
- * sezione) e i campioni sopra il 15% per il giocatore automatico (sezione `palestre`). Con 55 sui
- * cinque gruppi di semi il 3 contro il 2 sta fra il 63 e il 68%, il campione più duro fra il 17 e
- * il 31%; con 60 il primo scende al 61%, con 50 il secondo al 15%.
+ * sezione) e i campioni sopra il 15% per il giocatore automatico (sezione `palestre`). Con questi
+ * numeri, sui cinque gruppi di semi, un turno dura 12-13 ms in media e al più 0,19 s, il 3 contro
+ * il 2 sta fra il 63 e il 68% e il campione più duro fra il 18 e il 31% (24 duelli per mazzo).
+ * Con l'istinto a 60 il primo scende al 61%, a 50 il secondo al 15%.
  */
 export const LIMITI_GIOCO: LimitiLivello3 = { nodi: 6000, istinto: 55 };
 

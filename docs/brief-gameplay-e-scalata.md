@@ -1761,6 +1761,161 @@ stessa coppia con la Burrasca sta al 57,6% sia con l'L1 sia senza, e con l'Arsur
 senza): sono i semi, non l'L1. È uno sforamento piccolo come quelli accettati, ma non è fra quelli
 che l'utente ha visto, quindi lo segnalo.
 
+### Passo B: il livello 3
+
+*Il passo B della fase 3, dell'08/12/2026: il livello 3 del §7, in un modulo suo
+(`src/duello/ia3.ts`). Contro il livello 2 vince il 63–68% nei cinque gruppi di semi (prima
+47–51%), e un suo turno dura in media 12–13 ms su questo PC, al più 0,19 s. I campioni restano
+battibili ma sono più duri di prima: il più duro, su 24 duelli per mazzo, sta fra il 18 e il 31%
+(prima 25–36%), e con i 12 duelli per mazzo dello script e con gli eventi imposti uno per uno ci
+sono letture sotto il 15%: è in «Cosa resta aperto».*
+
+**Come pensa** (`src/duello/ia3.ts`; in `ia.ts` solo l'aggancio in `mossaIA`, la costante dei
+campi nascosti e due funzioni esportate, `valoreMossa` e `valoreOrdine`)
+
+- **I mondi, cioè senza barare.** Parte dalla vista di `mossaIA` (`vistaIA`, senza l'evento
+  coperto e senza il seme) e toglie anche quello che una persona al suo posto non vede: la mano
+  dell'avversario, l'ordine dei due mazzi e i premi. Le carte nascoste di ogni lato (per
+  l'avversario mano, mazzo e premi, per sé mazzo e premi) si rimettono insieme e si
+  ridistribuiscono, ognuna nella sua zona con lo stesso numero di carte, con un generatore il cui
+  seme viene solo da cose pubbliche: il turno, il lato e QUALI carte sono nascoste, ordinate per
+  nome, quindi mai dove. L'evento non ancora annunciato si estrae fra i quattro in ogni mondo.
+  Dentro lo stesso turno i mondi sono gli stessi, così alla mossa dopo i tavoli già valutati si
+  ritrovano in memoria.
+- **Le giocate.** Nel primo mondo prova le sequenze del turno in un ordine fisso — gli aiuti che
+  preparano, evocare, evolvere, la ritirata, gli aiuti sull'attiva, e per ultimo l'attacco (ogni
+  bersaglio) o il passo — così la stessa giocata in due ordini si prova una volta sola. Entrano
+  tutte le evocazioni, le tre forme migliori per creatura (anche quelle che il livello 2 scarta),
+  gli aiuti che il 2 giocherebbe (`valoreMossa` sopra zero), la ritirata verso chi ha più PV o
+  per le ragioni del 2, una Lente sola: l'ordine delle carte lo sceglie dopo, guardandole, come al
+  tavolo. Dopo il Taccuino, lo Zaino e il Ricordo il turno lo finisce il livello 2, perché le carte
+  pescate le conosce solo il mondo.
+- **La risposta.** Le tre giocate migliori del primo mondo si rigiocano in sei mondi; l'avversario
+  risponde come il livello 2, con le carte del mondo, e il tavolo che resta prende un voto. Vince
+  la media più alta, e si fa la sua prima mossa: alla mossa dopo il livello 3 ripensa dal tavolo
+  nuovo. Una Bussola o un Seme pensati in un mondo cercano la stessa carta al tavolo vero, o la
+  prima per nome se lì è fra i premi.
+- **Il voto** (`valuta`): 300 punti a premio; per ogni creatura i PV che le restano, una volta e
+  mezza il colpo contro l'attiva avversaria (`calcolaColpo`: il Branco, il Focolare, le debolezze,
+  le resistenze, la Roccia madre), l'abilità di una risvegliata (40 punti a PV pieni, in
+  proporzione ai PV), 10 se può ancora evolvere e 15 se è della via del piano; 6 punti a carta in
+  mano fino a 6; 80 in meno con la panchina vuota, 40 in meno per ogni carta che manca al mazzo
+  sotto le tre; e la minaccia di chi muove adesso: se il suo colpo manda KO l'attiva dell'altro,
+  mezzo premio, o un decimo della vittoria se quel KO chiude il duello. L'evento annunciato entra da solo: i
+  mondi giocano con le regole vere.
+- **Il limite** è un numero di nodi, non il tempo, così le mosse sono le stesse su ogni PC: una
+  mossa eseguita vale un nodo, una mossa del livello 2 dentro una simulazione quante sono le mosse
+  che può provare. Nel gioco 6000 (un quarto alle giocate, il resto alle risposte), nei test 100
+  (`test/limiti-ia.ts`, caricato da `vite.config.ts` prima di ogni file): circa 5 ms a turno.
+- **L'istinto.** Pensando ogni turno vincerebbe il 79–85% contro il livello 2, e i campioni
+  diventerebbero un muro: il più duro al 7–12% per il giocatore automatico. Così 55 turni su 100
+  li gioca d'istinto, come il livello 2 nel primo mondo. La moneta viene dal turno, dal lato e
+  dalle carte nascoste dell'avversario ordinate per nome: non vede niente di nascosto nemmeno lei.
+
+**I test**
+
+- **`test/livello3.test.ts`, il «senza barare» del §7.** Più di cinquanta tavoli presi da sei
+  duelli veri contro il livello 2 (ogni mossa dei primi quattro turni, dove l'evento è ancora
+  coperto, e altre otto per duello): la mossa deve restare la stessa cambiando la mano e il mazzo
+  dell'avversario (le stesse carte ridistribuite), l'ordine del proprio mazzo, il seme del duello,
+  l'evento coperto (gli altri tre) e tutto insieme, senza istinto e con quello del gioco. Della
+  Bussola e del Seme conta quale carta prendono, non il posto nel mazzo; della Lente che si gioca,
+  non l'ordine. Provato al contrario: con la mano avversaria nel seme dei mondi, o con le carte
+  vere al posto di quelle ridistribuite, il test diventa rosso. Un secondo test chiede gli stessi
+  tavoli in un altro ordine: la memoria dei tavoli valutati non cambia le mosse.
+- **`test/evento-nascosto.test.ts`** (la revisione del passo A, R1 e R2). I campi che l'IA non
+  legge stanno in una costante sola, `CAMPI_NASCOSTI_ALL_IA` in `ia.ts`, che usano sia `vistaIA`
+  sia il Proxy del test. Il livello 3 c'era già fra i livelli dei 48 duelli, e passa dalla stessa
+  vista. Il Proxy ora guarda anche la fase «scarto» della Nebbia, che i mazzi di quei duelli non
+  hanno: un tavolo costruito al turno 1, con l'Arsura coperta e Acqua di fonte e Taccuino in mano,
+  ai tre livelli. Provato al contrario: una lettura dell'evento nel ramo dello scarto fa rosso
+  questo caso e non i 48 duelli.
+- **`test/risveglio.test.ts`**: un'asserzione resta al solo livello 2. Con Nembino non risvegliato
+  a 30 PV, Grevo in panchina e il colpo di Penombra che lo manda KO, il 2 attacca e il 3 si
+  ritira; finendo il duello 1500 volte da lì al livello 2 vince il 10% attaccando e l'11%
+  ritirandosi, cioè le due mosse sono pari. Gli altri test del livello 3 passano senza cambiare:
+  il Branco (evoca Grevo accanto alla Pietra col Branco) e le Schegge sulla risvegliata che fa
+  piovere erano rossi con il primo voto, che contava il colpo scritto e non le abilità; col colpo
+  di `calcolaColpo` e il valore delle abilità sono verdi.
+- La suite: 542 test in 23–26 secondi.
+
+**Le misure** (`scripts/misure-vie.ts`, gruppi di semi 0–4, ogni duello con l'evento del suo
+seme; la sezione `livelli` ora misura anche il tempo di ogni turno del livello 3, lanciata da
+sola). Prima: il passo A con le correzioni della revisione (la tabella qui sopra).
+
+| | Prima | Passo B | Soglia |
+|---|---|---|---|
+| Livello 3 contro 2 (300 duelli per gruppo) | 47–51% | 63–68% (67,7; 64,3; 64,7; 64,3; 62,7) | ≥ 60% |
+| Turno del livello 3: medio, 95° percentile, massimo | | 12,2–12,8 ms; 48–52 ms; 114–189 ms | < 500 ms |
+| Livello 2 contro 1 | 67–72% | 67–72% | |
+| Membri (il più duro) | 67–74% (56–64%) | 67–74% (56–64%) | |
+| Maestri (il più duro) | 37–44% (28–33%) | 37–44% (28–33%) | |
+| Campioni e Nico (il più duro), 12 duelli per mazzo | 33–42% (25–36%) | 19–36% (**14**–28%) | il più duro > 15% |
+| Il campione più duro, 24 duelli per mazzo | | 18–31% | il più duro > 15% |
+| Palestre: mazzo vuoto (su 792), chi comincia, giri, turno più lungo | 0–2; 44–51%; 6,1–6,9; 23 | 0–3; 43–50%; 6,2–7,0; 22 | ≤ 10%; 40–60%; ; ≤ 24 |
+
+Il 14% è il gruppo 0, dove Gaspare e Aurelio vincono 5 duelli su 36 contro i tre mazzi iniziali.
+Con 36 duelli una lettura si sposta di 7 punti per caso; su 24 duelli per mazzo lo stesso gruppo dà
+il 18%, e sui cinque gruppi insieme (360 duelli per campione) Gaspare sta al 26,4%, Selene al 24,0%,
+Aurelio al 29,8%, Nico al 24,8%. Il 3 contro il 2, sui 1500 duelli insieme, al 64,7%.
+
+Con l'evento imposto a tutti i duelli, i campioni (24 duelli per mazzo, gruppi 0–4):
+
+| Il campione più duro | Luna piena | Burrasca | Arsura | Stelle cadenti |
+|---|---|---|---|---|
+| Prima, per gruppo | 29–38% | 32–40% | 28–35% | 31–32% |
+| Passo B, per gruppo | 18–28% | **13**–29% | 17–28% | 15–29% |
+| Passo B, il più duro sui cinque gruppi insieme | 22,6% | 24,4% | 24,0% | 24,0% |
+
+Le misure del livello 2 (mazzi iniziali, coppie di vie, ruoli, con l'evento del seme e con quelli
+imposti) non cambiano: il livello 2 non passa dal codice nuovo. Le sezioni `iniziali`, `vie` e
+`ruoli` del gruppo 0 danno un'uscita identica a quella di `main`, e gli altri gruppi i numeri della
+tabella qui sopra (mazzi 47–59%, coppie 44–59%, ruoli 45–56%, la durata a 5,98 giri nel gruppo 1).
+
+**Provato e scartato** (senza istinto, 150 duelli contro il livello 2 nei gruppi 0 e 1, se non è
+detto altro; quasi tutto misurato prima del ribasamento sul passo A corretto, con le Stelle che
+davano ancora la carta: le differenze fra le prove sono molto più grandi di quello che le Stelle
+spostano)
+
+- **Solo il turno, senza la risposta** (una giocata finale, con la prima versione del voto): 74,0 e
+  81,3%. Con la risposta, tre giocate in un mondo solo 78,7 e 86,7%, due in due mondi 83,3 e
+  83,3%, tre in sei (quella tenuta) 81,7 e 85,0% su 300 duelli. La risposta vale circa cinque
+  punti; i sei mondi servono a non giocare per la mano di un mondo solo.
+- **La ritirata filtrata come per il livello 2**: 58,0 e 55,3%, contro 78,7 e 85,3%. È la ritirata
+  a fare la differenza: il 3 toglie dal colpo chi andrebbe KO e manda avanti chi regge.
+- **La ritirata anche verso chi ha meno PV**: 80,7 e 87,3%, dentro il caso, ma il turno costa
+  quasi la metà in più e il voto la sbaglia (conta il colpo di chi va in panchina come se restasse): si
+  ritirava una risvegliata a 30 PV dietro un Favillo a 20, e il test della risvegliata era rosso.
+- **Un giro in più** (il mio turno dopo, giocato dal livello 2, e una seconda risposta): 86,0 e
+  84,7%, contro 78,7 e 85,3%, con il turno che dura il doppio. La forza in più l'istinto la
+  butterebbe via.
+- **Altre manopole della difficoltà al posto dell'istinto** (campioni su 24 duelli per mazzo):
+  - un margine (gioca come il 2 a meno che la ricerca non trovi almeno N punti in più): con 500
+    punti 71,3 e 72,7% contro il 2, ma il campione più duro al 13 e al 10%;
+  - meno nodi (100, quelli dei test): 74% contro il 2 nel gruppo 0, il campione più duro all'11 e
+    al 14% (12 duelli per mazzo);
+  - l'istinto solo quando è avanti nei premi, e 45 su 100 altrimenti: 61,3–65,3% contro il 2 (300
+    duelli, cinque gruppi), il campione più duro al 15–29%, come l'istinto a 55.
+
+  A parità di forza contro il 2 tutte tengono i campioni più duri dell'istinto, o uguali: il
+  vantaggio che il 3 ha sul 2 nello specchio è lo stesso che ha come campione.
+- **Quanto istinto** (300 duelli per gruppo, cinque gruppi; campioni su 24 duelli per mazzo):
+
+  | Istinto | 3 contro 2 | Il campione più duro |
+  |---|---|---|
+  | 0 | 79–85% (150 duelli, gruppi 0 e 1) | 7 e 12% (gruppi 0 e 1, prima versione del voto) |
+  | 40 | 68–71% (150 duelli, gruppi 0 e 1, prima versione del voto) | 13 e 17% (gruppi 0 e 1) |
+  | 50 | 64,3–70,0% | 15–29% |
+  | 55 | 63,3–68,3% | 17–31% |
+  | 60 | 61,0–66,3% | 18–29% |
+
+  Il 55 tiene le due soglie con margini simili: il 60 porta il 3 contro il 2 al 61% in due gruppi,
+  il 50 il campione più duro al 15%.
+- **La posizione del test della ritirata** (Nembino a 30 PV, Grevo in panchina, 1 mana contro
+  Penombra Control 2): finita 1500 volte al livello 2, 10% attaccando e 11% ritirandosi. La stessa
+  con la risvegliata e un Favillo a 20 PV in panchina: 0 su 1500 in tutti e due i modi, quindi da
+  lì non si impara niente, e conta il test (chi entra cade prima di lei: niente ritirata).
+
 ### Passo C: gli eventi e il Branco a video
 
 *Le regole del passo A, sul tavolo: chi gioca le vede arrivare, le legge e le riconosce senza
@@ -1946,9 +2101,15 @@ in più.». Nessun errore in console. Foto `c-*` in `scratchpad/f3c-video/foto/`
   altri cinque tipi ne toglie uno che resta altrove, e le Schegge passano da 5 forme a 2. Per il §6
   alla lettera andrebbe ripensata la tabella delle forme Aggro, e con lei i ruoli: sugli spiriti il
   Branco li rompeva («Provato e scartato»).
-- **Passo B (livello 3).** Il livello 3 contro il 2 sta al 47–51%, contro il 60% del §9. Gli eventi
-  gli danno qualcosa da sfruttare che il 2 conta a occhio: la ritirata gratis della Burrasca, le
-  cure da giocare prima dell'Arsura, il mana della Luna piena.
+- **Il livello 3 e i campioni (passo B).** Il livello 3 nuovo vince il 63–68% contro il 2, ma i
+  campioni, che giocano al livello 3, sono più duri di prima per il giocatore automatico: il più
+  duro sui cinque gruppi insieme sta fra il 23 e il 24%, con l'evento del seme o con uno imposto
+  (prima fra il 32 e il 35% con gli eventi imposti), e due letture per gruppo
+  scendono sotto il 15%, il 14% nel gruppo 0 con i 12 duelli per mazzo dello script e il 13% con la
+  Burrasca imposta nel gruppo 2. Nessuna manopola provata tiene le due soglie con più margine
+  («Quanto istinto», sopra): se i campioni devono restare dov'erano, le strade sono più istinto (il
+  3 contro il 2 scende verso il 61%) o un livello 3 più leggero per i campioni, che il §7 oggi non
+  prevede. È una scelta tua.
 - **Passo C (a video): fatto** (sopra). Restano tre cose piccole: il contrassegno della ritirata
   sulla carta col disegno è provato dai test e non a video (nella worktree le carte del duello sono
   tutte provvisorie); i colori dei quattro segni sono fissi nel CSS, come quelli delle vie; fra la
