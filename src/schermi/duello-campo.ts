@@ -421,6 +421,9 @@ export function elementoMano(t: Tavolo, i: number): HTMLElement | null {
  * col contorno quelle del tuo mana massimo di adesso, spente quelle che arriveranno nei turni dopo.
  * Così si vede a colpo d'occhio sia quanto puoi spendere sia quanto crescerai. Si riscrive solo se
  * cambia qualcosa (chiave nel `dataset`), per non far ripartire il `pop` delle gemme.
+ * Il mana può superare il massimo: chi gioca per secondo comincia con 2 e la curva dice 1, e la
+ * Rete porta oltre. Le gemme lo mostrano già (tutte accese); l'etichetta per i lettori di schermo
+ * diceva «Mana 2 su 1», quindi lì il massimo è almeno il mana.
  */
 function aggiornaPunteggio(el: HTMLElement, mana: number, massimo: number, meno: number): void {
   const chiave = `${mana}/${massimo}/${meno}`;
@@ -435,7 +438,7 @@ function aggiornaPunteggio(el: HTMLElement, mana: number, massimo: number, meno:
   ).join("");
   el.querySelector(".du-mana-scritta b")!.textContent = String(mana);
   el.querySelector(".du-mana-meno")!.textContent = meno ? ` −${meno} al prossimo turno` : "";
-  el.querySelector(".du-mana")!.setAttribute("aria-label", `Mana ${mana} su ${massimo}${meno ? `, ${meno} in meno al prossimo turno` : ""}.`);
+  el.querySelector(".du-mana")!.setAttribute("aria-label", `Mana ${mana} su ${Math.max(mana, massimo)}${meno ? `, ${meno} in meno al prossimo turno` : ""}.`);
 }
 
 /**

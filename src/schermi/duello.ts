@@ -338,8 +338,14 @@ class SchermoDuello {
     return d;
   }
 
-  /** Un tocco (o A) in preparazione sulla carta `i` della mano, posata o no: la posa o la riprende. */
+  /**
+   * Un tocco (o A) in preparazione sulla carta `i` della mano, posata o no: la posa o la riprende.
+   * Dopo «Pronto» non fa niente: `this.s` è già lo stato dopo `prepara`, la mano ha perso le carte
+   * posate e `i` sarebbe un'altra carta. Una carta ripresa porta con sé il fuoco: il ridisegno lo
+   * lascerebbe alla stessa posizione della stessa fila, cioè sul mazzo, dove A non fa niente.
+   */
   private toccaPreparazione(i: number): void {
+    if (this.modo !== "preparazione") return;
     const id = this.s.giocatori[0].mano[i];
     if (id === undefined) return;
     if (!eBase(id)) {
@@ -357,21 +363,34 @@ class SchermoDuello {
     this.prep = p;
     const el = this.disegnaPreparazione().nuove[0];
     if (el) void this.posaInCampo(el, id, da);
+    if (doveSta(p, i) === "mano") this.mettiFuoco(elementoMano(this.t, i), false);
   }
 
-  /** Il trascinamento in preparazione: la carta `i` lasciata su `verso`. Arriva già dove l'hai lasciata. */
+  /**
+   * Il trascinamento in preparazione: la carta `i` lasciata su `verso`. Arriva già dove l'hai lasciata.
+   * Il rilascio può arrivare dopo «Pronto» (il dito trascina, il mouse o la penna premono il tasto):
+   * allora non si ridisegna niente, perché lo si farebbe con la mano di dopo `prepara`, dove `i`
+   * è un'altra carta (si vedevano per qualche secondo creature sbagliate e quelle dell'avversario
+   * scoperte). `clic` già ignora «Pronto» mentre trascini; questa è la seconda serratura.
+   */
   private posaPreparazione(i: number, verso: PostoPrep): void {
+    if (this.modo !== "preparazione") return;
     this.prep = sposta(this.prep, i, verso);
     for (const el of this.disegnaPreparazione().nuove) void entra(el);
   }
 
-  /** Una carta appena posata col tocco: vola dalla mano (`da`) al suo posto, poi arriva. */
+  /**
+   * Una carta appena posata col tocco: vola dalla mano (`da`) al suo posto, poi arriva. Il volo dura
+   * `DURATE.evoca`: se intanto hai premuto «Pronto» la carta si sta già girando con le altre
+   * (`confermaPreparazione` l'ha rimessa in vista), e un `entra` adesso si sovrapporrebbe al giro.
+   */
   private async posaInCampo(el: HTMLElement, id: string, da: DOMRect | undefined): Promise<void> {
     if (da) {
       el.style.visibility = "hidden";
       await vola(this.t.strato, htmlCarta(id, { piccola: true, aspetto: aspettoDelLato(0) }), da, el.getBoundingClientRect(), DURATE.evoca, "du-volo-carta");
       el.style.visibility = "";
     }
+    if (this.modo !== "preparazione") return;
     void entra(el);
   }
 
@@ -381,6 +400,9 @@ class SchermoDuello {
    * un attimo per vederle tutte di dorso; poi la voce «scoperta» le gira insieme (`mostraVoce`) e
    * il registro va avanti come sempre: la carta in più di chi gioca per secondo, il primo turno.
    * Dopo ogni attesa si guarda se hai lasciato il duello: la resa lo chiude, e qui non si riapre.
+   * Una base toccata appena prima di «Pronto» sta ancora volando dalla mano, nascosta nel suo
+   * posto (`posaInCampo`): si rimette in vista prima del giro, sennò farebbe il primo mezzo giro
+   * invisibile e a fine volo comparirebbe da sola, a faccia in su, mentre le altre si girano.
    */
   private async confermaPreparazione(): Promise<void> {
     const { attiva, panchina } = this.prep;
@@ -398,6 +420,7 @@ class SchermoDuello {
       const el = this.t.radice.querySelector<HTMLElement>(`.cr[data-ig="${-(i + 1)}"]`);
       if (!el) return;
       el.dataset.ig = String(vere[k].id);
+      el.style.visibility = "";
       mie.push(el);
     });
 
@@ -1018,9 +1041,19 @@ class SchermoDuello {
     } else if (t !== "b") this.muovi(t);
   }
 
+  /**
+   * Ogni clic sul duello passa di qui (tocchi, mouse, e la A da tastiera con `click()`).
+   * - Mentre trascini non conta, come la A in `tasto`: un dito può tenere una carta mentre il
+   *   mouse (o la penna) preme «Pronto», e il suo rilascio arriverebbe dopo `prepara`.
+   * - Un clic dentro un foglio non conta, e nemmeno uno su un elemento che non c'è più: il
+   *   gestore di un bottone del foglio («Riprendi», una voce di menu) lo toglie dal documento
+   *   prima che il clic risalga fin qui, e `sopra.contains` lo dava per un tocco sul tavolo, cioè
+   *   per `saltaAttesa` della riproduzione appena ripartita (la scoperta durava 167 ms invece di 1,3 s).
+   */
   private clic(e: MouseEvent): void {
+    if (this.trascina?.attivo) return;
     const bersaglio = e.target as HTMLElement;
-    if (this.t.sopra.contains(bersaglio)) return;
+    if (!bersaglio.isConnected || this.t.sopra.contains(bersaglio)) return;
     if (this.ignoraClic) {
       this.ignoraClic = false;
       return;
@@ -1055,10 +1088,15 @@ class SchermoDuello {
     } else if (el.dataset.pila === "scarti") this.fogli.elencoScarti(Number(el.dataset.lato) as Lato);
   }
 
+  /**
+   * I bottoni della barra dei comandi. «Pronto» fa partire una sequenza asincrona fuori da `gioca`:
+   * un suo errore passa da `guasto` come quelli di `gioca`, sennò il duello resterebbe fermo a
+   * metà scoperta senza dire niente.
+   */
   private comando(c: string): void {
     if (c === "menu") this.fogli.menuPausa();
     else if (c === "registro") this.fogli.apriRegistro();
-    else if (c === "pronto") void this.confermaPreparazione();
+    else if (c === "pronto") void this.confermaPreparazione().catch((e: unknown) => this.guasto(e));
     else if (c === "fine-turno") this.fogli.chiediFineTurno();
     else if (c === "avanti") this.saltaAttesa();
   }

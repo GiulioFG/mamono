@@ -820,6 +820,16 @@
   }
 }
 /*
+ * In preparazione le basi vanno giù gratis: la bolla del costo, piena, diceva 1 o 2 accanto al
+ * mana a 0 e all'invito «gratis». Si attenua invece di sparire (il costo conta dal primo turno),
+ * e intera resta nel dettaglio della carta; si spegne anche sulla copia che segue il dito. Dopo
+ * «Pronto» `data-modo` cambia al primo ridisegno (circa 190 ms): fino ad allora resta spenta.
+ */
+.duello[data-modo="preparazione"] .du-carta-mano .carta-costo,
+.duello[data-modo="preparazione"] .du-trascinata .carta-costo {
+  opacity: 0.3;
+}
+/*
  * Nel duello il segno ✦ della cromatica non c'è: sopra le carte il duello mette solo quello che
  * cambia mentre si gioca (brief, §5), e una cromatica resta cromatica. Si riconosce dai colori e
  * dal riflesso; il segno resta nell'album, nei mazzi e nelle buste. In mano, poi, non c'è posto:

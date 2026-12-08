@@ -150,10 +150,10 @@ illuminano i posti dove può andare, e la barra dei messaggi dice cosa succede l
 - in preparazione, una base dalla mano a un posto coperto, da un posto all'altro (si scambiano) o
   di nuovo in mano.
 
-Lasciata fuori dalle luci, o di nuovo sopra la mano, la carta torna in mano; e un tocco un po'
-storto non gioca niente. Una carta che adesso non si può giocare non si
-stacca: la barra dice perché. Sul telefono un gesto quasi orizzontale fa scorrere la mano,
-appena sale prende la carta.
+Lasciata fuori dalle luci la carta torna da dove è partita; sopra la mano, una carta posata in
+preparazione torna in mano. E un tocco un po' storto non gioca niente. Una carta che adesso non si
+può giocare non si stacca: la barra dice perché. Sul telefono un gesto quasi orizzontale fa
+scorrere la mano, appena sale prende la carta.
 
 Le **opzioni** (dal titolo o dalla regione): volumi di musica ed effetti, quanto aspetta
 l'avversario fra una mossa e l'altra, esporta e carica la partita.

@@ -117,14 +117,20 @@ export function rilasciPreparazione(p: Posate, i: number, nome: (k: number) => s
  * l'attiva, se in mano restano basi e in panchina c'è posto, che adesso sono gratis e dopo no
  * (brief, §2: quasi sempre conviene metterle giù tutte); poi che le carte si girano insieme.
  * `basi` = gli indici delle basi nella mano, posate o no.
+ *
+ * Senza attiva e con tutte le basi già in panchina «tocca una base della mano» chiedeva una carta
+ * che non c'è (succede spostando l'attiva sul posto libero della panchina): restano i due gesti
+ * che funzionano davvero, portare all'attiva una creatura della panchina o riprenderla in mano,
+ * da dove il tocco dopo la manda all'attiva.
  */
 export function invitoPreparazione(p: Posate, basi: number[], avversario: string): string {
-  if (p.attiva === null) {
-    return p.panchina.length
-      ? "Manca l'attiva: tocca una base della mano, o trascinaci una creatura della panchina."
-      : `Tocca le basi: la prima va all'attiva, poi fino a ${POSTI_PANCHINA} in panchina. Coperte e gratis.`;
-  }
   const restano = basi.filter((i) => doveSta(p, i) === "mano").length;
+  if (p.attiva === null) {
+    if (!p.panchina.length) return `Tocca le basi: la prima va all'attiva, poi fino a ${POSTI_PANCHINA} in panchina. Coperte e gratis.`;
+    return restano
+      ? "Manca l'attiva: tocca una base della mano, o trascinaci una creatura della panchina."
+      : "Manca l'attiva: trascinaci una creatura della panchina, o toccala per riprenderla in mano.";
+  }
   if (restano && p.panchina.length < POSTI_PANCHINA) {
     return restano === 1
       ? "Hai ancora una base in mano: in panchina adesso è gratis, dopo costa mana."

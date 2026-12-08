@@ -94,7 +94,21 @@ describe("l'invito", () => {
 
   it("prima la regola, poi cosa manca", () => {
     expect(invitoPreparazione(VUOTE, basi, "Teo")).toBe(`Tocca le basi: la prima va all'attiva, poi fino a ${POSTI_PANCHINA} in panchina. Coperte e gratis.`);
-    expect(invitoPreparazione({ attiva: null, panchina: [1] }, basi, "Teo")).toMatch(/^Manca l'attiva/);
+    expect(invitoPreparazione({ attiva: null, panchina: [1] }, basi, "Teo")).toBe("Manca l'attiva: tocca una base della mano, o trascinaci una creatura della panchina.");
+  });
+
+  it("senza attiva e senza basi in mano non chiede di toccarne una: la creatura arriva dalla panchina", () => {
+    // L'unica base è passata dall'attiva al posto libero della panchina: in mano non ce ne sono più.
+    const tutteGiu: Posate = sposta(toccaBase(VUOTE, 2)!, 2, 0);
+    expect(tutteGiu).toEqual({ attiva: null, panchina: [2] });
+    expect(invitoPreparazione(tutteGiu, [2], "Teo")).toBe("Manca l'attiva: trascinaci una creatura della panchina, o toccala per riprenderla in mano.");
+    expect(invitoPreparazione({ attiva: null, panchina: [1, 2, 4] }, [1, 2, 4], "Teo")).toMatch(/^Manca l'attiva: trascinaci/);
+    // I due gesti dell'invito: trascinata sull'attiva la riempie; toccata torna in mano, e il tocco dopo la porta all'attiva.
+    expect(sposta(tutteGiu, 2, "attiva")).toEqual({ attiva: 2, panchina: [] });
+    const ripresa = toccaBase(tutteGiu, 2)!;
+    expect(ripresa).toEqual(VUOTE);
+    expect(toccaBase(ripresa, 2)).toEqual({ attiva: 2, panchina: [] });
+    expect(rilasciPreparazione(tutteGiu, 2, nome).map((r) => r.verso)).toContain("attiva");
   });
 
   it("con basi in mano e posto in panchina: adesso sono gratis, dopo costano mana", () => {
