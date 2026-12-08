@@ -364,7 +364,7 @@ export class FogliDuello {
         : risveglio
           ? `<b>Una scelta sola, senza vie: il Risveglio, per ${o.forme[0].costo} mana, dal tuo ${RISVEGLIO_DAL_TURNO}° turno.</b> ${esc(c.nome)} resta sé stessa, con lo stesso attacco: <b>+${r.pv - c.pv} PV</b>, <b>+${r.attacco.danno - c.attacco.danno} danni</b> e l'abilità <b>${esc(nomeAbilita(r.abilita!))}</b>, che vale anche dalla panchina. Il Risveglio è uno: dopo non cresce più.`
           : htmlCosaFannoLeVie();
-    const resta = `${ig.danni ? ` I ${ig.danni} danni restano` : " I danni restano"}${condizioni(ig).length ? ", le condizioni se ne vanno." : "."}`;
+    const resta = `${ig.danni ? ` I suoi ${ig.danni} danni restano` : " I danni restano"}${condizioni(ig).length ? ", le condizioni se ne vanno." : "."}`;
     // Nel titolo «Risveglia» è già scritto: il segno accanto è solo un disegno, e il lettore di
     // schermo non lo ripete.
     this.apriFoglio({
