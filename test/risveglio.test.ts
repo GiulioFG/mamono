@@ -13,7 +13,7 @@ import {
 } from "../src/carte/forme.ts";
 import { MAZZI_INIZIALI } from "../src/carte/mazzi.ts";
 import type { Abilita, Ruolo } from "../src/carte/modello.ts";
-import { COSTO_RISVEGLIO, FOCOLARE, FOTOSINTESI, PIOVE_SU_DI_TE, RISVEGLIO, ROCCIA_MADRE } from "../src/carte/numeri.ts";
+import { COSTO_RISVEGLIO, FOCOLARE, FOTOSINTESI, PIOVE_SU_DI_TE, RISVEGLIO, RISVEGLIO_DAL_TURNO, ROCCIA_MADRE } from "../src/carte/numeri.ts";
 import { mossaIA, preparaIA, turnoIA, type Livello } from "../src/duello/ia.ts";
 import {
   calcolaColpo,
@@ -27,6 +27,7 @@ import {
   nuovoDuello,
   possibili,
   pvRimasti,
+  risveglioAperto,
   type InGioco,
   type Lato,
   type StatoDuello,
@@ -44,9 +45,10 @@ function inGioco(carta: string, danni = 0): InGioco {
 }
 
 /**
- * Un tavolo già in gioco, al turno 3 se il test non dice altro, deciso dal test: tocca a te
+ * Un tavolo già in gioco, al turno 9 se il test non dice altro, deciso dal test: tocca a te
  * (lato 0) con `mana` da spendere (8 se non detto). L'avversario ha il mana massimo a 2. Come
- * quello di `duello.test.ts`, che da un altro file di test non si importa.
+ * quello di `duello.test.ts`, che da un altro file di test non si importa. Il turno 9 è il 5° giro,
+ * il primo in cui il Risveglio si fa (passo B della fase 2, §13 del brief); fino ad allora era il 3.
  */
 function tavolo(o: {
   mio: InGioco;
@@ -60,7 +62,7 @@ function tavolo(o: {
   const mazzo = MAZZI_INIZIALI[0].carte;
   const s = nuovoDuello({ seme: 7, mazzi: [mazzo, mazzo], nomi: ["Tu", "Rino"] });
   s.fase = "turno";
-  s.turno = o.turno ?? 3;
+  s.turno = o.turno ?? 9;
   s.diTurno = 0;
   s.registro = [];
   const [g, a] = s.giocatori;
@@ -108,12 +110,14 @@ describe("le forme risvegliate (brief del gameplay nuovo, §4.4)", () => {
       expect([CARTE[id], FORME[id]], id).toEqual([undefined, undefined]);
       expect(ID_FORME, id).not.toContain(id);
       expect([eRisvegliata(id), eRisvegliata(bestia)], id).toEqual([true, false]);
-      // L'unica scelta della bestia, a 4 mana; poi non va oltre, e non ha una forma di prima.
+      // L'unica scelta della bestia, a 2 mana (4 fino al passo B della fase 2, §13 del brief); poi
+      // non va oltre, e non ha una forma di prima.
       expect(evoluzioniDi(bestia), bestia).toEqual([id]);
-      expect(costoEvoluzione(bestia, id), id).toBe(4);
+      expect(costoEvoluzione(bestia, id), id).toBe(2);
       expect([evoluzioniDi(id), formaPrecedente(id)], id).toEqual([[], null]);
     }
-    expect(COSTO_RISVEGLIO).toBe(4);
+    expect(COSTO_RISVEGLIO).toBe(2);
+    expect(RISVEGLIO_DAL_TURNO).toBe(5);
     // Nessun'altra creatura si risveglia: né umanoidi, né spiriti, né le leggendarie (§4.1).
     for (const id of [...ID_CREATURE_CARTE, ...ID_FORME].filter((x) => !BESTIE[x])) {
       expect(evoluzioniDi(id).some(eRisvegliata), id).toBe(false);
@@ -141,19 +145,19 @@ describe("le forme risvegliate (brief del gameplay nuovo, §4.4)", () => {
 });
 
 describe("il Risveglio nel duello", () => {
-  it("si fa con «Evolvi», costa 4 ed è l'unica scelta; i danni restano, le condizioni si tolgono", () => {
+  it("si fa con «Evolvi», costa 2 ed è l'unica scelta; i danni restano, le condizioni si tolgono", () => {
     const mio = { ...inGioco("tizzone", 30), veleno: true, stato: "confuso" as const };
-    let s = tavolo({ mio, suo: inGioco("grevo"), mana: 3 });
+    let s = tavolo({ mio, suo: inGioco("grevo"), mana: 1 });
     expect(evoluzioni(s)).toEqual([]);
-    s.giocatori[0].mana = 4;
+    s.giocatori[0].mana = 2;
     expect(evoluzioni(s)).toEqual([{ a: "evolvi", posto: "attiva", forma: "tizzone-risveglio" }]);
-    expect(costoMossa(s, 0, evoluzioni(s)[0])).toBe(4);
+    expect(costoMossa(s, 0, evoluzioni(s)[0])).toBe(2);
     s = esegui(s, 0, evoluzioni(s)[0]);
     const ig = s.giocatori[0].attiva!;
     expect([ig.carta, ig.danni, ig.veleno, ig.stato, s.giocatori[0].mana]).toEqual(["tizzone-risveglio", 30, false, null, 0]);
     // Il registro lo dice con la sua parola, e con l'abilità che da adesso vale.
     const voce = s.registro.find((v) => v.v === "evolve")!;
-    expect(voce).toMatchObject({ carta: "tizzone-risveglio", da: "tizzone", costo: 4 });
+    expect(voce).toMatchObject({ carta: "tizzone-risveglio", da: "tizzone", costo: 2 });
     expect(voce.testo).toMatch(new RegExp(`si risveglia: ${nomeAbilita("focolare")}!$`));
     // Risvegliata, non va oltre: niente da evolvere nemmeno con tutto il mana.
     s.giocatori[0].mana = 10;
@@ -163,31 +167,44 @@ describe("il Risveglio nel duello", () => {
     expect(evoluzioni(p).filter((m) => m.a === "evolvi" && m.posto === 0)).toEqual([{ a: "evolvi", posto: 0, forma: "nembino-risveglio" }]);
   });
 
+  it("non si fa prima del tuo 5° turno, che tu cominci o giochi per secondo; le altre evoluzioni sì", () => {
+    // La prima leva del §4.1 contro la bestia troppo forte, scelta nel passo B della fase 2 (§13).
+    // Il tuo 5° turno è il 5° giro: il turno 9 per chi comincia, il 10 per chi gioca per secondo.
+    for (const [turno, aperto] of [[7, false], [8, false], [9, true], [10, true]] as const) {
+      const s = tavolo({ mio: inGioco("tizzone"), suo: inGioco("grevo"), panchinaMia: [inGioco("favillo")], turno });
+      expect(risveglioAperto(s, 0), `turno ${turno}`).toBe(aperto);
+      const risveglio = evoluzioni(s).filter((m) => m.a === "evolvi" && eRisvegliata(m.forma));
+      expect(risveglio, `turno ${turno}`).toEqual(aperto ? [{ a: "evolvi", posto: "attiva", forma: "tizzone-risveglio" }] : []);
+      // Favillo, in panchina, evolve lo stesso: la regola è solo del Risveglio.
+      expect(evoluzioni(s).some((m) => m.a === "evolvi" && m.posto === 0), `turno ${turno}`).toBe(true);
+    }
+  });
+
   it("conta come un'evoluzione per la Carica (il turno è segnato), per il Peso (+1) e per la Rete (non la paga)", () => {
     // La Carica guarda il turno in cui la creatura è entrata o si è evoluta: il Risveglio lo segna.
     // Nessuna bestia oggi ha un attacco con la Carica, quindi il +20 resta un segno pronto.
     const c = esegui(tavolo({ mio: inGioco("tizzone"), suo: inGioco("grevo"), mana: 4 }), 0, { a: "evolvi", posto: "attiva", forma: "tizzone-risveglio" });
     expect(c.giocatori[0].attiva!.entrataAlTurno).toBe(c.turno);
 
-    // Il Peso di Cenerino Control 1: Rino, la bestia in campo, paga 5 il suo Risveglio.
+    // Il Peso di Cenerino Control 1: Rino, la bestia in campo, paga 3 il suo Risveglio.
     const t = tavolo({ mio: inGioco("cenerino-control-1"), suo: inGioco("tizzone") });
-    t.giocatori[1].manaMassimo = 4;
+    t.giocatori[1].manaMassimo = 2;
     let s = esegui(t, 0, { a: "attacca" });
-    expect([s.diTurno, s.giocatori[1].mana]).toEqual([1, 5]);
-    expect(costoEvolvere(s, 1, "tizzone", "tizzone-risveglio")).toBe(5);
+    expect([s.diTurno, s.giocatori[1].mana]).toEqual([1, 3]);
+    expect(costoEvolvere(s, 1, "tizzone", "tizzone-risveglio")).toBe(3);
     s = esegui(s, 1, evoluzioni(s, 1)[0]);
     expect([s.giocatori[1].attiva!.carta, s.giocatori[1].mana]).toEqual(["tizzone-risveglio", 0]);
     // Con un mana in meno il Risveglio col Peso non ci sta.
     const poco = tavolo({ mio: inGioco("cenerino-control-1"), suo: inGioco("tizzone") });
-    poco.giocatori[1].manaMassimo = 3;
+    poco.giocatori[1].manaMassimo = 1;
     expect(evoluzioni(esegui(poco, 0, { a: "attacca" }), 1)).toEqual([]);
 
-    // La Rete da pesca: 3 mana più la Rete fanno 4, ma solo 2 pagano un'evoluzione.
-    let r = tavolo({ mio: inGioco("muschietto"), suo: inGioco("grevo"), manoMia: ["rete"], mana: 3 });
+    // La Rete da pesca: 1 mana più la Rete fanno 2, ma quelli della Rete non pagano un'evoluzione.
+    let r = tavolo({ mio: inGioco("muschietto"), suo: inGioco("grevo"), manoMia: ["rete"], mana: 1 });
     r = esegui(r, 0, { a: "aiuto", mano: 0 });
-    expect([r.giocatori[0].mana, r.giocatori[0].manaRete]).toEqual([4, 2]);
+    expect([r.giocatori[0].mana, r.giocatori[0].manaRete]).toEqual([2, 2]);
     expect(evoluzioni(r)).toEqual([]);
-    r = tavolo({ mio: inGioco("muschietto"), suo: inGioco("grevo"), manoMia: ["rete"], mana: 5 });
+    r = tavolo({ mio: inGioco("muschietto"), suo: inGioco("grevo"), manoMia: ["rete"], mana: 3 });
     r = esegui(r, 0, { a: "aiuto", mano: 0 });
     r = esegui(r, 0, { a: "evolvi", posto: "attiva", forma: "muschietto-risveglio" });
     expect([r.giocatori[0].mana, r.giocatori[0].manaRete]).toEqual([2, 2]);
@@ -212,8 +229,8 @@ describe("le sei abilità, anche dalla panchina", () => {
     expect(con("favillo", "grevo")).toBe(30);
     // Su Muschietto, debole alla brace: (20 + 10) × 2, non 20 × 2 + 10.
     expect(con("favillo", "muschietto")).toBe(60);
-    // Lei stessa, in campo: 90 + 10.
-    expect(con("tizzone-risveglio", "grevo", [])).toBe(100);
+    // Lei stessa, in campo: 80 + 10.
+    expect(con("tizzone-risveglio", "grevo", [])).toBe(90);
     // Una Tuono non è una Brace; e il Focolare dell'avversario non scalda le tue.
     expect(con("scattino", "ciottolo")).toBe(20);
     expect(con("favillo", "grevo", [], [inGioco("tizzone-risveglio")])).toBe(20);
@@ -367,6 +384,8 @@ describe("la fine del turno a ordine fisso (§5)", () => {
     // quindi pioggia e Fotosintesi ci sono; Felcina e Medusella portano il veleno. 30 duelli: con 6
     // nessuna bestia risvegliata faceva piovere, e il confronto della pioggia sarebbe stato a vuoto
     // (misurato: 2791 confronti, la pioggia in 16 fine turno, la Fotosintesi in 9, il veleno in 8).
+    // Rimisurato col passo B della fase 2 (§13 del brief: duelli più lunghi, il Risveglio dal 5°
+    // turno a 2 mana): 3503 confronti, la pioggia in 31, la Fotosintesi in 17, il veleno in 1 solo.
     const conti = { confronti: 0, veleno: 0, pioggia: 0, fotosintesi: 0 };
     for (let seme = 1; seme <= 30; seme++) {
       const mazzi: [string[], string[]] = [MAZZI_INIZIALI[seme % 3].carte, MAZZI_INIZIALI[(seme + 1) % 3].carte];
@@ -409,10 +428,13 @@ describe("la fine del turno a ordine fisso (§5)", () => {
 describe("l'IA con il Risveglio e le abilità", () => {
   it("risveglia la bestia appena lo paga, a ogni livello, e col mana che non basta attacca", () => {
     for (const livello of [1, 2, 3] as Livello[]) {
-      const s = tavolo({ mio: inGioco("tizzone"), suo: inGioco("grevo"), mana: 4 });
+      const s = tavolo({ mio: inGioco("tizzone"), suo: inGioco("grevo"), mana: 2 });
       expect(mossaIA(s, 0, livello), `livello ${livello}`).toEqual({ a: "evolvi", posto: "attiva", forma: "tizzone-risveglio" });
-      const poco = tavolo({ mio: inGioco("tizzone"), suo: inGioco("grevo"), mana: 3 });
+      const poco = tavolo({ mio: inGioco("tizzone"), suo: inGioco("grevo"), mana: 1 });
       expect(mossaIA(poco, 0, livello), `livello ${livello}`).toEqual({ a: "attacca" });
+      // Prima del 5° turno, anche col mana, attacca: il Risveglio non c'è ancora.
+      const presto = tavolo({ mio: inGioco("tizzone"), suo: inGioco("grevo"), turno: 7 });
+      expect(mossaIA(presto, 0, livello), `livello ${livello}`).toEqual({ a: "attacca" });
     }
   });
 
@@ -431,8 +453,10 @@ describe("l'IA con il Risveglio e le abilità", () => {
   }, 30_000);
 
   it("tiene in campo la risvegliata: se il prossimo colpo la manda KO si ritira, purché chi entra regga di più", () => {
-    // Penombra Control 2 (80) contro Nembino risvegliato a 30 PV, con Grevo fresco in panchina.
-    const s = (mio: InGioco, panchinaMia: InGioco[]) => tavolo({ mio, suo: inGioco("penombra-control-2"), panchinaMia, mana: 2 });
+    // Penombra Control 2 (80) contro Nembino risvegliato a 30 PV, con Grevo fresco in panchina. Il
+    // mana basta alla ritirata (1) e non al Risveglio di Grevo (2 dal passo B della fase 2): con 2
+    // l'IA risveglierebbe Grevo in panchina, e la ritirata non si vedrebbe più.
+    const s = (mio: InGioco, panchinaMia: InGioco[]) => tavolo({ mio, suo: inGioco("penombra-control-2"), panchinaMia, mana: 1 });
     for (const livello of [2, 3] as Livello[]) {
       const quasi = inGioco("nembino-risveglio", forma("nembino-risveglio").pv - 30);
       expect(mossaIA(s(quasi, [inGioco("grevo")]), 0, livello), `livello ${livello}`).toEqual({ a: "ritirata", panchina: 0 });

@@ -1,14 +1,16 @@
+import { ID_AIUTI, ID_CREATURE_CARTE, cartaCreatura, eBase } from "../src/carte/carte.ts";
 import { forma } from "../src/carte/forme.ts";
 import { MAZZI_INIZIALI } from "../src/carte/mazzi.ts";
-import type { Via } from "../src/carte/modello.ts";
+import type { Ruolo, Via } from "../src/carte/modello.ts";
 import { mossaIA, preparaIA, turnoIA, type Livello } from "../src/duello/ia.ts";
 import { chiTocca, esegui, giroDi, nuovoDuello, type Lato, type StatoDuello } from "../src/duello/regole.ts";
 
 /**
- * Le misure del brief delle vie (§14), fatte giocare l'intelligenza contro sé stessa. Stanno qui e
- * non in un file di test perché le usano due test (`vie-mazzi.test.ts`, `vie-coppie.test.ts`, in
- * due file così vitest li fa girare in parallelo: insieme durerebbero quasi un minuto) e lo script
- * `scripts/misure-vie.ts`, che le ripete con altri semi e più duelli.
+ * Le misure del brief delle vie (§14), fatte giocare l'intelligenza contro sé stessa, e quella dei
+ * ruoli del brief del gameplay nuovo (§9). Stanno qui e non in un file di test perché le usano tre
+ * test (`vie-mazzi.test.ts`, `vie-coppie.test.ts` e `ruoli.test.ts`, in tre file così vitest li fa
+ * girare in parallelo: insieme durerebbero quasi un minuto) e lo script `scripts/misure-vie.ts`,
+ * che le ripete con altri semi e più duelli.
  *
  * I semi sono fissi: a parità di codice escono sempre gli stessi numeri. `semeIn` sposta tutti i
  * semi di una misura, ed è così che lo script controlla che un risultato non dipenda dai semi.
@@ -172,6 +174,54 @@ export function misuraVie(n: number, semeIn: number): MisuraVie {
       });
       coppie.push(c);
     }
+  }
+  return { coppie, fine };
+}
+
+/** I tre ruoli (brief del gameplay nuovo, §4.1), nell'ordine in cui la misura li accoppia. */
+export const RUOLI: Ruolo[] = ["due-evoluzioni", "una-evoluzione", "solo-base"];
+
+/**
+ * Il mazzo di un ruolo solo, per la misura dei ruoli (brief del gameplay nuovo, §9: «mazzi di soli
+ * ruoli uguali e degli stessi tipi»): le sei basi di quel ruolo, una per tipo, più i 14 aiuti dei
+ * mazzi iniziali. Ogni ruolo ha una base per tipo, quindi i tipi sono gli stessi dalle due parti e
+ * la debolezza non pesa più per l'uno che per l'altro.
+ */
+export function mazzoDiRuolo(r: Ruolo): string[] {
+  const aiuti = MAZZI_INIZIALI[0].carte.filter((id) => ID_AIUTI.includes(id));
+  return [...ID_CREATURE_CARTE.filter((id) => eBase(id) && cartaCreatura(id).ruolo === r), ...aiuti];
+}
+
+export interface MisuraRuoli {
+  /** Ogni coppia con i suoi duelli: `fine` è la durata e il resto di quella coppia sola. */
+  coppie: Array<Coppia<Ruolo> & { fine: Fine }>;
+  fine: Fine;
+}
+
+/**
+ * I ruoli a confronto: per ogni coppia di `quali` (di default tutte e tre), `n` duelli con un ruolo
+ * come primo giocatore e `n` con l'altro, livello 2 contro 2. La sezione `ruoli` dello script la
+ * gioca tutta su più gruppi di semi; il test (`ruoli.test.ts`) una coppia sola. I semi sono quelli
+ * della prima misura dei ruoli, l'08/12/2026, prima di toccare le regole: cambiarli renderebbe i
+ * numeri del brief (§13) non più confrontabili.
+ */
+export function misuraRuoli(n: number, semeIn: number, quali: Array<[Ruolo, Ruolo]> = [[RUOLI[0], RUOLI[1]], [RUOLI[0], RUOLI[2]], [RUOLI[1], RUOLI[2]]]): MisuraRuoli {
+  const fine = nuovaFine();
+  const coppie: MisuraRuoli["coppie"] = [];
+  for (const [a, b] of quali) {
+    const i = RUOLI.indexOf(a);
+    const j = RUOLI.indexOf(b);
+    const c = { a, b, vinteA: 0, duelli: 0, fine: nuovaFine() };
+    for (const [x, y] of [[i, j], [j, i]]) {
+      for (let k = 1; k <= n; k++) {
+        const s = duelloConPiani(k * 17 + x * 5 + y + 77 + semeIn, [mazzoDiRuolo(RUOLI[x]), mazzoDiRuolo(RUOLI[y])]);
+        if (s.vincitore === (x === i ? 0 : 1)) c.vinteA++;
+        c.duelli++;
+        conta(c.fine, s);
+        conta(fine, s);
+      }
+    }
+    coppie.push(c);
   }
   return { coppie, fine };
 }

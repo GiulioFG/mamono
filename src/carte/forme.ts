@@ -389,7 +389,7 @@ export function evoluzioniDi(id: string): string[] {
  * La forma di prima, per la Regressione: una fase 2 torna alla fase 1 della sua via (anche se
  * c'era arrivata col salto), una fase 1 torna base. Basi e leggendarie non hanno una forma di
  * prima: null. Nemmeno la risvegliata (§4.4): con gli attacchi gratis la Regressione non costa
- * niente, e togliere un Risveglio pagato 4 mana a ogni secondo turno sarebbe un affare troppo
+ * niente, e togliere un Risveglio pagato a ogni secondo turno sarebbe un affare troppo
  * facile.
  */
 export function formaPrecedente(id: string): string | null {

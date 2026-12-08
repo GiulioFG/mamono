@@ -119,16 +119,16 @@ Debolezza: Ombra (×2) · Resistenza: nessuna
 
 ### `tizzone` — senza immagine
 
-Base · Brace · comune · costo **3** · PV **110** · ritirata 1
+Base · Brace · comune · costo **3** · PV **120** · ritirata 1
 
 | Attacco | Danno | Effetto |
 |---|---|---|
-| Morso ardente | 50 | — |
+| Morso ardente | 40 | — |
 
 Debolezza: Ombra (×2) · Resistenza: nessuna
 
-<!-- valori tizzone 302a2af8 2026-12-08T13:29:57.416Z -->
-<sub>valori cambiati il 2026-12-08 alle 14:29</sub>
+<!-- valori tizzone 705a9682 2026-12-08T15:00:52.826Z -->
+<sub>valori cambiati il 2026-12-08 alle 16:00</sub>
 
 ### `cenerino` — senza immagine
 
@@ -199,16 +199,16 @@ Debolezza: Ombra (×2) · Resistenza: Germoglio (−20)
 
 ### `muschietto` — senza immagine
 
-Base · Germoglio · comune · costo **3** · PV **110** · ritirata 1
+Base · Germoglio · comune · costo **3** · PV **120** · ritirata 1
 
 | Attacco | Danno | Effetto |
 |---|---|---|
-| Frustata | 50 | — |
+| Frustata | 40 | — |
 
 Debolezza: Brace (×2) · Resistenza: nessuna
 
-<!-- valori muschietto 62b3f803 2026-12-08T13:29:57.416Z -->
-<sub>valori cambiati il 2026-12-08 alle 14:29</sub>
+<!-- valori muschietto b069ca07 2026-12-08T15:00:52.826Z -->
+<sub>valori cambiati il 2026-12-08 alle 16:00</sub>
 
 ### `felcina` — senza immagine
 
@@ -361,12 +361,12 @@ Base · Pietra · comune · costo **3** · PV **120** · ritirata 1
 
 | Attacco | Danno | Effetto |
 |---|---|---|
-| Rotola | 50 | — |
+| Rotola | 40 | — |
 
 Debolezza: Germoglio (×2) · Resistenza: Tuono (−20)
 
-<!-- valori grevo d6483543 2026-12-08T13:29:57.416Z -->
-<sub>valori cambiati il 2026-12-08 alle 14:29</sub>
+<!-- valori grevo fa1314ea 2026-12-08T15:00:52.826Z -->
+<sub>valori cambiati il 2026-12-08 alle 16:00</sub>
 
 ### `basaltino` — senza immagine
 
@@ -387,12 +387,12 @@ Forma evoluta · Pietra · **Aggro, fase 1** · PV **140** · ritirata 1
 
 | Attacco | Danno | Effetto |
 |---|---|---|
-| Colata improvvisa | 70+ | Carica: 20 danni in più se questa creatura è entrata in campo o si è evoluta in questo turno. |
+| Colata improvvisa | 60+ | Carica: 20 danni in più se questa creatura è entrata in campo o si è evoluta in questo turno. |
 
 Debolezza: Germoglio (×2) · Resistenza: nessuna
 
-<!-- valori basaltino-aggro-1 9ac69a53 2026-12-08T13:29:57.416Z -->
-<sub>valori cambiati il 2026-12-08 alle 14:29</sub>
+<!-- valori basaltino-aggro-1 bdd4b904 2026-12-08T15:00:52.826Z -->
+<sub>valori cambiati il 2026-12-08 alle 16:00</sub>
 
 #### `basaltino-control-1` — senza immagine
 
@@ -532,12 +532,12 @@ Forma evoluta · Tuono · **Aggro, fase 1** · PV **80** · ritirata 1
 
 | Attacco | Danno | Effetto |
 |---|---|---|
-| Lampo a zig-zag | 50+ | Carica: 20 danni in più se questa creatura è entrata in campo o si è evoluta in questo turno. |
+| Lampo a zig-zag | 40+ | Carica: 20 danni in più se questa creatura è entrata in campo o si è evoluta in questo turno. |
 
 Debolezza: Pietra (×2) · Resistenza: nessuna
 
-<!-- valori saettone 65b421b5 2026-12-08T00:25:43.005Z -->
-<sub>valori cambiati il 2026-12-08 alle 01:25</sub>
+<!-- valori saettone c22471b4 2026-12-08T15:00:52.826Z -->
+<sub>valori cambiati il 2026-12-08 alle 16:00</sub>
 
 #### `scattino-aggro-2` — senza immagine
 
@@ -658,16 +658,16 @@ Debolezza: Pietra (×2) · Resistenza: nessuna
 
 ### `nembino` — senza immagine
 
-Base · Tuono · comune · costo **3** · PV **110** · ritirata 1
+Base · Tuono · comune · costo **3** · PV **120** · ritirata 1
 
 | Attacco | Danno | Effetto |
 |---|---|---|
-| Nube carica | 50 | — |
+| Nube carica | 40 | — |
 
 Debolezza: Pietra (×2) · Resistenza: nessuna
 
-<!-- valori nembino 7593585c 2026-12-08T13:29:57.416Z -->
-<sub>valori cambiati il 2026-12-08 alle 14:29</sub>
+<!-- valori nembino 62c70292 2026-12-08T15:00:52.826Z -->
+<sub>valori cambiati il 2026-12-08 alle 16:00</sub>
 
 ### `tempestra` — senza immagine
 
@@ -703,12 +703,12 @@ Forma evoluta · Marea · **Aggro, fase 1** · PV **140** · ritirata 1
 
 | Attacco | Danno | Effetto |
 |---|---|---|
-| Alta marea | 70+ | Carica: 20 danni in più se questa creatura è entrata in campo o si è evoluta in questo turno. |
+| Alta marea | 60+ | Carica: 20 danni in più se questa creatura è entrata in campo o si è evoluta in questo turno. |
 
 Debolezza: Tuono (×2) · Resistenza: nessuna
 
-<!-- valori ondalta 66a3fd4e 2026-12-08T13:29:57.416Z -->
-<sub>valori cambiati il 2026-12-08 alle 14:29</sub>
+<!-- valori ondalta 607827a9 2026-12-08T15:00:52.826Z -->
+<sub>valori cambiati il 2026-12-08 alle 16:00</sub>
 
 #### `ondina-control-1` — senza immagine
 
@@ -738,16 +738,16 @@ Debolezza: Tuono (×2) · Resistenza: nessuna
 
 ### `corallina` — senza immagine
 
-Base · Marea · comune · costo **3** · PV **110** · ritirata 1
+Base · Marea · comune · costo **3** · PV **120** · ritirata 1
 
 | Attacco | Danno | Effetto |
 |---|---|---|
-| Bolla | 50 | — |
+| Bolla | 40 | — |
 
 Debolezza: Tuono (×2) · Resistenza: Ombra (−20)
 
-<!-- valori corallina 143e7af6 2026-12-08T13:29:57.416Z -->
-<sub>valori cambiati il 2026-12-08 alle 14:29</sub>
+<!-- valori corallina 66641a24 2026-12-08T15:00:52.826Z -->
+<sub>valori cambiati il 2026-12-08 alle 16:00</sub>
 
 ### `medusella` — senza immagine
 
@@ -844,16 +844,16 @@ Debolezza: Tuono (×2) · Resistenza: nessuna
 
 ### `fosco` — senza immagine
 
-Base · Ombra · comune · costo **3** · PV **100** · ritirata 1
+Base · Ombra · comune · costo **3** · PV **120** · ritirata 1
 
 | Attacco | Danno | Effetto |
 |---|---|---|
-| Morso | 50 | — |
+| Morso | 40 | — |
 
 Debolezza: Marea (×2) · Resistenza: nessuna
 
-<!-- valori fosco 0519f781 2026-12-08T13:29:57.416Z -->
-<sub>valori cambiati il 2026-12-08 alle 14:29</sub>
+<!-- valori fosco 5e35238c 2026-12-08T15:00:52.826Z -->
+<sub>valori cambiati il 2026-12-08 alle 16:00</sub>
 
 ### `nebbiolo` — senza immagine
 

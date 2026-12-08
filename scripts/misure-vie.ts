@@ -5,8 +5,8 @@
  * - `sezione`: `iniziali`, `vie`, `livelli`, `palestre`, `ruoli` o `tutto` (il default);
  * - `semi`: il gruppo di semi, 0 per quelli dei test delle palestre e delle coppie di vie, 1 per
  *   quelli del test dei mazzi iniziali (`test/vie-mazzi.test.ts`); ogni altro numero dà semi nuovi;
- * - `scala`: moltiplica il numero di duelli (1 = quanti ne fanno i test; per `ruoli`, che un test
- *   non ce l'ha, 400 duelli a coppia).
+ * - `scala`: moltiplica il numero di duelli (1 = quanti ne fanno i test; per `ruoli`, il cui test
+ *   gioca una coppia sola, 400 duelli a coppia).
  *
  * I test guardano un gruppo di semi solo, per stare sotto il minuto: questo script serve quando si
  * tara qualcosa, per non scambiare la fortuna di un gruppo di semi per un equilibrio. Le sezioni
@@ -14,23 +14,23 @@
  * compilare niente, come `scripts/asset.ts`, e non scrive niente.
  */
 import { AVVERSARI } from "../src/avventura/avversari.ts";
-import { ID_AIUTI, ID_CREATURE_CARTE, cartaCreatura, eBase } from "../src/carte/carte.ts";
 import { MAZZI_INIZIALI } from "../src/carte/mazzi.ts";
-import type { Ruolo } from "../src/carte/modello.ts";
-import { VIE, conta, duelloConPiani, misuraMazzi, misuraVie, nuovaFine, type Fine } from "../test/vie.ts";
+import { VIE, conta, duelloConPiani, misuraMazzi, misuraRuoli, misuraVie, nuovaFine, type Fine } from "../test/vie.ts";
 
 const sezione = process.argv[2] ?? "tutto";
 const semi = Number(process.argv[3] ?? 0);
 const scala = Number(process.argv[4] ?? 1);
 const SPOSTA = 100_000;
 const pct = (x: number) => `${Math.round(x * 100)}%`;
-// Chi comincia e la durata (brief del gameplay nuovo, §9) si contano sugli stessi duelli: il brief
-// vuole chi comincia fra il 40 e il 60%, e dalla fase 2 la durata fra 6 e 10 giri. La banda di chi
-// comincia la segna qui: le coppie di vie la tengono larga nel test, perché ci stanno sul bordo.
+// Le bande del brief del gameplay nuovo (§9) le segna qui, su qualunque gruppo di semi: nei test
+// stanno su un gruppo solo, e dove una misura è sul bordo con un margine più largo. Chi comincia e
+// i ruoli vogliono il 40–60%; la durata fra i mazzi iniziali, dalla fase 2, fra 6 e 10 giri.
 const fuori = (x: number) => (x < 0.4 || x > 0.6 ? ` (fuori dal 40–60%: ${(x * 100).toFixed(1)}%)` : "");
-const comeFinisce = (f: Fine) =>
+const giriMedi = (f: Fine) => f.giri / f.duelli;
+const giriFuori = (g: number) => (g < 6 || g > 10 ? ` (fuori dai 6–10 giri: ${g.toFixed(2)})` : "");
+const comeFinisce = (f: Fine, durata = false) =>
   `  mazzo vuoto ${f.mazzoVuoto} su ${f.duelli} (${pct(f.mazzoVuoto / f.duelli)}), turni medi ${(f.turni / f.duelli).toFixed(1)}, al massimo ${f.turnoMassimo}\n` +
-  `  chi comincia vince il ${pct(f.primoVince / f.duelli)}${fuori(f.primoVince / f.duelli)}; giri medi ${(f.giri / f.duelli).toFixed(1)}`;
+  `  chi comincia vince il ${pct(f.primoVince / f.duelli)}${fuori(f.primoVince / f.duelli)}; giri medi ${giriMedi(f).toFixed(1)}${durata ? giriFuori(giriMedi(f)) : ""}`;
 const tutto = sezione === "tutto";
 
 if (tutto || sezione === "iniziali") {
@@ -40,7 +40,7 @@ if (tutto || sezione === "iniziali") {
   console.log(`== Mazzi iniziali fra loro (livello 2, ${2 * n} duelli a coppia; il §14 vuole 35–65%) ==`);
   for (const c of m.coppie) console.log(`  ${c.a} contro ${c.b}: ${pct(c.vinteA / c.duelli)}`);
   console.log(`  vie scelte dall'intelligenza libera (il §14 vuole almeno il 20%): ${VIE.map((v) => `${v} ${pct(m.scelte[v] / tot)}`).join(", ")}`);
-  console.log(comeFinisce(m.fine));
+  console.log(comeFinisce(m.fine, true));
 }
 
 if (tutto || sezione === "vie") {
@@ -75,7 +75,9 @@ if (tutto || sezione === "livelli") {
 if (tutto || sezione === "palestre") {
   const n = Math.round(12 * scala);
   const fine = nuovaFine();
-  const gruppi = new Map<string, number[]>();
+  // Per ogni gruppo le medie col nome, per dire chi è il più duro (il test dell'avventura vuole
+  // tutti sopra il 15%, e il brief li nomina).
+  const gruppi = new Map<string, Array<{ nome: string; media: number }>>();
   console.log(`== Palestre (${n} duelli per mazzo iniziale: ${MAZZI_INIZIALI.map((m) => m.id).join(" / ")}) ==`);
   for (const a of AVVERSARI) {
     const quote = MAZZI_INIZIALI.map((m, i) => {
@@ -89,39 +91,27 @@ if (tutto || sezione === "palestre") {
     });
     const media = quote.reduce((x, y) => x + y, 0) / quote.length;
     const gruppo = a.livello === 1 ? "membri" : a.livello === 2 ? "maestri" : "campioni e Nico";
-    gruppi.set(gruppo, [...(gruppi.get(gruppo) ?? []), media]);
+    gruppi.set(gruppo, [...(gruppi.get(gruppo) ?? []), { nome: a.nome, media }]);
     console.log(`  ${a.nome.padEnd(9)} L${a.livello} ${a.piano.padEnd(8)}${quote.map((q) => pct(q).padStart(5)).join("")}  media ${pct(media)}`);
   }
-  for (const [g, v] of gruppi) console.log(`  ${g}: ${pct(v.reduce((x, y) => x + y, 0) / v.length)} (il più duro ${pct(Math.min(...v))})`);
+  for (const [g, v] of gruppi) {
+    const duro = v.reduce((x, y) => (y.media < x.media ? y : x));
+    console.log(`  ${g}: ${pct(v.reduce((x, y) => x + y.media, 0) / v.length)} (il più duro ${duro.nome}, ${pct(duro.media)})`);
+  }
   console.log(comeFinisce(fine));
 }
 
-// I tre ruoli a confronto (brief del gameplay nuovo, §4.2), senza soglia: ogni mazzo ha le sei basi
-// di un ruolo solo, cioè una per tipo, quindi i tipi sono gli stessi dalle due parti e la
-// debolezza non sposta niente; più i 14 aiuti dei mazzi iniziali. Livello 2 contro 2, ogni coppia
-// giocata coi lati scambiati. I semi sono quelli della misura dell'08/12/2026 fatta prima di
-// toccare le regole: cambiarli rende i numeri del brief (§13) non più confrontabili.
+// I tre ruoli a confronto (brief del gameplay nuovo, §4.2 e §9): ogni mazzo ha le sei basi di un
+// ruolo solo, cioè una per tipo, quindi i tipi sono gli stessi dalle due parti e la debolezza non
+// sposta niente; più i 14 aiuti dei mazzi iniziali (`mazzoDiRuolo` in `test/vie.ts`). Livello 2
+// contro 2, ogni coppia giocata coi lati scambiati. Dal passo B della fase 2 ha la soglia del §9:
+// nessun ruolo fuori dal 40–60%. Nei test ce n'è un caso solo (`test/ruoli.test.ts`).
 if (tutto || sezione === "ruoli") {
   const n = Math.round(200 * scala);
-  const aiuti = MAZZI_INIZIALI[0].carte.filter((id) => ID_AIUTI.includes(id));
-  const ruoli: Ruolo[] = ["due-evoluzioni", "una-evoluzione", "solo-base"];
-  const mazzo = (r: Ruolo) => [...ID_CREATURE_CARTE.filter((id) => eBase(id) && cartaCreatura(id).ruolo === r), ...aiuti];
-  const fine = nuovaFine();
-  console.log(`== Ruoli fra loro (stessi tipi, livello 2, ${2 * n} duelli a coppia; nessuna soglia) ==`);
-  for (let i = 0; i < 3; i++) {
-    for (let j = i + 1; j < 3; j++) {
-      let vinte = 0;
-      const f = nuovaFine();
-      for (const [x, y] of [[i, j], [j, i]]) {
-        for (let k = 1; k <= n; k++) {
-          const s = duelloConPiani(k * 17 + x * 5 + y + 77 + semi * SPOSTA, [mazzo(ruoli[x]), mazzo(ruoli[y])]);
-          if (s.vincitore === (x === i ? 0 : 1)) vinte++;
-          conta(f, s);
-          conta(fine, s);
-        }
-      }
-      console.log(`  ${ruoli[i]} contro ${ruoli[j]}: ${pct(vinte / (2 * n))} (giri medi ${(f.giri / f.duelli).toFixed(1)})`);
-    }
+  const m = misuraRuoli(n, semi * SPOSTA);
+  console.log(`== Ruoli fra loro (stessi tipi, livello 2, ${2 * n} duelli a coppia; il §9 vuole 40–60%) ==`);
+  for (const c of m.coppie) {
+    console.log(`  ${c.a} contro ${c.b}: ${pct(c.vinteA / c.duelli)}${fuori(c.vinteA / c.duelli)} (giri medi ${giriMedi(c.fine).toFixed(1)})`);
   }
-  console.log(comeFinisce(fine));
+  console.log(comeFinisce(m.fine));
 }

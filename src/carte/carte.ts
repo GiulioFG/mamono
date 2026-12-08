@@ -147,6 +147,8 @@ function leggendaria(id: string, pv: number, attacco: Attacco, descrizione: stri
 // I ruoli per famiglia (§4.2): in ogni tipo l'umanoide ha due evoluzioni, lo spirito una, la
 // bestia è la solo base. Le robustezze rifanno l'ordine dei PV di prima dentro ogni ruolo (Favillo
 // e Penombra erano gli umanoidi più robusti, Grevo e Corallina le bestie, Fosco la più leggera).
+// Dal passo B della fase 2 le bestie hanno tutte 120 PV (`BASI_PER_RUOLO`): le loro robustezze
+// restano scritte per quando la fascia si riaprirà, ma oggi non spostano niente.
 const DUE: Ruolo = "due-evoluzioni";
 const UNA: Ruolo = "una-evoluzione";
 const SOLO: Ruolo = "solo-base";

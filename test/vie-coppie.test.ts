@@ -37,6 +37,13 @@ import { ULTIMO_TURNO, misuraVie, type MisuraVie } from "./vie.ts";
  * semi le coppie stanno fra il 53% e il 58%, chi comincia fra il 56 e il 57%. Col mazzo di Ondina
  * l'Aggro batte l'Utility fino al 68% (65–68% in tre gruppi di semi su quattro): la soglia guarda
  * la coppia su tutti e tre i mazzi insieme.
+ *
+ * Con la taratura dei ruoli (passo B della fase 2, §13 del brief del gameplay: la bestia a 120 PV e
+ * 40 danni, il Risveglio dal tuo 5° turno a 2 mana, la Carica di fase 1 a 40): Aggro contro Control
+ * 52%, Aggro contro Utility 52%, Control contro Utility 57%; 6 duelli su 1080 a mazzo vuoto, il più
+ * lungo al 23° turno; chi comincia vince il 57%, in 8,6 giri. Con altri quattro gruppi di semi le
+ * coppie stanno fra il 46% e il 59%, chi comincia fra il 55 e il 59%. Col mazzo di Ondina l'Aggro
+ * batte l'Utility fra il 46 e il 64%: la Carica di Ondina Aggro è scesa da 70 a 60.
  */
 describe("le misure delle vie: le coppie di vie", () => {
   let m: MisuraVie;
@@ -65,7 +72,8 @@ describe("le misure delle vie: le coppie di vie", () => {
     expect(m.fine.turnoMassimo).toBeLessThanOrEqual(ULTIMO_TURNO);
   });
 
-  // Qui chi comincia sta sul bordo del 40–60% del brief (59,7%): una soglia stretta diventerebbe
+  // Qui chi comincia sta vicino al bordo del 40–60% del brief (59,7% nella fase 1, 57% dal passo B
+  // della fase 2, fino al 59% su altri semi): una soglia stretta diventerebbe
   // rossa per i semi e non per le regole. Il margine è largo di proposito, e la banda vera la
   // controlla `scripts/misure-vie.ts`, che la guarda su più gruppi di semi e segna chi ne esce.
   it("chi comincia vince fra il 35 e il 65% dei duelli (la banda del brief, 40–60%, la guarda lo script)", () => {

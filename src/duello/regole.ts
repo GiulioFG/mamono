@@ -24,6 +24,7 @@ import {
   POSTI_PANCHINA,
   PREMI,
   RIDUZIONE_SCUDO,
+  RISVEGLIO_DAL_TURNO,
   ROCCIA_MADRE,
   SCARTI_NEBBIA,
   SCONTO_RESISTENZA,
@@ -75,7 +76,8 @@ export {
  *   (il salto) 6; col Peso avversario ogni evoluzione costa uno in più, e il salto ne è una sola.
  *   Niente turno d'attesa; i danni restano, le condizioni si tolgono. Il mana della Rete da pesca
  *   non paga le evoluzioni. Quante evoluzioni ha una base lo dice il suo ruolo; la bestia non ne
- *   ha, ma si RISVEGLIA (4 mana): per Carica, Peso e Rete è un'evoluzione come le altre.
+ *   ha, ma si RISVEGLIA (2 mana, non prima del suo 5° turno: `risveglioAperto`): per Carica,
+ *   Peso e Rete è un'evoluzione come le altre.
  * - Le forme risvegliate hanno un'ABILITÀ che vale finché sono in campo, anche in panchina
  *   (`abilitaInCampo`): Focolare e Roccia madre stanno nel conto del colpo, Ombra qualsiasi toglie
  *   la debolezza, Pesciolini pulitori ferma le condizioni, Fotosintesi e Piove su di te agiscono a
@@ -964,6 +966,17 @@ function turnoDi(s: StatoDuello, lato: Lato): number {
 }
 
 /**
+ * Se `lato` può già fare il Risveglio nel turno `turno` (il suo, di default): dal suo
+ * `RISVEGLIO_DAL_TURNO`° turno (brief del gameplay nuovo, §4.1, la prima leva contro la bestia
+ * troppo forte). Il tuo turno n è il giro n, per tutti e due: chi comincia gioca i turni 1, 3, 5…,
+ * chi gioca per secondo i 2, 4, 6…, e `giroDi` li mette entrambi nel giro giusto. Esportata per il
+ * foglio dell'evoluzione, che deve dire perché il Risveglio non si può ancora.
+ */
+export function risveglioAperto(s: StatoDuello, lato: Lato, turno = turnoDi(s, lato)): boolean {
+  return giroDi(turno) >= RISVEGLIO_DAL_TURNO;
+}
+
+/**
  * Il mana che costa a `lato` far evolvere la forma `da` nella forma `a` nel turno `turno`: il
  * prezzo di `costoEvoluzione` più il Peso avversario, se vale in quel turno (brief del gameplay
  * nuovo, §1). Il Peso si paga a ogni evoluzione: chi ne fa due ne paga due.
@@ -1447,7 +1460,10 @@ export function possibili(s: StatoDuello, lato: Lato): Azione[] {
   const perEvolvere = g.mana - g.manaRete;
   for (const posto of posti(g)) {
     const ig = prendi(g, posto)!;
-    for (const f of evoluzioniDi(ig.carta)) if (costoEvolvere(s, lato, ig.carta, f) <= perEvolvere) fuori.push({ a: "evolvi", posto, forma: f });
+    for (const f of evoluzioniDi(ig.carta)) {
+      if (eRisvegliata(f) && !risveglioAperto(s, lato)) continue;
+      if (costoEvolvere(s, lato, ig.carta, f) <= perEvolvere) fuori.push({ a: "evolvi", posto, forma: f });
+    }
   }
 
   const att = g.attiva;

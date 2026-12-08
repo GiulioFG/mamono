@@ -58,7 +58,7 @@ export const BASI_MINIME = 4;
  * Il mana per evocare una base dipende dal ruolo, non più dai PV (brief del gameplay nuovo, §4.1;
  * prima era 1 fino a 60 PV e 2 da 70 in su). Nella preparazione le basi entrano gratis, quindi
  * questo prezzo lo paga solo chi evoca dopo: se la bestia esce troppo forte la leva non è qui ma
- * nel Risveglio (§4.1, `COSTO_RISVEGLIO`).
+ * nel Risveglio (§4.1): dal passo B della fase 2 è `RISVEGLIO_DAL_TURNO`.
  */
 export const COSTO_EVOCARE: Record<Ruolo, number> = { "due-evoluzioni": 1, "una-evoluzione": 2, "solo-base": 3 };
 /** Le leggendarie si giocano solo dalla mano: con 1 o 2 mana sarebbero un regalo al primo turno. */
@@ -69,11 +69,20 @@ export const COSTO_LEGGENDARIA = 6;
  * scrive la carta (`carte.ts`, una posizione da 0 a 1 per i PV); il danno sta in fondo se
  * l'attacco ha un effetto e in cima se non ne ha. Così chi tara sposta una fascia e tutte le basi
  * di quel ruolo si muovono insieme.
+ *
+ * La bestia sta in cima alla fascia dei PV (120) e in fondo a quella dei danni (40) dal passo B
+ * della fase 2 (08/12/2026, brief del gameplay nuovo §13): un numero solo, quindi la robustezza
+ * delle bestie in `carte.ts` non sposta più niente. È la leva più forte sulla durata: a 50 danni la
+ * bestia chiude i duelli in fretta (5,4 giri fra i mazzi iniziali, contro i 6–10 del §9), a 40 ci
+ * vuole un colpo in più, e i 120 PV la tengono in campo quanto basta a non uscire troppo debole.
+ * Misurato col Risveglio dal 5° turno a 4 mana: coi danni a 50 la bestia batteva lo spirito il
+ * 61–64% e l'umanoide il 57–58%; a 40, anche coi 120 PV, perdeva fino al 60% contro l'umanoide. Il
+ * resto lo fa il Risveglio a 2 (`COSTO_RISVEGLIO`).
  */
 export const BASI_PER_RUOLO: Record<Ruolo, { pv: [number, number]; danno: [number, number] }> = {
   "due-evoluzioni": { pv: [50, 60], danno: [10, 20] },
   "una-evoluzione": { pv: [70, 80], danno: [20, 30] },
-  "solo-base": { pv: [100, 120], danno: [40, 50] },
+  "solo-base": { pv: [120, 120], danno: [40, 40] },
 };
 
 // ── Evolvere ───────────────────────────────────────────────────────────────────────────────────
@@ -139,13 +148,26 @@ export const PV_FORME_SPIRITO: Record<Via, [number, number]> = {
 export const DANNO_SPIRITO_FRA_LE_FASI = 0.3;
 
 /**
- * Il Risveglio (§4.4): costa quanto il passo alla fase 2, e la forma risvegliata ha i PV e il danno
- * della base più questi. Con una base da 100–120 PV e 40–50 danni diventa 170–190 e 80–90, cioè
- * quasi una fase 2 dell'umanoide. Il mana è lo stesso (3 + 4 contro 1 + 6), ma la bestia lo spende
- * dopo aver colpito forte dal primo turno, e l'umanoide dopo averlo passato a 50 PV.
+ * Il Risveglio (§4.4): la forma risvegliata ha i PV e il danno della base più `RISVEGLIO`. Con la
+ * base a 120 PV e 40 danni diventa 190 e 80, cioè quasi una fase 2 dell'umanoide.
+ *
+ * Il prezzo è sceso da 4 (quanto il passo alla fase 2) a 2 nel passo B della fase 2 (08/12/2026,
+ * brief del gameplay nuovo §13), insieme a `RISVEGLIO_DAL_TURNO`: da lì la bestia la frena il
+ * turno, non il mana. Al 5° turno hai 5 mana, e a 4 il Risveglio si mangiava quasi tutto il turno.
+ * Misurato con la bestia a 40 danni (`BASI_PER_RUOLO`) e i tre colpi Aggro di fase 1 a 40, su
+ * cinque gruppi di semi (`scripts/misure-vie.ts ruoli`): a 4 la bestia perdeva il 53–60% contro
+ * l'umanoide a parità di tipi, a 3 il 49–59%, a 2 il 46–55%.
  */
-export const COSTO_RISVEGLIO = 4;
+export const COSTO_RISVEGLIO = 2;
 export const RISVEGLIO = { pv: 70, danno: 40 } as const;
+/**
+ * Il Risveglio non si fa prima del tuo 5° turno: la prima leva del §4.1 contro la bestia troppo
+ * forte (`risveglioAperto` in `duello/regole.ts`). Prima del passo B della fase 2 la bestia batteva
+ * l'umanoide il 61–65% dei duelli a parità di tipi. L'altra metà della leva, il Risveglio a 5 mana,
+ * la frenava troppo: con gli stessi altri numeri perdeva fino al 63% contro l'umanoide, perché 5
+ * mana non li hai prima del 4°–5° turno comunque, e lì il Risveglio si mangia il turno intero.
+ */
+export const RISVEGLIO_DAL_TURNO = 5;
 
 /**
  * Il segno di un attacco di una forma evoluta: quale effetto ha. Ogni via ha la sua famiglia
@@ -195,11 +217,22 @@ export type Firma =
  * da 80), e Richiamo e Regressione a 30, il tetto del brief. Con l'Utility più forte l'Aggro
  * restava al 59% contro le altre due, e su altri semi passava il 60%: Carica e Sfondamento in
  * fase 1 sono scesi da 60 a 50, perché sono i colpi che chiudono i duelli nei primi turni.
+ *
+ * La Carica di fase 1 è scesa ancora, a 40, in fondo alla fascia dell'Aggro (40–70), nel passo B
+ * della fase 2 (08/12/2026, brief del gameplay nuovo §13). Ce l'hanno Scattino e due spiriti,
+ * Basaltino e Ondina, e lo spirito la prende a un terzo verso la fase 2
+ * (`DANNO_SPIRITO_FRA_LE_FASI`): a 50 colpiva per 70, 90 nel turno in cui evolve, cioè subito per
+ * chi gioca per secondo coi suoi 2 mana. L'umanoide perdeva il 56–60% contro lo spirito a parità
+ * di tipi, in duelli di 4,2–4,5 giri; a 40 lo spirito colpisce per 60 (80) e l'umanoide sta al
+ * 47–51%, in 5 giri (cinque gruppi di semi). Provati e scartati: anche Sfondamento e Schegge a 40
+ * (i ruoli restavano nella banda, l'umanoide al 50–55% contro lo spirito, ma nelle coppie di vie
+ * chi comincia arrivava al 60,1%, sopra il 40–60% del §9), e la Carica a 50 con quei due a 40
+ * (l'umanoide al 44–45%, chi comincia fino al 60,5%).
  */
 export const ATTACCHI_FORME: Record<Firma, { 1: number | null; 2: number | null }> = {
   furia: { 1: 40, 2: 90 },
   grazia: { 1: 40, 2: 90 },
-  carica: { 1: 50, 2: 120 },
+  carica: { 1: 40, 2: 120 },
   sfondamento: { 1: 50, 2: 110 },
   schegge: { 1: 50, 2: 100 },
   sovraccarico: { 1: 40, 2: 90 },

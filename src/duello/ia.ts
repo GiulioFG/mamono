@@ -33,6 +33,7 @@ import {
   puoMuoversi,
   pvRimasti,
   rallentamentoBloccato,
+  risveglioAperto,
   type Azione,
   type Giocatore,
   type InGioco,
@@ -186,7 +187,7 @@ const TENUTA_MASSIMA = 5;
  * (`strade`: i prezzi dei passi di ognuna, presi da `costoEvoluzione`), e le carte che avrà in mano
  * (`carte`: quelle che ha più quella che pescherà). Da una base: la fase 1 (2), la fase 2 col salto
  * (6, un'evoluzione sola per il Peso) o in due passi (2 e 4, due evoluzioni); da una fase 1, la
- * fase 2 (4); dalla bestia il Risveglio (4). Quali ci sono lo dice `evoluzioniDi`, che sa i ruoli. I due passi nello stesso turno ci sono perché `possibili` offre di evolvere anche la
+ * fase 2 (4); dalla bestia il Risveglio (2, dal suo 5° turno). Quali ci sono lo dice `evoluzioniDi`, che sa i ruoli. I due passi nello stesso turno ci sono perché `possibili` offre di evolvere anche la
  * forma appena evoluta. Fino alla seconda revisione della fase 1 qui c'era solo la forma più
  * economica: a 6 mana con una base e la mano vuota, Peso e Gelo che gli toglievano la fase 2
  * valevano 0 invece di 3. Le sue carte non le guarda: gli aiuti costano da 1 a 3, le basi da 1 a 3,
@@ -200,6 +201,9 @@ function crescita(s: StatoDuello, lato: Lato): { carte: number; strade: number[]
     // Le tre vie hanno gli stessi prezzi: per chiave i prezzi, così restano tre strade e non nove.
     const vie = new Map<string, number[]>();
     for (const f of evoluzioniDi(ig.carta)) {
+      // Prima del suo `RISVEGLIO_DAL_TURNO`° turno il Risveglio non c'è (§4.1): Peso e Gelo non
+      // gli tolgono niente.
+      if (eRisvegliata(f) && !risveglioAperto(s, lato)) continue;
       const primo = costoEvoluzione(ig.carta, f);
       vie.set(`${primo}`, [primo]);
       for (const f2 of evoluzioniDi(f)) vie.set(`${primo} ${costoEvoluzione(f, f2)}`, [primo, costoEvoluzione(f, f2)]);

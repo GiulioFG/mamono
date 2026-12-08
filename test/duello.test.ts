@@ -635,8 +635,8 @@ describe("le carte premio", () => {
   });
 
   it("se tutti e due prendono l'ultimo premio con lo stesso attacco, è pareggio", () => {
-    // Il Morso di Fosco (50, a cui restano 10 PV) finisce Grevo (50 PV), e il contraccolpo di Grevo (20) finisce Fosco.
-    let s = tavolo({ mio: inGioco("fosco", forma("fosco").pv - 10), suo: inGioco("grevo", forma("grevo").pv - 50), panchinaMia: [inGioco("tizzone")], panchinaSua: [inGioco("tizzone")] });
+    // Il Morso di Fosco (40, a cui restano 10 PV) finisce Grevo (40 PV), e il contraccolpo di Grevo (20) finisce Fosco.
+    let s = tavolo({ mio: inGioco("fosco", forma("fosco").pv - 10), suo: inGioco("grevo", forma("grevo").pv - 40), panchinaMia: [inGioco("tizzone")], panchinaSua: [inGioco("tizzone")] });
     s.giocatori[1].attiva!.contraccolpo = { quanto: 20, fino: s.turno };
     s = premiRimasti(premiRimasti(s, 0, 1), 1, 1);
     s = esegui(s, 0, { a: "attacca" });
@@ -819,27 +819,28 @@ describe("il conto dei danni (brief delle vie, §5)", () => {
   });
 
   it("la Carica sta col bonus dell'effetto: prima di Tramonto, Tamburo e debolezza, poi riduzioni, confusione e minimo", () => {
-    // Il Lampo a zig-zag di Saettone, evoluto in questo turno: 50 + 20 di Carica, +80 di Tramonto
-    // (9° giro), +30 di Tamburo = 180; Medusella (marea) è debole al tuono: 360. Con la Carica
-    // sommata dopo la debolezza sarebbe 340.
+    // Il Lampo a zig-zag di Saettone, evoluto in questo turno: 40 + 20 di Carica, +80 di Tramonto
+    // (9° giro), +30 di Tamburo = 170; Medusella (marea) è debole al tuono: 340. Con la Carica
+    // sommata dopo la debolezza sarebbe 320.
     const s = tavolo({ mio: { ...inGioco("saettone"), entrataAlTurno: 17 }, suo: inGioco("medusella"), turno: 17 });
     s.giocatori[0].tamburoAlTurno = 17;
     const att = s.giocatori[0].attiva!;
     const dif = s.giocatori[1].attiva!;
-    expect(calcolaColpo(s, 0, att, dif)).toEqual({ danno: 360, effetto: "debolezza" });
+    expect(calcolaColpo(s, 0, att, dif)).toEqual({ danno: 340, effetto: "debolezza" });
     // Le riduzioni si tolgono dal colpo già raddoppiato: Scudo e Corazza, 60 in tutto ma al massimo 30.
     dif.scudo = { quanto: 30, fino: 17 };
     dif.corazza = { quanto: 30, fino: 17 };
-    expect(calcolaColpo(s, 0, att, dif).danno).toBe(330);
-    // Poi la confusione: metà, alla decina per difetto (165 → 160).
+    expect(calcolaColpo(s, 0, att, dif).danno).toBe(310);
+    // Poi la confusione: metà, alla decina per difetto (155 → 150).
     att.stato = "confuso";
-    expect(calcolaColpo(s, 0, att, dif).danno).toBe(160);
-    // E il minimo per ultimo. Contro un muro, a inizio duello: (50 + 20 − 30) = 40, confuso 20;
-    // senza la Carica (50 − 30) = 20, confuso 10, che è anche il minimo.
+    expect(calcolaColpo(s, 0, att, dif).danno).toBe(150);
+    // E il minimo per ultimo. Contro uno Scudo da 20, a inizio duello: (40 + 20 − 20) = 40, confuso
+    // 20; senza la Carica (40 − 20) = 20, confuso 10, che è anche il minimo. Lo Scudo è da 20 e non
+    // al tetto di 30 da quando la Carica di fase 1 fa 40 (passo B della fase 2): col tetto i due
+    // conti darebbero 10 tutti e due, e non si vedrebbe più la Carica.
     const muro = tavolo({ mio: { ...inGioco("saettone"), entrataAlTurno: 3, stato: "confuso" }, suo: inGioco("scattino-control-1") });
     const sua = muro.giocatori[1].attiva!;
-    sua.scudo = { quanto: 30, fino: 3 };
-    sua.corazza = { quanto: 30, fino: 3 };
+    sua.scudo = { quanto: 20, fino: 3 };
     expect(calcolaColpo(muro, 0, muro.giocatori[0].attiva!, sua).danno).toBe(20);
     muro.giocatori[0].attiva!.entrataAlTurno = 2;
     expect(calcolaColpo(muro, 0, muro.giocatori[0].attiva!, sua).danno).toBe(10);
@@ -886,9 +887,9 @@ describe("il conto dei danni (brief delle vie, §5)", () => {
   it("debolezza ×2 e resistenza −20", () => {
     let s = esegui(tavolo({ mio: inGioco("penombra"), suo: inGioco("favillo"), panchinaSua: [inGioco("tizzone")] }), 0, { a: "attacca" });
     expect(s.registro.find((v) => v.v === "danno")).toMatchObject({ quanto: 40, effetto: "debolezza" });
-    // Il Lampo di Saettone (50) su Grevo, che resiste al tuono.
+    // Il Lampo di Saettone (40) su Grevo, che resiste al tuono.
     s = esegui(tavolo({ mio: inGioco("saettone"), suo: inGioco("grevo"), panchinaSua: [inGioco("grevo")] }), 0, { a: "attacca" });
-    expect(s.giocatori[1].attiva!.danni).toBe(30);
+    expect(s.giocatori[1].attiva!.danni).toBe(20);
   });
 });
 
@@ -1187,13 +1188,13 @@ describe("gli aiuti (brief delle vie, §8)", () => {
 
 describe("gli effetti delle forme (brief delle vie, §5)", () => {
   it("Corazza: chi attacca si copre di 30 fino al suo prossimo turno", () => {
-    // Il Morso ardente di Tizzone (50, brace su brace): 20 con la Corazza.
+    // Il Morso ardente di Tizzone (40, brace su brace): 10 con la Corazza.
     let s = tavolo({ mio: inGioco("favillo-control-1"), suo: inGioco("tizzone") });
-    expect(dannoAtteso(s, 1)).toBe(50);
+    expect(dannoAtteso(s, 1)).toBe(40);
     s = esegui(s, 0, { a: "attacca" });
-    expect(dannoAtteso(s, 1)).toBe(20);
+    expect(dannoAtteso(s, 1)).toBe(10);
     s = esegui(s, 1, { a: "passa" });
-    expect(dannoAtteso(s, 1)).toBe(50);
+    expect(dannoAtteso(s, 1)).toBe(40);
   });
 
   it("Rigenera: chi attacca recupera 30 PV", () => {
@@ -1217,15 +1218,15 @@ describe("gli effetti delle forme (brief delle vie, §5)", () => {
 
   it("Contraccolpo: chi la manda KO subisce i 20 lo stesso (colpisce mentre cade), e l'IA lo mette nel conto", () => {
     // Deciso nella revisione della fase 1 (brief, §16): il KO non ferma il contraccolpo.
-    // Il Morso di Fosco (50) sugli ultimi 50 PV di Grevo.
-    let s = tavolo({ mio: inGioco("fosco"), suo: inGioco("grevo", forma("grevo").pv - 50), panchinaSua: [inGioco("tizzone")] });
+    // Il Morso di Fosco (40) sugli ultimi 40 PV di Grevo.
+    let s = tavolo({ mio: inGioco("fosco"), suo: inGioco("grevo", forma("grevo").pv - 40), panchinaSua: [inGioco("tizzone")] });
     s.giocatori[1].attiva!.contraccolpo = { quanto: 20, fino: s.turno };
     s = esegui(s, 0, { a: "attacca" });
     expect([s.fase, s.giocatori[1].attiva, s.giocatori[0].premiPresi, s.giocatori[0].attiva!.danni]).toEqual(["promozione", null, 1, 20]);
     expect(messaggi(s)).toContain("grevo di Rino ricambia il colpo.");
     // Con 10 PV Fosco manderebbe KO Grevo (un premio dei tre) e il contraccolpo darebbe a Rino l'ultimo.
     const ultimo = premiRimasti(
-      tavolo({ mio: inGioco("fosco", forma("fosco").pv - 10), suo: inGioco("grevo", forma("grevo").pv - 50), panchinaMia: [inGioco("tizzone")], panchinaSua: [inGioco("tizzone")], mana: 1 }),
+      tavolo({ mio: inGioco("fosco", forma("fosco").pv - 10), suo: inGioco("grevo", forma("grevo").pv - 40), panchinaMia: [inGioco("tizzone")], panchinaSua: [inGioco("tizzone")], mana: 1 }),
       1,
       1,
     );
@@ -1659,11 +1660,11 @@ describe("i KO che ci si fa da soli, e il mana quando l'attacco chiude il turno"
   });
 
   it("col veleno che regala l'ultimo premio, l'IA non si consola mandando KO l'attiva avversaria", () => {
-    // Il Morso di Fosco manda KO Muschietto (50 PV): un premio, ma ne servono tre, e poi il veleno
+    // Il Morso di Fosco manda KO Muschietto (40 PV): un premio, ma ne servono tre, e poi il veleno
     // finisce Fosco. Nebbiolo in panchina non regge la Frustata: ritirarsi vale poco, perdere meno.
     const veleno = () => {
       const s = premiRimasti(
-        tavolo({ mio: inGioco("fosco", forma("fosco").pv - 10), suo: inGioco("muschietto", forma("muschietto").pv - 50), panchinaMia: [inGioco("nebbiolo", 30)], panchinaSua: [inGioco("felcina")], mana: 1 }),
+        tavolo({ mio: inGioco("fosco", forma("fosco").pv - 10), suo: inGioco("muschietto", forma("muschietto").pv - 40), panchinaMia: [inGioco("nebbiolo", 30)], panchinaSua: [inGioco("felcina")], mana: 1 }),
         1,
         1,
       );

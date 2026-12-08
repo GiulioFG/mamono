@@ -36,6 +36,15 @@ import { ULTIMO_TURNO, VIE, misuraMazzi, type MisuraMazzi } from "./vie.ts";
  * 22° turno; chi comincia vince il 46%. La durata sale a 5,4 giri, ancora sotto i 6–10: la soglia
  * arriva con la taratura dei ruoli. Con altri quattro gruppi di semi le coppie stanno fra il 48% e
  * il 56%, chi comincia fra il 45 e il 48%, la durata fra 5,3 e 5,4 giri.
+ *
+ * Rimisurato con la taratura dei ruoli (passo B della fase 2, §13 del brief del gameplay: la bestia
+ * a 120 PV e 40 danni, il Risveglio dal tuo 5° turno a 2 mana, la Carica di fase 1 a 40): Favillo
+ * contro Muschietto 51%, Favillo contro Ondina 50%, Muschietto contro Ondina 55%; vie scelte Aggro
+ * 30%, Control 34%, Utility 37%; nessun duello a mazzo vuoto, il più lungo al 21° turno; chi
+ * comincia vince il 48%. La durata sale a 6,1 giri. Con altri quattro gruppi di semi le coppie
+ * stanno fra il 47% e il 58%, chi comincia fra il 47 e il 51%, la durata fra 6,2 e 6,3 giri: dentro
+ * i 6–10 del brief, ma vicina al bordo, quindi anche qui il test ha un margine largo e la banda vera
+ * la guarda lo script, che segna chi ne esce.
  */
 describe("le misure delle vie: i mazzi iniziali fra loro", () => {
   let m: MisuraMazzi;
@@ -74,5 +83,14 @@ describe("le misure delle vie: i mazzi iniziali fra loro", () => {
   it("chi comincia vince fra il 40 e il 60% dei duelli", () => {
     expect(m.fine.primoVince / m.fine.duelli).toBeGreaterThanOrEqual(0.4);
     expect(m.fine.primoVince / m.fine.duelli).toBeLessThanOrEqual(0.6);
+  });
+
+  // La durata (brief del gameplay, §9) sta sui semi del test a 6,1 giri, a un decimo dal bordo dei
+  // 6–10: una soglia stretta diventerebbe rossa per i semi e non per le regole. Il margine è di 3
+  // decimi per parte (fra un gruppo di semi e l'altro la media si sposta di uno, due decimi), e i
+  // 5,4 giri di prima della taratura restano fuori.
+  it("un duello dura in media fra 5,7 e 10,3 giri (la banda del brief, 6–10, la guarda lo script)", () => {
+    expect(m.fine.giri / m.fine.duelli).toBeGreaterThanOrEqual(5.7);
+    expect(m.fine.giri / m.fine.duelli).toBeLessThanOrEqual(10.3);
   });
 });
