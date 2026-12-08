@@ -6,7 +6,7 @@ import type { Premio } from "../avventura/economia.ts";
 import { esitoDuello, mazzoInUso, semeDuello } from "../avventura/partita.ts";
 import { spriteDi } from "../avventura/personaggi.ts";
 import { valutaSfida, vinciSfida, type Sfida } from "../avventura/sfide.ts";
-import { carta, nomeTipo } from "../carte/carte.ts";
+import { carta, eBase, nomeTipo } from "../carte/carte.ts";
 import { forma } from "../carte/forme.ts";
 import { mossaIA, preparaIA } from "../duello/ia.ts";
 import {
@@ -29,7 +29,19 @@ import { aspettoDelLato, htmlBusta, htmlCarta, htmlDorso, htmlSigillo, urlCarta 
 import { ZONE, creaTavolo, disegnaCampo, disegnaMano, elementoCreatura, elementoMano, ultimoPremio, type Disegno, type Tavolo, type Zona } from "./duello-campo.ts";
 import { FogliDuello, type Modo } from "./duello-fogli.ts";
 import { Trascinamento, type Meta, type Presa } from "./duello-trascina.ts";
-import { DURATE, annuncio, bagliore, cartaInMostra, entra, moneta, numero, pop, scossa, slancio, striscione, svanisci, vola } from "./duello-effetti.ts";
+import { DURATE, annuncio, bagliore, cartaInMostra, entra, gira, moneta, numero, pop, scossa, slancio, striscione, svanisci, vola } from "./duello-effetti.ts";
+import {
+  PANCHINA_PIENA,
+  doveSta,
+  indiciPosati,
+  invitoPreparazione,
+  motivoNonBase,
+  rilasciPreparazione,
+  sposta,
+  toccaBase,
+  type Posate,
+  type PostoPrep,
+} from "./duello-preparazione.ts";
 import {
   applicaVoce,
   durataVoce,
@@ -56,7 +68,8 @@ import { aggiorna, haPartita, partita, ritardoMosse } from "./stato.ts";
  * del giorno, vedi `avventura/sfide.ts`) il duello è lo stesso; alla fine si guarda anche se la
  * regola della sfida è stata rispettata, e se sì arriva il suo premio.
  *
- * Il flusso, dall'alto: presentazione e moneta → preparazione del campo → turni (i tuoi aspettano
+ * Il flusso, dall'alto: presentazione e moneta → preparazione del campo (l'attiva e fino a tre
+ * basi in panchina, coperte, girate insieme a quelle dell'avversario) → turni (i tuoi aspettano
  * una scelta; quelli dell'avversario chiamano `mossaIA` una mossa alla volta) → promozioni dopo un
  * KO → fine, con l'esito registrato nella partita e il passaggio alle buste o alla regione (dopo la
  * prima vittoria su Nico in cima al Faro, prima i titoli di coda).
@@ -76,7 +89,9 @@ import { aggiorna, haPartita, partita, ritardoMosse } from "./stato.ts";
  * fanno andare avanti più svelti. Tenere premuto (o il tasto destro) mostra una carta in grande.
  * Le carte si possono anche TRASCINARE dove vanno (`duello-trascina.ts`): dalla mano a una
  * creatura, in panchina o sul tavolo; una creatura dalla panchina al posto dell'attiva (ritirata
- * o promozione). Un tocco resta un tocco: apre il menu come prima.
+ * o promozione); in preparazione, una base dalla mano a un posto coperto, da un posto all'altro o
+ * di nuovo in mano. Un tocco resta un tocco: apre il menu come prima (in preparazione posa la base,
+ * o la riprende).
  */
 
 interface DatiDuello {
@@ -109,8 +124,13 @@ class SchermoDuello {
 
   private risolviScelta: ((d: Decisione) => void) | null = null;
   private finePreparazione: (() => void) | null = null;
-  /** In preparazione: quale carta della mano hai scelto come attiva (la panchina si riempie giocando). */
-  private prep: { attiva: number | null } = { attiva: null };
+  /** In preparazione: le carte della mano che hai posato, e dove (vedi `duello-preparazione.ts`). */
+  private prep: Posate = { attiva: null, panchina: [] };
+  /**
+   * I lati le cui creature si vedono di dorso: dopo «Pronto», finché la voce «scoperta» non le
+   * gira. Lo legge `disegna`, così anche un ridisegno di mezzo le lascia coperte.
+   */
+  private coperte: Lato[] = [];
 
   /** Chiude l'attesa in corso (un tocco o A durante le mosse fanno andare avanti). */
   private salta: (() => void) | null = null;
@@ -288,72 +308,134 @@ class SchermoDuello {
 
   private preparazione(): Promise<void> {
     this.modo = "preparazione";
-    this.prep = { attiva: null };
+    this.prep = { attiva: null, panchina: [] };
     this.disegnaPreparazione();
     const basi = basiInMano(this.s.giocatori[0]);
     this.mettiFuoco(elementoMano(this.t, basi[0] ?? 0), false);
     return new Promise<void>((r) => (this.finePreparazione = r));
   }
 
-  private disegnaPreparazione(): void {
+  /**
+   * Il tavolo della preparazione. Le carte posate stanno nei tuoi posti come creature finte (id
+   * negativo, `-(indice nella mano + 1)`) col segno «coperta»; in mano restano le altre. Il lato
+   * dell'avversario resta vuoto: le sue carte arrivano, coperte, solo dopo «Pronto».
+   */
+  private disegnaPreparazione(): Disegno {
     const s = this.s;
     const g = s.giocatori[0];
     const finta = (i: number): InGioco => ({ id: -(i + 1), carta: g.mano[i], danni: 0, veleno: false, stato: null, entrataAlTurno: 0 });
     const vista = structuredClone(s);
     vista.giocatori[0].attiva = this.prep.attiva === null ? null : finta(this.prep.attiva);
+    vista.giocatori[0].panchina = this.prep.panchina.map(finta);
     this.vista = vista;
-    disegnaCampo(this.t, vista, { vuotaAttiva: ["Attiva", "tocca una Base"], copriAvversario: true });
-    const etichette = new Map<number, string>();
-    if (this.prep.attiva !== null) etichette.set(this.prep.attiva, "Attiva");
-    disegnaMano(this.t, g.mano, { giocabili: new Set(basiInMano(g)), etichette });
+    const d = disegnaCampo(this.t, vista, { vuotaAttiva: ["Attiva", "tocca una base"], posate: true });
+    const basi = basiInMano(g);
+    disegnaMano(this.t, g.mano, { giocabili: new Set(basi), nascoste: new Set(indiciPosati(this.prep)) });
     this.disegnaComandi();
     this.t.radice.dataset.modo = this.modo;
-    this.invito(
-      this.prep.attiva === null
-        ? "Scegli la tua attiva: tocca una creatura Base della mano. È gratis."
-        : "Pronto? La panchina la riempi giocando, col mana.",
-    );
+    this.invito(invitoPreparazione(this.prep, basi, this.a.nome));
     this.ripristinaFuoco();
+    return d;
   }
 
+  /** Un tocco (o A) in preparazione sulla carta `i` della mano, posata o no: la posa o la riprende. */
   private toccaPreparazione(i: number): void {
-    const g = this.s.giocatori[0];
-    if (!basiInMano(g).includes(i)) {
-      avviso("All'inizio in campo vanno solo creature Base.");
+    const id = this.s.giocatori[0].mano[i];
+    if (id === undefined) return;
+    if (!eBase(id)) {
+      avviso(motivoNonBase(id));
+      return;
+    }
+    const p = toccaBase(this.prep, i);
+    if (!p) {
+      avviso(PANCHINA_PIENA);
       return;
     }
     suona("conferma");
-    // Un tocco sceglie, un tocco su un'altra Base cambia idea, un tocco sulla stessa la toglie.
-    this.prep.attiva = this.prep.attiva === i ? null : i;
-    this.disegnaPreparazione();
+    // Dalla mano la carta vola al suo posto: va misurata prima, il ridisegno la toglie dalla mano.
+    const da = doveSta(this.prep, i) === "mano" ? elementoMano(this.t, i)?.getBoundingClientRect() : undefined;
+    this.prep = p;
+    const el = this.disegnaPreparazione().nuove[0];
+    if (el) void this.posaInCampo(el, id, da);
   }
 
+  /** Il trascinamento in preparazione: la carta `i` lasciata su `verso`. Arriva già dove l'hai lasciata. */
+  private posaPreparazione(i: number, verso: PostoPrep): void {
+    this.prep = sposta(this.prep, i, verso);
+    for (const el of this.disegnaPreparazione().nuove) void entra(el);
+  }
+
+  /** Una carta appena posata col tocco: vola dalla mano (`da`) al suo posto, poi arriva. */
+  private async posaInCampo(el: HTMLElement, id: string, da: DOMRect | undefined): Promise<void> {
+    if (da) {
+      el.style.visibility = "hidden";
+      await vola(this.t.strato, htmlCarta(id, { piccola: true, aspetto: aspettoDelLato(0) }), da, el.getBoundingClientRect(), DURATE.evoca, "du-volo-carta");
+      el.style.visibility = "";
+    }
+    void entra(el);
+  }
+
+  /**
+   * «Pronto»: le tue carte si coprono; quelle dell'avversario arrivano coperte nei suoi posti (le
+   * ha già scelte, senza guardare le tue: vedi `preparaIA`; arrivano dopo solo per lo spettacolo);
+   * un attimo per vederle tutte di dorso; poi la voce «scoperta» le gira insieme (`mostraVoce`) e
+   * il registro va avanti come sempre: la carta in più di chi gioca per secondo, il primo turno.
+   * Dopo ogni attesa si guarda se hai lasciato il duello: la resa lo chiude, e qui non si riapre.
+   */
   private async confermaPreparazione(): Promise<void> {
-    const { attiva } = this.prep;
+    const { attiva, panchina } = this.prep;
     if (attiva === null || this.modo !== "preparazione") return;
-    let s = prepara(this.s, 0, attiva);
+    let s = prepara(this.s, 0, attiva, panchina);
     const prima = s.registro.length;
     s = preparaIA(s, 1, this.a.livello);
     const voci = s.registro.slice(prima);
-    // Le creature finte della preparazione prendono l'id vero: così restano dove sono, senza rientrare.
+    // Le creature finte della preparazione prendono l'id vero: così restano dove sono, senza
+    // rientrare. Le regole le numerano nell'ordine in cui le hai posate (`scopri`).
     const g0 = s.giocatori[0];
-    const rinomina = (finto: number, vero: number) => {
-      const el = this.t.radice.querySelector<HTMLElement>(`.cr[data-ig="${finto}"]`);
-      if (el) el.dataset.ig = String(vero);
-    };
-    rinomina(-(attiva + 1), g0.attiva!.id);
+    const vere = [g0.attiva!, ...g0.panchina];
+    const mie: HTMLElement[] = [];
+    [attiva, ...panchina].forEach((i, k) => {
+      const el = this.t.radice.querySelector<HTMLElement>(`.cr[data-ig="${-(i + 1)}"]`);
+      if (!el) return;
+      el.dataset.ig = String(vere[k].id);
+      mie.push(el);
+    });
 
     this.s = s;
-    this.vista = primaDelleVoci(s, voci);
     this.modo = "riproduzione";
     this.disegnaComandi();
+    const R = ritardoMosse() / 700;
+    const girata = primaDelleVoci(s, voci);
+    const loro = girata.giocatori[1];
+    const carteLoro = [loro.attiva!, ...loro.panchina].map((ig) => ig.carta);
+
+    // Le tue si coprono. Di là non è arrivato ancora niente: le carte dell'avversario sono in mano sua.
+    const soloTue = structuredClone(girata);
+    soloTue.giocatori[1].attiva = null;
+    soloTue.giocatori[1].panchina = [];
+    soloTue.giocatori[1].mano.push(...carteLoro);
+    this.vista = soloTue;
+    suona("carta");
+    this.mostraTesto("Pronto! Le tue carte si coprono.", 0);
+    await gira(mie, () => {
+      this.coperte = [0];
+      this.disegna();
+    });
+    this.saltato = false;
+    await this.aspetta(350 * R);
+    if (!this.vivo || this.resa) return;
+
+    // Quelle dell'avversario escono dalla sua mano e arrivano, coperte, nei suoi posti.
+    this.vista = girata;
+    this.coperte = [0, 1];
     const { nuove } = this.disegna();
     nuove.forEach((el, k) => void entra(el, k * DURATE.entraFra));
     suona("carta");
-    const quante = s.giocatori[1].panchina.length;
-    this.invito(`${this.a.nome} schiera ${forma(s.giocatori[1].attiva!.carta).nome}${quante ? ` e ${quante === 1 ? "un'altra creatura" : `altre ${quante} creature`} in panchina` : ""}.`);
+    const n = carteLoro.length;
+    this.mostraTesto(`${this.a.nome} mette giù ${n === 1 ? "una carta coperta" : `${n} carte coperte`}.`, 1);
     this.saltato = false;
-    await this.aspetta((900 + nuove.length * DURATE.entraFra) * (ritardoMosse() / 700));
+    await this.aspetta((900 + nuove.length * DURATE.entraFra) * R);
+    if (!this.vivo || this.resa) return;
     await this.riproduci(voci, null, s);
     this.finePreparazione?.();
     this.finePreparazione = null;
@@ -581,6 +663,16 @@ class SchermoDuello {
     const lato = v.lato;
 
     switch (v.v) {
+      case "scoperta": {
+        // Le carte coperte di tutti e due si girano insieme (brief del gameplay nuovo, §2). La vista
+        // ha già il campo girato (`primaDelleVoci` la lascia così): a metà giro si toglie il dorso.
+        const coperte = [...t.radice.querySelectorAll<HTMLElement>(".cr.cr--coperta")];
+        await gira(coperte, () => {
+          this.coperte = [];
+          applica();
+        });
+        break;
+      }
       case "turno":
         applica();
         striscione(t.strato, lato === 0 ? "Tocca a te" : `Tocca a ${this.a.nome}`, lato === 0 ? "mio" : "suo", Math.max(700, durata));
@@ -726,7 +818,7 @@ class SchermoDuello {
     // `preparaForme`). Dallo stato vero e non dalla vista, che durante le animazioni resta indietro.
     preparaForme(formeRaggiungibili(this.s).flatMap(({ id, lato }) => urlCarta(id, aspettoDelLato(lato)) ?? []));
     const promozione = this.modo === "promozione" || (this.vista.fase === "promozione" && this.vista.daPromuovere.includes(0));
-    const d = disegnaCampo(this.t, this.vista, promozione ? { vuotaAttiva: ["Chi entra?", "scegli dalla panchina"] } : {});
+    const d = disegnaCampo(this.t, this.vista, promozione ? { vuotaAttiva: ["Chi entra?", "scegli dalla panchina"] } : { coperte: this.coperte });
     const mano = this.vista.giocatori[0].mano;
     if (this.modo === "scelta") {
       const giocabili = new Set(mano.map((_, i) => i).filter((i) => motivoBloccata(this.s, 0, i) === null));
@@ -839,7 +931,8 @@ class SchermoDuello {
       clearTimeout(timer);
       partenza = null;
     };
-    const quale = (e: Event) => (e.target as HTMLElement).closest<HTMLElement>(".du-tavolo .cr[data-ig], .du-tavolo .du-carta-mano");
+    // Una carta coperta non si guarda da vicino: di quelle dell'avversario si vedrebbe la faccia.
+    const quale = (e: Event) => (e.target as HTMLElement).closest<HTMLElement>(".du-tavolo .cr[data-ig]:not(.cr--coperta), .du-tavolo .du-carta-mano");
     const giu = (e: PointerEvent) => {
       if (e.pointerType !== "mouse") r.classList.remove("tastiera");
       const el = quale(e);
@@ -1045,30 +1138,31 @@ class SchermoDuello {
     return fuori;
   }
 
-  /** In preparazione: una creatura Base dalla mano (o già sul campo) all'attiva o in panchina. */
+  /**
+   * In preparazione: una base dalla mano a un posto coperto, o una già posata a un altro posto (si
+   * scambiano) o di nuovo in mano. I posti li calcola `rilasciPreparazione`; qui si trova cosa
+   * illuminare: l'attiva, la creatura su cui lasciarla, la panchina intera per il primo posto libero.
+   */
   private presaPreparazione(el: HTMLElement): Presa | string | null {
     const g = this.s.giocatori[0];
     const sulCampo = el.classList.contains("cr");
     const i = sulCampo ? -Number(el.dataset.ig) - 1 : Number(el.dataset.i);
     const id = g.mano[i];
     if (id === undefined) return null;
-    if (!basiInMano(g).includes(i)) return "All'inizio in campo vanno solo creature Base.";
-    const p = this.prep;
-    const nome = carta(id).nome;
+    if (!eBase(id)) return motivoNonBase(id);
     const mete: Meta[] = [];
-    if (p.attiva !== i) {
-      const testo = p.attiva === null ? `${nome} sarà la tua attiva` : `${nome} attiva al posto di ${carta(g.mano[p.attiva]).nome}`;
-      mete.push({ el: this.t.lati[0].attiva, testo, fai: () => this.posaPreparazione(i, "attiva") });
+    for (const r of rilasciPreparazione(this.prep, i, (k) => carta(g.mano[k]).nome)) {
+      const v = r.verso;
+      const meta = v === "mano" ? this.t.mano : v === "attiva" ? this.t.lati[0].attiva : v < this.prep.panchina.length ? elementoCreatura(this.t, 0, v) : this.t.lati[0].panchina;
+      if (meta) mete.push({ el: meta, testo: r.testo, fai: () => this.posaPreparazione(i, v) });
     }
-    // Dal campo si può anche rimettere in mano (dalla mano basta un tocco).
-    if (sulCampo) mete.push({ el: this.t.mano, testo: `${nome} torna in mano`, fai: () => this.posaPreparazione(i, "mano") });
     if (!mete.length) return null;
-    return { fantasma: sulCampo ? fantasmaCreatura(el) : htmlCarta(id, { piccola: true }), invito: `${nome}: lasciala sul posto dell'attiva.`, mete };
-  }
-
-  private posaPreparazione(i: number, dove: "attiva" | "mano"): void {
-    this.prep.attiva = dove === "attiva" ? i : null;
-    this.disegnaPreparazione();
+    const nome = carta(id).nome;
+    return {
+      fantasma: sulCampo ? fantasmaCreatura(el) : htmlCarta(id, { piccola: true }),
+      invito: sulCampo ? `${nome}: portala su un altro posto, o sulla mano per riprenderla.` : `${nome}: lasciala dove si illumina. Fuori dalle luci torna in mano.`,
+      mete,
+    };
   }
 
   // ── Fuoco da tastiera ──

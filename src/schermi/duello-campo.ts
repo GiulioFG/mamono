@@ -240,8 +240,35 @@ export interface OpzioniDisegno {
   vuotaAttiva?: [string, string];
   /** Mostra i posti vuoti della panchina. */
   postiPanchina?: boolean;
-  /** Nasconde le creature avversarie (prima che si scoprano). */
-  copriAvversario?: boolean;
+  /** In preparazione: le tue creature sono posate coperte. Tu le vedi, col segno «coperta» (vedi `copri`). */
+  posate?: boolean;
+  /** I lati le cui creature si vedono di dorso: pronte, ma non ancora girate. */
+  coperte?: readonly Lato[];
+}
+
+const OCCHIO_CHIUSO =
+  '<svg viewBox="0 0 16 12" aria-hidden="true"><path d="M1 6s2.6-4.4 7-4.4S15 6 15 6s-2.6 4.4-7 4.4S1 6 1 6Z" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="8" cy="6" r="1.9" fill="currentColor"/><path d="M2.2 11.2 13.8.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
+
+/**
+ * Le due coperture di una creatura. `posata`: la tua, in preparazione: la vedi, ma il segno
+ * «coperta» (un occhio sbarrato) dice che l'avversario vede un dorso. `dorso`: pronta e non ancora
+ * girata, coperta per tutti. La faccia resta sotto al dorso, già disegnata: per girarla basta
+ * toglierlo (vedi `gira` in `duello-effetti.ts`), e la creatura resta lo stesso elemento. Coperta,
+ * non dice il suo nome nemmeno a chi gioca con la sintesi vocale.
+ */
+function copri(el: HTMLElement, posata: boolean, dorso: boolean): void {
+  if (el.classList.contains("cr--posata") !== posata) {
+    el.classList.toggle("cr--posata", posata);
+    if (posata) el.insertAdjacentHTML("beforeend", `<span class="cr-coperta">${OCCHIO_CHIUSO}coperta</span>`);
+    else el.querySelector(".cr-coperta")?.remove();
+  }
+  if (el.classList.contains("cr--coperta") !== dorso) {
+    el.classList.toggle("cr--coperta", dorso);
+    if (dorso) el.insertAdjacentHTML("beforeend", htmlDorso("cr-dorso"));
+    else el.querySelector(".cr-dorso")?.remove();
+  }
+  if (dorso) el.setAttribute("aria-label", "Carta coperta");
+  else if (posata) el.setAttribute("aria-label", `${el.getAttribute("aria-label")}, coperta: l'avversario non la vede`);
 }
 
 /** Ridisegna il campo (creature, pile, segnapunti, mani avversarie) a partire da `s`. */
@@ -265,25 +292,24 @@ export function disegnaCampo(t: Tavolo, s: StatoDuello, o: OpzioniDisegno = {}):
       }
       usati.add(k);
       aggiornaCreatura(el, ig, s, lato, posto, contro);
+      copri(el, lato === 0 && !!o.posate, !!o.coperte?.includes(lato));
       if (contenitore.children[indice] !== el) contenitore.insertBefore(el, contenitore.children[indice] ?? null);
     };
-    const nascoste = lato === 1 && o.copriAvversario;
-    if (g.attiva && !nascoste) metti(g.attiva, "attiva", lt.attiva, 0);
-    if (!nascoste) g.panchina.forEach((ig, i) => metti(ig, i, lt.panchina, i));
+    if (g.attiva) metti(g.attiva, "attiva", lt.attiva, 0);
+    g.panchina.forEach((ig, i) => metti(ig, i, lt.panchina, i));
     for (const [k, el] of esistenti) if (!usati.has(k)) el.remove();
 
     // I posti vuoti: segnaposto tratteggiati, in coda.
     lt.attiva.querySelectorAll(".cr-vuoto").forEach((el) => el.remove());
     lt.panchina.querySelectorAll(".cr-vuoto").forEach((el) => el.remove());
-    if (!g.attiva || nascoste) {
+    if (!g.attiva) {
       const v = document.createElement("div");
       v.className = "cr-vuoto cr-vuoto--attiva";
       const scritta = lato === 0 ? o.vuotaAttiva : undefined;
       if (scritta) v.innerHTML = `<b>${esc(scritta[0])}</b><small>${esc(scritta[1])}</small>`;
-      else if (nascoste) v.innerHTML = htmlDorso("du-dorso");
       lt.attiva.append(v);
     }
-    const quante = nascoste ? 0 : g.panchina.length;
+    const quante = g.panchina.length;
     if (o.postiPanchina || lato === 0 || quante === 0) {
       for (let i = quante; i < POSTI_PANCHINA; i++) {
         const v = document.createElement("div");
@@ -359,28 +385,29 @@ export function elementoCreatura(t: Tavolo, lato: Lato, posto: Posto): HTMLEleme
 export interface OpzioniMano {
   /** Indici delle carte che adesso fanno qualcosa (le altre si attenuano). Assente = tutte normali. */
   giocabili?: Set<number>;
-  /** Un'etichetta sopra certe carte (in preparazione: «Attiva», «Panchina»). */
-  etichette?: Map<number, string>;
+  /**
+   * Carte che non si mostrano: in preparazione quelle già posate, che stanno sul tavolo. Le altre
+   * tengono il loro indice (`data-i`), che resta quello della carta nella mano vera.
+   */
+  nascoste?: Set<number>;
   /** Le carte da questo indice in poi sono appena arrivate (entrano con un'animazione). */
   nuoveDa?: number;
 }
 
 export function disegnaMano(t: Tavolo, mano: string[], o: OpzioniMano = {}): void {
-  const chiave = JSON.stringify([mano, o.giocabili ? [...o.giocabili] : null, o.etichette ? [...o.etichette] : null]);
+  const chiave = JSON.stringify([mano, o.giocabili ? [...o.giocabili] : null, o.nascoste ? [...o.nascoste] : null]);
   if (t.mano.dataset.chiave === chiave) return;
   t.mano.dataset.chiave = chiave;
-  t.mano.innerHTML = mano.length
-    ? mano
-        .map((id, i) => {
-          const classi = ["du-carta-mano"];
-          if (o.giocabili) classi.push(o.giocabili.has(i) ? "giocabile" : "ferma");
-          if (o.nuoveDa !== undefined && i >= o.nuoveDa) classi.push("arrivata");
-          const etichetta = o.etichette?.get(i);
-          if (etichetta) classi.push("etichettata");
-          return `<button type="button" class="${classi.join(" ")}" data-i="${i}" data-zona="mano" aria-label="${esc(carta(id).nome)}">${htmlCarta(id, { piccola: true })}${etichetta ? `<span class="du-etichetta">${esc(etichetta)}</span>` : ""}</button>`;
-        })
-        .join("")
-    : `<p class="du-mano-vuota">Nessuna carta in mano.</p>`;
+  const carte = mano
+    .map((id, i) => {
+      if (o.nascoste?.has(i)) return "";
+      const classi = ["du-carta-mano"];
+      if (o.giocabili) classi.push(o.giocabili.has(i) ? "giocabile" : "ferma");
+      if (o.nuoveDa !== undefined && i >= o.nuoveDa) classi.push("arrivata");
+      return `<button type="button" class="${classi.join(" ")}" data-i="${i}" data-zona="mano" aria-label="${esc(carta(id).nome)}">${htmlCarta(id, { piccola: true })}</button>`;
+    })
+    .join("");
+  t.mano.innerHTML = carte || `<p class="du-mano-vuota">Nessuna carta in mano.</p>`;
 }
 
 /** L'elemento di una carta della mano. */

@@ -345,6 +345,7 @@ export function suonoDi(v: Voce): IdSuono | null {
     case "in-campo":
     case "aiuto":
     case "scarta":
+    case "scoperta":
       return "carta";
     case "mana":
       return "energia";

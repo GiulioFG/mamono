@@ -56,14 +56,14 @@ tutorial, niente dialoghi, niente da percorrere a piedi: dal titolo al primo due
 - **Una copia per carta**, nella collezione come nei mazzi: una carta che hai già diventa subito
   Conchiglie (comune 5, non comune 10, rara 25), e il riepilogo della busta lo dice. Una cromatica
   si tiene sempre.
-- I **mazzi**: 20 carte, una copia per carta, almeno 6 basi (le leggendarie non contano come basi,
-  e se ne possono mettere quante se ne hanno). Ci sono quattro posti; si gioca con quello «in
-  uso». L'editor ha le regole in cima alla colonna del mazzo, e la carta in grande di una base ha
-  «Le sue forme». L'**album** mostra le 41 carte (18 basi, 3 leggendarie, 20 aiuti): quelle che
-  hai, quelle solo viste (in mano a un avversario) e quelle ancora coperte. Le forme evolute non
-  sono carte: si hanno tutte appena si ha la base. Toccando una base si vedono le sue **7 forme**
-  (la base, e le tre vie con la fase 1 e la fase 2), con il costo per arrivarci e la scelta della
-  cromatica; anche per una base solo vista.
+- I **mazzi**: 20 carte, una copia per carta, almeno 4 basi, meglio 7 o 8 (le leggendarie non
+  contano come basi, e se ne possono mettere quante se ne hanno). Ci sono quattro posti; si gioca
+  con quello «in uso». L'editor ha le regole in cima alla colonna del mazzo, e la carta in grande
+  di una base ha «Le sue forme». L'**album** mostra le 41 carte (18 basi, 3 leggendarie, 20
+  aiuti): quelle che hai, quelle solo viste (in mano a un avversario) e quelle ancora coperte. Le
+  forme evolute non sono carte: si hanno tutte appena si ha la base. Toccando una base si vedono le
+  sue **7 forme** (la base, e le tre vie con la fase 1 e la fase 2), con il costo per arrivarci e
+  la scelta della cromatica; anche per una base solo vista.
 - La **Bottega** dice per ogni busta cosa c'è dentro (contato dalle liste della busta) e quante di
   quelle carte ti mancano. Le **sfide del giorno** hanno due regole sulle vie («niente fase 2» e
   «solo nella via X», con almeno un'evoluzione); fra gli **obiettivi** ci sono la fase 2, le tre
@@ -72,15 +72,18 @@ tutorial, niente dialoghi, niente da percorrere a piedi: dal titolo al primo due
 
 ### Il duello
 
-Le regole complete, coi perché, sono in `docs/brief-evoluzioni-a-vie.md`.
+Le regole complete, coi perché, sono in `docs/brief-evoluzioni-a-vie.md`; quello che è cambiato
+dopo (attacchi gratis, preparazione coperta, mazzi da 4 basi) in `docs/brief-gameplay-e-scalata.md`.
 
-- 20 carte a testa, 5 in mano. Si sceglie l'**attiva** fra le basi in mano, gratis; chi non ne ha
-  rimescola e ripesca. Chi gioca per secondo pesca una carta in più. Poi ognuno mette da parte,
-  coperte, le prime **3 carte** del mazzo: i **premi**. In campo l'attiva e fino a 3 creature in
-  **panchina**.
+- 20 carte a testa, 5 in mano; chi non ha basi rimescola e ripesca. Poi ognuno mette da parte,
+  coperte, le prime **3 carte** del mazzo: i **premi**. La **preparazione** è gratis e coperta:
+  fra le basi in mano l'**attiva** e fino a 3 creature in **panchina** (si toccano o si trascinano
+  nei posti, poi «Pronto»). Quando tutti e due sono pronti le carte si girano insieme, e solo
+  allora chi gioca per secondo pesca una carta in più.
 - Il **mana**: 1 al tuo primo turno, poi +1 a ogni tuo turno, fino a 8. Si ricarica a ogni turno
-  e non si accumula. Paga tutto: **evocare** una base (1 fino a 60 PV, 2 sopra; una leggendaria
-  6), **evolvere**, gli **aiuti** (da 1 a 3), l'**attacco** (da 1 a 3) e la **ritirata** (1).
+  e non si accumula. Paga la crescita, mai il colpo: **evocare** una base (1 fino a 60 PV, 2
+  sopra; una leggendaria 6), **evolvere**, gli **aiuti** (da 1 a 3) e la **ritirata** (1). Gli
+  **attacchi** sono gratis.
 - **Evolvere**: ogni base ha sei forme evolute, su tre vie. **Aggro** fa tanti danni e regge poco,
   **Control** regge tanto e rallenta l'avversario, **Utility** sposta, pesca e disturba. Dalla
   base alla fase 1 di una via costa 2, dalla fase 1 alla fase 2 della stessa via 4, dalla base
@@ -142,7 +145,8 @@ illuminano i posti dove può andare, e la barra dei messaggi dice cosa succede l
 - una creatura in panchina;
 - un aiuto che non chiede un bersaglio in un punto qualunque del campo;
 - una creatura dalla tua panchina al posto dell'attiva: ritirata o, dopo un KO, la nuova attiva;
-- in preparazione, una Base sul posto dell'attiva.
+- in preparazione, una base dalla mano a un posto coperto, da un posto all'altro (si scambiano) o
+  di nuovo in mano.
 
 Lasciata fuori dalle luci, o di nuovo sopra la mano, la carta torna in mano; e un tocco un po'
 storto non gioca niente. Una carta che adesso non si può giocare non si
@@ -203,8 +207,8 @@ internet, annota autore e licenza in `asset/CREDITI.md` (per le licenze CC-BY è
   non ci copre niente. Le zone sono un
   consiglio, tranne una: sul campo del duello, dove lo spazio è poco, si vede solo la zona
   dell'illustrazione. Tutte e due si scaricano anche dall'Officina.
-- **I numeri da scrivere**: `asset/VALORI.md`, carta per carta (costo, PV, attacco con costo,
-  danno ed effetto, debolezza, resistenza, ritirata, rarità), diviso per tipo e per creatura:
+- **I numeri da scrivere**: `asset/VALORI.md`, carta per carta (costo, PV, attacco con danno ed
+  effetto, senza costo, debolezza, resistenza, ritirata, rarità), diviso per tipo e per creatura:
   sotto ogni base le sue 6 forme evolute, con via e fase al posto di costo e rarità, poi le
   leggendarie e gli aiuti. Lo riscrive `npm run asset`: se un numero cambia perché lo si tara,
   la carta (o la forma) prende il giorno e l'ora del cambio e, se la sua immagine è più vecchia,

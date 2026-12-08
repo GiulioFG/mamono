@@ -436,9 +436,49 @@
   color: var(--carta);
   font-size: 1rem;
 }
-.cr-vuoto--attiva > .carta-dorso {
-  width: calc(var(--slot-attiva) * 0.42);
-  margin: auto;
+
+/*
+ * Le carte coperte della preparazione (brief del gameplay nuovo, §2). Le tue, posate: le vedi, e
+ * il segno «coperta» (occhio sbarrato, nei colori del dorso) dice che l'avversario no. Sta a
+ * cavallo del bordo in alto, fuori dal disegno. Dopo «Pronto», finché non si girano, il dorso
+ * copre tutta la creatura (che resta sotto, pronta): per tutti e due i lati.
+ */
+.cr-coperta {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translate(-50%, -55%);
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 6px 1px 4px;
+  border-radius: 1em;
+  border: 1.5px solid var(--inchiostro);
+  background: #26368a;
+  color: #f4f1ff;
+  font-size: 0.56rem;
+  font-weight: 800;
+  line-height: 1.2;
+  white-space: nowrap;
+  z-index: 3;
+  pointer-events: none;
+}
+.cr-coperta svg {
+  width: 1.4em;
+  height: 1.05em;
+  flex: none;
+}
+.cr-dorso.carta-dorso {
+  position: absolute;
+  inset: 0;
+  aspect-ratio: auto;
+  border-width: 2px;
+  border-radius: 0.4em;
+  font-size: calc(var(--w) / 9);
+  z-index: 2;
+}
+.cr--coperta .cr-coperta {
+  display: none;
 }
 
 /* ── Mazzo, scarti, premi ───────────────────────────────────────────────────────────── */
@@ -779,14 +819,6 @@
     transform: translateY(-14px) scale(1.1);
   }
 }
-.du-carta-mano.etichettata .carta {
-  outline: 3px solid var(--oro);
-  outline-offset: 1px;
-}
-/*
- * L'etichetta sta a cavallo del bordo in basso: fuori dal margine di sicurezza della carta, perché
- * dentro c'è il disegno di chi gioca (attacchi compresi). Sporge di quanto la mano lascia sotto.
- */
 /*
  * Nel duello il segno ✦ della cromatica non c'è: sopra le carte il duello mette solo quello che
  * cambia mentre si gioca (brief, §5), e una cromatica resta cromatica. Si riconosce dai colori e
@@ -795,24 +827,6 @@
  */
 .duello .carta-aspetto {
   display: none;
-}
-.du-etichetta {
-  position: absolute;
-  /* Il bordo di sopra sulla linea del margine di sicurezza (36 px su 750): sotto, la carta è di chi l'ha disegnata. */
-  bottom: calc(var(--mano-w) * 36 / 750);
-  left: 50%;
-  transform: translate(-50%, 100%);
-  background: var(--oro);
-  color: var(--inchiostro);
-  font-size: 0.52rem;
-  font-weight: 800;
-  padding: 0 5px;
-  border-radius: 1em;
-  border: 1.5px solid var(--inchiostro);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  white-space: nowrap;
-  z-index: 1;
 }
 .du-mano-vuota {
   margin: auto;

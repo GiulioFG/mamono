@@ -45,6 +45,8 @@ export const DURATE = {
   /** Ciò che compare (una gemma di mana, un segno di condizione) e uno scambio di posto. */
   pop: 200,
   scambio: 240,
+  /** Le carte coperte che si girano, tutto il giro: metà fino a vederle di taglio, metà dall'altra parte. */
+  gira: 320,
 } as const;
 
 /** Una durata di `DURATE` com'è davvero: con «riduci movimento» la metà. */
@@ -155,6 +157,32 @@ export function entra(el: Element, ritardo = 0): Promise<void> {
     { duration: durata(DURATE.entra), delay: ritardo, easing: "ease-out", fill: "backwards" },
   );
   return fine(anim);
+}
+
+/**
+ * Le carte si girano, tutte insieme (in preparazione, brief del gameplay nuovo §2): mezzo giro
+ * fino a vederle di taglio, lì `cambia` ridisegna il tavolo (il dorso si mette o si toglie), poi
+ * l'altro mezzo giro mostra l'altra faccia. Gli elementi devono restare gli stessi: di taglio la
+ * faccia cambia sotto, e nessuno la vede cambiare. Con «riduci movimento» niente giro: il cambio
+ * e basta.
+ */
+export async function gira(elementi: Element[], cambia: () => void): Promise<void> {
+  if (movimentoRidotto() || !elementi.length) {
+    cambia();
+    return;
+  }
+  const mezzo = DURATE.gira / 2;
+  const andata = elementi.map((el) =>
+    el.animate([{ transform: "perspective(600px) rotateY(0deg)" }, { transform: "perspective(600px) rotateY(90deg)" }], { duration: mezzo, easing: "ease-in", fill: "forwards" }),
+  );
+  await Promise.all(andata.map(fine));
+  cambia();
+  const ritorno = elementi.map((el) =>
+    el.animate([{ transform: "perspective(600px) rotateY(-90deg)" }, { transform: "perspective(600px) rotateY(0deg)" }], { duration: mezzo, easing: "ease-out" }),
+  );
+  // L'andata le teneva di taglio (`fill`) finché non partiva il ritorno: adesso comanda lui.
+  for (const a of andata) a.cancel();
+  await Promise.all(ritorno.map(fine));
 }
 
 /**

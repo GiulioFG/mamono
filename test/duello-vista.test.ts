@@ -451,6 +451,7 @@ describe("suoni e tempi", () => {
     expect(suonoDi(v({ v: "evolve", carta: "fiammardo", posto: "attiva", costo: 2 }))).toBe("evoluzione");
     expect(suonoDi(v({ v: "regressione", carta: "favillo", posto: "attiva", danni: 0 }))).toBe("evoluzione");
     expect(suonoDi(v({ v: "scarta", carta: "taccuino" }))).toBe("carta");
+    expect(suonoDi(v({ v: "scoperta", lato: null, campi: [["favillo"], ["tizzone"]] }))).toBe("carta");
     expect(suonoDi(v({ v: "tramonto", bonus: 30 }))).toBeNull();
     expect(suonoDi(v({ v: "attacco", carta: "favillo", attacco: "Graffio rovente" }))).toBe("attacco");
     expect(suonoDi(v({ v: "danno", posto: "attiva", quanto: 20, effetto: null }))).toBe("colpo");

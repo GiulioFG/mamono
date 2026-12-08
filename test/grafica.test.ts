@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
  */
 import { readFileSync } from "node:fs";
 import { lasciaImmagini, precaricaImmagini, preparaForme } from "../src/asset/risorse.ts";
-import { DURATE, annuncio, bagliore, durata, entra, pop, ricordaPosizioni, scossa, slancio, svanisci } from "../src/schermi/duello-effetti.ts";
+import { DURATE, annuncio, bagliore, durata, entra, gira, pop, ricordaPosizioni, scossa, slancio, svanisci } from "../src/schermi/duello-effetti.ts";
 import { INCLINAZIONE_MASSIMA, inclinazione } from "../src/schermi/inclina.ts";
 
 const leggi = (percorso: string) => readFileSync(new URL(percorso, import.meta.url), "utf8");
@@ -58,7 +58,7 @@ describe("gli effetti del duello, uno per uno", () => {
       animate(fotogrammi: Keyframe[], o: KeyframeAnimationOptions) {
         const proprieta = [...new Set(fotogrammi.flatMap((f) => Object.keys(f)))].filter((p) => !["offset", "easing", "composite"].includes(p));
         chiamate.push({ chi, proprieta: proprieta.sort(), durata: Number(o.duration) });
-        return { finished: Promise.resolve() };
+        return { finished: Promise.resolve(), cancel() {} };
       },
     };
   };
@@ -78,6 +78,7 @@ describe("gli effetti del duello, uno per uno", () => {
       { left: 200, top: 50, width: 100, height: 140 },
     ]) as unknown as HTMLElement;
     ricordaPosizioni([spostata], () => "x")([spostata]);
+    await gira([finto("gira") as unknown as HTMLElement], () => {});
     vi.unstubAllGlobals();
     return Object.fromEntries(chiamate.map((c) => [c.chi, c]));
   };
@@ -93,7 +94,19 @@ describe("gli effetti del duello, uno per uno", () => {
       ko: DURATE.ko,
       gemma: DURATE.pop,
       scambio: DURATE.scambio,
+      gira: DURATE.gira / 2,
     });
+  });
+
+  it("le carte coperte si girano insieme: mezzo giro, il cambio quando sono di taglio, l'altro mezzo; con «riduci movimento» solo il cambio", async () => {
+    for (const ridotto of [false, true]) {
+      chiamate = [];
+      vi.stubGlobal("matchMedia", () => ({ matches: ridotto }));
+      await gira([finto("una"), finto("due")] as unknown as HTMLElement[], () => chiamate.push({ chi: "cambio", proprieta: [], durata: 0 }));
+      vi.unstubAllGlobals();
+      expect(chiamate.map((c) => c.chi)).toEqual(ridotto ? ["cambio"] : ["una", "due", "cambio", "una", "due"]);
+      for (const c of chiamate.filter((x) => x.chi !== "cambio")) expect(c).toMatchObject({ proprieta: ["transform"], durata: DURATE.gira / 2 });
+    }
   });
 
   it("con «riduci movimento» restano solo le dissolvenze, a metà durata; il movimento puro salta", async () => {
