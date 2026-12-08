@@ -1,6 +1,7 @@
 import { carta, nomeAbilita, scrittaDanno, testoAbilita } from "../carte/carte.ts";
 import { eRisvegliata, forma, NOMI_VIA } from "../carte/forme.ts";
 import {
+  BRANCO,
   COLPO_MINIMO,
   COSTO_EVOCARE,
   COSTO_EVOLUZIONE,
@@ -11,20 +12,28 @@ import {
   PESO,
   RISVEGLIO,
   RISVEGLIO_DAL_TURNO,
+  TETTO_BRANCO,
   TETTO_RIDUZIONI,
   TRAMONTO_DAL_GIRO,
   TRAMONTO_PER_GIRO,
+  TURNO_ANNUNCIO_EVENTO,
+  TURNO_ARRIVO_EVENTO,
 } from "../carte/numeri.ts";
 import {
   COSTO_RITIRATA,
+  EVENTI,
   MANA_MASSIMO,
   MANA_RETE,
   POSTI_PANCHINA,
   PREMI,
   SCONTO_RESISTENZA,
+  costoRitirata,
+  giroDi,
+  nomeEvento,
   possibili,
   prendi,
   pvRimasti,
+  testoEvento,
   type Azione,
   type Lato,
   type Posto,
@@ -42,21 +51,25 @@ import {
   htmlSegnoVia,
   htmlTesseraForma,
   nomeInTesta,
+  type OpzioniCarta,
   type QualeAspetto,
 } from "./carta-vista.ts";
-import { elementoCreatura, htmlCondizione, type Tavolo } from "./duello-campo.ts";
+import { elementoCreatura, htmlCondizione, htmlSegnoEvento, type Tavolo } from "./duello-campo.ts";
 import {
   condizioni,
   debolezzaResistenza,
   difese,
   dove,
+  notaArsura,
   opzioneEvolvi,
   opzioneRitirata,
   perCheNonEvolve,
   opzioniAttacco,
   scelteMano,
   scelteSuCreatura,
+  segnoEvento,
   spiegaCondizione,
+  spiegaEvento,
   type FormaEvolvi,
   type Mira,
   type SceltaBersaglio,
@@ -106,7 +119,9 @@ const REGOLE = `
     <li><b>Il Risveglio</b> (il segno dell'occhio che si apre). Le basi col Risveglio non hanno vie: da «Evolvi» si risvegliano, una volta sola, per ${COSTO_RISVEGLIO} mana, dal tuo ${RISVEGLIO_DAL_TURNO}° turno (il giro ${RISVEGLIO_DAL_TURNO}). Restano loro, con lo stesso attacco: +${RISVEGLIO.pv} PV, +${RISVEGLIO.danno} danni e un'abilità che vale finché sono in campo, anche in panchina. Quando un'abilità cambia qualcosa, chi la porta si accende d'ambra e la barra dei messaggi dice cosa ha fatto. Per Carica, Peso e Rete il Risveglio è un'evoluzione come le altre.</li>
     <li><b>Attacchi.</b> Gratis: uno per turno, con l'attiva, e chiude il turno. Sul punto debole i danni raddoppiano; resistenza (−${SCONTO_RESISTENZA}), Corazza e Scudo insieme non tolgono più di ${TETTO_RIDUZIONI}; un colpo fa sempre almeno ${COLPO_MINIMO}.</li>
     <li><b>Il Tramonto.</b> Dal giro ${TRAMONTO_DAL_GIRO} ogni attacco fa ${TRAMONTO_PER_GIRO} danni in più, e ${TRAMONTO_PER_GIRO} in più a ogni giro dopo. Il giro, e dal Tramonto il bonus, si leggono accanto alla barra dei messaggi.</li>
-    <li><b>Ritirata.</b> Costa ${COSTO_RITIRATA} mana e scambia l'attiva con una della panchina.</li>
+    <li><b>Gli eventi.</b> In ogni duello ne arriva uno, a sorte fra quattro, e vale per tutti e due. Si annuncia alla fine del giro ${giroDi(TURNO_ANNUNCIO_EVENTO)}, arriva alla fine del giro ${giroDi(TURNO_ARRIVO_EVENTO)} e da lì vale fino alla fine; dal giro ${TRAMONTO_DAL_GIRO} si somma al Tramonto. Dall'annuncio il suo segno sta accanto al giro, tratteggiato finché non arriva: toccalo e dice cosa fa. ${EVENTI.map((e) => `<i>${nomeEvento(e)}</i>: ${testoEvento(e)}.`).join(" ")}</li>
+    <li><b>Ritirata.</b> Costa ${COSTO_RITIRATA} mana (gratis con la Burrasca) e scambia l'attiva con una della panchina.</li>
+    <li><b>Il Branco.</b> Alcune forme Aggro hanno il Branco: il loro attacco fa ${BRANCO} danni in più per ogni altra tua creatura in campo dello stesso tipo, fino a ${TETTO_BRANCO}. Quando cambia il colpo, chi attacca e le compagne si accendono e la barra dei messaggi dice quanto ha aggiunto.</li>
     <li><b>KO.</b> Ogni KO fa prendere un premio all'avversario; chi ha perso la creatura sceglie una nuova attiva dalla panchina.</li>
     <li><b>Condizioni</b> (solo sull'attiva; tornare in panchina o evolvere le toglie; niente monete): <i>Veleno</i> ${DANNO_VELENO} danni a ogni fine turno · <i>Sonno</i> salta il suo prossimo turno (niente attacchi né ritirate), poi si sveglia e per un giro non si riaddormenta · <i>Confuso</i> il suo prossimo attacco fa metà danni.</li>
     <li><b>Aiuti.</b> Una cura sola per turno. La Rete dà ${MANA_RETE} mana, ma non per evolvere.</li>
@@ -137,6 +152,15 @@ export class FogliDuello {
     this.chiudiFoglioAperto?.();
     this.chiudiFoglioAperto = null;
     this.mira(null);
+  }
+
+  /**
+   * Una carta come la disegna `htmlCarta`, ma con la ritirata di ADESSO: con la Burrasca le carte
+   * del duello dicono 0 (vedi `OpzioniCarta.ritirata`). Dalla vista, cioè quello che si vede: nel
+   * tuo turno è lo stato vero.
+   */
+  private carta(id: string, o: OpzioniCarta = {}): string {
+    return htmlCarta(id, { ritirata: costoRitirata(this.c.vista()), ...o });
   }
 
   /**
@@ -173,7 +197,7 @@ export class FogliDuello {
   /** Cambia la carta in anteprima nel foglio aperto (`lato`: di chi è, per l'aspetto). */
   private anteprima(id: string, lato?: Lato): void {
     const box = this.c.t.sopra.querySelector(".du-foglio-anteprima");
-    if (box && (box.firstElementChild as HTMLElement | null)?.dataset.carta !== id) box.innerHTML = htmlCarta(id, { aspetto: aspettoDelLato(lato) });
+    if (box && (box.firstElementChild as HTMLElement | null)?.dataset.carta !== id) box.innerHTML = this.carta(id, { aspetto: aspettoDelLato(lato) });
   }
 
   /** Illumina una creatura sul tavolo (quella di cui parla la voce scelta nel menu). */
@@ -208,7 +232,7 @@ export class FogliDuello {
     voci.push({ testo: "Chiudi", azione: () => this.chiudiFoglio() });
     this.apriFoglio({
       titolo: esc(carta(id).nome),
-      anteprima: htmlCarta(id),
+      anteprima: this.carta(id),
       voci,
       indietro: () => this.chiudiFoglio(),
       quandoScegli: (k) => this.mira(scelte[k]?.mira),
@@ -236,7 +260,7 @@ export class FogliDuello {
     voci.push({ testo: "Indietro", azione: indietro });
     this.apriFoglio({
       titolo,
-      anteprima: htmlCarta(bersagli[0].carta, { aspetto: aspettoDelLato(bersagli[0].mira?.lato) }),
+      anteprima: this.carta(bersagli[0].carta, { aspetto: aspettoDelLato(bersagli[0].mira?.lato) }),
       voci,
       indietro,
       quandoScegli: (k) => {
@@ -319,7 +343,7 @@ export class FogliDuello {
     this.apriFoglio({
       titolo: `${c.via ? `${htmlSegnoVia(c.via, c.fase)} ` : c.abilita ? `${htmlSegnoRisveglio()} ` : ""}${esc(nomeInTesta(ig.carta, c.nome))} <small>${dove(posto)} · PV ${pvRimasti(ig)}/${c.pv}</small>`,
       nota: conds.length ? conds.map((k) => `${htmlCondizione(k)} ${esc(spiegaCondizione(k))}`).join("<br>") : undefined,
-      anteprima: htmlCarta(ig.carta),
+      anteprima: this.carta(ig.carta),
       voci,
       indietro: () => this.chiudiFoglio(),
       classe: posto === "attiva" ? "du-foglio--attacchi" : "",
@@ -389,7 +413,7 @@ export class FogliDuello {
     voci.push({ testo: "Indietro", azione: indietro });
     this.apriFoglio({
       titolo: "Ritirata: chi entra?",
-      anteprima: htmlCarta(r.mosse[0].carta),
+      anteprima: this.carta(r.mosse[0].carta),
       voci,
       indietro,
       quandoScegli: (k) => {
@@ -417,7 +441,7 @@ export class FogliDuello {
     const iniziale = Math.max(0, mosse.findIndex((m) => m.panchina === posto));
     this.apriFoglio({
       titolo: "Chi entra in campo?",
-      anteprima: htmlCarta(g.panchina[mosse[iniziale].panchina].carta),
+      anteprima: this.carta(g.panchina[mosse[iniziale].panchina].carta),
       voci,
       indietro: () => this.chiudiFoglio(),
       scelta: iniziale,
@@ -447,7 +471,7 @@ export class FogliDuello {
     const quante = this.c.stato().daScartare?.quante ?? 1;
     this.apriFoglio({
       titolo: quante === 1 ? "Quale carta scarti?" : `Quali carte scarti? Ne mancano ${quante}`,
-      anteprima: htmlCarta(g.mano[mosse[iniziale].mano]),
+      anteprima: this.carta(g.mano[mosse[iniziale].mano]),
       voci,
       indietro: () => this.chiudiFoglio(),
       scelta: iniziale,
@@ -537,7 +561,7 @@ export class FogliDuello {
 
   dettaglioCarta(id: string | undefined, aspetto?: QualeAspetto): void {
     if (!id) return;
-    const { box, chiudi } = this.modale(`<div class="du-dettaglio">${htmlCarta(id, { aspetto })}</div>`, { classe: "du-modale--carta" });
+    const { box, chiudi } = this.modale(`<div class="du-dettaglio">${this.carta(id, { aspetto })}</div>`, { classe: "du-modale--carta" });
     box.querySelector(".du-dettaglio")!.addEventListener("click", chiudi);
   }
 
@@ -553,9 +577,11 @@ export class FogliDuello {
       ...difese(ig, this.c.vista().turno).map(([nome, spiega]) => `<p><span class="cr-stato cr-stato--protetta">${nome}</span> ${esc(spiega)}, fino al prossimo turno.</p>`),
       c.via ? `<p>${htmlSegnoVia(c.via, c.fase)} <b>${NOMI_VIA[c.via]}, fase ${c.fase}</b>: si è evoluta da ${esc(carta(c.linea).nome)}.</p>` : "",
       c.abilita ? `<p>${htmlSegnoRisveglio()} <b>${esc(nomeAbilita(c.abilita))}</b>: ${esc(testoAbilita(c.abilita))}</p>` : "",
+      // Con l'Arsura il Rigenera e la Fotosintesi non curano: la carta stampata lo prometterebbe.
+      notaArsura(this.c.vista(), ig.carta) ? `<p>${htmlSegnoEvento("arsura")} ${esc(notaArsura(this.c.vista(), ig.carta)!)}</p>` : "",
       `<p class="du-dettaglio-piccolo">${lato === 0 ? "Tua" : `Di ${esc(g.nome)}`}, ${dove(posto)} · ${debolezzaResistenza(this.c.vista(), lato, ig.carta)}</p>`,
     ];
-    const { box, chiudi } = this.modale(`<div class="du-dettaglio">${htmlCarta(ig.carta, { aspetto: aspettoDelLato(lato) })}<div class="du-dettaglio-stato riquadro">${righe.join("")}</div></div>`, {
+    const { box, chiudi } = this.modale(`<div class="du-dettaglio">${this.carta(ig.carta, { aspetto: aspettoDelLato(lato) })}<div class="du-dettaglio-stato riquadro">${righe.join("")}</div></div>`, {
       classe: "du-modale--carta",
     });
     box.querySelector(".du-dettaglio")!.addEventListener("click", chiudi);
@@ -566,10 +592,31 @@ export class FogliDuello {
     const chi = lato === 0 ? "I tuoi scarti" : `Gli scarti di ${esc(g.nome)}`;
     const carte = [...g.scarti].reverse();
     const elenco = carte.length
-      ? `<div class="du-griglia">${carte.map((id) => `<button type="button" class="du-griglia-carta" data-carta="${id}">${htmlCarta(id, { piccola: true, aspetto: aspettoDelLato(lato) })}</button>`).join("")}</div>`
+      ? `<div class="du-griglia">${carte.map((id) => `<button type="button" class="du-griglia-carta" data-carta="${id}">${this.carta(id, { piccola: true, aspetto: aspettoDelLato(lato) })}</button>`).join("")}</div>`
       : `<p>La pila è vuota.</p>`;
     const { box } = this.modale(`<div class="riquadro du-elenco"><h2>${chi} <small>(${carte.length}, l'ultima per prima)</small></h2>${elenco}</div>`, { classe: "du-modale--elenco" });
     box.querySelectorAll<HTMLElement>(".du-griglia-carta").forEach((b) => b.addEventListener("click", () => this.dettaglioCarta(b.dataset.carta, aspettoDelLato(lato))));
+  }
+
+  /**
+   * Il riquadro del segno dell'evento (brief §5, «il segno, se lo tocchi, spiega cosa fa»): il
+   * segno, il nome e le righe di `spiegaEvento`. Si chiude come gli altri riquadri (tocco fuori, A,
+   * B, START, «Ho capito») e, come loro, ferma la riproduzione finché è aperto. Senza un evento
+   * annunciato non si apre: il segno è nascosto, ma un clic in coda non deve aprire un riquadro vuoto.
+   */
+  spiegaEvento(): void {
+    const s = this.c.vista();
+    const sp = spiegaEvento(s);
+    const segno = segnoEvento(s);
+    if (!sp || !segno || this.c.t.sopra.querySelector(".du-evento-foglio")) return;
+    const stato = segno.arrivato ? "in vigore" : "annunciato";
+    const r = this.modale(
+      `<div class="riquadro du-evento-foglio du-evento-foglio--${segno.evento}" aria-label="${esc(sp.titolo)}"><h2>${htmlSegnoEvento(segno.evento, "du-evento-foglio-segno", "")} ${esc(sp.titolo)} <small>${stato}</small></h2>${sp.righe.map((x) => `<p>${esc(x)}</p>`).join("")}<button type="button" class="bottone">Ho capito</button></div>`,
+      { classe: "du-modale--evento" },
+    );
+    const bottone = r.box.querySelector<HTMLButtonElement>("button")!;
+    bottone.addEventListener("click", r.chiudi);
+    bottone.focus({ preventScroll: true });
   }
 
   apriRegistro(): void {

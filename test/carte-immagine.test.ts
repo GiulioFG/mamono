@@ -19,6 +19,7 @@ import { readFileSync } from "node:fs";
 import { CARTELLE_DI_PRIMA, CARTELLA_MODELLI, analizza } from "../src/asset/controllo.ts";
 import { fileDelleCarte, impronta, istante, leggiImpronte, testoValori, valoriDi, type ImmagineCarta } from "../src/asset/valori.ts";
 import { ID_CARTE, carta, cartaCreatura } from "../src/carte/carte.ts";
+import { COSTO_RITIRATA } from "../src/carte/numeri.ts";
 import { FORME, ID_DI_PRIMA, ID_FORME, forma, formeDellaLinea } from "../src/carte/forme.ts";
 import { CARTA, ZONA_ILLUSTRAZIONE, ZONE, stileRitaglio } from "../src/grafica/carta-vuota.ts";
 import { coloreCarta, htmlArte, htmlCarta, htmlTesseraForma, nomeInTesta, urlCarta } from "../src/schermi/carta-vista.ts";
@@ -105,6 +106,24 @@ describe("la carta provvisoria (finché l'immagine manca)", () => {
     const html = htmlCarta("favillo", { ignota: true, piccola: true });
     expect(html).toContain("carta--ignota");
     expect(html).not.toMatch(/favillo\.png|carta-nome|rarita-/);
+  });
+});
+
+describe("la ritirata stampata (la Burrasca la porta a 0 nel duello)", () => {
+  it("la provvisoria scrive il costo che le passa il duello; fuori dal duello quello normale", () => {
+    const piede = (html: string) => html.match(/<small>ritirata<\/small>(<span[^>]*>\d+<\/span>)/)![1];
+    expect(piede(htmlCarta("favillo", { aspetto: null }))).toBe(`<span class="mana  " title="${COSTO_RITIRATA} mana">${COSTO_RITIRATA}</span>`);
+    expect(piede(htmlCarta("favillo", { aspetto: null, ritirata: 0 }))).toBe('<span class="mana zero " title="0 mana">0</span>');
+  });
+
+  it("sulla carta col disegno un contrassegno, solo se il costo cambia e non sulle piccole; mai sugli aiuti", () => {
+    finte.set("carte/favillo", "u/favillo.png");
+    finte.set("carte/borraccia", "u/borraccia.png");
+    expect(htmlCarta("favillo", { aspetto: null })).not.toContain("carta-ritirata");
+    expect(htmlCarta("favillo", { aspetto: null, ritirata: COSTO_RITIRATA })).not.toContain("carta-ritirata");
+    expect(htmlCarta("favillo", { aspetto: null, ritirata: 0 })).toContain('<span class="carta-ritirata" title="Ritirata adesso: 0 mana">ritirata <span class="mana zero " title="0 mana">0</span></span>');
+    expect(htmlCarta("favillo", { aspetto: null, ritirata: 0, piccola: true })).not.toContain("carta-ritirata");
+    expect(htmlCarta("borraccia", { aspetto: null, ritirata: 0 })).not.toContain("carta-ritirata");
   });
 });
 

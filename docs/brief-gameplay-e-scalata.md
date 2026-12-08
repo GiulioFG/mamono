@@ -1761,6 +1761,110 @@ stessa coppia con la Burrasca sta al 57,6% sia con l'L1 sia senza, e con l'Arsur
 senza): sono i semi, non l'L1. È uno sforamento piccolo come quelli accettati, ma non è fra quelli
 che l'utente ha visto, quindi lo segnalo.
 
+### Passo C: gli eventi e il Branco a video
+
+*Le regole del passo A, sul tavolo: chi gioca le vede arrivare, le legge e le riconosce senza
+aprire il registro. Niente cambia nelle regole né nell'IA (`regole.ts` e `ia.ts` non si toccano):
+tutto sta nelle viste dello schermo (`src/schermi/`), che leggono solo i dati già esportati.*
+
+- **Il segno dell'evento** sta accanto all'indicatore del giro, come bottone (zona «centro» della
+  tastiera, fra le due righe del campo). È nascosto e VUOTO fino all'annuncio; tratteggiato e
+  sbiadito fino all'arrivo; pieno da lì alla fine. Quattro disegni originali, nella scatola 30×22 e
+  nella veste del segno della via e del Risveglio (sagoma piena col contorno scuro, che si legge
+  piccola e senza colori): una luna coi crateri, tre raffiche di vento, una goccia crepata, una
+  stella con la scia. Toccato, o col fuoco e A, apre un riquadro come gli altri del duello: cosa
+  fa (le parole delle regole, `testoEvento`), da quando, «Dal giro 8 vale insieme al Tramonto.» e
+  dove si vede sul tavolo; si chiude con A, B, START, un tocco fuori o «Ho capito», e ferma la
+  riproduzione finché è aperto. Per i lettori di schermo: «Evento: Luna piena, arriva alla fine
+  del giro 2. Tocca per sapere cosa fa.» (`segnoEvento`, `spiegaEvento`).
+- **Le due scritte** usano la scritta grande del Tramonto, col segno sopra il titolo e uno sfondo
+  notte bordato del colore dell'evento: «Alla fine del prossimo giro: Luna piena» all'annuncio,
+  «Arriva la Luna piena» all'arrivo («Arriva l'Arsura», «Arriva la Burrasca», «Arrivano le Stelle
+  cadenti»: la frase del registro senza il punto esclamativo, così articolo e verbo li sa una
+  tabella sola). Sotto, cosa fa, in tutti e due i momenti: chi ha perso l'annuncio la legge
+  all'arrivo (`scrittaEvento`). Durano quanto la voce al ritmo scelto, mai meno di 1,4 s; con
+  «riduci movimento» solo una dissolvenza. La pausa (e il registro, e un dettaglio) **ferma** la
+  scritta e la fa ripartire alla chiusura (`fermaConLaPausa`): prima finiva sotto il riquadro e,
+  chiuso quello, non c'era più. Una voce per momento, quindi una scritta per momento: saltare la
+  riproduzione accorcia l'attesa, non toglie la scritta.
+- **Il mana sopra 8.** La gemma in più degli eventi ha il disegno dell'evento e sta a destra delle
+  altre, alta quanto le due righe (`gemmeMana`). La Luna c'è dall'annuncio, tratteggiata finché non
+  arriva; poi accesa nel tuo turno finché hai mana (si spende per ultima, così resta in vista) e col
+  contorno fuori dal tuo turno: il 9 su 8 si spiega da solo. La stella delle Stelle c'è solo quando
+  serve: tratteggiata dal messaggio delle Stelle (la promessa), accesa nel turno del mana in più.
+  Le regole spengono la promessa all'inizio di quel turno, quindi lì quel mana si riconosce dal
+  messaggio fra il tuo turno di prima e questo; lo schermo passa il registro vero e si guarda solo
+  all'indietro, così la riproduzione non anticipa niente. Per i lettori di schermo: «Mana 9 su 9,
+  uno è della Luna piena.».
+- **L'Arsura.** Borraccia e Acqua di fonte restano spente in mano, col motivo «C'è l'Arsura: niente
+  cure fino alla fine del duello.» anche senza il mana per pagarle («Costa 2 mana» farebbe credere
+  che col mana si giochino). Il menu dell'attacco e il dettaglio della creatura aggiungono, per il
+  Rigenera e la Fotosintesi, «C'è l'Arsura: il Rigenera non toglie danni.» e «… la Fotosintesi non
+  cura.» (`notaArsura`); la carta stampata resta com'è.
+- **La Burrasca e la ritirata stampata.** `htmlCarta` ha un'opzione `ritirata`, che passa solo il
+  duello (`costoRitirata` della vista): la carta provvisoria scrive 0 (lo zero grigio del mana);
+  quella col disegno, che il numero ce l'ha dipinto, ha un contrassegno «ritirata 0» sul bordo,
+  come «nuova!», ma non sulle carte piccole della mano. Fuori dal duello la carta dice 1.
+- **Il Branco.** Sulle carte era già leggibile: la riga dell'effetto sotto l'attacco, nelle tessere
+  delle forme dell'album e dell'editor («Foglia lama 40+», «Branco: 10 danni in più per ogni altra
+  tua creatura in campo dello stesso tipo, fino a 30.»). Nel duello `brancoNelColpo` rifà il conto
+  del colpo senza le compagne e, **solo se il colpo cambia**, accende chi attacca e le compagne del
+  colore del loro tipo (non d'ambra: l'ambra è del Risveglio, e il Branco è l'effetto dell'attacco),
+  fa salire «Branco +10» e scrive «Branco: 10 danni in più.» nella barra e nel registro a video.
+  Le compagne si spengono dando loro l'id di chi attacca, che `compagniDiTipo` salta: toglierle dal
+  campo avrebbe spento anche un Focolare in panchina, e la differenza sarebbe finita sul Branco.
+- **L'editor** ha «Basi per tipo» sotto il riassunto del mazzo: il segno del tipo e il numero, una
+  riga sola anche sul telefono (`basiPerTipo`; le leggendarie non sono basi).
+- **I testi.** Le regole del duello (pausa → Regole) hanno «Gli eventi» (i quattro, annuncio alla
+  fine del giro 1, arrivo alla fine del giro 2, dal giro 8 insieme al Tramonto, il segno), «Il
+  Branco» e la ritirata «gratis con la Burrasca»; il README gli eventi, la loro vista e il Branco.
+  Delle Stelle si dice solo il mana.
+- **L'evento nascosto, a video.** Tutto quello che lo schermo mostra legge `evento` (l'annunciato),
+  mai `eventoCoperto`. `test/eventi-a-video.test.ts` prende 16 duelli ai turni 1 e 2, cambia
+  l'evento coperto fra i quattro e pretende risposte identiche da segno, riquadro, gemme di tutti e
+  due, costo della ritirata, menu della mano, degli attacchi e della ritirata.
+
+**Le scelte di forma.** Il segno nella veste di quello della via (stessa scatola, stessa sagoma),
+perché un segno nuovo nella stessa lingua si impara subito; tratteggiato prima dell'arrivo, come le
+gemme dei turni dopo e i premi già presi; la gemma in più col disegno dell'evento e non un nono tondo
+(un tondo in più sembrava un errore, con la luna si capisce da dove viene); sulla carta col disegno
+un contrassegno e non un numero ridipinto; il Branco del colore del tipo, perché sono le creature di
+quel tipo a farlo.
+
+**Una correzione nata dalla prova.** La gemma dell'evento come quinta colonna della griglia la
+allargava oltre il segnapunti, che è largo fisso e centrato: il bordo del tavolo tagliava la prima
+colonna delle tue gemme (foto `desk-luna-luna-mana` della prima prova). Ora sta fuori dalla griglia,
+a destra, dove c'è spazio vuoto per tutti e due i lati.
+
+**La prova a video** (Playwright, Vite sulla 5191, una partita nuova per evento scelta dal seme:
+l'evento e una mano con Felcina e un'altra Germoglio, così il Branco di Felcina Aggro 1 scatta; lo
+stato si legge, mai si scrive). Otto duelli giocati dai clic (più la Luna rifatta dopo la correzione qui sopra), i quattro eventi a 1280×800 col mouse
+e la tastiera (Luna al ritmo calmo, Burrasca e Arsura normale, Stelle svelto) e a 390×844 col dito e
+«riduci movimento» (svelto, Stelle normale):
+- prima dell'annuncio, a ogni giro di controllo (da 45 a 155 per duello), nel DOM del duello
+  nessuna classe dell'evento, nessun suo nome nel testo, il segno nascosto, vuoto e senza etichetta;
+- in ogni duello esattamente due scritte dell'evento, col segno, coi titoli giusti; durate misurate
+  4,1 s al calmo, 2,6 s al normale, 1,4 s allo svelto; con la pausa aperta durante l'annuncio la
+  scritta è ferma («paused») e riparte alla chiusura («running»);
+- il segno prende il fuoco con le frecce e apre il riquadro con A (Z), si chiude con B; col dito si
+  apre toccandolo e si chiude con «Ho capito»;
+- Luna: «Mana 4 su 4, uno è della Luna piena.», la luna accesa nel tuo turno e col contorno
+  nell'altro, tratteggiata fra annuncio e arrivo; Stelle: la stella tratteggiata dopo un KO e accesa
+  nel turno dopo, per tutti e due i lati, con la barra «Hai 4 mana (uno in più per le Stelle
+  cadenti).»; Burrasca: nella carta del foglio della mano «ritirata 0»; Arsura: Acqua di fonte
+  spenta, col motivo;
+- il Branco nei quattro duelli della Luna e delle Stelle: Felcina e la compagna accese, «Branco +10», barra «… subisce 50 danni.
+  Branco: 10 danni in più.»;
+- fuori dal duello: le forme di Felcina nell'album col Branco, «Basi per tipo» nell'editor (2 Brace,
+  3 Germoglio, 1 Pietra) su schermo largo e sul telefono;
+- nessun errore in console. Foto in `scratchpad/f3c-video/foto/` (fuori dal repo).
+
+I test nuovi sono 17 (`test/eventi-a-video.test.ts` 14, uno in `collezione.test.ts` per le basi per
+tipo, due in `carte-immagine.test.ts` per la ritirata stampata); fra questi due giocano 24 duelli
+interi ciascuno come li rigioca lo schermo: la stella accesa a inizio turno se e solo se la voce del
+mana dice le Stelle (40 volte) e la promessa della vista uguale a quella delle regole dopo ogni
+mossa; il Branco spiegato su ogni colpo con le compagne giuste (10 volte su 226 colpi).
+
 ### Cosa resta aperto
 
 - **Le soglie degli eventi sono decise** (sopra). La durata con la Burrasca e con l'Arsura resta
@@ -1775,11 +1879,11 @@ che l'utente ha visto, quindi lo segnalo.
 - **Passo B (livello 3).** Il livello 3 contro il 2 sta al 47–51%, contro il 60% del §9. Gli eventi
   gli danno qualcosa da sfruttare che il 2 conta a occhio: la ritirata gratis della Burrasca, le
   cure da giocare prima dell'Arsura, il mana della Luna piena.
-- **Passo C (a video).** Il segno dell'evento accanto all'indicatore del giro, che spiega l'evento
-  se lo tocchi e resta fino alla fine; il nono posto della Luna piena e delle Stelle (oggi la nona
-  gemma compare solo quando c'è, come con la Rete); la ritirata stampata sulla carta, che con la
-  Burrasca dice ancora 1 mentre ne costa 0; il Branco sulle carte e nell'editor; il conto delle basi
-  per tipo nell'editor (§6). Oggi annuncio e arrivo si leggono nel registro e nella barra.
+- **Passo C (a video): fatto** (sopra). Restano tre cose piccole: il contrassegno della ritirata
+  sulla carta col disegno è provato dai test e non a video (nella worktree le carte del duello sono
+  tutte provvisorie); i colori dei quattro segni sono fissi nel CSS, come quelli delle vie; fra la
+  voce del turno e quella del mana la stella delle Stelle resta col contorno per un attimo, come le
+  gemme normali, perché la vista azzera il mana alla voce del turno.
 - **Fase 4: i nomi degli attacchi col Branco**, insieme ai disegni (`docs/arte-creature.md` e
   `docs/prompt-creature.md`, che la fase 3 non tocca). Tre raccontano ancora l'effetto che avevano:
   «Valanga furiosa» (la Furia), «Saetta che trapassa» (lo Sfondamento), «Pioggia di filamenti» (le

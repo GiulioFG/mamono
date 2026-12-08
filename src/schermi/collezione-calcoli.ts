@@ -83,6 +83,21 @@ export function tipiPresenti(mazzo: string[]): Tipo[] {
   return TIPI.filter((t) => visti.has(t));
 }
 
+/**
+ * Le basi del mazzo per tipo, nell'ordine del cerchio dei tipi e solo i tipi che ci sono (brief del
+ * gameplay nuovo, §6: l'editor lo mostra accanto alle regole). Le leggendarie non contano: non sono
+ * basi, anche se in campo fanno branco come le altre. Le carte che non esistono più (un mazzo
+ * salvato prima di un cambio delle carte) si saltano, come in `raggruppaMazzo`.
+ */
+export function basiPerTipo(mazzo: string[]): Array<{ tipo: Tipo; n: number }> {
+  const conto = new Map<Tipo, number>();
+  for (const id of mazzo) {
+    const c = CARTE[id];
+    if (c?.genere === "creatura" && eBase(id)) conto.set(c.tipo, (conto.get(c.tipo) ?? 0) + 1);
+  }
+  return TIPI.flatMap((tipo) => (conto.has(tipo) ? [{ tipo, n: conto.get(tipo)! }] : []));
+}
+
 const PESO_RARITA = { comune: 0, noncomune: 1, rara: 2 } as const;
 
 /**

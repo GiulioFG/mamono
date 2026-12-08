@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { catalogo } from "../src/asset/catalogo.ts";
 import { BUSTE, carteDellaBusta, type SerieBusta } from "../src/carte/buste.ts";
-import { CARTE, ID_CARTE } from "../src/carte/carte.ts";
+import { CARTE, ID_CARTE, eBase } from "../src/carte/carte.ts";
 import { ID_FORME, formeDellaLinea } from "../src/carte/forme.ts";
 import { CARTE_PER_MAZZO, MAZZI_INIZIALI } from "../src/carte/mazzi.ts";
 import {
   baseDellaVoce,
+  basiPerTipo,
   carteDellaCollezione,
   copertinaMazzo,
   copieLibere,
@@ -77,6 +78,18 @@ describe("editor dei mazzi", () => {
     expect(copertinaMazzo(m.carte)).not.toBeNull();
     expect(copertinaMazzo(["taccuino"])).toBeNull();
     expect(copertinaMazzo([])).toBeNull();
+  });
+
+  it("basi per tipo: solo le basi (non le leggendarie né gli aiuti), nell'ordine dei tipi", () => {
+    expect(basiPerTipo(["muschietto", "favillo", "favillo", "fornace", "taccuino", "carta-che-non-esiste-piu"])).toEqual([
+      { tipo: "brace", n: 2 },
+      { tipo: "germoglio", n: 1 },
+    ]);
+    expect(basiPerTipo([])).toEqual([]);
+    // Un mazzo iniziale: i conti tornano con le basi che ha.
+    const m = MAZZI_INIZIALI[1].carte;
+    expect(basiPerTipo(m).map((x) => x.tipo)).toEqual(tipiPresenti(m));
+    expect(basiPerTipo(m).reduce((s, x) => s + x.n, 0)).toBe(m.filter(eBase).length);
   });
 
   it("la collezione mostra le possedute e le carte nel mazzo", () => {

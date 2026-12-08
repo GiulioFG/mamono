@@ -13,6 +13,7 @@ import {
   SCARTI_NEBBIA,
   TRAMONTO_DAL_GIRO,
   TRAMONTO_PER_GIRO,
+  TURNO_ARRIVO_EVENTO,
 } from "../carte/numeri.ts";
 import {
   abilitaInCampo,
@@ -26,6 +27,7 @@ import {
   giroDi,
   MANA_MASSIMO,
   MANA_RETE,
+  nomeEvento,
   possibili,
   prendi,
   puoAttaccareOra,
@@ -36,8 +38,10 @@ import {
   rallentamentoBloccato,
   risveglioAperto,
   SCONTO_RESISTENZA,
+  testoEvento,
   type Azione,
   type Bersaglio,
+  type Evento,
   type Giocatore,
   type InGioco,
   type Lato,
@@ -317,11 +321,18 @@ export function applicaVoce(vista: StatoDuello, voce: Voce, mossa: Mossa | null)
       }
       g.manaMassimo = Math.min(MANA_MASSIMO, g.manaMassimo + 1);
       g.menoMana = 0;
+      // Le regole spendono la promessa delle Stelle qui, all'inizio del turno (`iniziaTurno`).
+      delete g.stelle;
+      break;
+    case "messaggio":
+      // La promessa delle Stelle cadenti (`stelle`) nasce col suo messaggio, al settimo passo della
+      // fine del turno: la vista la segue perché la gemma della stella la mostri subito, non a
+      // mossa finita. Gli altri messaggi raccontano soltanto.
+      if (voce.evento === "stelle-cadenti") g.stelle = true;
       break;
     // La moneta è solo il sorteggio di chi comincia, che si mostra nella presentazione: dentro il
     // duello non ce ne sono più. Il Tramonto non cambia niente sul tavolo: il bonus si legge dal turno.
     case "attacco":
-    case "messaggio":
     case "moneta":
     case "tramonto":
     case "fine":
@@ -548,6 +559,45 @@ export function abilitaNelColpo(s: StatoDuello, lato: Lato, quanto: number): Abi
   return fuori;
 }
 
+/** Il Branco che ha cambiato un colpo: quanto ha aggiunto e le compagne in panchina che l'hanno fatto. */
+export interface BrancoNelColpo {
+  n: number;
+  lato: Lato;
+  compagne: number[];
+  frase: string;
+  breve: string;
+}
+
+/**
+ * Quanto ha aggiunto il BRANCO (brief §6) al colpo appena registrato, con la stessa logica di
+ * `abilitaNelColpo` e i suoi stessi argomenti: il conto rifatto senza il Branco, e la differenza.
+ * Null se l'attacco non ha il Branco, se non ha cambiato i danni (nessuna compagna, o un colpo che
+ * resta al minimo) o se il conto rifatto non dà `quanto`.
+ *
+ * Sta fuori da `abilitaNelColpo` perché il Branco non è un'abilità: è l'effetto dell'attacco, non
+ * si accende d'ambra (l'ambra è del Risveglio) e non sta nell'elenco che il test del tetto
+ * (`branco-tetto.test.ts`) vuole fatto del solo Focolare.
+ *
+ * Come si spegne: le compagne restano in campo ma prendono l'id di chi attacca, che
+ * `compagniDiTipo` salta. Toglierle dal campo avrebbe spento anche un Focolare in panchina (chi lo
+ * porta è una Brace, cioè una compagna) e la differenza sarebbe finita tutta sul Branco.
+ */
+export function brancoNelColpo(s: StatoDuello, lato: Lato, quanto: number): BrancoNelColpo | null {
+  const g = s.giocatori[lato];
+  const att = g.attiva;
+  const dif = s.giocatori[altro(lato)].attiva;
+  if (!att || !dif || forma(att.carta).attacco.effetto?.e !== "branco") return null;
+  if (calcolaColpo(s, lato, att, dif, s.turno).danno !== quanto) return null;
+  const tipo = forma(att.carta).tipo;
+  const compagne = g.panchina.flatMap((ig, k) => (forma(ig.carta).tipo === tipo ? [k] : []));
+  if (!compagne.length) return null;
+  const giocatori: StatoDuello["giocatori"] = [s.giocatori[0], s.giocatori[1]];
+  giocatori[lato] = { ...g, panchina: g.panchina.map((ig, k) => (compagne.includes(k) ? { ...ig, id: att.id } : ig)) };
+  const n = quanto - calcolaColpo({ ...s, giocatori }, lato, att, dif, s.turno).danno;
+  if (n <= 0) return null;
+  return { n, lato, compagne, frase: `Branco: ${n} danni in più.`, breve: `Branco +${n}` };
+}
+
 // ─────────────────────────────────────────────────────────────────────────────────────────────
 // Le voci dei menu: cosa si può fare con una carta, e perché no
 // ─────────────────────────────────────────────────────────────────────────────────────────────
@@ -713,7 +763,11 @@ function motivoAiuto(s: StatoDuello, lato: Lato, c: CartaAiuto): string {
   }
 }
 
-/** Perché una carta della mano adesso non si può giocare (null = si può). */
+/**
+ * Perché una carta della mano adesso non si può giocare (null = si può). Con l'Arsura una cura dice
+ * l'Arsura anche senza il mana per pagarla: «Costa 2 mana» farebbe credere che col mana si giochi,
+ * e invece resta spenta fino alla fine del duello.
+ */
 export function motivoBloccata(s: StatoDuello, lato: Lato, mano: number): string | null {
   const g = s.giocatori[lato];
   const id = g.mano[mano];
@@ -721,6 +775,8 @@ export function motivoBloccata(s: StatoDuello, lato: Lato, mano: number): string
   if (s.fase !== "turno" || s.diTurno !== lato) return "Non è il tuo turno.";
   if (possibili(s, lato).some((m) => "mano" in m && m.mano === mano)) return null;
   const c = carta(id);
+  const cura = c.genere === "aiuto" && (c.effetto === "cura" || c.effetto === "cura-tutto");
+  if (cura && eventoInVigore(s, "arsura")) return motivoAiuto(s, lato, c);
   if (c.costo > g.mana) return `Costa ${c.costo} mana: ne hai ${g.mana}.`;
   if (c.genere === "creatura") {
     return g.panchina.length >= POSTI_PANCHINA ? `La panchina è piena (${POSTI_PANCHINA} posti).` : "Adesso non si può mettere in campo.";
@@ -920,6 +976,152 @@ export function scrittaTramonto(bonus: number): { titolo: string; sotto: string 
 }
 
 // ─────────────────────────────────────────────────────────────────────────────────────────────
+// Gli eventi, a video (brief del gameplay nuovo, §5)
+//
+// Tutto quello che segue legge `evento` (l'evento ANNUNCIATO) e mai `eventoCoperto`: prima
+// dell'annuncio nessuna classe, attributo o frase deve tradire quale arriverà. Lo controlla un test
+// che cambia l'evento coperto e pretende le stesse risposte.
+// ─────────────────────────────────────────────────────────────────────────────────────────────
+
+/** Il primo giro in cui l'evento vale: quello dopo il turno dell'arrivo. */
+const GIRO_EVENTO = giroDi(TURNO_ARRIVO_EVENTO + 1);
+
+/** La prima lettera maiuscola: `testoEvento` comincia minuscolo, perché nel registro sta dopo i due punti. */
+function maiuscola(t: string): string {
+  return t.charAt(0).toUpperCase() + t.slice(1);
+}
+
+/** Il segno dell'evento accanto al giro: quale, se è già arrivato, e la frase per chi non lo vede. */
+export interface SegnoEvento {
+  evento: Evento;
+  arrivato: boolean;
+  etichetta: string;
+}
+
+/**
+ * Il segno dell'evento accanto all'indicatore del giro (brief §5, «A video»), dall'annuncio alla
+ * fine del duello; null prima. Arrivato dal turno dopo `TURNO_ARRIVO_EVENTO`, e anche durante la
+ * promozione che chiude proprio quel turno: lì l'arrivo è già scritto nel registro (ottavo passo
+ * della fine del turno) ma il turno dopo non è cominciato, e il segno tratteggiato direbbe il falso.
+ * `giaArrivato`: lo schermo lo passa mentre rigioca la voce dell'arrivo, quando la vista è ancora
+ * al turno 4 (uno stato che le regole non lasciano mai vedere: il turno dopo comincia subito).
+ */
+export function segnoEvento(s: StatoDuello, giaArrivato = false): SegnoEvento | null {
+  const e = s.evento;
+  if (!e) return null;
+  const arrivato = giaArrivato || s.turno > TURNO_ARRIVO_EVENTO || (s.turno === TURNO_ARRIVO_EVENTO && s.fase === "promozione" && s.dopoPromozione === "inizio-turno");
+  const quando = arrivato ? "vale fino alla fine del duello" : `arriva alla fine del giro ${GIRO_EVENTO - 1}`;
+  return { evento: e, arrivato, etichetta: `Evento: ${nomeEvento(e)}, ${quando}. Tocca per sapere cosa fa.` };
+}
+
+/**
+ * Cosa dice il foglio che si apre toccando il segno: cosa fa l'evento (le parole delle regole,
+ * `testoEvento`), da quando vale e dove si vede sul tavolo. Righe di testo semplice, che lo schermo
+ * protegge. Le Stelle danno solo il mana (dall'08/12): nessuna riga parla di carte.
+ */
+export function spiegaEvento(s: StatoDuello): { titolo: string; righe: string[] } | null {
+  const segno = segnoEvento(s);
+  if (!segno) return null;
+  const e = segno.evento;
+  const fine = GIRO_EVENTO - 1;
+  const quando = segno.arrivato
+    ? `È arrivato alla fine del giro ${fine}: vale per tutti e due fino alla fine del duello.`
+    : `Arriva alla fine ${giroDi(s.turno) >= fine ? "di questo giro" : "del prossimo giro"} (il ${fine}°) e da lì vale per tutti e due fino alla fine del duello.`;
+  const dove: Record<Evento, string> = {
+    "luna-piena": "Accanto al tuo mana, la gemma della luna è quella in più.",
+    burrasca: "Sulle carte la ritirata segna 0.",
+    arsura: "Borraccia e Acqua di fonte restano spente in mano.",
+    "stelle-cadenti": "Accanto al mana, la stella tratteggiata è il mana promesso; nel turno dopo si accende.",
+  };
+  return {
+    titolo: nomeEvento(e),
+    righe: [`${maiuscola(testoEvento(e))}.`, quando, `Dal giro ${TRAMONTO_DAL_GIRO} vale insieme al Tramonto.`, dove[e]],
+  };
+}
+
+/**
+ * La scritta grande dell'annuncio (fine del turno 2) e dell'arrivo (fine del turno 4). Il titolo
+ * dell'arrivo è la frase del registro senza il punto esclamativo («Arriva l'Arsura», «Arrivano le
+ * Stelle cadenti»): articolo e verbo li sa già la tabella delle regole, e qui non si ripetono.
+ * Sotto, la riga di cosa fa in tutti e due i momenti: chi ha perso l'annuncio la legge all'arrivo.
+ */
+export function scrittaEvento(v: Extract<Voce, { v: "evento" }>): { titolo: string; sotto: string } {
+  if (v.momento === "annuncio") return { titolo: `Alla fine del prossimo giro: ${nomeEvento(v.evento)}`, sotto: `${maiuscola(testoEvento(v.evento))}.` };
+  return { titolo: v.testo.replace(/!$/, ""), sotto: `${maiuscola(testoEvento(v.evento))}. Vale fino alla fine del duello.` };
+}
+
+/** Una gemma del mana: accesa (da spendere), col contorno (del massimo di adesso), spenta (dei turni dopo). */
+export type StatoGemma = "piena" | "vuota" | "chiusa";
+
+/**
+ * Le gemme del mana di un lato. Le normali come sempre; quella dell'EVENTO sta a parte, con la sua
+ * forma (la luna, la stella), perché un 9 sopra il massimo di 8 non sembri un errore:
+ * - Luna piena: dall'annuncio la gemma della luna c'è sempre, tratteggiata finché non arriva
+ *   (`attesa`), poi accesa nel tuo turno finché hai mana: si spende per ultima, così resta in vista
+ *   il più a lungo possibile;
+ * - Stelle cadenti: la stella c'è solo quando serve. Tratteggiata dal messaggio delle Stelle al
+ *   tuo turno dopo (`stelle`, la promessa); accesa in quel turno, se il mana le comprende.
+ *
+ * `registro` serve alle Stelle: nel turno del mana in più le regole hanno già spento la promessa,
+ * e quel mana si riconosce solo dal messaggio delle Stelle fra il tuo turno di prima e questo. Lo
+ * schermo passa il registro VERO, che durante la riproduzione è più avanti della vista: si guarda
+ * solo all'indietro dal turno della vista, quindi quello che viene dopo non conta.
+ */
+export interface GemmeMana {
+  normali: StatoGemma[];
+  evento: { evento: "luna-piena" | "stelle-cadenti"; stato: "piena" | "vuota" | "attesa" } | null;
+  etichetta: string;
+}
+
+/** Vedi `GemmeMana`. Una regola dello schermo, non del gioco: il mana vero è `mana`, intero. */
+export function gemmeMana(s: StatoDuello, lato: Lato, registro: readonly Voce[] = s.registro): GemmeMana {
+  const g = s.giocatori[lato];
+  const tuo = s.diTurno === lato && s.turno > 0;
+  let evento: GemmeMana["evento"] = null;
+  if (s.evento === "luna-piena") {
+    evento = { evento: "luna-piena", stato: !segnoEvento(s)!.arrivato ? "attesa" : tuo && g.mana > 0 ? "piena" : "vuota" };
+  } else if (s.evento === "stelle-cadenti") {
+    // Prima la promessa: nel tuo turno c'è solo dopo il messaggio della fine del turno, quando il
+    // mana di questo turno è già perso e conta quello del prossimo.
+    if (g.stelle) evento = { evento: "stelle-cadenti", stato: "attesa" };
+    else if (tuo && stelleNelTurno(registro, lato, s.turno)) evento = { evento: "stelle-cadenti", stato: g.mana > 0 ? "piena" : "vuota" };
+  }
+  const accese = g.mana - (evento?.stato === "piena" ? 1 : 0);
+  const normali = Array.from({ length: Math.max(MANA_MASSIMO, accese) }, (_, i): StatoGemma => (i < accese ? "piena" : i < g.manaMassimo ? "vuota" : "chiusa"));
+  const nomi = { "luna-piena": "della Luna piena", "stelle-cadenti": "delle Stelle cadenti" } as const;
+  const nota = !evento
+    ? ""
+    : evento.stato === "piena"
+      ? `, uno è ${nomi[evento.evento]}`
+      : evento.stato === "attesa"
+        ? evento.evento === "luna-piena"
+          ? `, dal giro ${GIRO_EVENTO} uno in più per la Luna piena`
+          : ", nel prossimo turno uno in più per le Stelle cadenti"
+        : "";
+  const meno = g.menoMana ? `, ${g.menoMana} in meno al prossimo turno` : "";
+  return { normali, evento, etichetta: `Mana ${g.mana} su ${Math.max(g.mana, g.manaMassimo)}${nota}${meno}.` };
+}
+
+/**
+ * Se il mana del turno `turno` di `lato` comprende quello delle Stelle: c'è un messaggio delle
+ * Stelle per lui fra il suo turno di prima e questo (è la regola di `iniziaTurno`: la promessa si
+ * spende al primo turno dopo il messaggio, e una sola volta).
+ */
+function stelleNelTurno(registro: readonly Voce[], lato: Lato, turno: number): boolean {
+  let i = registro.length - 1;
+  for (; i >= 0; i--) {
+    const v = registro[i];
+    if (v.v === "turno" && v.lato === lato && v.turno === turno) break;
+  }
+  for (let k = i - 1; k >= 0; k--) {
+    const v = registro[k];
+    if (v.v === "turno" && v.lato === lato) return false;
+    if (v.v === "messaggio" && v.lato === lato && v.evento === "stelle-cadenti") return true;
+  }
+  return false;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────────────────────
 // Il trascinamento: dove si può lasciare una carta, e cosa succede
 // ─────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -1055,9 +1257,23 @@ export function opzioniAttacco(s: StatoDuello, lato: Lato): OpzioneAttacco[] {
       previsto: colpo?.danno ?? 0,
       effetto: colpo?.effetto ?? null,
       motivo,
-      testo: testoAttacco(a),
+      testo: [testoAttacco(a), notaArsura(s, att.carta)].filter(Boolean).join(" "),
     },
   ];
+}
+
+/**
+ * La riga che corregge una cura promessa e che l'Arsura (brief §5) non lascia fare: il Rigenera
+ * dell'attacco e la Fotosintesi della risvegliata. Null senza l'Arsura in vigore, o se la forma non
+ * ha né l'uno né l'altra. La leggono il menu dell'attacco e il dettaglio della creatura; la carta
+ * stampata resta com'è, perché dice cosa fa la creatura in generale.
+ */
+export function notaArsura(s: StatoDuello, id: string): string | null {
+  if (!eventoInVigore(s, "arsura")) return null;
+  const f = forma(id);
+  if (f.attacco.effetto?.e === "rigenera") return "C'è l'Arsura: il Rigenera non toglie danni.";
+  if (f.abilita === "fotosintesi") return "C'è l'Arsura: la Fotosintesi non cura.";
+  return null;
 }
 
 export interface OpzioneRitirata {

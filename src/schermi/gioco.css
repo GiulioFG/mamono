@@ -658,6 +658,31 @@ canvas.pixel {
 .carta--piccola .carta-segno-via > span:last-child {
   display: none;
 }
+/*
+ * La ritirata di adesso sulla CARTA IMMAGINE, quando non è quella dipinta (la Burrasca la fa
+ * gratis): in basso a destra, a cavallo del bordo, dove la cromatica (in basso a sinistra) non
+ * arriva. Stessa veste del segno della via; la gemma grigia dello zero è quella dei costi.
+ */
+.carta-ritirata {
+  position: absolute;
+  z-index: 3;
+  bottom: var(--carta-margine);
+  right: calc(var(--carta-margine) * -1);
+  transform: translateY(100%);
+  display: flex;
+  align-items: center;
+  gap: 0.3em;
+  padding: 0.12em 0.3em 0.12em 0.5em;
+  border: 0.12em solid var(--carta);
+  border-radius: 1em;
+  background: var(--inchiostro);
+  color: var(--carta);
+  font-size: clamp(9px, calc(var(--w) / 15), 15px);
+  font-weight: 800;
+  line-height: 1.2;
+  white-space: nowrap;
+  pointer-events: none;
+}
 
 /*
  * LA CROMATICA. Il segno ✦ (col nome sulle carte grandi) in basso a sinistra, a cavallo del

@@ -58,8 +58,9 @@ tutorial, niente dialoghi, niente da percorrere a piedi: dal titolo al primo due
   si tiene sempre.
 - I **mazzi**: 20 carte, una copia per carta, almeno 4 basi, meglio 7 o 8 (le leggendarie non
   contano come basi, e se ne possono mettere quante se ne hanno). Ci sono quattro posti; si gioca
-  con quello «in uso». L'editor ha le regole in cima alla colonna del mazzo, e la carta in grande
-  di una base ha «Le sue forme». L'**album** mostra le 41 carte (18 basi, 3 leggendarie, 20
+  con quello «in uso». L'editor ha le regole in cima alla colonna del mazzo, con sotto il conto
+  delle **basi per tipo** (il segno del tipo e quante: serve al Branco), e la carta in grande di
+  una base ha «Le sue forme». L'**album** mostra le 41 carte (18 basi, 3 leggendarie, 20
   aiuti): quelle che hai, quelle solo viste (in mano a un avversario) e quelle ancora coperte. Le
   forme evolute non sono carte: si hanno tutte appena si ha la base. Toccando una base si vedono le
   sue forme, che dipende dal suo **ruolo** (scritto sulla carta accanto al tipo, e nell'editor):
@@ -115,6 +116,17 @@ dopo (attacchi gratis, preparazione coperta, mazzi da 4 basi) in `docs/brief-gam
 - **Il Tramonto**: dall'8° giro ogni attacco all'attiva fa 40 in più, e 40 in più a ogni giro. Fa
   finire le partite lente con i KO prima che finiscano i mazzi. Quando comincia lo dice una
   scritta grande; accanto alla barra dei messaggi c'è sempre il giro, e dal Tramonto il bonus.
+- **Gli eventi**: uno per duello, fra quattro, sempre a sorpresa (lo sceglie il seme del duello:
+  prima dell'annuncio non lo sa nessuno, nemmeno l'avversario). Si **annuncia alla fine del 1°
+  giro** e **arriva alla fine del 2°**: da lì vale per tutti e due fino alla fine, e dall'8° giro
+  insieme al Tramonto. **Luna piena**: un mana in più a ogni turno, fino a 9 (dopo le penalità).
+  **Burrasca**: la ritirata è gratis (sempre una per turno), ma alla fine di ogni turno l'attiva
+  di chi ha giocato prende 10 danni. **Arsura**: niente cure, cioè Rigenera e Fotosintesi non
+  tolgono danni e Borraccia e Acqua di fonte non si giocano (le Erbe sì: tolgono condizioni).
+  **Stelle cadenti**: chi subisce un KO ha un mana in più nel suo prossimo turno, fino a 9, uno
+  solo anche dopo due KO; solo il mana, nessuna carta.
+- **Il Branco**: l'effetto d'attacco di sei forme Aggro, una per tipo. +10 danni per ogni altra
+  tua creatura in campo dello stesso tipo di chi attacca, panchina compresa, al massimo +30.
 - **Niente monete**: dentro il duello niente dipende dalla sorte. Le **condizioni** (solo
   sull'attiva; tornare in panchina o evolvere le toglie) sono tre: **avvelenata** 10 danni a ogni
   fine turno; **addormentata** non attacca né si ritira nel suo prossimo turno, poi si sveglia;
@@ -161,6 +173,28 @@ Piove su di te a fine turno; Pesciolini pulitori quando ferma una condizione) ch
 accende d'ambra, il nome sale dalla creatura e la barra dei messaggi e il registro dicono cosa ha
 fatto («Roccia madre: 10 danni in meno.»). La luce è ferma, quindi si vede anche con «riduci
 movimento».
+
+**Gli eventi a video.** All'annuncio una scritta grande («Alla fine del prossimo giro: Luna
+piena») e, accanto al giro, il **segno dell'evento**, nella stessa veste del segno della via: una
+luna coi crateri, tre raffiche di vento, una goccia crepata, una stella con la scia. Fino
+all'arrivo il segno è tratteggiato e sbiadito; alla fine del 2° giro una seconda scritta («Arriva
+la Luna piena», «Arriva l'Arsura», «Arrivano le Stelle cadenti») e il segno si riempie, fino alla
+fine. Toccandolo, o arrivandoci con le frecce e premendo A, si apre un foglio con cosa fa, da
+quando e dove si vede sul tavolo. Le scritte vanno col ritmo scelto e con «riduci movimento», e si
+fermano con la pausa. Dove si vede:
+- **Luna piena**: accanto alle gemme del mana la gemma della luna, la nona, tratteggiata finché
+  non arriva; nel tuo turno si spende per ultima;
+- **Stelle cadenti**: dopo un KO una stella tratteggiata accanto al mana dice il mana promesso, e
+  nel turno dopo si accende;
+- **Burrasca**: dentro il duello le carte segnano la ritirata a 0 (sulla carta col disegno un
+  contrassegno sul bordo); fuori dal duello il costo resta quello stampato;
+- **Arsura**: Borraccia e Acqua di fonte restano spente in mano, col motivo; il menu dell'attacco e
+  il foglio della creatura dicono che il Rigenera e la Fotosintesi non curano.
+
+Il **Branco** sulla carta è una riga dell'attacco come gli altri effetti. Nel duello, quando cambia
+un colpo, chi attacca e le compagne in panchina che l'hanno fatto si accendono del colore del loro
+tipo, da chi attacca sale «Branco +20» e la barra dei messaggi lo dice («Branco: 20 danni in
+più.»). Se il colpo non cambia (nessuna compagna in campo), non si dice niente.
 
 Le carte si possono anche **trascinare** dove vanno, senza passare dal menu: appena la prendi si
 illuminano i posti dove può andare, e la barra dei messaggi dice cosa succede lasciandola lì.

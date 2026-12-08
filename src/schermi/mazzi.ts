@@ -8,6 +8,7 @@ import { TIPI, type Tipo } from "../motore/tipi.ts";
 import { esc, html, torna, vai, type Dopo, type Schermata } from "./app.ts";
 import { RUOLO_IN_BREVE, htmlArte, htmlCarta, htmlMana, htmlTipo } from "./carta-vista.ts";
 import {
+  basiPerTipo,
   carteDellaCollezione,
   copertinaMazzo,
   filtraCarte,
@@ -256,13 +257,19 @@ const editor: Schermata = (sezione, dati: DatiEditor) => {
     // Le basi contano per il minimo del mazzo, le leggendarie no: si dicono separate.
     const basi = carte.filter((id) => Object.hasOwn(CARTE, id) && eBase(id)).length;
     const creature = gruppi[0].totale;
-    const riassunto = `Basi ${basi}/${BASI_MINIME} · Leggendarie ${creature - basi} · Aiuti ${gruppi[1].totale}`;
+    // Le basi per tipo (brief del gameplay nuovo, §6), subito sotto il riassunto: il segno del tipo
+    // e il numero, che stanno su una riga anche sul telefono. Le sinergie (Branco, le abilità)
+    // premiano tre creature dello stesso tipo, e qui si vede quanti ne hai senza contarli.
+    const perTipo = basiPerTipo(carte)
+      .map(({ tipo, n }) => `<span class="editor-tipo" role="img" aria-label="${n} ${n === 1 ? "base" : "basi"} ${nomeTipo(tipo)}">${htmlTipo(tipo)}<b>${n}</b></span>`)
+      .join("");
+    const riassunto = `<p class="editor-riassunto">Basi ${basi}/${BASI_MINIME} · Leggendarie ${creature - basi} · Aiuti ${gruppi[1].totale}</p>${perTipo ? `<p class="editor-tipi"><small>Basi per tipo</small>${perTipo}</p>` : ""}`;
     sezione.querySelector(".editor-stato")!.innerHTML = problemi.length
-      ? `<p class="editor-riassunto">${riassunto}</p><ul class="editor-problemi">${problemi
+      ? `${riassunto}<ul class="editor-problemi">${problemi
           .slice(0, 4)
           .map((x) => `<li>${esc(x)}</li>`)
           .join("")}${problemi.length > 4 ? `<li>…e altri ${problemi.length - 4}.</li>` : ""}</ul>`
-      : `<p class="editor-riassunto">${riassunto}</p><p class="editor-ok">✓ Il mazzo è pronto: puoi salvarlo.</p>`;
+      : `${riassunto}<p class="editor-ok">✓ Il mazzo è pronto: puoi salvarlo.</p>`;
     sezione.querySelector<HTMLButtonElement>(".editor-togli-tutto")!.disabled = n === 0;
     elenco.innerHTML = n
       ? gruppi

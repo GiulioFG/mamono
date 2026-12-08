@@ -299,6 +299,13 @@ export interface OpzioniCarta {
   ignota?: boolean;
   /** Vedi `QualeAspetto`: di norma non si passa, e la carta si veste come l'hai scelta tu. */
   aspetto?: QualeAspetto;
+  /**
+   * Quanto costa la ritirata adesso, se non è quella stampata (`COSTO_RITIRATA`): lo passa solo il
+   * duello, con la Burrasca (0). Fuori dal duello (album, collezione, editor) non si passa, e la
+   * carta dice il costo normale. Sulla provvisoria cambia il numero; sulla carta col disegno, che
+   * il numero ce l'ha dipinto, compare un contrassegno sul bordo, come «nuova!».
+   */
+  ritirata?: number;
   classe?: string;
 }
 
@@ -338,7 +345,13 @@ export function htmlCarta(id: string, o: OpzioniCarta = {}): string {
       : f.via
         ? `<span class="carta-segno-via">${htmlSegnoVia(f.via, f.fase)}<span> ${NOMI_VIA[f.via]} ${f.fase}</span></span>`
         : `<span class="carta-segno-via">${htmlSegnoRisveglio("", "")}<span> Risveglio</span></span>`;
-    return `<article ${attr}>${img(im.url, nome, `carta-img${im.ricolorata ? " ricolorata" : ""}`, "", o.pigra)}${via}${segno}${nuova}</article>`;
+    // Sulle carte piccole (la mano) no: là il disegno è un francobollo, e il costo vero lo dice il
+    // menu della ritirata.
+    const ritirata =
+      cr && !o.piccola && o.ritirata !== undefined && o.ritirata !== COSTO_RITIRATA
+        ? `<span class="carta-ritirata" title="Ritirata adesso: ${o.ritirata} mana">ritirata ${htmlMana(o.ritirata)}</span>`
+        : "";
+    return `<article ${attr}>${img(im.url, nome, `carta-img${im.ricolorata ? " ricolorata" : ""}`, "", o.pigra)}${via}${segno}${nuova}${ritirata}</article>`;
   }
 
   // La carta provvisoria: la carta vuota coi numeri. Una forma al posto del costo ha il segno della
@@ -383,7 +396,7 @@ export function htmlCarta(id: string, o: OpzioniCarta = {}): string {
       <footer class="carta-piede">
         <span><small>debolezza</small>${htmlTipo(cr.debolezza)}<b>×2</b></span>
         <span><small>resistenza</small>${cr.resistenza ? `${htmlTipo(cr.resistenza)}<b>−${SCONTO_RESISTENZA}</b>` : "<span>—</span>"}</span>
-        <span><small>ritirata</small>${htmlMana(COSTO_RITIRATA)}</span>
+        <span><small>ritirata</small>${htmlMana(o.ritirata ?? COSTO_RITIRATA)}</span>
       </footer>`;
   } else {
     corpo = `<p class="carta-sotto">Aiuto</p><p class="carta-testo">${esc((c as CartaAiuto).testo)}</p>`;

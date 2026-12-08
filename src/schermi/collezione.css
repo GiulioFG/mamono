@@ -1325,6 +1325,27 @@
   font-size: 0.76rem;
   color: var(--inchiostro-2);
 }
+/* Le basi per tipo: una riga di segni del tipo col numero accanto, che va a capo da sola se serve. */
+.editor-tipi {
+  margin: 4px 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 10px;
+  font-size: 0.8rem;
+  color: var(--inchiostro-2);
+}
+.editor-tipi small {
+  font-size: 0.92em;
+}
+.editor-tipo {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+.editor-tipo b {
+  color: var(--inchiostro);
+}
 .editor-problemi {
   margin: 6px 0 0;
   padding-left: 1.1em;

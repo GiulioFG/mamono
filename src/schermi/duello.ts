@@ -11,6 +11,7 @@ import { forma } from "../carte/forme.ts";
 import { mossaIA, preparaIA } from "../duello/ia.ts";
 import {
   basiInMano,
+  costoRitirata,
   esegui,
   nuovoDuello,
   possibili,
@@ -26,7 +27,20 @@ import {
 import { htmlRitrattoPersonaggio } from "../grafica/ritratto-personaggio.ts";
 import { esc, vai, type Dopo, type Schermata } from "./app.ts";
 import { aspettoDelLato, htmlBusta, htmlCarta, htmlDorso, htmlSigillo, urlCarta } from "./carta-vista.ts";
-import { ZONE, creaTavolo, disegnaCampo, disegnaMano, elementoCreatura, elementoMano, ultimoPremio, type Disegno, type Tavolo, type Zona } from "./duello-campo.ts";
+import {
+  ZONE,
+  aggiornaEvento,
+  creaTavolo,
+  disegnaCampo,
+  disegnaMano,
+  elementoCreatura,
+  elementoMano,
+  htmlSegnoEvento,
+  ultimoPremio,
+  type Disegno,
+  type Tavolo,
+  type Zona,
+} from "./duello-campo.ts";
 import { FogliDuello, type Modo } from "./duello-fogli.ts";
 import { Trascinamento, type Meta, type Presa } from "./duello-trascina.ts";
 import { DURATE, annuncio, bagliore, cartaInMostra, entra, gira, moneta, numero, pop, scossa, slancio, striscione, svanisci, vola } from "./duello-effetti.ts";
@@ -47,6 +61,7 @@ import {
   abilitaDellaVoce,
   abilitaNelColpo,
   applicaVoce,
+  brancoNelColpo,
   durataVoce,
   esitoPerTe,
   formeRaggiungibili,
@@ -58,9 +73,12 @@ import {
   primaDelleVoci,
   rilasciMano,
   rilasciPanchina,
+  scrittaEvento,
   scrittaTramonto,
+  segnoEvento,
   suonoDi,
   type AbilitaNelColpo,
+  type BrancoNelColpo,
   type Mossa,
   type Rilascio,
 } from "./duello-vista.ts";
@@ -699,11 +717,12 @@ class SchermoDuello {
   private async mostraVoce(v: Voce, mossa: Mossa | null): Promise<void> {
     this.saltato = false;
     this.spegniAbilita();
-    // Le abilità che hanno cambiato il colpo si cercano sulla vista di PRIMA del colpo, cioè adesso.
-    const spiegate = this.abilitaDelColpo(v);
-    const frasi = spiegate.map((x) => x.frase).join(" ");
+    // Le abilità e il Branco che hanno cambiato il colpo si cercano sulla vista di PRIMA del colpo,
+    // cioè adesso. Il Branco si dice per primo: è l'attacco di chi colpisce.
+    const { abilita: spiegate, branco } = this.colpoSpiegato(v);
+    const frasi = [branco?.frase ?? "", ...spiegate.map((x) => x.frase)].filter(Boolean).join(" ");
     const R = ritardoMosse() / 700;
-    const durata = (spiegate.length ? Math.max(DURATA_ABILITA, durataVoce(v, false)) : durataVoce(v, v.lato === 0 && mossa?.lato === 0)) * R;
+    const durata = (frasi ? Math.max(DURATA_ABILITA, durataVoce(v, false)) : durataVoce(v, v.lato === 0 && mossa?.lato === 0)) * R;
     const inizio = performance.now();
     const t = this.t;
     this.registra(v, frasi);
@@ -765,7 +784,7 @@ class SchermoDuello {
         if (lato === null) break;
         const el = elementoCreatura(t, lato, v.posto);
         if (lato === 1 && v.v === "evolve" && el) {
-          const html = htmlCarta(v.carta, { aspetto: aspettoDelLato(lato) });
+          const html = htmlCarta(v.carta, { aspetto: aspettoDelLato(lato), ritirata: costoRitirata(this.vista) });
           const mostra = Math.max(800, durata * 0.6);
           const grande = cartaInMostra(t.strato, html, mostra);
           await this.aspetta(mostra * 0.8);
@@ -777,7 +796,7 @@ class SchermoDuello {
         }
         applica();
         bagliore(t.strato, elementoCreatura(t, lato, v.posto));
-        if (lato === 1 && v.v === "regressione") cartaInMostra(t.strato, htmlCarta(v.carta, { aspetto: aspettoDelLato(lato) }), Math.max(900, durata * 0.95));
+        if (lato === 1 && v.v === "regressione") cartaInMostra(t.strato, htmlCarta(v.carta, { aspetto: aspettoDelLato(lato), ritirata: costoRitirata(this.vista) }), Math.max(900, durata * 0.95));
         // Il Risveglio porta in campo un'abilità: il suo nome sale dalla creatura appena cambiata.
         const nuova = abilitaDellaVoce(v);
         if (nuova) this.annunciaAbilita([{ abilita: nuova, lato, breve: nomeAbilita(nuova), posti: [v.posto] }]);
@@ -804,6 +823,19 @@ class SchermoDuello {
         pop(t.giro);
         break;
       }
+      case "evento": {
+        // L'annuncio (fine del turno 2) e l'arrivo (fine del turno 4), una volta sola ciascuno: la
+        // scritta grande col segno, e il segno accanto al giro che compare o si accende mentre la
+        // scritta è su. La scritta si ferma con la pausa (`fermaConLaPausa`): un riquadro aperto
+        // la coprirebbe, e chiudendolo non ci sarebbe più.
+        const sc = scrittaEvento(v);
+        const anim = annuncio(t.strato, sc.titolo, sc.sotto, `du-annuncio--evento du-annuncio--${v.evento}`, Math.max(1400, durata), htmlSegnoEvento(v.evento, "du-annuncio-segno", ""));
+        this.fermaConLaPausa(anim);
+        applica();
+        if (v.momento === "arrivo") aggiornaEvento(t.evento, segnoEvento(this.vista, true));
+        pop(t.evento);
+        break;
+      }
       case "danno": {
         if (lato === null) break;
         applica();
@@ -813,6 +845,7 @@ class SchermoDuello {
           scossa(el, v.effetto === "debolezza");
           if (v.effetto) setTimeout(() => numero(t.strato, el, v.effetto === "debolezza" ? "Punto debole!" : "Resiste", "nota-effetto"), 220);
         }
+        if (branco) this.annunciaBranco(branco);
         if (spiegate.length) this.annunciaAbilita(spiegate);
         break;
       }
@@ -875,12 +908,50 @@ class SchermoDuello {
     await this.aspetta(Math.max(0, durata - (performance.now() - inizio)));
   }
 
-  /** Le abilità che hanno cambiato il colpo di questa voce (vedi `colpoDi` e `passoDelColpo`), o nessuna. */
-  private abilitaDelColpo(v: Voce): AbilitaNelColpo[] {
+  /**
+   * Cosa ha cambiato il colpo di questa voce (vedi `colpoDi` e `passoDelColpo`): le abilità e il
+   * Branco, o niente. Va chiamata una volta per voce, in ordine: segue il filo del colpo.
+   */
+  private colpoSpiegato(v: Voce): { abilita: AbilitaNelColpo[]; branco: BrancoNelColpo | null } {
     const passo = passoDelColpo(v, this.colpoDi);
     this.colpoDi = passo.chi;
-    if (passo.colpo === null || v.v !== "danno") return [];
-    return abilitaNelColpo(this.vista, passo.colpo, v.quanto) ?? [];
+    if (passo.colpo === null || v.v !== "danno") return { abilita: [], branco: null };
+    return { abilita: abilitaNelColpo(this.vista, passo.colpo, v.quanto) ?? [], branco: brancoNelColpo(this.vista, passo.colpo, v.quanto) };
+  }
+
+  /**
+   * Il Branco che ha cambiato un colpo: chi attacca e le compagne che l'hanno fatto si accendono
+   * del colore del loro tipo (`cr--branco`; non d'ambra, che dice un'abilità del Risveglio, e il
+   * Branco è l'effetto dell'attacco), e da chi attacca sale «Branco +10». Come per le abilità la
+   * luce è ferma (si vede anche con «riduci movimento») e la spegne `spegniAbilita`.
+   */
+  private annunciaBranco(b: BrancoNelColpo): void {
+    const t = this.t;
+    const att = elementoCreatura(t, b.lato, "attiva");
+    const els = [att, ...b.compagne.map((k) => elementoCreatura(t, b.lato, k))].filter((x): x is HTMLElement => !!x);
+    for (const el of els) el.classList.add("cr--branco");
+    this.accese.push(...els);
+    if (att) window.setTimeout(() => numero(t.strato, att, b.breve, "abilita branco"), 300);
+  }
+
+  /**
+   * Ferma una scritta che va letta (l'evento) finché la pausa dura: la pausa, il registro o un
+   * dettaglio aprono un riquadro sopra al tavolo, e senza questo la scritta finiva sotto il
+   * riquadro e chiudendolo non c'era più. Si guarda a ogni fotogramma finché la scritta è in scena.
+   */
+  private fermaConLaPausa(anim: Animation): void {
+    const guarda = async () => {
+      while (this.vivo && anim.playState !== "finished" && anim.playState !== "idle") {
+        if (this.fogli.inPausa) {
+          anim.pause();
+          await this.attendiPausa();
+          if (!this.vivo) return;
+          anim.play();
+        }
+        await new Promise((r) => requestAnimationFrame(r));
+      }
+    };
+    void guarda();
   }
 
   /**
@@ -903,9 +974,9 @@ class SchermoDuello {
     }
   }
 
-  /** Spegne la luce ambra accesa da `annunciaAbilita`: la voce che l'aveva accesa è finita. */
+  /** Spegne le luci accese da `annunciaAbilita` e `annunciaBranco`: la voce che le aveva accese è finita. */
   private spegniAbilita(): void {
-    for (const el of this.accese.splice(0)) el.classList.remove("cr--abilita");
+    for (const el of this.accese.splice(0)) el.classList.remove("cr--abilita", "cr--branco");
   }
 
   /** Ridisegna il tavolo da `vista` (mano compresa) e rimette il fuoco dov'era. */
@@ -914,7 +985,11 @@ class SchermoDuello {
     // `preparaForme`). Dallo stato vero e non dalla vista, che durante le animazioni resta indietro.
     preparaForme(formeRaggiungibili(this.s).flatMap(({ id, lato }) => urlCarta(id, aspettoDelLato(lato)) ?? []));
     const promozione = this.modo === "promozione" || (this.vista.fase === "promozione" && this.vista.daPromuovere.includes(0));
-    const d = disegnaCampo(this.t, this.vista, promozione ? { vuotaAttiva: ["Chi entra?", "scegli dalla panchina"] } : { coperte: this.coperte });
+    // Il registro VERO, per la gemma delle Stelle: quello della vista resta alla mossa di prima.
+    const d = disegnaCampo(this.t, this.vista, {
+      ...(promozione ? { vuotaAttiva: ["Chi entra?", "scegli dalla panchina"] as [string, string] } : { coperte: this.coperte }),
+      registro: this.s.registro,
+    });
     const mano = this.vista.giocatori[0].mano;
     if (this.modo === "scelta") {
       const giocabili = new Set(mano.map((_, i) => i).filter((i) => motivoBloccata(this.s, 0, i) === null));
@@ -1147,8 +1222,11 @@ class SchermoDuello {
     if (el?.dataset.zona && e.detail > 0) this.mettiFuoco(el, false);
     const comando = el?.dataset.comando;
     if (this.modo === "intro" || this.modo === "riproduzione") {
+      // Il segno dell'evento si legge anche mentre l'avversario gioca: come il registro, apre un
+      // riquadro che ferma la riproduzione.
       if (comando === "menu") this.fogli.menuPausa();
       else if (comando === "registro") this.fogli.apriRegistro();
+      else if (comando === "evento") this.fogli.spiegaEvento();
       else this.saltaAttesa();
       return;
     }
@@ -1178,6 +1256,7 @@ class SchermoDuello {
   private comando(c: string): void {
     if (c === "menu") this.fogli.menuPausa();
     else if (c === "registro") this.fogli.apriRegistro();
+    else if (c === "evento") this.fogli.spiegaEvento();
     else if (c === "pronto") void this.confermaPreparazione().catch((e: unknown) => this.guasto(e));
     else if (c === "fine-turno") this.fogli.chiediFineTurno();
     else if (c === "avanti") this.saltaAttesa();

@@ -320,14 +320,16 @@ export function cartaInMostra(strato: HTMLElement, contenuto: string, ms: number
 }
 
 /**
- * Una scritta grande attraverso il tavolo, con una riga sotto: il Tramonto quando comincia. Come lo
- * striscione si apre in altezza e si chiude, ma resta `ms` (la si deve leggere: dice quanto vale);
- * con «riduci movimento» compare e scompare soltanto.
+ * Una scritta grande attraverso il tavolo, con una riga sotto: il Tramonto quando comincia, l'evento
+ * quando si annuncia e quando arriva. Come lo striscione si apre in altezza e si chiude, ma resta
+ * `ms` (la si deve leggere: dice quanto vale); con «riduci movimento» compare e scompare soltanto.
+ * `segno`: un disegno sopra il titolo (HTML già sicuro, quello dell'evento). Restituisce
+ * l'animazione, per chi la vuole fermare con la pausa.
  */
-export function annuncio(strato: HTMLElement, titolo: string, sotto: string, classe: string, ms: number): void {
+export function annuncio(strato: HTMLElement, titolo: string, sotto: string, classe: string, ms: number, segno = ""): Animation {
   const el = document.createElement("div");
   el.className = `du-annuncio ${classe}`;
-  el.innerHTML = `<span class="du-annuncio-titolo"></span><span class="du-annuncio-sotto"></span>`;
+  el.innerHTML = `${segno}<span class="du-annuncio-titolo"></span><span class="du-annuncio-sotto"></span>`;
   el.querySelector(".du-annuncio-titolo")!.textContent = titolo;
   el.querySelector(".du-annuncio-sotto")!.textContent = sotto;
   strato.append(el);
@@ -344,6 +346,7 @@ export function annuncio(strato: HTMLElement, titolo: string, sotto: string, cla
     { duration: ms, easing: "ease-out" },
   );
   void fine(anim).then(() => el.remove());
+  return anim;
 }
 
 /**

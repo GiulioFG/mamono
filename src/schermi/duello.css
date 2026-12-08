@@ -429,6 +429,14 @@
  * durata della voce. Una luce ferma, niente animazione: si vede uguale con «riduci movimento».
  * Viene dopo `pronta` e `protetta` perché per quel momento conta più di loro.
  */
+/* Il Branco che cambia un colpo (`annunciaBranco`): chi attacca e le compagne, nel colore del loro
+   tipo. Prima della regola dell'ambra: una compagna che porta il Focolare resta ambra. */
+.cr.cr--branco {
+  box-shadow:
+    0 3px 0 #0a0b16,
+    0 0 0 3px var(--tipo),
+    0 0 16px color-mix(in srgb, var(--tipo) 75%, transparent);
+}
 .cr.cr--abilita {
   box-shadow:
     0 3px 0 #0a0b16,
@@ -611,6 +619,58 @@
 .du-gemma.chiusa {
   border-color: rgba(255, 255, 255, 0.14);
 }
+/*
+ * La gemma del mana in più degli eventi (`gemmeMana`): a destra delle altre, alta quanto le due
+ * righe, col disegno dell'evento (la luna, la stella) al posto del tondo. Accesa = da spendere;
+ * col contorno = c'è, ma adesso non hai niente da spendere; tratteggiata = in arrivo (la Luna
+ * annunciata, la promessa delle Stelle). Tre stati che si leggono dalla forma, non solo dal colore.
+ * Fuori dalla griglia (assoluta, a destra): come quinta colonna allargava le gemme oltre il
+ * segnapunti, che è largo fisso e centrato, e il bordo del tavolo tagliava la prima colonna delle
+ * tue. A destra di tutti e due i segnapunti c'è spazio vuoto: il tuo sta a sinistra della tua
+ * attiva, quello dell'avversario subito a destra della sua.
+ */
+.du-mana-gemme {
+  position: relative;
+}
+.du-gemma-evento {
+  position: absolute;
+  left: 100%;
+  top: 50%;
+  transform: translateY(-50%);
+  margin-left: 4px;
+  font-size: 15px;
+  line-height: 0;
+}
+.du-gemma-evento .segno-evento {
+  width: 1.55em;
+  height: 1.14em;
+}
+.du-gemma-evento.piena .segno-evento {
+  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--via) 80%, transparent));
+}
+.du-gemma-evento.vuota .segno-via-sagoma,
+.du-gemma-evento.vuota .segno-evento-linea {
+  fill: rgba(255, 255, 255, 0.06);
+  stroke: #6f8fc7;
+}
+.du-gemma-evento.vuota .segno-evento-ombra {
+  fill: none;
+}
+.du-gemma-evento.attesa .segno-via-sagoma {
+  fill: none;
+  stroke: var(--carta-3);
+  stroke-width: 1.4;
+  stroke-dasharray: 2.4 1.8;
+}
+.du-gemma-evento.attesa .segno-evento-ombra,
+.du-gemma-evento.attesa .segno-evento-fondo {
+  display: none;
+}
+.du-gemma-evento.attesa .segno-evento-linea {
+  stroke: var(--carta-3);
+  stroke-width: 1.4;
+  stroke-dasharray: 2.4 1.8;
+}
 .du-mana-scritta,
 .du-premi small {
   font-size: 0.62rem;
@@ -746,6 +806,79 @@
 }
 .du-giro.tramonto small {
   opacity: 1;
+}
+/*
+ * Il SEGNO DELL'EVENTO accanto al giro (`aggiornaEvento` in duello-campo.ts): un bottone grande
+ * quanto il giro, col disegno dell'evento. Tratteggiato e velato dall'annuncio all'arrivo, pieno
+ * da lì alla fine. Nascosto (e vuoto) prima dell'annuncio.
+ */
+.du-evento {
+  flex: none;
+  align-self: center;
+  min-height: 52px;
+  min-width: 46px;
+  display: grid;
+  place-items: center;
+  padding: 4px 6px;
+  border: 3px solid var(--inchiostro);
+  border-radius: 6px;
+  background: var(--notte-2);
+  box-shadow: 0 3px 0 var(--inchiostro);
+  font-size: 22px;
+  line-height: 0;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.du-evento[hidden] {
+  display: none;
+}
+.du-evento:hover {
+  filter: brightness(1.12);
+}
+.du-evento--annunciato {
+  border-style: dashed;
+  border-color: var(--carta-3);
+  background: transparent;
+  box-shadow: none;
+}
+.du-evento--annunciato .segno-evento {
+  opacity: 0.6;
+}
+/* I colori dei quattro eventi: aiutano e basta, perché ognuno ha la sua sagoma. Con due classi,
+   per vincere sul grigio di `.segno-via` qualunque sia l'ordine dei fogli di stile. */
+.segno-via.segno-evento--luna-piena {
+  --via: #dfe6f5;
+}
+.segno-via.segno-evento--burrasca {
+  --via: #7fc4e8;
+}
+.segno-via.segno-evento--arsura {
+  --via: #d2693c;
+}
+.segno-via.segno-evento--stelle-cadenti {
+  --via: #ffe27a;
+}
+.segno-evento-ombra {
+  fill: rgba(18, 17, 26, 0.24);
+}
+.segno-evento-fondo,
+.segno-evento-linea,
+.segno-evento-crepa {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.segno-evento-fondo {
+  stroke: #12111a;
+  stroke-width: 4.6;
+}
+.segno-evento-linea {
+  stroke: var(--via);
+  stroke-width: 2.2;
+}
+.segno-evento-crepa {
+  stroke: #12111a;
+  stroke-width: 1.6;
 }
 /* Il mezzo sole che tramonta: un semicerchio sopra la riga dell'orizzonte. */
 .du-giro.tramonto .du-giro-sole {
@@ -1312,6 +1445,32 @@
   margin: 0 0 10px;
   font-size: 0.85rem;
 }
+/* Il riquadro del segno dell'evento (`spiegaEvento` in duello-fogli.ts). */
+.du-evento-foglio {
+  width: min(90vw, 380px);
+}
+.du-evento-foglio h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 8px;
+  font-size: 1.1rem;
+}
+.du-evento-foglio h2 small {
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  opacity: 0.7;
+}
+.du-evento-foglio-segno {
+  font-size: 30px;
+}
+.du-evento-foglio p {
+  margin: 0 0 8px;
+  font-size: 0.86rem;
+  line-height: 1.38;
+}
 .du-regole {
   padding-left: 1.1em;
   margin: 0 0 12px;
@@ -1589,6 +1748,10 @@
   text-shadow: none;
   box-shadow: 0 3px 0 var(--inchiostro);
 }
+/* Il Branco non è un'abilità del Risveglio: la stessa etichetta, color carta invece che ambra. */
+.du-numero.abilita.branco {
+  background: var(--carta);
+}
 /* Dalla panchina la scritta parte dentro la carta e non sopra: salendo, dal −34 px finirebbe
    sull'attiva che sta appena sopra la tua panchina, e la coprirebbe per tutto l'annuncio. */
 .du-numero.abilita.abilita--panchina {
@@ -1747,6 +1910,39 @@
 .du-annuncio--tramonto {
   background: linear-gradient(180deg, #ffd56b, #f0763c 60%, #b2477a);
   color: #1b0f1f;
+}
+/*
+ * L'annuncio e l'arrivo dell'evento: il segno grande sopra, il titolo più piccolo di quello del
+ * Tramonto (è una frase, non una parola: in maiuscolo a 3,4rem andava su quattro righe sul
+ * telefono) e lo sfondo della notte col colore dell'evento sul bordo.
+ */
+.du-annuncio--evento {
+  background: linear-gradient(180deg, var(--notte-2), #0e0d1a);
+  color: var(--carta);
+  border-color: var(--via-evento, #0a0b16);
+}
+.du-annuncio--luna-piena {
+  --via-evento: #dfe6f5;
+}
+.du-annuncio--burrasca {
+  --via-evento: #7fc4e8;
+}
+.du-annuncio--arsura {
+  --via-evento: #d2693c;
+}
+.du-annuncio--stelle-cadenti {
+  --via-evento: #ffe27a;
+}
+.du-annuncio--evento .du-annuncio-titolo {
+  font-size: clamp(1.25rem, 5.6vw, 2.1rem);
+  letter-spacing: 0.03em;
+  line-height: 1.12;
+  color: var(--via-evento);
+  text-shadow: 0 2px 0 #0a0b16;
+}
+.du-annuncio-segno {
+  font-size: clamp(38px, 11vw, 56px);
+  margin-bottom: 4px;
 }
 .du-annuncio--tramonto .du-annuncio-titolo {
   color: #fff8e6;
