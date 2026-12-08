@@ -332,6 +332,21 @@
   .col-forme-base .col-aspetti {
     flex: 1 1 200px;
   }
+  /* Il Risveglio sta sotto la base, sulla riga intera e largo quanto lei (`formeDellaBase`). */
+  .col-forme-via--risveglio {
+    display: flex;
+    grid-column: 1 / -1;
+    grid-row: auto;
+  }
+  .col-forme-via--risveglio .col-forme-tessera {
+    width: min(100%, 380px);
+  }
+}
+.col-forme-via--risveglio h3 {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.35em;
 }
 
 /* ── Scelta del primo mazzo ─────────────────────────────────────────────────────────────── */

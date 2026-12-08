@@ -86,7 +86,7 @@ const album: Schermata = (sezione, dati) => {
     const c = carta(id);
     const vista = eCartaBase(id)
       ? formeDellaBase(id, { nota, tua: stato === "posseduta", aspetti })
-      : cartaGrande(id, c.genere === "creatura" && c.leggendaria ? `${nota}<br>Leggendaria: non si evolve, entra già a piena forza.` : nota, aspetti);
+      : cartaGrande(id, c.genere === "creatura" && c.leggendaria ? `${nota}<br>Leggendaria: non si evolve e non si risveglia, entra già a piena forza.` : nota, aspetti);
     void vista.then(() => {
       // La griglia mostra l'aspetto scelto: si ridisegna la carta appena chiusa.
       const vecchia = el.querySelector(".carta");

@@ -1,9 +1,9 @@
 import { suona } from "../audio/audio.ts";
 import { chiaveAspetto, eBase, nomeAspetto, type Aspetto } from "../carte/aspetti.ts";
-import { cartaCreatura, eBase as eCartaBase } from "../carte/carte.ts";
-import { NOMI_VIA, VIE_IN_ORDINE, costoEvoluzione, eRisvegliata, evoluzioniDi, idForma } from "../carte/forme.ts";
+import { cartaCreatura, eBase as eCartaBase, nomeAbilita } from "../carte/carte.ts";
+import { NOMI_VIA, VIE_IN_ORDINE, costoEvoluzione, eRisvegliata, evoluzioniDi, forma as formaDi, idForma } from "../carte/forme.ts";
 import { esc, html } from "./app.ts";
-import { COSA_FA_LA_VIA, htmlCarta, htmlMana, htmlTesseraForma } from "./carta-vista.ts";
+import { COSA_FA_LA_VIA, htmlCarta, htmlMana, htmlSegnoRisveglio, htmlTesseraForma } from "./carta-vista.ts";
 import { ascolta, type Tasto } from "./input.ts";
 import { menu } from "./menu.ts";
 import "./collezione.css";
@@ -211,12 +211,18 @@ export function formeDellaBase(id: string, o: OpzioniForme): Promise<void> {
       piedi.set(forma, piede);
       return `<button type="button" class="col-forme-tessera" data-forma="${forma}">${interno(forma)}</button>`;
     };
+    const risveglio = evoluzioniDi(id).find(eRisvegliata);
+    // Il Risveglio (brief del gameplay nuovo, §4.4) occupa la riga intera sotto la base, non la
+    // prima di tre colonne: è l'unica forma, e il titolo dice cosa dà coi numeri delle due forme.
+    const titoloRisveglio = (r: string) => {
+      const x = formaDi(r);
+      return `${htmlSegnoRisveglio()}<b>Risveglio</b> una scelta sola, senza vie: resta sé stessa, con +${x.pv - base.pv} PV, +${x.attacco.danno - base.attacco.danno} danni e l'abilità ${esc(nomeAbilita(x.abilita!))}`;
+    };
     const disegna = () => {
       const evo = evoluzioniDi(id);
-      const risveglio = evo.find(eRisvegliata);
       const vie = risveglio
-        ? `<section class="col-forme-via" aria-label="Risveglio">
-            <h3><b>Risveglio</b> resta sé stessa, più forte, con un'abilità</h3>
+        ? `<section class="col-forme-via col-forme-via--risveglio" aria-label="Risveglio">
+            <h3>${titoloRisveglio(risveglio)}</h3>
             ${tessera(risveglio, passo(`Dalla base ${htmlMana(costoEvoluzione(id, risveglio))}`))}
           </section>`
         : VIE_IN_ORDINE.map((via) => {
@@ -245,9 +251,14 @@ export function formeDellaBase(id: string, o: OpzioniForme): Promise<void> {
           }
         </section>${vie}`;
     };
-    const arrivano = o.tua
-      ? "Le hai tutte: in duello tocchi la creatura in campo e scegli «Evolvi»."
-      : "Arrivano con la carta: quando la trovi, le hai tutte.";
+    // Col Risveglio la forma è una: le frasi al singolare, e la scelta si fa sempre da «Evolvi».
+    const arrivano = risveglio
+      ? o.tua
+        ? "La forma risvegliata è già tua: in duello tocchi la creatura in campo e scegli «Evolvi»."
+        : "La forma risvegliata arriva con la carta."
+      : o.tua
+        ? "Le hai tutte: in duello tocchi la creatura in campo e scegli «Evolvi»."
+        : "Arrivano con la carta: quando la trovi, le hai tutte.";
     const velo = html(
       `<div class="col-velo col-velo-forme" role="dialog" aria-modal="true" aria-label="Le forme di ${esc(base.nome)}">
         <div class="col-finestra col-forme riquadro">

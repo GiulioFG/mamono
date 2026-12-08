@@ -1294,6 +1294,71 @@ test deboli.*
   di oggi (Sfondamento e Schegge a 50, non a 40; con la bestia a 50 danni i duelli durano 5,8–5,9
   giri, non i 5,4 del passo A).
 
+### Passo C: la veste delle creature
+
+*Il passo C mette a video quello che il passo A aveva messo nelle regole: la forma risvegliata, il
+foglio del Risveglio, le abilità che scattano, i ruoli nell'album, nell'editor e in Bottega. Le
+regole (`src/duello`, `src/carte`) non le ho toccate: tutto quello che serve a spiegare un'abilità
+si ricava dal registro e dallo stato.*
+
+**Cosa c'è a video**
+
+- **Il segno del Risveglio è un occhio che si apre**, con tre raggi sopra: la creatura «apre gli
+  occhi», resta sé stessa. Non è più la stella provvisoria, che si confondeva con la ✦ delle
+  cromatiche. È disegnato in CSS con le variabili del gioco (`--risveglio`, `--inchiostro`), ha
+  `role="img"` e un nome per chi usa un lettore di schermo («Risvegliata: Focolare», «Abilità:
+  Focolare»). Sta nell'angolo della creatura in campo, accanto al nome sulla carta e nel foglio, e
+  sulla riga dell'abilità.
+- **La carta risvegliata ha la sua veste**: una cornice d'alba (dal viola all'ambra, in campo e
+  sulla carta) e la riga dell'abilità in ambra sotto l'attacco, col nome in grassetto e il testo per
+  intero. Si legge a 390×844 e a 1280×800 (foto del passo C). Finché la risvegliata non ha un disegno
+  suo (§4.5) usa quello della base con la sua cornice; quando il file arriva, lo prende da sé.
+- **Il foglio di Evolvi**, su una base col Risveglio, si intitola «Risveglia X» e dice che è la sola
+  scelta, quanto costa e cosa dà: «Una scelta sola, senza vie: il Risveglio, per 4 mana. X resta sé
+  stessa, con lo stesso attacco: +70 PV, +40 danni e l'abilità …, che vale anche dalla panchina. Il
+  Risveglio è uno: dopo non cresce più.» I numeri si ricavano dalle due forme, non sono scritti a
+  mano. «Evolvi…» resta nel menu anche quando non si può, spento e col perché: il mana che manca,
+  «Le leggendarie non si evolvono e non si risvegliano.», «Si è già risvegliata: il Risveglio è uno
+  solo.».
+- **Le abilità che scattano si annunciano**: la creatura che porta l'abilità si accende (un anello
+  ambra, fermo: vale anche con «Riduci movimento») e sopra le sale l'etichetta col nome (e il
+  numero, per Focolare e Roccia madre). La barra dei messaggi e il registro dicono la frase intera:
+  «… subisce 60 danni. È il suo punto debole! Focolare: 20 danni in più.» Per Fotosintesi, Piove su
+  di te e Pesciolini pulitori basta il messaggio che le regole scrivono già (inizia col nome
+  dell'abilità). Focolare, Roccia madre e Ombra qualsiasi le regole non le scrivono: stanno dentro
+  `calcolaColpo`. La vista rifà il conto del colpo togliendo dal campo chi porta l'abilità e
+  guarda la differenza; se il conto rifatto non torna col danno del registro non dice niente,
+  invece di dire una cosa falsa. Il numero è la differenza vera: col punto debole i +10 di Focolare
+  diventano +20, come il danno che si vede. Un annuncio tiene la voce in vista almeno 1,6 s.
+- **Ruoli e costi dappertutto**: sotto il nome nella scelta del primo mazzo, nell'editor (ogni riga
+  e le regole: «Una base costa secondo il suo ruolo: con 2 evoluzioni 1, con 1 evoluzione 2, col
+  Risveglio 3»), nel sottotitolo della carta e nelle tessere delle forme. Nell'album la risvegliata
+  sta sotto la sua base, in una sezione «Risveglio» che lo dice in una riga; la leggendaria dice
+  «non si evolve e non si risveglia». La Bottega dice che le forme risvegliate non si trovano nelle
+  buste. Nessun testo a video dice più «6 forme per base», i vecchi costi o le forme sparite.
+- **La sfida di una via sola** dopo un Risveglio, senza evoluzioni nella via chiesta: «Hai vinto, ma
+  il Risveglio non ha una via: serviva almeno un'evoluzione nella via Control.» Prima diceva «senza
+  evolvere» a chi aveva appena risvegliato una creatura.
+
+**Il premio del primo Risveglio: resta 40 Conchiglie**
+
+Misurato con uno script mio (fuori dal repo), col metodo dei premi delle vie: livello 3, i tre mazzi
+iniziali contro i primi dodici sfidanti, 30 duelli a coppia, 1080 duelli a gruppo. Il primo
+Risveglio del giocatore arriva nel **54%** dei duelli sui semi 0 e sui semi 1, e nel 54% anche col
+livello 2; giro medio 5,3–5,4. Per mazzo 50–59% (Ondina un po' di più), per sfidante dal 38%
+(Folco) al 69% (Gemma). Una fase 2 nello stesso lotto arriva nel 53–58%. Quindi il Risveglio è raro
+quanto la prima fase 2, che paga 40: stesso premio. Al 54% a duello il primo Risveglio arriva entro
+due duelli il 79% delle volte, entro tre il 90%. Il commento sopra «fase-due» in `obiettivi.ts`
+cita ancora il 92% di prima del passo A: non l'ho cambiato, il numero nuovo sta nel commento del
+Risveglio. Coi numeri del passo B (se il Risveglio cambia prezzo) la misura va rifatta.
+
+**I test** (in `test/duello-vista.test.ts`, `test/carte-immagine.test.ts`, `test/sfide.test.ts`):
+il foglio della bestia, il perché di un Evolvi spento, chi porta un'abilità, i tre conti di
+Focolare, Roccia madre e Ombra qualsiasi (anche dalla panchina, e due insieme), la durata di un
+annuncio, il ripiego sul disegno della base; e 60 duelli interi in cui ogni colpo con
+un'abilità in campo deve tornare col registro e col testo a video (494 colpi, tutte e sei le
+abilità viste).
+
 ### Cosa resta aperto
 
 - **Il Risveglio a 2 mana dal 5° turno l'hai scelto tu l'08/12**, sapendo che diventa quasi
@@ -1327,10 +1392,11 @@ test deboli.*
   entra lo sceglie l'avversario, quindi il premio è sicuro solo se la pioggia finirebbe chiunque
   in panchina, e col Richiamo e i colpi alla panchina il conto di chi resta si intreccia. È una
   sottostima: al più una mossa un po' meno buona, mai una partita regalata.
-- **Per il passo C (la veste).** Il segno del Risveglio (una stella), il colore della carta
-  risvegliata, come si annuncia un'abilità a video, il «senza evolvere» della sfida di una via sola
-  dopo un Risveglio; e la misura di quanti duelli arrivano al primo Risveglio, per tarare il premio
-  dell'obiettivo.
+- **Dopo il passo C (la veste).** Fatto: vedi «Passo C: la veste delle creature». Restano: il
+  disegno vero delle risvegliate (fase 4, sotto); la misura del primo Risveglio da rifare se il
+  passo B cambia il prezzo del Risveglio; il commento della fase 2 in `obiettivi.ts` col 92% di
+  prima del passo A; nell'Officina degli asset il conto «Le N forme evolute» non distingue le
+  risvegliate (è uno strumento per chi disegna, fuori dal gioco).
 - **Per la fase 4 (gli asset).** Mancano le righe e i disegni delle risvegliate: finché non ci
   sono, la risvegliata usa il disegno della base. (Le righe delle 8 forme sparite in `nomi.txt` non
   sono più un problema: vedi «Correzioni della revisione del passo A».) Il LEGGIMI e

@@ -62,12 +62,15 @@ tutorial, niente dialoghi, niente da percorrere a piedi: dal titolo al primo due
   di una base ha «Le sue forme». L'**album** mostra le 41 carte (18 basi, 3 leggendarie, 20
   aiuti): quelle che hai, quelle solo viste (in mano a un avversario) e quelle ancora coperte. Le
   forme evolute non sono carte: si hanno tutte appena si ha la base. Toccando una base si vedono le
-  sue **7 forme** (la base, e le tre vie con la fase 1 e la fase 2), con il costo per arrivarci e
-  la scelta della cromatica; anche per una base solo vista.
+  sue forme, che dipende dal suo **ruolo** (scritto sulla carta accanto al tipo, e nell'editor):
+  con **2 evoluzioni** le tre vie con la fase 1 e la fase 2, con **1 evoluzione** le tre fasi 1,
+  col **Risveglio** la sua forma risvegliata, sotto la base. Ognuna col costo per arrivarci, e la
+  scelta della cromatica; anche per una base solo vista.
 - La **Bottega** dice per ogni busta cosa c'è dentro (contato dalle liste della busta) e quante di
   quelle carte ti mancano. Le **sfide del giorno** hanno due regole sulle vie («niente fase 2» e
-  «solo nella via X», con almeno un'evoluzione); fra gli **obiettivi** ci sono la fase 2, le tre
-  vie e la vittoria dopo aver evoluto in tutte e tre.
+  «solo nella via X», con almeno un'evoluzione: il Risveglio non ha una via e non conta); fra gli
+  **obiettivi** ci sono la fase 2, il primo Risveglio, le tre vie e la vittoria dopo aver evoluto
+  in tutte e tre.
 - La partita si **salva da sola**. Dalle opzioni si esporta e si reimporta come file.
 
 ### Il duello
@@ -83,14 +86,19 @@ dopo (attacchi gratis, preparazione coperta, mazzi da 4 basi) in `docs/brief-gam
   l'avversario ha rimescolato la mano.
 - Il **mana**: 1 al tuo primo turno, poi +1 a ogni tuo turno, fino a 8. Chi gioca per secondo, al
   suo primo turno, ne ha 2: una volta sola, perché chi comincia arriva per primo a evolvere. Si
-  ricarica a ogni turno e non si accumula. Paga la crescita, mai il colpo: **evocare** una base (1 fino a 60 PV, 2
-  sopra; una leggendaria 6), **evolvere**, gli **aiuti** (da 1 a 3) e la **ritirata** (1). Gli
-  **attacchi** sono gratis.
-- **Evolvere**: ogni base ha sei forme evolute, su tre vie. **Aggro** fa tanti danni e regge poco,
-  **Control** regge tanto e rallenta l'avversario, **Utility** sposta, pesca e disturba. Dalla
-  base alla fase 1 di una via costa 2, dalla fase 1 alla fase 2 della stessa via 4, dalla base
-  direttamente alla fase 2 costa 6. Niente turni d'attesa: si evolve anche una creatura appena
-  arrivata. I danni restano, le condizioni se ne vanno. Le leggendarie non si evolvono.
+  ricarica a ogni turno e non si accumula. Paga la crescita, mai il colpo: **evocare** una base (1,
+  2 o 3 secondo il ruolo: 2 evoluzioni, 1 evoluzione, Risveglio; una leggendaria 6), **evolvere**,
+  gli **aiuti** (da 1 a 3) e la **ritirata** (1). Gli **attacchi** sono gratis.
+- **Evolvere**: quante forme ha una base lo dice il suo ruolo. Con 2 evoluzioni sei forme su tre
+  vie, con 1 evoluzione le tre fasi 1. **Aggro** fa tanti danni e regge poco, **Control** regge
+  tanto e rallenta l'avversario, **Utility** sposta, pesca e disturba. Dalla base alla fase 1 di
+  una via costa 2, dalla fase 1 alla fase 2 della stessa via 4, dalla base direttamente alla fase
+  2 costa 6. Niente turni d'attesa: si evolve anche una creatura appena arrivata. I danni restano,
+  le condizioni se ne vanno.
+- **Il Risveglio**: le basi col Risveglio non hanno vie. Da «Evolvi» si risvegliano, una volta sola,
+  per 4 mana: restano loro, con lo stesso attacco, +70 PV, +40 danni e un'**abilità** che vale
+  finché sono in campo, anche in panchina (Focolare, Fotosintesi, Roccia madre, Piove su di te,
+  Pesciolini pulitori, Ombra qualsiasi). Le leggendarie non si evolvono e non si risvegliano.
 - Ogni creatura ha **un attacco**. Attacca solo l'attiva, una volta per turno, e l'attacco chiude
   il turno; chi comincia non attacca nel suo primo turno.
 - Ogni creatura avversaria che va KO ti fa prendere **un premio** in mano. Si **vince** prendendo
@@ -131,14 +139,26 @@ campo e compare cosa ci si può fare; tenendo premuto si vede la carta per inter
 così: tocchi una tua creatura in campo, scegli **Evolvi…** e si apre un foglio con le sue forme,
 ognuna come una carta con PV, attacco e costo; quelle che adesso non paghi restano spente, col
 motivo. Da una base sono le tre fasi 1 e, da quando il mana arriva a 6, anche le tre fasi 2 col
-salto; da una fase 1 la fase 2 della sua via. Il menu del duello ha il registro di tutto quello
-che è successo, gli scarti e le regole.
+salto; da una fase 1 la fase 2 della sua via. Per una base col Risveglio il foglio si chiama
+«Risveglia» e ha una scelta sola, la forma risvegliata, con scritto quanto costa e cosa dà. Chi non
+cresce più (una leggendaria, una risvegliata, un'ultima forma) ha «Evolvi…» spento, col perché. Il
+menu del duello ha il registro di tutto quello che è successo, gli scarti e le regole.
 
 Le forme portano il **segno della via**: triangolo Aggro, scudo Control, cerchio Utility, con
 l'iniziale dentro e uno o due pallini per la fase. Si vede in campo, sulle carte (al posto del
 costo sulla provvisoria, a cavallo del bordo su quella col disegno) e nei fogli, anche senza
 distinguere i colori. Quando l'avversario evolve, la forma nuova si mostra grande e poi vola sulla
 creatura; il registro dice la via.
+
+La forma risvegliata ha il **segno del Risveglio**: un occhio che si apre, in ambra, dove le forme
+hanno quello della via; e una cornice sua, un'alba dal viola all'ambra. Finché non ha un disegno
+suo (`asset/carte/<base>-risveglio`) mostra il disegno della base dentro la sua carta, coi suoi
+numeri. Sulla carta l'abilità è una riga sotto l'attacco, in una fascia ambra col segno. Quando
+un'abilità cambia qualcosa (Focolare, Roccia madre e Ombra qualsiasi in un colpo; Fotosintesi e
+Piove su di te a fine turno; Pesciolini pulitori quando ferma una condizione) chi la porta si
+accende d'ambra, il nome sale dalla creatura e la barra dei messaggi e il registro dicono cosa ha
+fatto («Roccia madre: 10 danni in meno.»). La luce è ferma, quindi si vede anche con «riduci
+movimento».
 
 Le carte si possono anche **trascinare** dove vanno, senza passare dal menu: appena la prendi si
 illuminano i posti dove può andare, e la barra dei messaggi dice cosa succede lasciandola lì.

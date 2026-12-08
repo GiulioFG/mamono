@@ -18,6 +18,8 @@
   --inchiostro-2: #4a4558;
   --oro: #e8c84a;
   --oro-scuro: #8a6a1a;
+  /* L'ambra dell'alba: il colore del Risveglio (il segno, la cornice, l'annuncio delle abilità). */
+  --risveglio: #f2b134;
   --rosso: #d8433c;
   --verde: #4fa85a;
   --blu: #3f7ad8;
@@ -289,6 +291,19 @@ canvas.pixel {
 .carta-via {
   font-size: 1.15em;
 }
+/*
+ * Il SEGNO DEL RISVEGLIO (`htmlSegnoRisveglio`): l'occhio che si apre, in ambra. La pupilla è scura
+ * e il riflesso bianco, così l'occhio si legge anche piccolo e senza colori.
+ */
+.segno-via--risveglio {
+  --via: var(--risveglio);
+}
+.segno-risveglio-pupilla {
+  fill: #12111a;
+}
+.segno-risveglio-luce {
+  fill: #fff;
+}
 
 /*
  * La TESSERA di una creatura (`htmlTesseraForma` in carta-vista.ts): la carta piccola e accanto i
@@ -354,6 +369,23 @@ canvas.pixel {
 .tessera-forma-effetto {
   font-size: 0.72rem;
   color: var(--inchiostro-2);
+}
+/*
+ * L'abilità della risvegliata nella tessera: una fascia ambra col filo a sinistra, la stessa della
+ * riga dell'abilità sulla carta. È la cosa che la risvegliata ha in più, e deve leggersi per prima.
+ */
+.tessera-forma-abilita {
+  font-size: 0.74rem;
+  line-height: 1.3;
+  padding: 3px 6px;
+  border-left: 3px solid var(--risveglio);
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--risveglio) 22%, transparent);
+  color: var(--inchiostro);
+}
+.tessera-forma-abilita b {
+  display: block;
+  font-weight: 900;
 }
 
 /* ── La carta ──────────────────────────────────────────────────────────────────────────
@@ -677,6 +709,42 @@ canvas.pixel {
 }
 .ricolorata {
   filter: hue-rotate(150deg) saturate(1.35);
+}
+
+/*
+ * LA RISVEGLIATA (brief del gameplay nuovo, §4.5). Sulla provvisoria la cornice è un'alba, dal
+ * viola della notte all'ambra, e il dentro ha un filo ambra: la carta si riconosce da lontano, nel
+ * mazzo come nell'album, anche quando dentro c'è il ritaglio del disegno della base. La cromatica
+ * tiene il suo arcobaleno (è un premio del giocatore) e il filo ambra. Sulla carta immagine, che
+ * un bordo suo non lo disegna, è un anello ambra intorno al disegno.
+ */
+.carta.carta--risvegliata:not(.cromatica) {
+  background: linear-gradient(160deg, #2a2350, #7a3f8f 34%, #e0607a 64%, var(--risveglio));
+}
+.carta--risvegliata .carta-dentro {
+  box-shadow: inset 0 0 0 0.14em var(--risveglio);
+}
+.carta.carta--immagine.carta--risvegliata {
+  box-shadow: 0 0 0 0.16em var(--risveglio), var(--carta-ombra);
+}
+
+/*
+ * La RIGA DELL'ABILITÀ sulla carta: sotto l'attacco, in una fascia ambra col filo a sinistra e il
+ * segno del Risveglio al posto dei danni. Il testo è un po' più grande e più scuro di quello degli
+ * attacchi: è una regola che vale sempre, e sulla carta grande a 390 px deve leggersi da sola.
+ */
+.attacco--abilita {
+  padding: 0.12em 0.3em 0.18em;
+  border-left: 0.22em solid var(--risveglio);
+  border-radius: 0.25em;
+  background: color-mix(in srgb, var(--risveglio) 26%, transparent);
+}
+.attacco--abilita .attacco-testo {
+  font-size: 0.66em;
+  color: var(--inchiostro);
+}
+.attacco-segno {
+  font-size: 0.95em;
 }
 
 /* Piccola: la provvisoria mostra solo la testa e la zona dell'illustrazione. */

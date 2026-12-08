@@ -214,6 +214,18 @@
     radial-gradient(circle at 50% 38%, #fffdf4, color-mix(in srgb, var(--tipo) 45%, #fff8e6) 78%) padding-box,
     linear-gradient(135deg, #f6d365, #fda085, #a18cd1, #84fab0, #8fd3f4) border-box;
 }
+/*
+ * La RISVEGLIATA in campo: la cornice dell'alba intorno al disegno, la stessa della sua carta
+ * (gioco.css), e il segno dell'occhio nell'angolo. La cromatica tiene il suo arcobaleno: il segno
+ * basta a dire che è risvegliata.
+ */
+.cr--risvegliata:not(.cr--cromatica) .cr-arte {
+  border-color: transparent;
+  border-width: 0.16em;
+  background:
+    radial-gradient(circle at 50% 38%, #fffdf4, color-mix(in srgb, var(--tipo) 45%, #fff8e6) 78%) padding-box,
+    linear-gradient(160deg, #2a2350, #7a3f8f 34%, #e0607a 64%, var(--risveglio)) border-box;
+}
 .cr--cromatica .cr-arte::after {
   content: "";
   position: absolute;
@@ -411,6 +423,17 @@
   to {
     outline-offset: 6px;
   }
+}
+/*
+ * Un'ABILITÀ che scatta (`annunciaAbilita` in duello.ts): chi la porta si accende d'ambra per la
+ * durata della voce. Una luce ferma, niente animazione: si vede uguale con «riduci movimento».
+ * Viene dopo `pronta` e `protetta` perché per quel momento conta più di loro.
+ */
+.cr.cr--abilita {
+  box-shadow:
+    0 3px 0 #0a0b16,
+    0 0 0 3px var(--risveglio),
+    0 0 18px color-mix(in srgb, var(--risveglio) 75%, transparent);
 }
 
 /* I posti vuoti: tratteggiati, così si vede quanto spazio c'è. */
@@ -1533,6 +1556,19 @@
   font-size: 0.9rem;
   margin-top: 34px;
   color: #ffb0a0;
+}
+/* Il nome dell'abilità che scatta: un'etichetta ambra come quella dell'attacco, più in alto del
+   numero del danno, che sale nello stesso momento dalla stessa creatura. */
+.du-numero.abilita {
+  font-size: 0.85rem;
+  margin-top: -34px;
+  background: var(--risveglio);
+  color: var(--inchiostro);
+  padding: 3px 9px;
+  border-radius: 1em;
+  border: 2px solid var(--inchiostro);
+  text-shadow: none;
+  box-shadow: 0 3px 0 var(--inchiostro);
 }
 .du-numero.cond {
   font-size: 1.1rem;

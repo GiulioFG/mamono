@@ -233,13 +233,18 @@ export function valutaSfida(sfida: Sfida, finale: StatoDuello): { riuscita: bool
         : { riuscita: false, perche: `Hai vinto, ma sei arrivato ${n === 1 ? "" : `${n} volte `}alla fase 2.` };
     }
     case "una-via": {
-      const ev = vieDelDuello(finale.registro, 0).evoluzioni;
+      const vie = vieDelDuello(finale.registro, 0);
+      const ev = vie.evoluzioni;
       const altre = VIE_IN_ORDINE.filter((v) => v !== r.via && ev[v] > 0);
       const nome = NOMI_VIA[r.via];
       const quali = altre.map((v) => NOMI_VIA[v]).join(" e nella via ");
       // «Anche» solo se la via giusta c'è stata: se no hai evoluto altrove INVECE che lì.
       if (altre.length && ev[r.via]) return { riuscita: false, perche: `Hai vinto, ma hai evoluto anche nella via ${quali}.` };
       if (altre.length) return { riuscita: false, perche: `Hai vinto, ma hai evoluto nella via ${quali} invece che nella ${nome}.` };
+      // Il Risveglio non ha una via (brief del gameplay nuovo, §4.4): non conta né contro né a
+      // favore. Se è stata la sola crescita, «senza evolvere» suonerebbe falso a chi ha appena
+      // risvegliato una creatura: la frase dice perché non basta.
+      if (!ev[r.via] && vie.risvegli) return { riuscita: false, perche: `Hai vinto, ma il Risveglio non ha una via: serviva almeno un'evoluzione nella via ${nome}.` };
       if (!ev[r.via]) return { riuscita: false, perche: `Hai vinto, ma senza evolvere: serviva almeno un'evoluzione nella via ${nome}.` };
       return { riuscita: true, perche: `Hai evoluto solo nella via ${nome}.` };
     }

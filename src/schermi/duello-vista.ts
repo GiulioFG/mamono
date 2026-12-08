@@ -1,7 +1,7 @@
 import type { IdSuono } from "../audio/elenco.ts";
 import { carta, nomeAbilita, nomeTipo, testoAttacco } from "../carte/carte.ts";
-import { costoEvoluzione, eRisvegliata, evoluzioniDi, forma, NOMI_VIA } from "../carte/forme.ts";
-import type { Attacco, CartaAiuto, Condizione } from "../carte/modello.ts";
+import { costoEvoluzione, eRisvegliata, evoluzioniDi, forma, idRisveglio, NOMI_VIA, RISVEGLIATE } from "../carte/forme.ts";
+import type { Abilita, Attacco, CartaAiuto, Condizione } from "../carte/modello.ts";
 import {
   CARTE_LENTE,
   COSTO_EVOLUZIONE,
@@ -14,6 +14,7 @@ import {
   TRAMONTO_PER_GIRO,
 } from "../carte/numeri.ts";
 import {
+  abilitaInCampo,
   altro,
   bonusTramonto,
   calcolaColpo,
@@ -407,13 +408,121 @@ export function durataVoce(v: Voce, mia: boolean): number {
   // Il mana va svelto, ma non quando annuncia una penalità («avrai un mana in meno»): quella si
   // legge. Conta il segno della voce, non `meno`: la Rete con una penalità già segnata ha `meno` > 0.
   const manaSvelto = v.v === "mana" && !v.penalita;
-  const svelta = mia && (v.v === "in-campo" || manaSvelto || v.v === "pesca" || v.v === "aiuto" || v.v === "evolve" || v.v === "scambio");
-  const ms = v.v === "evolve" && !mia ? EVOLUZIONE_AVVERSARIA : base[v.v];
+  // Un'abilità che scatta, e il tuo Risveglio che la porta in campo, si leggono: dicono perché un
+  // numero non è quello che ti aspettavi (passo C del brief del gameplay nuovo, §13).
+  const abilita = abilitaDellaVoce(v) !== null;
+  const svelta = mia && (v.v === "in-campo" || manaSvelto || v.v === "pesca" || v.v === "aiuto" || (v.v === "evolve" && !abilita) || v.v === "scambio");
+  const ms = v.v === "evolve" && !mia ? EVOLUZIONE_AVVERSARIA : abilita ? Math.max(base[v.v], DURATA_ABILITA) : base[v.v];
   return Math.round(ms * (svelta ? 0.6 : 1));
 }
 
 /** Vedi `durataVoce`: la carta in grande, il volo sulla creatura e la luce, con il tempo di leggerla. */
 const EVOLUZIONE_AVVERSARIA = 2000;
+
+/**
+ * Quanto resta a schermo, al ritmo normale, una voce in cui scatta un'abilità: la frase nella barra
+ * dei messaggi è più lunga del solito («Grevo subisce 30 danni. Roccia madre: 10 danni in meno.»).
+ * La usa anche lo schermo per il colpo spiegato da `abilitaNelColpo`.
+ */
+export const DURATA_ABILITA = 1600;
+
+// ─────────────────────────────────────────────────────────────────────────────────────────────
+// Le abilità delle risvegliate, a video (passo C del brief del gameplay nuovo, §13)
+// ─────────────────────────────────────────────────────────────────────────────────────────────
+
+/** Le sei abilità, dalle forme risvegliate: una lista sola, che segue `forme.ts`. */
+const ABILITA_DEL_GIOCO: Abilita[] = Object.values(RISVEGLIATE).flatMap((r) => (r.abilita ? [r.abilita] : []));
+
+/**
+ * L'abilità che una voce del registro annuncia, o null. Due casi:
+ * - il Risveglio («Tizzone si risveglia: Focolare!»): la voce «evolve» verso una risvegliata;
+ * - le abilità che le regole raccontano da sole con un messaggio (Fotosintesi, Piove su di te,
+ *   Pesciolini pulitori), che comincia sempre col nome dell'abilità e i due punti.
+ * Il messaggio si riconosce dal testo perché la voce non ha un campo suo, e aggiungerlo vorrebbe
+ * dire toccare le regole per una cosa che le regole già scrivono. Il patto col testo lo controlla
+ * un test (`duello-vista.test.ts`), che fa scattare le tre abilità.
+ */
+export function abilitaDellaVoce(v: Voce): Abilita | null {
+  if (v.v === "evolve") return eRisvegliata(v.carta) ? forma(v.carta).abilita : null;
+  if (v.v !== "messaggio") return null;
+  return ABILITA_DEL_GIOCO.find((a) => v.testo.startsWith(`${nomeAbilita(a)}:`)) ?? null;
+}
+
+/** Dove stanno le creature di `lato` che portano l'abilità `a`: l'attiva e i posti della panchina. */
+export function portatori(s: StatoDuello, lato: Lato, a: Abilita): Posto[] {
+  const g = s.giocatori[lato];
+  const posti: Posto[] = [];
+  if (g.attiva && forma(g.attiva.carta).abilita === a) posti.push("attiva");
+  g.panchina.forEach((ig, k) => {
+    if (forma(ig.carta).abilita === a) posti.push(k);
+  });
+  return posti;
+}
+
+/**
+ * Il filo del COLPO, una voce alla volta (lo segue lo schermo mentre rigioca il registro). `chi` è
+ * chi ha attaccato e aspetta ancora il suo colpo, null se nessuno. La voce «attacco» lo segna; il
+ * primo danno dopo chiude il filo, e se cade sull'attiva dell'altro è il colpo vero: `colpo` dice
+ * chi l'ha sferrato. Gli altri danni (contraccolpo, veleno, pioggia, il colpo in panchina) non
+ * passano dal conto del colpo, e le abilità lì non si cercano.
+ */
+export function passoDelColpo(v: Voce, chi: Lato | null): { chi: Lato | null; colpo: Lato | null } {
+  if (v.v === "attacco") return { chi: v.lato, colpo: null };
+  if (v.v !== "danno" || chi === null) return { chi, colpo: null };
+  return { chi: null, colpo: v.lato === altro(chi) && v.posto === "attiva" ? chi : null };
+}
+
+/** Un'abilità che ha cambiato un colpo: chi la porta (`lato`), la frase per la barra e il registro, e la scritta che sale. */
+export interface AbilitaNelColpo {
+  abilita: Abilita;
+  lato: Lato;
+  frase: string;
+  breve: string;
+}
+
+/** `s` senza le creature in campo di `l`: le sue abilità smettono di valere, tutto il resto no. */
+function senzaCampo(s: StatoDuello, l: Lato): StatoDuello {
+  const giocatori: StatoDuello["giocatori"] = [s.giocatori[0], s.giocatori[1]];
+  giocatori[l] = { ...s.giocatori[l], attiva: null, panchina: [] };
+  return { ...s, giocatori };
+}
+
+/**
+ * Le abilità che hanno cambiato il colpo appena registrato: l'attiva di `lato` colpisce l'attiva
+ * avversaria per `quanto` danni, e `s` è la vista com'era PRIMA del colpo. Focolare, Roccia madre e
+ * Ombra qualsiasi stanno dentro il conto del colpo (`calcolaColpo`) e le regole non le raccontano:
+ * qui si rifà il conto togliendo il campo di chi le porta, e la differenza è quello che hanno fatto
+ * davvero (col tetto dei bonus, il tetto delle riduzioni e il colpo minimo già dentro). Un'abilità
+ * in campo che non ha cambiato niente non si nomina.
+ *
+ * Null se il conto rifatto sulla vista non dà `quanto`: vuol dire che la vista non sa qualcosa che
+ * lo stato vero sapeva, e una spiegazione sbagliata è peggio di nessuna. Il test che gioca duelli
+ * interi controlla che non succeda.
+ */
+export function abilitaNelColpo(s: StatoDuello, lato: Lato, quanto: number): AbilitaNelColpo[] | null {
+  const suo = altro(lato);
+  const att = s.giocatori[lato].attiva;
+  const dif = s.giocatori[suo].attiva;
+  if (!att || !dif) return null;
+  const vero = calcolaColpo(s, lato, att, dif, s.turno);
+  if (vero.danno !== quanto) return null;
+  const senza = (l: Lato) => calcolaColpo(senzaCampo(s, l), lato, att, dif, s.turno);
+  const tipoAtt = forma(att.carta).tipo;
+  const tipoDif = forma(dif.carta).tipo;
+  const fuori: AbilitaNelColpo[] = [];
+  if (tipoAtt === "brace" && abilitaInCampo(s, lato, "focolare")) {
+    const n = vero.danno - senza(lato).danno;
+    if (n > 0) fuori.push({ abilita: "focolare", lato, frase: `${nomeAbilita("focolare")}: ${n} danni in più.`, breve: `${nomeAbilita("focolare")} +${n}` });
+  }
+  if (tipoDif === "pietra" && abilitaInCampo(s, suo, "roccia-madre")) {
+    const n = senza(suo).danno - vero.danno;
+    if (n > 0) fuori.push({ abilita: "roccia-madre", lato: suo, frase: `${nomeAbilita("roccia-madre")}: ${n} danni in meno.`, breve: `${nomeAbilita("roccia-madre")} −${n}` });
+  }
+  if (tipoDif === "ombra" && abilitaInCampo(s, suo, "ombra-qualsiasi") && senza(suo).effetto === "debolezza") {
+    fuori.push({ abilita: "ombra-qualsiasi", lato: suo, frase: `${nomeAbilita("ombra-qualsiasi")}: niente punto debole.`, breve: nomeAbilita("ombra-qualsiasi") });
+  }
+  return fuori;
+}
 
 // ─────────────────────────────────────────────────────────────────────────────────────────────
 // Le voci dei menu: cosa si può fare con una carta, e perché no
@@ -725,12 +834,37 @@ export function opzioneEvolvi(s: StatoDuello, lato: Lato, posto: Posto): Opzione
   // gli prometterebbe una forma che non esiste.
   const prezzi =
     (eRisvegliata(ids[0])
-      ? `Risveglio · ${COSTO_RISVEGLIO} mana`
+      ? `Risveglio · ${COSTO_RISVEGLIO} mana · ${notaRisveglio(ig.carta)}`
       : da.fase === 1
         ? `${segnoVia(ids[0])} · ${COSTO_EVOLUZIONE.fase2} mana`
         : `Aggro, Control o Utility · ${COSTO_EVOLUZIONE.fase1} mana${ids.some((id) => forma(id).fase === 2) ? ` · fase 2 col salto: ${COSTO_EVOLUZIONE.salto}` : ""}`) +
     (peso ? ` · Peso: +${peso} a evoluzione` : "");
   return { forme, si, nota: si ? prezzi : `${prezzi} · ${forme[0].motivo}` };
+}
+
+/**
+ * Cosa dà il Risveglio della base `base`, in una riga: PV e danni in più e il nome dell'abilità
+ * («+70 PV, +40 danni, Focolare»). Le differenze si leggono dalle due forme e non da `RISVEGLIO`:
+ * se un giorno una risvegliata avesse numeri suoi, la riga resterebbe vera.
+ */
+export function notaRisveglio(base: string): string {
+  const b = forma(base);
+  const r = forma(idRisveglio(b.linea));
+  return `+${r.pv - b.pv} PV, +${r.attacco.danno - b.attacco.danno} danni, ${nomeAbilita(r.abilita!)}`;
+}
+
+/**
+ * Perché una creatura in campo non ha il foglio «Evolvi» (`opzioneEvolvi` è null), o null se ce
+ * l'ha. Il menu della creatura mostra la voce spenta con questa frase invece di toglierla: chi ha
+ * appena risvegliato una bestia, o tocca una leggendaria, deve leggere che non è un guasto.
+ */
+export function perCheNonEvolve(s: StatoDuello, lato: Lato, posto: Posto): string | null {
+  const ig = prendi(s.giocatori[lato], posto);
+  if (!ig || opzioneEvolvi(s, lato, posto)) return null;
+  const c = forma(ig.carta);
+  if (c.leggendaria) return "Le leggendarie non si evolvono e non si risvegliano.";
+  if (c.abilita) return "Si è già risvegliata: il Risveglio è uno solo.";
+  return "È già alla sua ultima forma.";
 }
 
 /**

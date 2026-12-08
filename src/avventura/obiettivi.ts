@@ -68,9 +68,20 @@ export const OBIETTIVI: Obiettivo[] = [
   // vittorie»). Chi gioca sempre la stessa via ci arriva solo cambiando apposta.
   conta("fase-due", "Fino in fondo", "Porta una creatura alla fase 2 in un duello.", (p) => p.contatori.fasi2, 1, { conchiglie: 40 }),
   // Il Risveglio (brief del gameplay nuovo, §4.4) vale quanto la prima fase 2: è il traguardo della
-  // bestia come la fase 2 lo è dell'umanoide, e costa lo stesso mana. La misura su quanti duelli ci
-  // arrivano non c'è ancora: la schermata è del passo C.
-  conta("primo-risveglio", "Il risveglio", "Risveglia una creatura in un duello.", (p) => p.contatori.risvegli, 1, { conchiglie: 40 }),
+  // bestia come la fase 2 lo è dell'umanoide, e costa lo stesso mana. Misurato l'08/12/2026 col
+  // metodo di sopra, dopo il passo A (le forme del gameplay nuovo; i numeri prima del passo B):
+  // un tuo Risveglio arriva nel 54% dei duelli (giro medio 5,3; con due gruppi di semi e col
+  // livello 2 invece del 3 resta 54%), una fase 2 nel 53–58%. Ogni mazzo iniziale ha due basi col
+  // Risveglio. Stessa rarità della prima fase 2, stesso premio (brief §13, passo C). La
+  // descrizione dice come si fa: «Evolvi» non fa pensare a un Risveglio.
+  conta(
+    "primo-risveglio",
+    "Il risveglio",
+    "Risveglia una creatura in un duello: tocca una base col Risveglio e scegli «Evolvi».",
+    (p) => p.contatori.risvegli,
+    1,
+    { conchiglie: 40 },
+  ),
   {
     id: "tre-vie",
     titolo: "Tre strade",

@@ -191,7 +191,10 @@ describe("com'è andata una sfida", () => {
     // Il Risveglio non ha una via: non è «anche un'altra», e da solo non basta.
     const risveglio = { v: "evolve" as const, lato: 0 as const, carta: "grevo-risveglio" };
     expect(valutaSfida(sfida(r), finale({ registro: [evolve(0, "control", 1), risveglio] })).riuscita).toBe(true);
-    expect(valutaSfida(sfida(r), finale({ registro: [risveglio] })).perche).toMatch(/senza evolvere/);
+    expect(valutaSfida(sfida(r), finale({ registro: [risveglio] }))).toEqual({
+      riuscita: false,
+      perche: "Hai vinto, ma il Risveglio non ha una via: serviva almeno un'evoluzione nella via Control.",
+    });
     // Senza nessuna evoluzione la regola sarebbe un «vinci» e basta: non vale.
     expect(valutaSfida(sfida(r), finale({ registro: [evolve(1, "control", 1)] }))).toEqual({ riuscita: false, perche: expect.stringMatching(/senza evolvere/) });
     // Perdere resta perdere.

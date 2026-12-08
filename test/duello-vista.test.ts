@@ -5,6 +5,7 @@ import { evoluzioniDi, forma } from "../src/carte/forme.ts";
 import { MAZZI_INIZIALI } from "../src/carte/mazzi.ts";
 import { mossaIA, preparaIA, type Livello } from "../src/duello/ia.ts";
 import {
+  calcolaColpo,
   chiTocca,
   esegui,
   nuovoDuello,
@@ -17,18 +18,26 @@ import {
   type Voce,
 } from "../src/duello/regole.ts";
 import { casuale, type ConSeme } from "../src/motore/casuale.ts";
-import { DANNO_VELENO, TRAMONTO_DAL_GIRO, TRAMONTO_PER_GIRO } from "../src/carte/numeri.ts";
+import { COSTO_RISVEGLIO, DANNO_VELENO, FOCOLARE, RISVEGLIO, ROCCIA_MADRE, TRAMONTO_DAL_GIRO, TRAMONTO_PER_GIRO } from "../src/carte/numeri.ts";
+import type { Abilita } from "../src/carte/modello.ts";
 import { htmlSegnoVia } from "../src/schermi/carta-vista.ts";
 import {
+  DURATA_ABILITA,
+  abilitaDellaVoce,
+  abilitaNelColpo,
   applicaVoce,
   debolezzaResistenza,
   durataVoce,
   formeRaggiungibili,
   indicatoreGiro,
   motivoBloccata,
+  notaRisveglio,
   opzioneEvolvi,
   opzioneRitirata,
   opzioniAttacco,
+  passoDelColpo,
+  perCheNonEvolve,
+  portatori,
   primaDelleVoci,
   rilasciMano,
   rilasciPanchina,
@@ -588,3 +597,189 @@ describe("le forme da preparare prima dell'evoluzione", () => {
     expect(formeRaggiungibili(s)).toEqual([]);
   });
 });
+
+/*
+ * Il Risveglio e le abilità a video (passo C del brief del gameplay nuovo, §13): il foglio
+ * «Evolvi» della bestia, la voce spenta di chi non cresce più, e le abilità che lo schermo deve
+ * spiegare mentre rigioca il registro. I tavoli sono quelli di `tavoloVista`, turno 3, prima del
+ * Tramonto; i numeri attesi vengono da `numeri.ts`, che il passo B può ritoccare.
+ */
+describe("il Risveglio e le abilità, a video", () => {
+  const creatura = (id: number, carta: string, danni = 0): InGioco => ({ id, carta, danni, veleno: false, stato: null, entrataAlTurno: 0 });
+  /** `tavoloVista` con le attive e le panchine decise dal test. */
+  const campo = (mia: string, sua: string, panchinaMia: string[] = [], panchinaSua: string[] = []) => {
+    const s = tavoloVista();
+    s.registro = [];
+    s.giocatori[0].attiva = creatura(1, mia);
+    s.giocatori[1].attiva = creatura(2, sua);
+    s.giocatori[0].panchina = panchinaMia.map((c, k) => creatura(10 + k, c));
+    s.giocatori[1].panchina = panchinaSua.map((c, k) => creatura(20 + k, c));
+    return s;
+  };
+
+  it("il foglio della bestia: una forma sola, la risvegliata, e la nota dice costo, PV, danni e abilità", () => {
+    const s = campo("tizzone", "ondina");
+    const g = s.giocatori[0];
+    g.manaMassimo = 4;
+    g.mana = 2;
+    const poco = opzioneEvolvi(s, 0, "attiva")!;
+    const cosa = `+${RISVEGLIO.pv} PV, +${RISVEGLIO.danno} danni, ${nomeAbilita("focolare")}`;
+    expect(notaRisveglio("tizzone")).toBe(cosa);
+    expect(poco.forme.map((f) => [f.forma, f.costo, f.motivo])).toEqual([["tizzone-risveglio", COSTO_RISVEGLIO, `Costa ${COSTO_RISVEGLIO} mana: ne hai 2.`]]);
+    expect(poco.nota).toBe(`Risveglio · ${COSTO_RISVEGLIO} mana · ${cosa} · Costa ${COSTO_RISVEGLIO} mana: ne hai 2.`);
+    g.mana = COSTO_RISVEGLIO;
+    const si = opzioneEvolvi(s, 0, "attiva")!;
+    expect(si).toMatchObject({ si: true, nota: `Risveglio · ${COSTO_RISVEGLIO} mana · ${cosa}` });
+    expect(si.forme[0].azione).toEqual({ a: "evolvi", posto: "attiva", forma: "tizzone-risveglio" });
+    expect(perCheNonEvolve(s, 0, "attiva")).toBeNull();
+  });
+
+  it("chi non cresce più ha il suo perché: la leggendaria, la risvegliata, l'ultima forma", () => {
+    const s = campo("vorago", "ondina", ["tizzone-risveglio", "favillo-control-2", "cenerino-aggro-1", "favillo"]);
+    expect(perCheNonEvolve(s, 0, "attiva")).toBe("Le leggendarie non si evolvono e non si risvegliano.");
+    expect(perCheNonEvolve(s, 0, 0)).toBe("Si è già risvegliata: il Risveglio è uno solo.");
+    expect(perCheNonEvolve(s, 0, 1)).toBe("È già alla sua ultima forma.");
+    // Lo spirito si ferma alla fase 1: anche per lui è l'ultima.
+    expect(perCheNonEvolve(s, 0, 2)).toBe("È già alla sua ultima forma.");
+    // Una base che cresce ha il foglio, non un perché; un posto vuoto nessuno dei due.
+    expect(perCheNonEvolve(s, 0, 3)).toBeNull();
+    expect(perCheNonEvolve(s, 0, 4)).toBeNull();
+  });
+
+  it("le abilità che le regole raccontano con un messaggio si riconoscono, e chi le porta si trova", () => {
+    const mie = (s: StatoDuello, az: Azione) => {
+      const dopo = esegui(s, 0, az);
+      return dopo.registro.map((v) => [abilitaDellaVoce(v), v.lato]).filter(([a]) => a);
+    };
+    // Fotosintesi: a fine turno la tua Germoglio ferita si riprende.
+    expect(mie(campo("muschietto-risveglio", "ondina"), { a: "passa" }).length).toBe(0);
+    const ferita = campo("muschietto-risveglio", "ondina");
+    ferita.giocatori[0].attiva!.danni = 30;
+    expect(mie(ferita, { a: "passa" })).toEqual([["fotosintesi", 0]]);
+    // Piove su di te, anche dalla panchina: il messaggio è di chi porta l'abilità.
+    const pioggia = campo("favillo", "ondina", ["favillo-control-1", "nembino-risveglio"]);
+    expect(mie(pioggia, { a: "passa" })).toEqual([["piove-su-di-te", 0]]);
+    expect(portatori(pioggia, 0, "piove-su-di-te")).toEqual([1]);
+    // Pesciolini pulitori: la Marea avversaria non prende la condizione, e il messaggio è suo.
+    const pulita = campo("medusella", "corallina-risveglio");
+    expect(forma("medusella").attacco.effetto?.e).toBe("condizione");
+    expect(mie(pulita, possibili(pulita, 0).find((m) => m.a === "attacca")!)).toEqual([["pesciolini-pulitori", 1]]);
+    expect(portatori(pulita, 1, "pesciolini-pulitori")).toEqual(["attiva"]);
+    // Il Risveglio annuncia la sua abilità; un'evoluzione con una via e i messaggi qualunque no.
+    const v = (x: Partial<Voce> & Pick<Voce, "v">) => ({ lato: 0, testo: "", ...x }) as Voce;
+    expect(abilitaDellaVoce(v({ v: "evolve", carta: "grevo-risveglio", da: "grevo", posto: "attiva", costo: 4 }))).toBe("roccia-madre");
+    expect(abilitaDellaVoce(v({ v: "evolve", carta: "fiammardo", da: "favillo", posto: "attiva", costo: 2 }))).toBeNull();
+    expect(abilitaDellaVoce(v({ v: "messaggio", testo: "Passi il turno." }))).toBeNull();
+    // Il nome deve aprire la frase: dentro un'altra frase non conta.
+    expect(abilitaDellaVoce(v({ v: "messaggio", testo: `Niente ${nomeAbilita("fotosintesi")}: oggi no.` }))).toBeNull();
+  });
+
+  it("le abilità dentro il colpo: Focolare (anche dalla panchina), Roccia madre, Ombra qualsiasi, coi numeri veri", () => {
+    // Focolare sulla stessa risvegliata: Ondina non ha né debolezza né resistenza al fuoco.
+    const fuoco = campo("tizzone-risveglio", "ondina");
+    const colpo = (s: StatoDuello) => calcolaColpoVista(s);
+    expect(abilitaNelColpo(fuoco, 0, colpo(fuoco))).toEqual([
+      { abilita: "focolare", lato: 0, frase: `${nomeAbilita("focolare")}: ${FOCOLARE} danni in più.`, breve: `${nomeAbilita("focolare")} +${FOCOLARE}` },
+    ]);
+    // Dalla panchina vale per l'attiva Brace.
+    const panchina = campo("favillo", "ondina", ["tizzone-risveglio"]);
+    expect(abilitaNelColpo(panchina, 0, colpo(panchina))!.map((x) => [x.abilita, x.lato])).toEqual([["focolare", 0]]);
+    expect(portatori(panchina, 0, "focolare")).toEqual([0]);
+    // Roccia madre: la Pietra colpita subisce meno; chi la porta è l'altro lato.
+    const roccia = campo("ondina", "ciottolo", [], ["grevo-risveglio"]);
+    expect(abilitaNelColpo(roccia, 0, colpo(roccia))).toEqual([
+      { abilita: "roccia-madre", lato: 1, frase: `${nomeAbilita("roccia-madre")}: ${ROCCIA_MADRE} danni in meno.`, breve: `${nomeAbilita("roccia-madre")} −${ROCCIA_MADRE}` },
+    ]);
+    // Ombra qualsiasi: la Penombra colpita da una Marea non prende il ×2.
+    const ombra = campo("ondina", "penombra", [], ["fosco-risveglio"]);
+    expect(abilitaNelColpo(ombra, 0, colpo(ombra))).toEqual([
+      { abilita: "ombra-qualsiasi", lato: 1, frase: `${nomeAbilita("ombra-qualsiasi")}: niente punto debole.`, breve: nomeAbilita("ombra-qualsiasi") },
+    ]);
+    // Insieme, dai due lati: Focolare di chi colpisce e Roccia madre di chi è colpito.
+    const due = campo("tizzone-risveglio", "grevo-risveglio");
+    expect(abilitaNelColpo(due, 0, colpo(due))!.map((x) => x.abilita)).toEqual(["focolare", "roccia-madre"]);
+  });
+
+  it("un'abilità in campo che non cambia niente non si nomina; un conto che non torna non si spiega", () => {
+    // Roccia madre in campo, ma la colpita non è una Pietra.
+    const altroTipo = campo("ondina", "favillo", [], ["grevo-risveglio"]);
+    expect(abilitaNelColpo(altroTipo, 0, calcolaColpoVista(altroTipo))).toEqual([]);
+    // Il colpo è già al minimo: con o senza Roccia madre fa gli stessi danni.
+    const minimo = campo("medusella", "grevo-risveglio");
+    expect(abilitaNelColpo(minimo, 0, calcolaColpoVista(minimo))).toEqual([]);
+    // La vista non sa qualcosa che le regole sapevano: meglio niente che una spiegazione sbagliata.
+    const fuoco = campo("tizzone-risveglio", "ondina");
+    expect(abilitaNelColpo(fuoco, 0, calcolaColpoVista(fuoco) + 10)).toBeNull();
+  });
+
+  it("il filo del colpo: l'attacco lo apre, il primo danno lo chiude, ed è il colpo solo sull'attiva dell'altro", () => {
+    const v = (x: Partial<Voce> & Pick<Voce, "v">) => ({ lato: 0, testo: "", ...x }) as Voce;
+    const attacco = v({ v: "attacco", lato: 1, carta: "favillo", attacco: "x" });
+    expect(passoDelColpo(attacco, null)).toEqual({ chi: 1, colpo: null });
+    // Il Richiamo scambia prima del colpo: lo scambio non chiude il filo.
+    expect(passoDelColpo(v({ v: "scambio", lato: 0, panchina: 0 }), 1)).toEqual({ chi: 1, colpo: null });
+    expect(passoDelColpo(v({ v: "danno", lato: 0, posto: "attiva", quanto: 30, effetto: null }), 1)).toEqual({ chi: null, colpo: 1 });
+    // Un danno senza attacco prima (veleno, pioggia) non è un colpo.
+    expect(passoDelColpo(v({ v: "danno", lato: 0, posto: "attiva", quanto: 10, effetto: null }), null)).toEqual({ chi: null, colpo: null });
+    // Il primo danno sull'attaccante stesso chiude il filo senza colpo.
+    expect(passoDelColpo(v({ v: "danno", lato: 1, posto: "attiva", quanto: 10, effetto: null }), 1)).toEqual({ chi: null, colpo: null });
+  });
+
+  it("un'abilità che scatta resta a schermo di più, e il tuo Risveglio non va svelto", () => {
+    const v = (x: Partial<Voce> & Pick<Voce, "v">) => ({ lato: 0, testo: "", ...x }) as Voce;
+    const pioggia = v({ v: "messaggio", testo: `${nomeAbilita("piove-su-di-te")}: piove su ondina.` });
+    expect(durataVoce(pioggia, false)).toBe(DURATA_ABILITA);
+    expect(durataVoce(v({ v: "messaggio", testo: "Passi il turno." }), false)).toBeLessThan(DURATA_ABILITA);
+    const risveglio = v({ v: "evolve", carta: "tizzone-risveglio", da: "tizzone", posto: "attiva", costo: 4 });
+    expect(durataVoce(risveglio, true)).toBe(DURATA_ABILITA);
+    const evoluzione = v({ v: "evolve", carta: "fiammardo", da: "favillo", posto: "attiva", costo: 2 });
+    expect(durataVoce(evoluzione, true)).toBeLessThan(durataVoce(evoluzione, false));
+  });
+
+  it("in duelli interi: ogni colpo si rispiega sulla vista, e tutte e sei le abilità si fanno vedere", () => {
+    const viste = new Map<Abilita, number>();
+    const segna = (a: Abilita) => viste.set(a, (viste.get(a) ?? 0) + 1);
+    let colpi = 0;
+    // Le nove coppie dei mazzi iniziali, poi altri duelli fra Muschietto e Ondina: Ombra qualsiasi
+    // cambia un colpo solo quando una Marea colpisce un'Ombra con Fosco risvegliato in campo.
+    for (let seme = 1; seme <= 60; seme++) {
+      const i = seme <= 36 ? seme % 3 : 1 + (seme % 2);
+      const j = seme <= 36 ? Math.floor(seme / 3) % 3 : 2 - (seme % 2);
+      giocaDuello(
+        seme,
+        [MAZZI_INIZIALI[i].carte, MAZZI_INIZIALI[j].carte],
+        () => {},
+        (s0, s1, m) => {
+          const vista = structuredClone(s0);
+          let chi: Lato | null = null;
+          for (const v of s1.registro.slice(s0.registro.length)) {
+            const passo = passoDelColpo(v, chi);
+            chi = passo.chi;
+            if (passo.colpo !== null && v.v === "danno") {
+              const spiegate = abilitaNelColpo(vista, passo.colpo, v.quanto);
+              expect(spiegate, `seme ${seme}: ${v.testo}`).not.toBeNull();
+              for (const x of spiegate!) segna(x.abilita);
+              colpi++;
+            }
+            const a = v.v === "messaggio" ? abilitaDellaVoce(v) : null;
+            if (a) segna(a);
+            // Il patto col testo delle regole: un messaggio che nomina un'abilità comincia col nome.
+            if (v.v === "messaggio") {
+              const nominata = ["focolare", "fotosintesi", "roccia-madre", "piove-su-di-te", "pesciolini-pulitori", "ombra-qualsiasi"].find((x) => v.testo.includes(nomeAbilita(x as Abilita)));
+              expect(a, v.testo).toBe(nominata ?? null);
+            }
+            applicaVoce(vista, v, m);
+          }
+        },
+      );
+    }
+    // 60 duelli fanno circa 500 colpi: il numero serve a dire che il test ha guardato davvero qualcosa.
+    expect(colpi).toBeGreaterThan(400);
+    expect([...viste.keys()].sort()).toEqual(["focolare", "fotosintesi", "ombra-qualsiasi", "pesciolini-pulitori", "piove-su-di-te", "roccia-madre"]);
+  }, 20_000);
+});
+
+/** Il colpo dell'attiva del lato 0 sull'attiva del lato 1, com'è adesso (quello che il registro scriverebbe). */
+function calcolaColpoVista(s: StatoDuello): number {
+  return calcolaColpo(s, 0, s.giocatori[0].attiva!, s.giocatori[1].attiva!, s.turno).danno;
+}

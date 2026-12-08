@@ -1,4 +1,4 @@
-import { carta } from "../carte/carte.ts";
+import { carta, nomeAbilita } from "../carte/carte.ts";
 import { forma } from "../carte/forme.ts";
 import type { Condizione } from "../carte/modello.ts";
 import type { Lato, Posto, StatoDuello, InGioco } from "../duello/regole.ts";
@@ -187,10 +187,12 @@ function aggiornaCreatura(el: HTMLElement, ig: InGioco, s: StatoDuello, lato: La
     el.style.setProperty("--tipo", coloreDi(c.tipo));
     // Le tue creature col tuo aspetto, quelle dell'avversario di base (vedi `aspettoDelLato`). Una
     // forma porta il segno della via nell'angolo dell'illustrazione: la via è pubblica (brief §3).
-    // La risvegliata, che una via non ce l'ha, porta il suo: si vede da lontano che ha un'abilità.
-    const segno = c.via ? htmlSegnoVia(c.via, c.fase, "cr-via") : c.abilita ? htmlSegnoRisveglio("cr-via") : "";
+    // La risvegliata, che una via non ce l'ha, porta il suo (col nome dell'abilità nel suggerimento)
+    // e la cornice dell'alba (`cr--risvegliata` in duello.css): si vede da lontano che ha un'abilità.
+    const segno = c.via ? htmlSegnoVia(c.via, c.fase, "cr-via") : c.abilita ? htmlSegnoRisveglio("cr-via", `Risvegliata: ${nomeAbilita(c.abilita)}`) : "";
     el.querySelector(".cr-arte")!.innerHTML = htmlArte(ig.carta, aspettoDelLato(lato)) + segno;
     el.classList.toggle("cr--cromatica", !!aspettoVisibile(ig.carta, aspettoDelLato(lato))?.cromatico);
+    el.classList.toggle("cr--risvegliata", !!c.abilita);
     // Una forma senza nome si chiama col suo id, che qui diventava «tizzone-co…»: si scrive la
     // base, perché «Control 1» c'è già accanto (vedi `nomeInTesta`).
     const nome = el.querySelector<HTMLElement>(".cr-nome")!;
@@ -229,7 +231,8 @@ function aggiornaCreatura(el: HTMLElement, ig: InGioco, s: StatoDuello, lato: La
   if (notaEl.innerHTML !== nota) notaEl.innerHTML = nota;
 
   const condTesto = conds.length ? `, ${conds.map(nomeCondizione).join(", ")}` : "";
-  const via = c.via ? `, ${segnoVia(ig.carta)}` : c.abilita ? ", risvegliata" : "";
+  // La risvegliata dice anche la sua abilità: chi non vede il segno deve sapere che c'è.
+  const via = c.via ? `, ${segnoVia(ig.carta)}` : c.abilita ? `, risvegliata, abilità ${nomeAbilita(c.abilita)}` : "";
   el.setAttribute("aria-label", `${nomeInTesta(ig.carta, c.nome)}${via}, ${posto === "attiva" ? "attiva" : "in panchina"}, PV ${rimasti} su ${c.pv}${condTesto}`);
 }
 

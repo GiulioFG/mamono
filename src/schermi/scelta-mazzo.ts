@@ -4,7 +4,7 @@ import { carta, nomeTipo } from "../carte/carte.ts";
 import { CARTE_PER_MAZZO, MAZZI_INIZIALI } from "../carte/mazzi.ts";
 import { coloreDi } from "../grafica/icone.ts";
 import { esc, html, vai, type Schermata } from "./app.ts";
-import { htmlArte, htmlMana, htmlTipo } from "./carta-vista.ts";
+import { RUOLO_IN_BREVE, htmlArte, htmlMana, htmlTipo } from "./carta-vista.ts";
 import { ascoltaIndietro, conferma, messaggio, testata } from "./collezione-comune.ts";
 import { avviso } from "./menu.ts";
 import { aggiorna, haPartita, partita } from "./stato.ts";
@@ -45,7 +45,9 @@ const sceltaMazzo: Schermata = (sezione) => {
       .map((id) => {
         const c = carta(id);
         if (c.genere !== "creatura") return "";
-        const evol = c.leggendaria ? "<small>leggendaria</small>" : "";
+        // Sotto il nome il ruolo (o «leggendaria»): dice perché le basi costano 1, 2 o 3, e che
+        // ogni mazzo ha i tre modi di crescere.
+        const evol = `<small>${c.leggendaria || !c.ruolo ? "leggendaria" : RUOLO_IN_BREVE[c.ruolo]}</small>`;
         return `<li style="--tipo:${coloreDi(c.tipo)}"><span class="scelta-mini">${htmlArte(id)}</span><span class="scelta-cr-nome">${esc(c.nome)}${evol}</span>${htmlMana(c.costo)}</li>`;
       })
       .join("");

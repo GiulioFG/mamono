@@ -3,7 +3,7 @@ import { eBase, haAspetti, idAssetAspetto, nomeAspetto, type Aspetto } from "../
 import { BUSTE, type SerieBusta } from "../carte/buste.ts";
 import { carta, nomeAbilita, nomeTipo, scrittaDanno, testoAbilita, testoAttacco } from "../carte/carte.ts";
 import { FORME, NOMI_VIA, RISVEGLIATE, VIE_IN_ORDINE, forma } from "../carte/forme.ts";
-import type { CartaAiuto, Creatura, Via } from "../carte/modello.ts";
+import type { CartaAiuto, Creatura, Ruolo, Via } from "../carte/modello.ts";
 import { COSTO_RITIRATA, SCONTO_RESISTENZA } from "../duello/regole.ts";
 import { stileRitaglio } from "../grafica/carta-vuota.ts";
 import { coloreDi, svgSigillo, svgTipo } from "../grafica/icone.ts";
@@ -94,24 +94,39 @@ function immagineCarta(id: string, a: Aspetto | null): { url: string; ricolorata
 }
 
 /**
+ * Il file da cui si RITAGLIA l'illustrazione di `id`: il suo, e per una forma risvegliata che un
+ * disegno suo non ce l'ha ancora quello della sua base (brief del gameplay nuovo, §4.5). Solo
+ * l'illustrazione, mai la carta intera: sul disegno della base sono scritti PV e danni della base,
+ * che per la risvegliata sarebbero falsi (70 PV e 40 danni in meno). Per questo la carta della
+ * risvegliata senza disegno resta la provvisoria, coi numeri giusti, con dentro il ritaglio e
+ * intorno la cornice del Risveglio (`gioco.css`).
+ */
+function immagineArte(id: string, a: Aspetto | null): { url: string; ricolorata: boolean } | null {
+  const propria = immagineCarta(id, a);
+  if (propria) return propria;
+  const r = RISVEGLIATE[id];
+  return r ? immagineCarta(r.linea, a) : null;
+}
+
+/**
  * Il file con cui si vedrà una carta (con `aspetto` come in `htmlCarta`), o null se si gioca con
  * la provvisoria. Serve a precaricare le carte di un duello: è lo stesso file della mano e del
- * campo, che ne mostra un ritaglio.
+ * campo, che ne mostra un ritaglio (per la risvegliata senza disegno, quello della base).
  */
 export function urlCarta(id: string, aspetto?: QualeAspetto): string | null {
-  return immagineCarta(id, risolvi(id, aspetto))?.url ?? null;
+  return immagineArte(id, risolvi(id, aspetto))?.url ?? null;
 }
 
 /**
  * L'illustrazione di una carta, senza il resto: sul campo del duello, nelle miniature dei mazzi e
  * dei menu. Con l'immagine è il RITAGLIO della zona dell'illustrazione (`grafica/carta-vuota.ts`);
  * senza, un riquadro vuoto col simbolo del tipo (gli aiuti nemmeno quello). Per `aspetto` vedi
- * `QualeAspetto`.
+ * `QualeAspetto`. La forma risvegliata senza disegno suo ritaglia quello della base (`immagineArte`).
  */
 export function htmlArte(id: string, aspetto?: QualeAspetto): string {
   const d = daDisegnare(id);
   const a = risolvi(id, aspetto);
-  const im = immagineCarta(id, a);
+  const im = immagineArte(id, a);
   if (im) return `<span class="arte-ritaglio">${img(im.url, d.nome, im.ricolorata ? "ricolorata" : "", stileRitaglio())}</span>`;
   return `<span class="arte-vuota">${d.cr ? svgTipo(d.cr.tipo) : ""}</span>`;
 }
@@ -180,14 +195,30 @@ const SAGOME_VIA: Record<Via, string> = {
 const LETTERA_Y: Record<Via, number> = { aggro: 17.4, control: 14.6, utility: 15 };
 
 /**
- * Il segno della forma risvegliata, dove una forma ha quello della via: una stella, sagoma che
- * nessuna via usa, senza lettera e senza pallini (la risvegliata non ha via e non va oltre). È un
- * segno di servizio del passo A del brief del gameplay nuovo, perché carta e campo non restino
- * con l'angolo vuoto: colore e disegno veri li decide il passo C, che veste le schermate.
+ * Il SEGNO DEL RISVEGLIO, dove una forma ha quello della via: un occhio che si apre, coi tre raggi
+ * del primo chiaro sopra la palpebra. Un'idea del gioco e di nessun altro: «Risveglio» vuol dire
+ * aprire gli occhi, ed è il contrario del segno del Sonno (le due zeta). Una sagoma che nessuna via
+ * usa (triangolo, scudo, cerchio), senza lettera e senza pallini: la risvegliata non ha via e non va
+ * oltre. Largo quanto tutto il segno della via, perché non ha i pallini accanto. Il colore è
+ * l'ambra dell'alba (`--risveglio` in `gioco.css`), la stessa della cornice della risvegliata; chi
+ * non distingue i colori legge la sagoma. Stessa scatola e stesso contorno scuro del segno della
+ * via, così sta negli stessi posti: l'angolo della carta, il campo, i fogli. Il nome è nel `title`
+ * e nell'`aria-label`, che si possono allungare (`nome`) con l'abilità.
  */
-export function htmlSegnoRisveglio(classe = ""): string {
-  return `<span class="segno-via segno-via--risveglio ${classe}" role="img" aria-label="Risveglio" title="Risveglio"><svg viewBox="0 0 30 22" aria-hidden="true"><path class="segno-via-sagoma" d="M11 1 L13.7 7.9 L21 8.3 L15.3 13 L17.2 20.4 L11 16.3 L4.8 20.4 L6.7 13 L1 8.3 L8.3 7.9 Z"/></svg></span>`;
+export function htmlSegnoRisveglio(classe = "", nome = "Risveglio"): string {
+  return `<span class="segno-via segno-via--risveglio ${classe}" role="img" aria-label="${esc(nome)}" title="${esc(nome)}"><svg viewBox="0 0 30 22" aria-hidden="true"><path class="segno-via-sagoma" d="M14.1 .7h1.8l-.4 4h-1z"/><path class="segno-via-sagoma" d="M6.6 1.9l1.6-.9 2.2 3.6-.9.6z"/><path class="segno-via-sagoma" d="M23.4 1.9l-1.6-.9-2.2 3.6.9.6z"/><path class="segno-via-sagoma" d="M2 13Q15 1.6 28 13 15 24.4 2 13z"/><circle class="segno-risveglio-pupilla" cx="15" cy="13" r="4.3"/><circle class="segno-risveglio-luce" cx="16.6" cy="11.5" r="1.35"/></svg></span>`;
 }
+
+/**
+ * Il RUOLO di una base in due parole (brief del gameplay nuovo, §4.1): quante volte cresce, o il
+ * Risveglio. Lo dicono la carta, la tessera delle forme, l'editor e la scelta del primo mazzo,
+ * accanto al costo che il ruolo decide (1, 2 o 3). Le leggendarie un ruolo non ce l'hanno.
+ */
+export const RUOLO_IN_BREVE: Record<Ruolo, string> = {
+  "due-evoluzioni": "2 evoluzioni",
+  "una-evoluzione": "1 evoluzione",
+  "solo-base": "Risveglio",
+};
 
 /**
  * Il SEGNO DELLA VIA di una forma: la sagoma della via con l'iniziale dentro e, accanto, un pallino
@@ -230,17 +261,17 @@ export function htmlTesseraForma(id: string, piede: string, aspetto?: QualeAspet
   const x = forma(id);
   const a = x.attacco;
   const effetto = testoAttacco(a);
-  const genere = x.via
-    ? `${NOMI_VIA[x.via]} · fase ${x.fase}`
-    : `${x.abilita ? "Risveglio" : x.leggendaria ? "Leggendaria" : "Base"} · ${nomeTipo(x.tipo)}`;
+  const genere = x.via ? `${NOMI_VIA[x.via]} · fase ${x.fase}` : `${x.abilita ? "Risveglio" : x.leggendaria ? "Leggendaria" : "Base"} · ${nomeTipo(x.tipo)}`;
+  // Una base dice anche il suo ruolo: è quello che il resto della finestra (o del foglio) mostra.
+  const ruolo = !x.via && !x.abilita && x.ruolo ? ` · ${RUOLO_IN_BREVE[x.ruolo]}` : "";
   // Lo stesso nome della carta piccola accanto (`nomeInTesta`): il segno della via c'è anche qui.
   const nome = nomeInTesta(id, x.nome);
-  return `<span class="tessera-forma"><span class="tessera-forma-carta">${htmlCarta(id, { aspetto, piccola: true })}</span><span class="tessera-forma-info">
+  return `<span class="tessera-forma${x.abilita ? " tessera-forma--risveglio" : ""}"><span class="tessera-forma-carta">${htmlCarta(id, { aspetto, piccola: true })}</span><span class="tessera-forma-info">
       <span class="tessera-forma-nome">${x.via ? htmlSegnoVia(x.via, x.fase) : x.abilita ? htmlSegnoRisveglio() : ""}<b${nome === x.nome ? "" : ` title="${esc(id)}"`}>${esc(nome)}</b></span>
-      <span class="tessera-forma-via">${genere} · <b>PV&nbsp;${x.pv}</b></span>
+      <span class="tessera-forma-via">${genere}${ruolo} · <b>PV&nbsp;${x.pv}</b></span>
       <span class="tessera-forma-att"><span class="tessera-forma-att-nome">${esc(a.nome)}</span><b>${scrittaDanno(a)}</b></span>
       ${effetto ? `<span class="tessera-forma-effetto">${esc(effetto)}</span>` : ""}
-      ${x.abilita ? `<span class="tessera-forma-effetto"><b>${esc(nomeAbilita(x.abilita))}</b>: ${esc(testoAbilita(x.abilita))}</span>` : ""}
+      ${x.abilita ? `<span class="tessera-forma-abilita"><b>${esc(nomeAbilita(x.abilita))}</b> ${esc(testoAbilita(x.abilita))}</span>` : ""}
       ${piede}
     </span></span>`;
 }
@@ -312,24 +343,30 @@ export function htmlCarta(id: string, o: OpzioniCarta = {}): string {
   const testa = cr
     ? `<header class="carta-testa">${angolo}${htmlNomeInTesta(id, nome)}<span class="carta-pv"><small>PV</small>${cr.pv}</span>${htmlTipo(cr.tipo, "carta-tipo")}</header>`
     : `<header class="carta-testa">${angolo}${htmlNomeInTesta(id, nome)}</header>`;
-  const zona = `<div class="carta-arte">${htmlArte(id, null)}</div>`;
+  // Nella provvisoria la zona del disegno è vuota (col simbolo del tipo): un'immagine, se ci fosse,
+  // sarebbe la carta intera. La risvegliata senza disegno suo è l'eccezione: lì va il ritaglio del
+  // disegno della base, con l'aspetto della carta (`immagineArte`).
+  const zona = `<div class="carta-arte">${htmlArte(id, f && !f.via ? o.aspetto : null)}</div>`;
   if (o.piccola) {
     return `<article ${attr}><div class="carta-dentro">${testa}${zona}</div>${segno}${nuova}</article>`;
   }
 
   let corpo = "";
   if (cr) {
+    // Una base dice il suo ruolo (brief del gameplay nuovo, §4.1): è lui che decide il costo
+    // nell'angolo, e quante forme si vedranno toccandola.
     const sottotitolo = !f
-      ? `${cr.leggendaria ? "Leggendaria" : "Base"} · ${nomeTipo(cr.tipo)}`
+      ? `${cr.leggendaria ? "Leggendaria" : "Base"} · ${nomeTipo(cr.tipo)}${cr.ruolo ? ` · ${RUOLO_IN_BREVE[cr.ruolo]}` : ""}`
       : f.via
         ? `${NOMI_VIA[f.via]} · fase ${f.fase} · da ${esc(carta(f.linea).nome)}`
         : `Risveglio · da ${esc(carta(f.linea).nome)}`;
     const x = cr.attacco;
-    // L'abilità della risvegliata sta sotto l'attacco, nella stessa lista: non è un secondo colpo,
-    // e al posto dei danni dice che è un'abilità.
+    // L'abilità della risvegliata sta sotto l'attacco, nella stessa lista: non è un secondo colpo.
+    // Al posto dei danni ha il segno del Risveglio, e una fascia sua (`gioco.css`) perché si legga
+    // come una cosa che vale sempre, non come un secondo attacco da scegliere.
     const abilita = cr.abilita
       ? `<li class="attacco attacco--abilita">
-          <div class="attacco-riga"><span class="attacco-nome">${esc(nomeAbilita(cr.abilita))}</span><span class="attacco-danno">abilità</span></div>
+          <div class="attacco-riga"><span class="attacco-nome">${esc(nomeAbilita(cr.abilita))}</span>${htmlSegnoRisveglio("attacco-segno", `Abilità: ${nomeAbilita(cr.abilita)}`)}</div>
           <p class="attacco-testo">${esc(testoAbilita(cr.abilita))}</p>
         </li>`
       : "";

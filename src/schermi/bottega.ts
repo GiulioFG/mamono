@@ -69,7 +69,7 @@ const bottega: Schermata = (sezione, dati: { dopo?: Dopo } | undefined) => {
   sezione.append(testata("Bottega", () => torna(dopo), htmlConchiglie(p.conchiglie, "bot-saldo")));
   const corpo = html(`<div class="bot-corpo">
       <p class="bot-intro">Buste fresche per chi ha Conchiglie da spendere. Quelle vinte, invece, si aprono gratis.<br>
-        Nelle buste ci sono basi, leggendarie e aiuti. Le forme evolute non si trovano: le hai tutte appena hai la base.</p>
+        Nelle buste ci sono basi, leggendarie e aiuti. Le forme evolute e quelle risvegliate non si trovano: le hai tutte appena hai la base.</p>
       <div class="bot-scaffale riquadro"></div>
       ${htmlProbabilita(p.contatori.busteSenzaCromatico)}
     </div>`);

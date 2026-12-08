@@ -6,7 +6,7 @@ import type { Premio } from "../avventura/economia.ts";
 import { esitoDuello, mazzoInUso, semeDuello } from "../avventura/partita.ts";
 import { spriteDi } from "../avventura/personaggi.ts";
 import { valutaSfida, vinciSfida, type Sfida } from "../avventura/sfide.ts";
-import { carta, eBase, nomeTipo } from "../carte/carte.ts";
+import { carta, eBase, nomeAbilita, nomeTipo } from "../carte/carte.ts";
 import { forma } from "../carte/forme.ts";
 import { mossaIA, preparaIA } from "../duello/ia.ts";
 import {
@@ -43,6 +43,9 @@ import {
   type PostoPrep,
 } from "./duello-preparazione.ts";
 import {
+  DURATA_ABILITA,
+  abilitaDellaVoce,
+  abilitaNelColpo,
   applicaVoce,
   durataVoce,
   esitoPerTe,
@@ -50,11 +53,14 @@ import {
   motivoBloccata,
   nomeCondizione,
   opzioneRitirata,
+  passoDelColpo,
+  portatori,
   primaDelleVoci,
   rilasciMano,
   rilasciPanchina,
   scrittaTramonto,
   suonoDi,
+  type AbilitaNelColpo,
   type Mossa,
   type Rilascio,
 } from "./duello-vista.ts";
@@ -135,6 +141,12 @@ class SchermoDuello {
   /** Chiude l'attesa in corso (un tocco o A durante le mosse fanno andare avanti). */
   private salta: (() => void) | null = null;
   private saltato = false;
+  /**
+   * Chi ha appena attaccato, fra la voce «attacco» e quella del colpo: il primo danno sull'attiva
+   * dell'altro è il colpo vero (dopo vengono contraccolpo, veleno, pioggia), e solo lì si cercano le
+   * abilità che l'hanno cambiato (`abilitaNelColpo`).
+   */
+  private colpoDi: Lato | null = null;
   /** Finché c'è qualcosa aperto sopra al tavolo (pausa, dettaglio) le mosse aspettano. */
 
   private fuoco: HTMLElement | null = null;
@@ -638,6 +650,7 @@ class SchermoDuello {
 
   private async riproduci(voci: Voce[], mossa: Mossa | null, finale: StatoDuello): Promise<void> {
     this.modo = "riproduzione";
+    this.colpoDi = null;
     this.fogli.chiudiFoglio();
     this.disegnaComandi();
     this.disegna();
@@ -678,12 +691,15 @@ class SchermoDuello {
 
   private async mostraVoce(v: Voce, mossa: Mossa | null): Promise<void> {
     this.saltato = false;
+    // Le abilità che hanno cambiato il colpo si cercano sulla vista di PRIMA del colpo, cioè adesso.
+    const spiegate = this.abilitaDelColpo(v);
+    const frasi = spiegate.map((x) => x.frase).join(" ");
     const R = ritardoMosse() / 700;
-    const durata = durataVoce(v, v.lato === 0 && mossa?.lato === 0) * R;
+    const durata = (spiegate.length ? Math.max(DURATA_ABILITA, durataVoce(v, false)) : durataVoce(v, v.lato === 0 && mossa?.lato === 0)) * R;
     const inizio = performance.now();
     const t = this.t;
-    this.registra(v);
-    this.mostraTesto(v.testo, v.lato);
+    this.registra(v, frasi);
+    this.mostraTesto(frasi ? `${v.testo} ${frasi}` : v.testo, v.lato);
     const suono = suonoDi(v);
     if (suono) suona(suono);
     const applica = (nuoveDa?: number): Disegno => {
@@ -754,6 +770,9 @@ class SchermoDuello {
         applica();
         bagliore(t.strato, elementoCreatura(t, lato, v.posto));
         if (lato === 1 && v.v === "regressione") cartaInMostra(t.strato, htmlCarta(v.carta, { aspetto: aspettoDelLato(lato) }), Math.max(900, durata * 0.95));
+        // Il Risveglio porta in campo un'abilità: il suo nome sale dalla creatura appena cambiata.
+        const nuova = abilitaDellaVoce(v);
+        if (nuova) this.annunciaAbilita([{ abilita: nuova, lato, breve: nomeAbilita(nuova), posti: [v.posto] }], durata);
         break;
       }
       case "aiuto":
@@ -786,6 +805,7 @@ class SchermoDuello {
           scossa(el, v.effetto === "debolezza");
           if (v.effetto) setTimeout(() => numero(t.strato, el, v.effetto === "debolezza" ? "Punto debole!" : "Resiste", "nota-effetto"), 220);
         }
+        if (spiegate.length) this.annunciaAbilita(spiegate, durata);
         break;
       }
       case "cura": {
@@ -835,11 +855,41 @@ class SchermoDuello {
         pop(t.lati[lato].punteggio.querySelector(".du-mana"));
         break;
       }
-      default:
+      default: {
         applica();
+        // Fotosintesi, Piove su di te e Pesciolini pulitori le racconta un messaggio delle regole:
+        // la frase è già nella barra, qui si accende chi porta l'abilità.
+        const a = abilitaDellaVoce(v);
+        if (a && lato !== null) this.annunciaAbilita([{ abilita: a, lato, breve: nomeAbilita(a) }], durata);
         break;
+      }
     }
     await this.aspetta(Math.max(0, durata - (performance.now() - inizio)));
+  }
+
+  /** Le abilità che hanno cambiato il colpo di questa voce (vedi `colpoDi` e `passoDelColpo`), o nessuna. */
+  private abilitaDelColpo(v: Voce): AbilitaNelColpo[] {
+    const passo = passoDelColpo(v, this.colpoDi);
+    this.colpoDi = passo.chi;
+    if (passo.colpo === null || v.v !== "danno") return [];
+    return abilitaNelColpo(this.vista, passo.colpo, v.quanto) ?? [];
+  }
+
+  /**
+   * Un'abilità che scatta, sul tavolo: chi la porta si accende d'ambra (`cr--abilita`, una luce
+   * ferma, quindi anche con «riduci movimento») per la durata della voce, e dal primo sale il nome
+   * (con quanto ha fatto, se si conta). La frase intera sta nella barra dei messaggi e nel registro.
+   * La scritta parte un attimo dopo il numero del danno, e più in alto, così non ci finisce sopra.
+   */
+  private annunciaAbilita(lista: Array<Pick<AbilitaNelColpo, "abilita" | "lato" | "breve"> & { posti?: Posto[] }>, ms: number): void {
+    const t = this.t;
+    for (const x of lista) {
+      const els = (x.posti ?? portatori(this.vista, x.lato, x.abilita)).flatMap((p) => elementoCreatura(t, x.lato, p) ?? []);
+      for (const el of els) el.classList.add("cr--abilita");
+      window.setTimeout(() => els.forEach((el) => el.classList.remove("cr--abilita")), Math.max(600, ms));
+      const primo = els[0];
+      if (primo) window.setTimeout(() => numero(t.strato, primo, x.breve, "abilita"), 300);
+    }
   }
 
   /** Ridisegna il tavolo da `vista` (mano compresa) e rimette il fuoco dov'era. */
@@ -889,14 +939,15 @@ class SchermoDuello {
     this.t.messaggio.classList.add("invito");
   }
 
-  private registra(v: Voce): void {
+  /** Una riga del registro; `poi` è quello che le abilità hanno cambiato nel colpo (`abilitaDelColpo`). */
+  private registra(v: Voce, poi = ""): void {
     const li = document.createElement("li");
     if (v.v === "turno") {
       li.className = "du-reg-turno";
       li.textContent = `Turno ${v.turno} · ${v.lato === 0 ? "tu" : this.a.nome}`;
     } else {
       li.className = `du-reg du-reg--${v.lato ?? "x"}`;
-      li.textContent = v.testo;
+      li.textContent = poi ? `${v.testo} ${poi}` : v.testo;
     }
     const r = this.t.registro;
     r.append(li);

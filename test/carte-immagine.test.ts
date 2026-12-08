@@ -21,7 +21,7 @@ import { fileDelleCarte, impronta, istante, leggiImpronte, testoValori, valoriDi
 import { ID_CARTE, carta, cartaCreatura } from "../src/carte/carte.ts";
 import { FORME, ID_DI_PRIMA, ID_FORME, forma, formeDellaLinea } from "../src/carte/forme.ts";
 import { CARTA, ZONA_ILLUSTRAZIONE, ZONE, stileRitaglio } from "../src/grafica/carta-vuota.ts";
-import { coloreCarta, htmlArte, htmlCarta, htmlTesseraForma, nomeInTesta } from "../src/schermi/carta-vista.ts";
+import { coloreCarta, htmlArte, htmlCarta, htmlTesseraForma, nomeInTesta, urlCarta } from "../src/schermi/carta-vista.ts";
 import { coloreDi } from "../src/grafica/icone.ts";
 
 const CROMATICA = { carta: "favillo", cromatico: true } as const;
@@ -218,6 +218,66 @@ describe("l'illustrazione fuori dalla carta (campo del duello, miniature)", () =
     const giusta = zonaNelContenitore(678, 430);
     expect(giusta.sinistra).toBeCloseTo(0, 1);
     expect(giusta.sotto).toBeCloseTo(430, 1);
+  });
+});
+
+/*
+ * La veste della risvegliata e il ruolo delle basi (passo C del brief del gameplay nuovo, §13):
+ * il segno dell'occhio, la cornice, la riga dell'abilità, e il disegno della base finché la
+ * risvegliata non ha il suo (§4.5).
+ */
+describe("la risvegliata e il ruolo, sulla carta", () => {
+  it("la base dice il suo ruolo accanto al tipo; la leggendaria no", () => {
+    expect(htmlCarta("tizzone", { aspetto: null })).toContain("Base · Brace · Risveglio");
+    expect(htmlCarta("favillo", { aspetto: null })).toContain("Base · Brace · 2 evoluzioni");
+    expect(htmlCarta("cenerino", { aspetto: null })).toContain("Base · Brace · 1 evoluzione");
+    expect(htmlCarta("vorago", { aspetto: null })).toMatch(/Leggendaria · [^<·]+<\/p>/);
+    expect(htmlTesseraForma("tizzone", "")).toContain("Base · Brace · Risveglio · <b>PV");
+    // Le forme non ripetono il ruolo: la loro riga dice via e fase.
+    expect(htmlTesseraForma("fiammardo", "")).not.toContain("evoluzion");
+  });
+
+  it("la risvegliata provvisoria: il segno dell'occhio nell'angolo, la cornice sua e la riga dell'abilità col segno", () => {
+    const html = htmlCarta("tizzone-risveglio", { aspetto: null });
+    expect(html).toContain("carta--forma carta--risvegliata");
+    expect(html).toContain("carta--provvisoria");
+    expect(html).toMatch(/<span class="segno-via segno-via--risveglio carta-via" role="img" aria-label="Risveglio" title="Risveglio">/);
+    // Al posto dei danni dell'abilità c'è il segno, col nome dell'abilità per chi legge lo schermo.
+    expect(html).toContain('<li class="attacco attacco--abilita">');
+    expect(html).toContain('aria-label="Abilità: Focolare"');
+    expect(html).not.toContain('<span class="attacco-danno">abilità</span>');
+    expect(html).toContain("Risveglio · da tizzone");
+    // Il segno non è più la stella provvisoria del passo A: un occhio, con pupilla e riflesso.
+    expect(html).toContain("segno-risveglio-pupilla");
+    // La tessera delle forme mette l'abilità nella sua fascia.
+    expect(htmlTesseraForma("tizzone-risveglio", "")).toMatch(/tessera-forma tessera-forma--risveglio.*tessera-forma-abilita"><b>Focolare<\/b>/s);
+  });
+
+  it("senza un disegno suo, la risvegliata ritaglia quello della base: nella carta provvisoria, sul campo, nel precarico", () => {
+    expect(urlCarta("tizzone-risveglio", null)).toBeNull();
+    finte.set("carte/tizzone", "u/tizzone.png");
+    const carta = htmlCarta("tizzone-risveglio", { aspetto: null });
+    // Resta la provvisoria, coi suoi numeri: sulla carta intera della base ci sono quelli della base.
+    expect(carta).toContain("carta--provvisoria");
+    expect(carta).toMatch(/<div class="carta-arte"><span class="arte-ritaglio"><img [^>]*src="u\/tizzone\.png"/);
+    expect(htmlArte("tizzone-risveglio", null)).toContain('src="u/tizzone.png"');
+    expect(urlCarta("tizzone-risveglio", null)).toBe("u/tizzone.png");
+    // La cromatica della base vale anche qui, ricolorata se il file cromatico non c'è.
+    expect(htmlArte("tizzone-risveglio", { carta: "tizzone", cromatico: true })).toContain('class="ricolorata"');
+    // Le forme con una via non lo fanno: la loro provvisoria resta senza disegno.
+    finte.set("carte/favillo", "u/favillo.png");
+    expect(htmlCarta("fiammardo", { aspetto: null })).toContain("arte-vuota");
+  });
+
+  it("col disegno suo, la risvegliata è una carta immagine col segno dell'occhio a cavallo del bordo", () => {
+    finte.set("carte/tizzone", "u/tizzone.png");
+    finte.set("carte/tizzone-risveglio", "u/tizzone-risveglio.png");
+    const html = htmlCarta("tizzone-risveglio", { aspetto: null });
+    expect(html).toContain("carta--immagine");
+    expect(html).toContain("carta--risvegliata");
+    expect(html).toContain('src="u/tizzone-risveglio.png"');
+    expect(html).toMatch(/<span class="carta-segno-via"><span class="segno-via segno-via--risveglio "[^>]*>.*<\/span><span> Risveglio<\/span><\/span>/);
+    expect(urlCarta("tizzone-risveglio", null)).toBe("u/tizzone-risveglio.png");
   });
 });
 

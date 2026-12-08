@@ -2,11 +2,11 @@ import { suona } from "../audio/audio.ts";
 import { POSTI_MAZZO, completezza, salvaMazzo, svuotaMazzo, usaMazzo } from "../avventura/partita.ts";
 import { CARTE, carta, cartaCreatura, eBase, nomeTipo } from "../carte/carte.ts";
 import { BASI_MINIME, CARTE_PER_MAZZO, problemiMazzo } from "../carte/mazzi.ts";
-import { COSTO_LEGGENDARIA } from "../carte/numeri.ts";
+import { COSTO_EVOCARE, COSTO_LEGGENDARIA } from "../carte/numeri.ts";
 import { coloreDi } from "../grafica/icone.ts";
 import { TIPI, type Tipo } from "../motore/tipi.ts";
 import { esc, html, torna, vai, type Dopo, type Schermata } from "./app.ts";
-import { htmlArte, htmlCarta, htmlMana, htmlTipo } from "./carta-vista.ts";
+import { RUOLO_IN_BREVE, htmlArte, htmlCarta, htmlMana, htmlTipo } from "./carta-vista.ts";
 import {
   carteDellaCollezione,
   copertinaMazzo,
@@ -193,8 +193,9 @@ const editor: Schermata = (sezione, dati: DatiEditor) => {
         <ul class="editor-regole" aria-label="Le regole del mazzo">
           <li><b>${CARTE_PER_MAZZO} carte</b>, una copia per carta.</li>
           <li><b>Almeno ${BASI_MINIME} basi</b>; meglio 7 o 8. Con 4 basi una mano su quattro va rimescolata, e ogni volta l'avversario pesca una carta in più; e se in campo hai una creatura sola, un KO ti fa perdere.</li>
+          <li><b>Una base costa</b> secondo il suo ruolo: con 2 evoluzioni ${htmlMana(COSTO_EVOCARE["due-evoluzioni"])}, con 1 evoluzione ${htmlMana(COSTO_EVOCARE["una-evoluzione"])}, col Risveglio ${htmlMana(COSTO_EVOCARE["solo-base"])}.</li>
           <li><b>Le leggendarie</b> non sono basi: non partono in campo, si giocano dalla mano a ${htmlMana(COSTO_LEGGENDARIA)}.</li>
-          <li><b>Le evoluzioni</b> non sono carte: le scegli in partita, con la via. Guarda una base per vederle.</li>
+          <li><b>Le evoluzioni e il Risveglio</b> non sono carte: li scegli in partita. Guarda una base per vederli.</li>
         </ul>
         <div class="editor-stato"></div>
         <div class="editor-strumenti">
@@ -273,7 +274,8 @@ const editor: Schermata = (sezione, dati: DatiEditor) => {
                 .map(({ id }) => {
                   const c = carta(id);
                   const colore = c.genere === "aiuto" ? "#c9b48a" : coloreDi(c.tipo);
-                  const sotto = c.genere === "creatura" ? (c.leggendaria ? "leggendaria" : "base") : "";
+                  // Una base dice il suo ruolo: è lui che fa il costo accanto (vedi le regole sopra).
+                  const sotto = c.genere === "creatura" ? (c.leggendaria ? "leggendaria" : `base · ${c.ruolo ? RUOLO_IN_BREVE[c.ruolo] : ""}`) : "";
                   return `<li class="editor-riga" data-id="${id}" style="--tipo:${colore}">
                     <button type="button" class="editor-riga-vedi" aria-label="Guarda ${esc(c.nome)}"><span class="editor-mini">${htmlArte(id)}</span><span class="editor-riga-nome">${esc(c.nome)}${sotto ? `<small>${sotto}</small>` : ""}</span></button>
                     ${htmlMana(c.costo, "editor-costo")}
