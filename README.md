@@ -79,9 +79,11 @@ dopo (attacchi gratis, preparazione coperta, mazzi da 4 basi) in `docs/brief-gam
   coperte, le prime **3 carte** del mazzo: i **premi**. La **preparazione** è gratis e coperta:
   fra le basi in mano l'**attiva** e fino a 3 creature in **panchina** (si toccano o si trascinano
   nei posti, poi «Pronto»). Quando tutti e due sono pronti le carte si girano insieme, e solo
-  allora chi gioca per secondo pesca una carta in più.
-- Il **mana**: 1 al tuo primo turno, poi +1 a ogni tuo turno, fino a 8. Si ricarica a ogni turno
-  e non si accumula. Paga la crescita, mai il colpo: **evocare** una base (1 fino a 60 PV, 2
+  allora si pescano le carte in più: una per chi gioca per secondo, e una per ogni volta che
+  l'avversario ha rimescolato la mano.
+- Il **mana**: 1 al tuo primo turno, poi +1 a ogni tuo turno, fino a 8. Chi gioca per secondo, al
+  suo primo turno, ne ha 2: una volta sola, perché chi comincia arriva per primo a evolvere. Si
+  ricarica a ogni turno e non si accumula. Paga la crescita, mai il colpo: **evocare** una base (1 fino a 60 PV, 2
   sopra; una leggendaria 6), **evolvere**, gli **aiuti** (da 1 a 3) e la **ritirata** (1). Gli
   **attacchi** sono gratis.
 - **Evolvere**: ogni base ha sei forme evolute, su tre vie. **Aggro** fa tanti danni e regge poco,
