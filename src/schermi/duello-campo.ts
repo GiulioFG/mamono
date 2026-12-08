@@ -276,7 +276,8 @@ export interface OpzioniDisegno {
   registro?: readonly Voce[];
   /**
    * Lo schermo ha già mostrato la voce dell'arrivo dell'evento: il segno resta pieno anche se un
-   * ridisegno arriva mentre la vista è ancora al turno 4 (vedi `segnoEvento`).
+   * ridisegno arriva mentre la vista è ancora al turno 4 (vedi `segnoEvento`), e la gemma della
+   * Luna smette di essere tratteggiata (vedi `gemmeMana`).
    */
   eventoArrivato?: boolean;
 }
@@ -370,7 +371,7 @@ export function disegnaCampo(t: Tavolo, s: StatoDuello, o: OpzioniDisegno = {}):
     lt.scarti.querySelector(".du-conta")!.textContent = String(g.scarti.length);
     lt.scarti.classList.toggle("vuota", g.scarti.length === 0);
     lt.scarti.setAttribute("aria-label", `Pila degli scarti: ${g.scarti.length} carte${cima ? `, in cima ${carta(cima).nome}` : ""}`);
-    aggiornaPunteggio(lt.punteggio, g.mana, g.menoMana, gemmeMana(s, lato, o.registro ?? s.registro));
+    aggiornaPunteggio(lt.punteggio, g.mana, g.menoMana, gemmeMana(s, lato, o.registro ?? s.registro, o.eventoArrivato));
     aggiornaPremi(lt.premi, g.premi.length);
     if (lato === 1) {
       const n = g.mano.length;

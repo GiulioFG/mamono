@@ -9,6 +9,7 @@ import { MAZZI_INIZIALI } from "../src/carte/mazzi.ts";
 import { calcolaColpo, nuovoDuello, type InGioco, type StatoDuello } from "../src/duello/regole.ts";
 import { nomeAbilita } from "../src/carte/carte.ts";
 import { abilitaNelColpo } from "../src/schermi/duello-vista.ts";
+import { annunciContro } from "./annunci-bonus.ts";
 
 let progressivo = 1;
 const inGioco = (carta: string): InGioco => ({ id: progressivo++, carta, danni: 0, veleno: false, stato: null, entrataAlTurno: 0 });
@@ -53,5 +54,11 @@ describe("il tetto dei bonus che non vengono dalla mossa (brief del gameplay nuo
     expect(abilitaNelColpo(s, 0, colpo("favillo", "grevo"))!.map((x) => [x.breve, x.frase])).toEqual([
       [`${nomeAbilita("focolare")} +${TETTO_BONUS}`, `${nomeAbilita("focolare")}: ${TETTO_BONUS} danni in più.`],
     ]);
+  });
+
+  it("su tutti i tavoli il Focolare che taglia da solo annuncia la parte vera, e mai zero", () => {
+    const r = annunciContro();
+    expect(r.diversi).toEqual([]);
+    expect(r.focolare).toBeGreaterThan(0);
   });
 });

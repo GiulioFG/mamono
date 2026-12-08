@@ -235,6 +235,10 @@ class SchermoDuello {
       stato: () => this.s,
       vista: () => this.vista,
       arrivoMostrato: () => this.arrivoMostrato,
+      fuoco: () => {
+        this.ripristinaFuoco();
+        return this.fuoco;
+      },
       modo: () => this.modo,
       decidi: (az) => this.decidi(az),
       // La resa può arrivare in qualunque momento in cui la pausa si apre: durante una tua scelta,
@@ -1153,6 +1157,13 @@ class SchermoDuello {
       this.fogli.dettaglioDi(el);
     };
     const mouse = () => r.classList.remove("tastiera");
+    // Il Tab sposta il fuoco del documento su un altro elemento del tavolo: la cornice lo segue,
+    // così il fuoco resta uno (il verso opposto lo fa `mettiFuoco`).
+    const entra = (e: FocusEvent) => {
+      const el = (e.target as HTMLElement).closest<HTMLElement>(".du-tavolo [data-zona]");
+      if (el && el !== this.fuoco) this.mettiFuoco(el, false);
+    };
+    r.addEventListener("focusin", entra);
     r.addEventListener("pointerdown", giu);
     r.addEventListener("pointermove", muovi);
     r.addEventListener("pointerup", annulla);
@@ -1187,6 +1198,7 @@ class SchermoDuello {
       r.removeEventListener("pointercancel", annulla);
       r.removeEventListener("contextmenu", menuContesto);
       r.removeEventListener("mousedown", mouse);
+      r.removeEventListener("focusin", entra);
     });
 
     this.pulizie.push(ascolta((tasto) => this.tasto(tasto)));
@@ -1401,6 +1413,14 @@ class SchermoDuello {
     return null;
   }
 
+  /**
+   * La cornice del fuoco (quello delle frecce) su `el`, e con lei il fuoco del documento: con due
+   * fuochi diversi il browser disegnava il suo anello su un elemento e la cornice d'oro su un
+   * altro, e i lettori di schermo leggevano quello sbagliato (ricontrollo del passo C, R3). Non
+   * quando il fuoco del documento sta in un foglio o in un riquadro: lì comandano loro, e lo
+   * rimettono a posto chiudendo. Il contrario (il Tab che sposta il fuoco del documento) lo fa
+   * `focusin` in `collegaComandi`.
+   */
   private mettiFuoco(el: HTMLElement | null, suono = true): void {
     if (this.fuoco === el) return;
     this.fuoco?.classList.remove("fuoco");
@@ -1410,23 +1430,26 @@ class SchermoDuello {
     const zona = el.dataset.zona as Zona | undefined;
     if (zona) this.fuocoDove = { zona, i: this.elementiZona(zona).indexOf(el) };
     if (this.t.radice.classList.contains("tastiera")) el.scrollIntoView({ block: "nearest", inline: "nearest" });
+    if (!this.t.sopra.contains(document.activeElement)) el.focus({ preventScroll: true });
     if (suono) suona("cursore");
   }
 
-  /** Dopo un ridisegno l'elemento col fuoco può essere sparito (la mano si riscrive): lo si ritrova. */
+  /**
+   * Dopo un ridisegno l'elemento col fuoco può essere sparito (la mano si riscrive): lo si ritrova.
+   * Se il fuoco del documento è finito sul corpo della pagina (era sull'elemento riscritto, o in
+   * un foglio appena chiuso) torna sulla cornice; se è altrove, cioè in un foglio aperto o nel
+   * riquadro della fine, resta lì.
+   */
   private ripristinaFuoco(): void {
-    if (this.fuoco?.isConnected) {
-      this.fuoco.classList.add("fuoco");
-      return;
+    if (!this.fuoco?.isConnected) {
+      this.fuoco = null;
+      if (!this.fuocoDove) return;
+      const v = this.elementiZona(this.fuocoDove.zona);
+      this.fuoco = v[Math.min(this.fuocoDove.i, v.length - 1)] ?? null;
+      if (!this.fuoco) return;
     }
-    this.fuoco = null;
-    if (!this.fuocoDove) return;
-    const v = this.elementiZona(this.fuocoDove.zona);
-    const el = v[Math.min(this.fuocoDove.i, v.length - 1)] ?? null;
-    if (el) {
-      this.fuoco = el;
-      el.classList.add("fuoco");
-    }
+    this.fuoco.classList.add("fuoco");
+    if (document.activeElement === document.body) this.fuoco.focus({ preventScroll: true });
   }
 
   private muovi(t: Tasto): void {

@@ -1036,6 +1036,11 @@
 .duello:not(.tastiera) .bottone:focus-visible {
   outline: none;
 }
+/* L'anello del browser solo dove c'è anche la cornice: il fuoco del documento la segue
+   (`mettiFuoco`), e se per un attimo restano su due elementi diversi se ne vede uno solo. */
+.duello [data-zona]:focus-visible:not(.fuoco) {
+  outline: none;
+}
 
 /* ── Il registro (a destra sugli schermi larghi; in un riquadro sul telefono) ──────── */
 

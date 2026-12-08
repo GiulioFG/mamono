@@ -526,10 +526,20 @@ function senzaAbilita(s: StatoDuello, l: Lato, a: Abilita): StatoDuello {
 /**
  * Quanto ha messo nel colpo di `att` (di `lato`) uno dei bonus che non vengono dalla mossa, PRIMA
  * del ×2 del punto debole e delle difese: la sua parte della somma di Carica, Focolare e Branco
- * che resta dentro `TETTO_BONUS` (quello che la somma perde senza di lui). È lo stesso conto di
- * `calcolaColpo`, che però li somma e basta; se le regole mettono un bonus nuovo sotto il tetto,
- * va messo anche qui (lo vedono `tetto-bonus.test.ts` e `branco-tetto.test.ts`, che alzano i
- * numeri finché il tetto taglia).
+ * che resta dentro `TETTO_BONUS` (quello che la somma perde senza di lui). È una COPIA del conto
+ * di `calcolaColpo`, che però li somma e basta: se le regole mettono un bonus nuovo sotto il
+ * tetto, va messo anche qui. La guardia è `test/annunci-bonus.ts`: ricava la parte vera di ogni
+ * bonus da `calcolaColpo` stessa, con un difensore neutro, e la confronta con l'annuncio, coi
+ * numeri veri e con quelli finti che fanno tagliare il tetto (`tetto-bonus.test.ts`,
+ * `branco-tetto.test.ts`).
+ *
+ * Quando il tetto taglia, le parti annunciate sommano MENO di quello che i bonus hanno messo
+ * insieme: Branco 30 e Focolare 30 sotto un tetto di 40 si annunciano +10 e +10, e il colpo ha 40
+ * in più. È voluto (ricontrollo del passo C, R2): ogni annuncio risponde alla stessa domanda che
+ * decide se nominarlo, «quanto perde il colpo senza di lui?», e la parte tagliata non è di nessuno
+ * dei due da solo. Dividerla in un ordine (prima la mossa, poi le abilità) farebbe tornare la
+ * somma, ma potrebbe dare un numero a un bonus che, tolto, non cambierebbe il colpo. Coi numeri di
+ * oggi il tetto non taglia mai, e lo controlla lo stesso test.
  *
  * Perché non la differenza del conto rifatto: sul punto debole è doppia, e lo schermo diceva
  * «Branco +60» contro un tetto scritto di 30 (revisione del passo C della fase 3). Il raddoppio
@@ -1115,6 +1125,11 @@ export type StatoGemma = "piena" | "vuota" | "chiusa";
  * e quel mana si riconosce solo dal messaggio delle Stelle fra il tuo turno di prima e questo. Lo
  * schermo passa il registro VERO, che durante la riproduzione è più avanti della vista: si guarda
  * solo all'indietro dal turno della vista, quindi quello che viene dopo non conta.
+ *
+ * `giaArrivato` come in `segnoEvento`: mentre lo schermo rigioca la voce dell'arrivo la vista è
+ * ancora al turno 4, e la gemma della Luna restava tratteggiata sotto un foglio che diceva «la
+ * gemma della luna è quella in più» (ricontrollo del passo C, R4). Il flag la fa solo smettere di
+ * essere tratteggiata: accesa lo diventa dal turno dopo, quando la Luna il mana l'ha dato davvero.
  */
 export interface GemmeMana {
   normali: StatoGemma[];
@@ -1123,12 +1138,13 @@ export interface GemmeMana {
 }
 
 /** Vedi `GemmeMana`. Una regola dello schermo, non del gioco: il mana vero è `mana`, intero. */
-export function gemmeMana(s: StatoDuello, lato: Lato, registro: readonly Voce[] = s.registro): GemmeMana {
+export function gemmeMana(s: StatoDuello, lato: Lato, registro: readonly Voce[] = s.registro, giaArrivato = false): GemmeMana {
   const g = s.giocatori[lato];
   const tuo = s.diTurno === lato && s.turno > 0;
   let evento: GemmeMana["evento"] = null;
   if (s.evento === "luna-piena") {
-    evento = { evento: "luna-piena", stato: !segnoEvento(s)!.arrivato ? "attesa" : tuo && g.mana > 0 ? "piena" : "vuota" };
+    const accesa = tuo && g.mana > 0 && eventoInVigore(s, "luna-piena");
+    evento = { evento: "luna-piena", stato: !segnoEvento(s, giaArrivato)!.arrivato ? "attesa" : accesa ? "piena" : "vuota" };
   } else if (s.evento === "stelle-cadenti") {
     // Prima la promessa: nel tuo turno c'è solo dopo il messaggio della fine del turno, quando il
     // mana di questo turno è già perso e conta quello del prossimo.
@@ -1153,9 +1169,34 @@ export function gemmeMana(s: StatoDuello, lato: Lato, registro: readonly Voce[] 
   // faceva dire «4 su 4» e, spesi tre mana, «1 su 3» (revisione del passo C della fase 3). La Luna
   // si guarda sul turno e non sul segno: nella promozione che chiude il turno dell'arrivo il segno
   // è già pieno, ma il mana di quel turno la Luna non l'ha dato.
+  // Fermo anche quando il mana del turno passa il massimo senza eventi: al turno 2 chi gioca per
+  // secondo ne ha 2 col massimo a 1, e diceva «2 su 2» e poi, speso, «0 su 1»; la Rete faceva
+  // lo stesso (ricontrollo del passo C, R5). Quel mana lo dicono le voci del turno (`manaDelTurno`).
   const conEvento = tuo && !!evento && evento.stato !== "attesa" && (evento.evento !== "luna-piena" || eventoInVigore(s, "luna-piena"));
-  const su = Math.max(g.mana, conEvento ? Math.min(MANA_MASSIMO_EVENTI, g.manaMassimo + 1) : g.manaMassimo);
+  const dato = tuo ? manaDelTurno(s.registro, lato, s.turno) : 0;
+  const su = Math.max(g.mana, conEvento ? Math.min(MANA_MASSIMO_EVENTI, g.manaMassimo + 1) : g.manaMassimo, dato);
   return { normali, evento, etichetta: `Mana ${g.mana} su ${su}${nota}${meno}.` };
+}
+
+/**
+ * Il mana più alto che `lato` ha avuto nel turno `turno`, dalle voci «mana» dopo quella del turno:
+ * quello dell'inizio e quello della Rete, che porta sopra. Le penalità no: ripetono il mana di
+ * adesso. 0 se il registro a quel turno non c'è ancora arrivato.
+ *
+ * Il registro è quello della VISTA, non quello vero che `gemmeMana` riceve per le Stelle: il vero,
+ * durante la riproduzione, ha già la Rete che l'avversario sta per giocare, e il «su» la direbbe
+ * prima che si veda. Quello della vista resta alla mossa di prima, quindi nella mossa che apre il
+ * turno (o che gioca la Rete) non ha ancora la voce: lì il «su» lo tiene giusto `g.mana`, perché
+ * quel mana è appena arrivato e nella stessa mossa non si spende più.
+ */
+function manaDelTurno(registro: readonly Voce[], lato: Lato, turno: number): number {
+  let piu = 0;
+  for (let i = registro.length - 1; i >= 0; i--) {
+    const v = registro[i];
+    if (v.v === "turno") return v.lato === lato && v.turno === turno ? piu : 0;
+    if (v.v === "mana" && v.lato === lato && !v.penalita) piu = Math.max(piu, v.mana);
+  }
+  return 0;
 }
 
 /**

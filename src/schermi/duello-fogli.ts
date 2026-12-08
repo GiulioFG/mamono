@@ -103,6 +103,11 @@ export interface ContestoFogli {
   vista(): StatoDuello;
   /** Se la voce dell'arrivo dell'evento è già stata mostrata: la vista può essere ancora al turno 4. */
   arrivoMostrato(): boolean;
+  /**
+   * L'elemento con la cornice del fuoco, ritrovato se un ridisegno l'ha sostituito (null se non
+   * c'è). Chi chiude un riquadro aperto dal corpo della pagina rimette lì il fuoco del documento.
+   */
+  fuoco(): HTMLElement | null;
   modo(): Modo;
   /** La tua mossa: chiude il foglio e la passa al filo del duello. */
   decidi(az: Azione): void;
@@ -514,18 +519,27 @@ export class FogliDuello {
    *
    * Il nome per i lettori di schermo è il primo titolo del contenuto (`aria-labelledby`): il ruolo
    * di dialogo sta sul contenitore comune, e un `aria-label` messo dentro, su un div senza ruolo, i
-   * lettori lo ignorano (revisione del passo C della fase 3). Il dettaglio di una carta non ha
-   * titolo e resta com'era.
+   * lettori lo ignorano (revisione del passo C della fase 3). Il dettaglio di una carta un titolo
+   * non ce l'ha: il nome lo passa chi lo apre (`nome`), e va sul contenitore.
+   *
+   * Il fuoco del documento, chiudendo, torna dov'era all'apertura: una carta della griglia degli
+   * scarti, la creatura toccata, l'elemento del tavolo sotto la pausa (il menu della pausa ha un
+   * fuoco suo e quello del documento non lo prende). Se lì non c'è più niente, va sulla cornice
+   * del fuoco (`fuoco` del contesto). Senza, finiva sul corpo della pagina; e il segno
+   * dell'evento, che se lo riprendeva da sé, teneva l'anello del browser mentre le frecce
+   * spostavano la cornice altrove (ricontrollo del passo C, R3 e R7).
    */
-  private modale(contenuto: string, o: { classe?: string; tasti?: boolean; quandoChiudi?: () => void } = {}): { box: HTMLElement; chiudi: () => void } {
+  private modale(contenuto: string, o: { classe?: string; tasti?: boolean; nome?: string; quandoChiudi?: () => void } = {}): { box: HTMLElement; chiudi: () => void } {
+    const prima = document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null;
     const box = document.createElement("div");
     box.className = `du-modale ${o.classe ?? ""}`;
     box.innerHTML = `<div class="du-velo"></div><div class="du-modale-box" role="dialog">${contenuto}</div>`;
+    const dialogo = box.querySelector<HTMLElement>(".du-modale-box")!;
     const titolo = box.querySelector("h2");
     if (titolo) {
       titolo.id ||= `du-modale-titolo-${++FogliDuello.titoli}`;
-      box.querySelector(".du-modale-box")!.setAttribute("aria-labelledby", titolo.id);
-    }
+      dialogo.setAttribute("aria-labelledby", titolo.id);
+    } else if (o.nome) dialogo.setAttribute("aria-label", o.nome);
     this.c.t.sopra.append(box);
     if (this.aperti++ === 0) this.pausa = new Promise((r) => (this.riprendi = r));
     let smetti: (() => void) | null = null;
@@ -536,6 +550,7 @@ export class FogliDuello {
       smetti?.();
       box.remove();
       o.quandoChiudi?.();
+      (prima?.isConnected ? prima : this.c.fuoco())?.focus({ preventScroll: true });
       if (--this.aperti === 0) {
         this.pausa = null;
         this.riprendi?.();
@@ -575,7 +590,7 @@ export class FogliDuello {
 
   dettaglioCarta(id: string | undefined, aspetto?: QualeAspetto): void {
     if (!id) return;
-    const { box, chiudi } = this.modale(`<div class="du-dettaglio">${this.carta(id, { aspetto })}</div>`, { classe: "du-modale--carta" });
+    const { box, chiudi } = this.modale(`<div class="du-dettaglio">${this.carta(id, { aspetto })}</div>`, { classe: "du-modale--carta", nome: carta(id).nome });
     box.querySelector(".du-dettaglio")!.addEventListener("click", chiudi);
   }
 
@@ -597,6 +612,7 @@ export class FogliDuello {
     ];
     const { box, chiudi } = this.modale(`<div class="du-dettaglio">${this.carta(ig.carta, { aspetto: aspettoDelLato(lato) })}<div class="du-dettaglio-stato riquadro">${righe.join("")}</div></div>`, {
       classe: "du-modale--carta",
+      nome: nomeInTesta(ig.carta, c.nome),
     });
     box.querySelector(".du-dettaglio")!.addEventListener("click", chiudi);
   }
@@ -623,12 +639,13 @@ export class FogliDuello {
     const sp = spiegaEvento(s, this.c.arrivoMostrato());
     const segno = segnoEvento(s, this.c.arrivoMostrato());
     if (!sp || !segno || this.c.t.sopra.querySelector(".du-evento-foglio")) return;
-    const stato = segno.arrivato ? "in vigore" : "annunciato";
-    // Il fuoco va su «Ho capito», e chiudendo torna al segno: senza, il fuoco del documento finiva
-    // sul corpo della pagina (quello virtuale, la cornice, torna da sé).
+    // «in arrivo» e non «annunciato», che non concordava con Arsura, Burrasca e le Stelle (ed è anche
+    // il nome del dialogo, «Arsura in arrivo»).
+    const stato = segno.arrivato ? "in vigore" : "in arrivo";
+    // Il fuoco va su «Ho capito»; chiudendo torna dov'era (sul segno, se l'hai toccato), come in ogni riquadro.
     const r = this.modale(
       `<div class="riquadro du-evento-foglio du-evento-foglio--${segno.evento}"><h2>${htmlSegnoEvento(segno.evento, "du-evento-foglio-segno", "")} ${esc(sp.titolo)} <small>${stato}</small></h2>${sp.righe.map((x) => `<p>${esc(x)}</p>`).join("")}<button type="button" class="bottone">Ho capito</button></div>`,
-      { classe: "du-modale--evento", quandoChiudi: () => this.c.t.evento.focus({ preventScroll: true }) },
+      { classe: "du-modale--evento" },
     );
     const bottone = r.box.querySelector<HTMLButtonElement>("button")!;
     bottone.addEventListener("click", r.chiudi);

@@ -39,6 +39,7 @@ import {
   segnoEvento,
   spiegaEvento,
 } from "../src/schermi/duello-vista.ts";
+import { annunciContro } from "./annunci-bonus.ts";
 
 /**
  * Gli eventi e il Branco A VIDEO (fase 3, passo C): le funzioni pure che lo schermo del duello
@@ -250,9 +251,11 @@ describe("prima dell'annuncio niente tradisce l'evento coperto", () => {
    * la descrizione del campo), come quello dell'IA in `evento-nascosto.test.ts`. Il confronto qui
    * sopra prende solo quello che in quei duelli cambia la risposta: una nota dell'Arsura letta dal
    * coperto restava muta finché nessuna attiva aveva il Rigenera o la Fotosintesi (revisione del
-   * passo C). Così una lettura si vede anche quando non cambia niente. A differenza di quello
-   * dell'IA, l'elenco dei campi (`ownKeys`) lo nasconde: lo schermo copia lo stato con `{ ...s }`
-   * per rifare i conti dei colpi, e la copia senza il campo è proprio quello che deve vedere.
+   * passo C). Così una lettura sullo stato che lo schermo riceve si vede anche quando non cambia
+   * niente. Una su una COPIA no: a differenza di quello dell'IA, l'elenco dei campi (`ownKeys`) lo
+   * nasconde, perché lo schermo copia lo stato con `{ ...s }` per rifare i conti dei colpi e la
+   * copia senza il campo è quello che deve vedere; ma lì la lettura dà undefined e non si rompe.
+   * Le letture sulle copie le prende il test dopo questo, col confronto (ricontrollo del passo C).
    */
   function blindato(s: StatoDuello): StatoDuello {
     const guardia = (k: PropertyKey) => {
@@ -325,6 +328,40 @@ describe("prima dell'annuncio niente tradisce l'evento coperto", () => {
     expect((tuttoLoSchermo(blindato(arrivata)) as { note: Array<string | null> }).note.filter(Boolean)).toHaveLength(2);
     expect(stati).toHaveLength(36);
   });
+
+  // I due conti che lo schermo rifà su una copia dello stato (`brancoNelColpo`, e `abilitaNelColpo`
+  // per il Focolare), sui tavoli dove contano davvero: due compagne dello stesso tipo e chi porta il
+  // Focolare in panchina, contro ogni base. Una lettura del coperto lì dentro sfugge al Proxy qui
+  // sopra; il confronto la prende se cambia una risposta (ricontrollo del passo C).
+  it("Branco e Focolare, rifatti su una copia dello stato, rispondono uguale qualunque evento sia coperto", () => {
+    let tavoli = 0;
+    let branco = 0;
+    let focolare = 0;
+    for (const id of ID_FORME.filter((f) => forma(f).attacco.effetto?.e === "branco")) {
+      const compagne = ID_CARTE.filter((c) => eBase(c) && forma(c).tipo === forma(id).tipo).slice(0, 2);
+      for (const dif of ID_CARTE.filter(eBase)) {
+        const s = tavolo({ evento: null, turno: 2, mio: inGioco(id), suo: inGioco(dif), panchinaMia: [...compagne.map((c) => inGioco(c)), inGioco(idRisveglio("tizzone"))] });
+        const risposte = EVENTI.map((e) => {
+          const x = structuredClone(s);
+          x.eventoCoperto = e;
+          const quanto = calcolaColpo(x, 0, x.giocatori[0].attiva!, x.giocatori[1].attiva!, x.turno).danno;
+          const b = brancoNelColpo(x, 0, quanto);
+          const a = abilitaNelColpo(x, 0, quanto);
+          if (e === EVENTI[0]) {
+            if (b) branco++;
+            if (a?.some((y) => y.abilita === "focolare")) focolare++;
+          }
+          return JSON.stringify([b, a, opzioniAttacco(x, 0)]);
+        });
+        expect(new Set(risposte).size, `${id} contro ${dif}`).toBe(1);
+        tavoli++;
+      }
+    }
+    // I numeri dicono che i due conti sulla copia sono partiti davvero, non solo che le risposte sono uguali.
+    expect(tavoli).toBeGreaterThan(50);
+    expect(branco).toBeGreaterThan(50);
+    expect(focolare).toBeGreaterThan(0);
+  });
 });
 
 describe("le gemme del mana", () => {
@@ -377,6 +414,61 @@ describe("le gemme del mana", () => {
     expect(gemmeMana(s, 1).etichetta).toContain("nel prossimo turno uno in più per le Stelle cadenti");
     s.giocatori[0].menoMana = 2;
     expect(gemmeMana(s, 0).etichetta).toBe("Mana 4 su 8, 2 in meno al prossimo turno.");
+  });
+
+  it("durante la scritta dell'arrivo la luna smette di essere tratteggiata, ma non si accende: il mana la Luna lo dà dal turno dopo", () => {
+    const s = finoAlTurno(preparato(5, "luna-piena"), 4);
+    const s1 = esegui(s, s.diTurno, { a: "passa" });
+    const vista = structuredClone(s);
+    let visto = false;
+    for (const v of s1.registro.slice(s.registro.length)) {
+      applicaVoce(vista, v, null);
+      if (v.v !== "evento" || v.momento !== "arrivo") continue;
+      visto = true;
+      const l = vista.diTurno;
+      // La vista, che azzera il mana solo al turno dopo, ha ancora quello avanzato a chi giocava:
+      // con il solo segno arrivato la luna si sarebbe accesa con un mana che la Luna non ha dato.
+      expect(vista.giocatori[l].mana).toBeGreaterThan(0);
+      expect(gemmeMana(vista, l, s1.registro).evento!.stato).toBe("attesa");
+      for (const lato of [0, 1] as Lato[]) {
+        const g = gemmeMana(vista, lato, s1.registro, true);
+        expect(g.evento, `lato ${lato}`).toEqual({ evento: "luna-piena", stato: "vuota" });
+        expect(g.etichetta, `lato ${lato}`).not.toMatch(/Luna/);
+      }
+    }
+    expect(visto).toBe(true);
+  });
+
+  it("il «su» resta quello del turno anche sopra il massimo senza eventi: il primo turno di chi gioca per secondo, e la Rete", () => {
+    // Al turno 2 chi gioca per secondo ha 2 mana col massimo a 1: diceva «2 su 2», poi «0 su 1».
+    const secondo = finoAlTurno(preparato(5, null), 2);
+    const l = secondo.diTurno;
+    expect([secondo.giocatori[l].mana, secondo.giocatori[l].manaMassimo]).toEqual([2, 1]);
+    expect(gemmeMana(secondo, l).etichetta).toBe("Mana 2 su 2.");
+    secondo.giocatori[l].mana = 0;
+    expect(gemmeMana(secondo, l).etichetta).toBe("Mana 0 su 2.");
+    // La Rete giocata col mana pieno porta sopra il massimo, e il «su» resta lì mentre si spende.
+    const s = finoAlTurno(preparato(5, null), 7);
+    const m = s.diTurno;
+    s.giocatori[m].mano.push("rete");
+    const s1 = esegui(s, m, { a: "aiuto", mano: s.giocatori[m].mano.length - 1 });
+    const dopo = s1.giocatori[m].mana;
+    expect(dopo).toBeGreaterThan(s1.giocatori[m].manaMassimo);
+    expect(gemmeMana(s1, m).etichetta).toBe(`Mana ${dopo} su ${dopo}.`);
+    s1.giocatori[m].mana = 1;
+    expect(gemmeMana(s1, m).etichetta).toBe(`Mana 1 su ${dopo}.`);
+    // Rigiocata, la Rete non si legge nel «su» prima della sua voce: il registro vero, che lo
+    // schermo passa per le Stelle, ce l'ha già.
+    const vista = structuredClone(s);
+    let prima = 0;
+    for (const v of s1.registro.slice(s.registro.length)) {
+      if (v.v === "mana") {
+        expect(gemmeMana(vista, m, s1.registro).etichetta).toMatch(new RegExp(` su ${s.giocatori[m].manaMassimo}\\.$`));
+        prima++;
+      }
+      applicaVoce(vista, v, null);
+    }
+    expect(prima).toBe(1);
   });
 });
 
@@ -530,6 +622,17 @@ describe("il Branco nel colpo", () => {
     const b = brancoNelColpo(s, 0, colpo(s))!;
     expect(b.n).toBe(10);
     expect(b.compagne).toEqual([0]);
+  });
+
+  it("su tutti i tavoli Branco e Focolare annunciano la parte che le regole mettono davvero prima del ×2", () => {
+    const r = annunciContro();
+    expect(r.diversi).toEqual([]);
+    expect(r.branco).toBeGreaterThan(0);
+    expect(r.focolare).toBeGreaterThan(0);
+    expect(r.insieme).toBeGreaterThan(0);
+    // Coi numeri di oggi il tetto non taglia mai: Branco e Focolare insieme sommano proprio quello
+    // che mettono. Se un giorno taglia, va riletto il Focolare «sempre +10» del README.
+    expect(r.tagliati).toBe(0);
   });
 });
 

@@ -2247,6 +2247,50 @@ punto debole non capita nei duelli giocati, quindi una volta per duello, dal tur
 dai clic: «−140», «Punto debole!», «Branco +30», barra «… È il suo punto debole! Branco: 30 danni
 in più.». Nessun errore in console. Foto `c-*` in `scratchpad/f3c-video/foto/`.
 
+**Dopo il ricontrollo** (APPROVE, con sette note; regole e IA non cambiano):
+- **R1, il Proxy e le copie.** Una lettura di `eventoCoperto` su una copia `{ ...s }` il Proxy non
+  la vede: la copia non ha il campo, e leggerlo dà undefined senza rompersi. Il commento del test
+  non lo promette più, e un test nuovo confronta fra i quattro eventi coperti le risposte di Branco
+  e Focolare, i due conti rifatti su una copia, su 108 tavoli (le sei forme col Branco con due
+  compagne e chi porta il Focolare in panchina, contro ognuna delle 18 basi). Il mutante della
+  revisione che legge il coperto sulla copia ora è preso.
+- **R2, la copia del conto dei bonus.** `test/annunci-bonus.ts` ricava da `calcolaColpo` la parte
+  vera del Branco e del Focolare (difensore neutro, col bonus e senza) su 21.600 tavoli, e vuole
+  che l'annuncio sia quella e più di zero. Gira coi numeri veri (`eventi-a-video.test.ts`), con
+  Branco 20 e Focolare 30 (`branco-tetto.test.ts`) e col Focolare 50 (`tetto-bonus.test.ts`), in
+  mezzo secondo ciascuno. Presi i mutanti M6b, M7, M13 e M16. M14 (la Carica tolta dal conto) non
+  si può prendere: nessuna Brace ha la Carica, e un attacco col Branco non ce l'ha, quindi la
+  Carica non divide mai il tetto con loro. **Deciso:** quando il tetto taglia, le parti annunciate
+  sommano meno di quello che i bonus mettono insieme (Branco 30 e Focolare 30 sotto 40: «+10» e
+  «+10»). Ogni annuncio dice quanto perde il colpo senza quel bonus, che è la domanda che decide se
+  nominarlo; la parte tagliata non è di nessuno dei due da solo, e dividerla in un ordine potrebbe
+  dare un numero a un bonus che, tolto, non cambia il colpo. Coi numeri di oggi non succede, e il
+  test coi numeri veri lo controlla (444 tavoli con tutti e due, nessuno tagliato).
+- **R3 e R7, il fuoco.** `modale()` ricorda l'elemento col fuoco del documento all'apertura e ce lo
+  rimette alla chiusura (se non c'è più, sulla cornice); il segno dell'evento non se lo riprende
+  più da sé. `mettiFuoco` porta con la cornice anche il fuoco del documento, tranne quando sta in
+  un foglio o in un riquadro; un `focusin` fa il contrario quando lo sposta il Tab, e il CSS non
+  disegna l'anello del browser dove non c'è la cornice. Il dettaglio di una carta o di una
+  creatura ha un nome (`aria-label`).
+- **R4.** Durante la scritta dell'arrivo la gemma della Luna non è più tratteggiata (`gemmeMana`
+  riceve l'arrivo mostrato), ma si accende solo dal turno 5, quando la Luna il mana l'ha dato.
+- **R5.** Il «su» del mana tiene conto anche del mana più alto avuto nel turno, letto dalle voci
+  «mana» del registro della vista. Al primo turno di chi gioca per secondo dice «2 su 2» e poi
+  «0 su 2», e lo stesso succede dopo la Rete. Si legge il registro della vista e non quello vero,
+  perché durante la riproduzione il vero ha già la Rete che l'avversario sta per giocare.
+- **R6.** Prima dell'arrivo il foglio dice «in arrivo». Prima diceva «annunciato», che non
+  concordava («Arsura annunciato»).
+- **I test e la prova.** Ci sono sei test nuovi: il confronto sulle copie, la luna durante
+  l'arrivo, il «su» del turno, e la proprietà dei bonus nei tre file. Ci sono anche cinque mutanti
+  nuovi su R4 e R5, presi tutti. La suite fa 571 test in 30–32 s.
+  La prova a video è sulla 5191, con la Luna piena, a 1280×800 e al ritmo svelto. Il fuoco del
+  documento resta sull'elemento con la cornice, con un contorno solo, nelle frecce, in A e B sul
+  segno, nel Tab, nella pausa con le regole e nel dettaglio di una creatura (col tasto destro). Vale
+  anche per il dettaglio di una carta dagli scarti; chiuso un riquadro, il fuoco torna dov'era. Il
+  menu della pausa ha un fuoco suo e non prende quello del documento, che resta sull'elemento del
+  tavolo sotto. Durante la scritta dell'arrivo la luna ha il contorno pieno e l'etichetta non dice
+  più «dal giro 3». La console non ha dato errori. Le foto `r-*` sono in `scratchpad/f3c-video/foto/`.
+
 ### Cosa resta aperto
 
 - **Le soglie degli eventi sono decise** (sopra). La durata con la Burrasca e con l'Arsura resta

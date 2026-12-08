@@ -11,6 +11,7 @@ import { MAZZI_INIZIALI } from "../src/carte/mazzi.ts";
 import { BRANCO, FOCOLARE, TETTO_BONUS, TETTO_BRANCO } from "../src/carte/numeri.ts";
 import { calcolaColpo, nuovoDuello, type InGioco, type StatoDuello } from "../src/duello/regole.ts";
 import { abilitaNelColpo } from "../src/schermi/duello-vista.ts";
+import { annunciContro } from "./annunci-bonus.ts";
 
 let progressivo = 1;
 const inGioco = (carta: string): InGioco => ({ id: progressivo++, carta, danni: 0, veleno: false, stato: null, entrataAlTurno: 0 });
@@ -52,5 +53,14 @@ describe("il tetto del Branco e quello dei bonus (brief del gameplay nuovo, §1 
     expect(abilitaNelColpo(una, 0, colpo(una))!.map((x) => x.breve)).toEqual([`${nomeAbilita("focolare")} +20`]);
     const due = tavolo(["favillo", "tizzone-risveglio"]);
     expect(abilitaNelColpo(due, 0, colpo(due))!.map((x) => x.breve)).toEqual([`${nomeAbilita("focolare")} +10`]);
+  });
+
+  it("su tutti i tavoli Branco e Focolare annunciano la parte vera; quando il tetto taglia, le due parti sommano meno", () => {
+    const r = annunciContro();
+    expect(r.diversi).toEqual([]);
+    expect(r.branco).toBeGreaterThan(0);
+    expect(r.focolare).toBeGreaterThan(0);
+    // È voluto (vedi `bonusPrimaDelPuntoDebole`): la parte tagliata non è di nessuno dei due da solo.
+    expect(r.tagliati).toBeGreaterThan(0);
   });
 });
