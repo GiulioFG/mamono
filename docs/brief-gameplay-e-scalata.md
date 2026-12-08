@@ -24,6 +24,7 @@ Tre cose, in quest'ordine:
 |---|---|
 | Attacchi | **gratis**; uno per turno con l'attiva, e chiude il turno; chi comincia non attacca nel suo primo turno |
 | Preparazione | l'attiva **e fino a 3 basi in panchina**, gratis e coperte; si scoprono insieme a quelle dell'avversario |
+| Chi gioca per secondo | al suo primo turno ha **2 mana** invece di 1, una volta sola; la sua carta in più si pesca dopo la preparazione |
 | Mazzo | almeno **4 basi** (erano 6) |
 | Creature | per ogni tipo **tre**: una **solo base** (forte subito, col **Risveglio**), una con **un'evoluzione**, una con **due** |
 | Risveglio (la «mega») | la creatura **resta lei**: più PV, la stessa mossa ma più forte, e un'**abilità passiva** |
@@ -48,7 +49,8 @@ senza limite.
   - un attacco per turno, solo con l'attiva, e l'attacco chiude il turno;
   - chi comincia non attacca nel suo primo turno;
   - la ritirata costa 1 mana, una volta per turno;
-  - il mana è 1 al primo turno, cresce di uno a ogni turno, fino a 8.
+  - il mana è 1 al primo turno, cresce di uno a ogni turno, fino a 8. Una sola eccezione: chi
+    gioca per secondo, al suo primo turno, ne ha 2 (§9).
 - Dalle carte e dal campo sparisce il costo dell'attacco.
 
 **Due effetti cambiano**, perché parlavano del costo dell'attacco:
@@ -94,8 +96,9 @@ vera la fa la fase 2, che rifà i numeri per ruolo.
 - Poi ognuno sceglie **l'attiva e fino a 3 basi** per la panchina, **coperte**. Le leggendarie
   no: non sono basi.
 - Quando tutti e due sono pronti, le carte si girano **insieme**.
-- La carta in più di chi gioca per secondo si pesca **dopo** la preparazione, non prima: così
-  non sceglie la panchina fra 6 carte mentre l'altro la sceglie fra 5.
+- Le carte in più si pescano **dopo** la preparazione, non prima: quella di chi gioca per secondo
+  e quelle che si guadagnano quando l'avversario rimescola. Così nessuno sceglie la panchina
+  gratis fra più carte dell'altro.
 - L'IA sceglie le sue **senza guardare le tue**. Un test lo verifica: sceglie le stesse carte,
   qualunque cosa abbia scelto tu.
 - **A video:** trascini (o tocchi) l'attiva e le basi nei posti coperti e premi «Pronto». Poi una
@@ -115,7 +118,7 @@ pagarle dopo. È voluto: i primi turni diventano subito turni di scelte, non di 
 | 8 | 95% | 5% |
 
 Il rimescolamento resta com'è: chi rimescola ripesca, e l'avversario pesca una carta in più per
-ogni volta.
+ogni volta, dopo la preparazione (§2).
 
 Con 4 basi il rischio è tuo:
 - una mano su quattro va rimescolata;
@@ -460,11 +463,13 @@ Le soglie del brief delle vie (§14) restano:
 - nessun duello va oltre il 12° turno di chi gioca per secondo.
 
 Se ne aggiungono altre:
-- **chi comincia** vince fra il 40 e il 60% delle volte. Con gli attacchi gratis chi gioca per
-  secondo attacca subito, e ha già una carta in più. La prima correzione è già nel §2: la carta in
-  più si pesca dopo la preparazione. Se non basta, **nessuno attacca nel 1° giro**, nemmeno chi
-  gioca per secondo: l'hai scelto tu il 08/12, fra questa e «chi comincia ha 2 mana al primo
-  turno». Se non basta nemmeno così, o se il vantaggio passa a chi comincia, se ne parla con te;
+- **chi comincia** vince fra il 40 e il 60% delle volte. Le misure della fase 1 hanno detto il
+  contrario di quello che si pensava: non vince troppo chi gioca per secondo, ma chi comincia, che
+  arriva per primo a 2 mana e alla prima evoluzione. Vinceva il 72% fra i mazzi iniziali, l'80%
+  fra le vie e il 69% nelle palestre già prima degli attacchi gratis, e il 66, il 77 e il 66% dopo.
+  «Nessuno attacca nel 1° giro» peggiorava (76, 82, 75%). Quindi l'08/12 hai scelto: **chi gioca
+  per secondo ha 2 mana al suo primo turno**, una volta sola (misurato prima della ritaratura: 47,
+  58, 53%);
 - **i tre ruoli a confronto**, con mazzi di soli ruoli uguali e degli stessi tipi: nessun ruolo
   vince fuori dal 40–60%;
 - **la durata**: un duello fra mazzi iniziali dura in media fra 6 e 10 giri;
@@ -499,8 +504,8 @@ caso, quindi nei test i margini sono larghi e la misura vera la fa uno script in
 Ogni fase finisce col gioco giocabile, i test verdi e una revisione fatta da un agente separato.
 
 1. **Le regole.**
-   - Attacchi gratis, preparazione con la panchina coperta e la carta in più dopo, almeno 4 basi,
-     Carica e Peso nuovi, l'ordine dei danni.
+   - Attacchi gratis, preparazione con la panchina coperta e le carte in più dopo, 2 mana al primo
+     turno di chi gioca per secondo, almeno 4 basi, Carica e Peso nuovi, l'ordine dei danni.
    - L'IA aggiornata:
      - non spende più mana per attaccare;
      - Gelo, Peso e Pugno di sabbia valgono per quanto rallentano la crescita, non più il colpo;
@@ -545,9 +550,9 @@ il livello 3 che non bara (§7), il mazzo della run (§8.1). Restano i numeri, d
 con le misure: il costo del Risveglio (4), il tetto dei bonus (+40) e tutti i numeri delle sezioni
 1, 4, 5, 6 e 8. Come adesso, stanno in `numeri.ts`.
 
-Le due leve che cambiavano una tua decisione le hai già decise il 08/12: per chi comincia, se
-serve, nessuno attacca nel 1° giro (§9); la preparazione resta gratis, e se la bestia esce troppo
-forte si toccano solo il Risveglio e l'umanoide (§4.1).
+Le due leve che cambiavano una tua decisione le hai già decise l'08/12: per chi comincia, 2 mana
+al primo turno di chi gioca per secondo (§9); la preparazione resta gratis, e se la bestia esce
+troppo forte si toccano solo il Risveglio e l'umanoide (§4.1).
 
 ## 12. Cosa è cambiato strada facendo (fase 1)
 
