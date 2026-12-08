@@ -1,6 +1,7 @@
 import { carta, eBase } from "../carte/carte.ts";
 import { costoEvoluzione, eRisvegliata, evoluzioniDi, forma, formaPrecedente } from "../carte/forme.ts";
 import type { CartaAiuto, Via } from "../carte/modello.ts";
+import { mossaLivello3 } from "./ia3.ts";
 import {
   COLPO_MINIMO,
   DANNO_BURRASCA,
@@ -75,14 +76,24 @@ import {
  * gli aiuti, sempre nell'ordine in cui li ha, il primo che gli serve, senza confrontarlo con gli
  * altri; non guarda avanti, non si ritira, non gioca gli aiuti «cattivi» (Sabbia, Nebbia, Esca,
  * Scudo, Tamburo). Prima la sua ingenuità era spendere il mana che serviva per attaccare: con
- * l'attacco gratis quella non c'è più, e senza una nuova giocava quasi come il 2. Il 2 usa tutto;
- * il 3 in più legge i tipi (manda avanti chi colpisce la debolezza avversaria, ritira chi la
- * subisce), riempie la panchina e cura prima. Tutti e tre, se una mossa vince il duello subito,
- * fanno quella.
+ * l'attacco gratis quella non c'è più, e senza una nuova giocava quasi come il 2. Il 2 usa tutto.
+ * Il 3, nel suo turno, pensa il turno intero e la risposta dell'avversario (`ia3.ts`, brief del
+ * gameplay nuovo §7); fuori dal suo turno (le promozioni, gli scarti) e come filtro delle mosse che
+ * prova è il 2 che in più legge i tipi (manda avanti chi colpisce la debolezza avversaria, ritira
+ * chi la subisce), riempie la panchina e cura prima. Tutti e tre, se una mossa vince il duello
+ * subito, fanno quella.
  *
  * Deterministico: niente Math.random, gli stessi stati danno le stesse mosse.
  */
 export type Livello = 1 | 2 | 3;
+
+/**
+ * I campi dello stato che l'IA non legge mai: li salta `vistaIA`, e il test col Proxy
+ * (`test/evento-nascosto.test.ts`) si rompe se qualcuno li legge. Scritti una volta sola, qui,
+ * perché un campo aggiunto alla vista e non al test passerebbe senza guardia (revisione del passo A
+ * della fase 3).
+ */
+export const CAMPI_NASCOSTI_ALL_IA: ReadonlySet<PropertyKey> = new Set<keyof StatoDuello>(["eventoCoperto", "seme"]);
 
 /**
  * Lo stato come lo legge l'IA: senza l'evento non ancora annunciato e senza il seme (brief §5:
@@ -105,11 +116,13 @@ export type Livello = 1 | 2 | 3;
  * leggerebbe tutti, e poi buttarli via non basta a provare che l'IA non li ha visti. Così il test
  * che avvolge lo stato in un Proxy che si rompe a ogni lettura di `eventoCoperto` e `seme`
  * (`test/evento-nascosto.test.ts`) prende anche una funzione futura che li legga per sbaglio.
+ * Il livello 3 (`ia3.ts`) parte da qui: riceve questa vista e poi toglie anche il resto di quello
+ * che non vede, la mano avversaria e l'ordine dei mazzi.
  */
 function vistaIA(s: StatoDuello): StatoDuello {
   const v = { seme: 0 } as StatoDuello;
   for (const k of Reflect.ownKeys(s) as Array<keyof StatoDuello>) {
-    if (k !== "eventoCoperto" && k !== "seme") (v as Record<keyof StatoDuello, unknown>)[k] = s[k];
+    if (!CAMPI_NASCOSTI_ALL_IA.has(k)) (v as Record<keyof StatoDuello, unknown>)[k] = s[k];
   }
   return v;
 }
@@ -641,9 +654,11 @@ function attaccoMigliore(s: StatoDuello, lato: Lato): number {
 
 /**
  * Lente: quanto vale rimettere le prime carte del mazzo in quest'ordine rispetto a lasciarle come
- * sono. Prima le basi se mancano creature, poi le leggendarie, poi gli aiuti.
+ * sono. Prima le basi se mancano creature, poi le leggendarie, poi gli aiuti. Esportata per il
+ * livello 3, che sceglie l'ordine solo dopo aver deciso di giocare la Lente (le carte le guarda
+ * la carta stessa, non chi decide).
  */
-function valoreOrdine(s: StatoDuello, lato: Lato, ordine: number[]): number {
+export function valoreOrdine(s: StatoDuello, lato: Lato, ordine: number[]): number {
   const g = s.giocatori[lato];
   const creature = g.mano.filter((id) => carta(id).genere === "creatura").length + g.panchina.length;
   const v = (id: string) => (eBase(id) ? (creature < 3 ? 10 : 4) : carta(id).genere === "creatura" ? 8 : 5);
@@ -863,8 +878,11 @@ function valoreBranco(s: StatoDuello, lato: Lato, id: string, piano: Via | undef
   return compagne.length && (branco(id) || compagne.some((x) => branco(x.carta))) ? 10 : 0;
 }
 
-/** Quanto vale la mossa in sé, prima di guardare cosa toglie all'attacco. -1 = non farla. */
-function valoreMossa(s: StatoDuello, lato: Lato, m: Azione, livello: Livello, piano: Via | undefined, fissa: boolean): number {
+/**
+ * Quanto vale la mossa in sé, prima di guardare cosa toglie all'attacco. -1 = non farla. Esportata
+ * per il livello 3, che la usa come filtro: le mosse che qui valgono -1 non entrano nelle sue giocate.
+ */
+export function valoreMossa(s: StatoDuello, lato: Lato, m: Azione, livello: Livello, piano: Via | undefined, fissa: boolean): number {
   const g = s.giocatori[lato];
   switch (m.a) {
     case "panchina": {
@@ -949,6 +967,8 @@ export function mossaIA(s0: StatoDuello, lato: Lato, livello: Livello, piano?: V
     return d.fase === "fine" && d.vincitore === lato;
   };
   for (const m of mosse) if (m.a === "attacca" && vince(m)) return m;
+  // Il livello 3 pensa il turno intero (fase 3 del brief del gameplay nuovo, §7): `ia3.ts`.
+  if (livello === 3) return mossaLivello3(s, lato, piano, fissa);
 
   // Ogni mossa si confronta con l'attacco che lascia: quanto cambia il colpo del turno. Il passo
   // avanti è `esegui` stesso, quindi vede la Carica di un'evoluzione, il Tamburo, la ritirata

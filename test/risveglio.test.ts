@@ -489,7 +489,11 @@ describe("l'IA con il Risveglio e le abilità", () => {
       // Gli altri casi con 1 mana, che non basta a nessun Risveglio: con 2 l'IA risveglierebbe una
       // bestia, e quello che si vuole vedere qui è solo se si ritira.
       // La stessa bestia non risvegliata, agli stessi 30 PV, attacca: in panchina non farebbe niente.
-      expect(mossaIA(s(inGioco("nembino", forma("nembino").pv - 30), [inGioco("grevo")], 1), 0, livello), `livello ${livello}`).toEqual({ a: "attacca" });
+      // Solo il livello 2: il 3 guarda il premio che il colpo darebbe adesso e si ritira, e finendo il
+      // duello 1500 volte da qui al livello 2 le due mosse vincono l'11% e il 10%: pari. La ritirata
+      // verso chi ha più PV è anche quello che porta il livello 3, senza istinto, dal 55-58% al
+      // 79-85% contro il 2 (brief, §14).
+      if (livello === 2) expect(mossaIA(s(inGioco("nembino", forma("nembino").pv - 30), [inGioco("grevo")], 1), 0, livello), `livello ${livello}`).toEqual({ a: "attacca" });
       // Fresca, il colpo non la manda KO: attacca.
       expect(mossaIA(s(inGioco("nembino-risveglio"), [inGioco("grevo")], 1), 0, livello), `livello ${livello}`).toEqual({ a: "attacca" });
       // Chi entrerebbe cade prima di lei: niente ritirata.

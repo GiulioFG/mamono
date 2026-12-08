@@ -16,7 +16,8 @@
  */
 import { AVVERSARI } from "../src/avventura/avversari.ts";
 import { MAZZI_INIZIALI } from "../src/carte/mazzi.ts";
-import { EVENTI, nomeEvento, type Evento } from "../src/duello/regole.ts";
+import { mossaIA, preparaIA, turnoIA, type Livello } from "../src/duello/ia.ts";
+import { chiTocca, esegui, EVENTI, nomeEvento, nuovoDuello, type Evento, type StatoDuello } from "../src/duello/regole.ts";
 import { VIE, conta, duelloConPiani, misuraMazzi, misuraRuoli, misuraVie, nuovaFine, type Fine } from "../test/vie.ts";
 
 const sezione = process.argv[2] ?? "tutto";
@@ -55,21 +56,50 @@ if (tutto || sezione === "vie") {
   console.log(comeFinisce(m.fine));
 }
 
+/**
+ * Come `duelloConPiani` senza piani né evento imposto, ma col cronometro: mette in `tempi` i
+ * millisecondi di ogni turno intero (`turnoIA`) del livello 3, la misura del brief del gameplay
+ * nuovo (§7: «un turno sotto il mezzo secondo»). Gli stessi semi danno gli stessi duelli.
+ */
+function duelloCronometrato(seme: number, mazzi: [string[], string[]], livelli: [Livello, Livello], tempi: number[]): StatoDuello {
+  let s = nuovoDuello({ seme, mazzi, nomi: ["A", "B"] });
+  s = preparaIA(preparaIA(s, 0, livelli[0]), 1, livelli[1]);
+  for (let passi = 0; passi < 400 && s.fase !== "fine"; passi++) {
+    const l = chiTocca(s);
+    if (s.fase !== "turno") {
+      s = esegui(s, l, mossaIA(s, l, livelli[l]));
+      continue;
+    }
+    const t0 = performance.now();
+    s = turnoIA(s, l, livelli[l]);
+    if (livelli[l] === 3) tempi.push(performance.now() - t0);
+  }
+  return s;
+}
+
 // Stesso mazzo dalle due parti, i lati alternati: chi comincia lo decide la moneta, ma un livello
-// sempre a sinistra si porterebbe dietro i semi di quel lato.
+// sempre a sinistra si porterebbe dietro i semi di quel lato. Il tempo del livello 3 è di questo
+// PC con lo script da solo: lanciato in cinque finestre insieme, i turni durano di più.
 if (tutto || sezione === "livelli") {
   const n = Math.round(300 * scala);
   let v32 = 0;
   let v21 = 0;
+  const tempi: number[] = [];
   for (let k = 1; k <= n; k++) {
     const m = MAZZI_INIZIALI[k % 3].carte;
     const sinistra = k % 2 === 0;
-    const a = duelloConPiani(k + 5000 + semi * SPOSTA, [m, m], undefined, undefined, sinistra ? [3, 2] : [2, 3]);
+    const a = duelloCronometrato(k + 5000 + semi * SPOSTA, [m, m], sinistra ? [3, 2] : [2, 3], tempi);
     if (a.vincitore === (sinistra ? 0 : 1)) v32++;
     const b = duelloConPiani(k + 9000 + semi * SPOSTA, [m, m], undefined, undefined, sinistra ? [2, 1] : [1, 2]);
     if (b.vincitore === (sinistra ? 0 : 1)) v21++;
   }
-  console.log(`== Livelli (${n} duelli, stesso mazzo) ==\n  2 contro 1: ${pct(v21 / n)}; 3 contro 2: ${pct(v32 / n)}`);
+  tempi.sort((x, y) => x - y);
+  const ms = (x: number) => `${x.toFixed(1)} ms`;
+  const massimo = tempi[tempi.length - 1];
+  console.log(`== Livelli (${n} duelli, stesso mazzo) ==\n  2 contro 1: ${pct(v21 / n)}; 3 contro 2: ${pct(v32 / n)}${v32 / n < 0.6 ? " (FUORI: il §7 vuole almeno il 60%)" : ""}`);
+  console.log(
+    `  turno del livello 3 (${tempi.length} turni): medio ${ms(tempi.reduce((x, y) => x + y, 0) / tempi.length)}, 95° percentile ${ms(tempi[Math.floor(tempi.length * 0.95)])}, massimo ${ms(massimo)}${massimo > 500 ? " (FUORI: oltre il mezzo secondo)" : ""}`,
+  );
 }
 
 /**
