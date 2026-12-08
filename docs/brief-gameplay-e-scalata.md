@@ -140,12 +140,17 @@ L'editor lo dice accanto alla regola, e consiglia **7–8 basi**.
   su).
 - **La leggendaria** resta a 6, non si evolve e non si risveglia.
 - **Evolvere** costa come adesso: 2 per la fase 1, altri 4 per la fase 2, 6 col salto.
-- **Il Risveglio** costa 4, come il passo alla fase 2. Il numero è da tarare. (Dal passo B della
-  fase 2 costa 2 e non si fa prima del tuo 5° turno: §13.)
+- **Il Risveglio** costa 2, come il passo alla fase 1, e si apre dal tuo 5° turno: l'hai scelto tu
+  l'08/12, dopo le misure del passo B della fase 2 (§13). All'inizio costava 4, come il passo alla
+  fase 2, e si faceva da subito.
 - **Se la bestia esce troppo forte.** Con la panchina gratis i suoi 3 mana non li paga più. Se le
   misure dei ruoli (fase 2) la danno troppo forte, le leve sono, in quest'ordine:
   - il Risveglio a 5–6 mana, oppure non prima del tuo 5° turno;
   - la fase 2 dell'umanoide nettamente sopra la forma risvegliata.
+
+  Nel passo B della fase 2 è servita la prima, nella seconda forma, insieme a due numeri che la
+  leva non nominava: il prezzo del Risveglio sceso a 2 (fissato poi da te, sopra) e il danno della
+  bestia sceso da 50 a 40, dentro la sua fascia del §4.3 (§13).
 
   La preparazione resta gratis com'è: un limite (gratis solo le basi da 1, oppure 3 mana di basi
   in tutto) l'hai escluso tu, il 08/12.
@@ -199,7 +204,9 @@ Come adesso, tutti i numeri stanno in `numeri.ts`.
   come ogni evoluzione) e per la Rete da pesca (il suo mana non paga il Risveglio). Non ha una
   via, quindi non entra nei conti delle vie.
 - **La Regressione non la tocca.** Con gli attacchi gratis la Regressione non costa niente: se
-  togliesse un Risveglio pagato 4 mana, si potrebbe ripeterla ogni due turni.
+  togliesse un Risveglio pagato, si potrebbe ripeterla ogni due turni.
+- **Quando e quanto.** Costa 2 mana e si apre dal tuo 5° turno (§4.1): il turno 9 per chi
+  comincia, il 10 per chi gioca per secondo. Prima non si fa, nemmeno col mana.
 - **L'abilità passiva.** In più la forma risvegliata ha un'abilità passiva, che vale finché è in campo,
   **anche in panchina**. Sulla carta è una riga sotto l'attacco.
 
@@ -551,12 +558,15 @@ Scalata prende l'idea della mappa e dei ninnoli, ma con codice suo.
 Le scelte sono fatte (tabella in cima). Dopo la revisione del brief sono scritte anche le regole di
 dettaglio: l'ordine dei danni (§1), il Risveglio come evoluzione (§4.4), la fine del turno (§5),
 il livello 3 che non bara (§7), il mazzo della run (§8.1). Restano i numeri, da tarare giocando e
-con le misure: il costo del Risveglio (4; 2 dal passo B della fase 2), il tetto dei bonus (+40)
-e tutti i numeri delle sezioni 1, 4, 5, 6 e 8. Come adesso, stanno in `numeri.ts`.
+con le misure: il tetto dei bonus (+40) e tutti i numeri delle sezioni 1, 4, 5, 6 e 8, tranne il
+Risveglio (qui sotto). Come adesso, stanno in `numeri.ts`.
 
-Le due leve che cambiavano una tua decisione le hai già decise l'08/12: per chi comincia, 2 mana
-al primo turno di chi gioca per secondo (§9); la preparazione resta gratis, e se la bestia esce
-troppo forte si toccano solo il Risveglio e l'umanoide (§4.1).
+Le leve che cambiavano una tua decisione le hai già decise l'08/12: per chi comincia, 2 mana al
+primo turno di chi gioca per secondo (§9); la preparazione resta gratis; la bestia troppo forte si
+frena col Risveglio, che costa 2 e si apre dal tuo 5° turno (§4.1). Nel passo B della fase 2, che
+ha portato a questa scelta, è sceso anche il danno della bestia, da 50 a 40, dentro la fascia del
+§4.3: serviva alla durata dei duelli, e frena la bestia anche lui. Quello resta un numero da
+tarare (§13).
 
 ## 12. Cosa è cambiato strada facendo (fase 1)
 
@@ -1091,9 +1101,17 @@ dell'IA e due segni a video che non guardavano la debolezza di adesso, e tre buc
 
 ### Passo B: le soglie dei ruoli e della durata
 
-*Dell'08/12/2026. Una regola e tre numeri, tutti fra le leve che hai lasciato: nessuna fascia del
-§4.3 (né del §4 del brief delle vie) è uscita, e nessuna soglia è stata allargata. I ruoli stanno
-nel 40–60% del §9 su cinque gruppi di semi; la durata fra i mazzi iniziali passa da 5,4 a 6,1–6,3
+*Dell'08/12/2026. Una regola e tre numeri. La regola è la leva che avevi lasciato contro la bestia
+troppo forte (§4.1), nella sua seconda forma: il Risveglio non prima del tuo 5° turno. Due dei tre
+numeri non stavano in quella leva: il Risveglio sceso da 4 a 2 mana (un numero «da tarare» del
+§11) e la bestia stessa scesa da 50 a 40 danni (dentro la sua fascia del §4.3); il terzo è la
+Carica di fase 1 a 40. La leva voleva un Risveglio più difficile: questo arriva più tardi ma costa
+la metà, quanto una fase 1, e la bestia ha perso 10 danni per allungare i duelli. Il Risveglio a 2
+mana dal 5° turno l'hai scelto tu l'08/12, sapendo che diventa quasi automatico appena si apre (su
+203 duelli con un Risveglio, in 173 il primo arriva al turno 9 o al 10); le alternative misurate
+sono nella tabella qui sotto. Nessuna fascia del §4.3
+(né del §4 del brief delle vie) è uscita, e nessuna soglia è stata allargata. I ruoli stanno nel
+40–60% del §9 su cinque gruppi di semi; la durata fra i mazzi iniziali passa da 5,4 a 6,1–6,3
 giri. La preparazione resta gratis.*
 
 **Cosa è cambiato**
@@ -1106,8 +1124,10 @@ giri. La preparazione resta gratis.*
   frenava la bestia di più: 5 mana non li hai prima del 4°–5° turno comunque, e lì si mangia il
   turno intero (sotto, fra gli scartati).
 - **Il Risveglio costa 2** (`COSTO_RISVEGLIO`, era 4). Col turno a frenarlo, a 4 si mangiava quasi
-  tutto il 5° turno: la bestia a 40 danni perdeva fino al 60% contro l'umanoide, a 3 fino al 59%, a
-  2 sta nella banda. La risvegliata è la stessa di prima: la base più 70 PV e 40 danni.
+  tutto il 5° turno: l'umanoide batteva la bestia fino al 61%; a 3 i ruoli stanno nella banda
+  (48–57%), ma chi comincia nelle coppie di vie arriva al 60,6% in un gruppo; a 2 l'umanoide sta al
+  47–55%. (Misure rifatte col codice finale, dopo le correzioni della revisione.) La risvegliata è
+  la stessa di prima: la base più 70 PV e 40 danni.
 - **La bestia a 120 PV e 40 danni** (`BASI_PER_RUOLO`, era 100–120 e 40–50): in cima alla sua fascia
   dei PV e in fondo a quella dei danni. È la leva della durata: a 50 la bestia chiudeva i duelli in
   fretta, a 40 le serve un colpo in più, e i 120 PV la tengono in campo quanto basta. La risvegliata
@@ -1121,6 +1141,32 @@ giri. La preparazione resta gratis.*
   al 68%: ora fra il 46 e il 64%.
 - **La seconda leva del §4.1** (la fase 2 dell'umanoide nettamente sopra la risvegliata) non è
   servita: dopo la prima la bestia non è più troppo forte.
+
+**Le alternative**
+
+Le ha misurate la revisione indipendente del passo B, sul commit del passo, cambiando solo questi
+numeri e lasciando gli altri com'erano, sui cinque gruppi di semi 0–4. Le percentuali sono le
+vittorie del primo ruolo nominato; «fuori in N» vuol dire fuori dal 40–60% del §9 in N gruppi su
+cinque. E1 ed E2 hanno il Risveglio come quello scelto.
+
+| | Umanoide–bestia | Spirito–bestia | Giri fra i mazzi iniziali | Chi comincia nelle vie |
+|---|---|---|---|---|
+| A: il Risveglio a 5 mana, da subito | 58–63% (fuori in 4) | 56–60% | 6,1–6,3 | 57–60% |
+| B: a 6 mana, da subito | 74–76% (fuori in 5) | 71–77% (fuori in 5) | 6,0–6,3 | 56–60% |
+| C: dal 5° turno, a 4 mana | 54–60,3% (fuori in 1) | 54–59% | — | 57–61,5% (fuori in 1) |
+| D: a 4 mana, da subito (la regola del passo A) | 39–47% (fuori in 1) | 38–45% (fuori in 2) | 6,0 (semi del test) | 59–60,6% (fuori in 2) |
+| E1: la bestia com'era (100–120 PV, 50 danni) | 42–46% | 41–46% | 5,6–5,7 (fuori in 5) | — |
+| E2: la bestia a 120 PV e 50 danni | 34–40% (fuori in 5) | 32–41% (fuori in 4) | 5,8–5,9 (fuori in 5) | — |
+| **La scelta: dal 5° turno, a 2 mana, la bestia a 120/40** | 47–55% | 48–55% | 6,1–6,3 | 55–59% |
+
+Il solo prezzo (A, B), cioè la prima forma della leva, frena troppo la bestia: a 5 esce in quattro
+gruppi su cinque, a 6 in tutti. Il turno col prezzo di prima (C) la frena un po' troppo, la regola
+di prima (D) troppo poco: escono in un gruppo o due. Senza il taglio dei danni della bestia (E1,
+E2) la durata resta sotto i 6 giri in tutti i gruppi. Rifatte col codice finale, dopo le
+correzioni della revisione (sotto), le stesse misure si spostano al più di 2 punti, ed escono
+tanti gruppi quanti prima, tranne in D, dove chi comincia nelle vie esce in tre gruppi invece che
+in due. Il Risveglio a 3 mana dal 5° turno, che la tabella non ha: umanoide–bestia 48–57%,
+spirito–bestia 52–56%, chi comincia nelle vie fino al 60,6% (fuori in 1).
 
 **Le misure nei test e nello script**
 
@@ -1197,7 +1243,9 @@ semi 0 se non è detto altro; le uscite stanno nella cartella delle misure della
 - **Il Risveglio a 5 con Carica, Sfondamento e Schegge a 40 e la bestia a 120/40**: durata 6,2–6,4,
   ma umanoide–bestia al 58–63% (fuori in quattro gruppi su cinque) e chi comincia nelle vie fino al
   60,5%.
-- **Il Risveglio dal 5° turno a 4 mana**, stessi altri numeri: durata 6,2–6,4, umanoide–bestia al
+- **Il Risveglio dal 5° turno a 4 mana**, con Carica, Sfondamento e Schegge a 40 e la bestia a
+  120/40 (col codice finale, Sfondamento e Schegge a 50, è la riga C della tabella delle
+  alternative): durata 6,2–6,4, umanoide–bestia al
   53–60,3% (fuori in un gruppo). A 3 mana 49–59%, chi comincia nelle vie fino al 60,7%. A 2 mana,
   con Sfondamento e Schegge a 40 anche loro: ruoli fra il 44 e il 55%, durata 6,2–6,5, ma chi
   comincia nelle vie arriva al 60,1% in un gruppo. Con la Carica a 50 e quei due a 40:
@@ -1207,24 +1255,69 @@ semi 0 se non è detto altro; le uscite stanno nella cartella delle misure della
   spirito–bestia 40–43% e durata 5,9–6,0. **Senza toccare la bestia**: ruoli fra il 43 e il 52%, ma
   durata 5,7.
 
+### Correzioni della revisione del passo B
+
+*Una revisione indipendente del passo B ha rifatto tutte le misure, e tornano. Ha trovato il brief
+che presentava il Risveglio a 2 mana e la bestia a 40 danni come leve che avevi lasciato, due
+spiegazioni in `numeri.ts` che citavano una configurazione scartata, la soglia della durata troppo
+larga, un difetto dell'intelligenza che il Risveglio a 2 rendeva più facile da incontrare, e due
+test deboli.*
+
+- **Il brief dice cosa si è usato**: in testa al passo B, nel §4.1, nel §4.4 e nel §11, con la
+  tabella delle alternative. Poi il Risveglio a 2 mana dal 5° turno l'hai scelto tu.
+- **L'intelligenza non regala più un premio con 2 mana esatti.** Dal 5° turno, con in campo una
+  risvegliata che il prossimo colpo manda KO e in panchina una bestia fresca, risvegliava la bestia,
+  che vale di più, e poi non le restava l'1 della ritirata: la risvegliata restava davanti al colpo
+  e l'avversario prendeva un premio. Il difetto c'era già (l'intelligenza sceglie una mossa alla
+  volta), ma col Risveglio a 4 servivano 4 mana esatti. Ora la ritirata che salva la risvegliata
+  viene prima di una mossa che le toglierebbe il mana (`salvaLaRisvegliata` in `ia.ts`); con 3 mana
+  fa tutte e due, e il Risveglio resta il primo. Il test è tornato a 2 mana, coi casi a 1 e a 3.
+- **Le misure si spostano di poco** (sui cinque gruppi di semi, fra parentesi quelle della tabella
+  del passo B): le coppie di vie Aggro–Control 45–53% (46–52%), Aggro–Utility 47–55% (48–55%),
+  Control–Utility 52–59% (53–59%), in 8,4–8,6 giri (8,3–8,6); l'Aggro scelto dall'intelligenza
+  libera il 29–31% (30–31%); i maestri 36–47% (36–48%), campioni e Nico 31–42% (30–42%); il
+  livello 2 batte l'1 il 68–72% (67–72%); col mazzo di Ondina l'Aggro batte l'Utility fra il 45 e il
+  64% (46–64%). Il resto non cambia: mazzi iniziali 47–58%, chi comincia 47–51%, 55–59% e 45–51%,
+  giri 6,1–6,3, ruoli 47–51%, 47–55% e 48–55%, membri 70–74%, a mazzo vuoto al più 4 su 1.200 e 11
+  su 1.080. Sui semi dei test: Muschietto contro Ondina 56% (55%) e chi comincia 47% (48%) fra i
+  mazzi iniziali; Aggro–Control 53%, Control–Utility 58% e 8 a mazzo vuoto (52%, 57%, 6) nelle vie;
+  maestri 47% (48%) e campioni 31% (30%) nelle palestre.
+- **La durata nel test** (`test/vie-mazzi.test.ts`) vuole almeno 5,9 giri, non più 5,7: la bestia a
+  120 PV e 50 danni, scartata per la durata, fa 5,78 giri sui semi del test e passava.
+- **`risveglioAperto` per l'avversario**: il test la prova anche per chi non è di turno, il caso che
+  usa l'intelligenza (`crescita`): al turno 7 per lui è chiusa, all'8 è aperta.
+- **Il veleno nel test delle previsioni della fine del turno.** Era in un confronto solo: un test
+  appeso a un duello diventa rosso per i semi. Ora i duelli sono 60: nei 30 in più chi ha Felcina o
+  Medusella gioca la via Utility, fissa come nelle misure. Il veleno passa da 1 confronto su 3.508 a
+  51 su 7.919, in 10 duelli; il test dura 1,6 secondi.
+- **`numeri.ts`**: le spiegazioni di `BASI_PER_RUOLO` e `COSTO_RISVEGLIO` citano misure col codice
+  di oggi (Sfondamento e Schegge a 50, non a 40; con la bestia a 50 danni i duelli durano 5,8–5,9
+  giri, non i 5,4 del passo A).
+
 ### Cosa resta aperto
 
+- **Il Risveglio a 2 mana dal 5° turno l'hai scelto tu l'08/12**, sapendo che diventa quasi
+  automatico appena si apre: su 300 duelli (mazzi iniziali e mazzi di un ruolo solo) 203 hanno un
+  Risveglio, e in 173 il primo arriva al turno 9 o al 10, mai prima; con 5–6 mana si risvegliano
+  due bestie nello stesso turno. Le misure dei ruoli lo comprendono e stanno nella banda; come si
+  sente in partita lo dirà il gioco. Le alternative stanno nella tabella del passo B.
 - **La durata sta a 6,1–6,3 giri** fra i mazzi iniziali: dentro i 6–10 del §9, ma vicina al bordo
   basso. Le leve che la allungherebbero ancora (i PV dell'umanoide, il danno dello spirito)
   spostano i ruoli fuori dalla banda.
 - **Chi comincia, nelle coppie di vie, vince il 55–59%**: dentro, ma sul bordo come prima (56–57%).
   Tutte le varianti con la bestia a 40 danni lo alzano di un punto o due; fra quelle misurate su
   tutti e cinque i gruppi, quella scelta è la sola che lo tiene sotto il 60% in ognuno.
-- **Campioni e Nico sono più duri**: 30–42% (prima 40–45%), Nico al 25% sui semi del test, contro la
+- **Campioni e Nico sono più duri**: 31–42% (prima 40–45%), Nico al 25% sui semi del test, contro la
   soglia del 15%. Il più facile arriva al 92% in un gruppo, contro il tetto del 95%.
-- **Il veleno nel test delle previsioni della fine del turno** compare in un solo confronto su 3.503
-  (erano 8): il test passa, ma quel ramo è quasi a vuoto.
 - **Col mazzo di Ondina il Control batte l'Utility fino al 65%** a via fissa (la coppia sui tre
   mazzi sta al 53–59%); l'Aggro contro l'Utility è sceso dal 68% al 64%.
 - **Per il passo C.** Prima del 5° turno il foglio «Evolvi» della bestia dice «Adesso non si può.»:
   `risveglioAperto` (in `regole.ts`, esportata) serve a dire perché, cioè «dal tuo 5° turno». Il
-  prezzo nel foglio («Risveglio · 2 mana») segue `COSTO_RISVEGLIO` da solo. Il Risveglio adesso
-  arriva più tardi: conta anche per la misura dei duelli che arrivano al primo Risveglio.
+  foglio deve guardarla prima del mana: oggi al turno 1 con 1 mana dice «Risveglio · 2 mana · Costa
+  2 mana: ne hai 1.», come se con 2 si potesse (lo stesso prima del 5° giro sotto Gelo). La
+  collezione scrive «Dalla base 2 mana» senza dire «dal tuo 5° turno». Il prezzo segue
+  `COSTO_RISVEGLIO` da solo. Il Risveglio adesso arriva più tardi: conta anche per la misura dei
+  duelli che arrivano al primo Risveglio.
 - **Il tetto di +40** non scatta mai coi numeri di oggi. E **nessuna bestia ha la Carica**, quindi i
   +20 del Risveglio come evoluzione sono una regola pronta che oggi non si vede.
 - **Il Furto non è più su nessuna forma**: stava sulle forme sparite. Il ramo resta nelle regole e

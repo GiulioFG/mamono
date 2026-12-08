@@ -170,9 +170,12 @@ describe("il Risveglio nel duello", () => {
   it("non si fa prima del tuo 5° turno, che tu cominci o giochi per secondo; le altre evoluzioni sì", () => {
     // La prima leva del §4.1 contro la bestia troppo forte, scelta nel passo B della fase 2 (§13).
     // Il tuo 5° turno è il 5° giro: il turno 9 per chi comincia, il 10 per chi gioca per secondo.
-    for (const [turno, aperto] of [[7, false], [8, false], [9, true], [10, true]] as const) {
+    // Per l'avversario conta il suo turno che viene, il successivo: è quello che guarda l'IA in
+    // `crescita`, per sapere quanto gli tolgono un Gelo o un Peso giocati adesso.
+    for (const [turno, aperto, perLui] of [[7, false, false], [8, false, true], [9, true, true], [10, true, true]] as const) {
       const s = tavolo({ mio: inGioco("tizzone"), suo: inGioco("grevo"), panchinaMia: [inGioco("favillo")], turno });
       expect(risveglioAperto(s, 0), `turno ${turno}`).toBe(aperto);
+      expect(risveglioAperto(s, 1), `turno ${turno}, l'avversario`).toBe(perLui);
       const risveglio = evoluzioni(s).filter((m) => m.a === "evolvi" && eRisvegliata(m.forma));
       expect(risveglio, `turno ${turno}`).toEqual(aperto ? [{ a: "evolvi", posto: "attiva", forma: "tizzone-risveglio" }] : []);
       // Favillo, in panchina, evolve lo stesso: la regola è solo del Risveglio.
@@ -384,11 +387,19 @@ describe("la fine del turno a ordine fisso (§5)", () => {
     // quindi pioggia e Fotosintesi ci sono; Felcina e Medusella portano il veleno. 30 duelli: con 6
     // nessuna bestia risvegliata faceva piovere, e il confronto della pioggia sarebbe stato a vuoto
     // (misurato: 2791 confronti, la pioggia in 16 fine turno, la Fotosintesi in 9, il veleno in 8).
-    // Rimisurato col passo B della fase 2 (§13 del brief: duelli più lunghi, il Risveglio dal 5°
-    // turno a 2 mana): 3503 confronti, la pioggia in 31, la Fotosintesi in 17, il veleno in 1 solo.
+    // Col passo B della fase 2 (§13 del brief: duelli più lunghi, il Risveglio dal 5° turno a 2
+    // mana) il veleno era sceso a 1 confronto su 3503, in un duello solo: viene da Felcina e
+    // Medusella, dalle basi e dalla via Utility, e con l'IA che sceglie da sé arriva di rado (sui
+    // semi dal 31 al 150 in 11 duelli su 120). Un test appeso a un duello diventa rosso per i semi e
+    // non per le regole. Per questo, dopo i primi 30 duelli con l'IA libera, nei duelli dal 31 al
+    // 60 chi ha Felcina o Medusella nel mazzo gioca la via Utility, fissa come nelle misure (§14).
+    // Misurato: 7919 confronti, il veleno in 51 (in 10 duelli), la pioggia in 58, la Fotosintesi
+    // in 55; nei soli primi 30, 3508 confronti e il veleno in 1.
     const conti = { confronti: 0, veleno: 0, pioggia: 0, fotosintesi: 0 };
-    for (let seme = 1; seme <= 30; seme++) {
+    for (let seme = 1; seme <= 60; seme++) {
       const mazzi: [string[], string[]] = [MAZZI_INIZIALI[seme % 3].carte, MAZZI_INIZIALI[(seme + 1) % 3].carte];
+      const utility = seme > 30;
+      const piani = mazzi.map((m) => (utility && (m.includes("felcina") || m.includes("medusella")) ? "utility" : undefined));
       let s = nuovoDuello({ seme, mazzi, nomi: ["A", "B"] });
       s = preparaIA(preparaIA(s, 0, 2), 1, 2);
       for (let passi = 0; passi < 600 && s.fase !== "fine"; passi++) {
@@ -413,7 +424,7 @@ describe("la fine del turno a ordine fisso (§5)", () => {
           if (s.giocatori[l === 0 ? 1 : 0].attiva && conAbilita("piove-su-di-te")) conti.pioggia++;
           if (conAbilita("fotosintesi") && mie.some((x) => x.danni > 0 && forma(x.carta).tipo === "germoglio")) conti.fotosintesi++;
         }
-        s = esegui(s, l, mossaIA(s, l, 2));
+        s = esegui(s, l, mossaIA(s, l, 2, piani[l], utility));
       }
       expect(s.fase, `seme ${seme}`).toBe("fine");
     }
@@ -453,19 +464,27 @@ describe("l'IA con il Risveglio e le abilità", () => {
   }, 30_000);
 
   it("tiene in campo la risvegliata: se il prossimo colpo la manda KO si ritira, purché chi entra regga di più", () => {
-    // Penombra Control 2 (80) contro Nembino risvegliato a 30 PV, con Grevo fresco in panchina. Il
-    // mana basta alla ritirata (1) e non al Risveglio di Grevo (2 dal passo B della fase 2): con 2
-    // l'IA risveglierebbe Grevo in panchina, e la ritirata non si vedrebbe più.
-    const s = (mio: InGioco, panchinaMia: InGioco[]) => tavolo({ mio, suo: inGioco("penombra-control-2"), panchinaMia, mana: 1 });
+    // Penombra Control 2 (80) contro Nembino risvegliato a 30 PV, con Grevo fresco in panchina.
+    const s = (mio: InGioco, panchinaMia: InGioco[], mana: number) => tavolo({ mio, suo: inGioco("penombra-control-2"), panchinaMia, mana });
+    const quasi = () => inGioco("nembino-risveglio", forma("nembino-risveglio").pv - 30);
     for (const livello of [2, 3] as Livello[]) {
-      const quasi = inGioco("nembino-risveglio", forma("nembino-risveglio").pv - 30);
-      expect(mossaIA(s(quasi, [inGioco("grevo")]), 0, livello), `livello ${livello}`).toEqual({ a: "ritirata", panchina: 0 });
+      // Con 2 mana si ritira, anche se il Risveglio di Grevo in panchina (2 dal passo B della fase
+      // 2) vale di più: dopo non resterebbe l'1 della ritirata, e il colpo di Penombra darebbe un
+      // premio. Con 1 si ritira e basta.
+      for (const mana of [1, 2]) {
+        expect(mossaIA(s(quasi(), [inGioco("grevo")], mana), 0, livello), `livello ${livello}, ${mana} mana`).toEqual({ a: "ritirata", panchina: 0 });
+      }
+      // Con 3 fa tutte e due, e il Risveglio viene per primo.
+      const tre = turnoIA(s(quasi(), [inGioco("grevo")], 3), 0, livello).giocatori[0];
+      expect([tre.attiva!.carta, tre.panchina.map((x) => x.carta)], `livello ${livello}`).toEqual(["grevo-risveglio", ["nembino-risveglio"]]);
+      // Gli altri casi con 1 mana, che non basta a nessun Risveglio: con 2 l'IA risveglierebbe una
+      // bestia, e quello che si vuole vedere qui è solo se si ritira.
       // La stessa bestia non risvegliata, agli stessi 30 PV, attacca: in panchina non farebbe niente.
-      expect(mossaIA(s(inGioco("nembino", forma("nembino").pv - 30), [inGioco("grevo")]), 0, livello), `livello ${livello}`).toEqual({ a: "attacca" });
+      expect(mossaIA(s(inGioco("nembino", forma("nembino").pv - 30), [inGioco("grevo")], 1), 0, livello), `livello ${livello}`).toEqual({ a: "attacca" });
       // Fresca, il colpo non la manda KO: attacca.
-      expect(mossaIA(s(inGioco("nembino-risveglio"), [inGioco("grevo")]), 0, livello), `livello ${livello}`).toEqual({ a: "attacca" });
+      expect(mossaIA(s(inGioco("nembino-risveglio"), [inGioco("grevo")], 1), 0, livello), `livello ${livello}`).toEqual({ a: "attacca" });
       // Chi entrerebbe cade prima di lei: niente ritirata.
-      expect(mossaIA(s(inGioco("nembino-risveglio", forma("nembino-risveglio").pv - 30), [inGioco("favillo", 40)]), 0, livello).a, `livello ${livello}`).not.toBe("ritirata");
+      expect(mossaIA(s(quasi(), [inGioco("favillo", 40)], 1), 0, livello).a, `livello ${livello}`).not.toBe("ritirata");
     }
   });
 

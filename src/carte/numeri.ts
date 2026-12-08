@@ -73,11 +73,12 @@ export const COSTO_LEGGENDARIA = 6;
  * La bestia sta in cima alla fascia dei PV (120) e in fondo a quella dei danni (40) dal passo B
  * della fase 2 (08/12/2026, brief del gameplay nuovo §13): un numero solo, quindi la robustezza
  * delle bestie in `carte.ts` non sposta più niente. È la leva più forte sulla durata: a 50 danni la
- * bestia chiude i duelli in fretta (5,4 giri fra i mazzi iniziali, contro i 6–10 del §9), a 40 ci
- * vuole un colpo in più, e i 120 PV la tengono in campo quanto basta a non uscire troppo debole.
- * Misurato col Risveglio dal 5° turno a 4 mana: coi danni a 50 la bestia batteva lo spirito il
- * 61–64% e l'umanoide il 57–58%; a 40, anche coi 120 PV, perdeva fino al 60% contro l'umanoide. Il
- * resto lo fa il Risveglio a 2 (`COSTO_RISVEGLIO`).
+ * bestia chiude i duelli in fretta, a 40 ci vuole un colpo in più, e i 120 PV la tengono in campo
+ * quanto basta a non uscire troppo debole. Misurato con tutti gli altri numeri di oggi (il
+ * Risveglio dal 5° turno a 2 mana), su cinque gruppi di semi: coi danni a 50 i duelli fra i mazzi
+ * iniziali durano 5,8–5,9 giri (5,6–5,7 con la bestia com'era, 100–120 PV), sotto i 6–10 del §9,
+ * e la bestia batte l'umanoide fino al 66% dei duelli a parità di tipi e lo spirito fino al 68%;
+ * a 40 durano 6,1–6,3 giri, e l'umanoide e lo spirito vincono il 47–55% e il 48–55% contro di lei.
  */
 export const BASI_PER_RUOLO: Record<Ruolo, { pv: [number, number]; danno: [number, number] }> = {
   "due-evoluzioni": { pv: [50, 60], danno: [10, 20] },
@@ -154,9 +155,12 @@ export const DANNO_SPIRITO_FRA_LE_FASI = 0.3;
  * Il prezzo è sceso da 4 (quanto il passo alla fase 2) a 2 nel passo B della fase 2 (08/12/2026,
  * brief del gameplay nuovo §13), insieme a `RISVEGLIO_DAL_TURNO`: da lì la bestia la frena il
  * turno, non il mana. Al 5° turno hai 5 mana, e a 4 il Risveglio si mangiava quasi tutto il turno.
- * Misurato con la bestia a 40 danni (`BASI_PER_RUOLO`) e i tre colpi Aggro di fase 1 a 40, su
- * cinque gruppi di semi (`scripts/misure-vie.ts ruoli`): a 4 la bestia perdeva il 53–60% contro
- * l'umanoide a parità di tipi, a 3 il 49–59%, a 2 il 46–55%.
+ * Misurato con gli altri numeri di oggi (la bestia a 40 danni, `BASI_PER_RUOLO`; la Carica di fase
+ * 1 a 40, Sfondamento e Schegge a 50), su cinque gruppi di semi (`scripts/misure-vie.ts ruoli`):
+ * l'umanoide batte la bestia a parità di tipi il 54–61% dei duelli a 4 mana, il 48–57% a 3, il
+ * 47–55% a 2. Il 2 dal 5° turno l'ha scelto l'utente l'08/12 (§4.1 del brief), sapendo che così
+ * il Risveglio arriva quasi sempre appena si apre: su 203 duelli con un Risveglio, in 173 il primo
+ * è al turno 9 o al 10.
  */
 export const COSTO_RISVEGLIO = 2;
 export const RISVEGLIO = { pv: 70, danno: 40 } as const;

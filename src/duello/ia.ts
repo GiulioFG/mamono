@@ -695,6 +695,17 @@ function valutaAiuto(s: StatoDuello, lato: Lato, mossa: Extract<Azione, { a: "ai
 }
 
 /**
+ * Se ritirarsi verso `nuova` salva la risvegliata in campo: il prossimo colpo avversario la manda
+ * KO, e chi entra al suo posto regge di più. Una risvegliata lavora anche dalla panchina (§4.4),
+ * quindi tenerla viva vale più dei suoi colpi. La usano `valutaRitirata`, per il valore, e
+ * `mossaIA`, che non lascia a un'altra mossa il mana di questa ritirata.
+ */
+function salvaLaRisvegliata(s: StatoDuello, lato: Lato, nuova: InGioco): boolean {
+  const att = s.giocatori[lato].attiva!;
+  return eRisvegliata(att.carta) && dannoAtteso(s, altro(lato), s.giocatori[altro(lato)].attiva, att) >= pvRimasti(att) && pvRimasti(nuova) > pvRimasti(att);
+}
+
+/**
  * Quanto vale ritirarsi verso `mossa.panchina` (-1 = non farlo). Il livello 1 non si ritira mai: è
  * una delle cose che lo fanno ingenuo, anche quando ritirarsi lo salverebbe dal veleno.
  */
@@ -710,11 +721,7 @@ function valutaRitirata(s: StatoDuello, lato: Lato, mossa: Extract<Azione, { a: 
   if (pvRimasti(att) <= 20 && pvRimasti(nuova) > 40) punti = 40;
   if (att.stato === "confuso") punti = Math.max(punti, 30);
   if (livello === 3 && incastro(s, lato, nuova) - incastro(s, lato, att) >= 50) punti = Math.max(punti, 45);
-  // Una risvegliata che il prossimo colpo avversario manda KO lavora anche dalla panchina (§4.4):
-  // tenerla in campo vale più dei suoi colpi, purché chi entra al suo posto regga di più.
-  if (eRisvegliata(att.carta) && dannoAtteso(s, altro(lato), av.attiva, att) >= pvRimasti(att) && pvRimasti(nuova) > pvRimasti(att)) {
-    punti = Math.max(punti, 45);
-  }
+  if (salvaLaRisvegliata(s, lato, nuova)) punti = Math.max(punti, 45);
   // Il veleno a fine turno (con la Fotosintesi, se c'è: `danniAFineTurno`) finisce l'attiva e
   // all'avversario manca un premio solo: restare è perdere, e ritirarsi toglie il veleno. Vale
   // molto purché chi entra regga il colpo che l'avversario potrà darle nel suo turno: se no la
@@ -849,6 +856,8 @@ export function mossaIA(s: StatoDuello, lato: Lato, livello: Livello, piano?: Vi
   const ordine = livello === 1 ? [...mosse].sort((x, y) => gruppo(x) - gruppo(y)) : mosse;
   let migliore: Azione | null = null;
   let punti = 0;
+  let salvezza: Azione | null = null;
+  let puntiSalvezza = 0;
   for (const m of ordine) {
     if (m.a === "attacca" || m.a === "passa") continue;
     const base = valoreMossa(s, lato, m, livello, piano, fissa);
@@ -861,7 +870,18 @@ export function mossaIA(s: StatoDuello, lato: Lato, livello: Livello, piano?: Vi
       migliore = m;
       punti = v;
     }
+    if (m.a === "ritirata" && v > puntiSalvezza && salvaLaRisvegliata(s, lato, g.panchina[m.panchina])) {
+      salvezza = m;
+      puntiSalvezza = v;
+    }
   }
+  // La ritirata che salva la risvegliata va prima di una mossa che, spendendo il mana, la
+  // renderebbe impossibile. L'IA sceglie una mossa alla volta: col Risveglio a 2 (passo B della
+  // fase 2), con 2 mana esatti risvegliava la bestia in panchina, che vale di più, e poi non le
+  // restava l'1 della ritirata, così la risvegliata restava in campo davanti al colpo che la manda
+  // KO e regalava un premio. Con 3 mana fa tutte e due, e l'evoluzione resta la prima. Se la mossa
+  // migliore è un'altra ritirata, la risvegliata va in panchina comunque.
+  if (salvezza && migliore && migliore.a !== "ritirata" && !possibili(statoDopo(migliore), lato).some((x) => x.a === "ritirata")) return salvezza;
   if (migliore) return migliore;
 
   let attacco: Azione | null = null;

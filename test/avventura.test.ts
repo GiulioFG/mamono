@@ -237,8 +237,10 @@ describe("la curva di difficoltà", () => {
    * gruppo), campioni e Nico fra il 43% e il 45%, chi comincia fra il 41% e il 50%.
    *
    * Con la taratura dei ruoli (passo B della fase 2, §13: la bestia a 120 PV e 40 danni, il
-   * Risveglio dal tuo 5° turno a 2 mana, la Carica di fase 1 a 40; stesse soglie e stessi semi):
-   * membri 72% (la più dura Olga, 56%), maestri 48% (Brunilde 33%), campioni e Nico 30% (Nico 25%);
+   * Risveglio dal tuo 5° turno a 2 mana, la Carica di fase 1 a 40; stesse soglie e stessi semi; con
+   * le correzioni della sua revisione, nell'IA la ritirata che salva una risvegliata viene prima di
+   * un'evoluzione che le toglierebbe il mana): membri 72% (la più dura Olga, 56%), maestri 47%
+   * (Brunilde 33%), campioni e Nico 31% (Nico 25%);
    * nessun duello a mazzo vuoto, il più lungo al 21° turno; chi comincia vince il 50%. Il più facile
    * è Nives, all'89%. Con altri quattro gruppi di semi i membri stanno fra il 70% e il 74% (il più
    * duro fino al 56%), i maestri fra il 36% e il 43% (Silvano e Ardesio fino al 25%), campioni e Nico

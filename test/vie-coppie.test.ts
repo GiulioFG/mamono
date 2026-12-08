@@ -39,11 +39,13 @@ import { ULTIMO_TURNO, misuraVie, type MisuraVie } from "./vie.ts";
  * la coppia su tutti e tre i mazzi insieme.
  *
  * Con la taratura dei ruoli (passo B della fase 2, §13 del brief del gameplay: la bestia a 120 PV e
- * 40 danni, il Risveglio dal tuo 5° turno a 2 mana, la Carica di fase 1 a 40): Aggro contro Control
- * 52%, Aggro contro Utility 52%, Control contro Utility 57%; 6 duelli su 1080 a mazzo vuoto, il più
- * lungo al 23° turno; chi comincia vince il 57%, in 8,6 giri. Con altri quattro gruppi di semi le
- * coppie stanno fra il 46% e il 59%, chi comincia fra il 55 e il 59%. Col mazzo di Ondina l'Aggro
- * batte l'Utility fra il 46 e il 64%: la Carica di Ondina Aggro è scesa da 70 a 60.
+ * 40 danni, il Risveglio dal tuo 5° turno a 2 mana, la Carica di fase 1 a 40) e con le correzioni
+ * della sua revisione (la ritirata che salva una risvegliata viene prima di un'evoluzione che le
+ * toglierebbe il mana): Aggro contro Control 53%, Aggro contro Utility 52%, Control contro Utility
+ * 58%; 8 duelli su 1080 a mazzo vuoto, il più lungo al 23° turno; chi comincia vince il 57%, in 8,6
+ * giri. Con altri quattro gruppi di semi le coppie stanno fra il 45% e il 59%, chi comincia fra il
+ * 55 e il 59%. Col mazzo di Ondina l'Aggro batte l'Utility fra il 45 e il 64%: la Carica di Ondina
+ * Aggro è scesa da 70 a 60.
  */
 describe("le misure delle vie: le coppie di vie", () => {
   let m: MisuraVie;
