@@ -274,6 +274,11 @@ export interface OpzioniDisegno {
    * quello della vista resta alla mossa di prima. Assente = quello di `s`.
    */
   registro?: readonly Voce[];
+  /**
+   * Lo schermo ha già mostrato la voce dell'arrivo dell'evento: il segno resta pieno anche se un
+   * ridisegno arriva mentre la vista è ancora al turno 4 (vedi `segnoEvento`).
+   */
+  eventoArrivato?: boolean;
 }
 
 const OCCHIO_CHIUSO =
@@ -380,7 +385,7 @@ export function disegnaCampo(t: Tavolo, s: StatoDuello, o: OpzioniDisegno = {}):
     lt.radice.classList.toggle("di-turno", s.fase === "turno" && s.diTurno === lato);
   }
   aggiornaGiro(t.giro, s.turno);
-  aggiornaEvento(t.evento, segnoEvento(s));
+  aggiornaEvento(t.evento, segnoEvento(s, o.eventoArrivato));
   scorri(tutte());
   return { nuove };
 }

@@ -101,6 +101,8 @@ export interface ContestoFogli {
   stato(): StatoDuello;
   /** Lo stato che si vede (i dettagli mostrano questo: durante la riproduzione resta indietro). */
   vista(): StatoDuello;
+  /** Se la voce dell'arrivo dell'evento è già stata mostrata: la vista può essere ancora al turno 4. */
+  arrivoMostrato(): boolean;
   modo(): Modo;
   /** La tua mossa: chiude il foglio e la passa al filo del duello. */
   decidi(az: Azione): void;
@@ -128,6 +130,8 @@ const REGOLE = `
   </ul>`;
 
 export class FogliDuello {
+  /** Quanti titoli di riquadro hanno già preso un id (`modale`): uno nuovo a ogni riquadro, mai due uguali nella pagina. */
+  private static titoli = 0;
   private chiudiFoglioAperto: (() => void) | null = null;
   /** Riquadri aperti adesso: la pausa dura finché ce n'è almeno uno. */
   private aperti = 0;
@@ -507,11 +511,21 @@ export class FogliDuello {
   /**
    * Un riquadro sopra a tutto (dettaglio, registro, pausa). Mentre è aperto le mosse
    * dell'avversario aspettano. Si chiude con un tocco fuori e, se `tasti`, con A, B o START.
+   *
+   * Il nome per i lettori di schermo è il primo titolo del contenuto (`aria-labelledby`): il ruolo
+   * di dialogo sta sul contenitore comune, e un `aria-label` messo dentro, su un div senza ruolo, i
+   * lettori lo ignorano (revisione del passo C della fase 3). Il dettaglio di una carta non ha
+   * titolo e resta com'era.
    */
   private modale(contenuto: string, o: { classe?: string; tasti?: boolean; quandoChiudi?: () => void } = {}): { box: HTMLElement; chiudi: () => void } {
     const box = document.createElement("div");
     box.className = `du-modale ${o.classe ?? ""}`;
     box.innerHTML = `<div class="du-velo"></div><div class="du-modale-box" role="dialog">${contenuto}</div>`;
+    const titolo = box.querySelector("h2");
+    if (titolo) {
+      titolo.id ||= `du-modale-titolo-${++FogliDuello.titoli}`;
+      box.querySelector(".du-modale-box")!.setAttribute("aria-labelledby", titolo.id);
+    }
     this.c.t.sopra.append(box);
     if (this.aperti++ === 0) this.pausa = new Promise((r) => (this.riprendi = r));
     let smetti: (() => void) | null = null;
@@ -606,13 +620,15 @@ export class FogliDuello {
    */
   spiegaEvento(): void {
     const s = this.c.vista();
-    const sp = spiegaEvento(s);
-    const segno = segnoEvento(s);
+    const sp = spiegaEvento(s, this.c.arrivoMostrato());
+    const segno = segnoEvento(s, this.c.arrivoMostrato());
     if (!sp || !segno || this.c.t.sopra.querySelector(".du-evento-foglio")) return;
     const stato = segno.arrivato ? "in vigore" : "annunciato";
+    // Il fuoco va su «Ho capito», e chiudendo torna al segno: senza, il fuoco del documento finiva
+    // sul corpo della pagina (quello virtuale, la cornice, torna da sé).
     const r = this.modale(
-      `<div class="riquadro du-evento-foglio du-evento-foglio--${segno.evento}" aria-label="${esc(sp.titolo)}"><h2>${htmlSegnoEvento(segno.evento, "du-evento-foglio-segno", "")} ${esc(sp.titolo)} <small>${stato}</small></h2>${sp.righe.map((x) => `<p>${esc(x)}</p>`).join("")}<button type="button" class="bottone">Ho capito</button></div>`,
-      { classe: "du-modale--evento" },
+      `<div class="riquadro du-evento-foglio du-evento-foglio--${segno.evento}"><h2>${htmlSegnoEvento(segno.evento, "du-evento-foglio-segno", "")} ${esc(sp.titolo)} <small>${stato}</small></h2>${sp.righe.map((x) => `<p>${esc(x)}</p>`).join("")}<button type="button" class="bottone">Ho capito</button></div>`,
+      { classe: "du-modale--evento", quandoChiudi: () => this.c.t.evento.focus({ preventScroll: true }) },
     );
     const bottone = r.box.querySelector<HTMLButtonElement>("button")!;
     bottone.addEventListener("click", r.chiudi);

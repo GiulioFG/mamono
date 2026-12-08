@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { ID_CARTE, eBase } from "../src/carte/carte.ts";
 import { ID_FORME, forma, idRisveglio } from "../src/carte/forme.ts";
 import { MAZZI_INIZIALI } from "../src/carte/mazzi.ts";
-import { TETTO_BRANCO } from "../src/carte/numeri.ts";
+import { BRANCO, FOCOLARE, MANA_MASSIMO_EVENTI, TETTO_BRANCO } from "../src/carte/numeri.ts";
 import { mossaIA, preparaIA } from "../src/duello/ia.ts";
 import {
   EVENTI,
@@ -13,6 +14,7 @@ import {
   nuovoDuello,
   prepara,
   type Azione,
+  altro as altroLato,
   type Evento,
   type InGioco,
   type Lato,
@@ -20,15 +22,19 @@ import {
   type Voce,
 } from "../src/duello/regole.ts";
 import {
+  abilitaNelColpo,
   applicaVoce,
   brancoNelColpo,
+  debolezzaResistenza,
   gemmeMana,
   motivoBloccata,
   notaArsura,
   opzioneRitirata,
   opzioniAttacco,
   passoDelColpo,
+  rilasciMano,
   scelteMano,
+  scelteSuCreatura,
   scrittaEvento,
   segnoEvento,
   spiegaEvento,
@@ -159,11 +165,19 @@ describe("il segno dell'evento accanto al giro", () => {
       s = finoAlTurno(s, 3);
       const prima = spiegaEvento(s)!;
       expect(prima.righe[1]).toBe("Arriva alla fine di questo giro (il 2°) e da lì vale per tutti e due fino alla fine del duello.");
+      // Prima dell'arrivo la riga del tavolo parla al futuro: l'evento non vale ancora.
+      expect(prima.righe[3], e).toMatch(/^(Dall'arrivo|Accanto al tuo mana la gemma della luna è tratteggiata: dall'arrivo)/);
+      for (const r of prima.righe) expect(r, e).toMatch(/^[A-ZÈ].*\.$/);
+      if (e === "stelle-cadenti") for (const r of prima.righe) expect(r).not.toMatch(/cart[ae]|pesc/i);
+      if (e === "arsura") expect(prima.righe[3]).toBe("Dall'arrivo Borraccia e Acqua di fonte resteranno spente in mano: fino ad allora si giocano.");
+      if (e === "burrasca") expect(prima.righe[3]).toBe("Dall'arrivo le carte segneranno la ritirata a 0.");
       s = finoAlTurno(s, 5);
       const dopo = spiegaEvento(s)!;
       expect(dopo.righe[1]).toBe("È arrivato alla fine del giro 2: vale per tutti e due fino alla fine del duello.");
       expect(dopo.righe[2]).toBe("Dal giro 8 vale insieme al Tramonto.");
       expect(dopo.righe).toHaveLength(4);
+      expect(dopo.righe[3], e).not.toMatch(/dall'arrivo/i);
+      if (e === "arsura") expect(dopo.righe[3]).toBe("Borraccia e Acqua di fonte restano spente in mano.");
       for (const r of dopo.righe) expect(r, e).toMatch(/^[A-ZÈ].*\.$/);
       if (e === "stelle-cadenti") for (const r of dopo.righe) expect(r).not.toMatch(/cart[ae]|pesc/i);
     }
@@ -172,6 +186,29 @@ describe("il segno dell'evento accanto al giro", () => {
     s.evento = "arsura";
     s.fase = "promozione";
     expect(spiegaEvento(s)!.righe[1]).toContain("del prossimo giro (il 2°)");
+  });
+
+  it("aperto durante la scritta dell'arrivo dice «in vigore»: la vista è ancora al turno 4, lo schermo passa l'arrivo mostrato", () => {
+    for (const e of EVENTI) {
+      const s = finoAlTurno(preparato(5, e), 4);
+      const s1 = esegui(s, s.diTurno, { a: "passa" });
+      const vista = structuredClone(s);
+      let visto = false;
+      for (const v of s1.registro.slice(s.registro.length)) {
+        applicaVoce(vista, v, null);
+        if (v.v !== "evento" || v.momento !== "arrivo") continue;
+        visto = true;
+        expect(vista.turno).toBe(4);
+        // Da sola la vista direbbe «annunciato»: è il motivo del flag dello schermo.
+        expect(segnoEvento(vista)!.arrivato).toBe(false);
+        expect(segnoEvento(vista, true)!.arrivato).toBe(true);
+        const foglio = spiegaEvento(vista, true)!;
+        expect(foglio.righe[1], e).toBe("È arrivato alla fine del giro 2: vale per tutti e due fino alla fine del duello.");
+        expect(foglio.righe[3], e).not.toMatch(/dall'arrivo/i);
+        expect(foglio).toEqual(spiegaEvento(s1)!);
+      }
+      expect(visto, e).toBe(true);
+    }
   });
 });
 
@@ -207,6 +244,87 @@ describe("prima dell'annuncio niente tradisce l'evento coperto", () => {
     }
     expect(guardati).toBe(32);
   });
+
+  /**
+   * Lo stato dentro un Proxy che si rompe a ogni lettura di `eventoCoperto` (col nome, con `in`, con
+   * la descrizione del campo), come quello dell'IA in `evento-nascosto.test.ts`. Il confronto qui
+   * sopra prende solo quello che in quei duelli cambia la risposta: una nota dell'Arsura letta dal
+   * coperto restava muta finché nessuna attiva aveva il Rigenera o la Fotosintesi (revisione del
+   * passo C). Così una lettura si vede anche quando non cambia niente. A differenza di quello
+   * dell'IA, l'elenco dei campi (`ownKeys`) lo nasconde: lo schermo copia lo stato con `{ ...s }`
+   * per rifare i conti dei colpi, e la copia senza il campo è proprio quello che deve vedere.
+   */
+  function blindato(s: StatoDuello): StatoDuello {
+    const guardia = (k: PropertyKey) => {
+      if (k === "eventoCoperto") throw new Error("Lo schermo ha letto «eventoCoperto».");
+    };
+    return new Proxy(s, {
+      get: (x, k, r) => (guardia(k), Reflect.get(x, k, r)),
+      has: (x, k) => (guardia(k), Reflect.has(x, k)),
+      getOwnPropertyDescriptor: (x, k) => (guardia(k), Reflect.getOwnPropertyDescriptor(x, k)),
+      ownKeys: (x) => Reflect.ownKeys(x).filter((k) => k !== "eventoCoperto"),
+    });
+  }
+
+  /** Tutto quello che lo schermo calcola da uno stato per disegnarlo e per i menu, sul lato di turno. */
+  function tuttoLoSchermo(s: StatoDuello): unknown {
+    const l = s.diTurno;
+    const g = s.giocatori[l];
+    const creature = ([0, 1] as Lato[]).flatMap((lato) => [s.giocatori[lato].attiva, ...s.giocatori[lato].panchina].flatMap((ig) => (ig ? [{ lato, id: ig.carta }] : [])));
+    const posti = (["attiva", ...g.panchina.map((_, k) => k)] as const).filter((p) => p !== "attiva" || g.attiva);
+    const avversaria = s.giocatori[altroLato(l)].attiva;
+    return {
+      segno: segnoEvento(s),
+      foglio: spiegaEvento(s),
+      gemme: [gemmeMana(s, 0), gemmeMana(s, 1)],
+      ritirata: costoRitirata(s),
+      opzioneRitirata: opzioneRitirata(s, l),
+      attacchi: opzioniAttacco(s, l),
+      bloccate: g.mano.map((_, i) => motivoBloccata(s, l, i)),
+      scelte: g.mano.map((_, i) => scelteMano(s, l, i)),
+      rilasci: g.mano.map((_, i) => rilasciMano(s, l, i)),
+      suCreature: posti.map((p) => scelteSuCreatura(s, l, p)),
+      note: creature.map((c) => notaArsura(s, c.id)),
+      deboli: creature.map((c) => debolezzaResistenza(s, c.lato, c.id)),
+      // Col danno vero del colpo, così i due conti arrivano a rifarlo sulla copia dello stato.
+      colpo: g.attiva && avversaria ? [abilitaNelColpo(s, l, calcolaColpo(s, l, g.attiva, avversaria, s.turno).danno), brancoNelColpo(s, l, calcolaColpo(s, l, g.attiva, avversaria, s.turno).danno)] : null,
+    };
+  }
+
+  it("le funzioni dello schermo non leggono mai l'evento coperto, nemmeno con il Rigenera e la Fotosintesi in campo", () => {
+    const rigenera = ID_FORME.find((id) => forma(id).attacco.effetto?.e === "rigenera")!;
+    const fotosintesi = idRisveglio("muschietto");
+    expect(forma(fotosintesi).abilita).toBe("fotosintesi");
+    const stati: StatoDuello[] = [];
+    for (let seme = 1; seme <= 16; seme++) {
+      let s = preparato(seme);
+      for (const turno of [1, 2]) stati.push((s = finoAlTurno(s, turno)));
+    }
+    for (const [mio, suo] of [
+      [rigenera, fotosintesi],
+      [fotosintesi, rigenera],
+    ]) {
+      for (const turno of [1, 2]) {
+        const s = tavolo({ evento: null, turno, mio: inGioco(mio, 30), suo: inGioco(suo, 30), panchinaMia: [inGioco(fotosintesi, 20)], manoMia: ["borraccia", "fonte"], mana: 3, manaMassimo: 2 });
+        s.eventoCoperto = "arsura";
+        stati.push(s);
+      }
+    }
+    for (const s of stati) {
+      expect(s.evento).toBeNull();
+      expect(s.eventoCoperto).toBeDefined();
+      for (const e of EVENTI) {
+        const x = structuredClone(s);
+        x.eventoCoperto = e;
+        expect(() => tuttoLoSchermo(blindato(x)), `turno ${x.turno}, ${e}`).not.toThrow();
+      }
+    }
+    // Il Proxy si rompe davvero, e le note dell'Arsura ci sono: senza, il test non guarderebbe niente.
+    expect(() => blindato(stati[0]).eventoCoperto).toThrow(/eventoCoperto/);
+    const arrivata = tavolo({ evento: "arsura", mio: inGioco(rigenera, 30), suo: inGioco(fotosintesi, 30) });
+    expect((tuttoLoSchermo(blindato(arrivata)) as { note: Array<string | null> }).note.filter(Boolean)).toHaveLength(2);
+    expect(stati).toHaveLength(36);
+  });
 });
 
 describe("le gemme del mana", () => {
@@ -220,7 +338,7 @@ describe("le gemme del mana", () => {
     expect(g.etichetta).toBe("Mana 5 su 7.");
   });
 
-  it("Luna piena: la nona è la luna, accesa per ultima nel tuo turno, spenta nell'altro, tratteggiata prima dell'arrivo", () => {
+  it("Luna piena: la gemma in più è la luna, accesa per ultima nel tuo turno, spenta nell'altro, tratteggiata prima dell'arrivo", () => {
     const s = tavolo({ evento: "luna-piena", mio: favillo(), suo: grevo(), mana: 9 });
     const mia = gemmeMana(s, 0);
     expect(mia.evento).toEqual({ evento: "luna-piena", stato: "piena" });
@@ -228,10 +346,24 @@ describe("le gemme del mana", () => {
     expect(mia.etichetta).toBe("Mana 9 su 9, uno è della Luna piena.");
     s.giocatori[0].mana = 3;
     expect(gemmeMana(s, 0).normali.filter((x) => x === "piena")).toHaveLength(2);
+    // Il «su» resta quello del turno mentre si spende (revisione del passo C).
+    expect(gemmeMana(s, 0).etichetta).toBe("Mana 3 su 9, uno è della Luna piena.");
     s.giocatori[0].mana = 0;
     expect(gemmeMana(s, 0).evento!.stato).toBe("vuota");
-    // L'avversario fuori dal suo turno: la luna c'è, spenta.
+    expect(gemmeMana(s, 0).etichetta).toBe("Mana 0 su 9.");
+    // L'avversario fuori dal suo turno: la luna c'è, spenta, e il suo massimo è quello della curva.
     expect(gemmeMana(s, 1).evento).toEqual({ evento: "luna-piena", stato: "vuota" });
+    expect(gemmeMana(s, 1).etichetta).toBe("Mana 0 su 8.");
+    // Con un massimo sotto 8 la gemma in più non è la nona: «4 su 4», poi «1 su 4».
+    const presto = tavolo({ evento: "luna-piena", mio: favillo(), suo: grevo(), turno: 5, mana: 4, manaMassimo: 3 });
+    expect(gemmeMana(presto, 0).etichetta).toBe("Mana 4 su 4, uno è della Luna piena.");
+    presto.giocatori[0].mana = 1;
+    expect(gemmeMana(presto, 0).etichetta).toBe("Mana 1 su 4, uno è della Luna piena.");
+    // La promozione che chiude il turno dell'arrivo: il segno è pieno, ma la Luna non ha dato niente.
+    const promozione = tavolo({ evento: "luna-piena", mio: favillo(), suo: grevo(), turno: 4, mana: 0, manaMassimo: 2 });
+    promozione.fase = "promozione";
+    promozione.dopoPromozione = "inizio-turno";
+    expect(gemmeMana(promozione, 0).etichetta).toBe("Mana 0 su 2.");
     const annunciata = tavolo({ evento: "luna-piena", mio: favillo(), suo: grevo(), turno: 3, mana: 2, manaMassimo: 2 });
     expect(gemmeMana(annunciata, 0).evento!.stato).toBe("attesa");
     expect(gemmeMana(annunciata, 0).etichetta).toBe("Mana 2 su 2, dal giro 3 uno in più per la Luna piena.");
@@ -283,6 +415,10 @@ describe("in duelli interi, come li rigioca lo schermo", () => {
             const gemme = gemmeMana(vista, v.lato, s1.registro);
             const dice = v.testo.includes("per le Stelle cadenti");
             expect(gemme.evento?.stato === "piena", `seme ${seme}: ${v.testo}`).toBe(dice);
+            // Il «su» del turno comprende la stella: spendendo non cambia.
+            const g = vista.giocatori[v.lato];
+            const su = dice ? Math.min(MANA_MASSIMO_EVENTI, g.manaMassimo + 1) : g.manaMassimo;
+            expect(gemme.etichetta, `seme ${seme}: ${v.testo}`).toMatch(new RegExp(`^Mana ${g.mana} su ${Math.max(g.mana, su)}[,.]`));
             if (dice) conStelle++;
             inizio = null;
           }
@@ -316,8 +452,7 @@ describe("in duelli interi, come li rigioca lo schermo", () => {
             if (forma(att.carta).attacco.effetto?.e !== "branco") expect(b).toBeNull();
             if (b) {
               annunciati++;
-              expect(b.n).toBeGreaterThan(0);
-              expect(b.n).toBeLessThanOrEqual(TETTO_BRANCO);
+              expect(b.n).toBe(Math.min(TETTO_BRANCO, BRANCO * b.compagne.length));
               expect(b.compagne.length).toBeGreaterThan(0);
               for (const k of b.compagne) expect(forma(vista.giocatori[passo.colpo].panchina[k].carta).tipo).toBe(forma(att.carta).tipo);
             }
@@ -346,6 +481,46 @@ describe("il Branco nel colpo", () => {
     expect(brancoNelColpo(sola, 0, colpo(sola))).toBeNull();
     const senza = tavolo({ evento: null, turno: 3, mio: inGioco("favillo"), suo: inGioco("grevo"), panchinaMia: [inGioco("tizzone")] });
     expect(brancoNelColpo(senza, 0, colpo(senza))).toBeNull();
+  });
+
+  it("sul punto debole dice il bonus della regola, non il doppio: «Branco +30» con tre compagne, mai +60", () => {
+    let provati = 0;
+    for (const id of ID_FORME.filter((f) => forma(f).attacco.effetto?.e === "branco")) {
+      const tipo = forma(id).tipo;
+      const debole = ID_CARTE.find((c) => eBase(c) && forma(c).debolezza === tipo)!;
+      const compagne = ID_CARTE.filter((c) => eBase(c) && forma(c).tipo === tipo).slice(0, 3);
+      expect(compagne, tipo).toHaveLength(3);
+      for (const quante of [1, 3]) {
+        const s = tavolo({ evento: null, turno: 3, mio: inGioco(id), suo: inGioco(debole), panchinaMia: compagne.slice(0, quante).map((c) => inGioco(c)) });
+        const vero = calcolaColpo(s, 0, s.giocatori[0].attiva!, s.giocatori[1].attiva!);
+        expect(vero.effetto, `${id} contro ${debole}`).toBe("debolezza");
+        const b = brancoNelColpo(s, 0, vero.danno)!;
+        const n = Math.min(TETTO_BRANCO, BRANCO * quante);
+        expect(b, `${id} contro ${debole}`).toMatchObject({ n, frase: `Branco: ${n} danni in più.`, breve: `Branco +${n}` });
+        // Il colpo è cresciuto del doppio: il raddoppio lo dice il «Punto debole!».
+        const senza = tavolo({ evento: null, turno: 3, mio: inGioco(id), suo: inGioco(debole) });
+        expect(vero.danno - colpo(senza), `${id} contro ${debole}`).toBe(2 * n);
+        provati++;
+      }
+    }
+    expect(provati).toBe(12);
+  });
+
+  it("anche il Focolare sul punto debole dice +10, non +20", () => {
+    const focolare = idRisveglio("tizzone");
+    const debole = ID_CARTE.find((c) => eBase(c) && forma(c).debolezza === "brace")!;
+    const s = tavolo({ evento: null, turno: 3, mio: inGioco("favillo"), suo: inGioco(debole), panchinaMia: [inGioco(focolare)] });
+    const vero = calcolaColpo(s, 0, s.giocatori[0].attiva!, s.giocatori[1].attiva!);
+    expect(vero.effetto).toBe("debolezza");
+    const senza = tavolo({ evento: null, turno: 3, mio: inGioco("favillo"), suo: inGioco(debole), panchinaMia: [inGioco("tizzone")] });
+    expect(vero.danno - colpo(senza)).toBe(2 * FOCOLARE);
+    expect(abilitaNelColpo(s, 0, vero.danno)).toEqual([
+      { abilita: "focolare", lato: 0, frase: `Focolare: ${FOCOLARE} danni in più.`, breve: `Focolare +${FOCOLARE}` },
+    ]);
+    // Senza il punto debole il conto è lo stesso di prima.
+    const neutro = ID_CARTE.find((c) => eBase(c) && forma(c).debolezza !== "brace" && forma(c).resistenza !== "brace" && forma(c).tipo !== "pietra" && forma(c).tipo !== "ombra")!;
+    const s2 = tavolo({ evento: null, turno: 3, mio: inGioco("favillo"), suo: inGioco(neutro), panchinaMia: [inGioco(focolare)] });
+    expect(abilitaNelColpo(s2, 0, colpo(s2))![0].breve).toBe(`Focolare +${FOCOLARE}`);
   });
 
   it("col Focolare in panchina il Branco conta solo il suo: la Brace che porta il Focolare è anche una compagna", () => {

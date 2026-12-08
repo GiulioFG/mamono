@@ -7,10 +7,13 @@ import {
   COSTO_EVOLUZIONE,
   COSTO_RISVEGLIO,
   DANNO_VELENO,
+  FOCOLARE,
+  MANA_MASSIMO_EVENTI,
   MANO_ZAINO,
   RIDUZIONE_SCUDO,
   RISVEGLIO_DAL_TURNO,
   SCARTI_NEBBIA,
+  TETTO_BONUS,
   TRAMONTO_DAL_GIRO,
   TRAMONTO_PER_GIRO,
   TURNO_ARRIVO_EVENTO,
@@ -20,6 +23,7 @@ import {
   altro,
   bonusTramonto,
   calcolaColpo,
+  compagniDiTipo,
   costoEvolvere,
   costoRitirata,
   debolezzaIn,
@@ -520,6 +524,29 @@ function senzaAbilita(s: StatoDuello, l: Lato, a: Abilita): StatoDuello {
 }
 
 /**
+ * Quanto ha messo nel colpo di `att` (di `lato`) uno dei bonus che non vengono dalla mossa, PRIMA
+ * del ×2 del punto debole e delle difese: la sua parte della somma di Carica, Focolare e Branco
+ * che resta dentro `TETTO_BONUS` (quello che la somma perde senza di lui). È lo stesso conto di
+ * `calcolaColpo`, che però li somma e basta; se le regole mettono un bonus nuovo sotto il tetto,
+ * va messo anche qui (lo vedono `tetto-bonus.test.ts` e `branco-tetto.test.ts`, che alzano i
+ * numeri finché il tetto taglia).
+ *
+ * Perché non la differenza del conto rifatto: sul punto debole è doppia, e lo schermo diceva
+ * «Branco +60» contro un tetto scritto di 30 (revisione del passo C della fase 3). Il raddoppio
+ * lo dice già il «Punto debole!» che sale col danno.
+ */
+function bonusPrimaDelPuntoDebole(s: StatoDuello, lato: Lato, att: InGioco, quale: "focolare" | "branco"): number {
+  const e = forma(att.carta).attacco.effetto;
+  const parti = {
+    carica: e?.e === "carica" && att.entrataAlTurno === s.turno ? e.danno : 0,
+    focolare: forma(att.carta).tipo === "brace" && abilitaInCampo(s, lato, "focolare") ? FOCOLARE : 0,
+    branco: e?.e === "branco" ? Math.min(e.tetto, e.danno * compagniDiTipo(s, lato, att)) : 0,
+  };
+  const tutte = parti.carica + parti.focolare + parti.branco;
+  return Math.min(TETTO_BONUS, tutte) - Math.min(TETTO_BONUS, tutte - parti[quale]);
+}
+
+/**
  * Le abilità che hanno cambiato il colpo appena registrato: l'attiva di `lato` colpisce l'attiva
  * avversaria per `quanto` danni, e `s` è la vista com'era PRIMA del colpo. Focolare, Roccia madre e
  * Ombra qualsiasi stanno dentro il conto del colpo (`calcolaColpo`) e le regole non le raccontano:
@@ -529,6 +556,12 @@ function senzaAbilita(s: StatoDuello, l: Lato, a: Abilita): StatoDuello {
  * solo se il punto debole tolto ha cambiato i danni (contro uno Scudo o una creatura confusa che
  * fanno comunque il colpo minimo, il punto debole non conta). Il Focolare invece si toglie
  * spegnendo solo chi lo porta (`senzaAbilita`): il Branco conta il campo di chi attacca.
+ *
+ * Il Focolare, quando ha cambiato il colpo, si annuncia con quello che ha messo PRIMA del punto
+ * debole (`bonusPrimaDelPuntoDebole`, col tetto dei bonus dentro), non con la differenza: sul
+ * punto debole la differenza è doppia, e «+20» contro la regola scritta «10 in più» sembrerebbe un
+ * errore. Roccia madre e Ombra restano col conto rifatto: tolgono dopo il moltiplicatore, e lì la
+ * differenza è quella vera.
  *
  * Null se il conto rifatto sulla vista non dà `quanto`: vuol dire che la vista non sa qualcosa che
  * lo stato vero sapeva, e una spiegazione sbagliata è peggio di nessuna. Il test che gioca duelli
@@ -545,9 +578,9 @@ export function abilitaNelColpo(s: StatoDuello, lato: Lato, quanto: number): Abi
   const tipoAtt = forma(att.carta).tipo;
   const tipoDif = forma(dif.carta).tipo;
   const fuori: AbilitaNelColpo[] = [];
-  if (tipoAtt === "brace" && abilitaInCampo(s, lato, "focolare")) {
-    const n = vero.danno - calcolaColpo(senzaAbilita(s, lato, "focolare"), lato, att, dif, s.turno).danno;
-    if (n > 0) fuori.push({ abilita: "focolare", lato, frase: `${nomeAbilita("focolare")}: ${n} danni in più.`, breve: `${nomeAbilita("focolare")} +${n}` });
+  if (tipoAtt === "brace" && abilitaInCampo(s, lato, "focolare") && vero.danno > calcolaColpo(senzaAbilita(s, lato, "focolare"), lato, att, dif, s.turno).danno) {
+    const n = bonusPrimaDelPuntoDebole(s, lato, att, "focolare");
+    fuori.push({ abilita: "focolare", lato, frase: `${nomeAbilita("focolare")}: ${n} danni in più.`, breve: `${nomeAbilita("focolare")} +${n}` });
   }
   if (tipoDif === "pietra" && abilitaInCampo(s, suo, "roccia-madre")) {
     const n = senza(suo).danno - vero.danno;
@@ -570,7 +603,10 @@ export interface BrancoNelColpo {
 
 /**
  * Quanto ha aggiunto il BRANCO (brief §6) al colpo appena registrato, con la stessa logica di
- * `abilitaNelColpo` e i suoi stessi argomenti: il conto rifatto senza il Branco, e la differenza.
+ * `abilitaNelColpo` e i suoi stessi argomenti: il conto rifatto senza il Branco dice SE ha cambiato
+ * i danni; quanto si annuncia è quello che ha messo prima del ×2 del punto debole
+ * (`bonusPrimaDelPuntoDebole`): con la differenza, sul punto debole tre compagne davano «Branco
+ * +60» contro un tetto scritto di 30.
  * Null se l'attacco non ha il Branco, se non ha cambiato i danni (nessuna compagna, o un colpo che
  * resta al minimo) o se il conto rifatto non dà `quanto`.
  *
@@ -593,8 +629,8 @@ export function brancoNelColpo(s: StatoDuello, lato: Lato, quanto: number): Bran
   if (!compagne.length) return null;
   const giocatori: StatoDuello["giocatori"] = [s.giocatori[0], s.giocatori[1]];
   giocatori[lato] = { ...g, panchina: g.panchina.map((ig, k) => (compagne.includes(k) ? { ...ig, id: att.id } : ig)) };
-  const n = quanto - calcolaColpo({ ...s, giocatori }, lato, att, dif, s.turno).danno;
-  if (n <= 0) return null;
+  if (calcolaColpo({ ...s, giocatori }, lato, att, dif, s.turno).danno >= quanto) return null;
+  const n = bonusPrimaDelPuntoDebole(s, lato, att, "branco");
   return { n, lato, compagne, frase: `Branco: ${n} danni in più.`, breve: `Branco +${n}` };
 }
 
@@ -1018,21 +1054,34 @@ export function segnoEvento(s: StatoDuello, giaArrivato = false): SegnoEvento | 
  * Cosa dice il foglio che si apre toccando il segno: cosa fa l'evento (le parole delle regole,
  * `testoEvento`), da quando vale e dove si vede sul tavolo. Righe di testo semplice, che lo schermo
  * protegge. Le Stelle danno solo il mana (dall'08/12): nessuna riga parla di carte.
+ *
+ * `giaArrivato` come in `segnoEvento`: aperto durante la scritta dell'arrivo il foglio diceva
+ * «annunciato» sotto un segno già pieno. Prima dell'arrivo la riga del tavolo parla al futuro:
+ * al presente l'Arsura diceva «Borraccia e Acqua di fonte restano spente» ai turni 3 e 4, quando
+ * si giocano ancora, e la Burrasca «la ritirata segna 0» sopra una carta che segnava 1
+ * (revisione del passo C della fase 3).
  */
-export function spiegaEvento(s: StatoDuello): { titolo: string; righe: string[] } | null {
-  const segno = segnoEvento(s);
+export function spiegaEvento(s: StatoDuello, giaArrivato = false): { titolo: string; righe: string[] } | null {
+  const segno = segnoEvento(s, giaArrivato);
   if (!segno) return null;
   const e = segno.evento;
   const fine = GIRO_EVENTO - 1;
   const quando = segno.arrivato
     ? `È arrivato alla fine del giro ${fine}: vale per tutti e due fino alla fine del duello.`
     : `Arriva alla fine ${giroDi(s.turno) >= fine ? "di questo giro" : "del prossimo giro"} (il ${fine}°) e da lì vale per tutti e due fino alla fine del duello.`;
-  const dove: Record<Evento, string> = {
-    "luna-piena": "Accanto al tuo mana, la gemma della luna è quella in più.",
-    burrasca: "Sulle carte la ritirata segna 0.",
-    arsura: "Borraccia e Acqua di fonte restano spente in mano.",
-    "stelle-cadenti": "Accanto al mana, la stella tratteggiata è il mana promesso; nel turno dopo si accende.",
-  };
+  const dove: Record<Evento, string> = segno.arrivato
+    ? {
+        "luna-piena": "Accanto al tuo mana, la gemma della luna è quella in più.",
+        burrasca: "Sulle carte la ritirata segna 0.",
+        arsura: "Borraccia e Acqua di fonte restano spente in mano.",
+        "stelle-cadenti": "Accanto al mana, la stella tratteggiata è il mana promesso; nel turno dopo si accende.",
+      }
+    : {
+        "luna-piena": "Accanto al tuo mana la gemma della luna è tratteggiata: dall'arrivo sarà quella in più.",
+        burrasca: "Dall'arrivo le carte segneranno la ritirata a 0.",
+        arsura: "Dall'arrivo Borraccia e Acqua di fonte resteranno spente in mano: fino ad allora si giocano.",
+        "stelle-cadenti": "Dall'arrivo, accanto al mana, una stella tratteggiata sarà il mana promesso; nel turno dopo si accenderà.",
+      };
   return {
     titolo: nomeEvento(e),
     righe: [`${maiuscola(testoEvento(e))}.`, quando, `Dal giro ${TRAMONTO_DAL_GIRO} vale insieme al Tramonto.`, dove[e]],
@@ -1099,7 +1148,14 @@ export function gemmeMana(s: StatoDuello, lato: Lato, registro: readonly Voce[] 
           : ", nel prossimo turno uno in più per le Stelle cadenti"
         : "";
   const meno = g.menoMana ? `, ${g.menoMana} in meno al prossimo turno` : "";
-  return { normali, evento, etichetta: `Mana ${g.mana} su ${Math.max(g.mana, g.manaMassimo)}${nota}${meno}.` };
+  // Il «su» resta fermo per tutto il turno: nel turno col mana dell'evento il massimo di quel turno
+  // è uno in più (fino a `MANA_MASSIMO_EVENTI`). Col solo `Math.max(mana, manaMassimo)` la Luna
+  // faceva dire «4 su 4» e, spesi tre mana, «1 su 3» (revisione del passo C della fase 3). La Luna
+  // si guarda sul turno e non sul segno: nella promozione che chiude il turno dell'arrivo il segno
+  // è già pieno, ma il mana di quel turno la Luna non l'ha dato.
+  const conEvento = tuo && !!evento && evento.stato !== "attesa" && (evento.evento !== "luna-piena" || eventoInVigore(s, "luna-piena"));
+  const su = Math.max(g.mana, conEvento ? Math.min(MANA_MASSIMO_EVENTI, g.manaMassimo + 1) : g.manaMassimo);
+  return { normali, evento, etichetta: `Mana ${g.mana} su ${su}${nota}${meno}.` };
 }
 
 /**

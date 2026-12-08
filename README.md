@@ -179,11 +179,12 @@ piena») e, accanto al giro, il **segno dell'evento**, nella stessa veste del se
 luna coi crateri, tre raffiche di vento, una goccia crepata, una stella con la scia. Fino
 all'arrivo il segno è tratteggiato e sbiadito; alla fine del 2° giro una seconda scritta («Arriva
 la Luna piena», «Arriva l'Arsura», «Arrivano le Stelle cadenti») e il segno si riempie, fino alla
-fine. Toccandolo, o arrivandoci con le frecce e premendo A, si apre un foglio con cosa fa, da
-quando e dove si vede sul tavolo. Le scritte vanno col ritmo scelto e con «riduci movimento», e si
-fermano con la pausa. Dove si vede:
-- **Luna piena**: accanto alle gemme del mana la gemma della luna, la nona, tratteggiata finché
-  non arriva; nel tuo turno si spende per ultima;
+fine. Toccandolo, o a riproduzione ferma arrivandoci con le frecce e premendo A (mentre scorrono le
+mosse A le fa andare avanti), si apre un foglio con cosa fa, da quando e dove si vede sul tavolo:
+fino all'arrivo al futuro, perché fino ad allora non vale. Le scritte vanno col ritmo scelto e con
+«riduci movimento», si fermano con la pausa, e saltando l'attesa se ne vanno. Dove si vede:
+- **Luna piena**: accanto alle gemme del mana la gemma della luna, la gemma in più, tratteggiata
+  finché non arriva; nel tuo turno si spende per ultima;
 - **Stelle cadenti**: dopo un KO una stella tratteggiata accanto al mana dice il mana promesso, e
   nel turno dopo si accende;
 - **Burrasca**: dentro il duello le carte segnano la ritirata a 0 (sulla carta col disegno un
@@ -194,7 +195,9 @@ fermano con la pausa. Dove si vede:
 Il **Branco** sulla carta è una riga dell'attacco come gli altri effetti. Nel duello, quando cambia
 un colpo, chi attacca e le compagne in panchina che l'hanno fatto si accendono del colore del loro
 tipo, da chi attacca sale «Branco +20» e la barra dei messaggi lo dice («Branco: 20 danni in
-più.»). Se il colpo non cambia (nessuna compagna in campo), non si dice niente.
+più.»). Il numero è il bonus della regola, al massimo +30: sul punto debole il colpo raddoppia, ma
+il raddoppio lo dice il «Punto debole!» che sale col danno (lo stesso per il Focolare, sempre +10).
+Se il colpo non cambia (nessuna compagna in campo), non si dice niente.
 
 Le carte si possono anche **trascinare** dove vanno, senza passare dal menu: appena la prendi si
 illuminano i posti dove può andare, e la barra dei messaggi dice cosa succede lasciandola lì.

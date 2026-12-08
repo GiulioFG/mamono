@@ -1786,7 +1786,7 @@ tutto sta nelle viste dello schermo (`src/schermi/`), che leggono solo i dati gi
   «riduci movimento» solo una dissolvenza. La pausa (e il registro, e un dettaglio) **ferma** la
   scritta e la fa ripartire alla chiusura (`fermaConLaPausa`): prima finiva sotto il riquadro e,
   chiuso quello, non c'era più. Una voce per momento, quindi una scritta per momento: saltare la
-  riproduzione accorcia l'attesa, non toglie la scritta.
+  riproduzione chiude anche la scritta (correzione 5, sotto).
 - **Il mana sopra 8.** La gemma in più degli eventi ha il disegno dell'evento e sta a destra delle
   altre, alta quanto le due righe (`gemmeMana`). La Luna c'è dall'annuncio, tratteggiata finché non
   arriva; poi accesa nel tuo turno finché hai mana (si spende per ultima, così resta in vista) e col
@@ -1864,6 +1864,76 @@ tipo, due in `carte-immagine.test.ts` per la ritirata stampata); fra questi due 
 interi ciascuno come li rigioca lo schermo: la stella accesa a inizio turno se e solo se la voce del
 mana dice le Stelle (40 volte) e la promessa della vista uguale a quella delle regole dopo ogni
 mossa; il Branco spiegato su ogni colpo con le compagne giuste (10 volte su 226 colpi).
+
+### Correzioni della revisione del passo C
+
+*La revisione (REVISE, nove MINOR, nessun BLOCKER) ha trovato tre punti in cui lo schermo diceva al
+giocatore una cosa falsa, un buco nella rete dei test, due scritte insieme e quattro cose piccole.
+Corretti tutti; regole e IA non cambiano.*
+
+1. **Il foglio diceva «annunciato» durante la scritta dell'arrivo.** Mentre lo schermo rigioca la
+   voce dell'arrivo la vista è ancora al turno 4, e solo il segno sapeva che l'evento era arrivato.
+   Ora lo schermo tiene un segno suo, `arrivoMostrato`, acceso dalla voce dell'arrivo (uno schermo è
+   un duello solo, quindi non si spegne): lo leggono il segno a ogni ridisegno (`disegnaCampo`,
+   opzione `eventoArrivato`: un ridisegno durante la scritta lo rimetteva tratteggiato) e il foglio
+   (`spiegaEvento(s, giaArrivato)`).
+2. **Prima dell'arrivo il foglio parlava al presente.** «Borraccia e Acqua di fonte restano
+   spente» ai turni 3 e 4, quando si giocano ancora; «la ritirata segna 0» sopra una carta che
+   segnava 1. Fino all'arrivo la riga del tavolo è al futuro: «Dall'arrivo Borraccia e Acqua di
+   fonte resteranno spente in mano: fino ad allora si giocano.», «Dall'arrivo le carte segneranno
+   la ritirata a 0.», «Accanto al tuo mana la gemma della luna è tratteggiata: dall'arrivo sarà
+   quella in più.», e per le Stelle la stella che «sarà» il mana promesso.
+3. **Sul punto debole il Branco diceva «+60».** Il numero era la differenza del conto rifatto, che
+   sul punto debole è doppia. Ora il Branco, e per coerenza il Focolare, dicono quello che hanno
+   messo PRIMA del ×2 (`bonusPrimaDelPuntoDebole`): la loro parte della somma dei bonus fuori dalla
+   mossa che resta dentro `TETTO_BONUS`. Con tre compagne «Branco +30» anche contro un debole, e il
+   raddoppio lo dice il «Punto debole!» che sale col danno. Si tiene il tetto dei bonus e non il
+   numero della regola perché `tetto-bonus.test.ts` e `branco-tetto.test.ts` vogliono che il
+   Focolare dica quello che ha fatto davvero quando il tetto taglia. Il conto è lo stesso di
+   `calcolaColpo` scritto una seconda volta (le regole non si toccano): un bonus nuovo sotto il
+   tetto va messo anche lì. Roccia madre e Ombra restano col conto rifatto: tolgono dopo il ×2.
+4. **Il test dell'informazione nascosta non vedeva la nota dell'Arsura né il testo
+   dell'attacco.** In più del confronto fra i quattro eventi coperti, ora ogni funzione che lo
+   schermo usa per disegnare e per i menu (segno, foglio, gemme, ritirata, attacchi, mano, rilasci,
+   creature, note dell'Arsura, punto debole, Branco e abilità nel colpo) gira su uno stato dentro un
+   Proxy che si rompe leggendo `eventoCoperto`, come quello dell'IA; l'elenco dei campi lo nasconde,
+   perché i conti del colpo copiano lo stato con `{ ...s }`. Ci sono 32 stati dei duelli e quattro
+   fatti apposta, prima dell'annuncio, col Rigenera e la Fotosintesi in campo e Borraccia e Fonte in
+   mano. I due mutanti della revisione (la nota e il testo dell'attacco letti dal coperto) ora sono
+   presi.
+5. **Saltando, la scritta dell'evento restava sopra al «Tocca a te».** La scritta grande in scena
+   (evento o Tramonto) sta in un campo dello schermo, e saltare l'attesa la finisce (`finish`:
+   `annuncio` toglie l'elemento da sé). La pausa non la fa ripartire se nel frattempo è finita.
+6. **Il «su» del mana cambiava con la Luna.** «Mana 4 su 4», spesi tre, «1 su 3». Nel turno col
+   mana dell'evento (la Luna dal turno 5, le Stelle nel turno del mana in più) il massimo detto è
+   quello del turno, uno in più fino a 9, e resta fermo mentre si spende.
+7. **Il riquadro non aveva un nome.** Tutti i riquadri del duello con un titolo (pausa, regole,
+   scarti, registro, evento) prendono il nome dal loro `h2` con `aria-labelledby`; il dettaglio di
+   una carta non ha titolo e resta com'era. Chiuso il foglio dell'evento, il fuoco del documento
+   torna al segno invece che al corpo della pagina.
+8. **README**: dal segno con la tastiera «a riproduzione ferma» (mentre scorrono le mosse A le fa
+   andare avanti), e il numero del Branco e del Focolare spiegato.
+9. **«La nona»** diventa «la gemma in più»: con un massimo sotto 8 non è la nona.
+
+**I test.** In `test/eventi-a-video.test.ts` quattro nuovi (il foglio aperto durante l'arrivo, il
+Proxy, il Branco e il Focolare sul punto debole) e più controlli in quelli che c'erano: il foglio
+al futuro, il «su» della Luna e delle Stelle (anche nei 24 duelli interi), il Branco uguale alla
+regola su ogni colpo dei duelli. Nove mutanti, i due della revisione e sette sulle correzioni 1, 2,
+3 e 6: presi tutti. La suite: 560 test in 29 s; con la macchina carica un test vecchio di
+`duello-vista.test.ts` (i menu contro le mosse legali, 1,6 s da solo) ha superato una volta i 5 s
+del suo tetto, che non è stato toccato.
+
+**La prova a video** (Vite sulla 5191, tre duelli dai clic: Arsura a 1280×800 al ritmo normale,
+Luna piena a 390×844 col dito al calmo, Burrasca a 390×844 allo svelto): saltando durante la
+scritta dell'annuncio, 120 ms dopo la scritta non c'è più e resta solo «Tocca a …»; al primo turno
+dopo l'annuncio il foglio dice «annunciato» e la riga al futuro; toccando il segno durante la
+scritta dell'arrivo il foglio dice «in vigore», «È arrivato alla fine del giro 2» e la riga al
+presente, con la vista ancora al turno 4, il segno pieno e la scritta ferma; il dialogo ha il nome
+del suo titolo («Arsura in vigore») e, chiuso con «Ho capito», il fuoco torna al segno. Il Branco sul
+punto debole non capita nei duelli giocati, quindi una volta per duello, dal turno 5, lo stato vero
+è stato sostituito (Felcina Aggro 1 con tre compagne Germoglio contro Grevo) e poi si è attaccato
+dai clic: «−140», «Punto debole!», «Branco +30», barra «… È il suo punto debole! Branco: 30 danni
+in più.». Nessun errore in console. Foto `c-*` in `scratchpad/f3c-video/foto/`.
 
 ### Cosa resta aperto
 

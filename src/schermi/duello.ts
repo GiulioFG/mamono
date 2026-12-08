@@ -29,7 +29,6 @@ import { esc, vai, type Dopo, type Schermata } from "./app.ts";
 import { aspettoDelLato, htmlBusta, htmlCarta, htmlDorso, htmlSigillo, urlCarta } from "./carta-vista.ts";
 import {
   ZONE,
-  aggiornaEvento,
   creaTavolo,
   disegnaCampo,
   disegnaMano,
@@ -75,7 +74,6 @@ import {
   rilasciPanchina,
   scrittaEvento,
   scrittaTramonto,
-  segnoEvento,
   suonoDi,
   type AbilitaNelColpo,
   type BrancoNelColpo,
@@ -166,6 +164,17 @@ class SchermoDuello {
   private salta: (() => void) | null = null;
   private saltato = false;
   /**
+   * La scritta grande in scena (Tramonto, evento): saltare l'attesa la chiude, sennò restava sopra
+   * al «Tocca a te» della voce dopo (revisione del passo C della fase 3).
+   */
+  private scritta: Animation | null = null;
+  /**
+   * Lo schermo ha mostrato la voce dell'arrivo dell'evento. Mentre la rigioca la vista è ancora al
+   * turno 4, e da sola direbbe «annunciato» (`segnoEvento`): lo leggono il segno, a ogni ridisegno,
+   * e il foglio che si apre toccandolo. Uno schermo è un duello solo, quindi non si spegne mai.
+   */
+  private arrivoMostrato = false;
+  /**
    * Chi ha appena attaccato, fra la voce «attacco» e quella del colpo: il primo danno sull'attiva
    * dell'altro è il colpo vero (dopo vengono contraccolpo, veleno, pioggia), e solo lì si cercano le
    * abilità che l'hanno cambiato (`abilitaNelColpo`).
@@ -225,6 +234,7 @@ class SchermoDuello {
       t: this.t,
       stato: () => this.s,
       vista: () => this.vista,
+      arrivoMostrato: () => this.arrivoMostrato,
       modo: () => this.modo,
       decidi: (az) => this.decidi(az),
       // La resa può arrivare in qualunque momento in cui la pausa si apre: durante una tua scelta,
@@ -818,7 +828,7 @@ class SchermoDuello {
         // Una volta sola: la scritta grande con quanto vale. Da lì il bonus resta scritto nel giro,
         // accanto alla barra dei messaggi, che si fa notare mentre la scritta se ne va.
         const sc = scrittaTramonto(v.bonus);
-        annuncio(t.strato, sc.titolo, sc.sotto, "du-annuncio--tramonto", Math.max(1400, durata));
+        this.scritta = annuncio(t.strato, sc.titolo, sc.sotto, "du-annuncio--tramonto", Math.max(1400, durata));
         applica();
         pop(t.giro);
         break;
@@ -830,9 +840,10 @@ class SchermoDuello {
         // la coprirebbe, e chiudendolo non ci sarebbe più.
         const sc = scrittaEvento(v);
         const anim = annuncio(t.strato, sc.titolo, sc.sotto, `du-annuncio--evento du-annuncio--${v.evento}`, Math.max(1400, durata), htmlSegnoEvento(v.evento, "du-annuncio-segno", ""));
+        this.scritta = anim;
         this.fermaConLaPausa(anim);
+        if (v.momento === "arrivo") this.arrivoMostrato = true;
         applica();
-        if (v.momento === "arrivo") aggiornaEvento(t.evento, segnoEvento(this.vista, true));
         pop(t.evento);
         break;
       }
@@ -946,7 +957,9 @@ class SchermoDuello {
           anim.pause();
           await this.attendiPausa();
           if (!this.vivo) return;
-          anim.play();
+          // Una resa dal menu della pausa salta l'attesa e chiude la scritta (`saltaAttesa`) prima
+          // che qui si riparta: `play` su una scritta finita la ricomincerebbe da capo.
+          if (anim.playState === "paused") anim.play();
         }
         await new Promise((r) => requestAnimationFrame(r));
       }
@@ -989,6 +1002,7 @@ class SchermoDuello {
     const d = disegnaCampo(this.t, this.vista, {
       ...(promozione ? { vuotaAttiva: ["Chi entra?", "scegli dalla panchina"] as [string, string] } : { coperte: this.coperte }),
       registro: this.s.registro,
+      eventoArrivato: this.arrivoMostrato,
     });
     const mano = this.vista.giocatori[0].mano;
     if (this.modo === "scelta") {
@@ -1075,6 +1089,9 @@ class SchermoDuello {
   private saltaAttesa(): void {
     this.saltato = true;
     this.salta?.();
+    // `finish` e non `cancel`: `annuncio` toglie l'elemento quando l'animazione finisce.
+    this.scritta?.finish();
+    this.scritta = null;
   }
 
   private disegnaComandi(): void {
