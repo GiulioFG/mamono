@@ -1764,11 +1764,11 @@ che l'utente ha visto, quindi lo segnalo.
 ### Passo B: il livello 3
 
 *Il passo B della fase 3, dell'08/12/2026: il livello 3 del §7, in un modulo suo
-(`src/duello/ia3.ts`). Contro il livello 2 vince il 63–68% nei cinque gruppi di semi (prima
-47–51%), e un suo turno dura in media 12–13 ms su questo PC, al più 0,19 s. I campioni restano
-battibili ma sono più duri di prima: il più duro, su 24 duelli per mazzo, sta fra il 18 e il 31%
-(prima 25–36%), e con i 12 duelli per mazzo dello script e con gli eventi imposti uno per uno ci
-sono letture sotto il 15%: è in «Cosa resta aperto».*
+(`src/duello/ia3.ts`). Contro il livello 2 vince il 61–67% nei cinque gruppi di semi (prima
+47–51%), e un suo turno dura in media 11–12 ms su questo PC, al più 0,2 s. I campioni restano
+battibili ma sono più duri di prima: il più duro, su 24 duelli per mazzo, sta fra il 18 e il 29%
+con l'evento del seme (prima 25–36%), e con uno dei quattro eventi imposto non scende sotto il
+16,7%. Quanto pensa, cioè l'istinto a 60, è deciso: vedi «Quanto istinto».*
 
 **Come pensa** (`src/duello/ia3.ts`; in `ia.ts` solo l'aggancio in `mossaIA`, la costante dei
 campi nascosti e due funzioni esportate, `valoreMossa` e `valoreOrdine`)
@@ -1808,9 +1808,10 @@ campi nascosti e due funzioni esportate, `valoreMossa` e `valoreOrdine`)
   che può provare. Nel gioco 6000 (un quarto alle giocate, il resto alle risposte), nei test 100
   (`test/limiti-ia.ts`, caricato da `vite.config.ts` prima di ogni file): circa 5 ms a turno.
 - **L'istinto.** Pensando ogni turno vincerebbe il 79–85% contro il livello 2, e i campioni
-  diventerebbero un muro: il più duro al 7–12% per il giocatore automatico. Così 55 turni su 100
-  li gioca d'istinto, come il livello 2 nel primo mondo. La moneta viene dal turno, dal lato e
-  dalle carte nascoste dell'avversario ordinate per nome: non vede niente di nascosto nemmeno lei.
+  diventerebbero un muro: il più duro al 7–12% per il giocatore automatico. Così 60 turni su 100
+  li gioca d'istinto, come il livello 2 nel primo mondo (`LIMITI_GIOCO` in `ia3.ts`; il numero è
+  deciso, vedi «Quanto istinto»). La moneta viene dal turno, dal lato e dalle carte nascoste
+  dell'avversario ordinate per nome: non vede niente di nascosto nemmeno lei.
 
 **I test**
 
@@ -1840,32 +1841,43 @@ campi nascosti e due funzioni esportate, `valoreMossa` e `valoreOrdine`)
 - La suite: 542 test in 23–26 secondi.
 
 **Le misure** (`scripts/misure-vie.ts`, gruppi di semi 0–4, ogni duello con l'evento del suo
-seme; la sezione `livelli` ora misura anche il tempo di ogni turno del livello 3, lanciata da
-sola). Prima: il passo A con le correzioni della revisione (la tabella qui sopra).
+seme, l'istinto a 60; la sezione `livelli` ora misura anche il tempo di ogni turno del livello 3,
+lanciata da sola). Prima: il passo A con le correzioni della revisione (la tabella qui sopra, con
+le palestre a 12 duelli per mazzo).
+
+**Le palestre dello script ora giocano 24 duelli per mazzo iniziale, non 12** (`DUELLI_PALESTRE`;
+il test dell'avventura resta a 12, per stare sotto il minuto). Con 12 un campione gioca 36 duelli e
+la sua percentuale si sposta di circa 7 punti per caso: con l'istinto a 55 il più duro leggeva il
+14% nel gruppo 0 a 12 duelli per mazzo e il 18% a 24, sugli stessi primi semi, cioè la soglia del
+15% si leggeva sulla fortuna di un gruppo. Con 24 (72 duelli a campione) il caso pesa circa 5
+punti. Il costo: la sezione `palestre` da sola passa a 38 secondi, lo script intero a 121 (gruppo 0,
+su questo PC).
 
 | | Prima | Passo B | Soglia |
 |---|---|---|---|
-| Livello 3 contro 2 (300 duelli per gruppo) | 47–51% | 63–68% (67,7; 64,3; 64,7; 64,3; 62,7) | ≥ 60% |
-| Turno del livello 3: medio, 95° percentile, massimo | | 12,2–12,8 ms; 48–52 ms; 114–189 ms | < 500 ms |
+| Livello 3 contro 2 (300 duelli per gruppo) | 47–51% | 61–67% (66,7; 62,3; 62,0; 62,0; 61,0) | ≥ 60% |
+| Turno del livello 3: medio, 95° percentile, massimo | | 10,6–11,6 ms; 46–49 ms; 115–197 ms | < 500 ms |
 | Livello 2 contro 1 | 67–72% | 67–72% | |
-| Membri (il più duro) | 67–74% (56–64%) | 67–74% (56–64%) | |
-| Maestri (il più duro) | 37–44% (28–33%) | 37–44% (28–33%) | |
-| Campioni e Nico (il più duro), 12 duelli per mazzo | 33–42% (25–36%) | 19–36% (**14**–28%) | il più duro > 15% |
-| Il campione più duro, 24 duelli per mazzo | | 18–31% | il più duro > 15% |
-| Palestre: mazzo vuoto (su 792), chi comincia, giri, turno più lungo | 0–2; 44–51%; 6,1–6,9; 23 | 0–3; 43–50%; 6,2–7,0; 22 | ≤ 10%; 40–60%; ; ≤ 24 |
+| Membri (il più duro) | 67–74% (56–64%) | 70–73% (56–68%) | |
+| Maestri (il più duro) | 37–44% (28–33%) | 36–43% (26–36%) | |
+| Campioni e Nico (il più duro) | 33–42% (25–36%) | 22–34% (18–29%) | il più duro > 15% |
+| Palestre: mazzo vuoto, chi comincia, giri, turno più lungo | 0–2 su 792; 44–51%; 6,1–6,9; 23 | 0–5 su 1584; 44–49%; 6,2–6,7; 23 | ≤ 10%; 40–60%; ; ≤ 24 |
 
-Il 14% è il gruppo 0, dove Gaspare e Aurelio vincono 5 duelli su 36 contro i tre mazzi iniziali.
-Con 36 duelli una lettura si sposta di 7 punti per caso; su 24 duelli per mazzo lo stesso gruppo dà
-il 18%, e sui cinque gruppi insieme (360 duelli per campione) Gaspare sta al 26,4%, Selene al 24,0%,
-Aurelio al 29,8%, Nico al 24,8%. Il 3 contro il 2, sui 1500 duelli insieme, al 64,7%.
+Membri (livello 1) e maestri (livello 2) non passano dal livello 3: i loro numeri cambiano solo
+perché i duelli sono il doppio. Il campione più duro è Selene nei gruppi 0, 3 e 4 (18, 29 e 24%) e
+Nico nei gruppi 1 e 2 (19 e 22%); sui cinque gruppi insieme (360 duelli per campione) Gaspare sta
+al 27,8%, Selene al 25,3%, Aurelio al 31,1%, Nico al 25,6%. Il 3 contro il 2, sui 1500 duelli
+insieme, al 62,8%.
 
 Con l'evento imposto a tutti i duelli, i campioni (24 duelli per mazzo, gruppi 0–4):
 
 | Il campione più duro | Luna piena | Burrasca | Arsura | Stelle cadenti |
 |---|---|---|---|---|
 | Prima, per gruppo | 29–38% | 32–40% | 28–35% | 31–32% |
-| Passo B, per gruppo | 18–28% | **13**–29% | 17–28% | 15–29% |
-| Passo B, il più duro sui cinque gruppi insieme | 22,6% | 24,4% | 24,0% | 24,0% |
+| Passo B, per gruppo | 19–29% | 17–29% | 19–31% | 18–29% |
+| Passo B, il più duro sui cinque gruppi insieme | 24,7% | 25,8% | 25,6% | 25,3% |
+
+La lettura più bassa è la Burrasca nel gruppo 2: Gaspare vince 12 duelli su 72 (16,7%).
 
 Le misure del livello 2 (mazzi iniziali, coppie di vie, ruoli, con l'evento del seme e con quelli
 imposti) non cambiano: il livello 2 non passa dal codice nuovo. Le sezioni `iniziali`, `vie` e
@@ -1906,11 +1918,13 @@ spostano)
   | 0 | 79–85% (150 duelli, gruppi 0 e 1) | 7 e 12% (gruppi 0 e 1, prima versione del voto) |
   | 40 | 68–71% (150 duelli, gruppi 0 e 1, prima versione del voto) | 13 e 17% (gruppi 0 e 1) |
   | 50 | 64,3–70,0% | 15–29% |
-  | 55 | 63,3–68,3% | 17–31% |
-  | 60 | 61,0–66,3% | 18–29% |
+  | 55 | 63,3–68,3% | 17–31%; con un evento imposto fino al 13% |
+  | 60 | 61,0–66,7% | 18–29%; con un evento imposto 16,7–31% |
 
-  Il 55 tiene le due soglie con margini simili: il 60 porta il 3 contro il 2 al 61% in due gruppi,
-  il 50 il campione più duro al 15%.
+  **Deciso l'08/12: 60.** A 55 le due soglie avevano margini simili, ma con l'evento imposto a
+  tutti i duelli un campione scendeva al 13% (la Burrasca nel gruppo 2) e con i 12 duelli per
+  mazzo dello script al 14% (gruppo 0). A 60 il 3 contro il 2 sta al 61% nel gruppo più basso e
+  nessuna lettura dei campioni va sotto il 16,7%; il 50 porta il campione più duro al 15%.
 - **La posizione del test della ritirata** (Nembino a 30 PV, Grevo in panchina, 1 mana contro
   Penombra Control 2): finita 1500 volte al livello 2, 10% attaccando e 11% ritirandosi. La stessa
   con la risvegliata e un Favillo a 20 PV in panchina: 0 su 1500 in tutti e due i modi, quindi da
@@ -2101,15 +2115,13 @@ in più.». Nessun errore in console. Foto `c-*` in `scratchpad/f3c-video/foto/`
   altri cinque tipi ne toglie uno che resta altrove, e le Schegge passano da 5 forme a 2. Per il §6
   alla lettera andrebbe ripensata la tabella delle forme Aggro, e con lei i ruoli: sugli spiriti il
   Branco li rompeva («Provato e scartato»).
-- **Il livello 3 e i campioni (passo B).** Il livello 3 nuovo vince il 63–68% contro il 2, ma i
-  campioni, che giocano al livello 3, sono più duri di prima per il giocatore automatico: il più
-  duro sui cinque gruppi insieme sta fra il 23 e il 24%, con l'evento del seme o con uno imposto
-  (prima fra il 32 e il 35% con gli eventi imposti), e due letture per gruppo
-  scendono sotto il 15%, il 14% nel gruppo 0 con i 12 duelli per mazzo dello script e il 13% con la
-  Burrasca imposta nel gruppo 2. Nessuna manopola provata tiene le due soglie con più margine
-  («Quanto istinto», sopra): se i campioni devono restare dov'erano, le strade sono più istinto (il
-  3 contro il 2 scende verso il 61%) o un livello 3 più leggero per i campioni, che il §7 oggi non
-  prevede. È una scelta tua.
+- **Il livello 3 e i campioni (passo B): deciso, l'istinto a 60.** Il livello 3 vince il 61–67%
+  contro il 2 (62,8% sui 1500 duelli insieme), e il campione più duro sta fra il 18 e il 29% con
+  l'evento del seme e fra il 17 e il 31% con uno dei quattro imposto: nessuna lettura sotto il 15%,
+  la più bassa al 16,7%. I campioni restano più duri di prima (il più duro sui cinque gruppi
+  insieme al 25–26% con gli eventi imposti, prima fra il 32 e il 35%): se giocando sembrano un
+  muro, la manopola è l'istinto (`LIMITI_GIOCO` in `ia3.ts`), che però abbassa anche il 3 contro il
+  2, oggi al 61% nel gruppo più basso.
 - **Passo C (a video): fatto** (sopra). Restano tre cose piccole: il contrassegno della ritirata
   sulla carta col disegno è provato dai test e non a video (nella worktree le carte del duello sono
   tutte provvisorie); i colori dei quattro segni sono fissi nel CSS, come quelli delle vie; fra la

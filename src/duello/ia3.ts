@@ -77,11 +77,13 @@ export interface LimitiLivello3 {
  * I limiti del gioco: un turno del livello 3 sotto il mezzo secondo su questo PC, misurato dallo
  * script (`scripts/misure-vie.ts`, sezione `livelli`), il 3 almeno al 60% contro il 2 (stessa
  * sezione) e i campioni sopra il 15% per il giocatore automatico (sezione `palestre`). Con questi
- * numeri, sui cinque gruppi di semi, un turno dura 12-13 ms in media e al più 0,19 s, il 3 contro
- * il 2 sta fra il 63 e il 68% e il campione più duro fra il 18 e il 31% (24 duelli per mazzo).
- * Con l'istinto a 60 il primo scende al 61%, a 50 il secondo al 15%.
+ * numeri, sui cinque gruppi di semi, un turno dura 11-12 ms in media e al più 0,2 s, il 3 contro il
+ * 2 sta fra il 61 e il 67% e il campione più duro fra il 18 e il 29% (24 duelli per mazzo), e mai
+ * sotto il 16,7% con uno dei quattro eventi imposto. Il 60 è deciso (08/12/2026): a 55 il 3 contro
+ * il 2 aveva più margine (63-68%), ma con la Burrasca imposta un campione scendeva al 13%; a 50 il
+ * campione più duro tocca il 15%.
  */
-export const LIMITI_GIOCO: LimitiLivello3 = { nodi: 6000, istinto: 55 };
+export const LIMITI_GIOCO: LimitiLivello3 = { nodi: 6000, istinto: 60 };
 
 /** Quante giocate migliori guardano la risposta dell'avversario (il brief, §7: «le due o tre»). */
 const FINALI = 3;

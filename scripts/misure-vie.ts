@@ -7,7 +7,8 @@
  * - `semi`: il gruppo di semi, 0 per quelli dei test delle palestre e delle coppie di vie, 1 per
  *   quelli del test dei mazzi iniziali (`test/vie-mazzi.test.ts`); ogni altro numero dà semi nuovi;
  * - `scala`: moltiplica il numero di duelli (1 = quanti ne fanno i test; per `ruoli`, il cui test
- *   gioca una coppia sola, 400 duelli a coppia).
+ *   gioca una coppia sola, 400 duelli a coppia; per le palestre il doppio del test, vedi
+ *   `DUELLI_PALESTRE`).
  *
  * I test guardano un gruppo di semi solo, per stare sotto il minuto: questo script serve quando si
  * tara qualcosa, per non scambiare la fortuna di un gruppo di semi per un equilibrio. Le sezioni
@@ -24,6 +25,15 @@ const sezione = process.argv[2] ?? "tutto";
 const semi = Number(process.argv[3] ?? 0);
 const scala = Number(process.argv[4] ?? 1);
 const SPOSTA = 100_000;
+/**
+ * I duelli per mazzo iniziale contro ogni sfidante, a scala 1: 24, il doppio di quelli del test
+ * dell'avventura (che resta a 12 per stare sotto il minuto). Con 12 un campione gioca 36 duelli, e
+ * la sua percentuale si sposta di circa 7 punti per caso: col livello 3 del passo B della fase 3,
+ * con l'istinto a 55, il più duro leggeva il 14% in un gruppo di semi e il 18% con 24, sugli stessi
+ * primi semi. Con 24 (72 duelli) il caso pesa circa 5 punti, e la soglia del 15% si legge su
+ * quello che i campioni sono, non sulla fortuna di un gruppo.
+ */
+const DUELLI_PALESTRE = 24;
 const pct = (x: number) => `${Math.round(x * 100)}%`;
 // Le bande del brief del gameplay nuovo (§9) le segna qui, su qualunque gruppo di semi: nei test
 // stanno su un gruppo solo, e dove una misura è sul bordo con un margine più largo. Chi comincia e
@@ -129,13 +139,14 @@ function palestre(n: number, evento: Evento | null | undefined, scrivi: boolean)
   }
   const righe = [...gruppi].map(([g, v]) => {
     const duro = v.reduce((x, y) => (y.media < x.media ? y : x));
-    return `${g}: ${pct(v.reduce((x, y) => x + y.media, 0) / v.length)} (il più duro ${duro.nome}, ${pct(duro.media)})`;
+    const sotto = g === "campioni e Nico" && duro.media <= 0.15 ? " (FUORI: il §9 vuole il più duro sopra il 15%)" : "";
+    return `${g}: ${pct(v.reduce((x, y) => x + y.media, 0) / v.length)} (il più duro ${duro.nome}, ${pct(duro.media)})${sotto}`;
   });
   return { righe, fine };
 }
 
 if (tutto || sezione === "palestre") {
-  const n = Math.round(12 * scala);
+  const n = Math.round(DUELLI_PALESTRE * scala);
   console.log(`== Palestre (${n} duelli per mazzo iniziale: ${MAZZI_INIZIALI.map((m) => m.id).join(" / ")}) ==`);
   const p = palestre(n, undefined, true);
   for (const r of p.righe) console.log(`  ${r}`);
@@ -165,7 +176,7 @@ if (tutto || sezione === "ruoli") {
 if (sezione === "eventi") {
   const n = Math.round(200 * scala);
   const nVie = Math.round(60 * scala);
-  const nPalestre = Math.round(12 * scala);
+  const nPalestre = Math.round(DUELLI_PALESTRE * scala);
   const banda = (x: number, min: number, max: number) => (x < min || x > max ? ` (FUORI dal ${min * 100}–${max * 100}%)` : "");
   const estremi = (q: number[]) => `${pct(Math.min(...q))}–${pct(Math.max(...q))}`;
   let durataSenza = 0;
