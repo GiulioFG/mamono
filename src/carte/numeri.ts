@@ -365,10 +365,10 @@ export const MANA_LUNA_PIENA = 1;
  */
 export const DANNO_BURRASCA = 10;
 /**
- * Stelle cadenti: le carte che pesca chi subisce un KO, una per ogni KO, e il mana in più nel suo
- * prossimo turno, uno solo anche se i KO sono stati due.
+ * Stelle cadenti: il mana in più nel prossimo turno di chi subisce un KO, uno solo anche se i KO
+ * sono stati due. Solo il mana, per scelta dell'utente dell'08/12 dopo le misure: con una carta
+ * pescata per KO fra le coppie di vie fino a tre duelli su dieci finivano a mazzo vuoto (brief §14).
  */
-export const PESCA_STELLE = 1;
 export const MANA_STELLE = 1;
 
 // ── Gli aiuti ──────────────────────────────────────────────────────────────────────────────────

@@ -23,7 +23,6 @@ import {
   MANO_INIZIALE,
   MANO_ZAINO,
   MOLTIPLICATORE_DEBOLEZZA,
-  PESCA_STELLE,
   PESCA_TACCUINO,
   PIOVE_SU_DI_TE,
   POSTI_PANCHINA,
@@ -155,7 +154,7 @@ const EVENTO: Record<Evento, { nome: string; arriva: string; testo: string }> = 
   "stelle-cadenti": {
     nome: "Stelle cadenti",
     arriva: "Arrivano le Stelle cadenti",
-    testo: `chi subisce un KO pesca una carta e nel suo prossimo turno ha ${MANA_STELLE === 1 ? "un mana" : `${MANA_STELLE} mana`} in più, fino a ${MANA_MASSIMO_EVENTI}`,
+    testo: `chi subisce un KO ha ${MANA_STELLE === 1 ? "un mana" : `${MANA_STELLE} mana`} in più nel suo prossimo turno, fino a ${MANA_MASSIMO_EVENTI}`,
   },
 };
 export function nomeEvento(e: Evento): string {
@@ -264,11 +263,13 @@ export interface Giocatore {
    */
   allaScoperta?: number;
   /**
-   * Stelle cadenti (brief §5): i KO subiti in questo turno, che alla fine del turno fanno pescare
-   * (`fineTurno`, passo 7). Si contano solo con l'evento in vigore, e il passo 7 li azzera: senza
-   * l'evento lo stato resta quello di prima, campo per campo.
+   * Stelle cadenti (brief §5): ha subìto almeno un KO in questo turno. Alla fine del turno il passo 7
+   * di `fineTurno` lo scrive nel registro e lo trasforma in `stelle`. Un segno e non un conto: dall'08/12
+   * le Stelle danno solo il mana, uno anche dopo due KO, e non fanno più pescare una carta per KO.
+   * Si segna solo con l'evento in vigore, e il passo 7 lo toglie: senza l'evento lo stato resta
+   * quello di prima, campo per campo.
    */
-  koSubiti?: number;
+  koSubito?: true;
   /** Stelle cadenti: nel tuo prossimo turno hai `MANA_STELLE` in più. Uno solo, anche dopo due KO. */
   stelle?: true;
 }
@@ -860,13 +861,13 @@ export function eventoInVigore(s: StatoDuello, e: Evento, turno = s.turno): bool
 
 /**
  * Il mana che gli eventi aggiungono al turno `turno` di `g`: la Luna piena a tutti, le Stelle
- * cadenti a chi ha subìto un KO (`stelle`, o `koSubiti` per i KO di questo turno, che il passo 7
+ * cadenti a chi ha subìto un KO (`stelle`, o `koSubito` per i KO di questo turno, che il passo 7
  * della fine del turno trasformerà in `stelle`: così le previsioni li vedono già). Mai tutti e due:
  * l'evento è uno per duello.
  */
 function manaDegliEventi(s: StatoDuello, g: Giocatore, turno: number): number {
   if (eventoInVigore(s, "luna-piena", turno)) return MANA_LUNA_PIENA;
-  return g.stelle || g.koSubiti ? MANA_STELLE : 0;
+  return g.stelle || g.koSubito ? MANA_STELLE : 0;
 }
 
 /**
@@ -964,7 +965,7 @@ export function danniAFineTurno(
  * 4. Piove su di te: l'attiva dell'altro, se chi ha giocato ha la pioggia;
  * 5. la sveglia per chi ha dormito in questo suo turno;
  * 6. i KO e i premi;
- * 7. le Stelle cadenti: chi ha subìto KO in questo turno pesca;
+ * 7. le Stelle cadenti: chi ha subìto un KO in questo turno avrà un mana in più nel suo prossimo;
  * 8. l'annuncio (fine del turno 2) o l'arrivo (fine del turno 4) dell'evento;
  * poi il turno dell'altro (o prima la promozione, se dopo i KO manca un'attiva). Le previsioni
  * dell'IA fanno gli stessi passi (`danniAFineTurno`).
@@ -1019,19 +1020,18 @@ function fineTurno(s: StatoDuello): void {
   // 6. I KO e i premi.
   controllaKO(s);
   if (s.fase === "fine") return;
-  // 7. Le Stelle cadenti: chi ha subìto KO in questo turno (contati da `controllaKO`, anche quelli
-  // dell'attacco e della Fionda) pesca una carta per KO e avrà un mana in più nel suo prossimo
-  // turno. Qui, dopo i KO e prima della promozione, così contano anche quelli di questa fine
-  // turno. A mazzo vuoto non pesca e non perde: si perde solo pescando a inizio turno.
+  // 7. Le Stelle cadenti: chi ha subìto un KO in questo turno (segnato da `controllaKO`, anche
+  // quelli dell'attacco e della Fionda) avrà un mana in più nel suo prossimo turno, uno solo anche
+  // dopo due KO. Qui, dopo i KO e prima della promozione, così conta anche un KO di questa fine
+  // turno. Niente carta: fino all'08/12 si pescava anche una carta per KO, e fra le coppie di vie
+  // fino a tre duelli su dieci finivano a mazzo vuoto (brief §14); l'utente ha tenuto il solo mana.
   for (const l of [altro(giocato), giocato]) {
     const x = s.giocatori[l];
-    const ko = x.koSubiti ?? 0;
-    delete x.koSubiti;
-    if (!ko) continue;
+    if (!x.koSubito) continue;
+    delete x.koSubito;
     x.stelle = true;
     const testo = frase(s, l, "nel tuo prossimo turno avrai un mana in più.", "avrà un mana in più nel suo prossimo turno.");
     registra(s, { v: "messaggio", lato: l, evento: "stelle-cadenti", testo: `Stelle cadenti: ${testo}` });
-    pesca(s, l, ko * PESCA_STELLE);
   }
   // 8. L'annuncio o l'arrivo dell'evento. All'annuncio l'evento passa da coperto a pubblico: da lì
   // lo vede anche l'IA (brief §5).
@@ -1064,7 +1064,7 @@ function controllaKO(s: StatoDuello): void {
     const via = (ig: InGioco, posto: Posto) => {
       g.scarti.push(forma(ig.carta).linea);
       registra(s, { v: "ko", lato: l, carta: ig.carta, posto, testo: `${chi(s, l, ig)} è KO!` });
-      if (eventoInVigore(s, "stelle-cadenti")) g.koSubiti = (g.koSubiti ?? 0) + 1;
+      if (eventoInVigore(s, "stelle-cadenti")) g.koSubito = true;
       // Due KO nello stesso colpo con un premio solo: il secondo non dà niente, ha già vinto.
       if (!avversario.premi.length) return;
       avversario.mano.push(avversario.premi.shift()!);

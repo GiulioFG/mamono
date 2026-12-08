@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { cartaCreatura } from "../src/carte/carte.ts";
+import { carta, cartaCreatura } from "../src/carte/carte.ts";
 import { ID_FORME, forma, idForma } from "../src/carte/forme.ts";
 import { MAZZI_INIZIALI } from "../src/carte/mazzi.ts";
 import { mossaIA, preparaIA, type Livello } from "../src/duello/ia.ts";
+import type { Via } from "../src/carte/modello.ts";
 import {
   EVENTI,
   basiInMano,
@@ -189,7 +190,12 @@ describe("annuncio e arrivo", () => {
       "Alla fine del prossimo giro: Arsura (niente cure: Rigenera e Fotosintesi non tolgono danni, Borraccia e Acqua di fonte non si giocano).",
       "Arriva l'Arsura!",
     ]);
-    expect(vociEvento(finoAlTurno(preparato(3, "stelle-cadenti"), 5))[1].testo).toBe("Arrivano le Stelle cadenti!");
+    // Le Stelle cadenti dall'08/12 danno solo il mana (scelta dell'utente, brief §5): l'annuncio
+    // non deve promettere una carta che non arriva.
+    expect(vociEvento(finoAlTurno(preparato(3, "stelle-cadenti"), 5)).map((v) => v.testo)).toEqual([
+      "Alla fine del prossimo giro: Stelle cadenti (chi subisce un KO ha un mana in più nel suo prossimo turno, fino a 9).",
+      "Arrivano le Stelle cadenti!",
+    ]);
   });
 });
 
@@ -349,7 +355,7 @@ describe("Arsura", () => {
 });
 
 describe("Stelle cadenti", () => {
-  it("chi subisce un KO pesca una carta per KO e nel suo prossimo turno ha un mana in più, uno solo, fino a 9", () => {
+  it("chi subisce un KO ha un mana in più nel suo prossimo turno, uno solo anche dopo due KO, fino a 9, e non pesca", () => {
     // Le Schegge di Cenerino finiscono la creatura in panchina, il colpo l'attiva: due KO, e i due
     // premi vanno a te.
     const schegge = idForma("cenerino", "aggro", 1);
@@ -363,9 +369,10 @@ describe("Stelle cadenti", () => {
     expect(u.registro.filter((v) => v.v === "ko").length).toBe(2);
     const stelle = u.registro.findIndex((v) => v.v === "messaggio" && v.evento === "stelle-cadenti");
     expect(u.registro[stelle]).toMatchObject({ lato: 1, testo: "Stelle cadenti: Rino avrà un mana in più nel suo prossimo turno." });
-    expect(u.registro[stelle + 1]).toMatchObject({ v: "pesca", lato: 1, quante: 2 });
-    // Due carte (una per KO) più quella del turno; il mana: 3 della curva più uno, non due.
-    expect(u.giocatori[1].mano.length).toBe(mano + 2 + 1);
+    // Dopo la frase delle Stelle viene il turno di Rino, senza carte pescate in mezzo.
+    expect(u.registro[stelle + 1]).toMatchObject({ v: "turno", lato: 1 });
+    // Solo la carta del turno; il mana: 3 della curva più uno, non due.
+    expect(u.giocatori[1].mano.length).toBe(mano + 1);
     expect(u.giocatori[1].mana).toBe(4);
     expect(u.giocatori[1].stelle).toBeUndefined();
     // Fino a 9: con la curva a 8 il mana in più è uno.
@@ -375,7 +382,7 @@ describe("Stelle cadenti", () => {
     expect(v.giocatori[1].mana).toBe(9);
   });
 
-  it("a mazzo vuoto non pesca e non perde: si perde solo pescando a inizio turno", () => {
+  it("a mazzo vuoto il KO non fa perdere e il mana in più arriva lo stesso: si perde solo pescando a inizio turno", () => {
     // Il tuo Favillo avvelenato cade a fine del TUO turno, e il tuo mazzo è vuoto.
     const s = tavolo({ evento: "stelle-cadenti", mio: { ...inGioco("favillo", forma("favillo").pv - 10), veleno: true }, suo: inGioco("grevo"), panchinaMia: [inGioco("tizzone")] });
     s.giocatori[0].mazzo = [];
@@ -413,11 +420,11 @@ describe("la fine del turno con gli eventi (brief §5: l'ordine fisso)", () => {
     expect(previste).toEqual([mia.danni - 10 + 10 + 10, forma("favillo").pv]);
     expect(t.giocatori[0].attiva!.danni).toBe(previste[0]);
 
-    // Con le Stelle cadenti: il KO, il premio, poi le Stelle (la frase e la carta pescata).
+    // Con le Stelle cadenti: il KO, il premio, poi le Stelle (la frase, e nessuna carta pescata).
     const stelle = tavolo({ evento: "stelle-cadenti", mio: inGioco("nembino-risveglio"), suo: inGioco("favillo", forma("favillo").pv - 10), panchinaSua: [inGioco("grevo")] });
     const u = esegui(esegui(stelle, 0, { a: "passa" }), 1, { a: "promuovi", panchina: 0 });
     const ordine = u.registro.flatMap((v) => (v.v === "pesca" && v.lato === 1 && u.registro.indexOf(v) < u.registro.findIndex((x) => x.v === "turno") ? ["pesca"] : passo(v)));
-    expect(ordine).toEqual(["pioggia", "ko", "premio", "stelle-cadenti", "pesca"]);
+    expect(ordine).toEqual(["pioggia", "ko", "premio", "stelle-cadenti"]);
 
     // L'annuncio dopo i KO della fine del turno 2, l'arrivo dopo quelli della fine del turno 4.
     for (const [turno, momento] of [[2, "annuncio"], [4, "arrivo"]] as const) {
@@ -508,6 +515,47 @@ describe("il Branco (brief §6)", () => {
   });
 });
 
+describe("le correzioni della revisione del passo A (L1 e L2)", () => {
+  it("con la via fissa il Branco che la creatura potrebbe prendere conta solo se è nella sua via", () => {
+    // Ciottolo e Scattino sono due umanoidi base pari in tutto tranne il tipo; in panchina c'è
+    // Grevo, una Pietra. Ciottolo prende il Branco con la sua fase 2 Aggro, e con Grevo in campo
+    // varrebbe 10 a colpo. Con 1 mana si può solo evocare un umanoide: niente evoluzioni né
+    // Risveglio. Un'IA fissa su Control non arriverà mai a quel Branco: per lei i due sono pari,
+    // e prende il primo che trova.
+    const evoca = (mano: string[], piano?: Via, fissa = false) => {
+      const s = tavolo({ evento: null, mio: inGioco(idForma("penombra", "control", 1)), suo: inGioco("ondina"), panchinaSua: [inGioco("ondina")], panchinaMia: [inGioco("grevo")], manoMia: mano, mana: 1 });
+      const m = mossaIA(s, 0, 2, piano, fissa);
+      return m.a === "panchina" ? s.giocatori[0].mano[m.mano] : m.a;
+    };
+    expect([forma("ciottolo").pv, carta("ciottolo").costo]).toEqual([forma("scattino").pv, carta("scattino").costo]);
+    for (const mano of [["scattino", "ciottolo"], ["ciottolo", "scattino"]]) {
+      expect(evoca(mano), `${mano}`).toBe("ciottolo");
+      expect(evoca(mano, "control"), `${mano}, control non fissa`).toBe("ciottolo");
+      expect(evoca(mano, "aggro", true), `${mano}, aggro fissa`).toBe("ciottolo");
+      expect(evoca(mano, "control", true), `${mano}, control fissa`).toBe(mano[0]);
+    }
+  });
+
+  it("per la Nebbia una cura vale zero se nel prossimo turno di chi scarta c'è l'Arsura", () => {
+    // Acqua di fonte (3 mana) vale più del Taccuino (1): senza l'Arsura si scarta il Taccuino.
+    // La Nebbia la gioca l'altro, quindi il prossimo turno di chi scarta è il `turno + 1`: al turno
+    // 3 la Fonte si può ancora giocare al 4, dal turno 4 in poi non più.
+    const scarta = (evento: Evento | null, turno: number) => {
+      const s = tavolo({ evento, turno, mio: inGioco("favillo"), suo: inGioco("grevo") });
+      s.giocatori[1].mano = ["fonte", "taccuino"];
+      s.fase = "scarto";
+      s.daScartare = { lato: 1, quante: 1 };
+      const m = mossaIA(s, 1, 2);
+      return m.a === "scarta" ? s.giocatori[1].mano[m.mano] : m.a;
+    };
+    expect(scarta(null, 9)).toBe("taccuino");
+    expect(scarta("luna-piena", 9)).toBe("taccuino");
+    expect(scarta("arsura", 3)).toBe("taccuino");
+    expect(scarta("arsura", 4)).toBe("fonte");
+    expect(scarta("arsura", 9)).toBe("fonte");
+  });
+});
+
 describe("un duello per evento (brief §9: nei test un duello per evento, la misura vera nello script)", () => {
   it("con ognuno dei quattro il duello si annuncia, arriva e finisce entro il 12° turno di chi gioca per secondo", () => {
     for (const e of EVENTI) {
@@ -578,9 +626,10 @@ describe("le previsioni della fine del turno con gli eventi (brief §5: le previ
         expect(s.fase, `${e}, seme ${seme}`).toBe("fine");
       }
     }
-    // Il confronto non è a vuoto per nessun evento. Misurati l'08/12/2026 coi 40 duelli qui sopra:
-    // 5179 confronti dei danni, 154 con la Burrasca, 19 con l'Arsura; 1163 del mana, 300 con la
-    // Luna piena e 16 con le Stelle cadenti. Le soglie stanno sotto, per lasciar cambiare le carte.
+    // Il confronto non è a vuoto per nessun evento. Misurati l'08/12/2026 coi 40 duelli qui sopra,
+    // con le Stelle cadenti che danno solo il mana: 5137 confronti dei danni, 154 con la Burrasca,
+    // 19 con l'Arsura; 1168 del mana, 300 con la Luna piena e 19 con le Stelle cadenti. Le soglie
+    // stanno sotto, per lasciar cambiare le carte.
     expect(conti.confronti).toBeGreaterThan(4000);
     expect(conti.burrasca).toBeGreaterThan(100);
     expect(conti.arsura).toBeGreaterThan(10);

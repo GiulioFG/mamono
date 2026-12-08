@@ -42,11 +42,20 @@ import { ULTIMO_TURNO, VIE, misuraMazzi, type MisuraMazzi } from "./vie.ts";
  * correzioni della sua revisione (la ritirata che salva una risvegliata viene prima di
  * un'evoluzione che le toglierebbe il mana): Favillo contro Muschietto 51%, Favillo contro Ondina
  * 50%, Muschietto contro Ondina 56%; vie scelte Aggro 30%, Control 34%, Utility 37%; nessun duello
- * a mazzo vuoto, il più lungo al 21° turno; chi comincia vince il 47%. La durata sale a 6,1 giri.
- * Con altri quattro gruppi di semi le coppie
+ * a mazzo vuoto, il più lungo al 21° turno; chi comincia vince il 47%. La durata sale a 6,1 giri
+ * (prima degli eventi: vedi sotto). Con altri quattro gruppi di semi le coppie
  * stanno fra il 47% e il 58%, chi comincia fra il 47 e il 51%, la durata fra 6,2 e 6,3 giri: dentro
  * i 6–10 del brief, ma vicina al bordo, quindi anche qui il test ha un margine largo e la banda vera
  * la guarda lo script, che segna chi ne esce.
+ *
+ * Rimisurato con gli eventi del §5 (fase 3, passo A, con le correzioni della sua revisione: le
+ * Stelle cadenti senza la carta), ogni duello col suo, cioè come si gioca: Favillo contro Muschietto
+ * 49%, Favillo contro Ondina 51%, Muschietto contro Ondina 59%; vie scelte Aggro 28%, Control 35%,
+ * Utility 37%; 2 duelli su 1200 a mazzo vuoto, il più lungo al 22° turno; chi comincia vince il
+ * 47%. La durata scende a 5,98 giri, sotto i 6–10: la Burrasca e l'Arsura accorciano i loro duelli
+ * di mezzo giro, e l'utente l'08/12 ha deciso di lasciarla così e di provarla giocando (brief,
+ * §14). Con gli altri quattro gruppi di semi le coppie stanno fra il 47% e il 56%, chi comincia fra
+ * il 44 e il 50%, la durata fra 6,0 e 6,2 giri.
  */
 describe("le misure delle vie: i mazzi iniziali fra loro", () => {
   let m: MisuraMazzi;
@@ -87,12 +96,15 @@ describe("le misure delle vie: i mazzi iniziali fra loro", () => {
     expect(m.fine.primoVince / m.fine.duelli).toBeLessThanOrEqual(0.6);
   });
 
-  // La durata (brief del gameplay, §9) sta sui semi del test a 6,1 giri, a un decimo dal bordo dei
-  // 6–10: una soglia stretta diventerebbe rossa per i semi e non per le regole. Sotto il margine è
-  // di 2 decimi, quanto si sposta la media fra un gruppo di semi e l'altro (6,1–6,3): restano fuori
-  // i 5,4 giri di prima della taratura e le varianti scartate perché non allungavano abbastanza (su
-  // questi semi la bestia a 120 PV e 50 danni fa 5,77 giri, la bestia com'era 5,60). Sopra, 3
-  // decimi.
+  // La durata (brief del gameplay, §9) sta sui semi del test a 5,98 giri con gli eventi del seme
+  // accesi (6,1 prima degli eventi): sotto i 6 del brief, e 8 centesimi sopra la soglia di 5,9.
+  // Burrasca e Arsura accorciano i loro duelli di mezzo giro, e l'utente l'08/12 ha deciso di
+  // lasciare la durata così e di provarla giocando (brief, §14): la soglia non si tocca. Il margine
+  // è stretto, quindi un ritocco qualunque può farla diventare rossa per i semi e non per le regole:
+  // prima di cambiare qualcosa si guarda lo script sui cinque gruppi (oggi 5,98–6,2 giri). La soglia
+  // tiene fuori i 5,4 giri di prima della taratura e le varianti scartate perché non allungavano
+  // abbastanza (su questi semi, prima degli eventi, la bestia a 120 PV e 50 danni faceva 5,77 giri,
+  // la bestia com'era 5,60). Sopra, 3 decimi.
   it("un duello dura in media fra 5,9 e 10,3 giri (la banda del brief, 6–10, la guarda lo script)", () => {
     expect(m.fine.giri / m.fine.duelli).toBeGreaterThanOrEqual(5.9);
     expect(m.fine.giri / m.fine.duelli).toBeLessThanOrEqual(10.3);

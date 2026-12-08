@@ -399,8 +399,11 @@ describe("la fine del turno a ordine fisso (§5)", () => {
     // in 55; nei soli primi 30, 3508 confronti e il veleno in 1. Dalla fase 3 i duelli hanno
     // l'evento del loro seme e le forme col Branco (brief §14), e le previsioni sanno anche la
     // Burrasca e l'Arsura: 8056 confronti, il veleno in 36 (in 14 duelli), la pioggia in 45, la
-    // Fotosintesi in 87; nei primi 30, 3532 e il veleno in 1. Gli eventi imposti uno per uno li
-    // confronta `eventi-duello.test.ts`.
+    // Fotosintesi in 87; nei primi 30, 3532 e il veleno in 1. Con le correzioni della revisione del
+    // passo A (le Stelle cadenti che danno solo il mana; il Branco contato solo sulla via fissa, che
+    // qui gioca chi ha Felcina o Medusella; la Nebbia che sa dell'Arsura): 7886 confronti, il
+    // veleno in 36 (in 11 duelli), la pioggia in 52, la Fotosintesi in 81; nei primi 30, 3444 e il
+    // veleno in 1. Gli eventi imposti uno per uno li confronta `eventi-duello.test.ts`.
     const conti = { confronti: 0, veleno: 0, pioggia: 0, fotosintesi: 0 };
     for (let seme = 1; seme <= 60; seme++) {
       const mazzi: [string[], string[]] = [MAZZI_INIZIALI[seme % 3].carte, MAZZI_INIZIALI[(seme + 1) % 3].carte];

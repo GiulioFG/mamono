@@ -23,9 +23,11 @@ describe("la misura dei ruoli: l'umanoide contro la bestia", () => {
     console.log(`${c.a} contro ${c.b}: ${Math.round((c.vinteA / c.duelli) * 100)}%; giri medi ${(c.fine.giri / c.fine.duelli).toFixed(1)}`);
   }, 60_000);
 
-  // Il 40–60% del brief (§9) lo guarda lo script su più gruppi di semi: qui la coppia sta al 47%,
-  // ma su altri semi arriva al 55%, e una soglia stretta diventerebbe rossa per i semi e non per le
-  // regole. Due punti di margine per parte; il 37% di prima della taratura resta fuori.
+  // Il 40–60% del brief (§9) lo guarda lo script su più gruppi di semi: qui la coppia stava al 47%,
+  // ma su altri semi arrivava al 55%, e una soglia stretta diventerebbe rossa per i semi e non per le
+  // regole. Due punti di margine per parte; il 37% di prima della taratura resta fuori. Con gli
+  // eventi del seme (fase 3, passo A, Stelle senza la carta) qui sta al 45%, e sui cinque gruppi di
+  // semi dello script fra il 45 e il 56% (misurato l'08/12).
   it("nessuno dei due vince meno del 38% o più del 62% dei duelli (la banda del brief, 40–60%, la guarda lo script)", () => {
     const c = m.coppie[0];
     expect(c.vinteA / c.duelli).toBeGreaterThanOrEqual(0.38);

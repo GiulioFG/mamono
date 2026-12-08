@@ -100,20 +100,29 @@ export type Livello = 1 | 2 | 3;
  * `preparaIA` non passa di qui: restituisce lo stato vero dopo `prepara`, e legge solo la mano.
  * Il test «l'evento coperto non cambia le mosse» gioca gli stessi duelli con tutti e quattro gli
  * eventi e pretende le stesse mosse fino all'annuncio.
+ *
+ * La copia prende i campi uno per uno, saltando i due nascosti senza leggerli: `{ ...s }` li
+ * leggerebbe tutti, e poi buttarli via non basta a provare che l'IA non li ha visti. Così il test
+ * che avvolge lo stato in un Proxy che si rompe a ogni lettura di `eventoCoperto` e `seme`
+ * (`test/evento-nascosto.test.ts`) prende anche una funzione futura che li legga per sbaglio.
  */
 function vistaIA(s: StatoDuello): StatoDuello {
-  const v = { ...s, seme: 0 };
-  delete v.eventoCoperto;
+  const v = { seme: 0 } as StatoDuello;
+  for (const k of Reflect.ownKeys(s) as Array<keyof StatoDuello>) {
+    if (k !== "eventoCoperto" && k !== "seme") (v as Record<keyof StatoDuello, unknown>)[k] = s[k];
+  }
   return v;
 }
 
 /**
- * Quanto vale per l'IA un KO con le Stelle cadenti (brief §5): chi lo subisce pesca una carta e ha
- * un mana in più nel suo prossimo turno, quindi un KO fatto vale meno e uno subìto costa meno. Un
- * mana (`PUNTI_MANA`) e una carta, a occhio, come gli altri punti. Zero senza l'evento.
+ * Quanto vale per l'IA un KO con le Stelle cadenti (brief §5): chi lo subisce ha un mana in più nel
+ * suo prossimo turno, quindi un KO fatto vale meno e uno subìto costa meno. Un mana, cioè
+ * `PUNTI_MANA`. Fino all'08/12 c'era anche una carta pescata, a occhio 8 punti: con le Stelle
+ * ridotte al solo mana gli 8 se ne sono andati con lei (le misure dei due sconti nel brief, §14).
+ * Zero senza l'evento.
  */
 function scontoStelle(s: StatoDuello, turno = s.turno): number {
-  return eventoInVigore(s, "stelle-cadenti", turno) ? PUNTI_MANA * MANA_STELLE + 8 : 0;
+  return eventoInVigore(s, "stelle-cadenti", turno) ? PUNTI_MANA * MANA_STELLE : 0;
 }
 
 /**
@@ -557,7 +566,7 @@ function valutaAttacco(s: StatoDuello, lato: Lato, bersaglio: number | undefined
   const regalati = pvDopo <= 0 || cadeAttaccante ? 1 : 0;
   const perde = regalati > 0 && (regalati >= PREMI - av.premiPresi || g.panchina.length === 0);
   // Vincere e perdere insieme è un pareggio: meglio di una sconfitta, peggio di quasi tutto il resto.
-  // Con le Stelle cadenti un KO fatto vale meno: chi lo subisce pesca e avrà un mana in più.
+  // Con le Stelle cadenti un KO fatto vale meno: chi lo subisce avrà un mana in più.
   let punti = danno + (ko || cadeAFine ? 50 - scontoStelle(s) : 0) + (vince && !perde ? 200 : 0) - (perde ? (vince ? 100 : 300) : 0);
   if (richiamata) punti += bersaglioConAbilita(dif, ko || cadeAFine === 1);
   switch (e?.e) {
@@ -839,11 +848,17 @@ function valutaEvoluzione(s: StatoDuello, lato: Lato, m: Extract<Azione, { a: "e
  * contrario, quando il Branco ce l'ha (o può prenderlo) la creatura che entra e le compagne sono già
  * in campo. Punti a occhio, come in `valoreAbilitaPerLaSquadra`: 10 danni a colpo valgono 10. Il
  * colpo col Branco già pronto lo conta invece `calcolaColpo`, cioè il passo avanti e `valoreForma`.
+ *
+ * Con `fissa` l'IA evolve solo nella via del `piano` (vedi `valutaEvoluzione`), quindi si guardano
+ * solo le forme di quella via e quelle senza via (il Risveglio): il Branco sta solo su forme Aggro,
+ * e un'IA fissa su Control o Utility non lo prenderà mai. Senza `fissa` tutte le vie, perché il
+ * piano è una preferenza e non un divieto (revisione del passo A della fase 3).
  */
-function valoreBranco(s: StatoDuello, lato: Lato, id: string): number {
+function valoreBranco(s: StatoDuello, lato: Lato, id: string, piano: Via | undefined, fissa: boolean): number {
   const g = s.giocatori[lato];
   const tipo = forma(id).tipo;
-  const branco = (c: string) => [c, ...evoluzioniDi(c)].some((f) => forma(f).attacco.effetto?.e === "branco");
+  const raggiungibile = (f: string) => !fissa || !piano || forma(f).via === null || forma(f).via === piano;
+  const branco = (c: string) => [c, ...evoluzioniDi(c).filter(raggiungibile)].some((f) => forma(f).attacco.effetto?.e === "branco");
   const compagne = [g.attiva, ...g.panchina].filter((x): x is InGioco => x !== null && forma(x.carta).tipo === tipo);
   return compagne.length && (branco(id) || compagne.some((x) => branco(x.carta))) ? 10 : 0;
 }
@@ -857,7 +872,7 @@ function valoreMossa(s: StatoDuello, lato: Lato, m: Azione, livello: Livello, pi
       if (!g.panchina.length) return 55;
       const c = forma(g.mano[m.mano]);
       if (c.leggendaria) return 60;
-      return 30 - g.panchina.length * (livello === 3 ? 2 : 5) + c.pv / 10 + valoreBranco(s, lato, g.mano[m.mano]);
+      return 30 - g.panchina.length * (livello === 3 ? 2 : 5) + c.pv / 10 + valoreBranco(s, lato, g.mano[m.mano], piano, fissa);
     }
     case "evolvi":
       return valutaEvoluzione(s, lato, m, piano, fissa);
@@ -870,10 +885,18 @@ function valoreMossa(s: StatoDuello, lato: Lato, m: Azione, livello: Livello, pi
   }
 }
 
-/** Quanto vale tenere una carta in mano: per la Nebbia si scarta quella che vale meno. */
-function valoreInMano(id: string): number {
+/**
+ * Quanto vale tenere una carta in mano: per la Nebbia si scarta quella che vale meno. Borraccia e
+ * Acqua di fonte valgono zero se nel prossimo turno di chi scarta l'Arsura sarà in vigore: da lì
+ * non si giocano più fino alla fine del duello (brief §5), e tenerle vorrebbe dire scartare una
+ * carta viva al loro posto. Chi scarta per la Nebbia è l'altro, quindi il suo prossimo turno è il
+ * `turno + 1`: con l'Arsura annunciata e la Nebbia giocata al turno 3, la cura ha ancora il turno 4
+ * per essere giocata e vale come sempre (e `valutaAiuto` la spende subito).
+ */
+function valoreInMano(s: StatoDuello, id: string): number {
   const c = carta(id);
   if (c.genere === "creatura") return c.leggendaria ? 60 : 20 + c.pv / 10;
+  if ((c.effetto === "cura" || c.effetto === "cura-tutto") && eventoInVigore(s, "arsura", s.turno + 1)) return 0;
   return 10 + c.costo * 5;
 }
 
@@ -901,7 +924,7 @@ export function mossaIA(s0: StatoDuello, lato: Lato, livello: Livello, piano?: V
   }
   if (s.fase === "scarto") {
     return mosse.reduce((meno, m) =>
-      m.a === "scarta" && meno.a === "scarta" && valoreInMano(g.mano[m.mano]) < valoreInMano(g.mano[meno.mano]) ? m : meno,
+      m.a === "scarta" && meno.a === "scarta" && valoreInMano(s, g.mano[m.mano]) < valoreInMano(s, g.mano[meno.mano]) ? m : meno,
     );
   }
 
