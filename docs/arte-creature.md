@@ -33,8 +33,9 @@ forme che hanno tenuto il nome di prima si salvano con quello (`fiammardo.png`, 
 - **I materiali vengono dai luoghi dell'arcipelago**: cave e forge delle Isole Ardenti, serre e
   torre di rame delle Isole Verdi, porti nella nebbia e biblioteche senza finestre delle Isole
   Scure. È ciò che rende il mondo tuo e non di un altro gioco.
-- **La creatura si disegna da sola, su fondo trasparente**; misura, linea di terra e sfondo li mette
-  uno script. Così la scala della potenza è esatta su tutti gli 81 disegni, non affidata al caso.
+- **La creatura si disegna da sola, su un fondo di tinta unita che poi si toglie**; misura, linea di
+  terra e sfondo li mette uno script. Così la scala della potenza è esatta su tutti gli 81 disegni,
+  non affidata al caso.
 
 ![La scala della potenza e le tre vie](arte/scala-e-vie.svg)
 
@@ -161,7 +162,7 @@ di uno spirito sta fra il secondo e il terzo: è la sua forma finale, e deve sem
 |---|---|---|---|---|
 | **Proporzioni** | testa grande quanto il corpo | testa ¼ dell'altezza; le bestie già adulte e massicce | eroiche, testa piccola; le bestie raddoppiano la massa | monumentale |
 | **Sagoma** | cerchi, tutto morbido, 1–2 sporgenze | i primi angoli, 3–4 sporgenze | domina la forma della via, 5 o più sporgenze | tutte, con una simmetria solenne |
-| **Cosa si aggiunge — umanoidi** | solo i materiali del tipo | un oggetto fatto a mano (un'arma, un attrezzo, una protezione) | equipaggiamento completo, con bordi di metallo | oro, gemme, rune |
+| **Cosa si aggiunge — umanoidi** | solo i materiali del tipo | un oggetto fatto a mano (un'arma, un attrezzo, una protezione) | equipaggiamento completo, con bordi di metallo | oro, gemme, incisioni geometriche |
 | **Cosa si aggiunge — bestie** | — | armi naturali: corna, piastre, spine, creste | il corpo diventa un pezzo di paesaggio (falò, bosco, frana, scogliera), e si vede l'abilità | |
 | **Cosa si aggiunge — spiriti** | un nucleo che brilla appena | il nucleo pieno, una parte in più (un anello, una cresta), il fenomeno che comincia (vortice, onda, banco di nebbia) | | |
 | **Energia** | un luccichio | un effetto locale (mani, coda, arma) | aura, particelle, il suolo che reagisce | il luogo diventa l'elemento |
@@ -189,12 +190,13 @@ della base, più grande e più piena, e mostra la sua abilità (§7).
 | **Postura** | in avanti, asimmetrica, in movimento | larga, simmetrica, piantata | leggera, sollevata, un gesto che lancia |
 | **Cosa porta** | lame, artigli, punte, rostri | scudi **rettangolari**, gusci, piastre | uno strumento: lanterna, mantice, ampolla, campanaccio, astrolabio |
 | **Materiali** | ferro brunito, ossidiana, osso | pietra, corteccia, guscio, piombo | vetro, stoffa, carta, legno lavorato |
-| **Effetti** | scie e schegge che vanno **in avanti** | barriere, polvere che si posa | anelli, orbite, nebbie, fili di luce |
+| **Effetti** | scie e schegge che vanno **in avanti** | barriere, particelle che si posano (polvere, cenere, brina) | anelli, orbite, nebbie, fili di luce |
 | **Luce** | controluce duro, di taglio | frontale, piena | emessa dallo strumento che tengono |
 
 **Tre controlli**: una forma Aggro non è mai calma e non ha niente in orbita (quello che lancia va
-in avanti); una forma Control non sembra mai offensiva (se ha punte, stanno su un muro); una forma
-Utility ha sempre uno strumento o un cerchio.
+in avanti; gli anelli di Volticchio non contano, sono il suo corpo); una forma Control non sembra
+mai offensiva (se ha punte, stanno su un muro); una forma Utility ha sempre uno strumento o un
+cerchio.
 
 ## 6. Il riquadro della carta
 
@@ -211,6 +213,9 @@ Utility ha sempre uno strumento o un cerchio.
   bestie tengono la testa sull'asse centrale, non a un'estremità del corpo.
 - **Tutte girate verso il bordo sinistro, con la luce che arriva dal lato verso cui guardano.** Così
   un'immagine uscita girata dall'altra parte si specchia e resta giusta.
+- **I tratti che stanno da una parte sola si dicono «dal lato di chi guarda» o «dal lato lontano»**,
+  mai destra e sinistra (la candela di Penombra, la spalla grossa di Basaltino): così anche
+  specchiati restano giusti.
 - **Leggibile a 32 px e dentro il cerchio**: forme grandi, figura chiara su fondo scuro o viceversa,
   nessun dettaglio minuscolo che regga da solo il disegno.
 - Niente testo, lettere o cornici dentro l'illustrazione: quelle sono della carta.
@@ -245,17 +250,17 @@ secco color ruggine coi bordi che covano la brace (arancio vivo che sfuma nel ro
 ciuffo di muschio con le punte accese, **non una fiamma**; occhi grandi color ambra; manine con
 artigli di brace (*Graffio rovente*). Sempre a metà di un saltello, con due o tre scintille dietro.
 
-**Segni che restano:** il corpo di muschio che cova la brace, il ciuffo dalle punte accese (diventa
-cresta, poi corona), gli occhi d'ambra.
+**Segni che restano:** il corpo di muschio che cova la brace, il ciuffo dalle punte accese (nella
+via Aggro diventa cresta, poi corona; nella Utility le punte brillano bianche), gli occhi d'ambra.
 
 | Id (file) | Attacco | Com'è |
 |---|---|---|
 | `fiammardo` (aggro 1) | Rogo ardente | Spadaccino d'esca, più alto e asciutto: un attizzatoio di ferro usato come stocco, la punta rovente; bracciali di cuoio bruciacchiato; il ciuffo è una cresta tirata all'indietro. Affondo basso. |
 | `fiammagno` (aggro 2) | Corona ardente | Il re della fiamma, l'unica corona del gioco: il corpo d'esca arde a fiamma piena sotto piastre di ferro brunito con i ribattini; una corona di cinque braci vive; un grande attizzatoio-alabarda a uncino, rovente sul filo; spallacci di ferro a punta; schegge di brace che piovono in avanti. |
-| `favillo-control-1` | Scorza di brace | Il muschio si è indurito in una crosta di carbone a lastre squadrate, giunture accese; uno scudo rettangolare di carbone; gambe larghe. |
+| `favillo-control-1` | Scorza di brace | Lastre squadrate di crosta di carbone coprono il corpo di muschio come un'armatura, con le giunture accese; il muschio si vede ancora fra le lastre e in testa (tutto carbone sarebbe il bambino di carbone del §9); uno scudo rettangolare di carbone; gambe larghe. |
 | `favillo-control-2` | Mantello di fiamme | Alta e squadrata come la porta di un forno: un mantello di fiamme ferme tenuto chiuso davanti come un muro; le lingue puntano in fuori, chi colpisce si brucia. |
 | `favillo-utility-1` | Fumo negli occhi | Burlone con un mantice da forgia sotto il braccio: soffia anelli di fumo che girano; sguardo furbo. |
-| `favillo-utility-2` | Fiamma che guida | La guida: figura slanciata d'esca con una lanterna di ferro e vetro in cima a un'asta, dentro una fiamma bianca e ferma; il ciuffo si è fatto una fiammella quieta. |
+| `favillo-utility-2` | Fiamma che guida | La guida: figura slanciata d'esca con una lanterna di ferro e vetro in cima a un'asta, dentro una fiamma bianca e ferma; le punte del ciuffo brillano bianche e ferme (una fiammella in testa riaprirebbe la trappola del §9). |
 
 #### Tizzone — bestia
 *«Un pezzo di legno che ha deciso di non spegnersi mai. Scalda le tasche d'inverno.»*
@@ -271,7 +276,7 @@ bocca-focolare, il filo di fumo.
 
 | Id (file) | Abilità | Com'è |
 |---|---|---|
-| `tizzone-risveglio` | Focolare | Il falò che cammina: sulla schiena una catasta di ceppi che arde a fiamma alta, la corteccia spaccata lungo gli anelli con l'interno bianco-giallo, il fumo diventato una colonna. Intorno alle zampe, sul terreno, un cerchio di braci calde: il focolare a cui si scaldano le altre creature Brace. |
+| `tizzone-risveglio` | Focolare | Il falò che cammina: sulla schiena una catasta di ceppi che arde a fiamma alta, la corteccia spaccata lungo gli anelli con l'interno bianco-giallo, il fumo diventato un pennacchio corto e denso. Intorno alle zampe un cerchio di braci calde: il focolare a cui si scaldano le altre creature Brace. |
 
 #### Cenerino — spirito
 *«Lascia una scia grigia ovunque passi. Le braci sulla pancia si riaccendono quando ride.»*
@@ -280,13 +285,15 @@ bocca-focolare, il filo di fumo.
 mezzo tre braci a triangolo che si accendono quando ride, due occhietti di brace; la punta del
 ricciolo si sbriciola in una scia di cenere.
 
-**Segni che restano:** le tre braci, il ricciolo che sale, la scia che si sbriciola.
+**Segni che restano:** le tre braci a triangolo, gli occhietti di brace, il grigio caldo della cenere.
+Il ricciolo che sale e la scia che si sbriciola sono della base: ognuna delle tre forme finali li
+trasforma (braccia di fumo, torre, nube).
 
 | Id (file) | Attacco | Com'è |
 |---|---|---|
-| `cenerino-aggro-1` | Pioggia di scintille | Uno spettro di cenere alto e affilato, piegato in avanti come una fiammata: il ricciolo si è aperto in due braccia di fumo che scagliano manciate di scintille in avanti. |
-| `cenerino-control-1` | Coltre di cenere | Una carbonaia viva: cenere pressata in una torre squadrata, la crosta sopra, gli occhi in una fessura e le tre braci che brillano dentro come finestre. Pesante e immobile. |
-| `ceneraccio` (utility 1) | Nube di cenere | Una nube di cenere assonnata che galleggia, palpebre pesanti, con un anello di fumo che le gira intorno come un'aureola; le braci abbassate come lumini da notte. |
+| `cenerino-aggro-1` | Pioggia di scintille | Una colonna di cenere alta e affilata, piegata in avanti come una fiammata: il ricciolo si è aperto in due braccia di fumo che scagliano manciate di scintille in avanti. |
+| `cenerino-control-1` | Coltre di cenere | Una carbonaia viva: cenere chiara pressata in un blocco tozzo dai lati squadrati, la crosta sopra, gli occhi in una fessura e le tre braci che brillano dentro, dalle crepe (una torre con le finestre si leggerebbe come un edificio). Pesante e immobile. |
+| `ceneraccio` (utility 1) | Nube di cenere | Una nube di cenere assonnata che galleggia, palpebre pesanti, con un anello di fumo che le gira intorno a metà corpo; le braci abbassate come lumini da notte. |
 
 ### Germoglio
 
@@ -295,8 +302,8 @@ ricciolo si sbriciola in una scia di cenere.
 
 **Base.** Un bradipo adulto, grande e pesante, **seduto**, col pelo di muschio dove crescono
 felcine e licheni: mascherina scura intorno agli occhi assonnati, braccia lunghissime con tre
-artigli ricurvi per mano, una liana per coda (*Frustata*). Sulla schiena un ventaglio di
-foglioline di mimosa sensitiva, aperto al sole, che si chiude di scatto quando lo tocchi. Lento,
+artigli ricurvi per mano, una liana per coda (*Frustata*). Dalla schiena sale un ventaglio di
+foglioline di mimosa sensitiva, sopra le spalle e dietro la testa, aperto al sole, che si chiude di scatto quando lo tocchi. Lento,
 ma nessuno lo sposta.
 
 **Segni che restano:** il ventaglio di mimosa, la mascherina, i tre artigli, il pelo di muschio,
@@ -304,7 +311,7 @@ lo stare seduto.
 
 | Id (file) | Abilità | Com'è |
 |---|---|---|
-| `muschietto-risveglio` | Fotosintesi | Sveglio, finalmente, ma sempre seduto: gli occhi sono aperti e verdi dentro la mascherina, il ventaglio di mimosa è spalancato dietro di lui, largo quanto lui, come una vela che beve il sole. Il pelo è fiorito di fiorellini bianchi e piumini rosa; intorno spuntano germogli, e fiocchi di luce verde volano verso le altre creature Germoglio. Visto dal basso, come un gigante sereno. |
+| `muschietto-risveglio` | Fotosintesi | Sveglio, finalmente, ma sempre seduto: gli occhi sono aperti e verdi dentro la mascherina, il ventaglio di mimosa è spalancato dietro di lui, largo quanto lui, come una vela che beve il sole. Il pelo è fiorito di fiorellini bianchi e piumini rosa, ne spuntano germogli, e dal ventaglio salgono fiocchi di luce verde: vanno alle altre creature Germoglio. Visto dal basso, come un gigante sereno. |
 
 #### Felcina — umanoide
 *«Leggera come una foglia: il vento la sposta da un bosco all'altro.»*
@@ -319,9 +326,9 @@ piedi che non toccano terra.
 | Id (file) | Attacco | Com'è |
 |---|---|---|
 | `felcina-aggro-1` | Foglia lama | Giovane schermitrice con uno stocco a forma di foglia, fronde tirate indietro, spalline di foglie. |
-| `felcina-aggro-2` | Fronda tagliente | Maestra di lama con una grande falce-fronda seghettata che passa gli scudi, armatura di fronde a strati, frange di felce; fendente in pieno movimento. |
-| `felcina-control-1` | Scudo di felce | Scudiera con un grande scudo rettangolare di fronde intrecciate, una spirale incisa al centro; postura salda. |
-| `felcina-control-2` | Rugiada del mattino | Dietro un pavese alto quanto lei, di fronde intrecciate e coperto di gocce di rugiada che curano; piedi piantati, larga. |
+| `felcina-aggro-2` | Fronda tagliente | Maestra di lama con una grande falce-fronda seghettata dal filo pesante (uno scudo disegnato sarebbe il segno del Control, §5), armatura di fronde a strati, frange di felce; fendente in pieno movimento. |
+| `felcina-control-1` | Scudo di felce | Scudiera con un grande scudo rettangolare di fronde intrecciate, una spirale incisa al centro; sospesa appena sopra il suolo, in posizione salda. |
+| `felcina-control-2` | Rugiada del mattino | Dietro un pavese alto quanto lei, di fronde intrecciate e coperto di gocce di rugiada che curano; sospesa appena sopra il suolo, larga e salda. |
 | `frondosa` (utility 1) | Spore soporifere | Erborista dei boschi dalla chioma di fronde rigogliosa, con un incensiere di vimini che spande spore assonnate; occhi sognanti. |
 | `felcina-utility-2` | Polline urticante | Strega del polline: cappello a tesa larga fatto di un fiore e di una fronda; in mano un pennello enorme con le setole di stami, che scuote nell'aria nubi di polline giallo-verde che pungono; sorriso dispettoso. |
 
@@ -332,12 +339,13 @@ piedi che non toccano terra.
 le ghiande: **in ogni buco è infilata una ghianda**. Due occhi verdi luminosi in un nodo del legno,
 braccia di rametto, un germoglio in cima. Cammina sfilandosi ghiande dal corpo e piantandole.
 
-**Segni che restano:** i buchi con le ghiande, gli occhi verdi nel nodo, il germoglio in cima.
+**Segni che restano:** i buchi con le ghiande, gli occhi verdi nel nodo, il germoglio in cima (nella
+via Aggro diventa una cresta, nella Control una chioma).
 
 | Id (file) | Attacco | Com'è |
 |---|---|---|
 | `ghiandino-aggro-1` | Ghianda rabbiosa | Furioso e cresciuto: si strappa una ghianda grossa come un masso e la brandisce come una mazza; il germoglio è diventato una cresta di foglie dentellate. |
-| `quercione` (control 1) | Radici profonde | Quercia tozza e larga: tronco per corpo, radici piantate nel terreno, chioma di foglie; le ghiande nei buchi sembrano borchie. |
+| `quercione` (control 1) | Radici profonde | Quercia tozza e larga: tronco per corpo, radici grosse aperte come piedi e tutte in vista, una chioma bassa e piatta; le ghiande nei buchi sembrano borchie. Radici piantate vorrebbero dire terra da ritagliare, e un albero alto con la faccia è l'albero parlante di cento storie. |
 | `ghiandino-utility-1` | Ritorno al seme | Regge una ghirlanda di rami che gira al contrario: dentro, le foglie tornano gemme e le gemme semi. |
 
 ### Pietra
@@ -348,7 +356,8 @@ braccia di rametto, un germoglio in cima. Cammina sfilandosi ghiande dal corpo e
 **Base.** Un porcellino di terra di pietra grande come un cinghiale: dorso **ad arco** fatto di sette
 fasce di arenaria color sabbia, bordate d'ardesia e coi segni dello scalpello; la testa sporge
 davanti, sopra il guscio, con due antenne corte coi sassolini in punta; tante zampe corte sotto.
-Va piano, ma niente lo ferma; per attaccare si chiude a palla e rotola (*Rotola*).
+Va piano, ma niente lo ferma; per attaccare si chiude a palla e rotola (*Rotola*). Si disegna di lato, col corpo piegato a C
+perché la testa arrivi al centro: visto davanti sarebbe la cupola del §9.
 
 **Segni che restano:** le sette fasce, le antenne coi sassolini, la testa davanti al guscio.
 
@@ -361,7 +370,7 @@ Va piano, ma niente lo ferma; per attaccare si chiude a palla e rotola (*Rotola*
 
 **Base.** Uno spiritello fatto di poche colonne esagonali di basalto **nero-blu** impilate; in mezzo
 al petto una crepa da cui filtra un bagliore tiepido, ambrato; gli occhi in una fessura più scura;
-una spalla più grossa dell'altra (*Spallata*). Il bagliore resta tenue: qui comanda la crosta.
+la spalla dal lato di chi guarda più grossa dell'altra (*Spallata*). Il bagliore resta tenue: qui comanda la crosta.
 
 **Segni che restano:** gli esagoni, il cuore tiepido nella crepa, la spalla grossa.
 
@@ -378,16 +387,16 @@ una spalla più grossa dell'altra (*Spallata*). Il bagliore resta tenue: qui com
 come i ciottoli di un greto, una vena di quarzo bianco che gli attraversa il viso, una fascia di
 giunco in vita. In mano un sasso piatto, pronto per un rimbalzello.
 
-**Segni che restano:** la vena di quarzo, la pelle a chiazze lucida, la fascia di giunco, il sasso
-piatto.
+**Segni che restano:** la vena di quarzo, la pelle a chiazze lucida, la fascia di giunco; il sasso
+piatto resta nella via Utility, che ci gioca.
 
 | Id (file) | Attacco | Com'è |
 |---|---|---|
-| `macigno` (aggro 1) | Rabbia di roccia | Lottatore massiccio fatto di massi tondi saldati, pugni enormi, faccia arrabbiata; la vena di quarzo si incrina. |
+| `macigno` (aggro 1) | Rabbia di roccia | Lottatore massiccio fatto di massi tondi saldati, pugni enormi, polsi fasciati di giunco intrecciato, faccia arrabbiata; la vena di quarzo si incrina. |
 | `ciottolo-aggro-2` | Valanga furiosa | Berserker colossale che scaglia massi in avanti a due mani, crepe di furia su tutto il corpo. |
 | `ciottolo-control-1` | Pelle di selce | Corazza a lastre squadrate di selce scheggiata, come un muro di pietre focaie; braccia incrociate in guardia; chi lo colpisce fa scintille. |
 | `ciottolo-control-2` | Scorza di fiume | Un bastione: ciottoli levigati fusi in un'armatura squadrata e pesante, l'acqua che gli scorre addosso, giunchi. |
-| `ciottolo-utility-1` | Rimbalzo | Acrobata snello a metà di un rimbalzello sull'acqua, coi cerchi che si allargano. |
+| `ciottolo-utility-1` | Rimbalzo | Acrobata snello a metà di un salto elastico, un sasso piatto per mano, l'acqua che gli gocciola dai piedi. Niente superficie d'acqua: sarebbe un pavimento, e il ritaglio non la regge. |
 | `ciottolo-utility-2` | Pietre del guado | Alto e concentrato, fa galleggiare davanti a sé una fila di pietre piatte che girano piano, come un ponte che si costruisce da solo. |
 
 ### Tuono
@@ -399,31 +408,33 @@ piatto.
 in cinque punte a stella, tunica color ciano con l'orlo a zig-zag, occhialoni dal bordo di rame
 sulla fronte, guanti isolanti troppo grandi, una scintilla fra le dita (*Scossa*).
 
-**Segni che restano:** le cinque punte dei capelli, gli occhialoni, lo zig-zag.
+**Segni che restano:** i capelli bianco-ciano dritti (cinque punte; nella via Aggro una cresta), gli
+occhialoni, lo zig-zag.
 
 | Id (file) | Attacco | Com'è |
 |---|---|---|
 | `saettone` (aggro 1) | Lampo a zig-zag | Lanciere giovane in corsa con una lancia-parafulmine dalla punta di rame, scie a zig-zag, i capelli come una cresta di lampi. |
 | `scattino-aggro-2` | Saetta che trapassa | Campione delle tempeste: armatura di verderame con bobine di rame ai polsi, lancia lunghissima bianca incandescente in affondo, i capelli diventati una cresta a parafulmine, una scia di nube alle spalle. |
-| `scattino-control-1` | Scarica che spegne | Ingegnere della messa a terra dietro un grande scudo rettangolare fatto di isolatori di vetro (i dischi dei tralicci). |
-| `scattino-control-2` | Campo statico | Il generatore vivente: armatura a bobine, spallacci a bobina, una cupola d'energia visibile intorno, stivali piantati. |
+| `scattino-control-1` | Scarica che spegne | Ingegnere della messa a terra dietro un grande scudo rettangolare fatto di dischi isolanti impilati, color vetro verde chiaro ma dipinti pieni (§10.3). |
+| `scattino-control-2` | Campo statico | Il generatore vivente: armatura a bobine, spallacci a bobina, stivali larghi; fra le bobine degli spallacci e quelle degli stivali, una gabbia squadrata di archi statici che crepitano (una cupola sarebbe tonda, cioè Utility). |
 | `scattino-utility-1` | Scossa stordente | Burlone con una dinamo a manovella sulla schiena e una bacchetta che sprizza scintille, occhialoni calati. |
-| `scattino-utility-2` | Fulmine e via | Il postino della tempesta: stivali alati, una borsa piena di buste sigillate, entra ed esce in una scia di luce. |
+| `scattino-utility-2` | Fulmine e via | Il postino della tempesta: stivali alati, una borsa piena di buste sigillate e senza scritte; corre così veloce che si lascia dietro una scia di luce. |
 
 #### Volticchio — spirito
 *«Gira su se stesso per caricarsi. Se gira troppo, gli viene il capogiro.»*
 
 **Base.** Una sfera armillare viva: un nucleo tondo di luce ciano con due occhi, avvolto da due
-anelli sottili che girano (rame solo sui perni). Se gira troppo, gli occhi diventano due spirali.
+anelli sottili che girano (rame solo sui perni). Se gira troppo, gli occhi diventano due spirali (si racconta, non si disegna: il disegno lo
+prenderebbe alla lettera).
 
 **Segni che restano:** gli anelli (due da base, tre nella forma finale), il nucleo con gli occhi,
 le linee di rotazione.
 
 | Id (file) | Attacco | Com'è |
 |---|---|---|
-| `volticchio-aggro-1` | Anello elettrico | Gli anelli diventano aureole seghettate ed elettrificate; scintille sparate in avanti. |
-| `volticchio-control-1` | Assorbi corrente | Condensatore vivente: anelli ispessiti di vetro isolante e bobine; attira i fulmini dentro di sé. |
-| `anellampo` (utility 1) | Luce per i viandanti | Sfera armillare elegante a tre anelli incisi con le tacche di una bussola, che emette un fascio di luce come un faro. |
+| `volticchio-aggro-1` | Anello elettrico | Tre anelli, diventati aureole seghettate ed elettrificate, inclinate in avanti, che girano intorno al nucleo; scintille sparate in avanti. |
+| `volticchio-control-1` | Assorbi corrente | Condensatore vivente: tre anelli ispessiti di isolante color vetro verde chiaro, dipinti pieni, con le bobine; archi di fulmine corti gli si avvolgono nel nucleo. |
+| `anellampo` (utility 1) | Luce per i viandanti | Sfera armillare elegante a tre anelli incisi con tacche senza scritte, che proietta in avanti, dal nucleo, un cono di luce corto (un fascio lungo uscirebbe dal riquadro). |
 
 #### Nembino — bestia
 *«Una nuvoletta che brontola. Se è di cattivo umore, piove solo su di te.»*
@@ -437,7 +448,7 @@ Permaloso.
 
 | Id (file) | Abilità | Com'è |
 |---|---|---|
-| `nembino-risveglio` | Piove su di te | La pelle si è fatta grigio ardesia e le corna sfrigolano. La gobba è un nembo a incudine, e un pezzo se n'è staccato: galleggia davanti a lui, sopra il lato dell'avversario, e ci piove sopra a dirotto, coi fulmini. Piove solo su di te. |
+| `nembino-risveglio` | Piove su di te | La pelle si è fatta grigio ardesia e le corna sfrigolano. La gobba è un nembo alto dalla cima piatta, e una nuvoletta, legata alla gobba da una scia, pende davanti alle corna: sotto, una colonna corta di pioggia e un fulmine, fino all'altezza degli zoccoli. Piove solo su di te. |
 
 ### Marea
 
@@ -445,15 +456,15 @@ Permaloso.
 *«Una goccia che non si asciuga mai. Lascia piccole pozzanghere dove dorme.»*
 
 **Base.** Un'onda piccola che si arriccia su se stessa: sagoma **a virgola**, corpo blu pieno; solo
-la cresta di schiuma è trasparente come vetro. Nella curva una perla che brilla come un cuore, due
+la cresta di schiuma sembra vetro (verde acqua pallido coi riflessi bianchi, ma dipinta piena: §10.3). Nella curva una perla che brilla come un cuore, due
 occhi tondi, e sotto, sempre, una pozzanghera coi cerchi. Nessun tratto umano, in nessuna forma.
 
-**Segni che restano:** la curva a virgola, la perla nella curva, la cresta di schiuma, la
-pozzanghera.
+**Segni che restano:** la perla, i due occhi tondi, la cresta di schiuma, la pozzanghera. La curva
+a virgola è della base: la forma finale la trasforma (onda alta, pozza, gorgo).
 
 | Id (file) | Attacco | Com'è |
 |---|---|---|
-| `ondalta` (aggro 1) | Alta marea | Un'onda alta che si impenna in avanti, la cresta di schiuma lunga come una criniera, la perla più grande e accesa; spruzzi e conchiglie lanciati davanti. |
+| `ondalta` (aggro 1) | Alta marea | Un'onda alta che si impenna in avanti, la lunga cresta di schiuma tirata all'indietro, la perla più grande e accesa; spruzzi e conchiglie lanciati davanti. |
 | `ondina-control-1` | Acqua che ristora | Una pozza di scoglio viva, larga e squadrata, coi bordi di roccia: dentro, acqua luminosa che cura; l'onda riposa. |
 | `ondina-utility-1` | Risacca | Un gorgo: l'onda si avvolge in un anello che risucchia all'indietro. |
 
@@ -468,25 +479,25 @@ bolla (*Bolla*). Lento, ma pesa come uno scoglio.
 
 | Id (file) | Abilità | Com'è |
 |---|---|---|
-| `corallina-risveglio` | Pesciolini pulitori | Sul dorso una vera barriera corallina, con anemoni e ventagli di mare; intorno un banco di pesciolini pulitori che le gira attorno in un grande anello e si allunga verso le altre creature Marea. Bolle, luce che filtra dall'alto. |
+| `corallina-risveglio` | Pesciolini pulitori | Sul dorso una vera barriera corallina, con anemoni e ventagli di mare; intorno un banco di pesciolini pulitori che le gira attorno in un anello stretto: sono loro che vanno a pulire le altre creature Marea, ma nel disegno restano vicini (un nastro lungo uscirebbe dal riquadro). Bolle che salgono. |
 
 #### Medusella — umanoide
 *«Trasparente come il vetro: la vedi solo quando la luce la attraversa.»*
 
 **Base.** Una bambina della caravella portoghese: in testa il galleggiante a cresta, una vela
-trasparente come vetro che si accende quando la luce la attraversa (da lontano si vede solo quella);
+che sembra vetro, verde acqua pallido coi riflessi bianchi e un bagliore dentro, ma dipinta piena (§10.3);
 il corpo è pieno, blu profondo; tentacoli a nastro blu e corallo come gonna; un pungiglione color
 corallo, sottile come uno spillo.
 
-**Segni che restano:** la cresta-vela trasparente, i tentacoli blu e corallo, il pungiglione.
+**Segni che restano:** la cresta-vela color vetro, i tentacoli blu e corallo, il pungiglione.
 
 | Id (file) | Attacco | Com'è |
 |---|---|---|
-| `medusella-aggro-1` | Tentacolo fulmineo | Schermitrice che frusta un tentacolo come una spada-frusta, velocissima. |
+| `medusella-aggro-1` | Tentacolo fulmineo | Schermitrice con un paramano di conchiglia bianca sul braccio, che frusta un tentacolo come una spada-frusta, velocissima. |
 | `medusella-aggro-2` | Pioggia di filamenti | La cresta-vela è diventata grande come una vela di barca; da lì scaglia in avanti una pioggia di filamenti urticanti. |
-| `medusella-control-1` | Pelle urticante | La cresta si è fatta spessa come un elmo-scudo, con una frangia urticante tutto intorno; postura chiusa. |
-| `medusella-control-2` | Abbraccio di tentacoli | Piantata, con la cresta alta come uno stendardo e i tentacoli tesi come una rete da pesca che trattiene. |
-| `medusalta` (utility 1) | Veleno lento | Alchimista della caravella: la cresta come un cappello, tentacoli come vesti, una boccia di vetro dove gira lento un veleno color corallo. |
+| `medusella-control-1` | Pelle urticante | La cresta si è fatta un elmo-scudo alto e piatto, a forma di pinna, con la frangia urticante solo sul bordo in basso; postura chiusa. |
+| `medusella-control-2` | Abbraccio di tentacoli | Piantata, con la cresta alta come uno stendardo e i tentacoli tesi e incrociati in un graticcio largo che trattiene. |
+| `medusalta` (utility 1) | Veleno lento | Alchimista della caravella: la cresta come un cappello, tentacoli come vesti, una ciotola larga e bassa di vetro smerigliato dove gira lento un veleno color corallo. |
 | `medusella-utility-2` | Abbraccio urticante | Tiene alto sopra la testa un cerchio di tentacoli che gira, come un girotondo urticante. |
 
 ### Ombra
@@ -496,37 +507,39 @@ corallo, sottile come uno spillo.
 
 **Base.** Una lucertola-marionetta delle ombre cinesi, lunga come un cane, sinuosa: sagoma piatta di
 carta viola inchiostro, ritagliata, con i perni d'argento alle giunture; creste di carta strappata
-sulla schiena; gli occhi sono due fori a mezzaluna da cui passa la luce di candela; coda
-arricciata. Sempre pronta a balzare da un angolo buio.
+sulla schiena; gli occhi sono due fori a mezzaluna pieni di luce gialla di candela (fori veri verrebbero ritagliati); coda
+arricciata. Sempre pronta a balzare da un angolo buio. Si disegna **di profilo e piatta**, con la
+testa alzata sopra il centro: di tre quarti smetterebbe di essere una marionetta.
 
 **Segni che restano:** i perni alle giunture, gli occhi-foro di luce, la coda arricciata, la
 piattezza da carta.
 
 | Id (file) | Abilità | Com'è |
 |---|---|---|
-| `fosco-risveglio` | Ombra qualsiasi | La marionetta è cresciuta e le giunture si sono moltiplicate. Dietro di lei, proiettata sul muro, un'ombra enorme fatta di molte bestie sovrapposte (corna, ali, code, nessuna intera): nessuno sa più dove colpirla, e le creature Ombra non hanno debolezza. |
+| `fosco-risveglio` | Ombra qualsiasi | La marionetta è cresciuta e le giunture si sono moltiplicate. Dietro di lei, attaccata ai suoi piedi, una sagoma scura enorme e piatta fatta di molte bestie sovrapposte (corna, ali, code, nessuna intera): nessuno sa più dove colpirla, e le creature Ombra non hanno debolezza. |
 
 #### Nebbiolo — spirito
 *«Compare all'alba nelle valli e svanisce appena il sole scalda l'aria.»*
 
-**Base.** Un velo di nebbia basso e **orizzontale**, lilla pallido che sfuma nel rosa dell'alba, due
+**Base.** Un velo di nebbia densa, basso e **orizzontale**, dipinto come una forma piena, lilla pallido che sfuma nel rosa dell'alba, due
 occhi calmi a mezzaluna, cristalli di brina sui bordi (*Tocco gelido*); scivola rasoterra.
 
-**Segni che restano:** la forma a velo orizzontale, i cristalli di brina, gli occhi a mezzaluna, il
-lilla-rosa dell'alba.
+**Segni che restano:** i cristalli di brina, gli occhi a mezzaluna, il lilla-rosa dell'alba. Il velo
+basso e orizzontale è della base e della via Aggro.
 
 | Id (file) | Attacco | Com'è |
 |---|---|---|
-| `nebbiolo-aggro-1` | Brina rabbiosa | Il velo si rapprende in spuntoni di ghiaccio che puntano in avanti, rasoterra come un branco che carica; occhi arrabbiati, artigli di brina. |
-| `nebbiolo-control-1` | Foschia gelida | La nebbia si alza in una colonna squadrata di gelo, come una porta di ghiaccio. |
-| `caligine` (utility 1) | Foschia | Lunghi veli che girano in tondo come in una danza; dentro, figure che si confondono. |
+| `nebbiolo-aggro-1` | Brina rabbiosa | Il velo si rapprende in spuntoni di ghiaccio che puntano in avanti, rasoterra, in un'ondata di brina; occhi arrabbiati, artigli di brina. |
+| `nebbiolo-control-1` | Foschia gelida | La nebbia si rapprende in una lastra squadrata di brina, larga quanto alta, con gli occhi calmi al centro (una colonna si leggerebbe come una figura in piedi, §9). |
+| `caligine` (utility 1) | Foschia | Lunghi nastri di nebbia, pieni, che girano in ampi cerchi intorno ai due occhi a mezzaluna; dentro, bagliori di brina. |
 
 #### Penombra — umanoide
 *«Abita il confine fra luce e buio, dove le cose non sono né l'una né l'altro.»*
 
-**Base.** Una figurina col **viso scoperto**, metà illuminato e metà in ombra: sulla spalla porta un
-mozzicone di candela acceso, e la parte in luce disegna una mezzaluna. Una mano normale e l'altra
-più grande, fatta d'ombra (*Mano d'ombra*). Abito metà chiaro e metà scuro. Niente maschera, niente
+**Base.** Una figurina col **viso scoperto**, metà illuminato e metà in ombra: sulla spalla dal lato di chi
+guarda porta un mozzicone di candela acceso, e la sua luce cade sulla metà vicina del viso in una mezzaluna sottile. La mano
+vicina è normale, quella dal lato lontano più grande, fatta d'ombra (*Mano d'ombra*). Abito metà
+giallo candela e metà viola scuro. Niente maschera, niente
 cappuccio.
 
 **Segni che restano:** il viso diviso dalla luce, la candela sulla spalla, la mano d'ombra, la
@@ -534,12 +547,12 @@ mezzaluna.
 
 | Id (file) | Attacco | Com'è |
 |---|---|---|
-| `penombra-aggro-1` | Buio improvviso | Soffia sulla candela: il buio esplode in avanti come una macchia d'inchiostro, e ne esce una lama a mezzaluna. |
+| `penombra-aggro-1` | Buio improvviso | Soffia sulla candela: la fiamma si piega in avanti e il buio esplode come una macchia d'inchiostro che si fa lama a mezzaluna. |
 | `penombra-aggro-2` | Eclissi | Alle spalle un sole nero cerchiato di luce; una falce a doppia mezzaluna; controluce drammatico. |
-| `tenebrone` (control 1) | Notte fonda | Cavaliere oscuro alto, armatura pesante e squadrata; dalla feritoia a mezzaluna dell'elmo esce la luce della candela; guanto d'ombra enorme. |
-| `penombra-control-2` | Catene d'ombra | Il carceriere: ceppi d'ombra e un grande anello di chiavi alla cintura; sulla spalla il mozzicone è diventato un cero alto e dritto, con la cera colata sull'armatura. |
-| `penombra-utility-1` | Tempo all'indietro | Cronomante con un astrolabio-orologio, lancette che girano al contrario intorno a lui. |
-| `penombra-utility-2` | Stelle vicine | L'astronomo dell'Osservatorio: un cannocchiale d'ottone sottobraccio, mappe del cielo che fluttuano, stelle vicinissime intorno. |
+| `tenebrone` (control 1) | Notte fonda | Cavaliere alto in armatura scura, pesante e squadrata; dalla feritoia a mezzaluna dell'elmo esce la luce della candela; sul braccio lontano un guanto d'ombra enorme. |
+| `penombra-control-2` | Catene d'ombra | Il carceriere: ceppi d'ombra e un grande anello di chiavi alla cintura; sulla spalla dal lato di chi guarda il mozzicone è diventato un cero alto e dritto, con la cera colata sull'armatura. |
+| `penombra-utility-1` | Tempo all'indietro | Cronomante con un astrolabio dal quadrante a soli puntini, senza numeri; due lunghe lancette gli girano intorno all'indietro. |
+| `penombra-utility-2` | Stelle vicine | L'astronomo dell'Osservatorio: un cannocchiale d'argento scuro sottobraccio (l'ottone si leggerebbe come oro, che è delle leggendarie), una carta del cielo arrotolata alla cintura, poche stelline accese raccolte intorno alla mano libera (un cielo pieno di stelle diventerebbe uno sfondo). |
 
 ---
 
@@ -552,8 +565,8 @@ boss (valle, grotte, vetta), e il suo disegno **è** quel luogo. Sono le sole co
 *«Un vortice di buio che inghiotte la luce. Si dice dorma sul fondo della valle.»*
 
 Il lupo che inghiotte la luce (dal mito, non da un gioco). Enorme, acciambellato sul fondo della
-valle come una collina; il pelo è un vortice lento di notte, a spirale; scie di luce rubata (stelle,
-i fuochi lontani dei villaggi) si piegano e scorrono verso le fauci; gli occhi sono due pozzi con un anello di
+valle come una collina; il pelo è un vortice lento di notte, a spirale; scie corte di luce rubata (stelle,
+i fuochi lontani dei villaggi) gli girano intorno al muso ed entrano nelle fauci; gli occhi sono due pozzi con un anello di
 luce pallida. Al collo, come un collare, **il bordo di pietra di un pozzo**, intarsiato d'oro antico.
 Inquadratura dal bassissimo, ma la testa resta dentro il riquadro.
 
@@ -565,7 +578,7 @@ Inquadratura dal bassissimo, ma la testa resta dentro il riquadro.
 Il titano della forgia, seduto dentro la montagna: corpo di roccia vulcanica, il petto è una fornace
 con una grata di ferro dietro cui pulsa il cuore fuso (**è l'unico petto-focolare del gioco**); sulle
 spalle due camini che fumano; barba di lava lenta; mani enormi come incudini. Quando respira, la
-grata si accende e le costole si allargano come un mantice. Fasce d'oro antico con rune; tutta la
+grata si accende e le costole si allargano come un mantice. Fasce d'oro antico con incisioni geometriche (le rune verrebbero disegnate come lettere); tutta la
 grotta è arancione.
 
 **Segni:** la grata sul petto, i camini sulle spalle, la barba di lava.
@@ -573,11 +586,13 @@ grotta è arancione.
 #### Tempestra — tuono · attacco *Tempesta perfetta*
 *«Si vede solo dalla vetta, nei giorni di temporale: un lampo che non si spegne.»*
 
-Una creatura di tempesta che plana sopra la vetta: un corpo largo e piatto di nube temporalesca con
-al centro **un foro rotondo, l'occhio del ciclone**, da cui si vede il cielo sereno; quattro ali a
-falce; venature di fulmine ciano sempre accese; coda a frusta che finisce in una forcella di fulmine.
-Lungo la spina, piastre di verderame filettate d'oro, come antichi parafulmini. Vista dal basso,
-dalla vetta.
+Una creatura di tempesta che plana sopra la vetta: un corpo **ad anello** di nube temporalesca
+color ardesia, spesso, attorno a **un foro rotondo, l'occhio del ciclone**, riempito da un disco
+pieno di azzurro chiaro: il cielo sereno, dipinto (un cielo vero sarebbe uno sfondo);
+davanti, una testa piccola con una cresta di nube; quattro ali a falce; venature di fulmine ciano
+sempre accese; una coda di fulmine frastagliata che finisce in una forcella. Lungo il bordo
+esterno, piastre di verderame filettate d'oro, appuntite come antichi parafulmini. Vista dal basso, quasi
+simmetrica.
 
 **Segni:** il foro dell'occhio del ciclone, le quattro ali a falce, le venature sempre accese.
 
@@ -594,12 +609,13 @@ mezzo dice a cosa somigliava la strada ovvia; è una lista di **cose da non fare
 | Ondina | goccia blu con la punta arricciata (lo Slime di Dragon Quest) | onda a virgola con la perla nella curva |
 | Ghiandino | sacco di ghiande che perde (Totoro), fardello enorme (i Korok di Zelda), barba di muschio (l'Albero Deku) | tronchetto bucherellato con le ghiande nei buchi |
 | Muschietto | foglia-ombrello in testa (Totoro) | ventaglio di mimosa sulla schiena |
-| Medusella | medusa di vetro a forma di bambina, velenosa, «matriarca» (Nihilego e Lusamine) | caravella portoghese: cresta-vela trasparente, corpo pieno, niente matriarca |
+| Medusella | medusa di vetro a forma di bambina, velenosa, «matriarca» (Nihilego e Lusamine) | caravella portoghese: cresta-vela color vetro ma dipinta piena, corpo pieno, niente matriarca |
 | Penombra | figurina scura con maschera bianca e cappuccio (Senza Volto, il Cavaliere di Hollow Knight) | viso scoperto diviso dalla luce di una candela |
 | Nembino | lana di nuvola e cornetti, cioè un agnello (Mareep, Wooloo) | pelle liscia di cumulo, muso lungo, gobba-nuvola |
 | Tempestra | uccello del tuono (Zapdos); manta volante (Mantine, Celaray) | corpo ad anello con l'occhio del ciclone come foro, quattro ali a falce |
 | Nebbiolo | spettro di ghiaccio lilla con la corona (Froslass, Shiva) | resta un velo rasoterra anche quando carica: niente figura in piedi, niente corona |
 | Grevo | cupola col musetto che sbuca da sotto (Kabuto) | dorso ad arco, testa davanti al guscio |
+| Grevo risvegliato | insetto corazzato gigantesco con tanti occhi blu luminosi (gli Ohmu di Nausicaä) | resta il porcellino di terra: sette fasce, due antenne coi sassolini, la testa davanti |
 | Vorago | collare di rune spezzato (Fenrir come lo disegnano Final Fantasy e God of War) | il bordo di pietra di un pozzo |
 | Fosco | nero piatto con grandi occhi gialli (gli Heartless di Kingdom Hearts) | marionetta d'ombra viola coi perni, occhi-foro di luce |
 | Corallina risvegliata | banco di pesci che compone una figura (Wishiwashi) | i pesci girano in anello e restano pesci |
@@ -653,18 +669,29 @@ di disegnare, in uno di due modi:
 
 ### 10.3 Il metodo per restare coerenti
 
-1. **La creatura si genera da sola, su fondo trasparente.** Misura (§4), linea di terra, area sicura
-   (§6), ombra a terra e sfondo li mette lo script: così ogni gradino è davvero più grande del
-   precedente in tutti gli 81 disegni, e nessun taglio del gioco li mutila.
+1. **La creatura si genera da sola, su un fondo di tinta unita** (grigio chiaro o antracite, quello
+   che stacca di più dalla creatura), e lo script lo toglie. Il fondo trasparente non si chiede:
+   ChatGPT spesso disegna una finta scacchiera, e Midjourney non ha un modo per averlo. Misura (§4),
+   linea di terra, area sicura (§6), ombra a terra e sfondo li mette lo script: così ogni gradino è
+   davvero più grande del precedente in tutti gli 81 disegni, e nessun taglio del gioco li mutila.
+   Per la stessa ragione le parti di vetro (la vela di Medusella, la cresta di Ondina, gli isolanti
+   di Scattino e di Volticchio, la ciotola di Medusalta) si chiedono **con l'aspetto del vetro ma
+   dipinte piene**: una parte davvero trasparente si porta dietro il fondo, e quando lo script lo
+   toglie diventa un buco. Lo stesso per fumo, nebbia, nuvole e luce: si chiedono **come forme
+   piene, coi bordi netti**, perché una velatura mescola il fondo alla creatura e lo script non sa
+   più dove tagliare. E per lo stesso ritaglio: niente pavimenti, acqua o cielo sotto o dietro la
+   creatura, niente ombra a terra, e gli effetti restano vicini al corpo.
 2. **Gli sfondi li disegno io in codice**, uno per tipo e per gradino della scala: sfumatura con i
    colori della tavola, particelle del tipo (scintille, spore, polvere, archi, bolle, veli),
    l'accenno del luogo. Sono le parti dove il codice basta, e restano uguali per tutta la serie.
 3. **Una linea alla volta, la base per prima.** Si approva la base; ogni evoluzione si genera
-   **allegando l'immagine della base** e chiedendo una versione più vecchia e più forte della stessa
-   creatura, da sola. La forma risvegliata di una bestia si chiede come la stessa creatura,
+   **allegando le immagini già approvate della linea** (la base; per una fase 2 anche la fase 1
+   della stessa via, e a Midjourney solo quella) e chiedendo una versione più vecchia e più forte della stessa creatura, da
+   sola. La forma risvegliata di una bestia si chiede come la stessa creatura,
    cresciuta e al massimo delle forze, con la sua abilità in vista: mai come una specie nuova.
-4. **Lo stesso blocco di stile in testa a ogni prompt**, parola per parola, con la tavola dei colori
-   allegata. Se il blocco cambia, si rifà la prova.
+4. **Lo stesso blocco di stile in ogni prompt**, parola per parola, e così l'inquadratura, il
+   gradino (§4) e la via (§5): in [`prompt-creature.md`](prompt-creature.md) li mette lo script, non
+   una mano che ricopia. Se il blocco cambia, si rifà la prova.
 5. **Le tre fasi approvate di una via diventano il riferimento** per le altre due vie della stessa
    linea.
 6. **Controllo prima di accettare:** prova della sagoma (§4), i tre controlli delle vie (§5), area
@@ -679,94 +706,50 @@ modelli lo prendono alla lettera:
 - «alto due teste»: possono disegnare due teste (si scrive *head as big as the body*);
 - *imp*: porta corna e coda; *triangles*, *blocks*: li disegnano come decorazioni (si scrive
   *angular, pointed silhouette*);
-- *evolve*, *phase 1 form*: spingono verso i mostri tascabili famosi (si scrive *an older,
-  stronger version of the same creature*);
+- *evolve*, *phase 1 form*, *final form*, *legendary*: spingono verso i mostri tascabili famosi
+  (si scrive *an older, stronger version of the same creature*, *an ancient guardian creature*);
 - *awakened*, *mega*, *ultimate form*: spingono verso le megaevoluzioni (per la forma
   risvegliata si scrive *the same creature, fully grown and at full power*);
 - una pelle scura su una figura umana senza dire che non è umana: esce un ragazzino (si scrive
   *elemental creature made of …, not a human*);
-- codici esadecimali e percentuali: ignorati, o disegnati come scritte. Si allega la tavola.
+- *not*, *no*, *without* nel testo per Midjourney: legge la parola e non la negazione («no mask»
+  dà una maschera). Quello che non si vuole va solo nel `--no`, e nel `--no` non va niente che il
+  prompt chiede («a baby animal» toglierebbe anche l'animale: si scrive *a cub*);
+- similitudini con un nome dentro («come un faro», «i fuochi dei villaggi», «come un branco»): il
+  nome si disegna. Si scrive cosa si vede;
+- destra e sinistra: non sopravvivono allo specchio (§6). Si scrive *nearer the viewer*, *far
+  side*, *ahead*;
+- codici esadecimali e percentuali: ignorati, o disegnati come scritte. I colori si dicono a parole;
+  la tavola si allega solo se escono sbagliati.
 
-**Blocco di stile — dipinto (resa B)**
-```text
-Fantasy JRPG unit art, anime style: clean confident line art, cel shading with soft painterly
-gradients, rich saturated colours, strong rim light, crisp readable silhouette.
-Full body, three-quarter view, turned toward the left edge, lit from the side it faces.
-Only this creature, centred, on a transparent background.
-No text, no letters, no logo, no frame, no border.
-```
+**La resa scelta è il dipinto anime** (08/12/2026). I prompt di tutti gli 81 disegni, uno per
+ChatGPT e uno per Midjourney, sono in [`prompt-creature.md`](prompt-creature.md), con la prova da
+cui partire e il modo d'uso. Li scrive [`arte/prompt-creature.mjs`](arte/prompt-creature.mjs)
+dalle schede di questo documento:
 
-**Blocco di stile — pixel art (resa A, con un modello generico)**
-```text
-Detailed 2D pixel art sprite of a fantasy RPG unit: crisp square pixels on a strict grid, limited
-palette, dark coloured outlines (not black), 3-4 tone cel shading with hue-shifted shadows,
-strong rim light.
-Full body, three-quarter view, turned toward the left edge, lit from the side it faces.
-Only this creature, centred, on a transparent background.
-No text, no letters, no frame, no border, no blur.
-```
-Con gli strumenti nati per la pixel art (PixelLab, Retro Diffusion) il prompt è più corto: prima il
-soggetto, sotto le 70 parole, e quello da evitare nel campo apposito.
+- stile, inquadratura, gradini (§4) e vie (§5) sono scritti lì una volta sola, e ogni prompt li
+  ripete parola per parola;
+- il gradino e le immagini da allegare si ricavano dal ruolo della forma, non si scrivono a mano;
+- dove una scheda dà un'espressione sua (Nebbiolo calmo, Ceneraccio assonnato), vince quella;
+- una forma che cambia proprio uno dei segni che restano (il ciuffo di Favillo che diventa corona)
+  dice i suoi: a Midjourney «riconoscibile dal ciuffo» e «una corona al posto del ciuffo»
+  arriverebbero come due ordini opposti;
+- le creature lunghe e basse (quasi tutte le bestie, Nebbiolo, Vorago, Tempestra) si chiedono in
+  orizzontale, e le bestie e le leggendarie di tre quarti davanti, così la testa resta al centro
+  (area sicura, §6); Fosco di profilo e piatto, Tempestra vista da sotto, Grevo di lato col corpo
+  a C (davanti sarebbe la cupola del §9);
+- ogni parte si chiede piena e coi bordi netti, fumo e nebbia compresi, e a Midjourney si toglie
+  sempre l'ombra a terra (tranne alle creature d'Ombra, dove «shadow» è il loro corpo): sono le
+  cose che il ritaglio non regge (§10.3);
+- un fondo per linea, uguale per tutte le sue forme: Midjourney si porta dietro il fondo
+  dell'immagine allegata;
+- le trappole che toccherebbero un tratto voluto (la crosta di carbone di Favillo, i capelli a
+  stella di Scattino) si dicono solo a ChatGPT, che capisce «avoid»;
+- lo script si ferma, senza scrivere niente, se un prompt contiene una delle parole da evitare
+  qui sopra, il nome di un altro gioco, un codice colore o, nel testo per Midjourney, una negazione.
 
-**La prova: Favillo, Fiammardo, Fiammagno.** Dopo il blocco di stile della resa da provare, con
-`arte/tavolozze.png` allegata. Il secondo e il terzo vogliono allegate le immagini approvate prima.
-
-```text
-Fire element. A tiny elemental sprite made of smouldering dry moss: a rust-orange tuft of tinder
-shaped like a small two-legged creature, its edges glowing with embers. On top of its head a tuft
-of moss with glowing tips, not a flame. Big amber eyes, tiny hands with ember claws. Chibi
-proportions, head as big as the body, round soft shapes. Playful, caught mid-hop, a few sparks
-trailing behind. Elemental creature, not a human.
-Avoid: horns, tail, flame on the head, lizard, fox, monkey.
-```
-
-```text
-Draw only the new version, alone: an older, stronger version of this same creature. Keep the same
-rust-orange smouldering moss body, the same amber eyes, the same tuft with glowing tips, now swept
-back like a crest. Slimmer and taller, head about a quarter of its height. It holds an iron fire
-poker like a rapier, the tip red-hot, and wears scorched leather bracers. Low lunge, leaning
-forward, angular pointed silhouette, sparks flying forward. Determined expression. Elemental
-creature, not a human.
-```
-
-```text
-Draw only the new version, alone: the final, most powerful version of this same creature. The same
-smouldering moss body, now burning with full flames under plates of blackened forge iron with
-rivets; the same amber eyes. Heroic proportions, small head. A crown of five living embers. A huge
-iron fire-hook halberd, red-hot along the edge. Jagged, pointed iron pauldrons. Ember
-shards flying forward. Wide attacking stance, angular pointed silhouette, fierce expression, seen
-slightly from below. Elemental creature, not a human.
-```
-
-Per gli strumenti di pixel art, lo stesso soggetto in breve:
-```text
-tiny fire sprite made of smouldering rust-orange moss, glowing ember edges, moss tuft with glowing
-tips on its head, big amber eyes, ember claws, chibi, mid-hop, sparks
-— da evitare: human, horns, tail, flame on head, lizard, fox, text, frame
-```
-
-**Se vuoi provare anche una bestia** (consigliato: sono le più difficili da tenere uguali fra base
-e forma risvegliata), Muschietto e il suo Risveglio:
-
-```text
-Grass element. A big adult sloth whose fur is thick green moss, with tiny ferns and lichens growing
-in it, sitting heavily and upright. A dark mask around sleepy half-closed eyes, very long arms with
-three curved claws on each hand, a vine for a tail. On its back a fan of small mimosa leaflets,
-open to the sun. Calm, heavy, impossible to move. Wild creature, not a human.
-Avoid: leaf on the head, umbrella, tree on the back, lying down, brown fur.
-```
-
-```text
-Draw only the new version, alone: the same creature, fully grown and at full power. The same moss
-sloth with the dark mask and the three curved claws, still sitting upright, now wide awake with
-bright green eyes. The mimosa fan on its back is spread wide open, as wide as its body, like a sail
-drinking the sunlight. Its fur is blooming with small white flowers and pink pom-pom flowers.
-Sprouts rise around it and flakes of green light drift away from it. Seen from below, like a calm
-giant. The same creature, not a new species.
-```
-
-Il pacchetto completo (tutte le forme, nella resa scelta) si genera da queste schede appena è
-scelta la strada.
+Quando cambia una scheda, si cambia la sua voce nello script e lo si rilancia. Il blocco di stile
+della pixel art e i primi prompt di prova sono nel commit `b065018`.
 
 ### 10.5 Strumenti
 
@@ -781,8 +764,12 @@ scelta la strada.
 
 ### 10.6 Dopo il disegno
 
-- **Composizione**: lo script porta la creatura alla misura della sua fase, la mette sulla linea di
-  terra, aggiunge ombra e sfondo e salva 678×430 (o la carta intera, secondo il §10.2).
+- **Composizione**: lo script toglie il fondo, gira verso sinistra le immagini uscite al contrario,
+  porta la creatura alla misura della sua fase (si misura il corpo: le scintille staccate non
+  contano, sennò la rimpicciolirebbero), la mette sulla linea di terra (chi galleggia un po' più
+  su, con l'ombra staccata: Felcina e tutte le sue forme, Cenerino, `cenerino-aggro-1` e
+  Ceneraccio, Volticchio e le sue forme, `favillo-utility-2`, Tempestra), aggiunge ombra e
+  sfondo e salva 678×430 (o la carta intera, secondo il §10.2).
 - **Pulizia della pixel art**: le immagini «a pixel» dei modelli generici hanno pixel di grandezze
   diverse; lo script le riporta su una griglia vera e sulla tavolozza del tipo.
 - **Nomi dei file**: l'id della prima colonna delle tabelle del §7, col nome di prima per le 13
