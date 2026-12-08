@@ -106,7 +106,7 @@ if (tutto || sezione === "livelli") {
   tempi.sort((x, y) => x - y);
   const ms = (x: number) => `${x.toFixed(1)} ms`;
   const massimo = tempi[tempi.length - 1];
-  console.log(`== Livelli (${n} duelli, stesso mazzo) ==\n  2 contro 1: ${pct(v21 / n)}; 3 contro 2: ${pct(v32 / n)}${v32 / n < 0.6 ? " (FUORI: il §7 vuole almeno il 60%)" : ""}`);
+  console.log(`== Livelli (${n} duelli, stesso mazzo) ==\n  2 contro 1: ${pct(v21 / n)}; 3 contro 2: ${pct(v32 / n)}${v32 / n < 0.6 ? " (sotto il 60% in questo gruppo: il §9 legge la soglia sui cinque gruppi insieme)" : ""}`);
   console.log(
     `  turno del livello 3 (${tempi.length} turni): medio ${ms(tempi.reduce((x, y) => x + y, 0) / tempi.length)}, 95° percentile ${ms(tempi[Math.floor(tempi.length * 0.95)])}, massimo ${ms(massimo)}${massimo > 500 ? " (FUORI: oltre il mezzo secondo)" : ""}`,
   );
@@ -139,7 +139,7 @@ function palestre(n: number, evento: Evento | null | undefined, scrivi: boolean)
   }
   const righe = [...gruppi].map(([g, v]) => {
     const duro = v.reduce((x, y) => (y.media < x.media ? y : x));
-    const sotto = g === "campioni e Nico" && duro.media <= 0.15 ? " (FUORI: il §9 vuole il più duro sopra il 15%)" : "";
+    const sotto = g === "campioni e Nico" && duro.media <= 0.15 ? " (non sopra il 15% in questo gruppo: il §9 legge la soglia sui cinque gruppi insieme)" : "";
     return `${g}: ${pct(v.reduce((x, y) => x + y.media, 0) / v.length)} (il più duro ${duro.nome}, ${pct(duro.media)})${sotto}`;
   });
   return { righe, fine };

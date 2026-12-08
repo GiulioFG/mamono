@@ -492,8 +492,11 @@ describe("l'IA con il Risveglio e le abilità", () => {
       // Solo il livello 2: il 3 guarda il premio che il colpo darebbe adesso e si ritira, e finendo il
       // duello 1500 volte da qui al livello 2 le due mosse vincono l'11% e il 10%: pari. La ritirata
       // verso chi ha più PV è anche quello che porta il livello 3, senza istinto, dal 55-58% al
-      // 79-85% contro il 2 (brief, §14).
-      if (livello === 2) expect(mossaIA(s(inGioco("nembino", forma("nembino").pv - 30), [inGioco("grevo")], 1), 0, livello), `livello ${livello}`).toEqual({ a: "attacca" });
+      // 79-85% contro il 2 (brief, §14). Del livello 3 si chiede solo che scelga fra le due e non
+      // passi (la revisione del passo B, m5): quale delle due è una scelta del voto, non della regola.
+      const bestia = mossaIA(s(inGioco("nembino", forma("nembino").pv - 30), [inGioco("grevo")], 1), 0, livello);
+      if (livello === 2) expect(bestia, `livello ${livello}`).toEqual({ a: "attacca" });
+      else expect([{ a: "attacca" }, { a: "ritirata", panchina: 0 }], `livello ${livello}`).toContainEqual(bestia);
       // Fresca, il colpo non la manda KO: attacca.
       expect(mossaIA(s(inGioco("nembino-risveglio"), [inGioco("grevo")], 1), 0, livello), `livello ${livello}`).toEqual({ a: "attacca" });
       // Chi entrerebbe cade prima di lei: niente ritirata.

@@ -12,9 +12,11 @@ vi.mock("../src/carte/forme.ts", async (originale) => {
   return { ...vero, forma: (id: string) => (id === "favillo-utility-1" ? ladro : vero.forma(id)) };
 });
 
+import { carta } from "../src/carte/carte.ts";
 import { forma } from "../src/carte/forme.ts";
 import { MAZZI_INIZIALI } from "../src/carte/mazzi.ts";
 import { mossaIA, type Livello } from "../src/duello/ia.ts";
+import { LIMITI_GIOCO, limitaLivello3 } from "../src/duello/ia3.ts";
 import { bersagliAttacco, esegui, nuovoDuello, type InGioco, type StatoDuello } from "../src/duello/regole.ts";
 
 let progressivo = 1;
@@ -41,6 +43,37 @@ function tavolo(manoSua: string[]): StatoDuello {
   return s;
 }
 
+/**
+ * Lo stesso tavolo al turno 7, con l'evento già annunciato, dove l'avversario ha UNA carta in mano
+ * e le sue carte nascoste sono le stesse nei due casi: cambia solo se quella in mano è un aiuto o
+ * una creatura (l'altra va nel mazzo). Il seme del duello cambia le carte del mazzo e dei premi.
+ */
+function manoDiUnaCarta(seme: number, aiutoInMano: boolean): StatoDuello {
+  const m = MAZZI_INIZIALI[0].carte;
+  const s = nuovoDuello({ seme, mazzi: [m, m], nomi: ["Tu", "Rino"] });
+  s.fase = "turno";
+  s.turno = 7;
+  s.diTurno = 0;
+  s.registro = [];
+  delete s.eventoCoperto;
+  s.evento = "luna-piena";
+  const [g, a] = s.giocatori;
+  g.pronto = a.pronto = true;
+  g.attiva = inGioco("favillo-utility-1");
+  a.attiva = inGioco("grevo");
+  g.panchina = [];
+  a.panchina = [inGioco("ciottolo")];
+  g.mano = [];
+  g.mana = g.manaMassimo = 0;
+  const nascoste = [...a.mano, ...a.mazzo].filter((id) => id !== "grevo" && id !== "ciottolo");
+  const aiuto = nascoste.find((id) => carta(id).genere === "aiuto")!;
+  const creatura = nascoste.find((id) => carta(id).genere === "creatura")!;
+  a.mano = [aiutoInMano ? aiuto : creatura];
+  a.mazzo = [...nascoste.filter((id) => id !== aiuto && id !== creatura).slice(0, 11), aiutoInMano ? creatura : aiuto];
+  a.scarti = [];
+  return s;
+}
+
 describe("il Furto, prestato a una forma finta", () => {
   it("l'avversario scarta l'aiuto che scegli dalla sua mano; un aiuto doppio si sceglie una volta; senza aiuti resta il colpo", () => {
     expect(forma("favillo-utility-1").attacco.effetto).toEqual({ e: "furto" });
@@ -62,6 +95,30 @@ describe("il Furto, prestato a una forma finta", () => {
       expect(m.a, `livello ${livello}`).toBe("attacca");
       expect([0, 2], `livello ${livello}`).toContain(m.a === "attacca" ? m.bersaglio : null);
       expect(mossaIA(tavolo(["favillo"]), 0, livello), `livello ${livello}`).toEqual({ a: "attacca" });
+    }
+  });
+
+  it("al livello 3 la mossa non dipende da cosa c'è nella mano vera dell'avversario", () => {
+    // La revisione del passo B (M1). Il livello 3 ricordava il Furto solo se l'attacco pensato nel
+    // primo mondo aveva un bersaglio: se lì la mano avversaria non aveva aiuti e quella vera sì,
+    // «attacca» senza bersaglio al tavolo vero non era legale e la mossa ripiegava sul passo. Cioè
+    // leggeva un pezzo della mano vera, e passava invece di attaccare. Coi limiti del gioco, con e
+    // senza istinto: 30 casi su 80 erano diversi.
+    const prima = limitaLivello3(null);
+    try {
+      for (const istinto of [0, LIMITI_GIOCO.istinto]) {
+        limitaLivello3({ ...LIMITI_GIOCO, istinto });
+        for (let seme = 1; seme <= 40; seme++) {
+          const x = manoDiUnaCarta(seme, true);
+          const y = manoDiUnaCarta(seme, false);
+          expect([...x.giocatori[1].mano, ...x.giocatori[1].mazzo].sort()).toEqual([...y.giocatori[1].mano, ...y.giocatori[1].mazzo].sort());
+          const conAiuto = mossaIA(x, 0, 3);
+          const conCreatura = mossaIA(y, 0, 3);
+          expect([conAiuto.a, conCreatura.a], `seme ${seme}, istinto ${istinto}`).toEqual(["attacca", "attacca"]);
+        }
+      }
+    } finally {
+      limitaLivello3(prima);
     }
   });
 });

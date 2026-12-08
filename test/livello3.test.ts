@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { carta } from "../src/carte/carte.ts";
+import { carta, ID_CARTE } from "../src/carte/carte.ts";
 import { forma } from "../src/carte/forme.ts";
 import { MAZZI_INIZIALI } from "../src/carte/mazzi.ts";
 import type { CartaAiuto } from "../src/carte/modello.ts";
@@ -9,9 +9,11 @@ import { altro, chiTocca, esegui, EVENTI, nuovoDuello, type Azione, type Lato, t
 
 /**
  * Il livello 3 (brief del gameplay nuovo, §7) non bara: decide solo con quello che una persona al
- * suo posto vede. Il tavolo, quante carte ha in mano l'avversario, le carte che ognuno ha ancora da
- * qualche parte (il mazzo meno quelle viste), l'evento annunciato; non la mano avversaria, non
- * l'ordine dei mazzi e dei premi, non l'evento ancora coperto, non il seme del duello.
+ * suo posto vede. Il tavolo, quante carte ha in mano l'avversario, le proprie carte che restano
+ * nel mazzo e nei premi, l'evento annunciato; non la mano avversaria, non la lista del mazzo
+ * avversario (scelta dell'utente dell'08/12/2026: le carte che non ha visto le immagina fra tutte
+ * quelle possibili), non l'ordine dei mazzi e dei premi, non l'evento ancora coperto, non il seme
+ * del duello.
  */
 
 /**
@@ -68,8 +70,28 @@ function rimescolaNascoste(s: StatoDuello, chi: Lato): StatoDuello {
   return t;
 }
 
+/**
+ * Le carte nascoste di `chi` sostituite con altre che il suo mazzo non ha, tante quante ne ha in
+ * mano, nel mazzo e nei premi: carte diverse, stesse grandezze. Prese in ordine di album dalla
+ * `giro`-esima in poi, così la composizione cambia davvero (tipi, basi, aiuti). Lancia se non ce ne
+ * sono abbastanza, invece di provare una variante più piccola senza dirlo.
+ */
+function altreCarte(s: StatoDuello, chi: Lato, giro: number): StatoDuello {
+  const t = structuredClone(s);
+  const g = t.giocatori[chi];
+  const campo = [g.attiva, ...g.panchina].filter((ig) => ig !== null).map((ig) => forma(ig.carta).linea);
+  const sue = new Set([...g.mano, ...g.mazzo, ...g.premi, ...g.scarti, ...campo]);
+  const libere = ID_CARTE.filter((id) => !sue.has(id));
+  const altre = [...libere.slice(giro % libere.length), ...libere.slice(0, giro % libere.length)];
+  if (altre.length < g.mano.length + g.mazzo.length + g.premi.length) throw new Error("Non ci sono abbastanza carte che il mazzo non ha.");
+  g.mano = altre.splice(0, g.mano.length);
+  g.mazzo = altre.splice(0, g.mazzo.length);
+  g.premi = altre.splice(0, g.premi.length);
+  return t;
+}
+
 describe("il livello 3 (brief del gameplay nuovo, §7)", () => {
-  it("fa la stessa mossa se cambiano la mano avversaria, l'ordine dei mazzi, l'evento coperto e il seme", () => {
+  it("fa la stessa mossa se cambiano la mano avversaria, le sue carte nascoste, l'ordine dei mazzi, l'evento coperto e il seme", () => {
     // Senza istinto pensa a ogni mossa; con quello del gioco una parte dei turni la gioca come il
     // livello 2, e anche la moneta che lo decide non deve vedere niente di nascosto.
     for (const istinto of [0, LIMITI_GIOCO.istinto]) {
@@ -80,6 +102,9 @@ describe("il livello 3 (brief del gameplay nuovo, §7)", () => {
         for (const { s, lato } of casi) {
           const attesa = senzaCarteGuardate(s, lato, mossaIA(s, lato, 3));
           const varianti: Array<[string, StatoDuello]> = [["mano e mazzo dell'avversario", rimescolaNascoste(s, altro(lato))]];
+          // Non sa nemmeno QUALI carte gli restano: altre carte, stesse grandezze (due composizioni).
+          varianti.push(["altre carte nascoste dell'avversario", altreCarte(s, altro(lato), 0)]);
+          varianti.push(["altre carte nascoste dell'avversario, un'altra volta", altreCarte(s, altro(lato), 7)]);
           const mioMazzo = structuredClone(s);
           mioMazzo.giocatori[lato].mazzo.reverse();
           varianti.push(["l'ordine del mio mazzo", mioMazzo]);
@@ -88,7 +113,7 @@ describe("il livello 3 (brief del gameplay nuovo, §7)", () => {
             coperti++;
             for (const e of EVENTI.filter((x) => x !== s.eventoCoperto)) varianti.push([`l'evento coperto ${e}`, { ...structuredClone(s), eventoCoperto: e }]);
           }
-          const tutto = rimescolaNascoste(structuredClone(s), altro(lato));
+          const tutto = altreCarte(s, altro(lato), 3);
           tutto.giocatori[lato].mazzo.reverse();
           tutto.seme = s.seme ^ 0x5bd1e995;
           varianti.push(["tutto insieme", tutto]);
@@ -103,7 +128,30 @@ describe("il livello 3 (brief del gameplay nuovo, §7)", () => {
         limitaLivello3(prima);
       }
     }
-  });
+    // Da solo dura circa due secondi; con gli altri file in parallelo supera i cinque di vitest.
+  }, 30_000);
+
+  it("coi limiti del gioco, dove la risposta si guarda in più mondi, non bara lo stesso", () => {
+    // A 100 nodi (quelli dei test) le giocate hanno 25 nodi e la risposta si guarda solo nel primo
+    // mondo; a 6000 arriva al sesto (contato l'08/12/2026: 12 di questi 13 tavoli, l'altro è una
+    // promozione). Pochi tavoli e una variante sola, con tutto cambiato insieme, perché a questi
+    // limiti una mossa costa qualche centesimo di secondo. Senza istinto: con l'istinto più di metà
+    // dei turni non arriverebbe alla risposta.
+    const prima = limitaLivello3({ ...LIMITI_GIOCO, istinto: 0 });
+    try {
+      const casi = tavoli(2, 6);
+      for (const { s, lato } of casi) {
+        const tutto = altreCarte(s, altro(lato), 5);
+        tutto.giocatori[lato].mazzo.reverse();
+        tutto.seme = s.seme ^ 0x5bd1e995;
+        if (s.eventoCoperto) tutto.eventoCoperto = EVENTI.find((e) => e !== s.eventoCoperto);
+        expect(senzaCarteGuardate(tutto, lato, mossaIA(tutto, lato, 3)), `turno ${s.turno}, ${s.fase}`).toEqual(senzaCarteGuardate(s, lato, mossaIA(s, lato, 3)));
+      }
+      expect(casi.length).toBeGreaterThan(10);
+    } finally {
+      limitaLivello3(prima);
+    }
+  }, 30_000);
 
   it("la mossa non dipende da cosa ha pensato prima", () => {
     // I tavoli già valutati restano in memoria fra una chiamata e l'altra: chiedere gli stessi tavoli

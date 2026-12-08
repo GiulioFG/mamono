@@ -324,6 +324,8 @@ del tuo mazzo: simulare lì la tua risposta vorrebbe dire leggerle. Il livello 3
 copia in cui le carte che non ha visto sono estratte fra quelle possibili (oppure guarda solo le
 mosse pubbliche, come attacco e ritirata). Un test lo verifica, come per la preparazione: fa la
 stessa mossa se cambiano la tua mano, l'ordine dei mazzi o l'evento non ancora annunciato.
+Il livello 3 non conosce la lista del tuo mazzo: le carte che non ha visto le immagina fra tutte
+quelle possibili (scelta dell'utente dell'08/12).
 
 Deve restare veloce: un suo turno dura meno di mezzo secondo su un PC normale. Nei test ha un
 limite di nodi (circa 5 ms per turno), così la suite resta sotto il minuto. Campioni e Nico
@@ -488,7 +490,11 @@ Se ne aggiungono altre:
   la durata media di più di due giri;
 - **il livello 3** vince almeno il 60% delle volte contro il livello 2, con lo stesso mazzo da tutte
   e due le parti. Oggi sta al 48%: se entro il mezzo secondo per turno non ci arriva, se ne parla
-  con te;
+  con te. **Come si legge** (scelta dell'utente dell'08/12): questa soglia e quella dei campioni (il
+  più duro sopra il 15% per il giocatore automatico) si leggono sui cinque gruppi di semi dello
+  script insieme, cioè 1500 duelli per il 3 contro il 2 e 360 per campione, e non gruppo per
+  gruppo, che per caso oscilla di 3–5 punti; le letture per gruppo si riportano lo stesso, per
+  trasparenza. L'istinto del livello 3 è a 55 (§14, «Correzioni della revisione del passo B»);
 - **la Scalata**, con soglie per duello e non per run: una run è una catena, e per vincerne una su
   quattro in 9 duelli servirebbe l'86% a duello. Alla Quota 0 il giocatore automatico (livello 2,
   scelte semplici) vince almeno 9 duelli normali su 10, i miniboss fra il 70 e l'85% delle volte e
@@ -1768,7 +1774,9 @@ che l'utente ha visto, quindi lo segnalo.
 47–51%), e un suo turno dura in media 11–12 ms su questo PC, al più 0,2 s. I campioni restano
 battibili ma sono più duri di prima: il più duro, su 24 duelli per mazzo, sta fra il 18 e il 29%
 con l'evento del seme (prima 25–36%), e con uno dei quattro eventi imposto non scende sotto il
-16,7%. Quanto pensa, cioè l'istinto a 60, è deciso: vedi «Quanto istinto».*
+16,7%. Quanto pensa, cioè l'istinto a 60, è deciso: vedi «Quanto istinto». Dopo la revisione il
+livello 3 non sa più la lista del tuo mazzo, l'istinto è a 55 e le soglie si leggono sui cinque
+gruppi di semi insieme: i numeri di adesso sono in «Correzioni della revisione del passo B».*
 
 **Come pensa** (`src/duello/ia3.ts`; in `ia.ts` solo l'aggancio in `mossaIA`, la costante dei
 campi nascosti e due funzioni esportate, `valoreMossa` e `valoreOrdine`)
@@ -1810,8 +1818,9 @@ campi nascosti e due funzioni esportate, `valoreMossa` e `valoreOrdine`)
 - **L'istinto.** Pensando ogni turno vincerebbe il 79–85% contro il livello 2, e i campioni
   diventerebbero un muro: il più duro al 7–12% per il giocatore automatico. Così 60 turni su 100
   li gioca d'istinto, come il livello 2 nel primo mondo (`LIMITI_GIOCO` in `ia3.ts`; il numero è
-  deciso, vedi «Quanto istinto»). La moneta viene dal turno, dal lato e dalle carte nascoste
-  dell'avversario ordinate per nome: non vede niente di nascosto nemmeno lei.
+  deciso, vedi «Quanto istinto»; dopo la revisione 55). La moneta viene dal turno, dal lato e dalle
+  carte nascoste dell'avversario ordinate per nome: non vede niente di nascosto nemmeno lei (dopo la
+  revisione, da cose pubbliche e dalle sue carte: vedi sotto).
 
 **I test**
 
@@ -1924,11 +1933,125 @@ spostano)
   **Deciso l'08/12: 60.** A 55 le due soglie avevano margini simili, ma con l'evento imposto a
   tutti i duelli un campione scendeva al 13% (la Burrasca nel gruppo 2) e con i 12 duelli per
   mazzo dello script al 14% (gruppo 0). A 60 il 3 contro il 2 sta al 61% nel gruppo più basso e
-  nessuna lettura dei campioni va sotto il 16,7%; il 50 porta il campione più duro al 15%.
+  nessuna lettura dei campioni va sotto il 16,7%; il 50 porta il campione più duro al 15%. (Dopo
+  la revisione l'istinto è a 55: «Correzioni della revisione del passo B», qui sotto.)
 - **La posizione del test della ritirata** (Nembino a 30 PV, Grevo in panchina, 1 mana contro
   Penombra Control 2): finita 1500 volte al livello 2, 10% attaccando e 11% ritirandosi. La stessa
   con la risvegliata e un Favillo a 20 PV in panchina: 0 su 1500 in tutti e due i modi, quindi da
   lì non si impara niente, e conta il test (chi entra cade prima di lei: niente ritirata).
+
+### Correzioni della revisione del passo B
+
+*Una revisione indipendente del passo B ha dato REVISE: un MAJOR (il Furto, latente: oggi nessuna
+forma lo porta) e cinque MINOR, corretti qui. Dopo la revisione l'utente ha deciso due cose
+(08/12/2026): il livello 3 non conosce la lista del tuo mazzo, e le soglie del livello 3 si
+leggono sui cinque gruppi di semi insieme, con l'istinto a 55.*
+
+**Le scelte dell'utente**
+
+- **Il livello 3 non conosce la lista del tuo mazzo** (la riga nuova del §7). Prima i mondi
+  ridistribuivano le carte nascoste dell'avversario prendendole dalla sua lista vera, meno quelle
+  viste: con una copia per carta il livello 3 sapeva quali carte ti restavano fra mano, mazzo e
+  premi, mai dove. Ora le immagina fra tutte quelle che possono stare in un mazzo, le 41 della
+  collezione con una copia ciascuna, meno quelle già viste di te, in campo e negli scarti
+  (`possibiliAvversario`). La regola delle quattro basi non si impone: con 18 basi su 41 un mondo
+  che ne ha meno capita quasi mai. Il seme dei mondi e la moneta dell'istinto vengono da
+  `pubblico`: il turno, il lato, le carte nascoste del livello 3 (quali, mai dove), le tue carte
+  viste e quante ne hai in mano, nel mazzo e nei premi. Niente che venga dalla tua lista.
+  Il test del «senza barare» (`test/livello3.test.ts`) ora cambia anche la composizione: altre
+  carte, stesse grandezze, in due composizioni e nella variante con tutto cambiato insieme.
+  Provato al contrario: con la lista vera nei mondi, o con il seme e la moneta presi dalle carte
+  nascoste vere, il test diventa rosso. Con tutte le correzioni insieme, a istinto 60, il 3
+  contro il 2 scende dal 62,8 al 60,3% sui 1500 duelli, circa due punti e mezzo. Nei duelli
+  misurati le mosse le cambiano solo la lista e le giocate finali (m1): nessuna forma porta il
+  Furto, la memoria lascia le impronte uguali e la Lente non sposta niente (sotto). Quanto pesa
+  ciascuna delle due non l'ho misurato.
+- **Le soglie del livello 3 si leggono sui cinque gruppi insieme, e l'istinto va a 55** (la riga
+  nuova del §9). Senza la lista nessun istinto teneva le due soglie in ogni gruppo: dal 52 in su
+  il 3 contro il 2 scende sotto il 60% nel gruppo 2 (dal 55 anche nel 3), al 52 e al 50 un
+  campione scende al 13,9% (Nico con la Luna piena nel gruppo 4, 10 duelli su 72). Un gruppo
+  solo oscilla di 3–5 punti per caso; sui cinque insieme (1500 duelli per il 3 contro il 2, 360
+  per campione) tutti i valori provati tengono le due soglie. Le letture per gruppo restano nelle
+  tabelle, per trasparenza, e lo script segna ancora un gruppo sotto la soglia, dicendo che la
+  soglia si legge insieme.
+
+  | Istinto | 3 contro 2, per gruppo | Insieme | Il campione più duro, la lettura per gruppo più bassa (seme e quattro eventi) | Il campione più duro sui cinque gruppi insieme, il più basso dei cinque eventi |
+  |---|---|---|---|---|
+  | 60 | 62,0 / 60,3 / 56,7 / 58,7 / 64,0 | 60,3% | 15,3% (Arsura, gruppo 4) | 22,8% |
+  | 55 | 64,0 / 62,0 / 58,3 / 58,7 / 67,0 | 62,0% | 15,3% (Burrasca nel gruppo 2, Arsura nel 4) | 22,2% |
+  | 52 | 64,7 / 64,3 / 59,0 / 62,0 / 68,7 | 63,7% | 13,9% (Luna piena, gruppo 4) | 20,8% |
+  | 50 | 66,0 / 64,7 / 60,3 / 63,3 / 69,0 | 64,7% | 13,9% (Luna piena, gruppo 4) | 20,8% |
+
+  (300 duelli per gruppo contro il livello 2; campioni su 24 duelli per mazzo iniziale, 72 per
+  campione e gruppo. Con l'istinto a 60 e la Lente di prima, per vedere se la correzione m3
+  spostava qualcosa: 62,0 / 59,7 / 57,0 / 59,0 / 63,7, ancora 60,3%. Non sposta niente.)
+
+**Le correzioni**
+
+- **M1 [MAJOR], il Furto.** Il livello 3 ricordava il Furto solo se l'attacco pensato nel primo
+  mondo aveva un bersaglio. Se lì la mano avversaria non aveva aiuti e quella vera sì, al tavolo
+  vero «attacca» senza bersaglio non era legale, e la mossa ripiegava fino al passo: la scelta
+  leggeva un pezzo della tua mano vera, e in più era un errore grosso. Ora ogni attacco col Furto
+  è «furto», e il bersaglio lo sceglie il tavolo dove si gioca (`passo` in `ia3.ts`). In
+  `test/furto.test.ts` c'è il caso della revisione: le stesse carte nascoste, in mano un aiuto o
+  una creatura, 40 semi, coi limiti del gioco, con e senza istinto. Prima 30 casi su 80 erano
+  diversi; ora il livello 3 attacca in tutti, e rimettendo la condizione vecchia il test è rosso.
+- **m1, le giocate finali.** Le tre giocate che guardano la risposta ora sono diverse nella prima
+  mossa, come diceva il commento: con la chiave sulla giocata intera, nel 13% delle chiamate
+  avevano la stessa prima mossa, e i mondi della risposta non avevano niente da scegliere.
+- **m2, la memoria.** Si svuota quando cambia il turno: un tavolo di un turno passato non si
+  ritrovava mai, e la memoria cresceva fino al tetto. Le mosse non cambiano: le impronte sono le
+  stesse di prima, a istinto 0 e a 60, sui 208 tavoli della revisione (3188d3a7ba9f e 4333ceadcaf8)
+  e su 20 duelli interi contro il livello 2; dopo quei 20 duelli l'heap scende da 24,6 a 14,9 MB
+  (istinto 0) e da 17,9 a 14,5 MB (istinto 60).
+- **m3, la Lente.** Entra nelle giocate col suo ordine migliore per il livello 2, non col primo che
+  `possibili` dà (sulle prime tre carte di un mondo, cioè a caso). Su 150 duelli specchio senza
+  istinto il livello 3 la gioca 46 volte invece di 28 (il livello 2 60 e 65). Il voto però non vede
+  ancora cosa fa: vede la carta in meno in mano, non quella che si pescherà. È in «Cosa resta
+  aperto».
+- **m4, i commenti che non dicevano il vero.** Il seme dei mondi e la moneta (ora `pubblico`)
+  dicono quando cambiano dentro il turno: con la Bussola, il Seme, il Taccuino, lo Zaino, il Vento
+  nuovo e un premio preso cambiano le carte nascoste del livello 3, con la Nebbia e un KO della
+  Fionda le tue carte viste. La chiave della memoria non contiene i limiti, e non serve. In
+  `test/limiti-ia.ts` il motivo vero del limite dei test: coi limiti del gioco la suite dura
+  circa quanto adesso (32 s), ma tre test superano i 5 secondi che vitest dà a ognuno e uno di
+  `duello-vista.test.ts`, che cerca tutte e sei le abilità in pochi duelli interi, ne vede cinque.
+- **m5, le coperture.** Un test coi limiti del gioco in `test/livello3.test.ts`: 13 tavoli, tutto
+  cambiato insieme, e 12 arrivano al sesto mondo (l'altro è una promozione); circa mezzo
+  secondo. In `test/risveglio.test.ts` il livello 3 ha di nuovo un'asserzione: davanti al colpo
+  di Penombra sceglie fra attacco e ritirata, e non passa. `LIMITI_GIOCO` è congelato
+  (`Object.freeze`). Il test dell'invarianza ha un tempo massimo di 30 secondi: da solo dura circa
+  due, ma con gli altri file in parallelo superava i 5 di vitest.
+
+**Le misure** (`scripts/misure-vie.ts`, gruppi di semi 0–4, istinto 55; i campioni con l'evento
+imposto con gli stessi semi della sezione `palestre`; i tempi con la sezione `livelli` lanciata
+da sola). Prima: il passo B qui sopra (istinto 60, la lista nota).
+
+| | Prima | Dopo | Soglia, letta insieme |
+|---|---|---|---|
+| Livello 3 contro 2, per gruppo | 66,7 / 62,3 / 62,0 / 62,0 / 61,0 | 64,0 / 62,0 / 58,3 / 58,7 / 67,0 | |
+| Livello 3 contro 2, i 1500 duelli insieme | 62,8% | 62,0% (930) | ≥ 60% |
+| Turno del livello 3: medio, 95° percentile, massimo | 10,6–11,6 ms; 46–49 ms; 115–197 ms | 12,9–14,6 ms; 54–62 ms; 136–209 ms | < 500 ms |
+| Livello 2 contro 1 | 67–72% | 67–72% | |
+| Membri (il più duro) | 70–73% (56–68%) | 70–73% (56–68%) | |
+| Maestri (il più duro) | 36–43% (26–36%) | 36–43% (26–36%) | |
+| Campioni e Nico, la media per gruppo | 22–34% | 25–35% | |
+| Palestre: mazzo vuoto (su 1584), chi comincia, giri, turno più lungo | 0–5; 44–49%; 6,2–6,7; 23 | 1–4; 43–49%; 6,2–6,7; 23 | ≤ 10%; 40–60%; ; ≤ 24 |
+
+| Il campione più duro | Evento del seme | Luna piena | Burrasca | Arsura | Stelle cadenti |
+|---|---|---|---|---|---|
+| Prima, per gruppo | 18,1 / 19,4 / 22,2 / 29,2 / 23,6 | 19,4 / 20,8 / 19,4 / 29,2 / 25,0 | 22,2 / 22,2 / 16,7 / 29,2 / 23,6 | 20,8 / 25,0 / 19,4 / 30,6 / 22,2 | 18,1 / 18,1 / 27,8 / 29,2 / 18,1 |
+| Prima, sui cinque gruppi insieme | 25,3% | 24,7% | 25,8% | 25,6% | 25,3% |
+| Dopo, per gruppo | 20,8 / 18,1 / 23,6 / 26,4 / 20,8 | 19,4 / 22,2 / 25,0 / 27,8 / 16,7 | 22,2 / 18,1 / 15,3 / 25,0 / 22,2 | 27,8 / 18,1 / 22,2 / 29,2 / 15,3 | 20,8 / 19,4 / 20,8 / 23,6 / 22,2 |
+| Dopo, sui cinque gruppi insieme | 26,4% (Gaspare e Selene) | 22,2% (Nico) | 23,6% (Gaspare) | 22,5% (Gaspare) | 23,3% (Gaspare) |
+
+Le due soglie, lette insieme, tengono: il 3 contro il 2 al 62,0%, il campione più duro mai sotto il
+22,2%. Per gruppo il 3 contro il 2 sta sotto il 60% nei gruppi 2 e 3 (58,3 e 58,7%), e la lettura
+più bassa di un campione è il 15,3% (11 duelli su 72: Gaspare con la Burrasca nel gruppo 2 e con
+l'Arsura nel gruppo 4). Membri e maestri non passano dal livello 3: i loro numeri sono identici.
+Le misure del livello 2 (mazzi iniziali, coppie di vie, ruoli) non cambiano.
+
+La suite: 544 test in 31–32 secondi.
 
 ### Passo C: gli eventi e il Branco a video
 
@@ -2115,13 +2238,19 @@ in più.». Nessun errore in console. Foto `c-*` in `scratchpad/f3c-video/foto/`
   altri cinque tipi ne toglie uno che resta altrove, e le Schegge passano da 5 forme a 2. Per il §6
   alla lettera andrebbe ripensata la tabella delle forme Aggro, e con lei i ruoli: sugli spiriti il
   Branco li rompeva («Provato e scartato»).
-- **Il livello 3 e i campioni (passo B): deciso, l'istinto a 60.** Il livello 3 vince il 61–67%
-  contro il 2 (62,8% sui 1500 duelli insieme), e il campione più duro sta fra il 18 e il 29% con
-  l'evento del seme e fra il 17 e il 31% con uno dei quattro imposto: nessuna lettura sotto il 15%,
-  la più bassa al 16,7%. I campioni restano più duri di prima (il più duro sui cinque gruppi
-  insieme al 25–26% con gli eventi imposti, prima fra il 32 e il 35%): se giocando sembrano un
-  muro, la manopola è l'istinto (`LIMITI_GIOCO` in `ia3.ts`), che però abbassa anche il 3 contro il
-  2, oggi al 61% nel gruppo più basso.
+- **Il livello 3 e i campioni (passo B): deciso, l'istinto a 55, con le soglie lette sui cinque
+  gruppi insieme.** Il livello 3 vince il 62,0% dei 1500 duelli contro il 2, e il campione più
+  duro sui cinque gruppi insieme sta al 26,4% con l'evento del seme e fra il 22,2 e il 23,6% con
+  gli eventi imposti (prima del passo B fra il 32 e il 35%). Per gruppo il 3 contro il 2 va al
+  58,3% e un campione al 15,3%. Se giocando i campioni sembrano un muro, la manopola è l'istinto
+  (`LIMITI_GIOCO` in `ia3.ts`), che però abbassa anche il 3 contro il 2.
+- **La Lente non la vede il voto del livello 3.** Il voto conta la carta che la Lente toglie dalla
+  mano, non la carta che farà pescare: una giocata con la Lente vale quasi sempre un po' meno della
+  stessa senza. Nei turni d'istinto la gioca come il livello 2; pensando, solo quando è comunque la
+  giocata migliore (senza istinto 46 volte su 150 duelli, il livello 2 60). Per vederla il voto
+  dovrebbe arrivare alla pescata del turno dopo, cioè a un giro in più nei mondi, che il passo B ha
+  provato: il turno dura il doppio. Anche Amuleto e Ricordo il livello 3 li gioca meno del 2 (12 e
+  12 volte contro 41 e 46): perché, non l'ho guardato.
 - **Passo C (a video): fatto** (sopra). Restano tre cose piccole: il contrassegno della ritirata
   sulla carta col disegno è provato dai test e non a video (nella worktree le carte del duello sono
   tutte provvisorie); i colori dei quattro segni sono fissi nel CSS, come quelli delle vie; fra la

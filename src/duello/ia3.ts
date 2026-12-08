@@ -1,4 +1,4 @@
-import { carta } from "../carte/carte.ts";
+import { carta, ID_CARTE } from "../carte/carte.ts";
 import { evoluzioniDi, forma } from "../carte/forme.ts";
 import type { CartaAiuto, Via } from "../carte/modello.ts";
 import { TURNO_ANNUNCIO_EVENTO } from "../carte/numeri.ts";
@@ -30,11 +30,13 @@ import {
  * solo l'attacco di questo turno; il 3 pensa il turno intero e la risposta dell'avversario:
  *
  * 1. **I mondi.** Dalla vista (`vistaIA`, che già toglie l'evento coperto e il seme) toglie anche
- *    quello che una persona al suo posto non vede: la mano dell'avversario, l'ordine dei due mazzi
- *    e i premi. Le carte nascoste di ogni lato si rimettono insieme e si ridistribuiscono a caso,
- *    in `mondi` copie, con un generatore il cui seme viene solo da quello che è pubblico
- *    (`semeDeiMondi`). Quindi la mano vera dell'avversario, l'ordine vero dei mazzi e il seme vero
- *    non arrivano mai a una decisione: un test lo verifica.
+ *    quello che una persona al suo posto non vede: la mano dell'avversario, la lista del suo mazzo,
+ *    l'ordine dei due mazzi e i premi. Le proprie carte nascoste si ridistribuiscono fra mazzo e
+ *    premi; quelle dell'avversario si immaginano fra tutte le carte che possono stare in un mazzo,
+ *    meno quelle che si sono viste di lui (`possibiliAvversario`). Tutto a caso, in `MONDI` copie,
+ *    con un generatore il cui seme viene solo da cose pubbliche o proprie (`pubblico`). Quindi la
+ *    mano vera dell'avversario, la lista del suo mazzo, l'ordine vero dei mazzi e il seme vero non
+ *    arrivano mai a una decisione: un test lo verifica.
  * 2. **Le giocate.** Nel primo mondo prova le sequenze delle sue mosse del turno (aiuti, evocare,
  *    evolvere, ritirata) e poi l'attacco o il passo, in un ordine canonico (`fasePasso`) così la
  *    stessa giocata in due ordini diversi si prova una volta sola. Le mosse che il livello 2 non
@@ -63,10 +65,11 @@ import {
  * misure. Un quarto va alle giocate del primo mondo, il resto alle risposte nei mondi.
  *
  * `istinto`: su cento turni, quanti li gioca d'istinto, come il livello 2 (`distratto`). È la
- * manopola della difficoltà: pensando tutti i turni vince fra il 79 e l'85% contro il livello 2, e
- * i campioni, che giocano al livello 3, diventano un muro (il più duro fra il 7 e il 12% per il
- * giocatore automatico). Le altre manopole provate tengono peggio le due soglie insieme: vedi il
- * brief, §14.
+ * manopola della difficoltà: pensando tutti i turni vince fra il 79 e l'85% contro il livello 2
+ * (81,5% sui cinque gruppi di semi insieme), e i campioni, che giocano al livello 3, diventano un
+ * muro (il più duro fra l'8 e il 17% per gruppo, 13,3% insieme, per il giocatore automatico con
+ * l'evento del seme; misurato dopo la revisione, senza la lista del mazzo). Le altre manopole
+ * provate tengono peggio le due soglie insieme: vedi il brief, §14.
  */
 export interface LimitiLivello3 {
   nodi: number;
@@ -76,14 +79,18 @@ export interface LimitiLivello3 {
 /**
  * I limiti del gioco: un turno del livello 3 sotto il mezzo secondo su questo PC, misurato dallo
  * script (`scripts/misure-vie.ts`, sezione `livelli`), il 3 almeno al 60% contro il 2 (stessa
- * sezione) e i campioni sopra il 15% per il giocatore automatico (sezione `palestre`). Con questi
- * numeri, sui cinque gruppi di semi, un turno dura 11-12 ms in media e al più 0,2 s, il 3 contro il
- * 2 sta fra il 61 e il 67% e il campione più duro fra il 18 e il 29% (24 duelli per mazzo), e mai
- * sotto il 16,7% con uno dei quattro eventi imposto. Il 60 è deciso (08/12/2026): a 55 il 3 contro
- * il 2 aveva più margine (63-68%), ma con la Burrasca imposta un campione scendeva al 13%; a 50 il
- * campione più duro tocca il 15%.
+ * sezione) e il campione più duro sopra il 15% per il giocatore automatico (sezione `palestre`), le
+ * due soglie lette sui cinque gruppi di semi insieme (scelta dell'utente dell'08/12/2026, brief §9:
+ * un gruppo solo oscilla di 3-5 punti per caso). Con l'istinto a 55 un turno dura 13-15 ms in media
+ * e al più 0,21 s; il 3 contro il 2 vince il 62,0% dei 1500 duelli (fra il 58 e il 67% per
+ * gruppo); il campione più duro, sui cinque gruppi insieme, sta al 26,4% con l'evento del seme e
+ * fra il 22,2 e il 23,6% con uno dei quattro imposto (per gruppo scende fino al 15,3%). Da quando il
+ * livello 3 non sa la lista del mazzo avversario nessun istinto teneva le due soglie gruppo per
+ * gruppo: a 60 il 3 contro il 2 scende al 56,7% in un gruppo, a 50 un campione al 13,9% (brief §14,
+ * «Correzioni della revisione del passo B»). Congelati: un test che li cambiasse per sbaglio
+ * cambierebbe il gioco a tutti i test dopo di lui; per provare altri limiti c'è `limitaLivello3`.
  */
-export const LIMITI_GIOCO: LimitiLivello3 = { nodi: 6000, istinto: 60 };
+export const LIMITI_GIOCO: Readonly<LimitiLivello3> = Object.freeze({ nodi: 6000, istinto: 55 });
 
 /** Quante giocate migliori guardano la risposta dell'avversario (il brief, §7: «le due o tre»). */
 const FINALI = 3;
@@ -91,14 +98,14 @@ const FINALI = 3;
 /** In quanti mondi al più si gioca ognuna, finché i nodi bastano. */
 const MONDI = 6;
 
-let limiti: LimitiLivello3 = LIMITI_GIOCO;
+let limiti: Readonly<LimitiLivello3> = LIMITI_GIOCO;
 
 /**
  * Cambia i limiti del livello 3 (null: quelli del gioco) e restituisce quelli di prima, per
  * rimetterli. La usano i test, per stare sotto il minuto (`test/limiti-ia.ts`) e per guardare il
  * livello 3 senza istinto (`test/livello3.test.ts`).
  */
-export function limitaLivello3(l: LimitiLivello3 | null): LimitiLivello3 {
+export function limitaLivello3(l: Readonly<LimitiLivello3> | null): Readonly<LimitiLivello3> {
   const prima = limiti;
   limiti = l ?? LIMITI_GIOCO;
   return prima;
@@ -141,38 +148,72 @@ function hash(testo: string): number {
   return h | 0;
 }
 
-/** Le carte nascoste di `l` agli occhi di `chi`: per sé il mazzo e i premi, per l'altro anche la mano. */
-function nascoste(g: Giocatore, suo: boolean): string[] {
-  return [...(suo ? g.mano : []), ...g.mazzo, ...g.premi].sort();
+/** Le proprie carte nascoste: il mazzo e i premi, ordinate per nome (QUALI sono, mai dove). */
+function nascoste(g: Giocatore): string[] {
+  return [...g.mazzo, ...g.premi].sort();
 }
 
 /**
- * Il seme dei mondi, da cose che `lato` vede e che non cambiano dentro il suo turno: il turno, e
- * QUALI carte sono nascoste da ogni parte, mai dove (per questo sono ordinate). Non cambiando nel
- * turno, alla mossa dopo i mondi sono gli stessi e i tavoli già valutati si ritrovano in `memoria`.
+ * Le carte che si sono viste di `g`: le creature in campo (la carta della linea, non la forma) e
+ * gli scarti. Ordinate, così non conta dove stanno.
  */
-function semeDeiMondi(v: StatoDuello, lato: Lato): number {
-  const io = v.giocatori[lato];
-  const lui = v.giocatori[altro(lato)];
-  return hash(`${v.turno}|${lato}|${nascoste(io, false).join(",")}|${nascoste(lui, true).join(",")}`);
+function viste(g: Giocatore): string[] {
+  const campo = [g.attiva, ...g.panchina].filter((ig) => ig !== null).map((ig) => forma(ig.carta).linea);
+  return [...g.scarti, ...campo].sort();
 }
 
 /**
- * Il mondo numero `k`: la vista con le carte nascoste ridistribuite. Per l'avversario mano, mazzo
- * e premi si rimettono insieme e si rimescolano, tenendo quante carte ha in ognuno; per `lato` il
- * mazzo e i premi. L'evento non ancora annunciato si estrae fra i quattro, e il seme del mondo è
- * suo: dentro il mondo i mescolamenti sono veri, ma non quelli del duello. Il registro si svuota:
- * nessuna regola lo legge e copiarlo a ogni mossa era metà del tempo.
+ * Le carte fra cui si immaginano mano, mazzo e premi dell'avversario. La lista del suo mazzo non la
+ * sa (scelta dell'utente dell'08/12/2026, la revisione del passo B): sono tutte le carte che
+ * possono stare in un mazzo (`ID_CARTE`, le 41 della collezione, e una copia sola di ciascuna come
+ * vuole la regola del mazzo), meno quelle che si sono viste di lui. Le altre regole del mazzo (le
+ * quattro basi) non si impongono: con 18 basi su 41 un mondo che ne ha meno di quattro capita
+ * quasi mai. Se non bastano, cosa che succede solo con i mazzi dei test che hanno più copie della
+ * stessa carta, si ricomincia la lista da capo.
+ */
+function possibiliAvversario(g: Giocatore): string[] {
+  const fuori = [...ID_CARTE];
+  for (const id of viste(g)) {
+    const i = fuori.indexOf(id);
+    if (i >= 0) fuori.splice(i, 1);
+  }
+  while (fuori.length < g.mano.length + g.mazzo.length + g.premi.length) fuori.push(...ID_CARTE);
+  return fuori;
+}
+
+/**
+ * Quello da cui vengono il seme dei mondi e la moneta dell'istinto: solo cose che `lato` sa senza
+ * barare. Il turno e il lato; QUALI carte ha nascoste lui (mai dove: sono ordinate); le carte viste
+ * dell'avversario e quante ne ha in mano, nel mazzo e nei premi. Niente della lista del mazzo
+ * avversario, che il livello 3 non conosce. Dentro il turno cambia: con la Bussola, il Seme, il
+ * Taccuino, lo Zaino, il Vento nuovo e un premio preso cambiano le sue carte nascoste, con la
+ * Nebbia o un KO della Fionda quelle viste dell'avversario. Da lì i mondi sono altri e la memoria
+ * non trova i tavoli di prima; finché non cambia, alla mossa dopo li ritrova.
+ */
+function pubblico(v: StatoDuello, lato: Lato): string {
+  const lui = v.giocatori[altro(lato)];
+  return `${v.turno}|${lato}|${nascoste(v.giocatori[lato]).join(",")}|${viste(lui).join(",")}|${lui.mano.length},${lui.mazzo.length},${lui.premi.length}`;
+}
+
+/**
+ * Il mondo numero `k`: la vista con le carte nascoste immaginate. Per `lato` il mazzo e i premi si
+ * rimettono insieme e si rimescolano; per l'avversario mano, mazzo e premi si estraggono da
+ * `possibiliAvversario`, tenendo quante carte ha in ognuno. L'evento non ancora annunciato si
+ * estrae fra i quattro, e il seme del mondo è suo: dentro il mondo i mescolamenti sono veri, ma
+ * non quelli del duello. Il registro si svuota: nessuna regola lo legge e copiarlo a ogni mossa
+ * era metà del tempo.
  */
 function mondo(v: StatoDuello, lato: Lato, seme: number, k: number): StatoDuello {
   const caso: ConSeme = { seme: (seme ^ Math.imul(k + 1, 0x9e3779b1)) | 0 };
-  const rifai = (g: Giocatore, suo: boolean): Giocatore => {
-    const carte = mescola(caso, nascoste(g, suo));
-    const mano = suo ? carte.splice(0, g.mano.length) : [...g.mano];
-    const mazzo = carte.splice(0, g.mazzo.length);
-    return { ...structuredClone(g), mano, mazzo, premi: carte };
-  };
-  const giocatori: [Giocatore, Giocatore] = lato === 0 ? [rifai(v.giocatori[0], false), rifai(v.giocatori[1], true)] : [rifai(v.giocatori[0], true), rifai(v.giocatori[1], false)];
+  const mio = v.giocatori[lato];
+  const mie = mescola(caso, nascoste(mio));
+  const io: Giocatore = { ...structuredClone(mio), mazzo: mie.splice(0, mio.mazzo.length), premi: mie };
+  const suo = v.giocatori[altro(lato)];
+  const sue = mescola(caso, possibiliAvversario(suo));
+  const mano = sue.splice(0, suo.mano.length);
+  const mazzo = sue.splice(0, suo.mazzo.length);
+  const lui: Giocatore = { ...structuredClone({ ...suo, mano: [], mazzo: [], premi: [] }), mano, mazzo, premi: sue.splice(0, suo.premi.length) };
+  const giocatori: [Giocatore, Giocatore] = lato === 0 ? [io, lui] : [lui, io];
   const w: StatoDuello = { ...structuredClone({ ...v, registro: [] }), giocatori, seme: caso.seme };
   delete w.eventoCoperto;
   if (w.evento === null && w.turno <= TURNO_ANNUNCIO_EVENTO) w.eventoCoperto = EVENTI[intero(caso, EVENTI.length)];
@@ -292,9 +333,15 @@ function traduci(p: Passo, s: StatoDuello, lato: Lato): Azione | null {
   return { a: "aiuto", mano: p.az.mano, bersaglio: trovata };
 }
 
-/** Il passo da ricordare per la mossa `az`, pensata sul tavolo `s` (vedi `Passo`). */
+/**
+ * Il passo da ricordare per la mossa `az`, pensata sul tavolo `s` (vedi `Passo`). Ogni attacco col
+ * Furto diventa «furto», anche senza bersaglio: se nella mano di quel mondo non c'erano aiuti e in
+ * quella vera sì, `{a: "attacca"}` al tavolo vero non sarebbe legale, la mossa ripiegherebbe sul
+ * passo, e la scelta dipenderebbe dalla mano vera (la revisione del passo B, M1). Il bersaglio lo
+ * sceglie `traduci` sul tavolo dove si gioca.
+ */
 function passo(s: StatoDuello, lato: Lato, az: Azione): Passo {
-  if (az.a === "attacca" && az.bersaglio !== undefined && forma(s.giocatori[lato].attiva!.carta).attacco.effetto?.e === "furto") return { az, furto: true };
+  if (az.a === "attacca" && forma(s.giocatori[lato].attiva!.carta).attacco.effetto?.e === "furto") return { az, furto: true };
   if (az.a !== "aiuto" || !az.bersaglio) return { az };
   const e = (carta(s.giocatori[lato].mano[az.mano]) as CartaAiuto).effetto;
   if (e === "lente") return { az, lente: true };
@@ -305,8 +352,10 @@ function passo(s: StatoDuello, lato: Lato, az: Azione): Passo {
 /**
  * Le mosse che una giocata può fare dal tavolo `s`, dopo l'ultima (`fase`, `ultima`): l'ordine
  * canonico (`fasePasso`, `chiave`), le mosse che il livello 2 farebbe almeno una volta
- * (`valoreMossa` sopra zero), al più `EVOLUZIONI_PER_CREATURA` forme per creatura, e una Lente sola
- * (l'ordine si sceglie dopo, guardando). Le evoluzioni non passano il filtro del livello 2, e la
+ * (`valoreMossa` sopra zero), al più `EVOLUZIONI_PER_CREATURA` forme per creatura, e una Lente sola,
+ * se un suo ordine vale qualcosa (quale, si sceglie dopo, guardando). Il voto però non vede cosa fa
+ * la Lente: vede la carta in meno in mano, non la carta che si pescherà (vedi il brief, §14). Le
+ * evoluzioni non passano il filtro del livello 2, e la
  * ritirata solo in parte: sono le scelte su cui il livello 3 deve guardare più lontano di lui. Con
  * la ritirata filtrata come per il livello 2 il 3 (senza istinto) vince il 55-58% contro il 2,
  * così il 79-85%.
@@ -314,7 +363,10 @@ function passo(s: StatoDuello, lato: Lato, az: Azione): Passo {
 function candidate(s: StatoDuello, lato: Lato, fase: number, ultima: number, piano: Via | undefined, fissa: boolean): Azione[] {
   const fuori: Azione[] = [];
   const evoluzioni = new Map<number, Array<{ az: Azione; v: number }>>();
-  let lente = false;
+  // Una Lente sola, col miglior ordine per il livello 2, al posto della prima che `possibili` dà.
+  let lente: Azione | null = null;
+  let valoreLente = 0;
+  let doveLente = -1;
   for (const az of possibili(s, lato)) {
     if (az.a === "attacca" || az.a === "passa") continue;
     const f = fasePasso(s, lato, az);
@@ -336,11 +388,20 @@ function candidate(s: StatoDuello, lato: Lato, fase: number, ultima: number, pia
       continue;
     }
     if (az.a === "aiuto" && (carta(s.giocatori[lato].mano[az.mano]) as CartaAiuto).effetto === "lente") {
-      if (lente) continue;
-      lente = true;
+      // Entra se un ordine qualunque vale qualcosa per il livello 2, non solo il primo (le prime tre
+      // carte del mondo sono a caso: guardare un ordine solo la faceva entrare a caso, la revisione
+      // del passo B, m3). Quale ordine conta poco: al tavolo lo sceglie `traduci`, guardando.
+      if (doveLente < 0) doveLente = fuori.length;
+      const v = valoreMossa(s, lato, az, 3, piano, fissa);
+      if (v > valoreLente) {
+        lente = az;
+        valoreLente = v;
+      }
+      continue;
     }
     if (az.a === "panchina" || valoreMossa(s, lato, az, 3, piano, fissa) > 0) fuori.push(az);
   }
+  if (lente) fuori.splice(doveLente, 0, lente);
   for (const forme of evoluzioni.values()) {
     forme.sort((x, y) => y.v - x.v);
     fuori.push(...forme.slice(0, EVOLUZIONI_PER_CREATURA).map((x) => x.az));
@@ -478,13 +539,18 @@ function valuta(s: StatoDuello, me: Lato, piano?: Via): number {
 }
 
 /**
- * I tavoli già valutati, per chiave (il tavolo intero senza registro, chi valuta, i limiti): quando
+ * I tavoli già valutati, per chiave (il tavolo intero senza registro, chi valuta, piano e `fissa`): quando
  * il livello 3 ripensa alla mossa dopo, le giocate che non sono cambiate costano niente. Il valore
  * è lo stesso che si otterrebbe rifacendo il conto, e anche i nodi che costò: così il limite si
  * consuma uguale con la memoria piena o vuota, e la mossa non dipende da cosa si è giocato prima.
+ * I limiti non servono nella chiave: il voto non dipende da loro. Vale un turno solo: il tavolo
+ * contiene il turno, quindi uno di un turno passato non si ritrova più, e tenerlo faceva salire la
+ * memoria fino a circa 30 MB prima del tetto (la revisione del passo B, m2). `turnoInMemoria` dice
+ * di quale turno sono; il tetto resta per un turno lunghissimo.
  */
 const memoria = new Map<string, { voto: number; nodi: number }>();
 const MEMORIA_MASSIMA = 20_000;
+let turnoInMemoria = -1;
 
 /**
  * La giocata `g` nel mondo `w`, la risposta dell'avversario, e il voto del tavolo che resta. Se un
@@ -520,14 +586,16 @@ function provaNelMondo(w: StatoDuello, lato: Lato, g: Giocata, piano: Via | unde
 }
 
 /**
- * Se questo turno il livello 3 lo gioca d'istinto, come il 2 (`istinto` turni su cento). Il turno
- * intero, non una mossa: la moneta viene dal turno e dalle carte nascoste dell'avversario, che
- * dentro il turno non cambiano. Il 2 gioca nel primo mondo, non sul tavolo vero: anche d'istinto
- * il livello 3 non vede la mano avversaria né l'ordine dei mazzi.
+ * Se questa mossa il livello 3 la gioca d'istinto, come il 2 (`istinto` mosse su cento, a monete
+ * che girano a ogni turno). La moneta viene da `pubblico`, come il seme dei mondi: quasi sempre
+ * vale per il turno intero, ma gira a metà turno quando `pubblico` cambia (la Bussola, il Seme, il
+ * Taccuino, lo Zaino, il Vento nuovo, un premio preso, la Nebbia, un KO della Fionda). Il 2 gioca
+ * nel primo mondo, non sul tavolo vero: anche d'istinto il livello 3 non vede la mano avversaria,
+ * la lista del suo mazzo né l'ordine dei mazzi.
  */
 function distratto(v: StatoDuello, lato: Lato): boolean {
   if (limiti.istinto <= 0) return false;
-  const h = hash(`istinto|${v.turno}|${lato}|${nascoste(v.giocatori[altro(lato)], true).join(",")}`);
+  const h = hash(`istinto|${pubblico(v, lato)}`);
   return ((h >>> 0) % 100) < limiti.istinto;
 }
 
@@ -537,7 +605,11 @@ function distratto(v: StatoDuello, lato: Lato): boolean {
  */
 export function mossaLivello3(v: StatoDuello, lato: Lato, piano: Via | undefined, fissa: boolean): Azione {
   nodi = 0;
-  const seme = semeDeiMondi(v, lato);
+  if (v.turno !== turnoInMemoria) {
+    memoria.clear();
+    turnoInMemoria = v.turno;
+  }
+  const seme = hash(pubblico(v, lato));
   const radice = mondo(v, lato, seme, 0);
   // Un passo pensato in un mondo, sul tavolo vero; null se lì non si può fare. Succede quando il
   // mondo aveva nel mazzo la creatura che la Bussola cerca e al tavolo vero è fra i premi: che la
@@ -551,14 +623,16 @@ export function mossaLivello3(v: StatoDuello, lato: Lato, piano: Via | undefined
     if (az) return az;
   }
   const tutte = giocate(radice, lato, piano, fissa);
-  // Le migliori del primo mondo, senza doppioni di prima mossa e di fine: la risposta si guarda su giocate diverse.
+  // Le migliori del primo mondo, una per prima mossa: si gioca solo la prima, e tre giocate con la
+  // stessa prima mossa non lascerebbero ai mondi della risposta niente da scegliere. Con la chiave
+  // sulla giocata intera succedeva nel 13% delle chiamate (la revisione del passo B, m1).
   const ordinate = [...tutte].sort((x, y) => y.voto - x.voto);
   const finali: Giocata[] = [];
-  const viste = new Set<string>();
+  const prime = new Set<string>();
   for (const g of ordinate) {
-    const k = JSON.stringify([g.passi.map((p) => p.az), g.fine?.az]);
-    if (viste.has(k)) continue;
-    viste.add(k);
+    const k = JSON.stringify(g.passi[0]?.az ?? g.fine?.az);
+    if (prime.has(k)) continue;
+    prime.add(k);
     finali.push(g);
     if (finali.length >= FINALI) break;
   }
