@@ -175,16 +175,17 @@ subito, chi sceglie Ondina uno spirito che arriva a metà partita.
 | Ruolo | Forma | PV | Danni (senza bonus) |
 |---|---|---|---|
 | Due evoluzioni | base | 50–60 | 10–20 |
-| | fase 1 | come oggi: Aggro 80–110, Control 130–160, Utility 100–130 | come oggi |
-| | fase 2 | come oggi: Aggro 140–170, Control 190–230, Utility 170–200 | come oggi |
+| | fase 1 | come dopo la fase 1: Aggro 80–110, Control 130–160, Utility 110–140 | come oggi |
+| | fase 2 | come dopo la fase 1: Aggro 140–170, Control 190–230, Utility 180–210 | come oggi |
 | Una evoluzione | base | 70–80 | 20–30 |
 | | fase 1 | Aggro 110–140, Control 160–190, Utility 130–160 | a metà fra la fase 1 e la fase 2 di oggi |
 | Solo base | base | 100–120 | 40–50 |
 | | risvegliata | quelli della base più 70 | quelli della base più 40 |
 | Leggendaria | | 180–200, come oggi | 100–120 più il Sovraccarico, come oggi |
 
-Le vie, le fasce e i colpi per KO del brief delle vie (§4) valgono per le forme che restano. Come
-adesso, tutti i numeri stanno in `numeri.ts`.
+Le vie, le fasce e i colpi per KO del brief delle vie (§4) valgono per le forme che restano, con
+una differenza: dalla fase 1 l'Utility ha 10 PV in più in tutte e due le fasi (§12, passo B-bis).
+Come adesso, tutti i numeri stanno in `numeri.ts`.
 
 ### 4.4 Il Risveglio
 
