@@ -90,6 +90,11 @@ export interface Annunci {
  * contro una base di ogni tipo, le due risvegliate con le difese più forti, una Corazza e uno
  * Scudo; lucido o confuso, al turno 3 o 15, appena entrato (la Carica) o no: 21.600 tavoli, in
  * mezzo secondo.
+ *
+ * «Appena entrato» oggi raddoppia i tavoli senza provare niente: la Carica è l'effetto di un
+ * attacco, quindi chi attacca col Branco non la porta, e nessuna Brace ce l'ha (sta su tre forme
+ * aggro di primo livello, di pietra, di tuono e di marea). Resta perché una Brace con la Carica,
+ * domani, sia coperta senza toccare questo file.
  */
 export function annunciContro(): Annunci {
   const attaccanti = [...new Set([...ID_FORME.filter((f) => forma(f).attacco.effetto?.e === "branco" || forma(f).tipo === "brace"), ...ID_CARTE.filter((c) => eBase(c) && forma(c).tipo === "brace"), FOCOLARE_PORTA])];

@@ -1882,9 +1882,16 @@
  * La scritta grande di un momento del duello (`annuncio` in duello-effetti.ts): una fascia al
  * centro dello schermo, sopra il tavolo e sotto i fogli. Il transform qui è quello di partenza;
  * l'animazione lo ripete in ogni fotogramma, e con «riduci movimento» resta questo.
+ *
+ * Nello strato copre anche quello che galleggia: i numeri (`du-numero`, 2: danni, abilità,
+ * «Branco +10») e la carta in mostra (3). La scritta resta `ms` e il ritmo svelto va avanti sotto:
+ * il numero del colpo che chiude il turno 2 partiva dopo, quindi sopra, e copriva la riga
+ * dell'evento (prova a video a 390×844 col tocco, F5). Pari alla carta trascinata (4), che arriva
+ * dopo e resta sopra: si trascina solo nel tuo turno.
  */
 .du-annuncio {
   position: absolute;
+  z-index: 4;
   left: 50%;
   top: 50%;
   transform: translate(-50%, -50%);

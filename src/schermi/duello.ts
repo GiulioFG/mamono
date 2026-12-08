@@ -80,7 +80,7 @@ import {
   type Mossa,
   type Rilascio,
 } from "./duello-vista.ts";
-import { ascolta, type Tasto } from "./input.ts";
+import { ascolta, tastoDi, type Tasto } from "./input.ts";
 import { avviso } from "./menu.ts";
 import { htmlConchiglie, htmlPremio } from "./premi-vista.ts";
 import { aggiorna, haPartita, partita, ritardoMosse } from "./stato.ts";
@@ -661,6 +661,10 @@ class SchermoDuello {
         <button type="button" class="bottone primario du-continua">Continua</button></div>`;
     this.t.sopra.append(box);
     const pulsante = box.querySelector<HTMLButtonElement>(".du-continua")!;
+    // La cornice esce di scena col tavolo: con la tastiera accesa restava d'oro sulla carta dietro
+    // l'esito, e i contorni erano due (ricontrollo di 60eb536, F4). Basta togliere la classe: la
+    // rimetterebbe `ripristinaFuoco`, che però gira coi ridisegni, e dopo `fine` non ce ne sono.
+    this.fuoco?.classList.remove("fuoco");
     pulsante.focus({ preventScroll: true });
     await new Promise<void>((r) => {
       const smetti = ascolta((t) => {
@@ -1157,6 +1161,16 @@ class SchermoDuello {
       this.fogli.dettaglioDi(el);
     };
     const mouse = () => r.classList.remove("tastiera");
+    // Il modo tastiera lo accende ogni comando e il Tab, a chiunque vadano: in cattura sulla
+    // finestra, quindi prima della pila di `ascolta` (il suo ascoltatore è in bolla) e prima che un
+    // riquadro chiuso con B rimetta il fuoco sulla cornice. Bastava `tasto`, che però riceve solo i
+    // tasti del tavolo: il Tab come primo tasto lasciava l'anello sottile del browser sulle carte e
+    // niente sui comandi, e B dopo un clic nella pausa o in un foglio la cornice spenta (ricontrollo
+    // di 60eb536, F1).
+    const tasti = (e: KeyboardEvent) => {
+      if (e.key === "Tab" || tastoDi(e)) r.classList.add("tastiera");
+    };
+    window.addEventListener("keydown", tasti, true);
     // Il Tab sposta il fuoco del documento su un altro elemento del tavolo: la cornice lo segue,
     // così il fuoco resta uno (il verso opposto lo fa `mettiFuoco`).
     const entra = (e: FocusEvent) => {
@@ -1199,6 +1213,7 @@ class SchermoDuello {
       r.removeEventListener("contextmenu", menuContesto);
       r.removeEventListener("mousedown", mouse);
       r.removeEventListener("focusin", entra);
+      window.removeEventListener("keydown", tasti, true);
     });
 
     this.pulizie.push(ascolta((tasto) => this.tasto(tasto)));

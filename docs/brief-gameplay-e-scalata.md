@@ -2290,8 +2290,21 @@ in più.». Nessun errore in console. Foto `c-*` in `scratchpad/f3c-video/foto/`
   menu della pausa ha un fuoco suo e non prende quello del documento, che resta sull'elemento del
   tavolo sotto. Durante la scritta dell'arrivo la luna ha il contorno pieno e l'etichetta non dice
   più «dal giro 3». La console non ha dato errori. Le foto `r-*` sono in `scratchpad/f3c-video/foto/`.
+- **L'ultimo giro (F1–F5).** La tastiera la accendono anche il Tab e i tasti dentro i riquadri; il
+  velo di un foglio rimette il fuoco sulla cornice; all'esito il contorno è uno; «in arrivo» e «in
+  vigore» li dice `spiegaEvento` (testato); la scritta grande copre i numeri che galleggiano.
 
 ### Cosa resta aperto
+
+- **Il fuoco non ha test (F3 del ricontrollo di 60eb536): una proposta.** La parola del riquadro
+  dell'evento sta in `spiegaEvento` e un test la guarda; il resto (il ripristino di `modale()`,
+  `mettiFuoco` col fuoco del documento, il nome del dettaglio, il modo tastiera) lo difende solo la
+  prova a video, perché i test non hanno un DOM. Due strade: happy-dom come ambiente dei soli test
+  dello schermo (una dipendenza di sviluppo in più; `FogliDuello` si monta con un `ContestoFogli`
+  finto), oppure gli script Playwright di questa fase in una cartella del repo, lanciati a mano
+  prima di chiudere un passo (niente dipendenze nel gioco, ma servono il server e Python, e non
+  stanno nella suite). happy-dom non calcola il layout: i contorni visibili e la scritta sopra i
+  numeri resterebbero comunque della prova a video.
 
 - **Le soglie degli eventi sono decise** (sopra). La durata con la Burrasca e con l'Arsura resta
   sotto i 6 giri e la prova l'utente giocando; se non va, le leve note sono nel passo A (la bestia

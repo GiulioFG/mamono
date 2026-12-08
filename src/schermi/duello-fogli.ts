@@ -157,10 +157,20 @@ export class FogliDuello {
     for (const f of this.pulizie.splice(0)) f();
   }
 
+  /**
+   * Chiude il foglio aperto, se c'è (lo chiamano anche la riproduzione e la fine, a vuoto). Se ce
+   * n'era uno e il fuoco del documento è sul corpo della pagina, lo rimette sulla cornice: un tocco
+   * sul velo, che non prende il fuoco, ce lo porta, e fino al ridisegno dopo un Tab ripartiva
+   * dall'inizio della pagina e un lettore di schermo perdeva il punto (ricontrollo di 60eb536, F2).
+   * A vuoto non lo fa: la riproduzione e la fine lo chiamano così e ridisegnano subito dopo, e il
+   * ridisegno (`ripristinaFuoco`) fa già lo stesso.
+   */
   chiudiFoglio(): void {
+    const aperto = this.chiudiFoglioAperto !== null;
     this.chiudiFoglioAperto?.();
     this.chiudiFoglioAperto = null;
     this.mira(null);
+    if (aperto && document.activeElement === document.body) this.c.fuoco()?.focus({ preventScroll: true });
   }
 
   /**
@@ -639,12 +649,9 @@ export class FogliDuello {
     const sp = spiegaEvento(s, this.c.arrivoMostrato());
     const segno = segnoEvento(s, this.c.arrivoMostrato());
     if (!sp || !segno || this.c.t.sopra.querySelector(".du-evento-foglio")) return;
-    // «in arrivo» e non «annunciato», che non concordava con Arsura, Burrasca e le Stelle (ed è anche
-    // il nome del dialogo, «Arsura in arrivo»).
-    const stato = segno.arrivato ? "in vigore" : "in arrivo";
     // Il fuoco va su «Ho capito»; chiudendo torna dov'era (sul segno, se l'hai toccato), come in ogni riquadro.
     const r = this.modale(
-      `<div class="riquadro du-evento-foglio du-evento-foglio--${segno.evento}"><h2>${htmlSegnoEvento(segno.evento, "du-evento-foglio-segno", "")} ${esc(sp.titolo)} <small>${stato}</small></h2>${sp.righe.map((x) => `<p>${esc(x)}</p>`).join("")}<button type="button" class="bottone">Ho capito</button></div>`,
+      `<div class="riquadro du-evento-foglio du-evento-foglio--${segno.evento}"><h2>${htmlSegnoEvento(segno.evento, "du-evento-foglio-segno", "")} ${esc(sp.titolo)} <small>${sp.stato}</small></h2>${sp.righe.map((x) => `<p>${esc(x)}</p>`).join("")}<button type="button" class="bottone">Ho capito</button></div>`,
       { classe: "du-modale--evento" },
     );
     const bottone = r.box.querySelector<HTMLButtonElement>("button")!;

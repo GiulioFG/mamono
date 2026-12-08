@@ -49,9 +49,18 @@ function emetti(t: Tasto, ripetuto: boolean): void {
   f?.(t, ripetuto);
 }
 
+/**
+ * Il comando di un tasto premuto, o null se non è un comando (o si scrive in un campo, o c'è un
+ * modificatore). Fuori da qui lo usa chi deve sapere che si sta usando la tastiera anche quando
+ * i tasti vanno a un altro ascoltatore della pila (il modo tastiera del duello).
+ */
+export function tastoDi(e: KeyboardEvent): Tasto | null {
+  if (inUnCampo(e) || e.ctrlKey || e.metaKey || e.altKey) return null;
+  return MAPPA[e.key] ?? MAPPA[e.key.toLowerCase()] ?? null;
+}
+
 window.addEventListener("keydown", (e) => {
-  if (inUnCampo(e) || e.ctrlKey || e.metaKey || e.altKey) return;
-  const t = MAPPA[e.key] ?? MAPPA[e.key.toLowerCase()];
+  const t = tastoDi(e);
   if (!t) return;
   e.preventDefault();
   emetti(t, e.repeat);

@@ -1070,8 +1070,12 @@ export function segnoEvento(s: StatoDuello, giaArrivato = false): SegnoEvento | 
  * al presente l'Arsura diceva «Borraccia e Acqua di fonte restano spente» ai turni 3 e 4, quando
  * si giocano ancora, e la Burrasca «la ritirata segna 0» sopra una carta che segnava 1
  * (revisione del passo C della fase 3).
+ *
+ * `stato` è la parola accanto al titolo: «in arrivo» e non «annunciato», che non concordava con
+ * Arsura, Burrasca e le Stelle (ed è anche il nome del dialogo, «Arsura in arrivo»). Stava nello
+ * schermo, dove nessun test la vedeva (ricontrollo di 60eb536, F3).
  */
-export function spiegaEvento(s: StatoDuello, giaArrivato = false): { titolo: string; righe: string[] } | null {
+export function spiegaEvento(s: StatoDuello, giaArrivato = false): { titolo: string; stato: "in vigore" | "in arrivo"; righe: string[] } | null {
   const segno = segnoEvento(s, giaArrivato);
   if (!segno) return null;
   const e = segno.evento;
@@ -1094,6 +1098,7 @@ export function spiegaEvento(s: StatoDuello, giaArrivato = false): { titolo: str
       };
   return {
     titolo: nomeEvento(e),
+    stato: segno.arrivato ? "in vigore" : "in arrivo",
     righe: [`${maiuscola(testoEvento(e))}.`, quando, `Dal giro ${TRAMONTO_DAL_GIRO} vale insieme al Tramonto.`, dove[e]],
   };
 }
@@ -1164,11 +1169,11 @@ export function gemmeMana(s: StatoDuello, lato: Lato, registro: readonly Voce[] 
           : ", nel prossimo turno uno in più per le Stelle cadenti"
         : "";
   const meno = g.menoMana ? `, ${g.menoMana} in meno al prossimo turno` : "";
-  // Il «su» resta fermo per tutto il turno: nel turno col mana dell'evento il massimo di quel turno
-  // è uno in più (fino a `MANA_MASSIMO_EVENTI`). Col solo `Math.max(mana, manaMassimo)` la Luna
-  // faceva dire «4 su 4» e, spesi tre mana, «1 su 3» (revisione del passo C della fase 3). La Luna
-  // si guarda sul turno e non sul segno: nella promozione che chiude il turno dell'arrivo il segno
-  // è già pieno, ma il mana di quel turno la Luna non l'ha dato.
+  // Il «su» resta fermo da quando arriva il mana del turno: nel turno col mana dell'evento il
+  // massimo di quel turno è uno in più (fino a `MANA_MASSIMO_EVENTI`). Col solo `Math.max(mana,
+  // manaMassimo)` la Luna faceva dire «4 su 4» e, spesi tre mana, «1 su 3» (revisione del passo C
+  // della fase 3). La Luna si guarda sul turno e non sul segno: nella promozione che chiude il
+  // turno dell'arrivo il segno è già pieno, ma il mana di quel turno la Luna non l'ha dato.
   // Fermo anche quando il mana del turno passa il massimo senza eventi: al turno 2 chi gioca per
   // secondo ne ha 2 col massimo a 1, e diceva «2 su 2» e poi, speso, «0 su 1»; la Rete faceva
   // lo stesso (ricontrollo del passo C, R5). Quel mana lo dicono le voci del turno (`manaDelTurno`).

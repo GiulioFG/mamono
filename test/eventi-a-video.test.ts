@@ -165,6 +165,7 @@ describe("il segno dell'evento accanto al giro", () => {
       expect(spiegaEvento(s)).toBeNull();
       s = finoAlTurno(s, 3);
       const prima = spiegaEvento(s)!;
+      expect(prima.stato, e).toBe("in arrivo");
       expect(prima.righe[1]).toBe("Arriva alla fine di questo giro (il 2°) e da lì vale per tutti e due fino alla fine del duello.");
       // Prima dell'arrivo la riga del tavolo parla al futuro: l'evento non vale ancora.
       expect(prima.righe[3], e).toMatch(/^(Dall'arrivo|Accanto al tuo mana la gemma della luna è tratteggiata: dall'arrivo)/);
@@ -174,6 +175,7 @@ describe("il segno dell'evento accanto al giro", () => {
       if (e === "burrasca") expect(prima.righe[3]).toBe("Dall'arrivo le carte segneranno la ritirata a 0.");
       s = finoAlTurno(s, 5);
       const dopo = spiegaEvento(s)!;
+      expect(dopo.stato, e).toBe("in vigore");
       expect(dopo.righe[1]).toBe("È arrivato alla fine del giro 2: vale per tutti e due fino alla fine del duello.");
       expect(dopo.righe[2]).toBe("Dal giro 8 vale insieme al Tramonto.");
       expect(dopo.righe).toHaveLength(4);
@@ -204,6 +206,8 @@ describe("il segno dell'evento accanto al giro", () => {
         expect(segnoEvento(vista)!.arrivato).toBe(false);
         expect(segnoEvento(vista, true)!.arrivato).toBe(true);
         const foglio = spiegaEvento(vista, true)!;
+        expect(foglio.stato, e).toBe("in vigore");
+        expect(spiegaEvento(vista)!.stato, e).toBe("in arrivo");
         expect(foglio.righe[1], e).toBe("È arrivato alla fine del giro 2: vale per tutti e due fino alla fine del duello.");
         expect(foglio.righe[3], e).not.toMatch(/dall'arrivo/i);
         expect(foglio).toEqual(spiegaEvento(s1)!);
