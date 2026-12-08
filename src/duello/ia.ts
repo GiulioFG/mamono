@@ -3,8 +3,10 @@ import { costoEvoluzione, eRisvegliata, evoluzioniDi, forma, formaPrecedente } f
 import type { CartaAiuto, Via } from "../carte/modello.ts";
 import {
   COLPO_MINIMO,
+  DANNO_BURRASCA,
   DANNO_FIONDA,
   FOTOSINTESI,
+  MANA_STELLE,
   MANA_TOLTO_SABBIA,
   MANO_ZAINO,
   PESCA_TACCUINO,
@@ -21,6 +23,7 @@ import {
   dannoAtteso,
   debolezzaIn,
   esegui,
+  eventoInVigore,
   immuneAlleCondizioni,
   MANA_RETE,
   manaPrevisto,
@@ -80,6 +83,47 @@ import {
  * Deterministico: niente Math.random, gli stessi stati danno le stesse mosse.
  */
 export type Livello = 1 | 2 | 3;
+
+/**
+ * Lo stato come lo legge l'IA: senza l'evento non ancora annunciato e senza il seme (brief §5:
+ * «finché non è annunciato, non sta nella parte dello stato che l'IA legge»). Lo usa `mossaIA` per
+ * tutto quello che decide, passo avanti compreso.
+ *
+ * Il seme va tolto anche lui perché porta all'evento. Il generatore avanza sommando una costante
+ * (`motore/casuale.ts`), e le estrazioni fatte (la moneta, i mescolamenti) si contano dal registro:
+ * dal seme di adesso si risale a quello del duello, e da lì all'evento (`SALE_EVENTO` in
+ * `regole.ts`). Al suo posto zero: dentro il duello il seme serve solo ai mescolamenti di qualche
+ * aiuto e attacco, e il passo avanti non legge mai le carte che ne escono. L'ordine del mazzo
+ * resta, perché lo usa la Lente; in teoria anche da lì si potrebbe risalire al seme, provandoli
+ * tutti e quattro miliardi, ma è un conto che l'IA non fa.
+ *
+ * `preparaIA` non passa di qui: restituisce lo stato vero dopo `prepara`, e legge solo la mano.
+ * Il test «l'evento coperto non cambia le mosse» gioca gli stessi duelli con tutti e quattro gli
+ * eventi e pretende le stesse mosse fino all'annuncio.
+ */
+function vistaIA(s: StatoDuello): StatoDuello {
+  const v = { ...s, seme: 0 };
+  delete v.eventoCoperto;
+  return v;
+}
+
+/**
+ * Quanto vale per l'IA un KO con le Stelle cadenti (brief §5): chi lo subisce pesca una carta e ha
+ * un mana in più nel suo prossimo turno, quindi un KO fatto vale meno e uno subìto costa meno. Un
+ * mana (`PUNTI_MANA`) e una carta, a occhio, come gli altri punti. Zero senza l'evento.
+ */
+function scontoStelle(s: StatoDuello, turno = s.turno): number {
+  return eventoInVigore(s, "stelle-cadenti", turno) ? PUNTI_MANA * MANA_STELLE + 8 : 0;
+}
+
+/**
+ * Con l'Arsura annunciata le cure valgono poco per il futuro (brief §5): dalla fine del turno 4 non
+ * cureranno più fino alla fine del duello. Si guarda l'evento annunciato e non quello in vigore,
+ * perché questi sono conti che guardano avanti (una forma, una carta da tenere).
+ */
+function arsura(s: StatoDuello): boolean {
+  return s.evento === "arsura";
+}
 
 /**
  * Livello 3: quanto conviene `ig` in campo contro l'attiva avversaria, solo per i tipi. Positivo
@@ -270,11 +314,14 @@ function cresce(mana: number, carte: number, strade: number[][][], extra: number
  *
  * Esportata per i test (`duello.test.ts`): è il conto che decide Gelo, Peso e Sabbia, e fino alla
  * revisione della fase 1 lo controllavano solo le misure, che non hanno visto i due errori.
+ *
+ * Con la Luna piena (fase 3) `manaPrevisto` conta il mana in più: chi ne avrà 9 perde meno
+ * crescita da un Gelo, e l'IA lo sa.
  */
 export function manaPerso(s: StatoDuello, lato: Lato, meno: number, perEvoluzione = 0): number {
-  const avra = manaPrevisto(s, lato);
+  // La penalità si toglie dentro `manaPrevisto`, prima del mana della Luna piena, come le regole.
   const { carte, strade } = crescita(s, lato);
-  return cresce(avra, carte, strade, 0) - cresce(Math.max(0, avra - meno), carte, strade, perEvoluzione);
+  return cresce(manaPrevisto(s, lato), carte, strade, 0) - cresce(manaPrevisto(s, lato, meno), carte, strade, perEvoluzione);
 }
 
 /**
@@ -323,7 +370,7 @@ function valoreAbilitaPerLaSquadra(s: StatoDuello, lato: Lato, ig: InGioco, id: 
     const peso = x === g.attiva ? 1 : 0.5;
     if (a === "focolare" && f.tipo === "brace") punti += 10 * peso;
     else if (a === "roccia-madre" && f.tipo === "pietra") punti += 10 * peso;
-    else if (a === "fotosintesi" && f.tipo === "germoglio") punti += (x.danni > 0 ? 10 : 5) * peso;
+    else if (a === "fotosintesi" && f.tipo === "germoglio" && !arsura(s)) punti += (x.danni > 0 ? 10 : 5) * peso;
     else if (a === "pesciolini-pulitori" && f.tipo === "marea") punti += (suoEffetto === "condizione" ? 15 : 3) * peso;
     else if (a === "ombra-qualsiasi" && f.tipo === "ombra") punti += (suoTipo === f.debolezza ? 30 : 3) * peso;
   }
@@ -352,6 +399,10 @@ function valoreAbilitaPerLaSquadra(s: StatoDuello, lato: Lato, ig: InGioco, id: 
  * `calcolaColpo`; Piove su di te si somma ai colpi dati (10 a ogni tuo turno, comunque vada il tuo
  * attacco) e quella avversaria ai colpi subiti; la Fotosintesi toglie 10 a ogni colpo subito da
  * una Germoglio. Quello che l'abilità fa alle altre creature lo conta `valoreAbilitaPerLaSquadra`.
+ *
+ * Gli eventi annunciati (fase 3): con l'Arsura Rigenera e Fotosintesi non valgono niente, con la
+ * Burrasca l'attiva regge un colpo in meno quando i 10 a fine turno ne fanno saltare uno. Il
+ * Branco sta nei colpi da sé, come il Focolare.
  */
 function valoreForma(s0: StatoDuello, lato: Lato, ig: InGioco, id: string, attiva: boolean): number {
   const { s, ig: ipotetica } = conForma(s0, lato, ig, id);
@@ -367,7 +418,10 @@ function valoreForma(s0: StatoDuello, lato: Lato, ig: InGioco, id: string, attiv
   let subito = dannoAtteso(s, altro(lato), dif, ipotetica);
   if (abilitaInCampo(s, lato, "piove-su-di-te")) colpo += PIOVE_SU_DI_TE;
   if (attiva && abilitaInCampo(s, altro(lato), "piove-su-di-te")) subito += PIOVE_SU_DI_TE;
-  if (f.tipo === "germoglio" && abilitaInCampo(s, lato, "fotosintesi")) subito = Math.max(0, subito - FOTOSINTESI);
+  if (f.tipo === "germoglio" && abilitaInCampo(s, lato, "fotosintesi") && !arsura(s)) subito = Math.max(0, subito - FOTOSINTESI);
+  // La Burrasca: l'attiva prende i suoi 10 alla fine di ogni turno suo, cioè una volta per ogni
+  // colpo avversario, come la pioggia.
+  if (attiva && s.evento === "burrasca") subito += DANNO_BURRASCA;
   let punti = valoreAbilitaPerLaSquadra(s, lato, ipotetica, id);
   // Le riduzioni contano solo se l'avversaria non le sfonda.
   const riduce = (quanto: number) => (suo?.e === "sfondamento" ? subito : Math.max(COLPO_MINIMO, subito - quanto));
@@ -389,8 +443,11 @@ function valoreForma(s0: StatoDuello, lato: Lato, ig: InGioco, id: string, attiv
       else subito *= e.condizione === "addormentato" ? 0.6 : 0.8;
       break;
     case "corazza":
-    case "rigenera":
       subito = riduce(e.quanto);
+      break;
+    case "rigenera":
+      // Con l'Arsura il Rigenera non cura: colpisce e basta.
+      if (!arsura(s)) subito = riduce(e.quanto);
       break;
     // Uno ogni due colpi, per le regole contro le catene: la metà di quanto vale un colpo solo
     // (`valutaAttacco`).
@@ -458,7 +515,9 @@ function bersaglioConAbilita(ig: InGioco, ko: boolean): number {
  * La fine del turno si guarda con le previsioni delle regole (`danniAFineTurno`, l'ordine del §5):
  * il veleno e la pioggia possono finire il difensore che il colpo lascia in piedi (un premio anche
  * quello, alla fine del turno), il veleno può finire l'attaccante (un premio regalato), e la
- * Fotosintesi salvarlo. Prima c'era solo il veleno dell'attaccante, contato a mano.
+ * Fotosintesi salvarlo. Prima c'era solo il veleno dell'attaccante, contato a mano. Gli eventi
+ * stanno nelle stesse previsioni (la Burrasca sull'attaccante, l'Arsura che ferma Fotosintesi e
+ * Rigenera); le Stelle cadenti tolgono qualcosa al valore di un KO (`scontoStelle`).
  */
 function valutaAttacco(s: StatoDuello, lato: Lato, bersaglio: number | undefined): number {
   const g = s.giocatori[lato];
@@ -478,7 +537,7 @@ function valutaAttacco(s: StatoDuello, lato: Lato, bersaglio: number | undefined
   const vinceSubito = presiSubito > 0 && (presiSubito >= PREMI - g.premiPresi || 1 + av.panchina.length - presiSubito <= 0);
   // L'attaccante dopo il colpo: il contraccolpo del difensore lo può mandare KO durante l'attacco.
   const contro = dif.contraccolpo && dif.contraccolpo.fino >= s.turno && !richiamata ? dif.contraccolpo.quanto : 0;
-  const cura = e?.e === "rigenera" ? e.quanto : 0;
+  const cura = e?.e === "rigenera" && !eventoInVigore(s, "arsura") ? e.quanto : 0;
   const pvAtt = forma(att.carta).pv;
   const pvDopo = Math.min(pvAtt, pvRimasti(att) - contro + cura);
   // Il difensore in piedi a fine turno: il veleno che aveva o che il colpo gli dà, e la pioggia.
@@ -498,7 +557,8 @@ function valutaAttacco(s: StatoDuello, lato: Lato, bersaglio: number | undefined
   const regalati = pvDopo <= 0 || cadeAttaccante ? 1 : 0;
   const perde = regalati > 0 && (regalati >= PREMI - av.premiPresi || g.panchina.length === 0);
   // Vincere e perdere insieme è un pareggio: meglio di una sconfitta, peggio di quasi tutto il resto.
-  let punti = danno + (ko || cadeAFine ? 50 : 0) + (vince && !perde ? 200 : 0) - (perde ? (vince ? 100 : 300) : 0);
+  // Con le Stelle cadenti un KO fatto vale meno: chi lo subisce pesca e avrà un mana in più.
+  let punti = danno + (ko || cadeAFine ? 50 - scontoStelle(s) : 0) + (vince && !perde ? 200 : 0) - (perde ? (vince ? 100 : 300) : 0);
   if (richiamata) punti += bersaglioConAbilita(dif, ko || cadeAFine === 1);
   switch (e?.e) {
     case "condizione":
@@ -519,7 +579,7 @@ function valutaAttacco(s: StatoDuello, lato: Lato, bersaglio: number | undefined
       punti += 12;
       break;
     case "rigenera":
-      punti += Math.min(att.danni, e.quanto) / 2;
+      punti += Math.min(att.danni, cura) / 2;
       break;
     // Il mana che l'avversario perde davvero per crescere; niente, se le catene lo proteggono.
     case "gelo":
@@ -605,12 +665,15 @@ function valutaAiuto(s: StatoDuello, lato: Lato, mossa: Extract<Azione, { a: "ai
       return creature === 0 && g.panchina.length < 2 && g.mano.length >= 3 ? 20 : -1;
     }
     case "cura": {
-      const soglia = livello === 3 ? 30 : 40;
+      // Con l'Arsura annunciata (le regole la spengono quando arriva) la Borraccia non si tiene da
+      // parte: è adesso o mai più, e anche 20 danni tolti valgono una carta che se no resta in mano.
+      const soglia = arsura(s) ? 20 : livello === 3 ? 30 : 40;
       return mio && mio.danni >= soglia ? 40 + (b!.posto === "attiva" ? 10 : 0) : -1;
     }
     case "cura-tutto":
-      // Costa anche mana nel turno dopo: solo quando c'è tanto da curare.
-      return mio && mio.danni >= forma(mio.carta).pv / 2 ? 35 : -1;
+      // Costa anche mana nel turno dopo: solo quando c'è tanto da curare. Con l'Arsura annunciata
+      // basta un terzo: dopo non si gioca più.
+      return mio && mio.danni >= forma(mio.carta).pv / (arsura(s) ? 3 : 2) ? 35 : -1;
     case "guarisci":
       if (!att) return -1;
       if (att.stato === "addormentato") return 55;
@@ -655,7 +718,7 @@ function valutaAiuto(s: StatoDuello, lato: Lato, mossa: Extract<Azione, { a: "ai
       // o un attacco le passavano davanti (revisione della fase 1).
       const ig = prendi(av, b!.avversario!)!;
       if (pvRimasti(ig) > DANNO_FIONDA) return 10 + bersaglioConAbilita(ig, false);
-      return g.premiPresi + 1 >= PREMI ? 300 : 60 + bersaglioConAbilita(ig, true);
+      return g.premiPresi + 1 >= PREMI ? 300 : 60 - scontoStelle(s) + bersaglioConAbilita(ig, true);
     }
     case "seme":
       // Anche la base del Seme esce dal mazzo (vedi `scorta`).
@@ -718,7 +781,15 @@ function valutaRitirata(s: StatoDuello, lato: Lato, mossa: Extract<Azione, { a: 
   // Prima contava anche chi poteva pagare l'attacco dopo la ritirata: con gli attacchi gratis lo
   // possono tutti, e quello che cambia nel colpo lo vede il passo avanti di `mossaIA`.
   let punti = -1;
-  if (pvRimasti(att) <= 20 && pvRimasti(nuova) > 40) punti = 40;
+  // Con le Stelle cadenti il KO da cui ci si salva costa meno (`scontoStelle`).
+  if (pvRimasti(att) <= 20 && pvRimasti(nuova) > 40) punti = 40 - scontoStelle(s);
+  // Con la Burrasca la fine del turno (`danniAFineTurno`) finisce un'attiva a 10 PV, e non chi
+  // entra al suo posto: col KO se ne andrebbe un premio, e la ritirata è gratis. Solo con la
+  // Burrasca, perché senza eventi l'IA resta quella delle misure di prima.
+  const sferzata = eventoInVigore(s, "burrasca") && danniAFineTurno(s, lato, lato, att, true) >= forma(att.carta).pv;
+  if (sferzata && danniAFineTurno(s, lato, lato, nuova, true) < forma(nuova.carta).pv) {
+    punti = Math.max(punti, 40 - scontoStelle(s));
+  }
   if (att.stato === "confuso") punti = Math.max(punti, 30);
   if (livello === 3 && incastro(s, lato, nuova) - incastro(s, lato, att) >= 50) punti = Math.max(punti, 45);
   if (salvaLaRisvegliata(s, lato, nuova)) punti = Math.max(punti, 45);
@@ -762,6 +833,21 @@ function valutaEvoluzione(s: StatoDuello, lato: Lato, m: Extract<Azione, { a: "e
   return 20 + nuova - valoreForma(s, lato, ig, ig.carta, attiva);
 }
 
+/**
+ * Il Branco (brief §6) quando si evoca: una creatura dello stesso tipo di chi il Branco ce l'ha, o
+ * può prenderlo evolvendo, è 10 danni in più a ogni suo colpo finché resta in campo. Vale anche al
+ * contrario, quando il Branco ce l'ha (o può prenderlo) la creatura che entra e le compagne sono già
+ * in campo. Punti a occhio, come in `valoreAbilitaPerLaSquadra`: 10 danni a colpo valgono 10. Il
+ * colpo col Branco già pronto lo conta invece `calcolaColpo`, cioè il passo avanti e `valoreForma`.
+ */
+function valoreBranco(s: StatoDuello, lato: Lato, id: string): number {
+  const g = s.giocatori[lato];
+  const tipo = forma(id).tipo;
+  const branco = (c: string) => [c, ...evoluzioniDi(c)].some((f) => forma(f).attacco.effetto?.e === "branco");
+  const compagne = [g.attiva, ...g.panchina].filter((x): x is InGioco => x !== null && forma(x.carta).tipo === tipo);
+  return compagne.length && (branco(id) || compagne.some((x) => branco(x.carta))) ? 10 : 0;
+}
+
 /** Quanto vale la mossa in sé, prima di guardare cosa toglie all'attacco. -1 = non farla. */
 function valoreMossa(s: StatoDuello, lato: Lato, m: Azione, livello: Livello, piano: Via | undefined, fissa: boolean): number {
   const g = s.giocatori[lato];
@@ -771,7 +857,7 @@ function valoreMossa(s: StatoDuello, lato: Lato, m: Azione, livello: Livello, pi
       if (!g.panchina.length) return 55;
       const c = forma(g.mano[m.mano]);
       if (c.leggendaria) return 60;
-      return 30 - g.panchina.length * (livello === 3 ? 2 : 5) + c.pv / 10;
+      return 30 - g.panchina.length * (livello === 3 ? 2 : 5) + c.pv / 10 + valoreBranco(s, lato, g.mano[m.mano]);
     }
     case "evolvi":
       return valutaEvoluzione(s, lato, m, piano, fissa);
@@ -797,7 +883,9 @@ function valoreInMano(id: string): number {
  * `fissa` evolve solo in quella via: serve alle misure delle vie (brief §14), non agli sfidanti.
  * Prima di dare punti guarda se una mossa vince subito: quella si fa, a ogni livello.
  */
-export function mossaIA(s: StatoDuello, lato: Lato, livello: Livello, piano?: Via, fissa = false): Azione {
+export function mossaIA(s0: StatoDuello, lato: Lato, livello: Livello, piano?: Via, fissa = false): Azione {
+  // L'evento coperto e il seme non si leggono (vedi `vistaIA`): da qui in giù `s` è la vista.
+  const s = vistaIA(s0);
   const mosse = possibili(s, lato);
   if (!mosse.length) throw new Error("Non tocca all'avversario.");
   const g = s.giocatori[lato];

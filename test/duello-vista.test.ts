@@ -758,8 +758,10 @@ describe("il Risveglio e le abilità, a video", () => {
     expect(abilitaNelColpo(scudoFuoco, 0, COLPO_MINIMO)).toEqual([]);
     // Lo Sfondamento salta le riduzioni, Roccia madre compresa: la Pietra colpita la porta in campo,
     // ma il colpo è quello di sempre.
-    const sfonda = campo("scattino-aggro-2", "ciottolo", [], ["grevo-risveglio"]);
-    expect(forma("scattino-aggro-2").attacco.effetto?.e).toBe("sfondamento");
+    // (Fino alla fase 3 lo provava Scattino Aggro 2, che ora ha il Branco: lo Sfondamento è
+    // rimasto a Felcina Aggro 2.)
+    const sfonda = campo("felcina-aggro-2", "ciottolo", [], ["grevo-risveglio"]);
+    expect(forma("felcina-aggro-2").attacco.effetto?.e).toBe("sfondamento");
     expect(abilitaNelColpo(sfonda, 0, calcolaColpoVista(sfonda))).toEqual([]);
     // La vista non sa qualcosa che le regole sapevano: meglio niente che una spiegazione sbagliata.
     const fuoco = campo("tizzone-risveglio", "ondina");

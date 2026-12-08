@@ -184,6 +184,7 @@ export type Firma =
   | "sfondamento"
   | "schegge"
   | "sovraccarico"
+  | "branco"
   | "corazza"
   | "rigenera"
   | "gelo"
@@ -240,6 +241,7 @@ export const ATTACCHI_FORME: Record<Firma, { 1: number | null; 2: number | null 
   sfondamento: { 1: 50, 2: 110 },
   schegge: { 1: 50, 2: 100 },
   sovraccarico: { 1: 40, 2: 90 },
+  branco: { 1: 40, 2: 90 },
   corazza: { 1: 30, 2: 60 },
   rigenera: { 1: 30, 2: 60 },
   gelo: { 1: 30, 2: 70 },
@@ -274,6 +276,21 @@ export const SOVRACCARICO = { danno: 40, mana: 1 } as const;
  */
 export const CARICA = 20;
 /**
+ * Il Branco (brief del gameplay nuovo, §6): tanto in più per ogni ALTRA tua creatura in campo dello
+ * stesso tipo dell'attaccante, panchina compresa, fino a `TETTO_BRANCO`. Non viene dalla mossa
+ * (dipende dal campo, come il Focolare), quindi sta dentro `TETTO_BONUS` con Carica e Focolare.
+ * Il danno scritto delle forme col Branco è quello della Furia (`ATTACCHI_FORME`), in fondo alla
+ * fascia: come la Furia il bonus non c'è sempre, e con due compagne in campo (+20) colpisce quanto
+ * una Furia ferita. Con 10 a compagna il tetto di 30 è anche il massimo del campo (l'attaccante
+ * più tre, perché la panchina ne tiene tre), quindi oggi non taglia niente: c'è perché il brief lo
+ * chiede, e taglia se il Branco sale (`test/branco-tetto.test.ts` lo prova a 20). Ci arriva solo
+ * chi ha quattro creature del tipo in campo, cioè una leggendaria in più delle tre del mazzo: nei
+ * mazzi di oggi solo i campioni. Numeri da tarare (§11), lasciati come il brief li scrive: le
+ * misure della fase 3 non hanno chiesto di spostarli (brief §14).
+ */
+export const BRANCO = 10;
+export const TETTO_BRANCO = 30;
+/**
  * Control. Il Gelo vale un mana: la Sabbia, che è una carta, ne toglie due. Il Peso fa pagare
  * all'avversario un mana in più per ogni evoluzione del suo prossimo turno: prima rendeva più
  * caro il suo attacco, che adesso è gratis, quindi rallenta la crescita invece del colpo.
@@ -301,9 +318,11 @@ export const ROCCIA_MADRE = 10;
 export const PIOVE_SU_DI_TE = 10;
 /**
  * I bonus che non vengono dalla mossa, tutti insieme, non fanno più di così (§1): oggi la Carica e
- * il Focolare, dalla fase 3 anche Branco, ninnoli e stelle. Con la Carica a 20 e il Focolare a 10
- * il tetto non scatta ancora; c'è perché ogni bonus nuovo che si aggiunge lo trovi già lì, invece
- * di scoprire dopo un colpo da 150.
+ * il Focolare, dalla fase 3 anche Branco, ninnoli e stelle. Il tetto non scatta ancora: la Carica
+ * non sta mai sullo stesso attacco del Branco, e il colpo più gonfio che si può fare è una Brace
+ * col Branco e tre compagne Brace, una delle quali il Tizzone risvegliato col Focolare: 30 più 10,
+ * cioè 40 giusti. C'è perché ogni bonus nuovo che si aggiunge lo trovi già lì, invece di scoprire
+ * dopo un colpo da 150.
  */
 export const TETTO_BONUS = 40;
 
@@ -323,6 +342,34 @@ export const COLPO_MINIMO = 10;
  */
 export const TRAMONTO_DAL_GIRO = 8;
 export const TRAMONTO_PER_GIRO = 40;
+
+// ── Gli eventi (brief del gameplay nuovo, §5) ──────────────────────────────────────────────────
+
+/**
+ * Quando: l'evento si annuncia alla fine del turno 2 (la fine del 1° giro) e arriva alla fine del
+ * turno 4 (la fine del 2° giro), quindi vale dal turno 5 alla fine. Non sono numeri da tarare: li
+ * ha decisi l'utente l'08/12, come «uno per duello fra quattro, con lo stesso peso».
+ */
+export const TURNO_ANNUNCIO_EVENTO = 2;
+export const TURNO_ARRIVO_EVENTO = 4;
+/**
+ * Luna piena e Stelle cadenti danno mana sopra il massimo normale (`MANA_MASSIMO`), fino a qui e
+ * non oltre: con la curva al massimo il mana in più vale ancora qualcosa, ma solo uno.
+ */
+export const MANA_MASSIMO_EVENTI = 9;
+/** Luna piena: il mana in più a ogni turno, per tutti e due, dopo le penalità. */
+export const MANA_LUNA_PIENA = 1;
+/**
+ * Burrasca: i danni all'attiva di chi ha appena giocato, a ogni fine turno. Sempre questi, come il
+ * veleno e la pioggia (§1): niente riduzioni, niente minimo, niente Tramonto.
+ */
+export const DANNO_BURRASCA = 10;
+/**
+ * Stelle cadenti: le carte che pesca chi subisce un KO, una per ogni KO, e il mana in più nel suo
+ * prossimo turno, uno solo anche se i KO sono stati due.
+ */
+export const PESCA_STELLE = 1;
+export const MANA_STELLE = 1;
 
 // ── Gli aiuti ──────────────────────────────────────────────────────────────────────────────────
 

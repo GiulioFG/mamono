@@ -8,17 +8,22 @@ import {
   COLPO_MINIMO,
   COSTO_RITIRATA,
   CURA_BORRACCIA,
+  DANNO_BURRASCA,
   DANNO_FIONDA,
   DANNO_VELENO,
   FOCOLARE,
   FOTOSINTESI,
+  MANA_LUNA_PIENA,
   MANA_MASSIMO,
+  MANA_MASSIMO_EVENTI,
   MANA_PRIMO_TURNO_SECONDO,
   MANA_RETE,
+  MANA_STELLE,
   MANA_TOLTO_SABBIA,
   MANO_INIZIALE,
   MANO_ZAINO,
   MOLTIPLICATORE_DEBOLEZZA,
+  PESCA_STELLE,
   PESCA_TACCUINO,
   PIOVE_SU_DI_TE,
   POSTI_PANCHINA,
@@ -33,8 +38,10 @@ import {
   TETTO_RIDUZIONI,
   TRAMONTO_DAL_GIRO,
   TRAMONTO_PER_GIRO,
+  TURNO_ANNUNCIO_EVENTO,
+  TURNO_ARRIVO_EVENTO,
 } from "../carte/numeri.ts";
-import { mescola, casuale, type ConSeme } from "../motore/casuale.ts";
+import { mescola, casuale, intero, type ConSeme } from "../motore/casuale.ts";
 
 // I numeri del tavolo stanno in `carte/numeri.ts`; si riesportano da qui perché interfaccia, IA e
 // test li hanno sempre presi dalle regole.
@@ -86,11 +93,14 @@ export {
  *   evocare, evolvere, aiuti, al massimo una ritirata. Il turno finisce con l'attacco
  *   dell'attiva (uno, gratis) o passando. Chi comincia non attacca nel suo primo turno.
  * - Il danno si conta così: danno scritto più il bonus dell'effetto, più quelli che non vengono
- *   dalla mossa (Carica e Focolare, insieme al massimo 40), più Tramonto e Tamburo, per 2 con la
+ *   dalla mossa (Carica, Focolare e Branco, insieme al massimo 40), più Tramonto e Tamburo, per 2 con la
  *   debolezza, meno Corazza, Scudo, resistenza e Roccia madre (al massimo 30 in tutto), metà se
  *   l'attaccante è confuso (alla decina per difetto), e mai meno di 10 (`calcolaColpo`).
- * - La FINE DEL TURNO ha un ordine fisso (`fineTurno`): Fotosintesi, veleno, Piove su di te,
- *   sveglia, KO e premi.
+ * - La FINE DEL TURNO ha un ordine fisso (`fineTurno`): Fotosintesi, veleno, Burrasca, Piove su
+ *   di te, sveglia, KO e premi, Stelle cadenti, annuncio o arrivo dell'evento.
+ * - Gli EVENTI (fase 3, brief §5): uno per duello fra Luna piena, Burrasca, Arsura e Stelle
+ *   cadenti, scelto da un seme derivato da quello del duello. Si annuncia alla fine del turno 2,
+ *   arriva alla fine del turno 4 e vale da lì alla fine, per tutti e due (`eventoInVigore`).
  * - Niente monete: le condizioni sono certe. AVVELENATO 10 danni alla fine di ogni turno;
  *   ADDORMENTATO non attacca né si ritira nel suo prossimo turno, e si sveglia alla fine di quel
  *   turno; CONFUSO il suo prossimo attacco fa metà. Tornare in panchina o evolvere le toglie.
@@ -112,6 +122,49 @@ export {
 export type Lato = 0 | 1;
 /** Dove sta una creatura: l'attiva, o la panchina all'indice indicato. */
 export type Posto = "attiva" | number;
+
+/**
+ * Gli eventi (brief del gameplay nuovo, §5): uno per duello fra questi quattro, con la stessa
+ * probabilità. Si annuncia alla fine del turno `TURNO_ANNUNCIO_EVENTO`, arriva alla fine del turno
+ * `TURNO_ARRIVO_EVENTO` e da lì vale per tutti e due fino alla fine (`eventoInVigore`).
+ */
+export type Evento = "luna-piena" | "burrasca" | "arsura" | "stelle-cadenti";
+export const EVENTI: readonly Evento[] = ["luna-piena", "burrasca", "arsura", "stelle-cadenti"];
+
+/**
+ * Come si chiama ogni evento, con l'articolo (le frasi lo vogliono: «Arriva l'Arsura», «Arrivano le
+ * Stelle cadenti») e cosa fa in una riga, coi numeri di `numeri.ts`. Le leggono il registro e le
+ * spiegazioni a video.
+ */
+const EVENTO: Record<Evento, { nome: string; arriva: string; testo: string }> = {
+  "luna-piena": {
+    nome: "Luna piena",
+    arriva: "Arriva la Luna piena",
+    testo: `${MANA_LUNA_PIENA === 1 ? "un mana" : `${MANA_LUNA_PIENA} mana`} in più a ogni turno, per tutti e due, fino a ${MANA_MASSIMO_EVENTI}`,
+  },
+  burrasca: {
+    nome: "Burrasca",
+    arriva: "Arriva la Burrasca",
+    testo: `la ritirata è gratis, e alla fine di ogni turno l'attiva di chi ha giocato prende ${DANNO_BURRASCA} danni`,
+  },
+  arsura: {
+    nome: "Arsura",
+    arriva: "Arriva l'Arsura",
+    testo: "niente cure: Rigenera e Fotosintesi non tolgono danni, Borraccia e Acqua di fonte non si giocano",
+  },
+  "stelle-cadenti": {
+    nome: "Stelle cadenti",
+    arriva: "Arrivano le Stelle cadenti",
+    testo: `chi subisce un KO pesca una carta e nel suo prossimo turno ha ${MANA_STELLE === 1 ? "un mana" : `${MANA_STELLE} mana`} in più, fino a ${MANA_MASSIMO_EVENTI}`,
+  },
+};
+export function nomeEvento(e: Evento): string {
+  return EVENTO[e].nome;
+}
+/** Cosa fa un evento, in una riga che comincia minuscola (sta dopo il nome o dopo i due punti). */
+export function testoEvento(e: Evento): string {
+  return EVENTO[e].testo;
+}
 
 export function altro(l: Lato): Lato {
   return l === 0 ? 1 : 0;
@@ -210,15 +263,25 @@ export interface Giocatore {
    * in più fra cui scegliere la panchina gratis. Assente quando non ce ne sono.
    */
   allaScoperta?: number;
+  /**
+   * Stelle cadenti (brief §5): i KO subiti in questo turno, che alla fine del turno fanno pescare
+   * (`fineTurno`, passo 7). Si contano solo con l'evento in vigore, e il passo 7 li azzera: senza
+   * l'evento lo stato resta quello di prima, campo per campo.
+   */
+  koSubiti?: number;
+  /** Stelle cadenti: nel tuo prossimo turno hai `MANA_STELLE` in più. Uno solo, anche dopo due KO. */
+  stelle?: true;
 }
 
 type DatiVoce =
   /**
    * Una frase e basta. `abilita` c'è quando la frase racconta un'abilità che ha appena fatto
    * qualcosa (Fotosintesi, Piove su di te, Pesciolini pulitori): l'interfaccia accende chi la porta
-   * leggendo questo campo, non l'inizio della frase, che può cambiare.
+   * leggendo questo campo, non l'inizio della frase, che può cambiare. `evento`, allo stesso modo,
+   * quando racconta l'evento al lavoro (il vento della Burrasca, le Stelle cadenti, l'Arsura che
+   * ferma il Rigenera).
    */
-  | { v: "messaggio"; abilita?: Abilita }
+  | { v: "messaggio"; abilita?: Abilita; evento?: Evento }
   /** Solo il sorteggio di chi comincia: dentro il duello le monete non ci sono più. */
   | { v: "moneta"; testa: boolean }
   | { v: "pesca"; quante: number }
@@ -261,6 +324,11 @@ type DatiVoce =
   | { v: "mana"; mana: number; meno: number; penalita?: true }
   /** Il Tramonto comincia: `bonus` è quanto fa in più ogni attacco da adesso (lato null, una volta sola). */
   | { v: "tramonto"; bonus: number }
+  /**
+   * L'evento del duello si annuncia (fine del turno 2) o arriva (fine del turno 4); lato null. Il
+   * campo `evento` dice quale, così l'interfaccia non deve leggerlo dalla frase.
+   */
+  | { v: "evento"; evento: Evento; momento: "annuncio" | "arrivo" }
   | { v: "turno"; turno: number }
   /**
    * Fine della preparazione: le creature coperte si girano insieme (lato null). `campi` dice, per
@@ -295,6 +363,14 @@ export interface StatoDuello extends ConSeme {
   motivo: string | null;
   registro: Voce[];
   prossimoId: number;
+  /** L'evento del duello da quando è annunciato (brief §5); null prima. Lo vedono tutti, IA compresa. */
+  evento: Evento | null;
+  /**
+   * L'evento ancora da annunciare: c'è dall'inizio del duello all'annuncio, poi passa in `evento`.
+   * Sta nello stato perché le regole devono saperlo e lo stato è tutto quello che hanno; l'IA non
+   * lo legge, perché decide su `vistaIA` (in `ia.ts`), che lo toglie insieme al seme.
+   */
+  eventoCoperto?: Evento;
 }
 
 /**
@@ -571,7 +647,21 @@ export interface OpzioniDuello {
   mazzi: [string[], string[]];
   /** [il tuo nome, quello dell'avversario]. */
   nomi: [string, string];
+  /**
+   * L'evento del duello, imposto: solo per le misure e i test, che devono provarli uno per uno
+   * (null = nessun evento, il metro con cui le misure dicono quanto un evento sposta la durata). Il
+   * gioco non lo passa mai (brief §5: niente eventi fissi), e l'evento viene dal seme.
+   */
+  evento?: Evento | null;
 }
+
+/**
+ * Il «sale» del seme dell'evento: l'evento si sceglie con un generatore partito da `seme XOR sale`,
+ * non da `seme`, così non consuma niente dello stato del caso e moneta e mescolamenti restano
+ * quelli di prima (brief §5, lo controlla un test). Lo XOR e non una somma: il generatore avanza
+ * sommando una costante, e un seme spostato di una somma sarebbe un pezzo dello stesso flusso.
+ */
+const SALE_EVENTO = 0x2545f491;
 
 /**
  * Prepara il tavolo: chi comincia (il solo sorteggio del duello), il mazzo mescolato, le 5 carte
@@ -613,7 +703,11 @@ export function nuovoDuello(o: OpzioniDuello): StatoDuello {
     motivo: null,
     registro: [],
     prossimoId: 1,
+    evento: null,
   };
+  const semeEvento: ConSeme = { seme: o.seme ^ SALE_EVENTO };
+  const evento = o.evento === undefined ? EVENTI[intero(semeEvento, EVENTI.length)] : o.evento;
+  if (evento) s.eventoCoperto = evento;
 
   const testa = casuale(s) < 0.5;
   s.primo = testa ? 0 : 1;
@@ -755,6 +849,35 @@ function manaDiBase(curva: number, primoTurnoDelSecondo: boolean): number {
   return primoTurnoDelSecondo ? Math.max(curva, MANA_PRIMO_TURNO_SECONDO) : curva;
 }
 
+/**
+ * Se l'evento `e` vale nel turno `turno` (questo, di default): è quello del duello ed è arrivato,
+ * cioè dal turno dopo `TURNO_ARRIVO_EVENTO` (il 3° giro) fino alla fine, per tutti e due (brief
+ * §5). Guarda `evento`, l'evento annunciato: quando arriva è annunciato da due turni.
+ */
+export function eventoInVigore(s: StatoDuello, e: Evento, turno = s.turno): boolean {
+  return s.evento === e && turno > TURNO_ARRIVO_EVENTO;
+}
+
+/**
+ * Il mana che gli eventi aggiungono al turno `turno` di `g`: la Luna piena a tutti, le Stelle
+ * cadenti a chi ha subìto un KO (`stelle`, o `koSubiti` per i KO di questo turno, che il passo 7
+ * della fine del turno trasformerà in `stelle`: così le previsioni li vedono già). Mai tutti e due:
+ * l'evento è uno per duello.
+ */
+function manaDegliEventi(s: StatoDuello, g: Giocatore, turno: number): number {
+  if (eventoInVigore(s, "luna-piena", turno)) return MANA_LUNA_PIENA;
+  return g.stelle || g.koSubiti ? MANA_STELLE : 0;
+}
+
+/**
+ * Il mana di un turno dopo le penalità (`mana`) più quello degli eventi, che si aggiunge DOPO le
+ * penalità (brief §5: un Gelo non si mangia la Luna piena) e non porta oltre
+ * `MANA_MASSIMO_EVENTI`. Senza eventi è `mana` e basta.
+ */
+function conEventi(mana: number, inPiu: number): number {
+  return Math.max(mana, Math.min(MANA_MASSIMO_EVENTI, mana + inPiu));
+}
+
 function iniziaTurno(s: StatoDuello, lato: Lato): void {
   s.turno++;
   s.diTurno = lato;
@@ -771,17 +894,22 @@ function iniziaTurno(s: StatoDuello, lato: Lato): void {
   g.manaMassimo = Math.min(MANA_MASSIMO, g.manaMassimo + 1);
   // Il turno 2 è sempre il primo di chi gioca per secondo.
   const base = manaDiBase(g.manaMassimo, s.turno === 2);
-  g.mana = Math.max(0, base - g.menoMana);
+  const dopoPenalita = Math.max(0, base - g.menoMana);
+  g.mana = conEventi(dopoPenalita, manaDegliEventi(s, g, s.turno));
+  delete g.stelle;
   g.manaRete = 0;
-  const meno = base - g.mana;
+  const meno = base - dopoPenalita;
+  const piu = g.mana - dopoPenalita;
   g.menoMana = 0;
   const quanti = g.mana === 1 ? "un mana" : `${g.mana} mana`;
+  // Il mana in più degli eventi si dice, come le penalità: se no un 9 sembra un errore.
+  const note = [meno ? `${meno} in meno` : "", piu ? `${piu === 1 ? "uno" : piu} in più per ${s.evento === "luna-piena" ? "la Luna piena" : "le Stelle cadenti"}` : ""].filter(Boolean);
   registra(s, {
     v: "mana",
     lato,
     mana: g.mana,
     meno: 0,
-    testo: frase(s, lato, `Hai ${quanti}`, `ha ${quanti}`) + (meno ? ` (${meno} in meno).` : "."),
+    testo: frase(s, lato, `Hai ${quanti}`, `ha ${quanti}`) + (note.length ? ` (${note.join(", ")}).` : "."),
   });
   if (g.mazzo.length === 0) {
     termina(s, altro(lato), lato === 0 ? "Non hai più carte da pescare." : `${g.nome} non ha più carte da pescare.`);
@@ -792,13 +920,16 @@ function iniziaTurno(s: StatoDuello, lato: Lato): void {
 
 /**
  * I danni che avrà `c`, creatura di `lato`, dopo i passi della fine del turno di `giocato` che
- * toccano i PV (Fotosintesi, veleno, Piove su di te), prima dei KO: le previsioni dell'IA (§5
- * vuole che usino l'ordine delle regole). `attiva` dice dove sarà a fine turno: veleno e pioggia
- * toccano solo l'attiva. I danni possono superare i PV: è il KO del sesto passo.
+ * toccano i PV (Fotosintesi, veleno, Burrasca, Piove su di te), prima dei KO: le previsioni
+ * dell'IA (§5 vuole che usino l'ordine delle regole). `attiva` dice dove sarà a fine turno:
+ * veleno, Burrasca e pioggia toccano solo l'attiva. I danni possono superare i PV: è il KO del
+ * sesto passo.
  *
  * L'ordine conta perché la cura viene prima: una Germoglio avvelenata a 10 PV con la Fotosintesi
  * resta a 10 e non cade. `fineTurno` fa gli stessi passi, scrivendoli nel registro; un test
- * confronta le due su duelli interi. La pioggia non cade su chi il veleno ha già portato a 0 PV.
+ * confronta le due su duelli interi. Burrasca e pioggia non cadono su chi è già a 0 PV. Gli eventi
+ * si guardano nel turno di `giocato` (questo, se tocca a lui; se no il prossimo): con l'Arsura la
+ * Fotosintesi non cura, con la Burrasca l'attiva di chi ha giocato prende i suoi 10.
  *
  * `piove` dice se chi ha giocato avrà la pioggia in campo a fine turno; di solito è quello che c'è
  * adesso. L'IA lo cambia quando prevede un attacco in cui il contraccolpo manda KO la creatura
@@ -812,25 +943,31 @@ export function danniAFineTurno(
   attiva: boolean,
   piove = abilitaInCampo(s, giocato, "piove-su-di-te"),
 ): number {
+  const turno = turnoDi(s, giocato);
+  const pv = forma(c.carta).pv;
   let danni = c.danni;
-  if (lato === giocato && forma(c.carta).tipo === "germoglio" && abilitaInCampo(s, giocato, "fotosintesi")) danni = Math.max(0, danni - FOTOSINTESI);
+  if (lato === giocato && forma(c.carta).tipo === "germoglio" && abilitaInCampo(s, giocato, "fotosintesi") && !eventoInVigore(s, "arsura", turno)) {
+    danni = Math.max(0, danni - FOTOSINTESI);
+  }
   if (attiva && c.veleno) danni += DANNO_VELENO;
-  if (attiva && lato !== giocato && piove && danni < forma(c.carta).pv) danni += PIOVE_SU_DI_TE;
+  if (attiva && lato === giocato && eventoInVigore(s, "burrasca", turno) && danni < pv) danni += DANNO_BURRASCA;
+  if (attiva && lato !== giocato && piove && danni < pv) danni += PIOVE_SU_DI_TE;
   return danni;
 }
 
 /**
  * Fra un turno e l'altro, nell'ordine fisso del brief del gameplay nuovo (§5). Prima il mana
  * avanzato si perde, poi:
- * 1. Fotosintesi: le creature Germoglio di chi ha giocato, anche in panchina;
+ * 1. Fotosintesi: le creature Germoglio di chi ha giocato, anche in panchina (non con l'Arsura);
  * 2. il veleno sulle due attive, prima quella di chi ha giocato;
- * 3. (la Burrasca, fase 3);
+ * 3. la Burrasca: l'attiva di chi ha giocato;
  * 4. Piove su di te: l'attiva dell'altro, se chi ha giocato ha la pioggia;
  * 5. la sveglia per chi ha dormito in questo suo turno;
  * 6. i KO e i premi;
- * 7. (le Stelle cadenti, fase 3);
- * 8. (l'annuncio o l'arrivo dell'evento, fase 3);
- * poi il turno dell'altro. Le previsioni dell'IA fanno gli stessi passi (`danniAFineTurno`).
+ * 7. le Stelle cadenti: chi ha subìto KO in questo turno pesca;
+ * 8. l'annuncio (fine del turno 2) o l'arrivo (fine del turno 4) dell'evento;
+ * poi il turno dell'altro (o prima la promozione, se dopo i KO manca un'attiva). Le previsioni
+ * dell'IA fanno gli stessi passi (`danniAFineTurno`).
  */
 function fineTurno(s: StatoDuello): void {
   const giocato = s.diTurno;
@@ -838,8 +975,9 @@ function fineTurno(s: StatoDuello): void {
   g.mana = 0;
   g.manaRete = 0;
   // 1. Fotosintesi. Non è la cura del turno (§4.4): non guarda né segna `curaFatta`, così una
-  // Borraccia non la blocca e lei non blocca una Borraccia.
-  if (abilitaInCampo(s, giocato, "fotosintesi")) {
+  // Borraccia non la blocca e lei non blocca una Borraccia. Con l'Arsura non cura, e il registro
+  // tace: una frase che nomina la Fotosintesi accenderebbe chi la porta (`abilita`) per niente.
+  if (abilitaInCampo(s, giocato, "fotosintesi") && !eventoInVigore(s, "arsura")) {
     const curate = posti(g).filter((p) => {
       const ig = prendi(g, p)!;
       return forma(ig.carta).tipo === "germoglio" && ig.danni > 0;
@@ -855,8 +993,13 @@ function fineTurno(s: StatoDuello): void {
       colpisci(s, l, "attiva", DANNO_VELENO);
     }
   }
-  // 3. La Burrasca (fase 3 del brief, con gli eventi): qui, fra il veleno e la pioggia, l'attiva di
-  //    chi ha giocato prenderà i suoi 10. Da scrivere anche in `danniAFineTurno`.
+  // 3. La Burrasca: l'attiva di chi ha giocato, sempre `DANNO_BURRASCA` come il veleno. Non su chi
+  // il veleno ha appena portato a 0 PV, per la stessa ragione della pioggia qui sotto.
+  const sferzata = g.attiva;
+  if (sferzata && pvRimasti(sferzata) > 0 && eventoInVigore(s, "burrasca")) {
+    registra(s, { v: "messaggio", lato: giocato, evento: "burrasca", testo: `Burrasca: il vento sferza ${chi(s, giocato, sferzata)}.` });
+    colpisci(s, giocato, "attiva", DANNO_BURRASCA);
+  }
   // 4. Piove su di te: sempre 10, come il veleno (niente riduzioni, niente minimo, niente Tramonto).
   // Non su chi il veleno ha appena portato a 0 PV: resta in campo fino al sesto passo, ma il
   // registro direbbe che subisce 10 danni una creatura già KO.
@@ -876,9 +1019,30 @@ function fineTurno(s: StatoDuello): void {
   // 6. I KO e i premi.
   controllaKO(s);
   if (s.fase === "fine") return;
-  // 7. Le Stelle cadenti (fase 3): chi ha subìto un KO pesca e avrà un mana in più. Qui, dopo i KO
-  //    e prima della promozione, così contano anche quelli di questa fine turno.
-  // 8. L'annuncio (fine del turno 2) o l'arrivo (fine del turno 4) dell'evento (fase 3).
+  // 7. Le Stelle cadenti: chi ha subìto KO in questo turno (contati da `controllaKO`, anche quelli
+  // dell'attacco e della Fionda) pesca una carta per KO e avrà un mana in più nel suo prossimo
+  // turno. Qui, dopo i KO e prima della promozione, così contano anche quelli di questa fine
+  // turno. A mazzo vuoto non pesca e non perde: si perde solo pescando a inizio turno.
+  for (const l of [altro(giocato), giocato]) {
+    const x = s.giocatori[l];
+    const ko = x.koSubiti ?? 0;
+    delete x.koSubiti;
+    if (!ko) continue;
+    x.stelle = true;
+    const testo = frase(s, l, "nel tuo prossimo turno avrai un mana in più.", "avrà un mana in più nel suo prossimo turno.");
+    registra(s, { v: "messaggio", lato: l, evento: "stelle-cadenti", testo: `Stelle cadenti: ${testo}` });
+    pesca(s, l, ko * PESCA_STELLE);
+  }
+  // 8. L'annuncio o l'arrivo dell'evento. All'annuncio l'evento passa da coperto a pubblico: da lì
+  // lo vede anche l'IA (brief §5).
+  if (s.turno === TURNO_ANNUNCIO_EVENTO && s.eventoCoperto) {
+    const e = s.eventoCoperto;
+    s.evento = e;
+    delete s.eventoCoperto;
+    registra(s, { v: "evento", lato: null, evento: e, momento: "annuncio", testo: `Alla fine del prossimo giro: ${nomeEvento(e)} (${testoEvento(e)}).` });
+  } else if (s.turno === TURNO_ARRIVO_EVENTO && s.evento) {
+    registra(s, { v: "evento", lato: null, evento: s.evento, momento: "arrivo", testo: `${EVENTO[s.evento].arriva}!` });
+  }
   if (s.daPromuovere.length) {
     s.fase = "promozione";
     s.dopoPromozione = "inizio-turno";
@@ -900,6 +1064,7 @@ function controllaKO(s: StatoDuello): void {
     const via = (ig: InGioco, posto: Posto) => {
       g.scarti.push(forma(ig.carta).linea);
       registra(s, { v: "ko", lato: l, carta: ig.carta, posto, testo: `${chi(s, l, ig)} è KO!` });
+      if (eventoInVigore(s, "stelle-cadenti")) g.koSubiti = (g.koSubiti ?? 0) + 1;
       // Due KO nello stesso colpo con un premio solo: il secondo non dà niente, ha già vinto.
       if (!avversario.premi.length) return;
       avversario.mano.push(avversario.premi.shift()!);
@@ -992,10 +1157,22 @@ export function costoEvolvere(s: StatoDuello, lato: Lato, da: string, a: string,
 }
 
 /**
+ * Quante ALTRE creature di `lato` in campo (attiva e panchina) sono dello stesso tipo di `att`: il
+ * conto del Branco (brief del gameplay nuovo, §6). `att` si riconosce dall'id, non dal posto: l'IA
+ * chiede anche il colpo di una creatura della panchina o di una forma che non c'è ancora, e lì la
+ * creatura in campo con quell'id è lei, non una compagna. Le leggendarie contano come le altre.
+ */
+export function compagniDiTipo(s: StatoDuello, lato: Lato, att: InGioco): number {
+  const g = s.giocatori[lato];
+  const tipo = forma(att.carta).tipo;
+  return [g.attiva, ...g.panchina].filter((x) => x && x.id !== att.id && forma(x.carta).tipo === tipo).length;
+}
+
+/**
  * Il colpo di `att` (di `lato`) su `dif`, l'attiva avversaria, nel turno `turno`, nell'ordine del
  * brief del gameplay nuovo (§1): danno scritto più il bonus dell'effetto della mossa (Furia,
  * Grazia, Sovraccarico) e quelli che dalla mossa non vengono, la Carica se `att` è entrata o si è
- * evoluta in quel turno e il Focolare, questi insieme al massimo `TETTO_BONUS`; più Tramonto e
+ * evoluta in quel turno, il Focolare e il Branco, questi insieme al massimo `TETTO_BONUS`; più Tramonto e
  * Tamburo; per 2 con la debolezza (che Ombra qualsiasi toglie); meno Corazza, Scudo, resistenza e
  * Roccia madre (al massimo `TETTO_RIDUZIONI` in tutto, niente con lo Sfondamento); metà se
  * l'attaccante è confuso, alla decina per difetto; mai meno di `COLPO_MINIMO`. Pura: la usano le
@@ -1021,6 +1198,7 @@ export function calcolaColpo(
   let fuoriMossa = 0;
   if (e?.e === "carica" && att.entrataAlTurno === turno) fuoriMossa += e.danno;
   if (ca.tipo === "brace" && abilitaInCampo(s, lato, "focolare")) fuoriMossa += FOCOLARE;
+  if (e?.e === "branco") fuoriMossa += Math.min(e.tetto, e.danno * compagniDiTipo(s, lato, att));
   d += Math.min(TETTO_BONUS, fuoriMossa);
   d += bonusTramonto(turno);
   if (s.giocatori[lato].tamburoAlTurno === turno) d += BONUS_TAMBURO;
@@ -1144,7 +1322,9 @@ function risolviAttacco(s: StatoDuello, lato: Lato, bersaglio: number | undefine
       messaggio(s, `${chi(s, lato, att)} si copre: fino al prossimo turno subisce ${e.quanto} danni in meno.`, lato);
       break;
     case "rigenera":
-      cura(s, lato, "attiva", e.quanto);
+      // Con l'Arsura niente cure (brief §5): il Rigenera colpisce e basta, e lo dice se c'era da curare.
+      if (!eventoInVigore(s, "arsura")) cura(s, lato, "attiva", e.quanto);
+      else if (g.attiva?.danni) registra(s, { v: "messaggio", lato, evento: "arsura", testo: `Arsura: ${chi(s, lato, g.attiva)} non si riprende.` });
       break;
     case "gelo":
       rallenta(s, altro(lato), () => menoMana(s, altro(lato), e.mana, a.nome));
@@ -1227,7 +1407,8 @@ export function bersagliAiuto(s: StatoDuello, lato: Lato, c: CartaAiuto): Array<
       return g.mazzo.length ? [undefined] : [];
     case "cura":
     case "cura-tutto":
-      return s.curaFatta ? [] : danneggiati.map((posto) => ({ posto }));
+      // Una cura per turno (§6), e nessuna con l'Arsura (brief §5): senza bersagli non si giocano.
+      return s.curaFatta || eventoInVigore(s, "arsura") ? [] : danneggiati.map((posto) => ({ posto }));
     case "guarisci":
       return g.attiva && (g.attiva.veleno || g.attiva.stato) ? [undefined] : [];
     case "scambia":
@@ -1403,6 +1584,15 @@ function giocaAiuto(s: StatoDuello, lato: Lato, mano: number, b: Bersaglio | und
 // Le mosse legali e la loro esecuzione
 // ─────────────────────────────────────────────────────────────────────────────────────────────
 
+/**
+ * Quanto costa la ritirata nel turno `turno`: `COSTO_RITIRATA`, niente con la Burrasca (brief §5).
+ * Il resto non cambia: sempre una per turno, e Radici e Sonno la bloccano ancora (`possibili`).
+ * Esportata per lo schermo, che scrive il costo nei menu e lo toglie dal mana mentre rigioca.
+ */
+export function costoRitirata(s: StatoDuello, turno = s.turno): number {
+  return eventoInVigore(s, "burrasca", turno) ? 0 : COSTO_RITIRATA;
+}
+
 /** Quanto mana costa una mossa a chi la fa, adesso (0 per attaccare, passare, promuovere e scartare). */
 export function costoMossa(s: StatoDuello, lato: Lato, az: Azione): number {
   const g = s.giocatori[lato];
@@ -1413,7 +1603,7 @@ export function costoMossa(s: StatoDuello, lato: Lato, az: Azione): number {
     case "evolvi":
       return costoEvolvere(s, lato, prendi(g, az.posto)!.carta, az.forma);
     case "ritirata":
-      return COSTO_RITIRATA;
+      return costoRitirata(s);
     case "attacca":
     case "passa":
     case "promuovi":
@@ -1472,7 +1662,7 @@ export function possibili(s: StatoDuello, lato: Lato): Azione[] {
   }
 
   const att = g.attiva;
-  if (att && puoRitirarsi(s, att) && !s.ritirataFatta && g.panchina.length && g.mana >= COSTO_RITIRATA) {
+  if (att && puoRitirarsi(s, att) && !s.ritirataFatta && g.panchina.length && g.mana >= costoRitirata(s)) {
     g.panchina.forEach((_, panchina) => fuori.push({ a: "ritirata", panchina }));
   }
   if (att && puoMuoversi(att) && puoAttaccareOra(s) && s.giocatori[altro(lato)].attiva) {
@@ -1582,14 +1772,17 @@ export function esegui(s0: StatoDuello, lato: Lato, az: Azione): StatoDuello {
 /**
  * Il mana che `lato` ha da spendere: quello che gli resta se è il suo turno, altrimenti quello del
  * suo prossimo turno (mana massimo +1, o i 2 del primo turno di chi gioca per secondo, meno le
- * penalità già segnate).
+ * penalità già segnate, più la Luna piena o le Stelle cadenti, come in `iniziaTurno`). `menoInPiu`
+ * è una penalità che l'IA sta pensando di dare (Gelo, Sabbia): si toglie insieme alle altre, prima
+ * del mana degli eventi, come farebbero le regole. Togliere dopo dal numero finito sbaglierebbe a
+ * mana basso, dove il conto si ferma a 0 e la Luna piena ridà comunque il suo.
  */
-export function manaPrevisto(s: StatoDuello, lato: Lato): number {
+export function manaPrevisto(s: StatoDuello, lato: Lato, menoInPiu = 0): number {
   const g = s.giocatori[lato];
   if (s.fase === "turno" && s.diTurno === lato) return g.mana;
   // Prima del turno 2 chi gioca per secondo non ha ancora giocato: il suo prossimo è il primo.
   const base = manaDiBase(Math.min(MANA_MASSIMO, g.manaMassimo + 1), lato !== s.primo && s.turno < 2);
-  return Math.max(0, base - g.menoMana);
+  return conEventi(Math.max(0, base - g.menoMana - menoInPiu), manaDegliEventi(s, g, turnoDi(s, lato)));
 }
 
 /**

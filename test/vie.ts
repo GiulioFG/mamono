@@ -3,7 +3,7 @@ import { forma } from "../src/carte/forme.ts";
 import { MAZZI_INIZIALI } from "../src/carte/mazzi.ts";
 import type { Ruolo, Via } from "../src/carte/modello.ts";
 import { mossaIA, preparaIA, turnoIA, type Livello } from "../src/duello/ia.ts";
-import { chiTocca, esegui, giroDi, nuovoDuello, type Lato, type StatoDuello } from "../src/duello/regole.ts";
+import { chiTocca, esegui, giroDi, nuovoDuello, type Evento, type Lato, type StatoDuello } from "../src/duello/regole.ts";
 
 /**
  * Le misure del brief delle vie (§14), fatte giocare l'intelligenza contro sé stessa, e quella dei
@@ -14,6 +14,8 @@ import { chiTocca, esegui, giroDi, nuovoDuello, type Lato, type StatoDuello } fr
  *
  * I semi sono fissi: a parità di codice escono sempre gli stessi numeri. `semeIn` sposta tutti i
  * semi di una misura, ed è così che lo script controlla che un risultato non dipenda dai semi.
+ * Dalla fase 3 ogni misura accetta anche un `evento` da imporre a tutti i suoi duelli (brief §9:
+ * con ognuno dei quattro le soglie devono restare vere); senza, ogni duello ha quello del suo seme.
  */
 
 export const VIE: Via[] = ["aggro", "control", "utility"];
@@ -29,6 +31,8 @@ export const ULTIMO_TURNO = 24;
 /**
  * Un duello fra due avversari automatici di livello 2, come `duelloIA` in `duello.test.ts` ma con
  * un piano per parte e, con `fisse`, l'intelligenza a via fissa (evolve solo nella via del piano).
+ * `evento` impone l'evento del duello (null: nessuno), per la misura degli eventi (brief §9);
+ * senza, l'evento è quello del seme, come nel gioco.
  */
 export function duelloConPiani(
   seme: number,
@@ -36,8 +40,9 @@ export function duelloConPiani(
   piani: [Via | undefined, Via | undefined] = [undefined, undefined],
   fisse: [boolean, boolean] = [false, false],
   livelli: [Livello, Livello] = [2, 2],
+  evento?: Evento | null,
 ): StatoDuello {
-  let s = nuovoDuello({ seme, mazzi, nomi: ["A", "B"] });
+  let s = nuovoDuello({ seme, mazzi, nomi: ["A", "B"], evento });
   s = preparaIA(s, 0, livelli[0]);
   s = preparaIA(s, 1, livelli[1]);
   for (let passi = 0; passi < 400 && s.fase !== "fine"; passi++) {
@@ -117,7 +122,7 @@ export interface MisuraMazzi {
  * comincia lo decide la moneta, e il §14 chiede quanto un mazzo batte l'altro, non quanto lo batte
  * dal posto di sinistra. Dagli stessi duelli si contano le vie scelte.
  */
-export function misuraMazzi(n: number, semeIn: number): MisuraMazzi {
+export function misuraMazzi(n: number, semeIn: number, evento?: Evento | null): MisuraMazzi {
   const scelte: Record<Via, number> = { aggro: 0, control: 0, utility: 0 };
   const fine = nuovaFine();
   const coppie: Coppia<string>[] = [];
@@ -126,7 +131,7 @@ export function misuraMazzi(n: number, semeIn: number): MisuraMazzi {
       const c: Coppia<string> = { a: MAZZI_INIZIALI[i].id, b: MAZZI_INIZIALI[j].id, vinteA: 0, duelli: 0 };
       for (const [x, y] of [[i, j], [j, i]]) {
         for (let k = 1; k <= n; k++) {
-          const s = duelloConPiani(k * 13 + x * 3 + y + semeIn, [MAZZI_INIZIALI[x].carte, MAZZI_INIZIALI[y].carte]);
+          const s = duelloConPiani(k * 13 + x * 3 + y + semeIn, [MAZZI_INIZIALI[x].carte, MAZZI_INIZIALI[y].carte], undefined, undefined, undefined, evento);
           if (s.vincitore === (x === i ? 0 : 1)) c.vinteA++;
           c.duelli++;
           conta(fine, s);
@@ -152,7 +157,7 @@ export interface MisuraVie {
  * debolezze (l'Aggro di Ondina, per esempio) peserebbe più della via stessa. `perMazzo` resta per
  * chi vuole guardarci dentro.
  */
-export function misuraVie(n: number, semeIn: number): MisuraVie {
+export function misuraVie(n: number, semeIn: number, evento?: Evento | null): MisuraVie {
   const fine = nuovaFine();
   const coppie: MisuraVie["coppie"] = [];
   for (let a = 0; a < VIE.length; a++) {
@@ -163,7 +168,7 @@ export function misuraVie(n: number, semeIn: number): MisuraVie {
         for (let k = 1; k <= n; k++) {
           for (const lato of [0, 1] as Lato[]) {
             const piani: [Via, Via] = lato === 0 ? [VIE[a], VIE[b]] : [VIE[b], VIE[a]];
-            const s = duelloConPiani(k * 31 + im * 7 + a * 3 + b + semeIn, [m.carte, m.carte], piani, [true, true]);
+            const s = duelloConPiani(k * 31 + im * 7 + a * 3 + b + semeIn, [m.carte, m.carte], piani, [true, true], undefined, evento);
             if (s.vincitore === lato) vinte++;
             conta(fine, s);
           }
@@ -205,7 +210,12 @@ export interface MisuraRuoli {
  * della prima misura dei ruoli, l'08/12/2026, prima di toccare le regole: cambiarli renderebbe i
  * numeri del brief (§13) non più confrontabili.
  */
-export function misuraRuoli(n: number, semeIn: number, quali: Array<[Ruolo, Ruolo]> = [[RUOLI[0], RUOLI[1]], [RUOLI[0], RUOLI[2]], [RUOLI[1], RUOLI[2]]]): MisuraRuoli {
+export function misuraRuoli(
+  n: number,
+  semeIn: number,
+  quali: Array<[Ruolo, Ruolo]> = [[RUOLI[0], RUOLI[1]], [RUOLI[0], RUOLI[2]], [RUOLI[1], RUOLI[2]]],
+  evento?: Evento | null,
+): MisuraRuoli {
   const fine = nuovaFine();
   const coppie: MisuraRuoli["coppie"] = [];
   for (const [a, b] of quali) {
@@ -214,7 +224,7 @@ export function misuraRuoli(n: number, semeIn: number, quali: Array<[Ruolo, Ruol
     const c = { a, b, vinteA: 0, duelli: 0, fine: nuovaFine() };
     for (const [x, y] of [[i, j], [j, i]]) {
       for (let k = 1; k <= n; k++) {
-        const s = duelloConPiani(k * 17 + x * 5 + y + 77 + semeIn, [mazzoDiRuolo(RUOLI[x]), mazzoDiRuolo(RUOLI[y])]);
+        const s = duelloConPiani(k * 17 + x * 5 + y + 77 + semeIn, [mazzoDiRuolo(RUOLI[x]), mazzoDiRuolo(RUOLI[y])], undefined, undefined, undefined, evento);
         if (s.vincitore === (x === i ? 0 : 1)) c.vinteA++;
         c.duelli++;
         conta(c.fine, s);

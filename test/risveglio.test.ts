@@ -276,8 +276,10 @@ describe("le sei abilità, anche dalla panchina", () => {
     const corazza = s("fiammardo", "ciottolo");
     corazza.giocatori[1].attiva!.corazza = { quanto: 30, fino: corazza.turno };
     expect(colpo(corazza).danno).toBe(50);
-    // Lo Sfondamento di Scattino Aggro 2 (110) ignora le riduzioni, Roccia madre compresa.
-    expect(colpo(s("scattino-aggro-2", "ciottolo")).danno).toBe(110);
+    // Lo Sfondamento di Felcina Aggro 2 (110, doppi perché la Pietra è debole al Germoglio) ignora
+    // le riduzioni, Roccia madre compresa: 220, non 210. (Fino alla fase 3 lo provava Scattino, che
+    // ora ha il Branco.)
+    expect(colpo(s("felcina-aggro-2", "ciottolo")).danno).toBe(220);
     // Lei stessa, in campo: 80 − 10.
     expect(colpo(s("fiammardo", "grevo-risveglio", [])).danno).toBe(70);
     // Quella di chi attacca non protegge chi difende.
@@ -394,7 +396,11 @@ describe("la fine del turno a ordine fisso (§5)", () => {
     // non per le regole. Per questo, dopo i primi 30 duelli con l'IA libera, nei duelli dal 31 al
     // 60 chi ha Felcina o Medusella nel mazzo gioca la via Utility, fissa come nelle misure (§14).
     // Misurato: 7919 confronti, il veleno in 51 (in 10 duelli), la pioggia in 58, la Fotosintesi
-    // in 55; nei soli primi 30, 3508 confronti e il veleno in 1.
+    // in 55; nei soli primi 30, 3508 confronti e il veleno in 1. Dalla fase 3 i duelli hanno
+    // l'evento del loro seme e le forme col Branco (brief §14), e le previsioni sanno anche la
+    // Burrasca e l'Arsura: 8056 confronti, il veleno in 36 (in 14 duelli), la pioggia in 45, la
+    // Fotosintesi in 87; nei primi 30, 3532 e il veleno in 1. Gli eventi imposti uno per uno li
+    // confronta `eventi-duello.test.ts`.
     const conti = { confronti: 0, veleno: 0, pioggia: 0, fotosintesi: 0 };
     for (let seme = 1; seme <= 60; seme++) {
       const mazzi: [string[], string[]] = [MAZZI_INIZIALI[seme % 3].carte, MAZZI_INIZIALI[(seme + 1) % 3].carte];

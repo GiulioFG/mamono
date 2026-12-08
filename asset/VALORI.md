@@ -58,12 +58,12 @@ Forma evoluta · Brace · **Aggro, fase 2** · PV **170** · ritirata 1
 
 | Attacco | Danno | Effetto |
 |---|---|---|
-| Corona ardente | 100 | Anche 20 danni a una creatura della panchina avversaria, a tua scelta. |
+| Corona ardente | 90+ | Branco: 10 danni in più per ogni altra tua creatura in campo dello stesso tipo, fino a 30. |
 
 Debolezza: Ombra (×2) · Resistenza: nessuna
 
-<!-- valori fiammagno 340c5a26 2026-12-08T13:29:57.416Z -->
-<sub>valori cambiati il 2026-12-08 alle 14:29</sub>
+<!-- valori fiammagno 365219a9 2026-12-08T18:08:01.018Z -->
+<sub>valori cambiati il 2026-12-08 alle 19:08</sub>
 
 #### `favillo-control-1` — senza immagine
 
@@ -229,12 +229,12 @@ Forma evoluta · Germoglio · **Aggro, fase 1** · PV **80** · ritirata 1
 
 | Attacco | Danno | Effetto |
 |---|---|---|
-| Foglia lama | 50 | Anche 20 danni a una creatura della panchina avversaria, a tua scelta. |
+| Foglia lama | 40+ | Branco: 10 danni in più per ogni altra tua creatura in campo dello stesso tipo, fino a 30. |
 
 Debolezza: Brace (×2) · Resistenza: nessuna
 
-<!-- valori felcina-aggro-1 a0d0db57 2026-12-08T00:25:43.005Z -->
-<sub>valori cambiati il 2026-12-08 alle 01:25</sub>
+<!-- valori felcina-aggro-1 62fc178f 2026-12-08T18:08:01.018Z -->
+<sub>valori cambiati il 2026-12-08 alle 19:08</sub>
 
 #### `felcina-aggro-2` — senza immagine
 
@@ -452,12 +452,12 @@ Forma evoluta · Pietra · **Aggro, fase 2** · PV **140** · ritirata 1
 
 | Attacco | Danno | Effetto |
 |---|---|---|
-| Valanga furiosa | 90+ | Furia: 30 danni in più se questa creatura ha già danni addosso. |
+| Valanga furiosa | 90+ | Branco: 10 danni in più per ogni altra tua creatura in campo dello stesso tipo, fino a 30. |
 
 Debolezza: Germoglio (×2) · Resistenza: nessuna
 
-<!-- valori ciottolo-aggro-2 d19d5cc9 2026-12-08T00:25:43.005Z -->
-<sub>valori cambiati il 2026-12-08 alle 01:25</sub>
+<!-- valori ciottolo-aggro-2 9d0862da 2026-12-08T18:08:01.018Z -->
+<sub>valori cambiati il 2026-12-08 alle 19:08</sub>
 
 #### `ciottolo-control-1` — senza immagine
 
@@ -545,12 +545,12 @@ Forma evoluta · Tuono · **Aggro, fase 2** · PV **140** · ritirata 1
 
 | Attacco | Danno | Effetto |
 |---|---|---|
-| Saetta che trapassa | 110 | Sfondamento: ignora Corazza, Scudo e resistenza. |
+| Saetta che trapassa | 90+ | Branco: 10 danni in più per ogni altra tua creatura in campo dello stesso tipo, fino a 30. |
 
 Debolezza: Pietra (×2) · Resistenza: nessuna
 
-<!-- valori scattino-aggro-2 e50fe715 2026-12-08T00:25:43.005Z -->
-<sub>valori cambiati il 2026-12-08 alle 01:25</sub>
+<!-- valori scattino-aggro-2 050da7bc 2026-12-08T18:08:01.018Z -->
+<sub>valori cambiati il 2026-12-08 alle 19:08</sub>
 
 #### `scattino-control-1` — senza immagine
 
@@ -781,12 +781,12 @@ Forma evoluta · Marea · **Aggro, fase 2** · PV **140** · ritirata 1
 
 | Attacco | Danno | Effetto |
 |---|---|---|
-| Pioggia di filamenti | 100 | Anche 20 danni a una creatura della panchina avversaria, a tua scelta. |
+| Pioggia di filamenti | 90+ | Branco: 10 danni in più per ogni altra tua creatura in campo dello stesso tipo, fino a 30. |
 
 Debolezza: Tuono (×2) · Resistenza: nessuna
 
-<!-- valori medusella-aggro-2 1f5dcaf7 2026-12-08T00:25:43.005Z -->
-<sub>valori cambiati il 2026-12-08 alle 01:25</sub>
+<!-- valori medusella-aggro-2 9c0b7984 2026-12-08T18:08:01.018Z -->
+<sub>valori cambiati il 2026-12-08 alle 19:08</sub>
 
 #### `medusella-control-1` — senza immagine
 
@@ -939,12 +939,12 @@ Forma evoluta · Ombra · **Aggro, fase 2** · PV **170** · ritirata 1
 
 | Attacco | Danno | Effetto |
 |---|---|---|
-| Eclissi | 90+ | Colpo di grazia: 40 danni in più se il difensore ha metà dei PV o meno. |
+| Eclissi | 90+ | Branco: 10 danni in più per ogni altra tua creatura in campo dello stesso tipo, fino a 30. |
 
 Debolezza: Marea (×2) · Resistenza: nessuna
 
-<!-- valori penombra-aggro-2 265e0849 2026-12-08T13:29:57.416Z -->
-<sub>valori cambiati il 2026-12-08 alle 14:29</sub>
+<!-- valori penombra-aggro-2 126e77ed 2026-12-08T18:08:01.018Z -->
+<sub>valori cambiati il 2026-12-08 alle 19:08</sub>
 
 #### `tenebrone` — senza immagine
 

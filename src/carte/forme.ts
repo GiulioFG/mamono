@@ -5,6 +5,7 @@ import type { Abilita, Creatura, Effetto, Via } from "./modello.ts";
 import {
   ATTACCHI_FORME,
   BASI_PER_RUOLO,
+  BRANCO,
   CARICA,
   CONTRACCOLPO,
   CORAZZA,
@@ -22,6 +23,7 @@ import {
   SCHEGGE,
   SOVRACCARICO,
   STUDIO,
+  TETTO_BRANCO,
   type Firma,
 } from "./numeri.ts";
 
@@ -61,11 +63,26 @@ type Fasi = [[Firma, string]] | [[Firma, string], [Firma, string]];
  * d'accordo con la sua descrizione (§9). Gli effetti si ripetono fra linee, con nomi diversi: «lo
  * stesso effetto può comparire su più creature» (§5). Le fasi 2 degli spiriti e le vie delle bestie
  * sono sparite con la fase 2 del brief nuovo (§4.5): chi le cerca le trova nella storia di git.
+ *
+ * Il Branco (brief del gameplay nuovo, §6) ce l'ha una forma per tipo, e tutte e sei sono forme
+ * Aggro dell'UMANOIDE: Fiammagno, la fase 1 Aggro di Felcina e le fasi 2 Aggro di Ciottolo,
+ * Scattino, Medusella e Penombra. Prende il posto di un effetto che resta altrove nel suo tipo o
+ * nel gioco: la seconda Furia di Ciottolo (l'unica ripetizione nella stessa linea), le Schegge di
+ * Fiammagno (restano su Cenerino, della stessa Brace), le Schegge di Felcina e di Medusella
+ * (restano su Cenerino e Volticchio), lo Sfondamento di Scattino (resta su Felcina), la Grazia di
+ * Penombra (resta su Medusella). Nessun effetto sparisce dal gioco.
+ *
+ * Perché l'umanoide e non lo spirito: il Branco vale solo con altre creature dello stesso tipo in
+ * campo, e sugli spiriti Aggro (che hanno una fase sola) le misure della fase 3 hanno spostato i
+ * ruoli fuori dal 40–60% (una evoluzione contro solo base al 31–41%, due contro una al 59–64%),
+ * anche con il Branco più forte (50/100 invece di 40/90: 38–46%); sull'umanoide i ruoli restano al
+ * 44–56% (brief §14). I nomi degli attacchi restano quelli di prima: sono metà del disegno di
+ * queste forme (`docs/arte-creature.md`), e cambiarli è una scelta da fare insieme ai disegni.
  */
 const VIE: Record<string, Record<Via, Fasi>> = {
   // ── brace ──
   favillo: {
-    aggro: [["sovraccarico", "Rogo ardente"], ["schegge", "Corona ardente"]],
+    aggro: [["sovraccarico", "Rogo ardente"], ["branco", "Corona ardente"]],
     control: [["corazza", "Scorza di brace"], ["contraccolpo", "Mantello di fiamme"]],
     utility: [["confusione", "Fumo negli occhi"], ["studio", "Fiamma che guida"]],
   },
@@ -76,7 +93,7 @@ const VIE: Record<string, Record<Via, Fasi>> = {
   },
   // ── germoglio ──
   felcina: {
-    aggro: [["schegge", "Foglia lama"], ["sfondamento", "Fronda tagliente"]],
+    aggro: [["branco", "Foglia lama"], ["sfondamento", "Fronda tagliente"]],
     control: [["corazza", "Scudo di felce"], ["rigenera", "Rugiada del mattino"]],
     utility: [["sonno", "Spore soporifere"], ["veleno", "Polline urticante"]],
   },
@@ -92,13 +109,13 @@ const VIE: Record<string, Record<Via, Fasi>> = {
     utility: [["richiamo", "Magnete di lava"]],
   },
   ciottolo: {
-    aggro: [["furia", "Rabbia di roccia"], ["furia", "Valanga furiosa"]],
+    aggro: [["furia", "Rabbia di roccia"], ["branco", "Valanga furiosa"]],
     control: [["contraccolpo", "Pelle di selce"], ["corazza", "Scorza di fiume"]],
     utility: [["colpisci-e-torna", "Rimbalzo"], ["studio", "Pietre del guado"]],
   },
   // ── tuono ──
   scattino: {
-    aggro: [["carica", "Lampo a zig-zag"], ["sfondamento", "Saetta che trapassa"]],
+    aggro: [["carica", "Lampo a zig-zag"], ["branco", "Saetta che trapassa"]],
     control: [["gelo", "Scarica che spegne"], ["peso", "Campo statico"]],
     utility: [["confusione", "Scossa stordente"], ["colpisci-e-torna", "Fulmine e via"]],
   },
@@ -114,7 +131,7 @@ const VIE: Record<string, Record<Via, Fasi>> = {
     utility: [["regressione", "Risacca"]],
   },
   medusella: {
-    aggro: [["grazia", "Tentacolo fulmineo"], ["schegge", "Pioggia di filamenti"]],
+    aggro: [["grazia", "Tentacolo fulmineo"], ["branco", "Pioggia di filamenti"]],
     control: [["contraccolpo", "Pelle urticante"], ["radici", "Abbraccio di tentacoli"]],
     utility: [["veleno", "Veleno lento"], ["veleno", "Abbraccio urticante"]],
   },
@@ -125,7 +142,7 @@ const VIE: Record<string, Record<Via, Fasi>> = {
     utility: [["confusione", "Foschia"]],
   },
   penombra: {
-    aggro: [["sovraccarico", "Buio improvviso"], ["grazia", "Eclissi"]],
+    aggro: [["sovraccarico", "Buio improvviso"], ["branco", "Eclissi"]],
     control: [["gelo", "Notte fonda"], ["radici", "Catene d'ombra"]],
     utility: [["regressione", "Tempo all'indietro"], ["studio", "Stelle vicine"]],
   },
@@ -156,6 +173,8 @@ export function effettoDi(f: Firma): Effetto {
       return { e: "panchina", quanto: SCHEGGE };
     case "sovraccarico":
       return { e: "sovraccarico", danno: SOVRACCARICO.danno, mana: SOVRACCARICO.mana };
+    case "branco":
+      return { e: "branco", danno: BRANCO, tetto: TETTO_BRANCO };
     case "corazza":
       return { e: "corazza", quanto: CORAZZA };
     case "rigenera":

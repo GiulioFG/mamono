@@ -1463,3 +1463,221 @@ chiesto di togliere il patto col testo delle regole, ora che il passo B è su ma
   un esempio che c'è ancora).
 - **In `personaggi.ts`** Aurelio e Selene «giocano Marosone» e «Selvarbo», che non ci sono più. La
   frase oggi non si vede a video, e non l'ho toccata.
+
+## 14. Cosa è cambiato strada facendo (fase 3)
+
+*Il passo A della fase 3, dell'08/12/2026: gli eventi del §5 e il Branco del §6, nelle regole e
+nell'intelligenza. Le regole e l'IA sono fatte e i test sono verdi, senza soglie allargate. Le
+soglie del §9 però non reggono tutte con gli eventi imposti uno per uno: con la Burrasca e con
+l'Arsura i duelli fra i mazzi iniziali scendono sotto i 6 giri, con le Stelle cadenti tre duelli su
+dieci fra le coppie di vie finiscono a mazzo vuoto, con la Luna piena un ruolo passa il 60% in un
+gruppo di semi. I numeri degli eventi sono già al loro minimo (un mana, 10 danni, una carta), e
+le leve degli altri numeri provate spostano i ruoli fuori dalla banda: come chiedeva il passo, mi
+sono fermato e le scelte sono in «Cosa resta aperto».*
+
+### Passo A: gli eventi e il Branco
+
+**Gli eventi nelle regole** (`src/duello/regole.ts`; i numeri in `src/carte/numeri.ts`, sezione
+«Gli eventi»)
+
+- **Quale.** Lo estrae `nuovoDuello` da un generatore a parte, col seme del duello mescolato a una
+  costante (`SALE_EVENTO`): stesso seme, stesso evento, e il generatore del duello non avanza di
+  un passo, quindi moneta, mani, premi e mescolamenti sono quelli di prima. Lo prova un test che
+  rigioca 30 duelli fino al turno 5 e ne confronta l'impronta con quella del commit 93a421b,
+  l'ultimo senza eventi; un altro conta 4000 semi: ognuno dei quattro fra il 22 e il 28%, anche
+  separando chi comincia. Per le misure `OpzioniDuello.evento` lo impone (null: nessun evento).
+- **Quando.** Fino alla fine del turno 2 sta in `eventoCoperto`. Al passo 8 della fine del turno 2
+  passa in `evento` e il registro scrive l'annuncio («Alla fine del prossimo giro: Arsura (niente
+  cure: …)»); alla fine del turno 4 l'arrivo («Arriva l'Arsura!»). Vale dal turno 5
+  (`eventoInVigore`), cioè dal 3° giro, e si somma al Tramonto.
+- **Il registro.** Una voce nuova, `evento`, con l'evento e il momento (`annuncio` o `arrivo`); i
+  messaggi della Burrasca, dell'Arsura e delle Stelle hanno il campo `evento`, come quelli delle
+  abilità hanno `abilita`.
+- **Luna piena**: un mana in più dopo le penalità, fino a 9 (`MANA_MASSIMO_EVENTI`); la voce del
+  mana lo dice («2 in meno, uno in più per la Luna piena»).
+- **Burrasca**: la ritirata costa `costoRitirata`, zero con la Burrasca, ma resta una per turno e
+  Radici e Sonno la bloccano; al passo 3 l'attiva di chi ha giocato prende 10, non se il veleno l'ha
+  già portata a 0 PV.
+- **Arsura**: il Rigenera colpisce e non cura («Arsura: X non si riprende»), la Fotosintesi tace,
+  Borraccia e Acqua di fonte non hanno bersagli (`bersagliAiuto`), le Erbe sì. La Regressione è
+  quella di sempre.
+- **Stelle cadenti**: `controllaKO` conta i KO subìti; al passo 7, per ognuno di chi ne ha subiti,
+  la frase, una carta per KO e il mana in più nel suo prossimo turno, uno solo. A mazzo vuoto non
+  pesca e non perde.
+- **La fine del turno** fa gli otto passi del §5 in quest'ordine, e lo prova un test passo per
+  passo. Il pareggio è quello di prima, anche quando a far cadere l'ultima creatura è la Burrasca.
+- **Il Branco**: un effetto d'attacco, `branco`, che conta le altre creature del tipo
+  dell'attaccante in campo (`compagniDiTipo`), 10 l'una fino a 30. Sta coi bonus che non vengono
+  dalla mossa, dentro il tetto di 40.
+
+**L'evento coperto e l'IA** (`src/duello/ia.ts`). `mossaIA` legge una vista dello stato
+(`vistaIA`) senza `eventoCoperto` e col seme a zero: il seme porta all'evento, perché il generatore
+avanza sommando una costante e le estrazioni fatte si contano dal registro. Il perché sta sopra la
+funzione. Due test: con i quattro eventi, 8 semi e i tre livelli, le mosse fino all'annuncio sono
+le stesse; e in ogni momento di un duello prima dell'annuncio, cambiando evento coperto e seme, la
+mossa non cambia.
+
+**L'IA dopo l'annuncio** (vale per tutti i livelli: il livello 1 usa gli stessi conti, solo più
+grezzi)
+
+- **Luna piena**: `manaPrevisto` conta il mana in più, quindi `crescita` e `manaPerso` lo sanno
+  (un Gelo fa meno male a chi ne avrà 9).
+- **Burrasca**: la ritirata gratis la vedono `possibili` e il conto del mana; nelle previsioni della
+  fine del turno l'attiva prende i suoi 10 (`danniAFineTurno`, `valoreForma`); e `valutaRitirata`
+  ritira un'attiva che la Burrasca finirebbe, se chi entra regge.
+- **Arsura**: dall'annuncio Rigenera e Fotosintesi valgono zero; la Borraccia non si tiene da parte
+  (soglia 20 invece di 30–40) e l'Acqua di fonte si gioca con un terzo dei PV di danni invece della
+  metà; dall'arrivo non si possono più giocare.
+- **Stelle cadenti**: un KO fatto vale meno, uno subìto costa meno (`scontoStelle`: un mana e una
+  carta), nel colpo, nella Fionda e nella ritirata.
+- **Il Branco**: evocare una creatura del tipo di chi il Branco ce l'ha (o può prenderlo) vale 10
+  (`valoreBranco`), e il colpo col Branco lo conta già il passo avanti, quindi a parità promuove chi
+  ce l'ha. Lo provano due test costruiti a parità: senza Branco l'IA prende la prima scelta, col
+  Branco la stessa nei due ordini.
+- **Le previsioni contro le regole**: il test di `risveglio.test.ts` ora gioca i duelli col loro
+  evento (8056 confronti), e uno nuovo impone i quattro eventi su 40 duelli: 5179 confronti dei
+  danni, 154 con la Burrasca, 19 con l'Arsura; 1163 del mana, 300 con la Luna piena, 16 con le
+  Stelle (quelle si vedono dalla promozione dopo un KO).
+
+**Le forme col Branco** (`VIE` in `src/carte/forme.ts`, il perché sopra la tabella): tutte e sei
+dell'umanoide, Aggro.
+
+| Tipo | Forma | Prende il posto di | Che resta su |
+|---|---|---|---|
+| Brace | Fiammagno (fase 2), «Corona ardente» | Schegge | Cenerino, della stessa Brace |
+| Germoglio | Felcina Aggro 1, «Foglia lama» | Schegge | Cenerino e Volticchio |
+| Pietra | Ciottolo Aggro 2, «Valanga furiosa» | Furia | Ciottolo Aggro 1: era l'unico effetto ripetuto nella sua linea |
+| Tuono | Scattino Aggro 2, «Saetta che trapassa» | Sfondamento | Felcina Aggro 2 |
+| Marea | Medusella Aggro 2, «Pioggia di filamenti» | Schegge | Cenerino e Volticchio |
+| Ombra | Penombra Aggro 2, «Eclissi» | Grazia | Medusella Aggro 1 |
+
+Un effetto ripetuto dentro la stessa linea, fra le forme Aggro, c'è solo in Ciottolo (la Furia due
+volte; il Veleno doppio di Medusella è Utility, e il Branco è della famiglia Aggro). Per gli altri
+tipi ho letto il §6 come «un effetto che il gioco non perde»: il Branco prende il posto di uno che
+resta su un'altra forma, del suo tipo dove c'è (le Schegge della Brace), e nessun effetto sparisce.
+Il danno scritto è quello della Furia (40 e 90): senza compagne Felcina, Fiammagno e Medusella
+colpiscono 10 meno di prima e Scattino 20; con tre compagne 20 di più, Scattino 10. Ciottolo e
+Penombra partono dagli stessi 90. I nomi degli attacchi restano quelli di prima (vedi «Cosa resta
+aperto»). `asset/VALORI.md` è rigenerato con `node scripts/asset.ts` (cambiano i valori delle sei
+forme); il LEGGIMI non cambia.
+
+Perché l'umanoide: il Branco vale solo con compagne del tipo in campo, e i mazzi dei ruoli (una
+base per tipo) non le hanno mai. Sugli spiriti Aggro, che hanno una fase sola, il Branco toglieva
+allo spirito l'effetto che gli serve per tutta la partita (vedi «Provato e scartato»).
+
+**A video** (`src/schermi/duello-vista.ts`, l'unico file di `src/schermi` toccato). Annuncio e
+arrivo vanno nel registro e nella barra come le altre voci (`duello.ts` non cambia: il suo ramo di
+default scrive il testo della voce), e restano a video quanto il Tramonto. La vista rigiocata sa
+l'evento dall'annuncio e fa pagare la ritirata quello che costa: con la Burrasca il foglio
+dell'attiva la scrive con la gemma grigia dello zero e il trascinamento dice «gratis». Con l'Arsura Borraccia e Acqua di fonte sono spente, e il motivo lo dice. Il Focolare a
+video si conta spegnendo solo chi lo porta (`senzaAbilita`): togliendo tutto il campo, il Branco
+delle compagne finiva nel suo «+N» (`test/branco-tetto.test.ts`, col Branco a 20 e il Focolare a 30
+per far tagliare i due tetti).
+
+**La prova a video** (Playwright contro Rocco, un duello intero per evento, cercando la partita il
+cui primo duello ha quell'evento): Arsura, Burrasca e Luna piena a 1280×800, Stelle cadenti a
+390×844 col tocco. In tutti e quattro la barra dice l'annuncio alla fine del primo giro («Alla fine
+del prossimo giro: …») e l'arrivo alla fine del secondo, e il registro li ha tutti e due, in
+quest'ordine. Con l'Arsura l'Acqua di fonte non si gioca e il foglio dice «C'è l'Arsura: niente
+cure fino alla fine del duello»; con la Burrasca la ritirata costa zero e il registro scrive «il
+vento sferza» l'attiva di chi ha giocato; con la Luna piena la voce del mana dice «uno in più per
+la Luna piena»; con le Stelle cadenti il registro scrive il mana in più a chi ha subito il KO.
+Quando il KO di un attacco obbliga a promuovere, l'arrivo viene dopo «… entra in campo»: le regole
+promuovono prima di chiudere il turno, e l'arrivo è l'ultimo passo della fine del turno.
+
+**Le misure** (`scripts/misure-vie.ts`, la sezione nuova `eventi`; i gruppi di semi 0–4). Prima:
+il commit 93a421b, senza eventi. Dopo: questo codice, ogni duello con l'evento del suo seme.
+
+| | Prima | Dopo | Soglia |
+|---|---|---|---|
+| Mazzi iniziali fra loro | 47–58% | 47–60% | 35–65% |
+| Vie scelte dall'IA libera (Aggro, Control, Utility) | 29–31, 34–35, 35–37% | 27–29, 35–36, 36–37% | ≥ 20% |
+| Coppie di vie | 45–59% | 44–58% | 40–60% |
+| Chi comincia: mazzi, vie, palestre, ruoli | 47–51, 55–59, 45–51, 47–50% | 45–51, 54–57, 43–49, 45–50% | 40–60% |
+| Giri medi: mazzi, vie, palestre | 6,1–6,3; 8,4–8,6; 6,2–7,1 | **5,97**–6,2; 8,2–8,4; 6,1–6,9 | mazzi 6–10 |
+| Mazzo vuoto: mazzi (su 1200), vie (su 1080), palestre (su 792), ruoli (su 1200) | 0–4, 3–11, 0–1, 1–3 | 24–45, 80–99, 2–32, 21–27 (fino al 9,2%) | ≤ 10% |
+| Turno più lungo | 23 | 23 | ≤ 24 |
+| Ruoli | 47–55% | 44–56% | 40–60% |
+| Livello 2 contro 1; 3 contro 2 | 68–72%; 47–51% | 69–72%; 47–53% | 3 contro 2: ≥ 60% (passo B) |
+| Membri (il più duro) | 70–74% (56–64%) | 68–73% (56–64%) | |
+| Maestri (il più duro) | 36–47% (25–39%) | 38–41% (28–33%) | |
+| Campioni e Nico (il più duro) | 31–42% (25–36%) | 33–40% (25–36%) | il più duro > 15% |
+
+Con l'evento imposto a tutti i duelli (stessi semi per tutti, 200 duelli a coppia fra i mazzi
+iniziali e fra i ruoli, 60 per le coppie di vie, 12 per mazzo nelle palestre; gruppi 0–4):
+
+| | Senza eventi | Luna piena | Burrasca | Arsura | Stelle cadenti |
+|---|---|---|---|---|---|
+| Mazzi iniziali | 48–56% | 46–57% | 46–58% | 48–57% | 46–60% |
+| Via meno scelta | 28% | 27% | 28% | 28% | 27% |
+| Coppie di vie | 42–59% | 42–55% | 43–60% | 45–**60,x**% (gruppo 4) | 43–59% |
+| Ruoli | 45–55% | 45–**63**% (gruppo 1) | 42–53% | 41–55% | 42–53% |
+| Giri fra i mazzi iniziali | 6,16–6,36 | 6,22–6,36 | **5,75–5,92** | **5,69–5,87** | 6,21–6,42 |
+| Spostamento della durata | | −0,11…+0,06 | −0,41…−0,49 | −0,47…−0,57 | −0,01…+0,06 |
+| Mazzo vuoto, il gruppo peggiore: mazzi, vie, ruoli, palestre | 0,3; 0,8; 0,3; 0% | 0,4; 0,7; 0,2; 0,5% | 0,2; 0,3; 0,1; 0,1% | 0,1; 0,2; 0,1; 0% | **10,8; 31,0**; 9,4; **10,4**% |
+| Chi comincia | 46–58% | 45–59% | 44–58% | 42–55% | 44–56% |
+| Turno più lungo | 23 | 23 | 23 | 22 | 22 |
+| Il campione più duro | 28–36% | 22–36% | 28–31% | 22–33% | 19–33% |
+
+Nessun evento sposta la durata di più di due giri. Le soglie che non reggono sono in grassetto: la
+durata con la Burrasca e con l'Arsura in tutti e cinque i gruppi, il mazzo vuoto con le Stelle
+(le coppie di vie in tutti e cinque, i mazzi iniziali e le palestre in due), un ruolo con la Luna
+piena (due evoluzioni contro solo base al 63% nel gruppo 1, al 60% negli altri) e una coppia di vie
+con l'Arsura (Control–Utility appena sopra il 60% nel gruppo 4). Con l'evento del seme, cioè come
+si gioca, la durata fra i mazzi iniziali scende a 5,97 giri nel gruppo 1.
+
+**Provato e scartato** (le uscite stanno nella cartella delle misure della sessione)
+
+- **Il Branco sugli spiriti Aggro** (Cenerino, Ghiandino, Basaltino, Volticchio, Ondina, Nebbiolo,
+  al posto di Schegge, Furia e Carica): una evoluzione contro solo base al 31–41% (fuori in quattro
+  gruppi), due evoluzioni contro una al 59–64% (fuori in tre); l'Aggro scelto il 23–24%. Senza
+  eventi lo stesso (35% e 62% nel gruppo 0), quindi era il Branco. **Col Branco a 50 e 100** su
+  quelle forme (lo spirito colpisce per 70): una contro solo base al 38–46% (fuori nel gruppo 4), e
+  la durata fra i mazzi iniziali a 5,93–6,0 in tre gruppi.
+- **Le Stelle cadenti con l'IA che tiene il mazzo**: non c'è niente da tenere. Su 180 duelli fra le
+  coppie di vie (gruppo 0) con le Stelle, 50 finiscono a mazzo vuoto, e chi perde ha pescato in
+  media 8,78 carte a inizio turno, 1,00 alla scoperta, 1,88 per le Stelle e 0,04 per scelta sua
+  (aiuti e attacchi che pescano). `scorta` in `ia.ts` già pesa le carte tolte dal mazzo.
+- **Le Stelle cadenti senza la carta** (`PESCA_STELLE` a 0, solo il mana): a mazzo vuoto lo 0,1–0,2%
+  fra i mazzi iniziali e lo 0,6–0,9% fra le coppie (gruppi 0 e 1), i mazzi al 47–57%, i ruoli al
+  43–50%. Funziona, ma toglie all'evento metà di quello che hai scritto: è una scelta tua.
+- **Tutte le basi a 10 PV in più** (umanoide 60–70, spirito 80–90, bestia 130), per allungare i
+  duelli: senza eventi 6,52–6,60 giri, con la Burrasca 6,01–6,07, con l'Arsura 6,03–6,08 (gruppi 0
+  e 1); ma la bestia a 130 rompe i ruoli: due evoluzioni contro solo base al 36%, una contro solo
+  base al 35–37% senza eventi, al 34–36% con la Luna piena.
+- **Solo umanoide e spirito a 10 PV in più** (la bestia resta a 120): la durata quasi non si muove,
+  6,19–6,29 senza eventi, 5,82–5,83 con la Burrasca e 5,75–5,76 con l'Arsura (gruppi 1 e 3). La
+  durata la tiene la bestia, come diceva il passo B della fase 2.
+
+### Cosa resta aperto
+
+- **Le soglie degli eventi: servono le tue scelte.** I numeri degli eventi non hanno dove scendere
+  senza smettere di esistere, e le leve della durata già note (i PV della bestia, il danno dello
+  spirito, i PV dell'umanoide) spostano i ruoli fuori dalla banda, qui e nella fase 2:
+  - **la durata con la Burrasca e con l'Arsura** (5,69–5,92 giri contro i 6–10 del §9). Le strade:
+    la banda dei 6–10 giri vale per il duello come si gioca e per ogni evento basta il «non più di
+    due giri» che il §9 già chiede (oggi si sposta di mezzo giro); oppure una ritaratura della durata
+    di tutti i duelli, che va rifatta coi ruoli (la bestia a 130 PV allunga abbastanza, ma da sola
+    la rende troppo forte). Anche col solo evento del seme la durata sfiora il bordo (5,97 in un
+    gruppo su cinque);
+  - **il mazzo vuoto con le Stelle cadenti** (fino al 31% fra le coppie di vie): le Stelle senza la
+    carta (misurate, sopra), o una carta che non esce dal mazzo (per esempio la creatura caduta che
+    torna in mano: non misurata);
+  - **la Luna piena e i ruoli**: un mana a turno aiuta l'umanoide, che lo spende in evoluzioni, più
+    della bestia: 60–63% contro di lei;
+  - **l'Arsura e Control–Utility**, appena sopra il 60% in un gruppo: si guarda insieme alla durata.
+- **Passo B (livello 3).** Il livello 3 contro il 2 sta al 47–53%, contro il 60% del §9. Gli eventi
+  gli danno qualcosa da sfruttare che il 2 conta a occhio: la ritirata gratis della Burrasca, le
+  cure da giocare prima dell'Arsura, il mana della Luna piena.
+- **Passo C (a video).** Il segno dell'evento accanto all'indicatore del giro, che spiega l'evento se
+  lo tocchi e resta fino alla fine; il nono posto della Luna piena e delle Stelle (oggi la nona
+  gemma compare solo quando c'è, come con la Rete); la ritirata stampata sulla carta, che con la
+  Burrasca dice ancora 1 mentre ne costa 0; il Branco sulle carte e nell'editor; il conto delle basi per tipo nell'editor
+  (§6). Oggi annuncio e arrivo si leggono nel registro e nella barra.
+- **I nomi degli attacchi col Branco** sono quelli di prima, perché sono metà del disegno di queste
+  forme (`docs/arte-creature.md` e `docs/prompt-creature.md`, che questo passo non tocca). Tre
+  raccontano ancora l'effetto che avevano: «Valanga furiosa» (la Furia), «Saetta che trapassa» (lo
+  Sfondamento), «Pioggia di filamenti» (le Schegge). Se vanno rinominati, lo decidi insieme ai
+  disegni.
+- **Il livello 1 sa l'evento come gli altri.** Il brief dice «l'IA» senza livelli e il livello 1
+  usa gli stessi conti; se lo vuoi più ingenuo, è una riga.

@@ -2,7 +2,8 @@
  * `node scripts/misure-vie.ts [sezione] [semi] [scala]`: le misure del brief delle vie (§14) più
  * lunghe di quelle che stanno nei test, per vedere se un numero tiene anche con altri semi.
  *
- * - `sezione`: `iniziali`, `vie`, `livelli`, `palestre`, `ruoli` o `tutto` (il default);
+ * - `sezione`: `iniziali`, `vie`, `livelli`, `palestre`, `ruoli`, `eventi` o `tutto` (il default,
+ *   che però non comprende `eventi`: costa quanto tutte le altre insieme, cinque volte);
  * - `semi`: il gruppo di semi, 0 per quelli dei test delle palestre e delle coppie di vie, 1 per
  *   quelli del test dei mazzi iniziali (`test/vie-mazzi.test.ts`); ogni altro numero dà semi nuovi;
  * - `scala`: moltiplica il numero di duelli (1 = quanti ne fanno i test; per `ruoli`, il cui test
@@ -15,6 +16,7 @@
  */
 import { AVVERSARI } from "../src/avventura/avversari.ts";
 import { MAZZI_INIZIALI } from "../src/carte/mazzi.ts";
+import { EVENTI, nomeEvento, type Evento } from "../src/duello/regole.ts";
 import { VIE, conta, duelloConPiani, misuraMazzi, misuraRuoli, misuraVie, nuovaFine, type Fine } from "../test/vie.ts";
 
 const sezione = process.argv[2] ?? "tutto";
@@ -70,20 +72,21 @@ if (tutto || sezione === "livelli") {
   console.log(`== Livelli (${n} duelli, stesso mazzo) ==\n  2 contro 1: ${pct(v21 / n)}; 3 contro 2: ${pct(v32 / n)}`);
 }
 
-// Come il test delle palestre (`test/avventura.test.ts`): ogni mazzo iniziale, giocato dal livello
-// 2 al posto della persona, contro ogni sfidante col suo livello e il suo piano.
-if (tutto || sezione === "palestre") {
-  const n = Math.round(12 * scala);
+/**
+ * Come il test delle palestre (`test/avventura.test.ts`): ogni mazzo iniziale, giocato dal livello
+ * 2 al posto della persona, contro ogni sfidante col suo livello e il suo piano. `scrivi` stampa una
+ * riga per sfidante; la sezione `eventi` la rigioca con ogni evento e guarda solo i gruppi.
+ */
+function palestre(n: number, evento: Evento | null | undefined, scrivi: boolean) {
   const fine = nuovaFine();
   // Per ogni gruppo le medie col nome, per dire chi è il più duro (il test dell'avventura vuole
   // tutti sopra il 15%, e il brief li nomina).
   const gruppi = new Map<string, Array<{ nome: string; media: number }>>();
-  console.log(`== Palestre (${n} duelli per mazzo iniziale: ${MAZZI_INIZIALI.map((m) => m.id).join(" / ")}) ==`);
   for (const a of AVVERSARI) {
     const quote = MAZZI_INIZIALI.map((m, i) => {
       let vinte = 0;
       for (let k = 1; k <= n; k++) {
-        const s = duelloConPiani(k * 7 + i + semi * SPOSTA, [m.carte, a.mazzo], [undefined, a.piano], undefined, [2, a.livello]);
+        const s = duelloConPiani(k * 7 + i + semi * SPOSTA, [m.carte, a.mazzo], [undefined, a.piano], undefined, [2, a.livello], evento);
         if (s.vincitore === 0) vinte++;
         conta(fine, s);
       }
@@ -92,13 +95,21 @@ if (tutto || sezione === "palestre") {
     const media = quote.reduce((x, y) => x + y, 0) / quote.length;
     const gruppo = a.livello === 1 ? "membri" : a.livello === 2 ? "maestri" : "campioni e Nico";
     gruppi.set(gruppo, [...(gruppi.get(gruppo) ?? []), { nome: a.nome, media }]);
-    console.log(`  ${a.nome.padEnd(9)} L${a.livello} ${a.piano.padEnd(8)}${quote.map((q) => pct(q).padStart(5)).join("")}  media ${pct(media)}`);
+    if (scrivi) console.log(`  ${a.nome.padEnd(9)} L${a.livello} ${a.piano.padEnd(8)}${quote.map((q) => pct(q).padStart(5)).join("")}  media ${pct(media)}`);
   }
-  for (const [g, v] of gruppi) {
+  const righe = [...gruppi].map(([g, v]) => {
     const duro = v.reduce((x, y) => (y.media < x.media ? y : x));
-    console.log(`  ${g}: ${pct(v.reduce((x, y) => x + y.media, 0) / v.length)} (il più duro ${duro.nome}, ${pct(duro.media)})`);
-  }
-  console.log(comeFinisce(fine));
+    return `${g}: ${pct(v.reduce((x, y) => x + y.media, 0) / v.length)} (il più duro ${duro.nome}, ${pct(duro.media)})`;
+  });
+  return { righe, fine };
+}
+
+if (tutto || sezione === "palestre") {
+  const n = Math.round(12 * scala);
+  console.log(`== Palestre (${n} duelli per mazzo iniziale: ${MAZZI_INIZIALI.map((m) => m.id).join(" / ")}) ==`);
+  const p = palestre(n, undefined, true);
+  for (const r of p.righe) console.log(`  ${r}`);
+  console.log(comeFinisce(p.fine));
 }
 
 // I tre ruoli a confronto (brief del gameplay nuovo, §4.2 e §9): ogni mazzo ha le sei basi di un
@@ -114,4 +125,41 @@ if (tutto || sezione === "ruoli") {
     console.log(`  ${c.a} contro ${c.b}: ${pct(c.vinteA / c.duelli)}${fuori(c.vinteA / c.duelli)} (giri medi ${giriMedi(c.fine).toFixed(1)})`);
   }
   console.log(comeFinisce(m.fine));
+}
+
+// Gli eventi (brief del gameplay nuovo, §5 e §9): ogni misura qui sopra rigiocata con l'evento
+// imposto a tutti i duelli, uno alla volta, e una volta senza eventi, che è il metro della durata:
+// «nessun evento sposta la durata media di più di due giri» si legge contro quella, fra i mazzi
+// iniziali. Una riga per misura, coi numeri che il §9 guarda; i fuori-banda li segna come sopra.
+// Gli stessi semi per tutti gli eventi, così le differenze sono dell'evento e non del caso.
+if (sezione === "eventi") {
+  const n = Math.round(200 * scala);
+  const nVie = Math.round(60 * scala);
+  const nPalestre = Math.round(12 * scala);
+  const banda = (x: number, min: number, max: number) => (x < min || x > max ? ` (FUORI dal ${min * 100}–${max * 100}%)` : "");
+  const estremi = (q: number[]) => `${pct(Math.min(...q))}–${pct(Math.max(...q))}`;
+  let durataSenza = 0;
+  for (const evento of [null, ...EVENTI] as Array<Evento | null>) {
+    console.log(`== ${evento ? nomeEvento(evento) : "Senza eventi"} ==`);
+    const mz = misuraMazzi(n, semi * SPOSTA, evento);
+    const qm = mz.coppie.map((c) => c.vinteA / c.duelli);
+    const tot = VIE.reduce((x, v) => x + mz.scelte[v], 0);
+    const durata = giriMedi(mz.fine);
+    if (!evento) durataSenza = durata;
+    const sposta = evento ? `, ${durata - durataSenza >= 0 ? "+" : ""}${(durata - durataSenza).toFixed(2)} senza eventi${Math.abs(durata - durataSenza) > 2 ? " (FUORI: più di due giri)" : ""}` : "";
+    console.log(`  mazzi iniziali ${estremi(qm)}${banda(Math.min(...qm), 0.35, 0.65)}${banda(Math.max(...qm), 0.35, 0.65)}; vie scelte ${VIE.map((v) => `${v} ${pct(mz.scelte[v] / tot)}`).join(", ")}`);
+    console.log(`  durata fra i mazzi iniziali ${durata.toFixed(2)} giri${giriFuori(durata)}${sposta}`);
+    console.log(comeFinisce(mz.fine));
+    const vi = misuraVie(nVie, semi * SPOSTA, evento);
+    const qv = vi.coppie.map((c) => c.vinteA / c.duelli);
+    console.log(`  coppie di vie ${vi.coppie.map((c) => `${c.a}-${c.b} ${pct(c.vinteA / c.duelli)}`).join(", ")}${banda(Math.min(...qv), 0.4, 0.6)}${banda(Math.max(...qv), 0.4, 0.6)}`);
+    console.log(comeFinisce(vi.fine));
+    const ru = misuraRuoli(n, semi * SPOSTA, undefined, evento);
+    const qr = ru.coppie.map((c) => c.vinteA / c.duelli);
+    console.log(`  ruoli ${ru.coppie.map((c) => `${c.a}-${c.b} ${pct(c.vinteA / c.duelli)}`).join(", ")}${banda(Math.min(...qr), 0.4, 0.6)}${banda(Math.max(...qr), 0.4, 0.6)}`);
+    console.log(comeFinisce(ru.fine));
+    const pa = palestre(nPalestre, evento, false);
+    console.log(`  palestre: ${pa.righe.join("; ")}`);
+    console.log(comeFinisce(pa.fine));
+  }
 }

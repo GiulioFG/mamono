@@ -320,6 +320,8 @@ export function testoAttacco(a: Attacco): string {
       return "Sfondamento: ignora Corazza, Scudo e resistenza.";
     case "sovraccarico":
       return `Sovraccarico: ${e.danno} danni in più, ma nel tuo prossimo turno hai ${e.mana === 1 ? "un mana" : `${e.mana} mana`} in meno.`;
+    case "branco":
+      return `Branco: ${e.danno} danni in più per ogni altra tua creatura in campo dello stesso tipo, fino a ${e.tetto}.`;
     case "corazza":
       return `Corazza: fino al tuo prossimo turno questa creatura subisce ${e.quanto} danni in meno.`;
     case "rigenera":
@@ -368,6 +370,6 @@ export function testoAbilita(a: Abilita): string {
 /** Il danno come si scrive sulla carta: «30», o «30+» se un effetto può farlo crescere. */
 export function scrittaDanno(a: Attacco): string {
   const e = a.effetto?.e;
-  const cresce = e === "furia" || e === "grazia" || e === "sovraccarico" || e === "carica";
+  const cresce = e === "furia" || e === "grazia" || e === "sovraccarico" || e === "carica" || e === "branco";
   return cresce ? `${a.danno}+` : String(a.danno);
 }

@@ -20,8 +20,9 @@ import {
   bonusTramonto,
   calcolaColpo,
   costoEvolvere,
-  COSTO_RITIRATA,
+  costoRitirata,
   debolezzaIn,
+  eventoInVigore,
   giroDi,
   MANA_MASSIMO,
   MANA_RETE,
@@ -105,6 +106,12 @@ function spesa(g: Giocatore, quanto: number, perEvolvere = false): void {
  */
 export function applicaVoce(vista: StatoDuello, voce: Voce, mossa: Mossa | null): void {
   if (voce.lato === null) {
+    // L'annuncio dell'evento lo rende pubblico (brief §5): da lì la vista lo sa, come lo stato vero,
+    // e la ritirata rigiocata costa quello che costa con la Burrasca.
+    if (voce.v === "evento" && voce.momento === "annuncio") {
+      vista.evento = voce.evento;
+      delete vista.eventoCoperto;
+    }
     if (voce.v === "fine") {
       vista.fase = "fine";
       vista.vincitore = voce.vincitore;
@@ -256,7 +263,7 @@ export function applicaVoce(vista: StatoDuello, voce: Voce, mossa: Mossa | null)
       g.panchina[i] = vecchia;
       if (az?.a === "ritirata" && dalla) {
         vista.ritirataFatta = true;
-        spesa(g, COSTO_RITIRATA);
+        spesa(g, costoRitirata(vista));
       }
       break;
     }
@@ -381,8 +388,9 @@ export function suonoDi(v: Voce): IdSuono | null {
  * l'altra dell'avversario). Lo schermo la scala col ritmo scelto nelle impostazioni. Le tue mosse
  * semplici (giocare una carta) vanno più svelte: le hai appena decise, non serve leggerle. Il
  * Tramonto resta più a lungo: cambia il resto della partita, capita una volta sola e la sua
- * scritta va letta. Anche l'evoluzione dell'AVVERSARIO resta di più: la forma nuova si mostra in
- * grande prima di volare sulla creatura, perché si legga quale via ha preso.
+ * scritta va letta. L'annuncio e l'arrivo dell'evento, per la stessa ragione, quanto il Tramonto.
+ * Anche l'evoluzione dell'AVVERSARIO resta di più: la forma nuova si mostra in grande prima di
+ * volare sulla creatura, perché si legga quale via ha preso.
  */
 export function durataVoce(v: Voce, mia: boolean): number {
   const base: Record<Voce["v"], number> = {
@@ -403,6 +411,7 @@ export function durataVoce(v: Voce, mia: boolean): number {
     premio: 1000,
     mana: 700,
     tramonto: 2600,
+    evento: 2600,
     turno: 1100,
     scoperta: 1500,
     fine: 700,
@@ -486,6 +495,20 @@ function senzaCampo(s: StatoDuello, l: Lato): StatoDuello {
 }
 
 /**
+ * `s` con le creature di `l` che portano l'abilità `a` tornate alla loro base: l'abilità smette di
+ * valere, ma restano in campo. Serve al Focolare: chi lo porta è una Brace, e per il Branco di
+ * un'altra Brace è una compagna; togliendo tutto il campo (`senzaCampo`) il bonus del Branco
+ * sarebbe finito nel conto del Focolare.
+ */
+function senzaAbilita(s: StatoDuello, l: Lato, a: Abilita): StatoDuello {
+  const spenta = (ig: InGioco): InGioco => (forma(ig.carta).abilita === a ? { ...ig, carta: forma(ig.carta).linea } : ig);
+  const g = s.giocatori[l];
+  const giocatori: StatoDuello["giocatori"] = [s.giocatori[0], s.giocatori[1]];
+  giocatori[l] = { ...g, attiva: g.attiva && spenta(g.attiva), panchina: g.panchina.map(spenta) };
+  return { ...s, giocatori };
+}
+
+/**
  * Le abilità che hanno cambiato il colpo appena registrato: l'attiva di `lato` colpisce l'attiva
  * avversaria per `quanto` danni, e `s` è la vista com'era PRIMA del colpo. Focolare, Roccia madre e
  * Ombra qualsiasi stanno dentro il conto del colpo (`calcolaColpo`) e le regole non le raccontano:
@@ -493,7 +516,8 @@ function senzaCampo(s: StatoDuello, l: Lato): StatoDuello {
  * davvero (col tetto dei bonus, il tetto delle riduzioni e il colpo minimo già dentro). Un'abilità
  * in campo che non ha cambiato niente non si nomina: vale anche per Ombra qualsiasi, che si annuncia
  * solo se il punto debole tolto ha cambiato i danni (contro uno Scudo o una creatura confusa che
- * fanno comunque il colpo minimo, il punto debole non conta).
+ * fanno comunque il colpo minimo, il punto debole non conta). Il Focolare invece si toglie
+ * spegnendo solo chi lo porta (`senzaAbilita`): il Branco conta il campo di chi attacca.
  *
  * Null se il conto rifatto sulla vista non dà `quanto`: vuol dire che la vista non sa qualcosa che
  * lo stato vero sapeva, e una spiegazione sbagliata è peggio di nessuna. Il test che gioca duelli
@@ -511,7 +535,7 @@ export function abilitaNelColpo(s: StatoDuello, lato: Lato, quanto: number): Abi
   const tipoDif = forma(dif.carta).tipo;
   const fuori: AbilitaNelColpo[] = [];
   if (tipoAtt === "brace" && abilitaInCampo(s, lato, "focolare")) {
-    const n = vero.danno - senza(lato).danno;
+    const n = vero.danno - calcolaColpo(senzaAbilita(s, lato, "focolare"), lato, att, dif, s.turno).danno;
     if (n > 0) fuori.push({ abilita: "focolare", lato, frase: `${nomeAbilita("focolare")}: ${n} danni in più.`, breve: `${nomeAbilita("focolare")} +${n}` });
   }
   if (tipoDif === "pietra" && abilitaInCampo(s, suo, "roccia-madre")) {
@@ -647,6 +671,7 @@ function motivoAiuto(s: StatoDuello, lato: Lato, c: CartaAiuto): string {
       return g.mazzo.length ? `Hai già ${MANO_ZAINO} carte in mano.` : "Il mazzo è vuoto.";
     case "cura":
     case "cura-tutto":
+      if (eventoInVigore(s, "arsura")) return "C'è l'Arsura: niente cure fino alla fine del duello.";
       return s.curaFatta ? "Una cura sola per turno: l'hai già fatta." : "Nessuna tua creatura ha danni da togliere.";
     case "guarisci":
       return "La tua creatura attiva sta già bene.";
@@ -957,7 +982,7 @@ export function rilasciPanchina(s: StatoDuello, lato: Lato, panchina: number): R
   for (const m of possibili(s, lato)) {
     if (m.a === "promuovi" && m.panchina === panchina) return [{ approdo: { su: "attiva" }, azione: m, testo: `${nome} entra in campo` }];
     if (m.a === "ritirata" && m.panchina === panchina) {
-      return [{ approdo: { su: "attiva" }, azione: m, testo: `Ritirata: entra ${nome} · ${COSTO_RITIRATA} mana` }];
+      return [{ approdo: { su: "attiva" }, azione: m, testo: `Ritirata: entra ${nome} · ${costoRitirata(s) ? `${costoRitirata(s)} mana` : "gratis"}` }];
     }
   }
   return [];
@@ -1036,7 +1061,7 @@ export function opzioniAttacco(s: StatoDuello, lato: Lato): OpzioneAttacco[] {
 }
 
 export interface OpzioneRitirata {
-  /** Quanto mana costa (sempre `COSTO_RITIRATA`: si tiene qui perché lo schermo lo scrive). */
+  /** Quanto mana costa (`costoRitirata`: zero con la Burrasca). Si tiene qui perché lo schermo lo scrive. */
   costo: number;
   /** Una mossa per ogni creatura della panchina che può entrare (vuoto se non si può). */
   mosse: Array<{ azione: Azione; testo: string; nota: string; carta: string; mira: Mira }>;
@@ -1047,7 +1072,7 @@ export function opzioneRitirata(s: StatoDuello, lato: Lato): OpzioneRitirata | n
   const g = s.giocatori[lato];
   const att = g.attiva;
   if (!att) return null;
-  const costo = COSTO_RITIRATA;
+  const costo = costoRitirata(s);
   const mosse = possibili(s, lato)
     .filter((m): m is Extract<Azione, { a: "ritirata" }> => m.a === "ritirata")
     .map((m) => {

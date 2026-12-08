@@ -115,6 +115,7 @@ const dentro = (x: number, [min, max]: readonly [number, number]) => x >= min &&
 /** La famiglia di ogni effetto delle forme (brief delle vie, §5): ogni via ha la sua. */
 const FAMIGLIA: Partial<Record<Effetto["e"], Via>> = {
   furia: "aggro",
+  branco: "aggro",
   grazia: "aggro",
   carica: "aggro",
   sfondamento: "aggro",
@@ -648,7 +649,9 @@ describe("le carte premio", () => {
 
 describe("il mana e l'evoluzione", () => {
   it("cresce di uno a ogni tuo turno fino a 8; fuori dal tuo turno è zero", () => {
-    let s = nuovoDuello({ seme: 9, mazzi: [MAZZI_INIZIALI[0].carte, MAZZI_INIZIALI[1].carte], nomi: ["Tu", "Rino"] });
+    // Senza evento: col seme 9 arriverebbe la Luna piena, che dal turno 5 aggiunge un mana
+    // (provata in `eventi-duello.test.ts`). Qui si guarda la curva di base.
+    let s = nuovoDuello({ seme: 9, mazzi: [MAZZI_INIZIALI[0].carte, MAZZI_INIZIALI[1].carte], nomi: ["Tu", "Rino"], evento: null });
     s = prepara(s, 0, basiInMano(s.giocatori[0])[0]);
     s = prepara(s, 1, basiInMano(s.giocatori[1])[0]);
     const visti: number[] = [];
@@ -1278,10 +1281,11 @@ describe("gli effetti delle forme (brief delle vie, §5)", () => {
   });
 
   it("Schegge: 20 anche a una creatura della panchina avversaria", () => {
-    const s0 = tavolo({ mio: inGioco("fiammagno"), suo: inGioco("ciottolo-control-2"), panchinaSua: [inGioco("ciottolo")] });
+    // Cenerino Aggro 1 (70): fino alla fase 3 le Schegge le provava Fiammagno, che ora ha il Branco.
+    const s0 = tavolo({ mio: inGioco("cenerino-aggro-1"), suo: inGioco("ciottolo-control-2"), panchinaSua: [inGioco("ciottolo")] });
     expect(bersagliAttacco(s0, 0)).toEqual([0]);
     const s = esegui(s0, 0, { a: "attacca", bersaglio: 0 });
-    expect([s.giocatori[1].attiva!.danni, s.giocatori[1].panchina[0].danni]).toEqual([100, 20]);
+    expect([s.giocatori[1].attiva!.danni, s.giocatori[1].panchina[0].danni]).toEqual([70, 20]);
   });
 
   it("Furia: +30 se chi attacca è già ferito", () => {

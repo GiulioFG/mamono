@@ -68,6 +68,11 @@ export type Effetto =
   | { e: "sfondamento" }
   /** `danno` in più, ma nel tuo prossimo turno hai `mana` in meno. */
   | { e: "sovraccarico"; danno: number; mana: number }
+  /**
+   * `danno` in più per ogni ALTRA tua creatura in campo (panchina compresa) dello stesso tipo
+   * dell'attaccante, fino a `tetto` (brief del gameplay nuovo, §6).
+   */
+  | { e: "branco"; danno: number; tetto: number }
   // ── Control ──
   /** Fino al tuo prossimo turno l'attaccante subisce `quanto` danni in meno. */
   | { e: "corazza"; quanto: number }
