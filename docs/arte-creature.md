@@ -680,7 +680,8 @@ di disegnare, in uno di due modi:
    toglie diventa un buco. Lo stesso per fumo, nebbia, nuvole e luce: si chiedono **come forme
    piene, coi bordi netti**, perché una velatura mescola il fondo alla creatura e lo script non sa
    più dove tagliare. E per lo stesso ritaglio: niente pavimenti, acqua o cielo sotto o dietro la
-   creatura, niente ombra a terra, e gli effetti restano vicini al corpo.
+   creatura (la pozzanghera di Ondina è un segno suo, piccola e attaccata al corpo: resta), niente
+   ombra a terra, e gli effetti restano vicini al corpo.
 2. **Gli sfondi li disegno io in codice**, uno per tipo e per gradino della scala: sfumatura con i
    colori della tavola, particelle del tipo (scintille, spore, polvere, archi, bolle, veli),
    l'accenno del luogo. Sono le parti dove il codice basta, e restano uguali per tutta la serie.

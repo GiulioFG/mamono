@@ -884,7 +884,8 @@ prompt per ChatGPT e uno per Midjourney: stesso contenuto, scritto come lo vuole
 6. **Girata dalla parte sbagliata? Tienila**: la specchio io (§6). Si rigenera invece per la
    sagoma, per un segno che manca, per una trappola (§9) e per quello che il ritaglio non regge: un
    fondo che sfuma o non è tutto dello stesso grigio, un'ombra a terra, un pavimento, acqua o
-   cielo, una parte tagliata dal bordo, effetti staccati e lontani dal corpo, parti trasparenti.
+   cielo (non la pozzanghera di Ondina e delle sue forme: è un suo segno, e la tengo), una parte
+   tagliata dal bordo, effetti staccati e lontani dal corpo, parti trasparenti.
 7. **Se un'immagine somiglia a una creatura famosa, si butta e si rigenera**: non si ritocca, perché
    il ritocco tiene la sagoma, ed è la sagoma che somiglia (§9).
 8. **Salva col nome dell'id** (${cod("fiammardo.png")}) in una cartella fuori dal gioco e passamele:
