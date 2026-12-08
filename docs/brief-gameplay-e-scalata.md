@@ -606,9 +606,13 @@ primo turno di chi gioca per secondo, e il passo B-bis li ha messi.*
 - **Prepara alla cieca** (`preparaIA`): guarda solo la sua mano e mette giù tutte le basi che ci
   stanno, gratis adesso e a pagamento dopo. I livelli 2 e 3 mettono in attiva chi regge di più (il
   3 conta anche quanto colpisce) e, se le basi sono più dei posti, tengono in mano quella che costa
-  meno evocare dopo; il livello 1 le prende nell'ordine della mano. Un test lo dimostra: su 12
-  semi, con due preparazioni diverse dall'altra parte, a tutti e tre i livelli sceglie le stesse
-  carte che sceglie quando dall'altra parte non c'è niente.
+  meno evocare dopo; il livello 1 le prende nell'ordine della mano. Un test lo controlla: su 12
+  semi la tua mano ha 4 basi (scambiate col mazzo o coi premi se non ci sono) e prepari in due
+  modi, la sola attiva oppure un'altra attiva con la panchina piena; a tutti e tre i livelli
+  l'intelligenza sceglie le stesse carte che sceglie quando tu non hai ancora preparato. Così il
+  test vede un'intelligenza che legga la tua attiva, la tua panchina o la mano che ti resta; non
+  una che legga il tuo mazzo, i premi o gli scarti, uguali nelle due prove: lì la garanzia è il
+  codice, perché `preparaIA` guarda solo le basi della sua mano.
 - **Il livello 1 ha un'ingenuità nuova.** Quella di prima era spendere il mana che serviva per
   attaccare: con l'attacco gratis non esiste più, e senza una nuova il livello 1 giocava quasi
   come il 2. Adesso schiera le basi nell'ordine della mano, e nel turno fa la prima cosa che gli
@@ -785,9 +789,81 @@ l'intelligenza libera sceglie l'Aggro il 35–37% delle volte, il Control il 28�
 membri 73–78% (il più duro fino al 58%), i maestri 38–42% (Brunilde 19–33%), campioni e Nico
 43–47%; il livello 2 batte l'1 il 76–79%, il 3 batte il 2 il 43–52%.
 
+### Correzioni della revisione
+
+*Una revisione indipendente della fase 1 ha trovato due errori nel conto con cui l'intelligenza
+pesa Gelo, Peso e Pugno di sabbia, test che controllavano meno di quello che dicevano e due
+commenti sbagliati.*
+
+**L'intelligenza** (`crescita`, `cresce` e `manaPerso` in `src/duello/ia.ts`)
+
+- **Il mana perso è la crescita che manca, non il mana tolto.** Il conto di prima sottraeva il
+  mana tolto da quello previsto senza fermarsi a 0: con l'avversario già a 0 per le penalità
+  segnate (`manaPrevisto` le toglie già), la Sabbia valeva ancora 2 mana, e l'intelligenza la
+  giocava a vuoto e lo segnava come rallentato. Adesso è la crescita che l'avversario avrebbe
+  meno quella che gli resta: la Sabbia toglie 2 a 3 mana, 1 a 1 e niente a 0, e lo stesso il Gelo
+  dopo una Sabbia dello stesso turno.
+- **Il Peso conta le evoluzioni ai loro prezzi.** Prima divideva il mana previsto per il prezzo
+  della fase 1 più il Peso (3), anche per una creatura che può solo andare in fase 2 (4): a 3 mana
+  valeva un mana un'evoluzione che l'avversario non poteva pagare comunque. Adesso la crescita paga
+  prima le evoluzioni, ognuna al suo prezzo più il Peso, e il resto va alle carte, un mana a carta:
+  il Peso vale 0 se l'evoluzione era impagabile lo stesso, 1 a 2 mana con la mano vuota (salta
+  l'evoluzione e c'è solo la carta pescata), 1 a 4 mana con un'evoluzione da 2 e le carte in mano.
+- **Un Gelo o una Sabbia possono valere più del mana che tolgono**, se fanno saltare un'evoluzione
+  e non c'è una carta da giocare al suo posto. Prima il conto si fermava al mana tolto.
+- **Provato e scartato: le evoluzioni dalla più economica**, come le ordinava la revisione. Ho
+  tenuto la più cara per prima: a 5 mana, con una carta e due evoluzioni da 2 e da 4, l'avversario
+  fa quella da 4 e gioca la carta (5 mana), non quella da 2 più la carta (3). Sui semi dei test le
+  due versioni danno le stesse misure, numero per numero; un test le distingue (Peso, evoluzioni da
+  4 e da 2, mano vuota).
+
+**Nei test** (`test/duello.test.ts`)
+
+- **Gelo, Peso e Sabbia, direttamente**: tre test nuovi (la Sabbia a 3, 1 e 0 mana, e il Gelo dopo
+  una Sabbia; la Sabbia tenuta in mano quando non toglie niente e giocata quando morde, ai livelli 2
+  e 3 con `turnoIA`; il Peso coi prezzi veri). Col conto di prima sono rossi tutti e tre. Per
+  questo `manaPerso` è esportata.
+- **Il contraccolpo**: il livello 1 deve di nuovo passare, perché non si ritira (passo A); il test
+  controllava solo che non attaccasse. I controlli dei livelli 2 e 3 sono quelli di prima.
+- **I duelli a caso** (`duelloACaso`) mettono in panchina un numero a caso di basi, fino a 3 (prima
+  la sola attiva), e le 20 carte si contano anche fra le due preparazioni, coperte comprese.
+- **La preparazione alla cieca**: prima, in 7 semi su 12, la tua mano aveva una base sola, le due
+  preparazioni erano la stessa e la panchina non arrivava mai a 3. Provato con due intelligenze
+  truccate apposta: una che sceglie l'attiva contro la debolezza della tua il test la prende in 8
+  controlli su 72, prima e adesso; una che tiene in mano una base se hai messo qualcuno in
+  panchina, in 18 (prima 9).
+
+**Nei commenti**: la Carica non sta «in basso nella fascia» (`src/carte/numeri.ts`), e il minimo
+di basi di `carte/mazzi.ts` è 4, non 6 (`src/avventura/avversari.ts`).
+
+**Le misure** (semi dei test)
+
+| | Prima delle correzioni | Dopo le correzioni |
+|---|---|---|
+| Mazzi iniziali fra loro, 400 duelli a coppia | 43%, 44%, 45% | 42%, 44%, 46% |
+| Vie scelte dall'intelligenza libera: Aggro, Control, Utility | 35%, 30%, 35% | 35%, 29%, 36% |
+| Coppie di vie a via fissa, 360 duelli: Aggro–Control, Aggro–Utility, Control–Utility | 53%, 54%, 49% | 53%, 54%, 49% |
+| Chi comincia vince: mazzi iniziali, vie, palestre | 46%, 60% (59,8%), 53% | 46%, 60% (59,7%), 52% |
+| Giri medi: mazzi iniziali, vie, palestre | 5,0; 7,8; 5,5 | 4,9; 7,8; 5,5 |
+| Finiti a mazzo vuoto: mazzi iniziali, vie, palestre | 2, 5, 0 | 2, 5, 0 |
+| Membri delle palestre (il più duro) | 82% (Ugo, 72%) | 82% (Ugo, 75%) |
+| Maestri (il più duro) | 42% (Brunilde, 19%) | 42% (Brunilde, 19%) |
+| Campioni e Nico (il più duro) | 39% (Gaspare, 28%) | 40% (Gaspare, 28%) |
+| Livello 2 contro 1; 3 contro 2 | 81%; 48% | 81%; 48% |
+
+Il duello più lungo arriva al 23° turno, come prima. Le soglie dei test non sono cambiate.
+
+Con altri tre gruppi di semi, dopo le correzioni (fra parentesi prima, dove cambia): i mazzi
+iniziali a coppia fra il 37% e il 47%; le coppie di vie fra il 48% e il 57%; l'intelligenza libera
+sceglie l'Aggro il 35–37% delle volte, il Control il 27–30% (28–30%), l'Utility il 34–38%
+(34–37%); chi comincia vince il 47–50% fra i mazzi iniziali (48–50%), il 57–60% nelle vie (al più
+59,5%; prima 59,7%) e il 47–53% nelle palestre; i giri medi sono 4,8–5,1, 7,6–7,8 e 5,4–5,7; i
+membri 73–77% (73–78%; il più duro fino al 58%), i maestri 38–43% (38–42%; Brunilde 19–33%),
+campioni e Nico 43–47%; il livello 2 batte l'1 il 75–79% (76–79%), il 3 batte il 2 il 43–52%.
+
 ### Cosa resta aperto
 
-- **Chi comincia nelle coppie di vie** sta sul bordo: 59,8% sui semi dei test, fino al 59,7% sugli
+- **Chi comincia nelle coppie di vie** sta sul bordo: 59,7% sui semi dei test, fino al 59,5% sugli
   altri. La mia lettura, non misurata a parte: coi 2 mana chi gioca per secondo evolve per primo,
   ma ai 4 mana della fase 2 chi comincia arriva ancora per primo (al suo 4° turno, il 7°, contro
   l'8°), e nelle vie i duelli durano quasi 8 giri, fra i mazzi iniziali 5. Una leva c'è (gli
@@ -795,9 +871,10 @@ membri 73–78% (il più duro fino al 58%), i maestri 38–42% (Brunilde 19–33
 - **La durata**: 5 giri fra i mazzi iniziali, contro i 6–10 che il §9 vorrà dalla fase 2; prima
   della fase 1 erano 8,4. Con gli attacchi gratis i duelli durano quasi la metà.
 - **Gli sfidanti più duri**: sui semi dei test Brunilde è al 19%, a due duelli dal limite del test
-  (15%), come coi 2 mana prima della taratura; campioni e Nico al 39%, Gaspare al 28% (prima del
+  (15%), come coi 2 mana prima della taratura; campioni e Nico al 40%, Gaspare al 28% (prima del
   passo B-bis 48% e 44%).
 - **Il brief delle vie** (§4) dà ancora all'Utility 100–130 e 170–200 PV, come fasce di partenza:
   non l'ho toccato.
-- **A video**, finché non arriva il passo C, tu prepari solo l'attiva: la panchina gratis ce l'ha
-  solo l'intelligenza.
+- **Il tetto di +40 ai bonus che non vengono dalla mossa** (§1) non è ancora nel codice. In fase 1
+  l'unico è la Carica (+20), quindi non scatterebbe mai; va scritto quando arrivano il Risveglio,
+  il Focolare, il Branco e le stelle.

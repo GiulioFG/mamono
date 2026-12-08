@@ -126,8 +126,10 @@ export type Firma =
 /**
  * Il danno dell'attacco per ogni effetto, in fase 1 e in fase 2 (null = in quella fase non
  * esiste). Sono i danni SCRITTI, senza i bonus: chi ha un bonus grosso (Furia, Grazia,
- * Sovraccarico, Carica) sta in basso nella fascia. Le fasce del brief delle vie (§4) le rispetta
- * un test; la tabella dei colpi per KO la rispetta un altro.
+ * Sovraccarico) sta in basso nella fascia. La Carica no, di proposito: il suo bonus vale solo nel
+ * turno in cui la creatura entra in campo o si evolve, e negli altri turni colpisce coi danni
+ * scritti, che quindi restano alti (in fase 2 120, il più alto dell'Aggro). Le fasce del brief
+ * delle vie (§4) le rispetta un test; la tabella dei colpi per KO la rispetta un altro.
  *
  * Fino al brief del gameplay nuovo (§1) ogni attacco aveva anche un costo in mana, e un attacco
  * che costava poco faceva meno danni proprio per quello. Con gli attacchi gratis la colonna del

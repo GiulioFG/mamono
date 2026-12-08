@@ -14,8 +14,18 @@ import {
 } from "../src/carte/forme.ts";
 import { CARTE_PER_MAZZO, MAZZI_INIZIALI, problemiMazzo } from "../src/carte/mazzi.ts";
 import type { Effetto, Via } from "../src/carte/modello.ts";
-import { BASI_MINIME, CARICA, COSTO_EVOLUZIONE, MANA_PRIMO_TURNO_SECONDO, MANO_ZAINO, PESO, PV_FORME } from "../src/carte/numeri.ts";
-import { mossaIA, preparaIA, turnoIA, type Livello } from "../src/duello/ia.ts";
+import {
+  BASI_MINIME,
+  CARICA,
+  COSTO_EVOLUZIONE,
+  GELO,
+  MANA_PRIMO_TURNO_SECONDO,
+  MANA_TOLTO_SABBIA,
+  MANO_ZAINO,
+  PESO,
+  PV_FORME,
+} from "../src/carte/numeri.ts";
+import { manaPerso, mossaIA, preparaIA, turnoIA, type Livello } from "../src/duello/ia.ts";
 import {
   COSTO_RITIRATA,
   MANA_MASSIMO,
@@ -390,13 +400,26 @@ describe("inizio del duello", () => {
     expect([s.turno, mana(s, secondo), s.giocatori[secondo].manaMassimo]).toEqual([4, 2, 2]);
   });
 
-  it("l'IA prepara senza guardare il campo dell'altro: qualunque cosa scelga tu, sceglie le stesse carte", () => {
+  it("l'IA prepara senza guardare il campo dell'altro: con due tue preparazioni diverse sceglie le stesse carte", () => {
     for (let seme = 1; seme <= 12; seme++) {
       const s0 = nuovoDuello({ seme, mazzi: [MAZZI_INIZIALI[seme % 3].carte, MAZZI_INIZIALI[(seme + 1) % 3].carte], nomi: ["Tu", "Rino"] });
-      const basi = basiInMano(s0.giocatori[0]);
+      // La tua mano la decide il test: quattro basi, prese dal tuo mazzo o dai premi al posto delle
+      // altre carte, così le tue carte restano le stesse venti. Con le mani dei semi in 7 casi su 12
+      // avevi una base sola, le due preparazioni qui sotto erano la stessa e la panchina non arrivava
+      // mai a 3 (revisione della fase 1).
+      const g = s0.giocatori[0];
+      for (let i = 0; basiInMano(g).length < 1 + POSTI_PANCHINA; i++) {
+        if (eBase(g.mano[i])) continue;
+        const pila = [g.mazzo, g.premi].find((p) => p.some(eBase))!;
+        const k = pila.findIndex(eBase);
+        [g.mano[i], pila[k]] = [pila[k], g.mano[i]];
+      }
+      const basi = basiInMano(g);
+      expect([basi.length, g.mano.length + g.mazzo.length + g.premi.length], `seme ${seme}`).toEqual([1 + POSTI_PANCHINA, CARTE_PER_MAZZO]);
+      // La sola attiva; un'altra attiva con la panchina piena.
       const tue: Array<[number, number[]]> = [
         [basi[0], []],
-        [basi[basi.length - 1], basi.slice(0, -1).slice(0, POSTI_PANCHINA)],
+        [basi[POSTI_PANCHINA], basi.slice(0, POSTI_PANCHINA)],
       ];
       for (const livello of [1, 2, 3] as Livello[]) {
         // La scelta dell'IA quando dall'altra parte non c'è ancora niente da guardare.
@@ -1150,7 +1173,9 @@ describe("gli effetti delle forme (brief delle vie, §5)", () => {
       1,
     );
     ultimo.giocatori[1].attiva!.contraccolpo = { quanto: 20, fino: ultimo.turno };
-    for (const livello of [1, 2, 3] as Livello[]) expect(mossaIA(ultimo, 0, livello), `livello ${livello}`).not.toEqual({ a: "attacca" });
+    // Il livello 1 non si ritira (§12 del brief del gameplay): passa.
+    expect(mossaIA(ultimo, 0, 1)).toEqual({ a: "passa" });
+    for (const livello of [2, 3] as Livello[]) expect(mossaIA(ultimo, 0, livello), `livello ${livello}`).not.toEqual({ a: "attacca" });
     expect(esegui(ultimo, 0, { a: "attacca" })).toMatchObject({ fase: "fine", vincitore: 1 });
     // Con l'attacco gratis i livelli 2 e 3 fanno di meglio che passare: l'unico mana paga la
     // ritirata, ed entra Tizzone, che finisce Grevo e regge il contraccolpo.
@@ -1271,16 +1296,24 @@ describe("il turno", () => {
 
 /**
  * Un duello giocato con mosse a caso (ma legali), per cercare stati impossibili: le carte si
- * contano (una creatura in campo è una carta, qualunque forma abbia), il mazzo non si allunga mai
- * (nessun aiuto rimette carte nel mazzo per sempre), c'è una moneta sola (chi comincia) e il
- * Tramonto si annuncia al più una volta.
+ * contano (una creatura in campo è una carta, qualunque forma abbia, e una coperta anche), il mazzo
+ * non si allunga mai (nessun aiuto rimette carte nel mazzo per sempre), c'è una moneta sola (chi
+ * comincia) e il Tramonto si annuncia al più una volta.
+ *
+ * Anche la preparazione è a caso: l'attiva e, fra le altre basi della mano, una panchina da vuota a
+ * piena; le carte si contano già fra le due preparazioni, quando quelle del primo sono coperte.
+ * Prima si preparava la sola attiva, e né la panchina gratis né il passaggio da `coperte` al campo
+ * passavano di qui (revisione della fase 1).
  */
 function duelloACaso(seme: number, mazzi: [string[], string[]]): StatoDuello {
   let s = nuovoDuello({ seme, mazzi, nomi: ["Tu", "Rino"] });
   const dado = { seme: seme * 31 + 7 };
+  const carte = (g: StatoDuello["giocatori"][Lato]) =>
+    g.mazzo.length + g.mano.length + g.scarti.length + g.premi.length + [g.attiva, ...g.panchina].filter(Boolean).length + g.coperte.length;
   for (const l of [0, 1] as Lato[]) {
-    const basi = basiInMano(s.giocatori[l]);
-    s = prepara(s, l, basi[intero(dado, basi.length)]);
+    const [attiva, ...altre] = mescola(dado, basiInMano(s.giocatori[l]));
+    s = prepara(s, l, attiva, altre.slice(0, intero(dado, Math.min(POSTI_PANCHINA, altre.length) + 1)));
+    for (const g of s.giocatori) expect(carte(g)).toBe(CARTE_PER_MAZZO);
   }
   const mazzoPrima = s.giocatori.map((g) => g.mazzo.length);
   for (let passi = 0; passi < 3000 && s.fase !== "fine"; passi++) {
@@ -1289,8 +1322,7 @@ function duelloACaso(seme: number, mazzi: [string[], string[]]): StatoDuello {
     s = esegui(s, l, mosse[intero(dado, mosse.length)]);
     for (const k of [0, 1] as Lato[]) {
       const g = s.giocatori[k];
-      const inCampo = [g.attiva, ...g.panchina].filter(Boolean).length;
-      expect(g.mazzo.length + g.mano.length + g.scarti.length + g.premi.length + inCampo).toBe(CARTE_PER_MAZZO);
+      expect(carte(g)).toBe(CARTE_PER_MAZZO);
       expect(g.mazzo.length).toBeLessThanOrEqual(mazzoPrima[k]);
       mazzoPrima[k] = g.mazzo.length;
       expect(g.panchina.length).toBeLessThanOrEqual(POSTI_PANCHINA);
@@ -1425,6 +1457,90 @@ describe("l'avversario guidato dal gioco", () => {
     // davanti alla vittoria no. Adesso l'attacco è gratis, ma la vittoria si prende lo stesso subito.
     const s = premiRimasti(tavolo({ mio: inGioco("favillo"), suo: inGioco("muschietto", 60), panchinaSua: [inGioco("tizzone")], mana: 2 }), 0, 1);
     for (const livello of [1, 2, 3] as Livello[]) expect(mossaIA(s, 0, livello), `livello ${livello}`).toEqual({ a: "attacca" });
+  });
+});
+
+describe("Gelo, Peso e Sabbia per l'IA: la crescita che tolgono davvero (revisione della fase 1)", () => {
+  interface Rino {
+    attiva?: string;
+    panchina?: string[];
+    /** La curva di Rino: il suo prossimo turno ne ha uno in più. */
+    massimo?: number;
+    /** Le penalità già segnate per il suo prossimo turno. */
+    meno?: number;
+    mano?: string[];
+  }
+  /**
+   * Tocca a te, con la Sabbia in mano e Grevo Control 2, il cui attacco (Contraccolpo) non dipende
+   * dal mana di Rino. Rino, se il test non dice altro, ha il prossimo turno a 3 mana, la mano del
+   * seme (5 carte) e tre basi da far crescere a 2 mana l'una.
+   */
+  const rino = (o: Rino = {}) => {
+    const s = tavolo({
+      mio: inGioco("grevo-control-2"),
+      suo: inGioco(o.attiva ?? "muschietto"),
+      panchinaSua: (o.panchina ?? ["favillo", "ondina"]).map((id) => inGioco(id)),
+      manoMia: ["sabbia"],
+    });
+    const a = s.giocatori[1];
+    a.manaMassimo = o.massimo ?? 2;
+    a.menoMana = o.meno ?? 0;
+    if (o.mano) a.mano = o.mano;
+    return s;
+  };
+
+  it("la Sabbia toglie quello che c'è: 2 a 3 mana, 1 a 1, niente a 0; il Gelo dopo una Sabbia dello stesso turno pure", () => {
+    const conti = [0, 2, 3].map((meno) => {
+      const s = rino({ meno });
+      return [manaPrevisto(s, 1), manaPerso(s, 1, MANA_TOLTO_SABBIA)];
+    });
+    expect(conti).toEqual([
+      [3, 2],
+      [1, 1],
+      [0, 0],
+    ]);
+    // Le due penalità dello stesso turno si sommano, ma sotto lo 0 non si va: da 3 mana la Sabbia
+    // porta Rino a 1 e il Gelo gli toglie l'ultimo; da 2 lo porta a 0, e il Gelo non toglie più
+    // niente (prima valeva un mana lo stesso).
+    for (const [massimo, gelo] of [
+      [2, 1],
+      [1, 0],
+    ]) {
+      const s = esegui(rino({ massimo }), 0, { a: "aiuto", mano: 0 });
+      expect([manaPrevisto(s, 1), manaPerso(s, 1, GELO)], `prossimo turno a ${massimo + 1}`).toEqual([massimo - 1, gelo]);
+    }
+  });
+
+  it("l'IA tiene in mano la Sabbia che non toglie niente, e la gioca quando morde", () => {
+    // Rino ha già 3 mana in meno segnati (Acqua di fonte e Sovraccarico): il suo prossimo turno è a
+    // 0. Prima l'IA la giocava lo stesso, e il segno delle catene proteggeva Rino anche dal Gelo, dal
+    // Peso e dalla Sabbia del turno dopo. Il livello 1 non la gioca mai: è un aiuto «cattivo».
+    for (const livello of [2, 3] as Livello[]) {
+      const vuota = turnoIA(rino({ meno: 3 }), 0, livello);
+      expect([vuota.giocatori[0].mano.includes("sabbia"), vuota.giocatori[1].rallentatoAlTurno], `livello ${livello}`).toEqual([true, undefined]);
+      // Il controllo: con Rino a 3 mana la Sabbia gliene toglie 2, e si gioca.
+      const morde = turnoIA(rino(), 0, livello);
+      expect([morde.giocatori[0].scarti.includes("sabbia"), manaPrevisto(morde, 1)], `livello ${livello}`).toEqual([true, 1]);
+    }
+  });
+
+  it("il Peso vale le evoluzioni che l'avversario farebbe davvero: niente se non le pagherebbe comunque", () => {
+    const peso = (o: Rino) => manaPerso(rino({ panchina: [], ...o }), 1, 0, PESO);
+    // Il caso di tutti i giorni: 4 mana e una base da far crescere a 2. Col Peso l'evoluzione costa
+    // 3, e per le carte gli resta un mana invece di due.
+    expect(peso({ massimo: 3 })).toBe(1);
+    // 3 mana e una fase 1, che evolve a 4: non la pagherebbe nemmeno senza Peso (prima valeva 1).
+    expect(peso({ attiva: "favillo-control-1" })).toBe(0);
+    // 2 mana e una base: col Peso l'evoluzione costa 3 e salta. Con le carte in mano i 2 mana li
+    // spende lì; con la mano vuota gli resta solo la carta che pesca, e un mana va perso (prima
+    // valeva 0 in tutti e due i casi).
+    expect([peso({ massimo: 1 }), peso({ massimo: 1, mano: [] })]).toEqual([0, 1]);
+    // 6 mana e due basi: le evolve tutte e due, e il Peso lo paga due volte.
+    expect(peso({ massimo: 5, panchina: ["favillo"] })).toBe(2);
+    // 5 mana, la mano vuota, una fase 1 (4) e una base (2): fa il 4 e la carta che pesca, e col Peso
+    // la carta salta. Prendendo le evoluzioni dalla più economica avrebbe fatto il 2 e la carta, e
+    // il Peso sarebbe valso 0 (`cresce` in `ia.ts`).
+    expect(peso({ massimo: 4, attiva: "favillo-control-1", panchina: ["ondina"], mano: [] })).toBe(1);
   });
 });
 

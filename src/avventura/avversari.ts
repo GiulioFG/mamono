@@ -21,7 +21,7 @@ import { REGIONI, regione, sigilliDelCampione, type Regione } from "./regioni.ts
  * membri, 3 coi maestri, 4 coi campioni e con Nico): ora la difficoltà sta nei mazzi e nel livello.
  *
  * I mazzi, dal 06/12/2026 (brief delle vie, §11): 20 carte tutte diverse con 7–9 creature, di cui
- * almeno 6 basi (`carte/mazzi.ts`). Con 3 basi per tipo, membri e maestri giocano TRE tipi interi
+ * almeno 6 basi (il minimo di `carte/mazzi.ts` è 4). Con 3 basi per tipo, membri e maestri giocano TRE tipi interi
  * (9 basi e 11 aiuti): il tipo della palestra, un secondo tipo e un terzo. I campioni giocano due
  * tipi e la loro leggendaria (7 creature), Nico due tipi e due leggendarie. Membri e maestri si
  * distinguono per i tipi, per gli aiuti (i rari solo ai maestri) e per il livello.

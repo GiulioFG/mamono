@@ -3,7 +3,6 @@ import { costoEvoluzione, evoluzioniDi, forma } from "../carte/forme.ts";
 import type { CartaAiuto, Via } from "../carte/modello.ts";
 import {
   COLPO_MINIMO,
-  COSTO_EVOLUZIONE,
   DANNO_FIONDA,
   MANA_TOLTO_SABBIA,
   MANO_ZAINO,
@@ -168,38 +167,65 @@ function colpiPer(pv: number, colpo: number): number {
 const TENUTA_MASSIMA = 5;
 
 /**
- * Quanto mana `lato` vorrebbe spendere nel suo prossimo turno per crescere, a occhio e solo con
- * quello che si vede: per ogni sua creatura che può ancora evolvere il prezzo della forma più
- * economica, e un mana per ogni carta che avrà in mano (quelle che ha più quella che pescherà). Le
- * sue carte non le guarda: costano da 1 a 3, le basi 1 o 2, e uno a carta è la stima onesta.
+ * Cosa `lato` può far crescere nel suo prossimo turno, a occhio e solo con quello che si vede: il
+ * prezzo della forma più economica di ogni sua creatura che può ancora evolvere (`costi`), e le
+ * carte che avrà in mano (`carte`: quelle che ha più quella che pescherà). Le sue carte non le
+ * guarda: costano da 1 a 3, le basi 1 o 2, e un mana a carta è la stima onesta.
  */
-function crescita(s: StatoDuello, lato: Lato): { mana: number; evoluzioni: number } {
+function crescita(s: StatoDuello, lato: Lato): { carte: number; costi: number[] } {
   const g = s.giocatori[lato];
-  let mana = g.mano.length + 1;
-  let evoluzioni = 0;
+  const costi: number[] = [];
   for (const ig of [g.attiva, ...g.panchina]) {
     const forme = ig ? evoluzioniDi(ig.carta) : [];
-    if (!ig || !forme.length) continue;
-    evoluzioni++;
-    mana += Math.min(...forme.map((f) => costoEvoluzione(ig.carta, f)));
+    if (ig && forme.length) costi.push(Math.min(...forme.map((f) => costoEvoluzione(ig.carta, f))));
   }
-  return { mana, evoluzioni };
+  return { carte: g.mano.length + 1, costi };
+}
+
+/**
+ * Quanto cresce in un turno chi ha `mana` mana, in mana: prima le evoluzioni che paga, ognuna al
+ * suo prezzo più `extra` (il Peso, che si paga ma non fa crescere niente), poi col resto una carta
+ * a mana, finché ne ha. Le evoluzioni prima delle carte perché valgono più di una carta qualunque:
+ * col Peso si evolve lo stesso, e il di più si butta. Dalla più cara alla più economica perché, se
+ * non le paga tutte, paga quella che lo fa crescere di più: con 5 mana, una carta sola e due
+ * evoluzioni da 2 e da 4, fa il 4 e la carta (5), non il 2 e la carta (3). È il conto della
+ * revisione della fase 1, che le prendeva dalla più economica; i casi in cui le due strade
+ * differiscono li tiene un test.
+ */
+function cresce(mana: number, carte: number, costi: number[], extra: number): number {
+  let resto = mana;
+  let evoluto = 0;
+  for (const c of [...costi].sort((a, b) => b - a)) {
+    if (c + extra > resto) continue;
+    resto -= c + extra;
+    evoluto += c;
+  }
+  return evoluto + Math.min(carte, resto);
 }
 
 /**
  * Il mana che `lato` perde davvero nel suo prossimo turno se gliene tolgono `meno` (Gelo, Sabbia)
- * o se ogni sua evoluzione costa `perEvoluzione` in più (Peso). Dal brief del gameplay nuovo (§1)
- * l'attacco è gratis: un rallentamento non gli toglie più il colpo, gli toglie la crescita, e conta
- * solo il mana che gli sarebbe servito (`crescita`). Con mana d'avanzo, o niente da far crescere,
- * non morde. Le regole contro le catene le guarda chi chiama.
+ * o se ogni sua evoluzione costa `perEvoluzione` in più (Peso): quanto sarebbe cresciuto (`cresce`)
+ * meno quanto cresce così. Dal brief del gameplay nuovo (§1) l'attacco è gratis: un rallentamento
+ * non gli toglie più il colpo, gli toglie la crescita.
+ *
+ * Non morde col mana d'avanzo, né con un prossimo turno già a 0 per penalità segnate: quelle le ha
+ * già tolte `manaPrevisto`. Prima il conto dava per scontato che i `meno` mana li perdesse tutti, e
+ * l'IA giocava la Sabbia a vuoto, segnando l'avversario come rallentato: nel turno dopo Gelo, Peso
+ * e Sabbia non mordevano più (revisione della fase 1). Il Peso conta le evoluzioni che l'avversario
+ * farebbe davvero, ai loro prezzi (prima si divideva sempre per quello della fase 1): non vale
+ * niente se non le pagherebbe comunque, e vale anche quando gliene fa saltare una e la mano vuota
+ * non gli lascia altro su cui spendere. Per la stessa ragione un Gelo può valere più del mana che
+ * toglie: un'evoluzione saltata, senza carte da giocare al suo posto. Le regole contro le catene le
+ * guarda chi chiama.
+ *
+ * Esportata per i test (`duello.test.ts`): è il conto che decide Gelo, Peso e Sabbia, e fino alla
+ * revisione della fase 1 lo controllavano solo le misure, che non hanno visto i due errori.
  */
-function manaPerso(s: StatoDuello, lato: Lato, meno: number, perEvoluzione = 0): number {
+export function manaPerso(s: StatoDuello, lato: Lato, meno: number, perEvoluzione = 0): number {
   const avra = manaPrevisto(s, lato);
-  const vuole = crescita(s, lato);
-  const tolti = Math.min(meno, Math.max(0, vuole.mana - (avra - meno)));
-  // Il Peso si paga a ogni evoluzione che l'avversario potrà ancora permettersi.
-  const evoluzioni = perEvoluzione ? Math.min(vuole.evoluzioni, Math.floor(avra / (COSTO_EVOLUZIONE.fase1 + perEvoluzione))) : 0;
-  return tolti + evoluzioni * perEvoluzione;
+  const { carte, costi } = crescita(s, lato);
+  return cresce(avra, carte, costi, 0) - cresce(Math.max(0, avra - meno), carte, costi, perEvoluzione);
 }
 
 /**
