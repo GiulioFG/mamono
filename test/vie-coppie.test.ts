@@ -24,9 +24,9 @@ import { ULTIMO_TURNO, misuraVie, type MisuraVie } from "./vie.ts";
  * sceso dal 77% al 58%, e si è visto quello che copriva: l'Utility perdeva il 64% contro l'Aggro e
  * il 63% contro il Control. Con 10 PV in più all'Utility (`carte/numeri.ts`): Aggro contro Control
  * 53%, Aggro contro Utility 54%, Control contro Utility 49%; 5 duelli su 1080 a mazzo vuoto, il più
- * lungo al 23° turno. Con altri tre gruppi di semi le coppie stanno fra il 48% e il 58%.
+ * lungo al 23° turno. Con altri tre gruppi di semi le coppie stanno fra il 48% e il 57%.
  *
- * Chi comincia vince il 59,8% di questi duelli (fra il 57 e il 60% con altri tre gruppi di semi):
+ * Chi comincia vince il 59,7% di questi duelli (fra il 57 e il 60% con altri tre gruppi di semi):
  * dentro il 40–60% del brief del gameplay (§9), ma sul bordo, quindi il test qui sotto ha un
  * margine largo. La durata è di 7,8 giri in media.
  */
@@ -57,7 +57,7 @@ describe("le misure delle vie: le coppie di vie", () => {
     expect(m.fine.turnoMassimo).toBeLessThanOrEqual(ULTIMO_TURNO);
   });
 
-  // Qui chi comincia sta sul bordo del 40–60% del brief (59,8%): una soglia stretta diventerebbe
+  // Qui chi comincia sta sul bordo del 40–60% del brief (59,7%): una soglia stretta diventerebbe
   // rossa per i semi e non per le regole. Il margine è largo di proposito, e la banda vera la
   // controlla `scripts/misure-vie.ts`, che la guarda su più gruppi di semi e segna chi ne esce.
   it("chi comincia vince fra il 35 e il 65% dei duelli (la banda del brief, 40–60%, la guarda lo script)", () => {
