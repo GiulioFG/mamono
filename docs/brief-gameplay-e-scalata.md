@@ -607,12 +607,13 @@ primo turno di chi gioca per secondo, e il passo B-bis li ha messi.*
   stanno, gratis adesso e a pagamento dopo. I livelli 2 e 3 mettono in attiva chi regge di più (il
   3 conta anche quanto colpisce) e, se le basi sono più dei posti, tengono in mano quella che costa
   meno evocare dopo; il livello 1 le prende nell'ordine della mano. Un test lo controlla: su 12
-  semi la tua mano ha 4 basi (scambiate col mazzo o coi premi se non ci sono) e prepari in due
-  modi, la sola attiva oppure un'altra attiva con la panchina piena; a tutti e tre i livelli
-  l'intelligenza sceglie le stesse carte che sceglie quando tu non hai ancora preparato. Così il
-  test vede un'intelligenza che legga la tua attiva, la tua panchina o la mano che ti resta; non
-  una che legga il tuo mazzo, i premi o gli scarti, uguali nelle due prove: lì la garanzia è il
-  codice, perché `preparaIA` guarda solo le basi della sua mano.
+  semi la tua mano ha 4 basi e quella dell'intelligenza 5, una più dei posti (scambiate col mazzo
+  o coi premi se non ci sono), e tu prepari in due modi, la sola attiva oppure un'altra attiva con
+  la panchina piena; a tutti e tre i livelli l'intelligenza sceglie le stesse carte che sceglie
+  quando tu non hai ancora preparato, e ai livelli 2 e 3 sceglie davvero, l'attiva e la base che
+  tiene in mano. Così il test vede un'intelligenza che legga la tua attiva, la tua panchina o la
+  mano che ti resta; non una che legga il tuo mazzo, i premi o gli scarti, uguali nelle due prove:
+  lì la garanzia è il codice, perché `preparaIA` guarda solo le basi della sua mano.
 - **Il livello 1 ha un'ingenuità nuova.** Quella di prima era spendere il mana che serviva per
   attaccare: con l'attacco gratis non esiste più, e senza una nuova il livello 1 giocava quasi
   come il 2. Adesso schiera le basi nell'ordine della mano, e nel turno fa la prima cosa che gli
@@ -803,35 +804,55 @@ commenti sbagliati.*
   giocava a vuoto e lo segnava come rallentato. Adesso è la crescita che l'avversario avrebbe
   meno quella che gli resta: la Sabbia toglie 2 a 3 mana, 1 a 1 e niente a 0, e lo stesso il Gelo
   dopo una Sabbia dello stesso turno.
-- **Il Peso conta le evoluzioni ai loro prezzi.** Prima divideva il mana previsto per il prezzo
-  della fase 1 più il Peso (3), anche per una creatura che può solo andare in fase 2 (4): a 3 mana
-  valeva un mana un'evoluzione che l'avversario non poteva pagare comunque. Adesso la crescita paga
-  prima le evoluzioni, ognuna al suo prezzo più il Peso, e il resto va alle carte, un mana a carta:
-  il Peso vale 0 se l'evoluzione era impagabile lo stesso, 1 a 2 mana con la mano vuota (salta
-  l'evoluzione e c'è solo la carta pescata), 1 a 4 mana con un'evoluzione da 2 e le carte in mano.
+- **Il Peso conta le evoluzioni ai loro prezzi, anche due di fila.** Prima divideva il mana
+  previsto per il prezzo della fase 1 più il Peso (3), anche per una creatura che può solo andare
+  in fase 2 (4): a 3 mana valeva un mana un'evoluzione che l'avversario non poteva pagare comunque.
+  Adesso ogni creatura ha le strade che il motore le lascia fare in un turno: da una base la fase 1
+  (2), la fase 2 col salto (6, il Peso una volta) o in due passi (2 e 4, il Peso due volte); da una
+  fase 1 la fase 2 (4). La crescita prova tutte le combinazioni e tiene la più alta fra quelle che
+  non lasciano pagabile un altro passo, perché le evoluzioni vengono prima delle carte; il resto va
+  alle carte, un mana a carta. Il Peso vale 0 se l'evoluzione era impagabile lo stesso; 1 a 2 mana
+  con la mano vuota (salta l'evoluzione e c'è solo la carta pescata) e a 4 mana con un'evoluzione
+  da 2 e le carte in mano; 3 a 6 mana con una base e la mano vuota, come il Gelo, perché gli tolgono
+  la fase 2. E vale meno quando il salto gli fa pagare il Peso una volta invece di due: a 8 mana,
+  con una fase 1, una base e le carte in mano, 1 invece di 2.
 - **Un Gelo o una Sabbia possono valere più del mana che tolgono**, se fanno saltare un'evoluzione
   e non c'è una carta da giocare al suo posto. Prima il conto si fermava al mana tolto.
-- **Provato e scartato: le evoluzioni dalla più economica**, come le ordinava la revisione. Ho
-  tenuto la più cara per prima: a 5 mana, con una carta e due evoluzioni da 2 e da 4, l'avversario
-  fa quella da 4 e gioca la carta (5 mana), non quella da 2 più la carta (3). Sui semi dei test le
-  due versioni danno le stesse misure, numero per numero; un test le distingue (Peso, evoluzioni da
-  4 e da 2, mano vuota).
+- **Provato e scartato.** La revisione prendeva le evoluzioni dalla più economica, una per
+  creatura; il primo giro di correzioni dalla più cara (a 5 mana, con una carta e due evoluzioni da
+  2 e da 4, l'avversario fa quella da 4 e la carta, 5 mana, non quella da 2 e la carta, 3). Tutte e
+  due ignoravano la fase 2 in un turno, e la seconda revisione l'ha trovato: la ricerca sulle
+  combinazioni copre l'ordine e i due passi. Scartata anche la crescita più alta su tutte le
+  combinazioni, senza la regola delle evoluzioni prima: a 6 mana con due basi e la mano piena il
+  Peso varrebbe 1 (un'evoluzione e tre carte) invece di 2, ma col Peso si evolve lo stesso.
+- **Le proprietà, a tappeto.** Su tutti i casi fino a 4 creature, 12 mana e 10 carte `cresce` dà
+  quello che dà un conto a forza bruta scritto a parte, non scende quando il mana sale e non sale
+  col Peso, e `manaPerso` non è mai negativa. Vale col Peso a 1; a 2 non più (con una base, 3 a 3
+  mana e 2 a 4), e il conto andrebbe rivisto.
+- **Quanto spesso cambia.** In 150 duelli di livello 2 fra i mazzi iniziali (1.345 turni) la fase
+  2 in un turno cambia il valore del Peso in 12 turni (3 in su, 9 in giù), del Gelo e della Sabbia
+  in 3 (in su).
 
 **Nei test** (`test/duello.test.ts`)
 
-- **Gelo, Peso e Sabbia, direttamente**: tre test nuovi (la Sabbia a 3, 1 e 0 mana, e il Gelo dopo
-  una Sabbia; la Sabbia tenuta in mano quando non toglie niente e giocata quando morde, ai livelli 2
-  e 3 con `turnoIA`; il Peso coi prezzi veri). Col conto di prima sono rossi tutti e tre. Per
-  questo `manaPerso` è esportata.
+- **Gelo, Peso e Sabbia, direttamente**: quattro test nuovi (la Sabbia a 3, 1 e 0 mana, e il Gelo
+  dopo una Sabbia; la Sabbia tenuta in mano quando non toglie niente e giocata quando morde, ai
+  livelli 2 e 3 con `turnoIA`; il Peso coi prezzi veri; la fase 2 in un turno, dove a 6 mana con
+  una base Peso e Gelo valgono 3 con la mano vuota e 2 con una carta). Col conto di prima della
+  revisione i primi tre sono rossi, col conto del primo giro di correzioni il quarto. Per questo
+  `manaPerso` è esportata.
 - **Il contraccolpo**: il livello 1 deve di nuovo passare, perché non si ritira (passo A); il test
   controllava solo che non attaccasse. I controlli dei livelli 2 e 3 sono quelli di prima.
 - **I duelli a caso** (`duelloACaso`) mettono in panchina un numero a caso di basi, fino a 3 (prima
   la sola attiva), e le 20 carte si contano anche fra le due preparazioni, coperte comprese.
 - **La preparazione alla cieca**: prima, in 7 semi su 12, la tua mano aveva una base sola, le due
-  preparazioni erano la stessa e la panchina non arrivava mai a 3. Provato con due intelligenze
-  truccate apposta: una che sceglie l'attiva contro la debolezza della tua il test la prende in 8
-  controlli su 72, prima e adesso; una che tiene in mano una base se hai messo qualcuno in
-  panchina, in 18 (prima 9).
+  preparazioni erano la stessa e la panchina non arrivava mai a 3; e in 6 semi su 12 ne aveva una
+  sola l'intelligenza, che quindi non sceglieva niente, e nessun trucco si poteva vedere. Adesso la
+  tua mano ha 4 basi e la sua 5. Provato con tre intelligenze truccate apposta: una che sceglie
+  l'attiva contro la debolezza della tua il test la prende in 26 controlli su 72, in 10 semi (prima
+  8, in 3 semi); una che tiene in mano una base se hai messo qualcuno in panchina, e una che lo fa
+  se ti restano meno di 4 carte, in 36 su 72, in tutti e 12 i semi (prima 18, in 6). Di più non si
+  può: con la sola attiva le ultime due non hanno niente da leggere.
 
 **Nei commenti**: la Carica non sta «in basso nella fascia» (`src/carte/numeri.ts`), e il minimo
 di basi di `carte/mazzi.ts` è 4, non 6 (`src/avventura/avversari.ts`).
@@ -861,6 +882,12 @@ sceglie l'Aggro il 35–37% delle volte, il Control il 27–30% (28–30%), l'Ut
 membri 73–77% (73–78%; il più duro fino al 58%), i maestri 38–43% (38–42%; Brunilde 19–33%),
 campioni e Nico 43–47%; il livello 2 batte l'1 il 75–79% (76–79%), il 3 batte il 2 il 43–52%.
 
+Con la fase 2 in un turno (la seconda revisione) le misure sui semi dei test restano quelle della
+colonna «Dopo le correzioni», numero per numero, chi comincia nelle vie compreso (59,7%). Sugli
+altri tre gruppi cambiano due cose: in un gruppo l'Aggro batte il Control il 58% (era il 57%), e
+in un altro un duello in meno finisce a mazzo vuoto; le coppie di vie stanno quindi fra il 48% e il
+58%.
+
 ### Cosa resta aperto
 
 - **Chi comincia nelle coppie di vie** sta sul bordo: 59,7% sui semi dei test, fino al 59,5% sugli
@@ -876,5 +903,5 @@ campioni e Nico 43–47%; il livello 2 batte l'1 il 75–79% (76–79%), il 3 ba
 - **Il brief delle vie** (§4) dà ancora all'Utility 100–130 e 170–200 PV, come fasce di partenza:
   non l'ho toccato.
 - **Il tetto di +40 ai bonus che non vengono dalla mossa** (§1) non è ancora nel codice. In fase 1
-  l'unico è la Carica (+20), quindi non scatterebbe mai; va scritto quando arrivano il Risveglio,
-  il Focolare, il Branco e le stelle.
+  l'unico è la Carica (+20), quindi non scatterebbe mai; va scritto quando arrivano il Focolare
+  (col Risveglio), il Branco, i ninnoli e le stelle.

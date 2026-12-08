@@ -403,19 +403,23 @@ describe("inizio del duello", () => {
   it("l'IA prepara senza guardare il campo dell'altro: con due tue preparazioni diverse sceglie le stesse carte", () => {
     for (let seme = 1; seme <= 12; seme++) {
       const s0 = nuovoDuello({ seme, mazzi: [MAZZI_INIZIALI[seme % 3].carte, MAZZI_INIZIALI[(seme + 1) % 3].carte], nomi: ["Tu", "Rino"] });
-      // La tua mano la decide il test: quattro basi, prese dal tuo mazzo o dai premi al posto delle
-      // altre carte, così le tue carte restano le stesse venti. Con le mani dei semi in 7 casi su 12
-      // avevi una base sola, le due preparazioni qui sotto erano la stessa e la panchina non arrivava
-      // mai a 3 (revisione della fase 1).
-      const g = s0.giocatori[0];
-      for (let i = 0; basiInMano(g).length < 1 + POSTI_PANCHINA; i++) {
-        if (eBase(g.mano[i])) continue;
-        const pila = [g.mazzo, g.premi].find((p) => p.some(eBase))!;
-        const k = pila.findIndex(eBase);
-        [g.mano[i], pila[k]] = [pila[k], g.mano[i]];
+      // Le mani le decide il test, con basi prese dal mazzo o dai premi al posto delle altre carte,
+      // così le carte restano le stesse venti. La tua ne ha quattro: con le mani dei semi in 7 casi su
+      // 12 avevi una base sola, le due preparazioni qui sotto erano la stessa e la panchina non
+      // arrivava mai a 3. Quella di Rino ne ha cinque, una più dei posti: in 6 semi su 12 ne aveva una
+      // sola e nessuna scelta da fare, quindi nessun trucco si poteva vedere; così i livelli 2 e 3
+      // scelgono l'attiva e la base che resta in mano (revisione della fase 1).
+      for (const [lato, quante] of [[0, 1 + POSTI_PANCHINA], [1, 2 + POSTI_PANCHINA]] as const) {
+        const g = s0.giocatori[lato];
+        for (let i = 0; basiInMano(g).length < quante; i++) {
+          if (eBase(g.mano[i])) continue;
+          const pila = [g.mazzo, g.premi].find((p) => p.some(eBase))!;
+          const k = pila.findIndex(eBase);
+          [g.mano[i], pila[k]] = [pila[k], g.mano[i]];
+        }
+        expect([basiInMano(g).length, g.mano.length + g.mazzo.length + g.premi.length], `seme ${seme}, lato ${lato}`).toEqual([quante, CARTE_PER_MAZZO]);
       }
-      const basi = basiInMano(g);
-      expect([basi.length, g.mano.length + g.mazzo.length + g.premi.length], `seme ${seme}`).toEqual([1 + POSTI_PANCHINA, CARTE_PER_MAZZO]);
+      const basi = basiInMano(s0.giocatori[0]);
       // La sola attiva; un'altra attiva con la panchina piena.
       const tue: Array<[number, number[]]> = [
         [basi[0], []],
@@ -424,7 +428,7 @@ describe("inizio del duello", () => {
       for (const livello of [1, 2, 3] as Livello[]) {
         // La scelta dell'IA quando dall'altra parte non c'è ancora niente da guardare.
         const cieca = preparaIA(s0, 1, livello).giocatori[1].coperte;
-        expect(cieca.length).toBeGreaterThan(0);
+        expect(cieca.length).toBe(1 + POSTI_PANCHINA);
         for (const [attiva, panchina] of tue) {
           const v = preparaIA(prepara(s0, 0, attiva, panchina), 1, livello).registro.find((x) => x.v === "scoperta");
           expect(v?.v === "scoperta" && v.campi[1], `seme ${seme}, livello ${livello}`).toEqual(cieca);
@@ -1541,6 +1545,22 @@ describe("Gelo, Peso e Sabbia per l'IA: la crescita che tolgono davvero (revisio
     // la carta salta. Prendendo le evoluzioni dalla più economica avrebbe fatto il 2 e la carta, e
     // il Peso sarebbe valso 0 (`cresce` in `ia.ts`).
     expect(peso({ massimo: 4, attiva: "favillo-control-1", panchina: ["ondina"], mano: [] })).toBe(1);
+  });
+
+  it("la fase 2 in un turno solo: Peso e Gelo che la tolgono valgono quello che costa", () => {
+    // 6 mana e una base: arriva in fase 2 col salto (6) o in due passi (2 e 4), tutti e due nello
+    // stesso turno. Col Peso il salto costa 7 e i due passi 8, col Gelo ha 5 mana: resta alla fase 1
+    // e con la mano vuota gli avanzano 3 mana per la sola carta che pesca. Con una carta in mano ne
+    // gioca due. Quando il conto vedeva solo la forma più economica valevano 0 tutti e due (seconda
+    // revisione della fase 1).
+    const conti = [[], ["taccuino"]].map((mano) => {
+      const s = rino({ panchina: [], massimo: 5, mano });
+      return [manaPrevisto(s, 1), manaPerso(s, 1, 0, PESO), manaPerso(s, 1, GELO)];
+    });
+    expect(conti).toEqual([
+      [6, 3, 3],
+      [6, 2, 2],
+    ]);
   });
 });
 

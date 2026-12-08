@@ -167,40 +167,70 @@ function colpiPer(pv: number, colpo: number): number {
 const TENUTA_MASSIMA = 5;
 
 /**
- * Cosa `lato` può far crescere nel suo prossimo turno, a occhio e solo con quello che si vede: il
- * prezzo della forma più economica di ogni sua creatura che può ancora evolvere (`costi`), e le
- * carte che avrà in mano (`carte`: quelle che ha più quella che pescherà). Le sue carte non le
- * guarda: costano da 1 a 3, le basi 1 o 2, e un mana a carta è la stima onesta.
+ * Cosa `lato` può far crescere nel suo prossimo turno, a occhio e solo con quello che si vede: per
+ * ogni sua creatura che può ancora evolvere, le strade che il motore gli lascia fare in un turno
+ * (`strade`: i prezzi dei passi di ognuna, presi da `costoEvoluzione`), e le carte che avrà in mano
+ * (`carte`: quelle che ha più quella che pescherà). Da una base: la fase 1 (2), la fase 2 col salto
+ * (6, un'evoluzione sola per il Peso) o in due passi (2 e 4, due evoluzioni); da una fase 1, la
+ * fase 2 (4). I due passi nello stesso turno ci sono perché `possibili` offre di evolvere anche la
+ * forma appena evoluta. Fino alla seconda revisione della fase 1 qui c'era solo la forma più
+ * economica: a 6 mana con una base e la mano vuota, Peso e Gelo che gli toglievano la fase 2
+ * valevano 0 invece di 3. Le sue carte non le guarda: costano da 1 a 3, le basi 1 o 2, e un mana a
+ * carta è la stima onesta.
  */
-function crescita(s: StatoDuello, lato: Lato): { carte: number; costi: number[] } {
+function crescita(s: StatoDuello, lato: Lato): { carte: number; strade: number[][][] } {
   const g = s.giocatori[lato];
-  const costi: number[] = [];
+  const strade: number[][][] = [];
   for (const ig of [g.attiva, ...g.panchina]) {
-    const forme = ig ? evoluzioniDi(ig.carta) : [];
-    if (ig && forme.length) costi.push(Math.min(...forme.map((f) => costoEvoluzione(ig.carta, f))));
+    if (!ig || !evoluzioniDi(ig.carta).length) continue;
+    // Le tre vie hanno gli stessi prezzi: per chiave i prezzi, così restano tre strade e non nove.
+    const vie = new Map<string, number[]>();
+    for (const f of evoluzioniDi(ig.carta)) {
+      const primo = costoEvoluzione(ig.carta, f);
+      vie.set(`${primo}`, [primo]);
+      for (const f2 of evoluzioniDi(f)) vie.set(`${primo} ${costoEvoluzione(f, f2)}`, [primo, costoEvoluzione(f, f2)]);
+    }
+    strade.push([...vie.values()]);
   }
-  return { carte: g.mano.length + 1, costi };
+  return { carte: g.mano.length + 1, strade };
 }
 
 /**
- * Quanto cresce in un turno chi ha `mana` mana, in mana: prima le evoluzioni che paga, ognuna al
- * suo prezzo più `extra` (il Peso, che si paga ma non fa crescere niente), poi col resto una carta
- * a mana, finché ne ha. Le evoluzioni prima delle carte perché valgono più di una carta qualunque:
- * col Peso si evolve lo stesso, e il di più si butta. Dalla più cara alla più economica perché, se
- * non le paga tutte, paga quella che lo fa crescere di più: con 5 mana, una carta sola e due
- * evoluzioni da 2 e da 4, fa il 4 e la carta (5), non il 2 e la carta (3). È il conto della
- * revisione della fase 1, che le prendeva dalla più economica; i casi in cui le due strade
- * differiscono li tiene un test.
+ * Quanto cresce in un turno chi ha `mana` mana, in mana: le evoluzioni che paga, ognuna al suo
+ * prezzo più `extra` (il Peso, che si paga a ogni passo ma non fa crescere niente), poi col resto
+ * una carta a mana, finché ne ha. Prova tutte le combinazioni di strade, nessuna compresa (al più 4
+ * creature con 4 scelte: 256), e tiene la più alta fra quelle che non lasciano pagabile un altro
+ * passo a nessuno: le evoluzioni vengono prima delle carte, perché valgono più di una carta
+ * qualunque, e col Peso si evolve lo stesso, buttando il di più. Senza quella regola, a 6 mana con
+ * due basi e la mano piena, il Peso varrebbe 1 (un'evoluzione e tre carte) invece di 2.
+ *
+ * Prima delle combinazioni prendeva una forma per creatura, dalla più cara (la revisione della fase
+ * 1 la proponeva dalla più economica): la ricerca copre tutte e due le scelte, e anche i due passi.
+ * Con `extra` 0 o 1 (il Peso è 1) non scende mai quando il mana sale e non sale mai col Peso: è
+ * quello che tiene `manaPerso` sopra lo 0, provato su tutti i casi fino a 4 creature e 12 mana. Con
+ * `extra` 2 non è più vero (una base e le carte in mano: 3 a 3 mana, 2 a 4), perché la regola delle
+ * evoluzioni prima lo costringe a buttare 2 mana: se il Peso sale, questo conto va rivisto.
  */
-function cresce(mana: number, carte: number, costi: number[], extra: number): number {
-  let resto = mana;
-  let evoluto = 0;
-  for (const c of [...costi].sort((a, b) => b - a)) {
-    if (c + extra > resto) continue;
-    resto -= c + extra;
-    evoluto += c;
-  }
-  return evoluto + Math.min(carte, resto);
+function cresce(mana: number, carte: number, strade: number[][][], extra: number): number {
+  const prese: number[][] = [];
+  const prova = (resto: number, evoluto: number): number => {
+    if (prese.length === strade.length) {
+      const ancora = strade.some((vie, k) =>
+        vie.some((v) => v.length === prese[k].length + 1 && prese[k].every((c, j) => v[j] === c) && v[v.length - 1] + extra <= resto),
+      );
+      return ancora ? -1 : evoluto + Math.min(carte, resto);
+    }
+    let meglio = -1;
+    for (const via of [[], ...strade[prese.length]]) {
+      const prezzo = via.reduce((t, c) => t + c, 0);
+      if (prezzo + extra * via.length > resto) continue;
+      prese.push(via);
+      meglio = Math.max(meglio, prova(resto - prezzo - extra * via.length, evoluto + prezzo));
+      prese.pop();
+    }
+    return meglio;
+  };
+  return prova(mana, 0);
 }
 
 /**
@@ -213,9 +243,9 @@ function cresce(mana: number, carte: number, costi: number[], extra: number): nu
  * già tolte `manaPrevisto`. Prima il conto dava per scontato che i `meno` mana li perdesse tutti, e
  * l'IA giocava la Sabbia a vuoto, segnando l'avversario come rallentato: nel turno dopo Gelo, Peso
  * e Sabbia non mordevano più (revisione della fase 1). Il Peso conta le evoluzioni che l'avversario
- * farebbe davvero, ai loro prezzi (prima si divideva sempre per quello della fase 1): non vale
- * niente se non le pagherebbe comunque, e vale anche quando gliene fa saltare una e la mano vuota
- * non gli lascia altro su cui spendere. Per la stessa ragione un Gelo può valere più del mana che
+ * farebbe davvero, ai loro prezzi e anche due di fila sulla stessa creatura (prima si divideva
+ * sempre per il prezzo della fase 1): non vale niente se non le pagherebbe comunque, e vale anche
+ * quando gliene fa saltare una e la mano vuota non gli lascia altro su cui spendere. Per la stessa ragione un Gelo può valere più del mana che
  * toglie: un'evoluzione saltata, senza carte da giocare al suo posto. Le regole contro le catene le
  * guarda chi chiama.
  *
@@ -224,8 +254,8 @@ function cresce(mana: number, carte: number, costi: number[], extra: number): nu
  */
 export function manaPerso(s: StatoDuello, lato: Lato, meno: number, perEvoluzione = 0): number {
   const avra = manaPrevisto(s, lato);
-  const { carte, costi } = crescita(s, lato);
-  return cresce(avra, carte, costi, 0) - cresce(Math.max(0, avra - meno), carte, costi, perEvoluzione);
+  const { carte, strade } = crescita(s, lato);
+  return cresce(avra, carte, strade, 0) - cresce(Math.max(0, avra - meno), carte, strade, perEvoluzione);
 }
 
 /**

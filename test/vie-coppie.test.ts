@@ -24,7 +24,7 @@ import { ULTIMO_TURNO, misuraVie, type MisuraVie } from "./vie.ts";
  * sceso dal 77% al 58%, e si è visto quello che copriva: l'Utility perdeva il 64% contro l'Aggro e
  * il 63% contro il Control. Con 10 PV in più all'Utility (`carte/numeri.ts`): Aggro contro Control
  * 53%, Aggro contro Utility 54%, Control contro Utility 49%; 5 duelli su 1080 a mazzo vuoto, il più
- * lungo al 23° turno. Con altri tre gruppi di semi le coppie stanno fra il 48% e il 57%.
+ * lungo al 23° turno. Con altri tre gruppi di semi le coppie stanno fra il 48% e il 58%.
  *
  * Chi comincia vince il 59,7% di questi duelli (fra il 57 e il 60% con altri tre gruppi di semi):
  * dentro il 40–60% del brief del gameplay (§9), ma sul bordo, quindi il test qui sotto ha un
