@@ -19,10 +19,16 @@ import { ULTIMO_TURNO, VIE, misuraMazzi, type MisuraMazzi } from "./vie.ts";
  * duello a mazzo vuoto, il più lungo al 21° turno. Con altri tre gruppi di semi le coppie stanno
  * fra il 39% e il 47%.
  *
- * Dagli stessi duelli si stampano chi comincia e la durata (brief del gameplay, §9). Chi comincia
- * vince il 66%, fuori dal 40–60% che il brief vuole: la soglia non c'è ancora, perché la leva
- * scelta per correggerlo («nessuno attacca nel 1° giro») sposta il vantaggio dalla parte sbagliata
- * (§12 del brief). La durata è di 5 giri in media; la soglia di 6–10 arriva con la fase 2.
+ * Rimisurato lo stesso giorno coi 2 mana al primo turno di chi gioca per secondo, le carte dei
+ * rimescolamenti dopo la preparazione e l'Utility con 10 PV in più (passo B-bis, §12 del brief del
+ * gameplay): Favillo contro Muschietto 43%, Favillo contro Ondina 44%, Muschietto contro Ondina
+ * 45%; vie scelte Aggro 35%, Control 30%, Utility 35%; 2 duelli su 1200 a mazzo vuoto, il più lungo
+ * al 22° turno. Con altri tre gruppi di semi le coppie stanno fra il 37% e il 47%.
+ *
+ * Dagli stessi duelli si contano chi comincia e la durata (brief del gameplay, §9). Chi comincia
+ * vinceva il 66%; coi 2 mana di chi gioca per secondo vince il 46% (fra il 48 e il 50% con altri
+ * tre gruppi di semi), e il test controlla il 40–60% del brief. La durata è di 5 giri in media; la
+ * soglia di 6–10 arriva con la fase 2.
  */
 describe("le misure delle vie: i mazzi iniziali fra loro", () => {
   let m: MisuraMazzi;
@@ -56,5 +62,10 @@ describe("le misure delle vie: i mazzi iniziali fra loro", () => {
     expect(m.fine.nonFiniti).toBe(0);
     expect(m.fine.mazzoVuoto / m.fine.duelli).toBeLessThanOrEqual(0.1);
     expect(m.fine.turnoMassimo).toBeLessThanOrEqual(ULTIMO_TURNO);
+  });
+
+  it("chi comincia vince fra il 40 e il 60% dei duelli", () => {
+    expect(m.fine.primoVince / m.fine.duelli).toBeGreaterThanOrEqual(0.4);
+    expect(m.fine.primoVince / m.fine.duelli).toBeLessThanOrEqual(0.6);
   });
 });

@@ -10,6 +10,7 @@ import {
   DANNO_FIONDA,
   DANNO_VELENO,
   MANA_MASSIMO,
+  MANA_PRIMO_TURNO_SECONDO,
   MANA_RETE,
   MANA_TOLTO_SABBIA,
   MANO_INIZIALE,
@@ -51,13 +52,15 @@ export {
  * Come si gioca dal 08/12/2026 (brief del gameplay nuovo, `docs/brief-gameplay-e-scalata.md`,
  * sopra quelli delle vie e delle partite veloci):
  * - Ognuno ha un mazzo di 20 carte tutte diverse: basi, leggendarie, aiuti. Si pescano 5 carte;
- *   chi non ha BASI le rimescola e ripesca (le leggendarie non bastano), e l'altro pesca una carta
- *   in più per ogni volta. Poi 3 carte premio da parte.
+ *   chi non ha BASI le rimescola e ripesca (le leggendarie non bastano), e l'altro pescherà una
+ *   carta in più per ogni volta. Poi 3 carte premio da parte.
  * - La preparazione è gratis e coperta: ognuno sceglie fra le basi in mano l'attiva e fino a 3
  *   creature per la panchina, senza vedere quelle dell'altro; quando tutti e due sono pronti si
- *   girano insieme, e solo allora chi gioca per secondo pesca la sua carta in più. Dopo, la
- *   panchina (3 posti) si riempie pagando: una base 1 o 2 mana, una leggendaria 6.
- * - Il MANA: al tuo primo turno 1, poi uno in più a ogni tuo turno fino a `MANA_MASSIMO`. Si
+ *   girano insieme, e solo allora si pescano le carte in più: quella di chi gioca per secondo e
+ *   quelle dei rimescolamenti. Dopo, la panchina (3 posti) si riempie pagando: una base 1 o 2 mana,
+ *   una leggendaria 6.
+ * - Il MANA: al tuo primo turno 1, poi uno in più a ogni tuo turno fino a `MANA_MASSIMO`; chi
+ *   gioca per secondo, al suo primo turno, ne ha `MANA_PRIMO_TURNO_SECONDO`, una volta sola. Si
  *   ricarica tutto a ogni turno; quello che non spendi si perde. Paga la crescita (evocare,
  *   evolvere, aiuti, ritirata), mai il colpo. Alcuni effetti ne tolgono per il turno dopo
  *   (`menoMana`).
@@ -151,7 +154,12 @@ export interface Giocatore {
    * altre spese lo usano per primo, così la Rete non resta inutilizzata per sbaglio.
    */
   manaRete: number;
-  /** Il mana del tuo turno, prima delle penalità: cresce di uno a ogni turno fino a `MANA_MASSIMO`. */
+  /**
+   * La curva del mana: il mana del tuo turno prima delle penalità, che cresce di uno a ogni tuo
+   * turno fino a `MANA_MASSIMO`. Il primo turno di chi gioca per secondo vale di più
+   * (`MANA_PRIMO_TURNO_SECONDO`) ma la curva no, perché il di più è una volta sola: lì `mana` la
+   * supera, come con la Rete.
+   */
   manaMassimo: number;
   /** Quanto mana in meno avrai nel tuo prossimo turno (sovraccarico, gelo, sabbia, fonte). */
   menoMana: number;
@@ -180,6 +188,13 @@ export interface Giocatore {
    * tutti e due sono pronti diventano creature in campo e l'elenco si svuota.
    */
   coperte: string[];
+  /**
+   * Le carte in più per i rimescolamenti dell'altro, una per ogni volta che ha rifatto la mano
+   * iniziale: si pescano quando le creature coperte si girano, come la carta in più di chi gioca
+   * per secondo e per la stessa ragione (brief del gameplay nuovo, §2). Pescate subito, erano carte
+   * in più fra cui scegliere la panchina gratis. Assente quando non ce ne sono.
+   */
+  allaScoperta?: number;
 }
 
 type DatiVoce =
@@ -500,10 +515,10 @@ export interface OpzioniDuello {
 
 /**
  * Prepara il tavolo: chi comincia (il solo sorteggio del duello), il mazzo mescolato, le 5 carte
- * (ripescate finché c'è una base), le `PREMI` carte premio messe da parte, poi le carte in più per
- * i rimescolamenti dell'altro. Poi si aspetta che entrambi scelgano attiva e panchina con
- * `prepara`; la carta in più di chi gioca per secondo arriva dopo, a campo girato. Un mazzo che non
- * basta per la mano e i premi è un errore.
+ * (ripescate finché c'è una base), le `PREMI` carte premio messe da parte. Poi si aspetta che
+ * entrambi scelgano attiva e panchina con `prepara`; le carte in più (quella di chi gioca per
+ * secondo e quelle per i rimescolamenti dell'altro, in `allaScoperta`) arrivano dopo, a campo
+ * girato. Un mazzo che non basta per la mano e i premi è un errore.
  */
 export function nuovoDuello(o: OpzioniDuello): StatoDuello {
   const vuoto = (nome: string): Giocatore => ({
@@ -575,7 +590,7 @@ export function nuovoDuello(o: OpzioniDuello): StatoDuello {
   // mano + premi, e il controllo qui sopra basta. Non c'è una voce nel registro: i dorsi sono sul
   // tavolo fin dall'inizio.
   for (const g of s.giocatori) g.premi = g.mazzo.splice(0, PREMI);
-  for (const l of [0, 1] as Lato[]) if (rimescolamenti[altro(l)]) pesca(s, l, rimescolamenti[altro(l)]);
+  for (const l of [0, 1] as Lato[]) if (rimescolamenti[altro(l)]) s.giocatori[l].allaScoperta = rimescolamenti[altro(l)];
   return s;
 }
 
@@ -605,10 +620,17 @@ export function prepara(s0: StatoDuello, lato: Lato, attiva: number, panchina: n
 
   if (s.giocatori[0].pronto && s.giocatori[1].pronto) {
     scopri(s);
-    // La carta in più di chi gioca per secondo si pesca adesso, a campo girato (revisione del
-    // brief del gameplay nuovo): pescata prima della preparazione gli dava una carta in più fra
-    // cui scegliere la panchina gratis, cioè spesso una base messa giù senza pagarla.
-    pesca(s, altro(s.primo), 1);
+    // Le carte in più si pescano adesso, a campo girato (revisione del brief del gameplay nuovo):
+    // pescate prima della preparazione erano carte in più fra cui scegliere la panchina gratis,
+    // cioè spesso una base messa giù senza pagarla. Valeva per quella di chi gioca per secondo, e
+    // vale per quelle dei rimescolamenti dell'altro. Chi gioca per secondo le pesca tutte insieme,
+    // per ultimo: senza rimescolamenti dopo la scoperta c'è solo la sua carta, come prima.
+    for (const l of [s.primo, altro(s.primo)]) {
+      const g = s.giocatori[l];
+      const quante = (g.allaScoperta ?? 0) + (l === s.primo ? 0 : 1);
+      delete g.allaScoperta;
+      if (quante) pesca(s, l, quante);
+    }
     messaggio(s, "Il duello comincia!");
     iniziaTurno(s, s.primo);
   }
@@ -664,6 +686,15 @@ export function bonusTramonto(turno: number): number {
   return Math.max(0, giroDi(turno) - TRAMONTO_DAL_GIRO + 1) * TRAMONTO_PER_GIRO;
 }
 
+/**
+ * Il mana di un turno prima delle penalità: la curva, tranne al primo turno di chi gioca per
+ * secondo, che parte da `MANA_PRIMO_TURNO_SECONDO` (brief del gameplay nuovo, §9). Le penalità si
+ * tolgono dopo, da questo numero, come in ogni altro turno.
+ */
+function manaDiBase(curva: number, primoTurnoDelSecondo: boolean): number {
+  return primoTurnoDelSecondo ? Math.max(curva, MANA_PRIMO_TURNO_SECONDO) : curva;
+}
+
 function iniziaTurno(s: StatoDuello, lato: Lato): void {
   s.turno++;
   s.diTurno = lato;
@@ -678,9 +709,11 @@ function iniziaTurno(s: StatoDuello, lato: Lato): void {
   }
   const g = s.giocatori[lato];
   g.manaMassimo = Math.min(MANA_MASSIMO, g.manaMassimo + 1);
-  g.mana = Math.max(0, g.manaMassimo - g.menoMana);
+  // Il turno 2 è sempre il primo di chi gioca per secondo.
+  const base = manaDiBase(g.manaMassimo, s.turno === 2);
+  g.mana = Math.max(0, base - g.menoMana);
   g.manaRete = 0;
-  const meno = g.manaMassimo - g.mana;
+  const meno = base - g.mana;
   g.menoMana = 0;
   const quanti = g.mana === 1 ? "un mana" : `${g.mana} mana`;
   registra(s, {
@@ -1399,12 +1432,15 @@ export function esegui(s0: StatoDuello, lato: Lato, az: Azione): StatoDuello {
 
 /**
  * Il mana che `lato` ha da spendere: quello che gli resta se è il suo turno, altrimenti quello del
- * suo prossimo turno (mana massimo +1, meno le penalità già segnate).
+ * suo prossimo turno (mana massimo +1, o i 2 del primo turno di chi gioca per secondo, meno le
+ * penalità già segnate).
  */
 export function manaPrevisto(s: StatoDuello, lato: Lato): number {
   const g = s.giocatori[lato];
   if (s.fase === "turno" && s.diTurno === lato) return g.mana;
-  return Math.max(0, Math.min(MANA_MASSIMO, g.manaMassimo + 1) - g.menoMana);
+  // Prima del turno 2 chi gioca per secondo non ha ancora giocato: il suo prossimo è il primo.
+  const base = manaDiBase(Math.min(MANA_MASSIMO, g.manaMassimo + 1), lato !== s.primo && s.turno < 2);
+  return Math.max(0, base - g.menoMana);
 }
 
 /**

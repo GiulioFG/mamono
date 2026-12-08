@@ -556,10 +556,11 @@ troppo forte si toccano solo il Risveglio e l'umanoide (§4.1).
 
 ## 12. Cosa è cambiato strada facendo (fase 1)
 
-*I passi A e B della fase 1, dell'08/12/2026: regole, intelligenza, taratura minima e misure. A
-video c'è il minimo per giocare: la schermata di preparazione chiama `prepara` con la sola attiva,
-e la preparazione vera è del passo C. La fase non è chiusa: chi comincia vince troppo, e la leva
-del §9 lo fa vincere di più. I numeri sono più sotto, in «Chi comincia», e la scelta è tua.*
+*I passi A, B e B-bis della fase 1, dell'08/12/2026: regole, intelligenza, taratura minima e
+misure. A video c'è il minimo per giocare: la schermata di preparazione chiama `prepara` con la
+sola attiva, e la preparazione vera è del passo C. Dopo i passi A e B chi comincia vinceva troppo,
+e la leva del §9 lo faceva vincere di più (i numeri sono in «Chi comincia»). Hai scelto i 2 mana al
+primo turno di chi gioca per secondo, e il passo B-bis li ha messi.*
 
 ### Passo A: le regole e l'intelligenza
 
@@ -587,7 +588,7 @@ del §9 lo fa vincere di più. I numeri sono più sotto, in «Chi comincia», e 
 - **La carta in più di chi gioca per secondo si pesca dopo la preparazione**, a campo girato:
   pescata prima, gli dava una carta in più fra cui scegliere la panchina gratis. Le carte in più
   per i rimescolamenti dell'altro si pescano ancora prima: la correzione parlava solo di quella
-  carta, e non l'ho estesa. Sui semi dei test, con la carta prima chi comincia vinceva il 64% fra i
+  carta, e non l'ho estesa (l'ha fatto il passo B-bis). Sui semi dei test, con la carta prima chi comincia vinceva il 64% fra i
   mazzi iniziali e il 76% nelle coppie di vie; con la carta dopo vince il 66% e il 77%. Togliere a
   chi gioca per secondo quella scelta aiuta un po' chi comincia, che era già il lato forte.
 
@@ -627,8 +628,8 @@ del §9 lo fa vincere di più. I numeri sono più sotto, in «Chi comincia», e 
 - **Chi comincia e la durata** si contano sui duelli che i test giocano già (`primoVince` e
   `giri` di `Fine`, in `test/vie.ts`), senza duelli in più: `vie-mazzi.test.ts` e
   `vie-coppie.test.ts` li stampano accanto alle altre misure, e la suite resta sui 25 secondi. Le
-  soglie non ci sono: quella di chi comincia oggi sarebbe rossa, e quella della durata arriva con
-  la fase 2. Nessuna soglia dei test è stata allargata.
+  soglie non ci sono: quella di chi comincia oggi sarebbe rossa (è arrivata col passo B-bis), e
+  quella della durata arriva con la fase 2. Nessuna soglia dei test è stata allargata.
 - `scripts/misure-vie.ts` stampa le stesse due cose, anche per le palestre, con qualunque gruppo di
   semi. Le misure qui sotto sono sui semi dei test, salvo dove è scritto: 1.200 duelli fra i mazzi
   iniziali, 1.080 nelle coppie di vie, 792 nelle palestre, 300 per coppia di livelli. Poi, con lo
@@ -704,18 +705,98 @@ vie e il 67% nelle palestre; i giri medi sono 4,9–5,0, 7,5–7,7 e 5,4–5,6; 
 maestri 38–44% (Brunilde fino al 17%), campioni e Nico 47–50%; il livello 2 batte l'1 il 70–74%,
 il 3 batte il 2 il 48–53%.
 
-**Cosa resta aperto**
+### Passo B-bis: i 2 mana di chi gioca per secondo
 
-- **Chi comincia**: la decisione è tua (sopra). Finché manca, la fase 1 non è chiusa: il §10
-  vuole a fine fase le soglie di oggi più chi comincia.
+**Le regole** (`src/duello/regole.ts`; il numero in `src/carte/numeri.ts`)
+
+- **Chi gioca per secondo ha 2 mana al suo primo turno** (`MANA_PRIMO_TURNO_SECONDO`), una volta
+  sola. È il mana di base di quel turno: le penalità (Sovraccarico, Gelo, Pugno di sabbia, Fonte)
+  si tolgono da lì, come in ogni turno, e con un mana in meno ne ha 1. La curva no: al suo secondo
+  turno ne ha 2, come chi comincia al suo. `manaPrevisto`, che l'intelligenza usa per Gelo e
+  Sabbia, li vede già nel turno 1. Lo dicono il foglio delle regole («Il mana.») e un test.
+- **Le carte dei rimescolamenti si pescano dopo la preparazione**, quando le carte coperte si
+  girano, come quella di chi gioca per secondo e per la stessa ragione (§2): pescate prima, erano
+  carte in più fra cui scegliere la panchina gratis. Fino alla scoperta stanno in `allaScoperta`;
+  poi chi comincia pesca le sue, e chi gioca per secondo la sua carta e le sue, insieme. Le firme
+  di `prepara`, `preparaIA` e `nuovoDuello` e la voce «scoperta» non cambiano: dopo la scoperta
+  c'è al più una «pesca» in più, quella di chi comincia.
+- **Quanto spostano le carte dei rimescolamenti**, misurato a parte coi 2 mana e prima della
+  taratura, pescandole subito o dopo: le coppie, le vie scelte e i gruppi delle palestre di 2 punti
+  al più, chi comincia di 1, sui semi dei test e sugli altri tre gruppi. Con 6 basi su 20, come nei
+  mazzi iniziali, si rimescola circa una mano su otto, e le carte sono le stesse: cambia solo
+  quando arrivano.
+
+**La taratura** (`PV_FORME` in `src/carte/numeri.ts`)
+
+- **L'Utility ha 10 PV in più**, in tutte e due le fasi: 110–140 in fase 1 e 180–210 in fase 2
+  (erano 100–130 e 170–200). Resta a metà fra Aggro e Control, e la tabella dei colpi per un KO del
+  brief delle vie regge (la controlla un test). Cambiano i PV delle 36 forme Utility, quindi
+  `VALORI.md`, rigenerato in una copia pulita del repo (nomi scritti 0, da ridisegnare 0).
+- **Perché.** Coi 2 mana chi comincia è sceso dal 77 al 58% nelle coppie di vie, e si è visto
+  quello che copriva: l'Utility perdeva il 64% contro l'Aggro e il 63% contro il Control. Finché
+  vinceva quasi sempre chi cominciava, la via contava meno.
+- **Le altre prove**, sui semi dei test. I danni dell'Utility sono già in cima alla fascia. Con lo
+  Sfondamento e le Schegge di fase 2 a 100 e 90, l'Aggro batte l'Utility il 61%, e il Control la
+  batte ancora il 63%. Coi danni di fase 2 del Control più bassi di 10 (Gelo, Contraccolpo e Peso a
+  60, Radici a 70) il Control contro l'Utility scende al 54%, ma nell'avventura Brunilde scende al
+  14%, sotto il 15% del test: a colpire meno sono anche i mazzi iniziali. Abbassando anche l'Aggro
+  le coppie stanno fra il 51 e il 56%, e Brunilde resta al 14%; con in più Carica, Sfondamento e
+  Schegge di fase 1 a 40, chi comincia sale al 60% nelle vie (61% con altri semi), perché il primo
+  colpo di chi gioca per secondo, appena evoluto, fa meno male. Coi 10 PV alla sola fase 2 Brunilde
+  scende al 17%, a un duello dal limite; alla sola fase 1 il Control batte l'Utility il 60%, sul
+  bordo; con 20 PV in fase 1 e 10 in fase 2 l'Utility passa davanti all'Aggro (53%). Coi 10 PV,
+  anche gli attacchi delle basi da 2 mana a 40 (da 30) portano chi comincia al 57% nelle vie, ma
+  sono sei carte in più da cambiare: non l'ho messo.
+
+**Nei test**
+
+- **Chi comincia ha la sua soglia**, contata sui duelli che i test giocano già: fra il 40 e il 60%
+  in `vie-mazzi.test.ts` e nel test delle palestre (`avventura.test.ts`); fra il 35 e il 65% in
+  `vie-coppie.test.ts`, dove sta sul bordo (59,8%), con un commento che lo dice. La banda vera la
+  guarda `scripts/misure-vie.ts`, che adesso segna chi ne esce. Nessuna soglia di prima è stata
+  allargata, e la suite resta sotto i 30 secondi.
+- `duello.test.ts` fissa i 2 mana (anche con una penalità segnata nel turno 1: 2 meno 1) e le carte
+  dei rimescolamenti alla scoperta. Nel test della vista (`duello-vista.test.ts`) è cambiato il
+  minimo: dopo la scoperta ci può essere la «pesca» di chi comincia. `duello-vista.ts` è com'era.
+
+**Le misure** (semi dei test)
+
+| | Prima del passo B-bis | 2 mana, prima della taratura | Dopo il passo B-bis |
+|---|---|---|---|
+| Mazzi iniziali fra loro, 400 duelli a coppia | 44%, 46%, 46% | 44%, 43%, 45% | 43%, 44%, 45% |
+| Vie scelte dall'intelligenza libera: Aggro, Control, Utility | 40%, 30%, 31% | 36%, 32%, 32% | 35%, 30%, 35% |
+| Coppie di vie a via fissa, 360 duelli: Aggro–Control, Aggro–Utility, Control–Utility | 56%, 57%, 58% | 53%, 64%, 63% | 53%, 54%, 49% |
+| Chi comincia vince: mazzi iniziali, vie, palestre | 66%, 77%, 66% | 47%, 58%, 53% | 46%, 60% (59,8%), 53% |
+| Giri medi: mazzi iniziali, vie, palestre | 5,0; 7,5; 5,5 | 4,9; 7,6; 5,4 | 5,0; 7,8; 5,5 |
+| Finiti a mazzo vuoto: mazzi iniziali, vie, palestre | 0, 4, 0 | 2, 2, 0 | 2, 5, 0 |
+| Membri delle palestre (il più duro) | 78% (Olga e Gemma, 72%) | 82% (Zeno, 72%) | 82% (Ugo, 72%) |
+| Maestri (il più duro) | 43% (Brunilde, 28%) | 41% (Brunilde, 19%) | 42% (Brunilde, 19%) |
+| Campioni e Nico (il più duro) | 48% (Gaspare, 44%) | 38% (Gaspare, 28%) | 39% (Gaspare, 28%) |
+| Livello 2 contro 1; 3 contro 2 | 70%; 52% | 79%; 49% | 81%; 48% |
+
+Il duello più lungo arriva al 23° turno, sotto il tetto del 24°.
+
+Con altri tre gruppi di semi, dopo il passo B-bis: i mazzi iniziali a coppia fra il 37% e il 47%;
+le coppie di vie fra il 48% e il 58% (prima, in due gruppi su tre, una passava il 60%);
+l'intelligenza libera sceglie l'Aggro il 35–37% delle volte, il Control il 28–30%, l'Utility il
+34–37%; chi comincia vince il 48–50% fra i mazzi iniziali, il 57–60% nelle vie (al più 59,7%) e il
+47–53% nelle palestre (prima 67–69%, 75–79% e 67%); i giri medi sono 4,8–5,1, 7,6–7,8 e 5,4–5,7; i
+membri 73–78% (il più duro fino al 58%), i maestri 38–42% (Brunilde 19–33%), campioni e Nico
+43–47%; il livello 2 batte l'1 il 76–79%, il 3 batte il 2 il 43–52%.
+
+### Cosa resta aperto
+
+- **Chi comincia nelle coppie di vie** sta sul bordo: 59,8% sui semi dei test, fino al 59,7% sugli
+  altri. La mia lettura, non misurata a parte: coi 2 mana chi gioca per secondo evolve per primo,
+  ma ai 4 mana della fase 2 chi comincia arriva ancora per primo (al suo 4° turno, il 7°, contro
+  l'8°), e nelle vie i duelli durano quasi 8 giri, fra i mazzi iniziali 5. Una leva c'è (gli
+  attacchi delle basi, sopra), ma cambia sei carte; la fase 2 rifà i numeri per ruolo.
 - **La durata**: 5 giri fra i mazzi iniziali, contro i 6–10 che il §9 vorrà dalla fase 2; prima
   della fase 1 erano 8,4. Con gli attacchi gratis i duelli durano quasi la metà.
-- **Le coppie di vie con altri semi**: coi semi dei test stanno fra il 56 e il 58%, ma in due
-  gruppi su tre una coppia passa il 60%, e in tutte e due perde l'Utility. La fase 2 rifà i numeri
-  per ruolo; se servisse prima, la leva resta l'Utility.
-- **I maestri sono più duri**: i mazzi iniziali li battono il 43% (prima il 54%), Brunilde il 28%,
-  e in un gruppo di semi il 17%, vicino al 15% del test.
-- **Le carte in più per i rimescolamenti** si pescano ancora prima della preparazione, quindi chi
-  le riceve ha più scelta per la panchina gratis. Non l'ho misurato a parte.
+- **Gli sfidanti più duri**: sui semi dei test Brunilde è al 19%, a due duelli dal limite del test
+  (15%), come coi 2 mana prima della taratura; campioni e Nico al 39%, Gaspare al 28% (prima del
+  passo B-bis 48% e 44%).
+- **Il brief delle vie** (§4) dà ancora all'Utility 100–130 e 170–200 PV, come fasce di partenza:
+  non l'ho toccato.
 - **A video**, finché non arriva il passo C, tu prepari solo l'attiva: la panchina gratis ce l'ha
   solo l'intelligenza.

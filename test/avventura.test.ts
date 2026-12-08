@@ -219,6 +219,15 @@ describe("la curva di difficoltà", () => {
    * dopo aver giocato tutte le carte della mano i membri erano all'89% e Remo al 97%, oltre il tetto
    * del 95%. Con altri tre gruppi di semi i membri stanno fra il 71% e il 75%, i maestri fra il 38%
    * e il 44% (il più duro, Brunilde, scende fino al 17% in un gruppo).
+   *
+   * Coi 2 mana al primo turno di chi gioca per secondo e l'Utility con 10 PV in più (lo stesso
+   * giorno, passo B-bis del brief del gameplay; stesse soglie e stessi semi): membri 82% (il più
+   * duro Ugo, 72%), maestri 42% (Brunilde 19%), campioni e Nico 39% (Gaspare 28%); nessun duello a
+   * mazzo vuoto, il più lungo al 22° turno. Chi comincia vince il 53%, e da qui il test lo tiene fra
+   * il 40 e il 60% (brief del gameplay, §9). Con altri tre gruppi di semi i membri stanno fra il 73%
+   * e il 78%, i maestri fra il 38% e il 42% (Brunilde fra il 19% e il 33%), campioni e Nico fra il
+   * 43% e il 47%, chi comincia fra il 47% e il 53%. Coi danni del Control più bassi al posto dei PV
+   * dell'Utility, Brunilde scendeva al 14%, sotto il 15% del test.
    */
   it("i membri delle palestre si battono, nessuno è un muro", () => {
     const N = 12;
@@ -226,12 +235,14 @@ describe("la curva di difficoltà", () => {
     const medie = new Map<string, number>();
     let mazzoVuoto = 0;
     let turnoMassimo = 0;
+    let primoVince = 0;
     for (const a of AVVERSARI) {
       const quote = MAZZI_INIZIALI.map((m, i) => {
         let vinte = 0;
         for (let k = 1; k <= N; k++) {
           const s = duello(k * 7 + i, [m.carte, a.mazzo], [2, a.livello], a.piano);
           if (s.vincitore === 0) vinte++;
+          if (s.vincitore === s.primo) primoVince++;
           if (finitoAMazzoVuoto(s)) mazzoVuoto++;
           turnoMassimo = Math.max(turnoMassimo, s.turno);
         }
@@ -244,6 +255,7 @@ describe("la curva di difficoltà", () => {
     console.log(`Vittorie dei mazzi iniziali (${MAZZI_INIZIALI.map((m) => m.nome).join(" / ")}):\n${righe.join("\n")}`);
     const duelli = AVVERSARI.length * MAZZI_INIZIALI.length * N;
     console.log(`Finiti a mazzo vuoto: ${mazzoVuoto} su ${duelli}; il duello più lungo al ${turnoMassimo}° turno`);
+    console.log(`Chi comincia vince il ${Math.round((primoVince / duelli) * 100)}%`);
     const membri = AVVERSARI.filter((a) => a.livello === 1).map((a) => medie.get(a.id)!);
     expect(membri.reduce((x, y) => x + y, 0) / membri.length).toBeGreaterThanOrEqual(0.65);
     for (const m of membri) expect(m).toBeGreaterThanOrEqual(0.45);
@@ -254,5 +266,8 @@ describe("la curva di difficoltà", () => {
     // Le ultime due righe del brief delle vie, §14, valgono anche nelle palestre.
     expect(mazzoVuoto / duelli).toBeLessThanOrEqual(0.1);
     expect(turnoMassimo).toBeLessThanOrEqual(ULTIMO_TURNO);
+    // E chi comincia (brief del gameplay, §9), contato sugli stessi duelli.
+    expect(primoVince / duelli).toBeGreaterThanOrEqual(0.4);
+    expect(primoVince / duelli).toBeLessThanOrEqual(0.6);
   }, 60_000);
 });

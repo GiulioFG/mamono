@@ -142,15 +142,16 @@ describe("la vista del tavolo segue le voci del registro", () => {
   it("dopo la preparazione: tolti il primo turno, il primo mana e le prime pescate, le voci li rifanno uguali", () => {
     // Le carte coperte si girano con la voce «scoperta», che è di tutti e due (lato null): lo
     // schermo la lascia passare, e il campo è già quello girato. Poi chi gioca per secondo pesca
-    // la sua carta in più.
+    // la sua carta in più, e prima di lui chi comincia le sue, se l'altro ha rimescolato la mano.
     for (let seme = 1; seme <= 40; seme++) {
       const mazzo = MAZZI_INIZIALI[seme % 3].carte;
       let s = nuovoDuello({ seme, mazzi: [mazzo, AVVERSARI[seme % AVVERSARI.length].mazzo], nomi: ["Tu", "Rino"] });
+      const alPrimo = s.giocatori[s.primo].allaScoperta ? ["pesca"] : [];
       s = preparaIA(s, 0, 1);
       const prima = s.registro.length;
       s = preparaIA(s, 1, 2);
       const voci = s.registro.slice(prima);
-      expect(voci.map((v) => v.v)).toEqual(["scoperta", "pesca", "messaggio", "turno", "mana", "pesca"]);
+      expect(voci.map((v) => v.v)).toEqual(["scoperta", ...alPrimo, "pesca", "messaggio", "turno", "mana", "pesca"]);
       const vista = primaDelleVoci(s, voci);
       expect(vista.turno).toBe(0);
       expect(vista.giocatori.map((g) => g.mana)).toEqual([0, 0]);

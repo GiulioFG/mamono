@@ -22,10 +22,12 @@ const scala = Number(process.argv[4] ?? 1);
 const SPOSTA = 100_000;
 const pct = (x: number) => `${Math.round(x * 100)}%`;
 // Chi comincia e la durata (brief del gameplay nuovo, §9) si contano sugli stessi duelli: il brief
-// vuole chi comincia fra il 40 e il 60%, e dalla fase 2 la durata fra 6 e 10 giri.
+// vuole chi comincia fra il 40 e il 60%, e dalla fase 2 la durata fra 6 e 10 giri. La banda di chi
+// comincia la segna qui: le coppie di vie la tengono larga nel test, perché ci stanno sul bordo.
+const fuori = (x: number) => (x < 0.4 || x > 0.6 ? ` (fuori dal 40–60%: ${(x * 100).toFixed(1)}%)` : "");
 const comeFinisce = (f: Fine) =>
   `  mazzo vuoto ${f.mazzoVuoto} su ${f.duelli} (${pct(f.mazzoVuoto / f.duelli)}), turni medi ${(f.turni / f.duelli).toFixed(1)}, al massimo ${f.turnoMassimo}\n` +
-  `  chi comincia vince il ${pct(f.primoVince / f.duelli)}; giri medi ${(f.giri / f.duelli).toFixed(1)}`;
+  `  chi comincia vince il ${pct(f.primoVince / f.duelli)}${fuori(f.primoVince / f.duelli)}; giri medi ${(f.giri / f.duelli).toFixed(1)}`;
 const tutto = sezione === "tutto";
 
 if (tutto || sezione === "iniziali") {

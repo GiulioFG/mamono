@@ -93,7 +93,7 @@ Debolezza: Ombra (×2) · Resistenza: Germoglio (−20)
 
 #### `favillo-utility-1` — senza immagine
 
-Forma evoluta · Brace · **Utility, fase 1** · PV **110** · ritirata 1
+Forma evoluta · Brace · **Utility, fase 1** · PV **120** · ritirata 1
 
 | Attacco | Danno | Effetto |
 |---|---|---|
@@ -101,12 +101,12 @@ Forma evoluta · Brace · **Utility, fase 1** · PV **110** · ritirata 1
 
 Debolezza: Ombra (×2) · Resistenza: nessuna
 
-<!-- valori favillo-utility-1 69ed9fae 2026-12-08T00:25:43.005Z -->
-<sub>valori cambiati il 2026-12-08 alle 01:25</sub>
+<!-- valori favillo-utility-1 f8a41727 2026-12-08T01:23:33.692Z -->
+<sub>valori cambiati il 2026-12-08 alle 02:23</sub>
 
 #### `favillo-utility-2` — senza immagine
 
-Forma evoluta · Brace · **Utility, fase 2** · PV **180** · ritirata 1
+Forma evoluta · Brace · **Utility, fase 2** · PV **190** · ritirata 1
 
 | Attacco | Danno | Effetto |
 |---|---|---|
@@ -114,8 +114,8 @@ Forma evoluta · Brace · **Utility, fase 2** · PV **180** · ritirata 1
 
 Debolezza: Ombra (×2) · Resistenza: nessuna
 
-<!-- valori favillo-utility-2 d1de36c9 2026-12-08T00:25:43.005Z -->
-<sub>valori cambiati il 2026-12-08 alle 01:25</sub>
+<!-- valori favillo-utility-2 ea10b2c6 2026-12-08T01:23:33.692Z -->
+<sub>valori cambiati il 2026-12-08 alle 02:23</sub>
 
 ### `tizzone` — senza immagine
 
@@ -184,7 +184,7 @@ Debolezza: Ombra (×2) · Resistenza: Germoglio (−20)
 
 #### `tizzone-utility-1` — senza immagine
 
-Forma evoluta · Brace · **Utility, fase 1** · PV **120** · ritirata 1
+Forma evoluta · Brace · **Utility, fase 1** · PV **130** · ritirata 1
 
 | Attacco | Danno | Effetto |
 |---|---|---|
@@ -192,12 +192,12 @@ Forma evoluta · Brace · **Utility, fase 1** · PV **120** · ritirata 1
 
 Debolezza: Ombra (×2) · Resistenza: nessuna
 
-<!-- valori tizzone-utility-1 23fab63f 2026-12-08T00:25:43.005Z -->
-<sub>valori cambiati il 2026-12-08 alle 01:25</sub>
+<!-- valori tizzone-utility-1 624cba3e 2026-12-08T01:23:33.692Z -->
+<sub>valori cambiati il 2026-12-08 alle 02:23</sub>
 
 #### `tizzone-utility-2` — senza immagine
 
-Forma evoluta · Brace · **Utility, fase 2** · PV **190** · ritirata 1
+Forma evoluta · Brace · **Utility, fase 2** · PV **200** · ritirata 1
 
 | Attacco | Danno | Effetto |
 |---|---|---|
@@ -205,8 +205,8 @@ Forma evoluta · Brace · **Utility, fase 2** · PV **190** · ritirata 1
 
 Debolezza: Ombra (×2) · Resistenza: nessuna
 
-<!-- valori tizzone-utility-2 9bbc0fc8 2026-12-08T00:25:43.005Z -->
-<sub>valori cambiati il 2026-12-08 alle 01:25</sub>
+<!-- valori tizzone-utility-2 13199f08 2026-12-08T01:23:33.692Z -->
+<sub>valori cambiati il 2026-12-08 alle 02:23</sub>
 
 ### `cenerino` — senza immagine
 
@@ -275,7 +275,7 @@ Debolezza: Ombra (×2) · Resistenza: Germoglio (−20)
 
 #### `ceneraccio` — senza immagine
 
-Forma evoluta · Brace · **Utility, fase 1** · PV **100** · ritirata 1
+Forma evoluta · Brace · **Utility, fase 1** · PV **110** · ritirata 1
 
 | Attacco | Danno | Effetto |
 |---|---|---|
@@ -283,12 +283,12 @@ Forma evoluta · Brace · **Utility, fase 1** · PV **100** · ritirata 1
 
 Debolezza: Ombra (×2) · Resistenza: nessuna
 
-<!-- valori ceneraccio 38cafa17 2026-12-08T00:25:43.005Z -->
-<sub>valori cambiati il 2026-12-08 alle 01:25</sub>
+<!-- valori ceneraccio f9cbc632 2026-12-08T01:23:33.692Z -->
+<sub>valori cambiati il 2026-12-08 alle 02:23</sub>
 
 #### `cenerino-utility-2` — senza immagine
 
-Forma evoluta · Brace · **Utility, fase 2** · PV **170** · ritirata 1
+Forma evoluta · Brace · **Utility, fase 2** · PV **180** · ritirata 1
 
 | Attacco | Danno | Effetto |
 |---|---|---|
@@ -296,8 +296,8 @@ Forma evoluta · Brace · **Utility, fase 2** · PV **170** · ritirata 1
 
 Debolezza: Ombra (×2) · Resistenza: nessuna
 
-<!-- valori cenerino-utility-2 324fe834 2026-12-08T00:25:43.005Z -->
-<sub>valori cambiati il 2026-12-08 alle 01:25</sub>
+<!-- valori cenerino-utility-2 b4cef31d 2026-12-08T01:23:33.692Z -->
+<sub>valori cambiati il 2026-12-08 alle 02:23</sub>
 
 ### `fornace` — senza immagine
 
@@ -381,7 +381,7 @@ Debolezza: Brace (×2) · Resistenza: Pietra (−20)
 
 #### `muschietto-utility-1` — senza immagine
 
-Forma evoluta · Germoglio · **Utility, fase 1** · PV **120** · ritirata 1
+Forma evoluta · Germoglio · **Utility, fase 1** · PV **130** · ritirata 1
 
 | Attacco | Danno | Effetto |
 |---|---|---|
@@ -389,12 +389,12 @@ Forma evoluta · Germoglio · **Utility, fase 1** · PV **120** · ritirata 1
 
 Debolezza: Brace (×2) · Resistenza: nessuna
 
-<!-- valori muschietto-utility-1 f6355cc4 2026-12-08T00:25:43.005Z -->
-<sub>valori cambiati il 2026-12-08 alle 01:25</sub>
+<!-- valori muschietto-utility-1 1b0c7f31 2026-12-08T01:23:33.692Z -->
+<sub>valori cambiati il 2026-12-08 alle 02:23</sub>
 
 #### `muschietto-utility-2` — senza immagine
 
-Forma evoluta · Germoglio · **Utility, fase 2** · PV **190** · ritirata 1
+Forma evoluta · Germoglio · **Utility, fase 2** · PV **200** · ritirata 1
 
 | Attacco | Danno | Effetto |
 |---|---|---|
@@ -402,8 +402,8 @@ Forma evoluta · Germoglio · **Utility, fase 2** · PV **190** · ritirata 1
 
 Debolezza: Brace (×2) · Resistenza: nessuna
 
-<!-- valori muschietto-utility-2 b705eda9 2026-12-08T00:25:43.005Z -->
-<sub>valori cambiati il 2026-12-08 alle 01:25</sub>
+<!-- valori muschietto-utility-2 f91e39cd 2026-12-08T01:23:33.692Z -->
+<sub>valori cambiati il 2026-12-08 alle 02:23</sub>
 
 ### `felcina` — senza immagine
 
@@ -472,7 +472,7 @@ Debolezza: Brace (×2) · Resistenza: Pietra (−20)
 
 #### `frondosa` — senza immagine
 
-Forma evoluta · Germoglio · **Utility, fase 1** · PV **100** · ritirata 1
+Forma evoluta · Germoglio · **Utility, fase 1** · PV **110** · ritirata 1
 
 | Attacco | Danno | Effetto |
 |---|---|---|
@@ -480,12 +480,12 @@ Forma evoluta · Germoglio · **Utility, fase 1** · PV **100** · ritirata 1
 
 Debolezza: Brace (×2) · Resistenza: nessuna
 
-<!-- valori frondosa 1a0f3475 2026-12-08T00:25:43.005Z -->
-<sub>valori cambiati il 2026-12-08 alle 01:25</sub>
+<!-- valori frondosa 7a63c2d0 2026-12-08T01:23:33.692Z -->
+<sub>valori cambiati il 2026-12-08 alle 02:23</sub>
 
 #### `felcina-utility-2` — senza immagine
 
-Forma evoluta · Germoglio · **Utility, fase 2** · PV **170** · ritirata 1
+Forma evoluta · Germoglio · **Utility, fase 2** · PV **180** · ritirata 1
 
 | Attacco | Danno | Effetto |
 |---|---|---|
@@ -493,8 +493,8 @@ Forma evoluta · Germoglio · **Utility, fase 2** · PV **170** · ritirata 1
 
 Debolezza: Brace (×2) · Resistenza: nessuna
 
-<!-- valori felcina-utility-2 a3092f04 2026-12-08T00:25:43.005Z -->
-<sub>valori cambiati il 2026-12-08 alle 01:25</sub>
+<!-- valori felcina-utility-2 6eec6d69 2026-12-08T01:23:33.692Z -->
+<sub>valori cambiati il 2026-12-08 alle 02:23</sub>
 
 ### `ghiandino` — senza immagine
 
@@ -563,7 +563,7 @@ Debolezza: Brace (×2) · Resistenza: Pietra (−20)
 
 #### `ghiandino-utility-1` — senza immagine
 
-Forma evoluta · Germoglio · **Utility, fase 1** · PV **110** · ritirata 1
+Forma evoluta · Germoglio · **Utility, fase 1** · PV **120** · ritirata 1
 
 | Attacco | Danno | Effetto |
 |---|---|---|
@@ -571,12 +571,12 @@ Forma evoluta · Germoglio · **Utility, fase 1** · PV **110** · ritirata 1
 
 Debolezza: Brace (×2) · Resistenza: nessuna
 
-<!-- valori ghiandino-utility-1 d5f22d14 2026-12-08T00:25:43.005Z -->
-<sub>valori cambiati il 2026-12-08 alle 01:25</sub>
+<!-- valori ghiandino-utility-1 ca10352d 2026-12-08T01:23:33.692Z -->
+<sub>valori cambiati il 2026-12-08 alle 02:23</sub>
 
 #### `ghiandino-utility-2` — senza immagine
 
-Forma evoluta · Germoglio · **Utility, fase 2** · PV **180** · ritirata 1
+Forma evoluta · Germoglio · **Utility, fase 2** · PV **190** · ritirata 1
 
 | Attacco | Danno | Effetto |
 |---|---|---|
@@ -584,8 +584,8 @@ Forma evoluta · Germoglio · **Utility, fase 2** · PV **180** · ritirata 1
 
 Debolezza: Brace (×2) · Resistenza: nessuna
 
-<!-- valori ghiandino-utility-2 ff0220c8 2026-12-08T00:25:43.005Z -->
-<sub>valori cambiati il 2026-12-08 alle 01:25</sub>
+<!-- valori ghiandino-utility-2 4c7eef09 2026-12-08T01:23:33.692Z -->
+<sub>valori cambiati il 2026-12-08 alle 02:23</sub>
 
 ## Pietra
 
@@ -656,7 +656,7 @@ Debolezza: Germoglio (×2) · Resistenza: Tuono (−20)
 
 #### `grevo-utility-1` — senza immagine
 
-Forma evoluta · Pietra · **Utility, fase 1** · PV **130** · ritirata 1
+Forma evoluta · Pietra · **Utility, fase 1** · PV **140** · ritirata 1
 
 | Attacco | Danno | Effetto |
 |---|---|---|
@@ -664,12 +664,12 @@ Forma evoluta · Pietra · **Utility, fase 1** · PV **130** · ritirata 1
 
 Debolezza: Germoglio (×2) · Resistenza: nessuna
 
-<!-- valori grevo-utility-1 265107be 2026-12-08T00:25:43.005Z -->
-<sub>valori cambiati il 2026-12-08 alle 01:25</sub>
+<!-- valori grevo-utility-1 a63c2425 2026-12-08T01:23:33.692Z -->
+<sub>valori cambiati il 2026-12-08 alle 02:23</sub>
 
 #### `grevo-utility-2` — senza immagine
 
-Forma evoluta · Pietra · **Utility, fase 2** · PV **200** · ritirata 1
+Forma evoluta · Pietra · **Utility, fase 2** · PV **210** · ritirata 1
 
 | Attacco | Danno | Effetto |
 |---|---|---|
@@ -677,8 +677,8 @@ Forma evoluta · Pietra · **Utility, fase 2** · PV **200** · ritirata 1
 
 Debolezza: Germoglio (×2) · Resistenza: nessuna
 
-<!-- valori grevo-utility-2 e9936c03 2026-12-08T00:25:43.005Z -->
-<sub>valori cambiati il 2026-12-08 alle 01:25</sub>
+<!-- valori grevo-utility-2 0f8699a0 2026-12-08T01:23:33.692Z -->
+<sub>valori cambiati il 2026-12-08 alle 02:23</sub>
 
 ### `basaltino` — senza immagine
 
@@ -747,7 +747,7 @@ Debolezza: Germoglio (×2) · Resistenza: Tuono (−20)
 
 #### `basaltone` — senza immagine
 
-Forma evoluta · Pietra · **Utility, fase 1** · PV **110** · ritirata 1
+Forma evoluta · Pietra · **Utility, fase 1** · PV **120** · ritirata 1
 
 | Attacco | Danno | Effetto |
 |---|---|---|
@@ -755,12 +755,12 @@ Forma evoluta · Pietra · **Utility, fase 1** · PV **110** · ritirata 1
 
 Debolezza: Germoglio (×2) · Resistenza: nessuna
 
-<!-- valori basaltone 2bb558e8 2026-12-08T00:25:43.005Z -->
-<sub>valori cambiati il 2026-12-08 alle 01:25</sub>
+<!-- valori basaltone d6b85f31 2026-12-08T01:23:33.692Z -->
+<sub>valori cambiati il 2026-12-08 alle 02:23</sub>
 
 #### `basaltino-utility-2` — senza immagine
 
-Forma evoluta · Pietra · **Utility, fase 2** · PV **180** · ritirata 1
+Forma evoluta · Pietra · **Utility, fase 2** · PV **190** · ritirata 1
 
 | Attacco | Danno | Effetto |
 |---|---|---|
@@ -768,8 +768,8 @@ Forma evoluta · Pietra · **Utility, fase 2** · PV **180** · ritirata 1
 
 Debolezza: Germoglio (×2) · Resistenza: nessuna
 
-<!-- valori basaltino-utility-2 38d4b292 2026-12-08T00:25:43.005Z -->
-<sub>valori cambiati il 2026-12-08 alle 01:25</sub>
+<!-- valori basaltino-utility-2 a0f4ca8b 2026-12-08T01:23:33.692Z -->
+<sub>valori cambiati il 2026-12-08 alle 02:23</sub>
 
 ### `ciottolo` — senza immagine
 
@@ -838,7 +838,7 @@ Debolezza: Germoglio (×2) · Resistenza: Tuono (−20)
 
 #### `ciottolo-utility-1` — senza immagine
 
-Forma evoluta · Pietra · **Utility, fase 1** · PV **100** · ritirata 1
+Forma evoluta · Pietra · **Utility, fase 1** · PV **110** · ritirata 1
 
 | Attacco | Danno | Effetto |
 |---|---|---|
@@ -846,12 +846,12 @@ Forma evoluta · Pietra · **Utility, fase 1** · PV **100** · ritirata 1
 
 Debolezza: Germoglio (×2) · Resistenza: nessuna
 
-<!-- valori ciottolo-utility-1 8ba11873 2026-12-08T00:25:43.005Z -->
-<sub>valori cambiati il 2026-12-08 alle 01:25</sub>
+<!-- valori ciottolo-utility-1 98c93250 2026-12-08T01:23:33.692Z -->
+<sub>valori cambiati il 2026-12-08 alle 02:23</sub>
 
 #### `ciottolo-utility-2` — senza immagine
 
-Forma evoluta · Pietra · **Utility, fase 2** · PV **170** · ritirata 1
+Forma evoluta · Pietra · **Utility, fase 2** · PV **180** · ritirata 1
 
 | Attacco | Danno | Effetto |
 |---|---|---|
@@ -859,8 +859,8 @@ Forma evoluta · Pietra · **Utility, fase 2** · PV **170** · ritirata 1
 
 Debolezza: Germoglio (×2) · Resistenza: nessuna
 
-<!-- valori ciottolo-utility-2 268ec119 2026-12-08T00:25:43.005Z -->
-<sub>valori cambiati il 2026-12-08 alle 01:25</sub>
+<!-- valori ciottolo-utility-2 6c287134 2026-12-08T01:23:33.692Z -->
+<sub>valori cambiati il 2026-12-08 alle 02:23</sub>
 
 ## Tuono
 
@@ -931,7 +931,7 @@ Debolezza: Pietra (×2) · Resistenza: Marea (−20)
 
 #### `scattino-utility-1` — senza immagine
 
-Forma evoluta · Tuono · **Utility, fase 1** · PV **100** · ritirata 1
+Forma evoluta · Tuono · **Utility, fase 1** · PV **110** · ritirata 1
 
 | Attacco | Danno | Effetto |
 |---|---|---|
@@ -939,12 +939,12 @@ Forma evoluta · Tuono · **Utility, fase 1** · PV **100** · ritirata 1
 
 Debolezza: Pietra (×2) · Resistenza: nessuna
 
-<!-- valori scattino-utility-1 9cfd0b71 2026-12-08T00:25:43.005Z -->
-<sub>valori cambiati il 2026-12-08 alle 01:25</sub>
+<!-- valori scattino-utility-1 210847ac 2026-12-08T01:23:33.692Z -->
+<sub>valori cambiati il 2026-12-08 alle 02:23</sub>
 
 #### `scattino-utility-2` — senza immagine
 
-Forma evoluta · Tuono · **Utility, fase 2** · PV **170** · ritirata 1
+Forma evoluta · Tuono · **Utility, fase 2** · PV **180** · ritirata 1
 
 | Attacco | Danno | Effetto |
 |---|---|---|
@@ -952,8 +952,8 @@ Forma evoluta · Tuono · **Utility, fase 2** · PV **170** · ritirata 1
 
 Debolezza: Pietra (×2) · Resistenza: nessuna
 
-<!-- valori scattino-utility-2 335d2bc5 2026-12-08T00:25:43.005Z -->
-<sub>valori cambiati il 2026-12-08 alle 01:25</sub>
+<!-- valori scattino-utility-2 feeaeec0 2026-12-08T01:23:33.692Z -->
+<sub>valori cambiati il 2026-12-08 alle 02:23</sub>
 
 ### `volticchio` — senza immagine
 
@@ -1022,7 +1022,7 @@ Debolezza: Pietra (×2) · Resistenza: Marea (−20)
 
 #### `anellampo` — senza immagine
 
-Forma evoluta · Tuono · **Utility, fase 1** · PV **110** · ritirata 1
+Forma evoluta · Tuono · **Utility, fase 1** · PV **120** · ritirata 1
 
 | Attacco | Danno | Effetto |
 |---|---|---|
@@ -1030,12 +1030,12 @@ Forma evoluta · Tuono · **Utility, fase 1** · PV **110** · ritirata 1
 
 Debolezza: Pietra (×2) · Resistenza: nessuna
 
-<!-- valori anellampo 6efcfac4 2026-12-08T00:25:43.005Z -->
-<sub>valori cambiati il 2026-12-08 alle 01:25</sub>
+<!-- valori anellampo 73545be3 2026-12-08T01:23:33.692Z -->
+<sub>valori cambiati il 2026-12-08 alle 02:23</sub>
 
 #### `volticchio-utility-2` — senza immagine
 
-Forma evoluta · Tuono · **Utility, fase 2** · PV **180** · ritirata 1
+Forma evoluta · Tuono · **Utility, fase 2** · PV **190** · ritirata 1
 
 | Attacco | Danno | Effetto |
 |---|---|---|
@@ -1043,8 +1043,8 @@ Forma evoluta · Tuono · **Utility, fase 2** · PV **180** · ritirata 1
 
 Debolezza: Pietra (×2) · Resistenza: nessuna
 
-<!-- valori volticchio-utility-2 88d8a345 2026-12-08T00:25:43.005Z -->
-<sub>valori cambiati il 2026-12-08 alle 01:25</sub>
+<!-- valori volticchio-utility-2 54c88642 2026-12-08T01:23:33.692Z -->
+<sub>valori cambiati il 2026-12-08 alle 02:23</sub>
 
 ### `nembino` — senza immagine
 
@@ -1113,7 +1113,7 @@ Debolezza: Pietra (×2) · Resistenza: Marea (−20)
 
 #### `nembino-utility-1` — senza immagine
 
-Forma evoluta · Tuono · **Utility, fase 1** · PV **120** · ritirata 1
+Forma evoluta · Tuono · **Utility, fase 1** · PV **130** · ritirata 1
 
 | Attacco | Danno | Effetto |
 |---|---|---|
@@ -1121,12 +1121,12 @@ Forma evoluta · Tuono · **Utility, fase 1** · PV **120** · ritirata 1
 
 Debolezza: Pietra (×2) · Resistenza: nessuna
 
-<!-- valori nembino-utility-1 ff8dd0df 2026-12-08T00:25:43.005Z -->
-<sub>valori cambiati il 2026-12-08 alle 01:25</sub>
+<!-- valori nembino-utility-1 5d7fe77e 2026-12-08T01:23:33.692Z -->
+<sub>valori cambiati il 2026-12-08 alle 02:23</sub>
 
 #### `nembino-utility-2` — senza immagine
 
-Forma evoluta · Tuono · **Utility, fase 2** · PV **190** · ritirata 1
+Forma evoluta · Tuono · **Utility, fase 2** · PV **200** · ritirata 1
 
 | Attacco | Danno | Effetto |
 |---|---|---|
@@ -1134,8 +1134,8 @@ Forma evoluta · Tuono · **Utility, fase 2** · PV **190** · ritirata 1
 
 Debolezza: Pietra (×2) · Resistenza: nessuna
 
-<!-- valori nembino-utility-2 be958829 2026-12-08T00:25:43.005Z -->
-<sub>valori cambiati il 2026-12-08 alle 01:25</sub>
+<!-- valori nembino-utility-2 10c51879 2026-12-08T01:23:33.692Z -->
+<sub>valori cambiati il 2026-12-08 alle 02:23</sub>
 
 ### `tempestra` — senza immagine
 
@@ -1219,7 +1219,7 @@ Debolezza: Tuono (×2) · Resistenza: Ombra (−20)
 
 #### `ondina-utility-1` — senza immagine
 
-Forma evoluta · Marea · **Utility, fase 1** · PV **110** · ritirata 1
+Forma evoluta · Marea · **Utility, fase 1** · PV **120** · ritirata 1
 
 | Attacco | Danno | Effetto |
 |---|---|---|
@@ -1227,12 +1227,12 @@ Forma evoluta · Marea · **Utility, fase 1** · PV **110** · ritirata 1
 
 Debolezza: Tuono (×2) · Resistenza: nessuna
 
-<!-- valori ondina-utility-1 ef76c1f5 2026-12-08T00:25:43.005Z -->
-<sub>valori cambiati il 2026-12-08 alle 01:25</sub>
+<!-- valori ondina-utility-1 b648f858 2026-12-08T01:23:33.692Z -->
+<sub>valori cambiati il 2026-12-08 alle 02:23</sub>
 
 #### `ondina-utility-2` — senza immagine
 
-Forma evoluta · Marea · **Utility, fase 2** · PV **180** · ritirata 1
+Forma evoluta · Marea · **Utility, fase 2** · PV **190** · ritirata 1
 
 | Attacco | Danno | Effetto |
 |---|---|---|
@@ -1240,8 +1240,8 @@ Forma evoluta · Marea · **Utility, fase 2** · PV **180** · ritirata 1
 
 Debolezza: Tuono (×2) · Resistenza: nessuna
 
-<!-- valori ondina-utility-2 f64a870e 2026-12-08T00:25:43.005Z -->
-<sub>valori cambiati il 2026-12-08 alle 01:25</sub>
+<!-- valori ondina-utility-2 caf48173 2026-12-08T01:23:33.692Z -->
+<sub>valori cambiati il 2026-12-08 alle 02:23</sub>
 
 ### `corallina` — senza immagine
 
@@ -1310,7 +1310,7 @@ Debolezza: Tuono (×2) · Resistenza: Ombra (−20)
 
 #### `corallina-utility-1` — senza immagine
 
-Forma evoluta · Marea · **Utility, fase 1** · PV **120** · ritirata 1
+Forma evoluta · Marea · **Utility, fase 1** · PV **130** · ritirata 1
 
 | Attacco | Danno | Effetto |
 |---|---|---|
@@ -1318,12 +1318,12 @@ Forma evoluta · Marea · **Utility, fase 1** · PV **120** · ritirata 1
 
 Debolezza: Tuono (×2) · Resistenza: nessuna
 
-<!-- valori corallina-utility-1 c33cb49d 2026-12-08T00:25:43.005Z -->
-<sub>valori cambiati il 2026-12-08 alle 01:25</sub>
+<!-- valori corallina-utility-1 f6d9a762 2026-12-08T01:23:33.692Z -->
+<sub>valori cambiati il 2026-12-08 alle 02:23</sub>
 
 #### `corallina-utility-2` — senza immagine
 
-Forma evoluta · Marea · **Utility, fase 2** · PV **190** · ritirata 1
+Forma evoluta · Marea · **Utility, fase 2** · PV **200** · ritirata 1
 
 | Attacco | Danno | Effetto |
 |---|---|---|
@@ -1331,8 +1331,8 @@ Forma evoluta · Marea · **Utility, fase 2** · PV **190** · ritirata 1
 
 Debolezza: Tuono (×2) · Resistenza: nessuna
 
-<!-- valori corallina-utility-2 07ba1ffc 2026-12-08T00:25:43.005Z -->
-<sub>valori cambiati il 2026-12-08 alle 01:25</sub>
+<!-- valori corallina-utility-2 757c34f0 2026-12-08T01:23:33.692Z -->
+<sub>valori cambiati il 2026-12-08 alle 02:23</sub>
 
 ### `medusella` — senza immagine
 
@@ -1401,7 +1401,7 @@ Debolezza: Tuono (×2) · Resistenza: Ombra (−20)
 
 #### `medusalta` — senza immagine
 
-Forma evoluta · Marea · **Utility, fase 1** · PV **100** · ritirata 1
+Forma evoluta · Marea · **Utility, fase 1** · PV **110** · ritirata 1
 
 | Attacco | Danno | Effetto |
 |---|---|---|
@@ -1409,12 +1409,12 @@ Forma evoluta · Marea · **Utility, fase 1** · PV **100** · ritirata 1
 
 Debolezza: Tuono (×2) · Resistenza: nessuna
 
-<!-- valori medusalta c2930eb9 2026-12-08T00:25:43.005Z -->
-<sub>valori cambiati il 2026-12-08 alle 01:25</sub>
+<!-- valori medusalta c9d606a4 2026-12-08T01:23:33.692Z -->
+<sub>valori cambiati il 2026-12-08 alle 02:23</sub>
 
 #### `medusella-utility-2` — senza immagine
 
-Forma evoluta · Marea · **Utility, fase 2** · PV **170** · ritirata 1
+Forma evoluta · Marea · **Utility, fase 2** · PV **180** · ritirata 1
 
 | Attacco | Danno | Effetto |
 |---|---|---|
@@ -1422,8 +1422,8 @@ Forma evoluta · Marea · **Utility, fase 2** · PV **170** · ritirata 1
 
 Debolezza: Tuono (×2) · Resistenza: nessuna
 
-<!-- valori medusella-utility-2 c15a9842 2026-12-08T00:25:43.005Z -->
-<sub>valori cambiati il 2026-12-08 alle 01:25</sub>
+<!-- valori medusella-utility-2 b12d5933 2026-12-08T01:23:33.692Z -->
+<sub>valori cambiati il 2026-12-08 alle 02:23</sub>
 
 ## Ombra
 
@@ -1494,7 +1494,7 @@ Debolezza: Marea (×2) · Resistenza: Brace (−20)
 
 #### `fosco-utility-1` — senza immagine
 
-Forma evoluta · Ombra · **Utility, fase 1** · PV **110** · ritirata 1
+Forma evoluta · Ombra · **Utility, fase 1** · PV **120** · ritirata 1
 
 | Attacco | Danno | Effetto |
 |---|---|---|
@@ -1502,12 +1502,12 @@ Forma evoluta · Ombra · **Utility, fase 1** · PV **110** · ritirata 1
 
 Debolezza: Marea (×2) · Resistenza: nessuna
 
-<!-- valori fosco-utility-1 cf611380 2026-12-08T00:25:43.005Z -->
-<sub>valori cambiati il 2026-12-08 alle 01:25</sub>
+<!-- valori fosco-utility-1 7f7aebd1 2026-12-08T01:23:33.692Z -->
+<sub>valori cambiati il 2026-12-08 alle 02:23</sub>
 
 #### `fosco-utility-2` — senza immagine
 
-Forma evoluta · Ombra · **Utility, fase 2** · PV **180** · ritirata 1
+Forma evoluta · Ombra · **Utility, fase 2** · PV **190** · ritirata 1
 
 | Attacco | Danno | Effetto |
 |---|---|---|
@@ -1515,8 +1515,8 @@ Forma evoluta · Ombra · **Utility, fase 2** · PV **180** · ritirata 1
 
 Debolezza: Marea (×2) · Resistenza: nessuna
 
-<!-- valori fosco-utility-2 6c124939 2026-12-08T00:25:43.005Z -->
-<sub>valori cambiati il 2026-12-08 alle 01:25</sub>
+<!-- valori fosco-utility-2 912dbb64 2026-12-08T01:23:33.692Z -->
+<sub>valori cambiati il 2026-12-08 alle 02:23</sub>
 
 ### `nebbiolo` — senza immagine
 
@@ -1585,7 +1585,7 @@ Debolezza: Marea (×2) · Resistenza: Brace (−20)
 
 #### `caligine` — senza immagine
 
-Forma evoluta · Ombra · **Utility, fase 1** · PV **100** · ritirata 1
+Forma evoluta · Ombra · **Utility, fase 1** · PV **110** · ritirata 1
 
 | Attacco | Danno | Effetto |
 |---|---|---|
@@ -1593,12 +1593,12 @@ Forma evoluta · Ombra · **Utility, fase 1** · PV **100** · ritirata 1
 
 Debolezza: Marea (×2) · Resistenza: nessuna
 
-<!-- valori caligine 08179465 2026-12-08T00:25:43.005Z -->
-<sub>valori cambiati il 2026-12-08 alle 01:25</sub>
+<!-- valori caligine 17c1fc40 2026-12-08T01:23:33.692Z -->
+<sub>valori cambiati il 2026-12-08 alle 02:23</sub>
 
 #### `nebbiolo-utility-2` — senza immagine
 
-Forma evoluta · Ombra · **Utility, fase 2** · PV **170** · ritirata 1
+Forma evoluta · Ombra · **Utility, fase 2** · PV **180** · ritirata 1
 
 | Attacco | Danno | Effetto |
 |---|---|---|
@@ -1606,8 +1606,8 @@ Forma evoluta · Ombra · **Utility, fase 2** · PV **170** · ritirata 1
 
 Debolezza: Marea (×2) · Resistenza: nessuna
 
-<!-- valori nebbiolo-utility-2 8a3564ba 2026-12-08T00:25:43.005Z -->
-<sub>valori cambiati il 2026-12-08 alle 01:25</sub>
+<!-- valori nebbiolo-utility-2 abe51bc7 2026-12-08T01:23:33.692Z -->
+<sub>valori cambiati il 2026-12-08 alle 02:23</sub>
 
 ### `penombra` — senza immagine
 
@@ -1676,7 +1676,7 @@ Debolezza: Marea (×2) · Resistenza: Brace (−20)
 
 #### `penombra-utility-1` — senza immagine
 
-Forma evoluta · Ombra · **Utility, fase 1** · PV **120** · ritirata 1
+Forma evoluta · Ombra · **Utility, fase 1** · PV **130** · ritirata 1
 
 | Attacco | Danno | Effetto |
 |---|---|---|
@@ -1684,12 +1684,12 @@ Forma evoluta · Ombra · **Utility, fase 1** · PV **120** · ritirata 1
 
 Debolezza: Marea (×2) · Resistenza: nessuna
 
-<!-- valori penombra-utility-1 afc8b9b7 2026-12-08T00:25:43.005Z -->
-<sub>valori cambiati il 2026-12-08 alle 01:25</sub>
+<!-- valori penombra-utility-1 0bbe4f92 2026-12-08T01:23:33.692Z -->
+<sub>valori cambiati il 2026-12-08 alle 02:23</sub>
 
 #### `penombra-utility-2` — senza immagine
 
-Forma evoluta · Ombra · **Utility, fase 2** · PV **190** · ritirata 1
+Forma evoluta · Ombra · **Utility, fase 2** · PV **200** · ritirata 1
 
 | Attacco | Danno | Effetto |
 |---|---|---|
@@ -1697,8 +1697,8 @@ Forma evoluta · Ombra · **Utility, fase 2** · PV **190** · ritirata 1
 
 Debolezza: Marea (×2) · Resistenza: nessuna
 
-<!-- valori penombra-utility-2 500efd75 2026-12-08T00:25:43.005Z -->
-<sub>valori cambiati il 2026-12-08 alle 01:25</sub>
+<!-- valori penombra-utility-2 b7d9cbb5 2026-12-08T01:23:33.692Z -->
+<sub>valori cambiati il 2026-12-08 alle 02:23</sub>
 
 ### `vorago` — senza immagine
 

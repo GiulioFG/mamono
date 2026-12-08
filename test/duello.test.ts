@@ -14,7 +14,7 @@ import {
 } from "../src/carte/forme.ts";
 import { CARTE_PER_MAZZO, MAZZI_INIZIALI, problemiMazzo } from "../src/carte/mazzi.ts";
 import type { Effetto, Via } from "../src/carte/modello.ts";
-import { BASI_MINIME, CARICA, COSTO_EVOLUZIONE, MANO_ZAINO, PESO, PV_FORME } from "../src/carte/numeri.ts";
+import { BASI_MINIME, CARICA, COSTO_EVOLUZIONE, MANA_PRIMO_TURNO_SECONDO, MANO_ZAINO, PESO, PV_FORME } from "../src/carte/numeri.ts";
 import { mossaIA, preparaIA, turnoIA, type Livello } from "../src/duello/ia.ts";
 import {
   COSTO_RITIRATA,
@@ -32,6 +32,7 @@ import {
   costoMossa,
   dannoAtteso,
   esegui,
+  manaPrevisto,
   nuovoDuello,
   possibili,
   prepara,
@@ -282,34 +283,43 @@ describe("le carte", () => {
 });
 
 describe("inizio del duello", () => {
-  it("5 carte con almeno una base, 20 in tutto coi premi; la carta in più di chi gioca per secondo arriva a campo girato", () => {
-    let controllati = 0;
+  it("5 carte con almeno una base, 20 in tutto coi premi; le carte in più, anche dei rimescolamenti, arrivano a campo girato", () => {
+    let rimescolati = 0;
     for (let seme = 1; seme < 40; seme++) {
       const s = nuovoDuello({ seme, mazzi: [MAZZI_INIZIALI[0].carte, MAZZI_INIZIALI[1].carte], nomi: ["Tu", "Rino"] });
-      const rimescolato = s.registro.some((v) => v.v === "messaggio" && /rimescolato/.test(v.testo));
+      // Quante volte `l` ha rifatto la mano: lo dice il messaggio («una volta», «2 volte»).
+      const volte = (l: Lato) => {
+        const v = s.registro.find((x) => x.v === "messaggio" && x.lato === l && /rimescolato/.test(x.testo));
+        return !v ? 0 : /una volta/.test(v.testo) ? 1 : Number(/(\d+) volte/.exec(v.testo)![1]);
+      };
       for (const l of [0, 1] as Lato[]) {
         const g = s.giocatori[l];
         expect(g.mano.some(eBase)).toBe(true);
+        expect(g.mano).toHaveLength(MANO_INIZIALE);
         expect(g.mano.length + g.mazzo.length + g.premi.length).toBe(CARTE_PER_MAZZO);
-        if (!rimescolato) expect(g.mano).toHaveLength(MANO_INIZIALE);
+        expect(g.allaScoperta ?? 0).toBe(volte(altro(l)));
       }
-      if (rimescolato) continue;
-      controllati++;
-      // Pescata prima, la carta in più sarebbe stata una scelta in più per la panchina gratis.
-      const secondo = altro(s.primo);
+      if (volte(0) || volte(1)) rimescolati++;
+      // Pescate prima, le carte in più sarebbero state una scelta in più per la panchina gratis.
+      const [primo, secondo] = [s.primo, altro(s.primo)];
       let d = prepara(s, 0, basiInMano(s.giocatori[0])[0]);
       d = prepara(d, 1, basiInMano(d.giocatori[1])[0]);
-      expect(d.giocatori[secondo].mano).toHaveLength(MANO_INIZIALE);
-      expect(d.registro.slice(-6).map((v) => [v.v, v.lato])).toEqual([
-        ["scoperta", null],
-        ["pesca", secondo],
-        ["messaggio", null],
-        ["turno", s.primo],
-        ["mana", s.primo],
-        ["pesca", s.primo],
+      // Chi gioca per secondo: 5 − l'attiva + la sua carta + i rimescolamenti dell'altro. Chi
+      // comincia: 5 − l'attiva + i rimescolamenti dell'altro + la pescata del primo turno.
+      expect(d.giocatori.map((g) => [g.mano.length, g.allaScoperta])).toEqual(
+        [0, 1].map((l) => [MANO_INIZIALE + volte(altro(l as Lato)), undefined]),
+      );
+      expect(d.registro.slice(d.registro.findIndex((v) => v.v === "scoperta")).map((v) => [v.v, v.lato, v.v === "pesca" ? v.quante : 0])).toEqual([
+        ["scoperta", null, 0],
+        ...(volte(secondo) ? [["pesca", primo, volte(secondo)]] : []),
+        ["pesca", secondo, 1 + volte(primo)],
+        ["messaggio", null, 0],
+        ["turno", primo, 0],
+        ["mana", primo, 0],
+        ["pesca", primo, 1],
       ]);
     }
-    expect(controllati).toBeGreaterThan(10);
+    expect(rimescolati).toBeGreaterThan(3);
   });
 
   it("l'attiva e fino a 3 basi in panchina, gratis e coperte; si girano insieme, poi chi comincia ha 1 mana e pesca", () => {
@@ -333,13 +343,51 @@ describe("inizio del duello", () => {
     expect(s.giocatori.map((x) => x.coperte)).toEqual([[], []]);
     expect(mana(s, s.primo)).toBe(1);
     expect(mana(s, altro(s.primo))).toBe(0);
-    expect(s.registro.slice(-6).map((v) => v.v)).toEqual(["scoperta", "pesca", "messaggio", "turno", "mana", "pesca"]);
+    // Con questo seme comincia Rino, e tu hai rimescolato due volte: Rino pesca le sue due carte in
+    // più a campo girato, poi tu la tua di chi gioca per secondo.
+    expect(s.registro.slice(-7).map((v) => [v.v, v.lato])).toEqual([
+      ["scoperta", null],
+      ["pesca", 1],
+      ["pesca", 0],
+      ["messaggio", null],
+      ["turno", 1],
+      ["mana", 1],
+      ["pesca", 1],
+    ]);
     const [fa, ti, ce, sc, ri] = ["favillo", "tizzone", "cenerino", "scattino", rino].map((id) => forma(id).nome);
     expect(s.registro.find((v) => v.v === "scoperta")).toMatchObject({
       lato: null,
       campi: [["favillo", "tizzone", "cenerino", "scattino"], [rino]],
       testo: `Si girano le carte. Tu: ${fa}, e in panchina ${ti}, ${ce} e ${sc}. Rino: ${ri}.`,
     });
+  });
+
+  it("chi gioca per secondo ha 2 mana al suo primo turno, una volta sola; le penalità si tolgono da quei 2", () => {
+    let s = nuovoDuello({ seme: 3, mazzi: [MAZZI_INIZIALI[0].carte, MAZZI_INIZIALI[1].carte], nomi: ["Tu", "Rino"] });
+    s = preparaIA(preparaIA(s, 0, 2), 1, 2);
+    const [primo, secondo] = [s.primo, altro(s.primo)];
+    const ultimoMana = (x: StatoDuello) => x.registro.filter((v) => v.v === "mana").at(-1);
+    expect([MANA_PRIMO_TURNO_SECONDO, s.turno, mana(s, primo)]).toEqual([2, 1, 1]);
+    // L'IA di chi comincia, che valuta Gelo e Sabbia, vede già i 2 mana dell'altro.
+    expect(manaPrevisto(s, secondo)).toBe(2);
+
+    // Una penalità arrivata nel turno 1 si toglie dai 2, non da 1.
+    const rallentato = structuredClone(s);
+    rallentato.giocatori[secondo].menoMana = 1;
+    expect(manaPrevisto(rallentato, secondo)).toBe(1);
+    const p = esegui(rallentato, primo, { a: "passa" });
+    expect(ultimoMana(p)).toMatchObject({ lato: secondo, mana: 1, meno: 0 });
+    expect(ultimoMana(p)!.testo).toMatch(/un mana \(1 in meno\)\.$/);
+
+    s = esegui(s, primo, { a: "passa" });
+    // Turno 2: 2 mana, ma la curva resta a 1, perché il di più vale una volta sola.
+    expect([s.turno, mana(s, secondo), s.giocatori[secondo].manaMassimo]).toEqual([2, 2, 1]);
+    expect(ultimoMana(s)).toMatchObject({ lato: secondo, mana: 2, meno: 0 });
+    s = esegui(s, secondo, { a: "passa" });
+    expect([s.turno, mana(s, primo)]).toEqual([3, 2]);
+    s = esegui(s, primo, { a: "passa" });
+    // Turno 4: 2, come chi comincia al suo secondo turno, e da qui la curva è la stessa.
+    expect([s.turno, mana(s, secondo), s.giocatori[secondo].manaMassimo]).toEqual([4, 2, 2]);
   });
 
   it("l'IA prepara senza guardare il campo dell'altro: qualunque cosa scelga tu, sceglie le stesse carte", () => {

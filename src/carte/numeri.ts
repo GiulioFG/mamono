@@ -19,6 +19,19 @@ export const PREMI = 3;
 export const POSTI_PANCHINA = 3;
 /** Il mana non cresce oltre questo. Il brief diceva 6: Giulio l'ha portato a 8 (06/12/2026). */
 export const MANA_MASSIMO = 8;
+/**
+ * Il mana di chi gioca per secondo al suo primo turno, invece di 1, una volta sola: dal turno dopo
+ * segue la curva come chi comincia (brief del gameplay nuovo, §9, scelto l'08/12/2026). Con gli
+ * attacchi gratis chi comincia arrivava per primo ai 2 mana della prima evoluzione, faceva il primo
+ * KO quasi tre volte su quattro e vinceva il 66% dei duelli fra i mazzi iniziali e il 77% nelle
+ * coppie di vie. «Nessuno attacca nel 1° giro» lo portava al 76% e all'82%: toglieva a chi gioca
+ * per secondo proprio il colpo che gli restava. Con 2 mana subito evolve anche lui al primo turno.
+ *
+ * Così, con l'Utility a 10 PV in più (`PV_FORME`), chi comincia vince il 46% fra i mazzi iniziali,
+ * il 60% nelle coppie di vie e il 53% nelle palestre (semi dei test). Nelle vie resta sul bordo: ai
+ * 4 mana della fase 2 chi comincia arriva ancora per primo, e lì i duelli durano quasi 8 giri.
+ */
+export const MANA_PRIMO_TURNO_SECONDO = 2;
 export const COSTO_RITIRATA = 1;
 export const MOLTIPLICATORE_DEBOLEZZA = 2;
 /** Quanto toglie la resistenza. Il brief (§15) pensa a 30 se coi PV nuovi 20 si sente poco. */
@@ -67,11 +80,19 @@ export const COSTO_EVOLUZIONE = { fase1: 2, fase2: 4, salto: 6 } as const;
  * dei duelli contro l'Aggro e contro l'Utility (stesso mazzo, IA a via fissa, brief §14), e i
  * duelli fra due muri arrivavano a mazzo vuoto. La Corazza e il Rigenera a 20 invece di 30 non
  * spostavano quasi niente: il vantaggio era nei PV.
+ *
+ * L'Utility è salita di 10 in tutte e due le fasi (da 100–130 e 170–200) coi 2 mana al primo turno
+ * di chi gioca per secondo (brief del gameplay nuovo, §9). Finché chi comincia vinceva il 77% delle
+ * coppie di vie, chi cominciava contava più della via; sceso al 58%, l'Utility perdeva il 64%
+ * contro l'Aggro e il 63% contro il Control. I suoi danni erano già in cima alla fascia, e coi danni
+ * del Control più bassi Brunilde scendeva sotto il 15% del test dell'avventura, perché a perdere
+ * colpi erano anche i mazzi iniziali. Coi PV le coppie stanno fra il 49 e il 54% e l'avventura non
+ * si sposta. L'Utility resta a metà fra Aggro e Control, come vuole il brief delle vie.
  */
 export const PV_FORME: Record<Via, { 1: [number, number]; 2: [number, number] }> = {
   aggro: { 1: [80, 110], 2: [140, 170] },
   control: { 1: [130, 160], 2: [190, 230] },
-  utility: { 1: [100, 130], 2: [170, 200] },
+  utility: { 1: [110, 140], 2: [180, 210] },
 };
 /** I PV delle basi vanno da qui a qui: servono a mettere ogni forma al suo posto nella fascia. */
 export const PV_BASI: [number, number] = [50, 90];
