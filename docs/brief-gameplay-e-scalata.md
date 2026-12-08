@@ -823,8 +823,9 @@ commenti sbagliati.*
   2 e da 4, l'avversario fa quella da 4 e la carta, 5 mana, non quella da 2 e la carta, 3). Tutte e
   due ignoravano la fase 2 in un turno, e la seconda revisione l'ha trovato: la ricerca sulle
   combinazioni copre l'ordine e i due passi. Scartata anche la crescita più alta su tutte le
-  combinazioni, senza la regola delle evoluzioni prima: a 6 mana con due basi e la mano piena il
-  Peso varrebbe 1 (un'evoluzione e tre carte) invece di 2, ma col Peso si evolve lo stesso.
+  combinazioni, senza la regola delle evoluzioni prima: a 6 mana con due basi e cinque carte in
+  mano il Peso varrebbe 0 (sei carte, con quella che pescherà, e nessuna evoluzione) invece di 2,
+  ma col Peso si evolve lo stesso.
 - **Le proprietà, a tappeto.** Su tutti i casi fino a 4 creature, 12 mana e 10 carte `cresce` dà
   quello che dà un conto a forza bruta scritto a parte, non scende quando il mana sale e non sale
   col Peso, e `manaPerso` non è mai negativa. Vale col Peso a 1; a 2 non più (con una base, 3 a 3

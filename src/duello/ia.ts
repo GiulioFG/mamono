@@ -202,7 +202,8 @@ function crescita(s: StatoDuello, lato: Lato): { carte: number; strade: number[]
  * creature con 4 scelte: 256), e tiene la più alta fra quelle che non lasciano pagabile un altro
  * passo a nessuno: le evoluzioni vengono prima delle carte, perché valgono più di una carta
  * qualunque, e col Peso si evolve lo stesso, buttando il di più. Senza quella regola, a 6 mana con
- * due basi e la mano piena, il Peso varrebbe 1 (un'evoluzione e tre carte) invece di 2.
+ * due basi e cinque carte in mano, il Peso varrebbe 0 (sei carte, con quella che pescherà, e
+ * nessuna evoluzione) invece di 2.
  *
  * Prima delle combinazioni prendeva una forma per creatura, dalla più cara (la revisione della fase
  * 1 la proponeva dalla più economica): la ricerca copre tutte e due le scelte, e anche i due passi.
