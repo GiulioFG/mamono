@@ -4,13 +4,15 @@ import { evoluzioniDi, forma, idRisveglio } from "../src/carte/forme.ts";
 import { MAZZI_INIZIALI } from "../src/carte/mazzi.ts";
 import type { CartaAiuto } from "../src/carte/modello.ts";
 import { TETTO_BONUS, TURNO_ARRIVO_EVENTO } from "../src/carte/numeri.ts";
-import { CAMPI_NASCOSTI_ALL_IA } from "../src/duello/ia.ts";
+import { CAMPI_NASCOSTI_ALL_IA, modificheViste, mossaIA, preparaIA } from "../src/duello/ia.ts";
 import {
   basiInMano,
   bersagliAiuto,
   calcolaColpo,
+  chiTocca,
   costoMossa,
   costoRitirata,
+  dannoAtteso,
   esegui,
   nuovoDuello,
   possibili,
@@ -18,12 +20,13 @@ import {
   pvMassimi,
   pvRimasti,
   type Azione,
+  type Lato,
   type Modifiche,
   type StatoDuello,
   type Voce,
 } from "../src/duello/regole.ts";
 import { TIPI, type Tipo } from "../src/motore/tipi.ts";
-import { aggiungiStelle, modificheDi, stelleDelDuello, type Equipaggiamento } from "../src/scalata/modifiche.ts";
+import { aggiungiStelle, modificheDi, potenziabile, stelleDelDuello, testoPotenziamento, type Equipaggiamento } from "../src/scalata/modifiche.ts";
 import { NINNOLI } from "../src/scalata/ninnoli.ts";
 import { AIUTI_POTENZIATI, DANNO_PER_STELLA, MANA_ALBA, PV_POTENZIAMENTO, STELLE_MASSIME } from "../src/scalata/numeri.ts";
 import { giocaDuello, inGioco, tavolo } from "./scalata-aiuto.ts";
@@ -86,14 +89,14 @@ describe("i ninnoli nel duello", () => {
     const senza = tavolo(opzioni);
     expect(possibili(senza, 0).some((m) => m.a === "ritirata")).toBe(false);
     const s = tavolo({ ...opzioni, mio: inGioco("favillo"), panchinaMia: [inGioco("scattino")], modifiche: mie({ ninnoli: ["sandali"] }) });
-    expect(costoRitirata(s, s.turno, 0)).toBe(0);
-    expect(costoRitirata(s, s.turno, 1)).toBe(1);
+    expect(costoRitirata(s, 0)).toBe(0);
+    expect(costoRitirata(s, 1)).toBe(1);
     const dopo = esegui(s, 0, { a: "ritirata", panchina: 0 });
     expect(dopo.giocatori[0].attiva!.carta).toBe("scattino");
     expect(dopo.giocatori[0].mana).toBe(0);
   });
 
-  it("il Fischio: la base cercata è sempre nella mano iniziale, e il mazzo non si accorcia", () => {
+  it("il Sonaglio: la base cercata è sempre nella mano iniziale, e il mazzo non si accorcia", () => {
     const mazzo = MAZZI_INIZIALI[1].carte;
     let senzaInMano = 0;
     for (let seme = 1; seme <= 40; seme++) {
@@ -105,11 +108,29 @@ describe("i ninnoli nel duello", () => {
       expect(g.mano.length + g.mazzo.length + g.premi.length).toBe(mazzo.length);
       expect(s.registro.some((v) => v.lato === 0 && /rimescolato/.test(v.testo))).toBe(false);
     }
-    // Senza il Fischio la stessa carta manca spesso: il ninnolo cambia davvero qualcosa.
+    // Senza il Sonaglio la stessa carta manca spesso: il ninnolo cambia davvero qualcosa.
     expect(senzaInMano).toBeGreaterThan(20);
-    // Una base che non è nel mazzo: si prende la prima base del mazzo mescolato.
-    const s = nuovoDuello({ seme: 3, mazzi: [mazzo, mazzo], nomi: ["Tu", "Rino"], modifiche: [{ cercaBase: "favillo" }, {}] });
-    expect(s.giocatori[0].mano.some(eBase)).toBe(true);
+  });
+
+  it("il Sonaglio con una carta che non va (non nel mazzo, o non una base): la prima base del mazzo mescolato", () => {
+    // Un mazzo con una base sola: «la prima base del mazzo mescolato» è lei, sempre. Senza il
+    // Sonaglio arriva in mano una volta su quattro, e gli altri duelli cominciano rimescolando.
+    const mazzo = ["felcina", ...ID_AIUTI.slice(0, 15)];
+    const rimescola = (s: StatoDuello) => s.registro.some((v) => v.lato === 0 && /rimescolato/.test(v.testo));
+    let rimescolatiSenza = 0;
+    for (let seme = 1; seme <= 40; seme++) {
+      const opzioni = { seme, mazzi: [mazzo, MAZZI_INIZIALI[0].carte] as [string[], string[]], nomi: ["Tu", "Rino"] as [string, string] };
+      if (rimescola(nuovoDuello(opzioni))) rimescolatiSenza++;
+      // «favillo» non è nel mazzo, il Taccuino non è una base, «non-esiste» non è una carta.
+      for (const cercata of ["favillo", "taccuino", "non-esiste"]) {
+        const s = nuovoDuello({ ...opzioni, modifiche: [{ cercaBase: cercata }, {}] });
+        const g = s.giocatori[0];
+        expect(g.mano, `${cercata}, seme ${seme}`).toContain("felcina");
+        expect(rimescola(s)).toBe(false);
+        expect(g.mano.length + g.mazzo.length + g.premi.length).toBe(mazzo.length);
+      }
+    }
+    expect(rimescolatiSenza).toBeGreaterThan(20);
   });
 
   it("i sei ninnoli per tipo: 10 danni in più alle creature di quel tipo, e alle altre no", () => {
@@ -154,6 +175,21 @@ describe("i ninnoli nel duello", () => {
     const dopo = esegui(s, 0, { a: "evolvi", posto: "attiva", forma: forma1 });
     expect(dopo.giocatori[0].attiva!.pvInPiu).toBe(20);
     expect(pvMassimi(dopo.giocatori[0].attiva!)).toBe(forma(forma1).pv + 20);
+  });
+
+  it("cambiando forma non si va mai KO: i danni restano sotto i PV della forma nuova", () => {
+    // Una base con 100 PV in più (nessun ninnolo li dà così alti: è il caso limite) e 140 danni
+    // si evolve in una forma che non ne ha.
+    const forma1 = evoluzioniDi("favillo")[0];
+    expect(forma(forma1).pv).toBeLessThan(150);
+    const s = tavolo({ mio: inGioco("favillo", 140, 100), suo: inGioco("tizzone"), modifiche: [{ pvBasi: 100 }, {}] });
+    const ig = esegui(s, 0, { a: "evolvi", posto: "attiva", forma: forma1 }).giocatori[0].attiva!;
+    expect(ig.carta).toBe(forma1);
+    expect(ig.danni).toBe(forma(forma1).pv - 10);
+    expect(pvRimasti(ig)).toBe(10);
+    // Senza modifiche i danni restano quelli di prima.
+    const normale = tavolo({ mio: inGioco("favillo", 50), suo: inGioco("tizzone"), modifiche: null });
+    expect(esegui(normale, 0, { a: "evolvi", posto: "attiva", forma: forma1 }).giocatori[0].attiva!.danni).toBe(50);
   });
 
   it("il Cuore e l'Artiglio del compagno: PV e danni in più al compagno, in tutte le sue forme", () => {
@@ -273,8 +309,24 @@ describe("i potenziamenti nel duello", () => {
     }
   });
 
-  it("c'è un potenziamento per ognuno degli aiuti, e nessuno per altro", () => {
-    expect(Object.keys(AIUTI_POTENZIATI).sort()).toEqual([...ID_AIUTI].sort());
+  it("lo sconto solo dai 2 mana in su: gli aiuti da 1 mana senza un numero non si potenziano (D3)", () => {
+    const daUno = ["bussola", "fischietto", "erbe", "ancora", "amuleto"];
+    for (const id of daUno) {
+      expect(carta(id).costo, id).toBe(1);
+      expect(potenziabile(id), id).toBe(false);
+      expect(() => testoPotenziamento(id)).toThrow(/non si potenzia/);
+    }
+    // Gli altri aiuti hanno tutti un potenziamento, e nessun'altra carta ne ha uno di questo elenco.
+    expect([...Object.keys(AIUTI_POTENZIATI), ...daUno].sort()).toEqual([...ID_AIUTI].sort());
+    for (const [id, p] of Object.entries(AIUTI_POTENZIATI)) {
+      expect(potenziabile(id), id).toBe(true);
+      expect(testoPotenziamento(id)).toMatch(/\+/);
+      if (p.sconto) expect(carta(id).costo, id).toBeGreaterThanOrEqual(2);
+    }
+    // Le 8 col numero alzato restano quelle di prima.
+    expect(Object.keys(AIUTI_POTENZIATI).filter((id) => AIUTI_POTENZIATI[id].numero !== undefined).sort()).toEqual(
+      ["borraccia", "fionda", "fonte", "lente", "rete", "taccuino", "tamburo", "zaino"],
+    );
   });
 });
 
@@ -345,18 +397,90 @@ describe("il duello dell'avventura non cambia", () => {
     for (const campo of ['"modifiche"', '"pvInPiu"', '"causa"']) expect(testo).not.toContain(campo);
   });
 
-  it("le modifiche sono pubbliche: l'IA le legge, la vista non le toglie", () => {
+  it("delle modifiche dell'avversario l'IA vede solo quello che è sul tavolo", () => {
+    // Le modifiche restano nello stato che l'IA legge: è la vista a toglierne una parte.
     expect(CAMPI_NASCOSTI_ALL_IA.has("modifiche")).toBe(false);
+    const evoluta = evoluzioniDi("favillo")[0];
+    const m: Modifiche = {
+      pvBasi: 20,
+      ritirataGratis: true,
+      dannoTipo: { brace: 10 },
+      cercaBase: "cenerino",
+      pvCarta: { favillo: 20, scattino: 20, cenerino: 20 },
+      dannoCarta: { favillo: 30, nembino: 10 },
+      aiuti: { taccuino: { numero: 3 }, rete: { numero: 3 } },
+    };
+    const s = tavolo({ mio: inGioco(evoluta), suo: inGioco("tizzone"), panchinaMia: [inGioco("scattino")], manoMia: ["cenerino", "rete"], modifiche: [m, {}] });
+    s.giocatori[0].scarti = ["taccuino"];
+    // In campo Favillo (evoluta) e Scattino, negli scarti il Taccuino; in mano Cenerino e la Rete,
+    // Nembino nel mazzo. La base cercata non si vede mai.
+    expect(modificheViste(s, 0)).toEqual({
+      pvBasi: 20,
+      ritirataGratis: true,
+      dannoTipo: { brace: 10 },
+      pvCarta: { favillo: 20, scattino: 20 },
+      dannoCarta: { favillo: 30 },
+      aiuti: { taccuino: { numero: 3 } },
+    });
+    // Le proprie modifiche l'IA le vede intere, e uno stato senza modifiche resta senza.
+    expect(modificheViste(tavolo({ mio: inGioco("favillo"), suo: inGioco("tizzone"), modifiche: null }), 0)).toEqual({});
   });
 
-  it("l'IA gioca duelli interi con le modifiche da tutte e due le parti, ai livelli 2 e 3", () => {
-    const ricche = modificheDi(
-      equip({ ninnoli: NINNOLI.map((n) => n.id), potenziate: [...MAZZI_INIZIALI[0].carte], stelle: { favillo: 2, scattino: 1 } }),
-    );
+  /**
+   * Le modifiche del lato 0 come le darebbe la run: tutti i ninnoli, ogni carta potenziabile del
+   * mazzo, stelle a qualche carta, e la base cercata.
+   */
+  function ricche(mazzo: readonly string[]): Modifiche {
+    return modificheDi(equip({ ninnoli: NINNOLI.map((n) => n.id), potenziate: mazzo.filter(potenziabile), stelle: { favillo: 2, scattino: 1 }, baseCercata: "scattino" }));
+  }
+
+  it("con le modifiche da tutte e due le parti l'IA prevede i colpi che le regole fanno, ai livelli 2 e 3", () => {
+    const mazzo = MAZZI_INIZIALI[0].carte;
+    let attacchi = 0;
     for (const [seme, livello] of [[3, 2], [4, 2], [5, 3]] as const) {
-      const s = nuovoDuello({ seme, mazzi: [MAZZI_INIZIALI[0].carte, MAZZI_INIZIALI[0].carte], nomi: ["A", "B"], modifiche: [ricche, ricche] });
-      const fine = giocaDuello(s, { livello, piano: "control" }, livello);
-      expect(fine.fase).toBe("fine");
+      let s = nuovoDuello({ seme, mazzi: [mazzo, mazzo], nomi: ["A", "B"], modifiche: [ricche(mazzo), ricche(mazzo)] });
+      s = preparaIA(preparaIA(s, 0, livello), 1, livello);
+      for (let passi = 0; passi < 400 && s.fase !== "fine"; passi++) {
+        const l = chiTocca(s);
+        const az = mossaIA(s, l, livello, "control");
+        if (az.a === "attacca" && az.bersaglio === undefined) {
+          // Il colpo come lo conta l'IA, sulla sua vista delle modifiche dell'altro: è quello che
+          // il registro scrive subito dopo l'attacco.
+          const altro = (1 - l) as Lato;
+          const vista: [Modifiche, Modifiche] = [s.modifiche![0], s.modifiche![1]];
+          vista[altro] = modificheViste(s, altro);
+          const previsto = dannoAtteso({ ...s, modifiche: vista }, l);
+          const dopo = esegui(s, l, az);
+          const fatto = dopo.registro.slice(s.registro.length).find((v) => v.v === "danno" && v.lato === altro);
+          if (fatto?.v === "danno") {
+            attacchi++;
+            expect(fatto.quanto, `seme ${seme}, turno ${s.turno}`).toBe(previsto);
+          }
+          s = dopo;
+        } else s = esegui(s, l, az);
+      }
+      expect(s.fase).toBe("fine");
     }
+    expect(attacchi).toBeGreaterThan(10);
+  });
+
+  it("l'IA non sa cosa c'è nel mazzo e in mano all'avversario: quello che non si vede non cambia le sue mosse", () => {
+    const mazzo = MAZZI_INIZIALI[0].carte;
+    // Le stesse modifiche, con la base cercata e i potenziamenti delle carte che non si vedono
+    // tolti: l'IA (lato 1) deve fare le stesse mosse.
+    let s = nuovoDuello({ seme: 21, mazzi: [mazzo, MAZZI_INIZIALI[1].carte], nomi: ["A", "B"], modifiche: [ricche(mazzo), {}] });
+    s = preparaIA(preparaIA(s, 0, 2), 1, 2);
+    let confronti = 0;
+    for (let passi = 0; passi < 300 && s.fase !== "fine"; passi++) {
+      const l = chiTocca(s);
+      const az = mossaIA(s, l, 2);
+      if (l === 1) {
+        const ridotte: [Modifiche, Modifiche] = [modificheViste(s, 0), {}];
+        expect(mossaIA({ ...s, modifiche: ridotte }, 1, 2), `turno ${s.turno}`).toEqual(az);
+        confronti++;
+      }
+      s = esegui(s, l, az);
+    }
+    expect(confronti).toBeGreaterThan(10);
   });
 });

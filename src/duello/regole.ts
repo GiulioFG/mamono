@@ -396,8 +396,11 @@ export interface StatoDuello extends ConSeme {
    * Le modifiche della Scalata, una per lato (brief §8.1): ninnoli, potenziamenti e stelle dei
    * veterani già tradotti in numeri (`Modifiche`). Ci sono solo nei duelli della Scalata: senza,
    * lo stato è quello di prima campo per campo, e il duello dell'avventura resta identico, stesso
-   * registro a parità di seme. Sono pubbliche come l'evento annunciato (i ninnoli e le stelle si
-   * vedono sul tavolo): `vistaIA` non le toglie, e l'IA le legge con le stesse funzioni delle regole.
+   * registro a parità di seme. Non sono pubbliche per intero: quello che riguarda carte che si
+   * vedono (in campo, negli scarti) e i numeri di tutto il lato sì, come l'evento annunciato; la
+   * base che il Sonaglio cerca e i potenziamenti di carte ancora nel mazzo o in mano no.
+   * `vistaIA` (in `ia.ts`) toglie all'IA quello che dell'avversario non si vede, e l'IA legge il
+   * resto con le stesse funzioni delle regole.
    */
   modifiche?: [Modifiche, Modifiche];
 }
@@ -856,7 +859,9 @@ export function nuovoDuello(o: OpzioniDuello): StatoDuello {
     const cercata = o.modifiche?.[l].cercaBase;
     if (cercata !== undefined) {
       const k = eBase(cercata) && g.mazzo.includes(cercata) ? g.mazzo.indexOf(cercata) : g.mazzo.findIndex(eBase);
-      g.mazzo.unshift(...g.mazzo.splice(k, 1));
+      // Una base c'è sempre (il controllo qui sopra), ma con k = -1 lo splice prenderebbe l'ultima
+      // carta del mazzo, base o no: meglio non cercare niente che cercare la carta sbagliata.
+      if (k >= 0) g.mazzo.unshift(...g.mazzo.splice(k, 1));
     }
     g.mano = g.mazzo.splice(0, MANO_INIZIALE);
     while (!g.mano.some(eBase)) {
@@ -1746,9 +1751,11 @@ function giocaAiuto(s: StatoDuello, lato: Lato, mano: number, b: Bersaglio | und
  * Il resto non cambia: sempre una per turno, e Radici e Sonno la bloccano ancora (`possibili`).
  * Esportata per lo schermo, che scrive il costo nei menu e lo toglie dal mana mentre rigioca.
  * `lato` è chi si ritira: nella Scalata un ninnolo la rende gratis (`ritirataGratis`). Visto che
- * la ritirata è una per turno, «la prima ritirata di ogni turno gratis» del brief è questa.
+ * la ritirata è una per turno, «la prima ritirata di ogni turno gratis» del brief è questa. Il lato
+ * si passa sempre: ripiegare su chi è di turno dava il costo sbagliato a chi lo chiedeva per
+ * l'altro (la carta dell'avversario disegnata nel tuo turno, per esempio).
  */
-export function costoRitirata(s: StatoDuello, turno = s.turno, lato: Lato = s.diTurno): number {
+export function costoRitirata(s: StatoDuello, lato: Lato, turno = s.turno): number {
   if (s.modifiche?.[lato].ritirataGratis) return 0;
   return eventoInVigore(s, "burrasca", turno) ? 0 : COSTO_RITIRATA;
 }
@@ -1763,7 +1770,7 @@ export function costoMossa(s: StatoDuello, lato: Lato, az: Azione): number {
     case "evolvi":
       return costoEvolvere(s, lato, prendi(g, az.posto)!.carta, az.forma);
     case "ritirata":
-      return costoRitirata(s, s.turno, lato);
+      return costoRitirata(s, lato);
     case "attacca":
     case "passa":
     case "promuovi":
@@ -1822,7 +1829,7 @@ export function possibili(s: StatoDuello, lato: Lato): Azione[] {
   }
 
   const att = g.attiva;
-  if (att && puoRitirarsi(s, att) && !s.ritirataFatta && g.panchina.length && g.mana >= costoRitirata(s, s.turno, lato)) {
+  if (att && puoRitirarsi(s, att) && !s.ritirataFatta && g.panchina.length && g.mana >= costoRitirata(s, lato)) {
     g.panchina.forEach((_, panchina) => fuori.push({ a: "ritirata", panchina }));
   }
   if (att && puoMuoversi(att) && puoAttaccareOra(s) && s.giocatori[altro(lato)].attiva) {
@@ -1869,6 +1876,12 @@ export function esegui(s0: StatoDuello, lato: Lato, az: Azione): StatoDuello {
       const da = ig.carta;
       ig.carta = az.forma;
       segnaPvInPiu(s, lato, ig);
+      // Come nella Regressione: mai KO cambiando forma. Senza modifiche non scatta mai (ogni forma
+      // ha più PV di quella da cui viene), e oggi nemmeno nella Scalata: col salto più piccolo
+      // (30 PV) e la Scorza (20 PV alle basi) restano 10 PV di margine. Ma i PV in più delle basi
+      // e delle evolute sono numeri separati: se un ritocco li avvicinasse, una base piena di danni
+      // si evolverebbe in una forma con meno PV dei danni addosso, KO senza un colpo.
+      ig.danni = Math.min(ig.danni, pvMassimi(ig) - 10);
       ig.entrataAlTurno = s.turno;
       ig.veleno = false;
       ig.stato = null;

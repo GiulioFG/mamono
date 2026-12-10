@@ -48,6 +48,11 @@ export interface Ordini {
   membri: string[];
 }
 
+/**
+ * Gli ordini di una run nuova, col caso della run: `isole` boss diversi, e maestri e membri
+ * mescolati tutti. Consuma il caso, quindi conta dove `nuovaRun` la chiama: spostarla cambierebbe
+ * la run che esce da ogni seme (non quelle già salvate, che gli ordini li tengono dentro).
+ */
 export function ordiniDellaRun(caso: ConSeme, isole: number): Ordini {
   return {
     boss: mescola(caso, [...BOSS]).slice(0, isole),

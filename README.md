@@ -346,7 +346,7 @@ src/
     run.ts        una run dal suo seme: tappe, duelli, offerte, mercante, sorprese, fine; vive in Partita.scalata
     mappa.ts, sfidanti.ts, mazzo.ts   le tre isole a bivi; chi sfidi e come cresce; il mazzo del compagno
     ninnoli.ts, modifiche.ts          i ninnoli; cosa ninnoli, potenziamenti e stelle cambiano nel duello
-    scalata.ts    quando si apre, come comincia una run e come si riscuote
+    scalata.ts    quando si apre, come comincia una run, come si riscuote o si abbandona
     numeri.ts     i numeri della Scalata da tarare (quelli del duello restano in carte/numeri.ts)
   asset/        il sistema di sostituzione:
     catalogo.ts   le 252 voci sostituibili, forme e risvegliate comprese, con cartelle, formati e misure (puro: lo usa anche lo script)

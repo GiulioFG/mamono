@@ -271,7 +271,7 @@ export function applicaVoce(vista: StatoDuello, voce: Voce, mossa: Mossa | null)
       g.panchina[i] = vecchia;
       if (az?.a === "ritirata" && dalla) {
         vista.ritirataFatta = true;
-        spesa(g, costoRitirata(vista));
+        spesa(g, costoRitirata(vista, l));
       }
       break;
     }
@@ -1286,7 +1286,7 @@ export function rilasciPanchina(s: StatoDuello, lato: Lato, panchina: number): R
   for (const m of possibili(s, lato)) {
     if (m.a === "promuovi" && m.panchina === panchina) return [{ approdo: { su: "attiva" }, azione: m, testo: `${nome} entra in campo` }];
     if (m.a === "ritirata" && m.panchina === panchina) {
-      return [{ approdo: { su: "attiva" }, azione: m, testo: `Ritirata: entra ${nome} · ${costoRitirata(s) ? `${costoRitirata(s)} mana` : "gratis"}` }];
+      return [{ approdo: { su: "attiva" }, azione: m, testo: `Ritirata: entra ${nome} · ${costoRitirata(s, lato) ? `${costoRitirata(s, lato)} mana` : "gratis"}` }];
     }
   }
   return [];
@@ -1390,7 +1390,7 @@ export function opzioneRitirata(s: StatoDuello, lato: Lato): OpzioneRitirata | n
   const g = s.giocatori[lato];
   const att = g.attiva;
   if (!att) return null;
-  const costo = costoRitirata(s);
+  const costo = costoRitirata(s, lato);
   const mosse = possibili(s, lato)
     .filter((m): m is Extract<Azione, { a: "ritirata" }> => m.a === "ritirata")
     .map((m) => {

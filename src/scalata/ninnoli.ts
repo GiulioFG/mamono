@@ -12,10 +12,11 @@ import { DANNO_NINNOLO_TIPO, DANNO_ARTIGLIO, MANA_ALBA, PV_CUORE, PV_NINNOLO } f
  * legge quelle. Come le Quote, nessuno tocca le tue regole fisse (20 carte, 3 premi, i costi delle
  * evoluzioni): per questo non ce n'è uno che fa evolvere per meno.
  *
- * Quelli del brief sono l'Alba, la Corteccia, i sei per tipo, i Sandali e il Fischio. Gli altri
- * quattro sono aggiunti nello stesso spirito (un numero, nessuna regola nuova): la Scorza è la
- * Corteccia per le basi, lo Stendardo i sei per tipo tutti insieme, e due ninnoli del compagno,
- * che è l'unica carta che resta nel mazzo per tutta la run.
+ * Quelli del brief sono l'Alba, la Corteccia, i sei per tipo, i Sandali e il Sonaglio (nel brief è
+ * quello con cui «cerchi una base nel mazzo»; si chiamava Fischio, e si confondeva col Fischietto).
+ * Gli altri quattro sono aggiunti nello stesso spirito (un numero, nessuna regola nuova): la Scorza
+ * è la Corteccia per le basi, lo Stendardo i sei per tipo tutti insieme, e due ninnoli del
+ * compagno, che è l'unica carta che resta nel mazzo per tutta la run.
  */
 export interface Ninnolo {
   id: string;
@@ -24,7 +25,7 @@ export interface Ninnolo {
   /** I rari si trovano dopo il miniboss e il boss, e costano di più al mercante. */
   rarita: "comune" | "raro";
   /**
-   * Aggiunge a `m` quello che il ninnolo fa. `run` dà il compagno e la base che il Fischio
+   * Aggiunge a `m` quello che il ninnolo fa. `run` dà il compagno e la base che il Sonaglio
    * cerca. I numeri si sommano: due ninnoli che danno danni allo stesso tipo fanno la somma, dentro
    * il tetto dei bonus che il duello applica da sé.
    */
@@ -75,8 +76,10 @@ export const NINNOLI: Ninnolo[] = [
     },
   },
   {
-    id: "fischio",
-    nome: "Fischio",
+    // Si chiamava Fischio: troppo vicino al Fischietto, l'aiuto che scambia l'attiva (revisione
+    // del passo A). Il Sonaglio chiama a sé una base, e nessun'altra carta o effetto si chiama così.
+    id: "sonaglio",
+    nome: "Sonaglio",
     testo: "All'inizio di ogni duello cerchi una base nel mazzo: è una delle 5 carte della mano iniziale.",
     rarita: "comune",
     applica: (m, run) => {
@@ -129,12 +132,14 @@ export const NINNOLI: Ninnolo[] = [
 
 const PER_ID = new Map(NINNOLI.map((n) => [n.id, n]));
 
+/** Il ninnolo `id`; lancia se non esiste (un id che arriva da fuori si controlla con `eNinnolo`). */
 export function ninnolo(id: string): Ninnolo {
   const n = PER_ID.get(id);
   if (!n) throw new Error(`Ninnolo sconosciuto: ${id}`);
   return n;
 }
 
+/** `id` è un ninnolo che esiste? Per quello che arriva da fuori: il salvataggio, `runValida`. */
 export function eNinnolo(id: unknown): id is string {
   return typeof id === "string" && PER_ID.has(id);
 }

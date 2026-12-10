@@ -1,9 +1,10 @@
 import { avversario, REGIONI_CON_PALESTRE } from "../avventura/avversari.ts";
+import { inVendita, PREZZI } from "../avventura/economia.ts";
 import { dai, type Partita } from "../avventura/partita.ts";
 import type { SerieBusta } from "../carte/buste.ts";
 import { casuale } from "../motore/casuale.ts";
 import { basiDellAlbum } from "./mazzo.ts";
-import { nuovaRun, runValida, type Run } from "./run.ts";
+import { conchiglieDellaRun, nuovaRun, runValida, type Run } from "./run.ts";
 import { BOSS } from "./sfidanti.ts";
 
 /**
@@ -34,11 +35,14 @@ export function compagniPossibili(p: Pick<Partita, "collezione">): string[] {
 /**
  * Comincia una run col compagno `compagno`. Il seme della run esce dal dado della partita, come
  * quello di ogni duello: una partita salvata e ricaricata comincia la stessa run. Lancia se la
- * Scalata è chiusa, se una run è già in corso o se il compagno non è una base della collezione.
+ * Scalata è chiusa, se c'è ancora una run (in corso, o finita e non riscossa: il messaggio dice
+ * quale delle due, perché la cosa da fare è diversa) o se il compagno non è una base della
+ * collezione.
  */
 export function iniziaScalata(p0: Partita, compagno: string): Partita {
   const aperta = scalataAperta(p0);
   if (!aperta.si) throw new Error(aperta.perche);
+  if (p0.scalata?.fase.f === "fine") throw new Error("La Scalata di prima è finita: riscuotila prima di cominciarne un'altra.");
   if (p0.scalata) throw new Error("Una Scalata è già in corso.");
   const p = structuredClone(p0);
   const seme = Math.floor(casuale(p) * 2 ** 31);
@@ -54,15 +58,42 @@ export function salvaScalata(p0: Partita, run: Run): Partita {
 }
 
 /**
- * Chiude una run finita: le Conchiglie e, se l'hai vinta, la busta, che va fra quelle da aprire
- * dalla Bottega (`dai`): `busta` lo dice a chi mostra il riepilogo, non va aperta di nuovo. Poi
- * la Scalata è libera per un'altra run. Lancia se la run non è finita.
+ * La busta di una run vinta: la più cara che la Bottega vende adesso (`inVendita`, la stessa
+ * regola del negozio), quindi la Corona solo col Faro aperto. L'ha deciso l'utente dopo la
+ * revisione del passo A (brief §16, D2); prima era sempre una Corona. Si sceglie quando la run si
+ * riscuote, non quando finisce: conta la partita di quel momento. Se la Bottega non vende ancora
+ * niente (non succede: la Scalata si apre dopo un campione, quindi un mazzo c'è), la più economica.
+ */
+export function bustaDellaVittoria(p: Pick<Partita, "sigilli" | "storia">): SerieBusta {
+  const serie = (Object.keys(PREZZI) as SerieBusta[]).sort((a, b) => PREZZI[b] - PREZZI[a]);
+  return serie.find((s) => inVendita(p, s).si) ?? serie[serie.length - 1];
+}
+
+/**
+ * Chiude una run finita: le Conchiglie e, se l'hai vinta, la busta (`bustaDellaVittoria`), che va
+ * fra quelle da aprire dalla Bottega (`dai`): `busta` lo dice a chi mostra il riepilogo, non va
+ * aperta di nuovo. Poi la Scalata è libera per un'altra run. Lancia se la run non è finita.
  */
 export function riscuotiScalata(p0: Partita): { partita: Partita; conchiglie: number; busta: SerieBusta | null } {
   const r = p0.scalata;
   if (!r || r.fase.f !== "fine") throw new Error("Non c'è una Scalata finita da riscuotere.");
-  const { conchiglie, busta } = r.fase;
+  const { conchiglie, vinta } = r.fase;
+  const busta = vinta ? bustaDellaVittoria(p0) : null;
   const p = dai(p0, { conchiglie, buste: busta ? [busta] : [] });
   p.scalata = null;
   return { partita: p, conchiglie, busta };
+}
+
+/**
+ * Lascia la run dov'è e la chiude come persa: le Conchiglie dei duelli già fatti
+ * (`conchiglieDellaRun` sul diario), niente busta. Serve allo schermo per il tasto «abbandona»,
+ * anche a metà di un duello (che non conta: nel diario ci sono solo quelli finiti). Una run già
+ * finita si riscuote com'è, vinta compresa. Lancia se non c'è una run.
+ */
+export function abbandonaScalata(p0: Partita): { partita: Partita; conchiglie: number; busta: SerieBusta | null } {
+  const r = p0.scalata;
+  if (!r) throw new Error("Non c'è una Scalata da abbandonare.");
+  if (r.fase.f === "fine") return riscuotiScalata(p0);
+  const persa: Run = { ...r, fase: { f: "fine", vinta: false, conchiglie: conchiglieDellaRun(r.diario, false) } };
+  return riscuotiScalata({ ...p0, scalata: persa });
 }

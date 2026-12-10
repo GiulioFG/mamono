@@ -1,4 +1,3 @@
-import type { SerieBusta } from "../carte/buste.ts";
 import type { AiutoPotenziato } from "../duello/regole.ts";
 
 /**
@@ -79,11 +78,16 @@ export const PREZZI_MERCANTE = {
  */
 export const PV_POTENZIAMENTO = 20;
 /**
- * Gli aiuti potenziati, uno per aiuto. Dove l'aiuto ha un numero che fa il suo lavoro, il
- * potenziamento lo alza (Taccuino+ e Borraccia+ sono gli esempi del brief); dove il numero non c'è
- * (Bussola, Fischietto, Esca…) o alzarlo non servirebbe (lo Scudo toglie già `TETTO_RIDUZIONI`), o
- * renderebbe una carta da blocco troppo forte (Sabbia e Nebbia, che tolgono all'avversario), costa
- * un mana in meno. Mai sotto 0, e mai una carta gratis che pesca: il Taccuino resta a 1.
+ * Gli aiuti potenziati. Dove l'aiuto ha un numero che fa il suo lavoro, il potenziamento lo alza
+ * (Taccuino+ e Borraccia+ sono gli esempi del brief); dove il numero non c'è (Esca, Seme, Ricordo…)
+ * o alzarlo non servirebbe (lo Scudo toglie già `TETTO_RIDUZIONI`), o renderebbe una carta da
+ * blocco troppo forte (Sabbia e Nebbia, che tolgono all'avversario), costa un mana in meno. Mai una
+ * carta gratis che pesca: il Taccuino resta a 1.
+ *
+ * Lo sconto vale solo per gli aiuti da 2 mana in su: decisione dell'utente dopo la revisione del
+ * passo A. Bussola, Fischietto, Erbe, Ancora e Amuleto costano 1 e uno sconto li renderebbe
+ * gratis, quindi non si potenziano: non sono in questo elenco, e offerte e mercante non li
+ * propongono mai (`potenziabile`). Gli aiuti da 1 mana che restano hanno un numero da alzare.
  */
 export const AIUTI_POTENZIATI: Record<string, AiutoPotenziato> = {
   taccuino: { numero: 3 },
@@ -95,11 +99,6 @@ export const AIUTI_POTENZIATI: Record<string, AiutoPotenziato> = {
   tamburo: { numero: 40 },
   /** Il mana in meno nel turno dopo: 1 invece di 2. */
   fonte: { numero: 1 },
-  bussola: { sconto: 1 },
-  fischietto: { sconto: 1 },
-  erbe: { sconto: 1 },
-  ancora: { sconto: 1 },
-  amuleto: { sconto: 1 },
   ricordo: { sconto: 1 },
   sabbia: { sconto: 1 },
   "vento-nuovo": { sconto: 1 },
@@ -145,8 +144,7 @@ export const PERLE_AZZARDO = 40;
  * vinci tutta. Da tarare col resto dell'economia (`avventura/economia.ts`): una rivincita
  * nell'avventura dà 25 Conchiglie, e una run vinta (9 duelli, 3 boss) ne dà 355 più la busta,
  * circa quanto 15 rivincite, per tre quarti d'ora di gioco più duro. Una run persa al secondo boss
- * ne dà un centinaio.
+ * ne dà un centinaio. Quale busta, non è un numero: la più alta che la Bottega vende in quel
+ * momento (`bustaDellaVittoria` in `scalata.ts`), quindi la Corona solo col Faro aperto.
  */
 export const CONCHIGLIE_SCALATA = { perDuello: 15, perBoss: 40, vittoria: 100 } as const;
-/** La busta di una run vinta: la Corona, quella dei campioni. */
-export const BUSTA_VITTORIA: SerieBusta = "corona";

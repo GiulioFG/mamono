@@ -1,15 +1,14 @@
-import type { SerieBusta } from "../carte/buste.ts";
+import { AVVERSARI, MAESTRI } from "../avventura/avversari.ts";
 import { carta, CARTE, eBase } from "../carte/carte.ts";
-import { CARTE_PER_MAZZO } from "../carte/mazzi.ts";
+import { problemiMazzo } from "../carte/mazzi.ts";
 import { nuovoDuello, type StatoDuello } from "../duello/regole.ts";
 import { casuale, intero, mescola, type ConSeme } from "../motore/casuale.ts";
-import { generaMappa, type Isola, type TipoTappa } from "./mappa.ts";
+import { generaMappa, problemaIsola, type Isola, type TipoTappa } from "./mappa.ts";
 import { carteOfferibili, mazzoDelCompagno, problemaSostituzione, sostituisci } from "./mazzo.ts";
 import { aggiungiStelle, modificheDi, potenziabile, stelleDelDuello } from "./modifiche.ts";
 import { eNinnolo, NINNOLI, ninnolo } from "./ninnoli.ts";
 import {
   BANCO_MERCANTE,
-  BUSTA_VITTORIA,
   CONCHIGLIE_SCALATA,
   ISOLE,
   OFFERTE_PER_SCELTA,
@@ -18,8 +17,9 @@ import {
   PERLE_RIPIEGO,
   PREZZI_MERCANTE,
   RIGHE_PER_ISOLA,
+  STELLE_MASSIME,
 } from "./numeri.ts";
-import { ordiniDellaRun, sfidante, type Ordini, type Ruolo, type Sfidante } from "./sfidanti.ts";
+import { BOSS, MEMBRI, ordiniDellaRun, sfidante, type Ordini, type Ruolo, type Sfidante } from "./sfidanti.ts";
 
 /**
  * Una run della Scalata (brief §8.1), senza schermo: lo stato e le funzioni che lo fanno avanzare.
@@ -57,7 +57,8 @@ export interface Merce {
  * Una sorpresa (brief §8.1): una scelta a carte scoperte con un prezzo dichiarato, mai un tiro a
  * caso. Il caso sceglie QUALE sorpresa trovi entrando nella tappa; quello che succede accettandola
  * è scritto prima. Si può sempre lasciar stare.
- * - patto: prendi il ninnolo, ma il duello dopo è col miniboss (e dà il premio del miniboss);
+ * - patto: prendi il ninnolo, ma il duello dopo è col miniboss (e dà il premio del miniboss). È un
+ *   miniboss in più dei tre della mappa, quindi c'è solo finché i maestri bastano a non ripeterne;
  * - baratto: lasci un tuo ninnolo comune e prendi un raro;
  * - azzardo: prendi delle perle, ma lo sfidante dopo ha il rinforzo di un'isola in più.
  */
@@ -73,8 +74,12 @@ export type Fase =
   | { f: "offerte"; offerte: Offerta[] }
   | { f: "mercante"; banco: Merce[] }
   | { f: "sorpresa"; sorpresa: Sorpresa }
-  /** La run è finita: quello che la partita darà quando la riscuote. */
-  | { f: "fine"; vinta: boolean; conchiglie: number; busta: SerieBusta | null };
+  /**
+   * La run è finita: le Conchiglie che la partita darà quando la riscuote. La busta di una run
+   * vinta la sceglie la partita in quel momento (`bustaDellaVittoria` in `scalata.ts`), perché
+   * dipende da cosa vende la Bottega, e la run non lo sa.
+   */
+  | { f: "fine"; vinta: boolean; conchiglie: number };
 
 /**
  * Dove sei sulla mappa: l'ultima tappa scelta. `riga` -1 = all'inizio dell'isola, prima della
@@ -109,7 +114,7 @@ export interface Run extends ConSeme {
   /** Le carte della tua collezione all'inizio della run: da qui vengono le offerte di carte. */
   album: string[];
   compagno: string;
-  /** La base che il Fischio cerca all'inizio di ogni duello: il compagno, se non scegli altro. */
+  /** La base che il Sonaglio cerca all'inizio di ogni duello: il compagno, se non scegli altro. */
   baseCercata: string;
   /** Sempre 20 carte, una copia ciascuna, almeno 4 basi, il compagno dentro. */
   mazzo: string[];
@@ -133,6 +138,10 @@ export interface Run extends ConSeme {
   diario: Duellato[];
 }
 
+/**
+ * Una copia profonda: ogni mossa lavora su questa e lascia com'era la run che riceve, così chi la
+ * tiene (la partita salvata, i test che confrontano prima e dopo) non la vede cambiare sotto mano.
+ */
 function copia(r: Run): Run {
   return structuredClone(r);
 }
@@ -168,6 +177,11 @@ export function nuovaRun(album: readonly string[], compagno: string, seme: numbe
   };
 }
 
+/**
+ * La fase della run, se è `f`, col suo tipo; se no lancia, con la fase vera nel messaggio. Ogni
+ * mossa comincia da qui: una mossa fuori posto (comprare in un duello, scegliere una tappa a run
+ * finita) è un errore di chi chiama, non uno stato da correggere.
+ */
 function controllaFase<F extends Fase["f"]>(r: Run, f: F): Extract<Fase, { f: F }> {
   if (r.fase.f !== f) throw new Error(`La run non è in fase «${f}» ma «${r.fase.f}».`);
   return r.fase as Extract<Fase, { f: F }>;
@@ -255,6 +269,11 @@ function duelloCon(r: Run, sf: Sfidante): StatoDuello {
   });
 }
 
+/**
+ * Comincia il duello col prossimo sfidante del ruolo `ruolo`. Lavora su `r` (già una copia, la fa
+ * `scegliTappa`): prende lo sfidante dagli ordini, consuma patto e azzardo, e fa avanzare il caso
+ * della run col seme del duello.
+ */
 function avviaDuello(r: Run, ruolo: Ruolo): Run {
   const sf = prossimoSfidante(r, ruolo);
   r.fase = { f: "duello", sfidante: sf, stato: duelloCon(r, sf), pareggi: 0 };
@@ -313,8 +332,13 @@ export function conchiglieDellaRun(diario: readonly Duellato[], vinta: boolean):
   return vinti.length * CONCHIGLIE_SCALATA.perDuello + boss * CONCHIGLIE_SCALATA.perBoss + (vinta ? CONCHIGLIE_SCALATA.vittoria : 0);
 }
 
+/**
+ * La run è finita: vinta battendo il terzo boss, persa alla prima sconfitta. Le Conchiglie si
+ * contano adesso dal diario (`conchiglieDellaRun`), ma le dà la partita quando la riscuote
+ * (`riscuotiScalata`). Lavora su `r`, che è già una copia.
+ */
 function finisci(r: Run, vinta: boolean): Run {
-  r.fase = { f: "fine", vinta, conchiglie: conchiglieDellaRun(r.diario, vinta), busta: vinta ? BUSTA_VITTORIA : null };
+  r.fase = { f: "fine", vinta, conchiglie: conchiglieDellaRun(r.diario, vinta) };
   return r;
 }
 
@@ -458,7 +482,22 @@ function bancoDelMercante(r: Run): Merce[] {
   return banco;
 }
 
-/** Compra la merce `k` del banco; per una carta, `esce` è la carta che le lascia il posto. */
+/**
+ * La merce `o` si può ancora comprare con la run com'è adesso: una carta che non è nel mazzo, il
+ * potenziamento di una carta che c'è e non è già potenziata, un ninnolo che non hai.
+ */
+function ancoraInVendita(r: Run, o: Merce["offerta"]): boolean {
+  if (o.o === "carta") return !r.mazzo.includes(o.carta);
+  if (o.o === "potenziamento") return r.mazzo.includes(o.carta) && !r.potenziate.includes(o.carta);
+  return !r.ninnoli.includes(o.ninnolo);
+}
+
+/**
+ * Compra la merce `k` del banco; per una carta, `esce` è la carta che le lascia il posto. Dopo
+ * l'acquisto il banco perde anche quello che non si può più comprare (`ancoraInVendita`):
+ * comprando la carta Y al posto di X, il potenziamento di X restava in vendita e comprarlo
+ * lanciava un errore (revisione del passo A).
+ */
 export function compra(r0: Run, k: number, esce?: string): Run {
   const fase = controllaFase(r0, "mercante");
   const m = fase.banco[k];
@@ -467,10 +506,12 @@ export function compra(r0: Run, k: number, esce?: string): Run {
   const r = copia(r0);
   prendi(r, m.offerta, esce);
   r.perle -= m.prezzo;
-  (r.fase as Extract<Fase, { f: "mercante" }>).banco.splice(k, 1);
+  const dopo = r.fase as Extract<Fase, { f: "mercante" }>;
+  dopo.banco = dopo.banco.filter((x, i) => i !== k && ancoraInVendita(r, x.offerta));
   return r;
 }
 
+/** Lascia il mercante, comprato o no: il banco se ne va con lui e si torna alla mappa. */
 export function esciDalMercante(r0: Run): Run {
   controllaFase(r0, "mercante");
   const r = copia(r0);
@@ -481,16 +522,34 @@ export function esciDalMercante(r0: Run): Run {
 // ── Le sorprese ────────────────────────────────────────────────────────────────────────────────
 
 /**
+ * Quanti miniboss la run incontrerà ancora sulla mappa da dove sei: uno per ogni isola dopo questa,
+ * e uno in questa se il miniboss è ancora davanti. Ogni percorso ne incontra uno per isola
+ * (`problemaIsola`), quindi basta guardare se una tappa raggiungibile da qui lo è.
+ */
+function minibossAvanti(r: Run): number {
+  const { isola, riga, tappa } = r.dove;
+  const dopo = ISOLE - 1 - isola;
+  if (riga === RIGHE_PER_ISOLA) return dopo;
+  const righe = r.isole[isola].righe;
+  const avanti = (rr: number, k: number): boolean =>
+    righe[rr][k].tipo === "miniboss" || (rr + 1 < righe.length && righe[rr][k].verso.some((j) => avanti(rr + 1, j)));
+  const qui = riga === -1 ? righe[0].some((_, k) => avanti(0, k)) : riga + 1 < righe.length && righe[riga][tappa].verso.some((j) => avanti(riga + 1, j));
+  return dopo + (qui ? 1 : 0);
+}
+
+/**
  * La sorpresa della tappa, fra quelle che si possono offrire adesso: il patto se c'è un ninnolo da
- * dare (un raro, se ne restano), il baratto se hai un ninnolo comune e ne resta uno raro, l'azzardo
- * sempre.
+ * dare (un raro, se ne restano) e se un miniboss in più non costringe a ripeterne uno (i tre della
+ * mappa, quelli già fatti e il patto non superano i sei maestri); il baratto se hai un ninnolo
+ * comune e ne resta uno raro; l'azzardo sempre.
  */
 function sorpresaACaso(r: Run): Sorpresa {
   const liberi = NINNOLI.filter((n) => !r.ninnoli.includes(n.id));
   const rari = liberi.filter((n) => n.rarita === "raro");
   const miei = r.ninnoli.filter((id) => ninnolo(id).rarita === "comune");
   const possibili: Array<() => Sorpresa> = [() => ({ s: "azzardo", perle: PERLE_AZZARDO })];
-  if (liberi.length) {
+  const minibossDellaRun = r.minibossIncontrati + minibossAvanti(r) + (r.patto ? 1 : 0);
+  if (liberi.length && minibossDellaRun < r.ordini.miniboss.length) {
     possibili.push(() => {
       const da = rari.length ? rari : liberi;
       return { s: "patto", ninnolo: da[intero(r, da.length)].id };
@@ -523,7 +582,7 @@ export function rispondiSorpresa(r0: Run, accetta: boolean): Run {
 
 // ── Altro ──────────────────────────────────────────────────────────────────────────────────────
 
-/** La base che il Fischio cerca all'inizio di ogni duello: una base del mazzo. */
+/** La base che il Sonaglio cerca all'inizio di ogni duello: una base del mazzo. */
 export function scegliBaseCercata(r0: Run, id: string): Run {
   if (!r0.mazzo.includes(id) || !eBase(id)) throw new Error(`${id} non è una base del mazzo.`);
   const r = copia(r0);
@@ -531,40 +590,221 @@ export function scegliBaseCercata(r0: Run, id: string): Run {
   return r;
 }
 
+// ── Il salvataggio: una run letta da fuori ─────────────────────────────────────────────────────
+
+/** Un elenco di id di carte che esistono. */
+function sonoCarte(v: unknown): v is string[] {
+  return Array.isArray(v) && v.every((id) => typeof id === "string" && Object.hasOwn(CARTE, id));
+}
+
+/** Un intero da 0 in su: perle, contatori, prezzi, turni. */
+function naturale(n: unknown): n is number {
+  return Number.isInteger(n) && (n as number) >= 0;
+}
+
 /**
- * Una run letta da fuori (il salvataggio) si può usare? Controlla la forma, non la storia: le
- * carte esistono, il mazzo è di 20, la fase è una di quelle note, e un duello in corso ha uno
- * stato. Una run che non va la partita la scarta (`normalizzaPartita`): meglio perdere una run
- * rovinata che bloccare il gioco a ogni apertura.
+ * Un'isola che le mosse possono percorrere: tre righe di tappe di un tipo noto, collegamenti che
+ * portano a tappe della riga dopo (mai a vuoto prima dell'ultima riga, che porta al boss), e le
+ * regole della mappa (`problemaIsola`).
+ */
+function isolaValida(x: unknown): boolean {
+  const righe = (x as Partial<Isola> | null)?.righe;
+  if (!Array.isArray(righe) || righe.length !== RIGHE_PER_ISOLA) return false;
+  if (!righe.every((riga) => Array.isArray(riga) && riga.length > 0)) return false;
+  const tipi: TipoTappa[] = ["duello", "miniboss", "mercante", "sorpresa"];
+  for (let r = 0; r < righe.length; r++) {
+    const larghezzaDopo = r + 1 < righe.length ? righe[r + 1].length : 0;
+    for (const t of righe[r]) {
+      if (!t || !tipi.includes(t.tipo) || !Array.isArray(t.verso)) return false;
+      if (larghezzaDopo === 0 ? t.verso.length !== 0 : !t.verso.length) return false;
+      if (!t.verso.every((k) => Number.isInteger(k) && k >= 0 && k < larghezzaDopo)) return false;
+    }
+  }
+  return problemaIsola(x as Isola) === null;
+}
+
+/** Gli ordini degli sfidanti: boss diversi fra quelli possibili, e tutti i maestri e i membri. */
+function ordiniValidi(o: Partial<Ordini> | undefined): boolean {
+  if (!o || typeof o !== "object") return false;
+  const tutti = (v: unknown, di: readonly string[]) =>
+    Array.isArray(v) && v.length === di.length && new Set(v).size === v.length && v.every((id) => di.includes(id));
+  const boss = o.boss;
+  return (
+    Array.isArray(boss) &&
+    boss.length === ISOLE &&
+    new Set(boss).size === ISOLE &&
+    boss.every((id) => BOSS.includes(id)) &&
+    tutti(o.miniboss, MAESTRI.map((a) => a.id)) &&
+    tutti(o.membri, MEMBRI)
+  );
+}
+
+/** Uno sfidante salvato con la run: uno dell'avventura, con un mazzo che si può giocare. */
+function sfidanteValido(sf: Partial<Sfidante> | undefined): boolean {
+  return (
+    !!sf &&
+    typeof sf === "object" &&
+    AVVERSARI.some((a) => a.id === sf.id) &&
+    typeof sf.nome === "string" &&
+    ["membro", "miniboss", "boss"].includes(sf.ruolo as string) &&
+    [1, 2, 3].includes(sf.livello as number) &&
+    typeof sf.piano === "string" &&
+    sonoCarte(sf.mazzo) &&
+    problemiMazzo(sf.mazzo).length === 0 &&
+    naturale(sf.rinforzo)
+  );
+}
+
+/**
+ * Lo stato di un duello in corso, per quello che serve a riprenderlo: la fase, il registro, il
+ * seme, e due giocatori con le loro pile. Il resto lo scrivono le regole, che non si fidano meno
+ * di un salvataggio dell'avventura.
+ */
+function statoValido(s: Partial<StatoDuello> | undefined): boolean {
+  if (!s || typeof s !== "object") return false;
+  const pile = ["mazzo", "mano", "scarti", "premi"] as const;
+  return (
+    ["preparazione", "turno", "promozione", "scarto", "fine"].includes(s.fase as string) &&
+    Array.isArray(s.registro) &&
+    Number.isFinite(s.seme) &&
+    Number.isInteger(s.turno) &&
+    Array.isArray(s.giocatori) &&
+    s.giocatori.length === 2 &&
+    s.giocatori.every((g) => !!g && typeof g === "object" && pile.every((k) => Array.isArray(g[k]) && g[k].every((id) => typeof id === "string")) && Array.isArray(g.panchina))
+  );
+}
+
+/**
+ * Un'offerta (o una merce) di un genere noto, con una carta o un ninnolo che esistono; un
+ * potenziamento solo di una carta che si potenzia (`potenziabile`: una run salvata prima della
+ * decisione D3 poteva averne uno di un aiuto da 1 mana, che `modificheDi` non sa applicare).
+ */
+function offertaValida(o: Partial<Offerta> | undefined): boolean {
+  if (!o || typeof o !== "object") return false;
+  switch (o.o) {
+    case "carta":
+      return typeof o.carta === "string" && Object.hasOwn(CARTE, o.carta);
+    case "potenziamento":
+      return typeof o.carta === "string" && Object.hasOwn(CARTE, o.carta) && potenziabile(o.carta);
+    case "ninnolo":
+      return eNinnolo(o.ninnolo);
+    case "perle":
+      return naturale(o.perle);
+    default:
+      return false;
+  }
+}
+
+/** Una sorpresa che si può accettare: il baratto chiede un ninnolo che hai. */
+function sorpresaValida(r: Run, so: Partial<Sorpresa> | undefined): boolean {
+  if (!so || typeof so !== "object") return false;
+  switch (so.s) {
+    case "patto":
+      return eNinnolo(so.ninnolo);
+    case "baratto":
+      return eNinnolo(so.lasci) && eNinnolo(so.prendi) && r.ninnoli.includes(so.lasci);
+    case "azzardo":
+      return naturale(so.perle);
+    default:
+      return false;
+  }
+}
+
+/** Una riga del diario: isola, sfidante dell'avventura, ruolo ed esito noti, numeri interi. */
+function duellatoValido(d: Partial<Duellato> | undefined): boolean {
+  return (
+    !!d &&
+    typeof d === "object" &&
+    naturale(d.isola) &&
+    d.isola < ISOLE &&
+    AVVERSARI.some((a) => a.id === d.sfidante) &&
+    ["membro", "miniboss", "boss"].includes(d.ruolo as string) &&
+    ["vinto", "perso", "pareggio"].includes(d.esito as string) &&
+    naturale(d.turni) &&
+    naturale(d.perle) &&
+    !!d.stelle &&
+    typeof d.stelle === "object"
+  );
+}
+
+/** Il contenuto della fase: quello che la mossa dopo leggerà. */
+function problemaFase(r: Run): string | null {
+  const f = r.fase as Partial<Fase> & { f?: unknown };
+  if (!f || typeof f !== "object") return "fase mancante";
+  switch (f.f) {
+    case "mappa":
+      return null;
+    case "duello": {
+      const d = f as Partial<Extract<Fase, { f: "duello" }>>;
+      return sfidanteValido(d.sfidante) && statoValido(d.stato) && naturale(d.pareggi) ? null : "duello";
+    }
+    case "offerte": {
+      const o = (f as Partial<Extract<Fase, { f: "offerte" }>>).offerte;
+      return Array.isArray(o) && o.length >= 1 && o.length <= OFFERTE_PER_SCELTA && o.every(offertaValida) ? null : "offerte";
+    }
+    case "mercante": {
+      const banco = (f as Partial<Extract<Fase, { f: "mercante" }>>).banco;
+      const merci = Array.isArray(banco) && banco.every((m) => !!m && naturale(m.prezzo) && offertaValida(m.offerta) && (m.offerta as Offerta).o !== "perle");
+      return merci ? null : "banco";
+    }
+    case "sorpresa":
+      return sorpresaValida(r, (f as Partial<Extract<Fase, { f: "sorpresa" }>>).sorpresa) ? null : "sorpresa";
+    case "fine": {
+      const fine = f as Partial<Extract<Fase, { f: "fine" }>>;
+      return typeof fine.vinta === "boolean" && naturale(fine.conchiglie) ? null : "fine";
+    }
+    default:
+      return "fase sconosciuta";
+  }
+}
+
+/**
+ * Perché una run letta da fuori (il salvataggio) non si può usare, o null se si può. Fino alla
+ * revisione del passo A si guardava solo la forma esterna: una run con la fase delle offerte senza
+ * l'elenco, la posizione vuota, isole vuote o un mazzo con 3 basi passava, la prima mossa lanciava
+ * un errore, e la run restava «in corso» per sempre, con la Scalata bloccata. Adesso si guarda
+ * tutto quello che le mosse leggono: il mazzo con le regole dell'editor, il compagno e la base
+ * cercata dentro il mazzo, i potenziamenti su carte del mazzo, le isole con `problemaIsola`, gli
+ * ordini contro gli sfidanti veri, la posizione dentro la mappa, e il contenuto della fase. Non si
+ * controlla la storia (che le perle tornino coi duelli del diario): una run coerente si gioca.
+ */
+function problemaRun(x: unknown): string | null {
+  if (!x || typeof x !== "object") return "non è una run";
+  const r = x as Run;
+  if (r.versione !== VERSIONE_RUN) return "versione";
+  if (!Number.isFinite(r.seme) || !naturale(r.quota) || !naturale(r.perle)) return "numeri";
+  if (!sonoCarte(r.album) || !sonoCarte(r.mazzo) || problemiMazzo(r.mazzo).length) return "mazzo";
+  if (typeof r.compagno !== "string" || !r.mazzo.includes(r.compagno) || !eBase(r.compagno)) return "compagno";
+  if (typeof r.baseCercata !== "string" || !r.mazzo.includes(r.baseCercata) || !eBase(r.baseCercata)) return "base cercata";
+  if (!sonoCarte(r.potenziate) || new Set(r.potenziate).size !== r.potenziate.length) return "potenziate";
+  if (!r.potenziate.every((id) => r.mazzo.includes(id) && potenziabile(id))) return "potenziate";
+  if (!Array.isArray(r.ninnoli) || !r.ninnoli.every(eNinnolo) || new Set(r.ninnoli).size !== r.ninnoli.length) return "ninnoli";
+  const stelle = r.stelle as unknown;
+  if (!stelle || typeof stelle !== "object" || Array.isArray(stelle)) return "stelle";
+  if (!Object.entries(stelle).every(([id, n]) => Object.hasOwn(CARTE, id) && naturale(n) && n <= STELLE_MASSIME)) return "stelle";
+  if (!Array.isArray(r.isole) || r.isole.length !== ISOLE || !r.isole.every(isolaValida)) return "isole";
+  if (!ordiniValidi(r.ordini)) return "ordini";
+  if (!naturale(r.minibossIncontrati) || !naturale(r.membriIncontrati)) return "incontri";
+  const dove = r.dove as Partial<Posizione> | undefined;
+  if (!dove || typeof dove !== "object" || !naturale(dove.isola) || dove.isola >= ISOLE) return "posizione";
+  if (!Number.isInteger(dove.riga) || dove.riga! < -1 || dove.riga! > RIGHE_PER_ISOLA || !naturale(dove.tappa)) return "posizione";
+  const inMezzo = dove.riga! >= 0 && dove.riga! < RIGHE_PER_ISOLA;
+  if (inMezzo ? dove.tappa >= r.isole[dove.isola].righe[dove.riga!].length : dove.tappa !== 0) return "posizione";
+  if ((r.patto !== undefined && r.patto !== true) || (r.azzardo !== undefined && r.azzardo !== true)) return "sorprese";
+  if (!Array.isArray(r.diario) || !r.diario.every(duellatoValido)) return "diario";
+  return problemaFase(r);
+}
+
+/**
+ * Una run letta da fuori (il salvataggio) si può usare? Una run che non va la partita la scarta
+ * (`normalizzaPartita`): meglio perdere una run rovinata che bloccare la Scalata. Il `try` è
+ * l'ultima rete: i controlli guardano ogni campo prima di usarlo, ma una forma che nessuno ha
+ * previsto deve dare «non va», non un errore all'apertura del gioco.
  */
 export function runValida(x: unknown): x is Run {
-  if (!x || typeof x !== "object") return false;
-  const r = x as Partial<Run>;
-  const carte = (v: unknown): v is string[] => Array.isArray(v) && v.every((id) => typeof id === "string" && Object.hasOwn(CARTE, id));
-  const fase = r.fase as { f?: unknown; stato?: { giocatori?: unknown } } | undefined;
-  return (
-    r.versione === VERSIONE_RUN &&
-    typeof r.seme === "number" &&
-    typeof r.quota === "number" &&
-    typeof r.perle === "number" &&
-    typeof r.compagno === "string" &&
-    typeof r.baseCercata === "string" &&
-    carte(r.album) &&
-    carte(r.mazzo) &&
-    r.mazzo.length === CARTE_PER_MAZZO &&
-    r.mazzo.includes(r.compagno) &&
-    carte(r.potenziate) &&
-    Array.isArray(r.ninnoli) &&
-    r.ninnoli.every(eNinnolo) &&
-    !!r.stelle &&
-    typeof r.stelle === "object" &&
-    Array.isArray(r.isole) &&
-    r.isole.length === ISOLE &&
-    !!r.ordini &&
-    !!r.dove &&
-    Array.isArray(r.diario) &&
-    !!fase &&
-    ["mappa", "duello", "offerte", "mercante", "sorpresa", "fine"].includes(fase.f as string) &&
-    (fase.f !== "duello" || (Array.isArray(fase.stato?.giocatori) && fase.stato.giocatori.length === 2))
-  );
+  try {
+    return problemaRun(x) === null;
+  } catch {
+    return false;
+  }
 }

@@ -46,6 +46,7 @@ import {
   type Giocatore,
   type InGioco,
   type Lato,
+  type Modifiche,
   type StatoDuello,
 } from "./regole.ts";
 
@@ -122,12 +123,45 @@ export const CAMPI_NASCOSTI_ALL_IA: ReadonlySet<PropertyKey> = new Set<keyof Sta
  * (`test/evento-nascosto.test.ts`) prende anche una funzione futura che li legga per sbaglio.
  * Il livello 3 (`ia3.ts`) parte da qui: riceve questa vista e poi toglie anche il resto di quello
  * che non vede, la mano avversaria e l'ordine dei mazzi.
+ *
+ * Nei duelli della Scalata la vista toglie anche la parte delle modifiche dell'avversario che non
+ * si vede (`modificheViste`): `lato` è chi decide, e le sue modifiche restano intere. Senza
+ * modifiche (l'avventura) non cambia niente, e le mosse restano le stesse a parità di seme.
  */
-function vistaIA(s: StatoDuello): StatoDuello {
+function vistaIA(s: StatoDuello, lato: Lato): StatoDuello {
   const v = { seme: 0 } as StatoDuello;
   for (const k of Reflect.ownKeys(s) as Array<keyof StatoDuello>) {
     if (!CAMPI_NASCOSTI_ALL_IA.has(k)) (v as Record<keyof StatoDuello, unknown>)[k] = s[k];
   }
+  if (s.modifiche) {
+    const avversario = altro(lato);
+    const modifiche: [Modifiche, Modifiche] = [s.modifiche[0], s.modifiche[1]];
+    modifiche[avversario] = modificheViste(s, avversario);
+    v.modifiche = modifiche;
+  }
+  return v;
+}
+
+/**
+ * Le modifiche di `lato` (nella Scalata) come le vede l'altro. I numeri di tutto il lato (il mana
+ * del primo turno, i PV di basi ed evolute, i danni per tipo, la ritirata gratis) restano: sono
+ * ninnoli, si vedono sul tavolo. Di quello che riguarda una carta resta solo ciò che riguarda
+ * carte già viste: le linee delle creature in campo e le carte negli scarti (per una base la linea
+ * è il suo id, e gli aiuti finiscono negli scarti appena giocati). Sparisce la base che il Sonaglio
+ * cerca, e spariscono potenziamenti e stelle di carte ancora nel mazzo o in mano: dirle all'IA
+ * vorrebbe dire dirle quali carte ci sono (revisione del passo A). Esportata per i test.
+ */
+export function modificheViste(s: StatoDuello, lato: Lato): Modifiche {
+  const m = s.modifiche?.[lato] ?? {};
+  const g = s.giocatori[lato];
+  const viste = new Set<string>(g.scarti);
+  for (const ig of [g.attiva, ...g.panchina]) if (ig) viste.add(forma(ig.carta).linea);
+  const solo = <T>(t: Record<string, T>): Record<string, T> => Object.fromEntries(Object.entries(t).filter(([id]) => viste.has(id)));
+  const v: Modifiche = { ...m };
+  delete v.cercaBase;
+  if (m.pvCarta) v.pvCarta = solo(m.pvCarta);
+  if (m.dannoCarta) v.dannoCarta = solo(m.dannoCarta);
+  if (m.aiuti) v.aiuti = solo(m.aiuti);
   return v;
 }
 
@@ -368,6 +402,8 @@ function conForma(s: StatoDuello, lato: Lato, ig: InGioco, id: string): { s: Sta
   const inPiu = pvInPiuDi(s, lato, id);
   if (inPiu) ipotetica.pvInPiu = inPiu;
   else delete ipotetica.pvInPiu;
+  // Il tetto ai danni che l'evoluzione mette (`esegui`, caso «evolvi»): senza modifiche non scatta.
+  ipotetica.danni = Math.min(ig.danni, pvMassimi(ipotetica) - 10);
   const g = s.giocatori[lato];
   const nuovo: Giocatore = {
     ...g,
@@ -933,7 +969,7 @@ function valoreInMano(s: StatoDuello, id: string): number {
  */
 export function mossaIA(s0: StatoDuello, lato: Lato, livello: Livello, piano?: Via, fissa = false): Azione {
   // L'evento coperto e il seme non si leggono (vedi `vistaIA`): da qui in giù `s` è la vista.
-  const s = vistaIA(s0);
+  const s = vistaIA(s0, lato);
   const mosse = possibili(s, lato);
   if (!mosse.length) throw new Error("Non tocca all'avversario.");
   const g = s.giocatori[lato];

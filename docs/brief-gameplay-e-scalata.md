@@ -2515,7 +2515,8 @@ corso. Le regole e i numeri del duello normale non cambiano: senza modifiche il 
 duelli è identico a quello di main (sotto, «L'impronta»). La Spedizione nemmeno (`git diff` su
 `src/dati` e `src/motore` vuoto). Dove il §8.1 lasciava una scelta l'ho fatta io, e le trovi tutte
 in «Le scelte fatte al posto tuo». La taratura, con lo script del §9, è il passo B; lo schermo è il
-passo C.*
+passo C. Dopo la revisione l'utente ha deciso quattro di quelle scelte, e il testo qui sotto è già
+aggiornato: il dettaglio è in «Correzioni della revisione del passo A».*
 
 ### Passo A: il motore della Scalata
 
@@ -2547,23 +2548,28 @@ il potenziamento. Le offerte di carte vengono dall'album e saltano quelle già n
 
 **La mappa** (`generaMappa`). Tre isole, ognuna con tre righe di tappe collegate a bivi, poi il
 boss.
-- In ogni isola una riga è «di sosta» (mercante o sorpresa) e le altre sono di duelli; circa una
-  tappa su sette cambia posto (`FUORI_POSTO`), così le isole non hanno tutte la stessa forma.
-- Il miniboss è uno per isola, al posto di un duello normale, e mai nella prima riga della prima
-  isola: la run comincia con un duello normale.
-- Una sorpresa non sta nell'ultima riga e porta solo a duelli normali, perché il suo prezzo (per
-  esempio «il duello dopo è col miniboss») ha bisogno di un duello dopo.
+- Le tre righe di un'isola hanno tre ruoli, in un ordine a caso: una è del miniboss (tutte le sue
+  tappe lo sono), una è «di sosta» (mercante o sorpresa), una è di duelli normali. Nelle ultime due
+  circa una tappa su sette cambia posto (`FUORI_POSTO`), così le isole non hanno tutte la stessa
+  forma; in quella del miniboss no.
+- Il miniboss è obbligatorio, uno per isola: sta su tutti i percorsi, e `problemaIsola` lo
+  controlla (`minibossDellIsola` deve dare 1 e 1). Nella prima isola la prima riga è quella dei
+  duelli, senza tappe fuori posto: la run comincia con un duello normale.
+- Una sorpresa sta solo nella riga che viene prima di quella dei duelli, e porta solo a duelli
+  normali, perché il suo prezzo (per esempio «il duello dopo è col miniboss») ha bisogno di un
+  duello dopo. Nella prima isola i duelli vengono per primi, quindi lì la sosta è il mercante.
 - La generazione rifà l'isola finché ogni percorso, boss compresi, fa fra 8 e 10 duelli
-  (`DUELLI_PER_RUN`). Su 2000 semi il percorso più corto fa 8 duelli 1132 volte e 9 868 volte; il
-  più lungo ne fa 8 (10 volte), 9 (744) o 10 (1246). Ci vogliono 0,07 ms a mappa. Un test lo
-  controlla su 400 semi, percorso per percorso.
+  (`DUELLI_PER_RUN`). Le misure sono in «Correzioni della revisione del passo A». Un test lo
+  controlla su 400 semi, percorso per percorso, e un altro guarda che ogni percorso incontri un
+  miniboss per isola.
 
 **Gli sfidanti** (`sfidanti.ts`). All'inizio la run mescola tre ordini: i boss (3 fra i tre
 campioni e Nico, senza ripetizioni), i sei maestri per i miniboss, i 12 membri delle palestre per
 i duelli normali. Un miniboss oltre il sesto riparte dall'inizio dell'ordine col mazzo diverso
 (`mazzoDiverso`): le tre basi del suo tipo restano, le altre sei diventano le basi di due tipi che
 il suo mazzo non ha, scelti col caso della run, e gli aiuti restano i suoi. Con le mappe di oggi
-(un miniboss per isola) non succede: serve alla Quota 4.
+non succede: i miniboss della mappa sono tre, e il patto si offre solo finché, coi suoi, restano al
+più sei. Serve alla Quota 4.
 
 **La crescita per isola** (`rinforza`). Sulla prima isola gli sfidanti giocano col mazzo e col
 livello dell'avventura: i membri al 1, i maestri al 2, i boss al 3, che è già il loro. Poi, a ogni
@@ -2603,15 +2609,16 @@ mazzo:
 | Zaino | peschi fino a 5 carte | fino a 6 |
 | Tamburo | 30 danni in più | 40 |
 | Acqua di fonte | 2 mana in meno nel turno dopo | 1 |
-| gli altri 12 aiuti | | costano 1 mana in meno (mai sotto 0) |
+| Ricordo, Pugno di sabbia, Vento nuovo, Scudo, Seme, Nebbia, Esca profumata | | costano 1 mana in meno |
+| Bussola, Fischietto, Erbe, Ancora, Amuleto | | non si potenziano: costano 1 mana, e lo sconto li renderebbe gratis |
 
-**I ninnoli** (`NINNOLI`, 16), con nomi nuovi e diversi da quelli della Spedizione:
+**I ninnoli** (`NINNOLI`, 14), con nomi nuovi e diversi da quelli della Spedizione:
 
 | Ninnolo | Rarità | Cosa fa |
 |---|---|---|
 | Alba | comune | al primo turno di ogni duello 2 mana invece di 1 |
 | Sandali | comune | la ritirata non costa mana (resta una per turno) |
-| Fischio | comune | all'inizio di ogni duello cerchi una base: è una delle 5 carte della mano iniziale |
+| Sonaglio | comune | all'inizio di ogni duello cerchi una base: è una delle 5 carte della mano iniziale |
 | Tizzo, Linfa, Selce, Ambra, Corallo, Ossidiana | comune | le creature Brace, Germoglio, Pietra, Tuono, Marea od Ombra fanno 10 danni in più |
 | Corteccia | raro | le forme evolute hanno 20 PV in più |
 | Scorza | raro | le basi e le leggendarie hanno 20 PV in più |
@@ -2645,13 +2652,16 @@ diventano un oggetto per lato (`modificheDi`), che entra da `nuovoDuello({ modif
 - gli aiuti potenziati, con lo sconto o il numero nuovo.
 
 Le regole le leggono con funzioni piccole (`pvMassimi`, `pvInPiuDi`, `costoCarta`, `numeroAiuto`,
-e `costoRitirata`, che ora riceve anche il lato). Le IA leggono le stesse, `ia.ts` e `ia3.ts`,
+e `costoRitirata`, che ora vuole anche il lato). Le IA leggono le stesse, `ia.ts` e `ia3.ts`,
 livello 3 compreso, quindi prevedono i colpi e i costi veri. I PV in più si scrivono sulla
-creatura in campo (`pvInPiu`) quando entra, evolve o regredisce; con la Regressione i danni
-restano sotto i PV nuovi. Le modifiche sono pubbliche: `vistaIA` toglie solo l'evento coperto e il
-seme. Lo sfidante ha modifiche vuote, perché alla Quota 0 per lui non cambia niente. Ogni ninnolo
-e ogni potenziamento è provato in un duello vero (`scalata-duello.test.ts`), e ci sono anche tre
-duelli interi fra le IA, ai livelli 2 e 3, con le modifiche da tutte e due le parti.
+creatura in campo (`pvInPiu`) quando entra, evolve o regredisce; con la Regressione e con
+l'evoluzione i danni restano sotto i PV nuovi. Delle modifiche dell'avversario l'IA vede solo
+quello che sta sul tavolo (`modificheViste`): i numeri di tutto il lato, e quello che riguarda le
+carte in campo e negli scarti; non la base cercata, né potenziamenti e stelle di carte ancora nel
+mazzo o in mano. Lo sfidante ha modifiche vuote, perché alla Quota 0 per lui non cambia niente.
+Ogni ninnolo e ogni potenziamento è provato in un duello vero (`scalata-duello.test.ts`), e tre
+duelli interi fra le IA, ai livelli 2 e 3, con le modifiche da tutte e due le parti, controllano
+che il colpo previsto dall'IA sia quello che le regole fanno.
 
 **L'impronta.** Uno script nello scratchpad gioca IA contro IA, senza modifiche, 200 e 1000 duelli
 fra i mazzi iniziali e quelli degli sfidanti. Varia i livelli e gli eventi, e fa lo SHA-256 dei
@@ -2685,10 +2695,12 @@ Il caso sceglie quale sorpresa trovi, non come va a finire, e dire di no non cos
 **La fine** (`chiudiDuello`, `conchiglieDellaRun`). Alla prima sconfitta la run finisce: si
 prendono 15 Conchiglie per duello vinto e 40 per boss battuto (`CONCHIGLIE_SCALATA`), quindi più
 lontano si arriva, più se ne prendono. Battuto il terzo boss, agli stessi conti si aggiungono 100
-Conchiglie e una busta della serie Corona (`BUSTA_VITTORIA`): una run vinta vale fra 340 e 370
-Conchiglie. `riscuotiScalata` le dà alla partita con `dai`, come ogni premio (la busta va fra
-quelle da aprire), e libera la Scalata. Un pareggio si rigioca con lo stesso sfidante e un seme
-nuovo, senza perle né stelle; il diario lo ricorda, e `pareggi` conta quelli di fila.
+Conchiglie e una busta: la più cara che la Bottega vende in quel momento (`bustaDellaVittoria`,
+con la regola del negozio), quindi la Corona solo col Faro aperto. Una run vinta vale fra 340 e
+370 Conchiglie. `riscuotiScalata` le dà alla partita con `dai`, come ogni premio (la busta va fra
+quelle da aprire), e libera la Scalata; `abbandonaScalata` chiude come persa una run a metà, con
+le Conchiglie dei duelli già fatti. Un pareggio si rigioca con lo stesso sfidante e un seme nuovo,
+senza perle né stelle; il diario lo ricorda, e `pareggi` conta quelli di fila.
 
 **Il caso.** Tutto viene dal seme della run (`Run extends ConSeme`): il mazzo, la mappa, gli
 ordini, il seme di ogni duello, le offerte, il banco e le sorprese. Il seme della run esce dal dado
@@ -2701,7 +2713,8 @@ fondo e le confronta.
 - Dentro c'è tutto: il duello in corso con lo stato intero, seme compreso, e lo sfidante col suo
   mazzo.
 - `leggiSalvataggio` dà `null` a una partita di prima. Scarta anche una run che non passa
-  `runValida`: è meglio perdere una run rovinata che bloccare il gioco a ogni apertura.
+  `runValida`, che guarda dentro la run tutto quello che le mosse leggono: è meglio perdere una
+  run rovinata che bloccare il gioco a ogni apertura.
 - `VERSIONE_PARTITA` resta 2, perché il campo nuovo lo completa `campiNuovi`, come le Conchiglie.
 - Un test fa passare per `JSON.stringify` e `JSON.parse` la partita con la run a metà duello. La
   ritrova uguale (`toStrictEqual`), poi gioca il duello fino in fondo da tutte e due le copie:
@@ -2720,7 +2733,7 @@ i numeri della Scalata fra quelli che le misure dei duelli devono rispettare.
   per tutti. Così la run comincia modesta anche con un album pieno; le carte dell'album arrivano
   con le offerte.
 - **Le 5 basi le sceglie il caso della run**, fra quelle dell'album: due run con lo stesso
-  compagno non cominciano uguali.
+  compagno non cominciano uguali. Dopo la revisione l'utente l'ha confermato (D4).
 - **La causa del KO sta solo nei duelli con le modifiche**, per il vincolo dell'avventura che non
   cambia.
 - **Il contraccolpo e la Fionda non danno stelle**: non sono «un KO fatto con un attacco».
@@ -2728,7 +2741,7 @@ i numeri della Scalata fra quelli che le misure dei duelli devono rispettare.
   perde, come dice il §8.1.
 - **Un pareggio non dà né perle né stelle**: si rigioca, e il premio va al duello vinto.
 - **Dopo un duello normale le tre offerte sono una per tipo**, così ogni scelta è fra cose diverse.
-- **Il Fischio cerca il compagno**, o la base scelta con `scegliBaseCercata`; se quella esce dal
+- **Il Sonaglio cerca il compagno**, o la base scelta con `scegliBaseCercata`; se quella esce dal
   mazzo, torna il compagno. La base finisce in cima al mazzo dopo il mescolamento, quindi è fra le
   5 carte della mano e il mazzo non si accorcia.
 - **«La prima ritirata di ogni turno è gratis» è diventata «la ritirata è gratis»**, perché le
@@ -2741,10 +2754,10 @@ i numeri della Scalata fra quelli che le misure dei duelli devono rispettare.
   sempre lo stesso, ed è più facile da tarare.
 - **Oltre il sesto, il miniboss torna col mazzo diverso**, con due tipi nuovi scelti dal caso
   della run.
-- **Il miniboss si può evitare**: è una tappa, e la mappa a bivi lascia scegliere. Può capitare una
-  run che non ne incontra nessuno.
-- **La busta della vittoria è una Corona**, la serie del Faro, anche se il Faro non è ancora aperto.
 - **La run vive in `Partita.scalata`.**
+
+Due scelte di questo elenco l'utente le ha cambiate dopo la revisione: il miniboss si poteva
+evitare, e la busta della vittoria era sempre una Corona (D1 e D2, sotto).
 
 ### Provato e scartato
 
@@ -2766,23 +2779,149 @@ i numeri della Scalata fra quelli che le misure dei duelli devono rispettare.
 - **Un primo sguardo, non una misura.** Ho fatto giocare 40 run al giocatore automatico, al
   livello 2: prende sempre la prima tappa, e la prima offerta che non è una carta. Ha vinto 82
   duelli normali su 102 (80%) e 18 boss su 36 (50%), contro i 9 su 10 e il 55–75% delle soglie del
-  §9. Il miniboss non l'ha incontrato quasi mai, perché la prima tappa lo è di rado. Ha vinto 2 run
-  su 40. Sono numeri per il passo B, non per questo.
+  §9. Il miniboss non l'ha incontrato quasi mai, perché la prima tappa lo è di rado (ora è
+  obbligatorio: lo sguardo nuovo è nelle correzioni, sotto). Ha vinto 2 run su 40. Sono numeri per
+  il passo B, non per questo.
+
+### Correzioni della revisione del passo A
+
+*Una revisione indipendente del passo A l'ha approvato con correzioni minori: due MEDIE e una
+decina di piccole, corrette qui. Dopo la revisione l'utente ha deciso quattro scelte che il passo
+A aveva fatto al suo posto (10/12/2026). Il testo sopra è già aggiornato; qui c'è cosa è cambiato
+e perché.*
+
+**Le scelte dell'utente**
+
+- **D1, il miniboss è obbligatorio, uno per isola.** Prima era una tappa sola, al posto di un
+  duello, e un percorso poteva evitarlo: il primo sguardo del passo A non l'aveva incontrato quasi
+  mai. Ora una riga di ogni isola è tutta sua, e `problemaIsola` vuole che ogni percorso ne incontri
+  esattamente uno (`minibossDellIsola`). Le 8–10 battaglie a run restano, perché il miniboss
+  continua a stare al posto di un duello. Su 5000 semi nessuna mappa esce dai limiti: il percorso
+  più corto fa 8 duelli 2191 volte e 9 2809 volte, il più lungo ne fa 8 (34 volte), 9 (2085) o 10
+  (2881), e tutti i percorsi di tutte le run incontrano 3 miniboss. Ci vogliono 0,02 ms a mappa
+  (0,09 al 99° percentile). Una conseguenza: nella prima isola la riga dei duelli viene per prima, e
+  la sorpresa sta solo prima di una riga di duelli, quindi lì la sosta è sempre il mercante (in
+  592 isole su 15.000 c'è solo la sorpresa).
+- **D1, il patto non fa ripetere un miniboss.** Il patto trasforma il prossimo duello normale in
+  un miniboss in più, sempre al posto di un duello: il numero dei duelli non cambia. Ora si offre
+  solo se i miniboss della run (quelli già fatti, quelli della mappa ancora davanti e un patto già
+  preso) restano meno dei sei maestri (`minibossAvanti` in `sorpresaACaso`), così il settimo, che
+  tornerebbe col mazzo diverso, non arriva mai. Un test gioca 80 run accettando ogni patto e non
+  trova ripetizioni; con tre maestri già incontrati il patto non esce più.
+- **D2, la Corona solo col Faro aperto.** La run vinta dà la busta più cara che la Bottega vende
+  in quel momento (`bustaDellaVittoria`, con `inVendita` di `economia.ts`): la Sorgente, l'Abisso
+  dal primo sigillo, la Corona col Faro. La sceglie la riscossione, non la fine della run, perché
+  conta la partita di quando la riscuoti. `BUSTA_VITTORIA` non c'è più, e la fase «fine» non porta
+  la busta. I test provano la Sorgente, l'Abisso con uno e con cinque sigilli, e la Corona col Faro.
+- **D3, lo sconto solo dai 2 mana in su.** Bussola, Fischietto, Erbe, Ancora e Amuleto costano 1:
+  lo sconto li avrebbe resi gratis. Non si potenziano più (`potenziabile` dice no, e
+  `testoPotenziamento` lancia), quindi offerte e mercante non li propongono. Restano 15 aiuti
+  potenziabili: gli 8 col numero alzato, come prima, e i 7 con lo sconto, che costano tutti almeno
+  2. Una run salvata col potenziamento di uno dei cinque non passa più `runValida`, perché
+  `modificheDi` non saprebbe applicarlo.
+- **D4, le 5 basi restano a caso**, come nel passo A.
+
+**Le correzioni**
+
+- **MEDIA, `runValida` guarda dentro la run.** Guardava solo la forma esterna: una run con la fase
+  delle offerte senza l'elenco, la posizione vuota, le isole vuote, gli ordini vuoti o un mazzo da 3
+  basi passava. Poi la prima mossa lanciava un errore, e la run restava «in corso» per sempre, con
+  la Scalata bloccata (sono le cinque rovine dello script del revisore). Ora `problemaRun`
+  controlla:
+  - il mazzo con le regole dell'editor (`problemiMazzo`);
+  - il compagno e la base cercata dentro il mazzo, e i potenziamenti su carte del mazzo che si
+    potenziano;
+  - ogni isola con le sue misure, i collegamenti e `problemaIsola`;
+  - gli ordini contro gli sfidanti veri, e la posizione dentro la mappa;
+  - il contenuto della fase: le offerte, il banco, la sorpresa, il duello con lo sfidante, la
+    `fase`, il `registro` e le pile dei due giocatori.
+
+  Una run che non passa si scarta. Un test prova 19 rovine, e un altro che una run giocata passi a
+  ogni passo, in tutte e sei le fasi, anche dopo JSON. In più c'è `abbandonaScalata`: chiude come
+  persa una run a metà, anche durante un duello, con le Conchiglie dei duelli fatti. Servirà allo
+  schermo.
+- **MEDIA, il banco dopo un acquisto.** Comprando una carta al posto di X, il potenziamento di X
+  restava in vendita, e comprarlo lanciava un errore. Ora, dopo ogni acquisto, il banco perde
+  quello che non si può più comprare (`ancoraInVendita`). Un test lo prova su cinque mercanti e poi
+  compra tutto quello che resta.
+- **Il Sonaglio con una carta che non va** (`cercaBase` in `nuovoDuello`). Con l'indice -1 lo
+  `splice` avrebbe preso l'ultima carta del mazzo, base o no. Oggi non succede, perché una base
+  c'è sempre, ma ora c'è il controllo (`k >= 0`). Il test di prima guardava solo che in mano ci
+  fosse una base, cosa sempre vera; quello nuovo usa un mazzo con una base sola e prova una carta
+  che non è nel mazzo, una che non è una base e una che non esiste.
+- **Il tetto ai danni nell'evoluzione**, come nella Regressione: mai KO cambiando forma. Oggi non
+  scatta, nemmeno nella Scalata: col salto più piccolo (30 PV) e la Scorza restano 10 PV di
+  margine. Ma i PV in più di basi ed evolute sono numeri separati, e un ritocco potrebbe
+  avvicinarli. L'IA fa lo stesso conto (`conForma`), e un test lo prova con 100 PV in più.
+- **`costoRitirata` vuole il lato**, senza ripiegare su chi è di turno: chi lo chiedeva per l'altro
+  lato aveva il costo sbagliato coi Sandali, per esempio sulla carta dell'avversario disegnata nel
+  tuo turno. Sono cambiati tutti i chiamanti, schermo e test compresi.
+- **L'IA non legge più nelle modifiche il mazzo dell'avversario.** `vistaIA` toglie dalle
+  modifiche dell'altro la base cercata, e i potenziamenti e le stelle delle carte che non si vedono
+  (`modificheViste`). Restano quelli delle linee in campo e delle carte negli scarti, e i numeri di
+  tutto il lato. Due test: il colpo che l'IA prevede sulla sua vista è quello che il registro
+  scrive, in tre duelli interi ai livelli 2 e 3 (prima quel test controllava solo che i duelli
+  finissero); e quello che non si vede non cambia le sue mosse.
+- **Il Fischio è diventato il Sonaglio** (`sonaglio`): «Fischio» si confondeva col Fischietto,
+  l'aiuto che scambia l'attiva. Il nome non c'è in nessun'altra carta o effetto. L'altra idea,
+  «Richiamo», è già un effetto d'attacco.
+- **I ninnoli sono 14, non 16**: qui sopra il numero era sbagliato.
+- **`iniziaScalata` con una run finita e non riscossa** dice di riscuoterla, invece di «già in
+  corso».
+- **Le spiegazioni mancanti**, sopra `ninnolo`, `eNinnolo`, `copia`, `controllaFase`,
+  `avviaDuello`, `finisci`, `esciDalMercante` e `ordiniDellaRun`.
+- **Tre test nuovi**: la base cercata che torna al compagno quando la sua carta esce dal mazzo; le
+  stelle di un duello vinto che arrivano nelle modifiche del duello dopo; il giro JSON col boss al
+  livello 3 dopo 0, 3 e 8 passi, che deve finire come il duello giocato senza fermarsi.
+
+**Per il passo C**
+
+- **Lo schermo stampa ancora i costi e i PV delle carte.** Nella Scalata non sono più quelli veri:
+  vanno letti dalle regole (`costoCarta`, `pvMassimi`, `numeroAiuto`). I punti sono questi:
+  - `duello-vista.ts`: la spesa rigiocata di una carta (`carta(...).costo`, `c.costo`), i PV nel
+    testo (`forma(ig.carta).pv`) e il motivo «Costa N mana»;
+  - `duello-campo.ts`: la barra dei PV (`c.pv`);
+  - `duello-fogli.ts`: i PV nel dettaglio della creatura.
+- **Il nome del ninnolo**: a video è il Sonaglio. Il Fischietto resta l'aiuto.
+- **Il tasto per abbandonare** la run, con `abbandonaScalata`.
+
+**Le misure**
+
+- **I test.** Sono 666, in 27–30 s su due giri (erano 652): `scalata-duello.test.ts` passa da 27
+  a 30 e `scalata-run.test.ts` da 28 a 39. `tsc` è pulito, e anche la build.
+  `git diff main -- src/dati src/motore` è vuoto.
+- **L'impronta senza modifiche** non cambia: la mia dà gli stessi hash di main (200 duelli
+  `9d1dad2c…`/`dfee2064…`, 1000 duelli `aa1a04fc…`/`3e7ca38f…`). Anche quella del revisore
+  (`impronta-rev.mjs`), che fa l'hash dello stato a ogni passo, dei registri e di sette sonde, dà
+  gli stessi hash su main e sul ramo in tutti e tre i giri: 300 duelli (seme 424242), 1000 (seme
+  31337) e 40 al livello 3 pieno (6000 nodi, seme 99). Ho usato una copia dello script con
+  `costoRitirata(s, s.diTurno)` al posto di `costoRitirata(s)`, su main e sul ramo: con la firma
+  nuova il lato si passa sempre.
+- **Gli script del revisore**: i colpi previsti dall'IA, con le modifiche, sono quelli fatti (1286
+  su 1286); la sonda delle run (30 run, 221 duelli) non trova problemi; le cinque rovine si
+  scartano tutte.
+- **Un primo sguardo col miniboss obbligatorio, non una misura.** Lo stesso giocatore automatico
+  del passo A, sugli stessi 40 semi, al livello 2: prende sempre la prima tappa e la prima offerta
+  che non è una carta, e accetta ogni sorpresa. Nessun pareggio. Ha vinto 37 duelli normali su 49
+  (76%), 20 miniboss su 40 (50%) e 15 boss su 20 (75%), e 3 run su 40. Il miniboss della prima
+  isola è il muro: 13 vinti su 30, e 17 run delle 37 perse finiscono lì. Sono numeri per il passo
+  B.
 
 ### Cosa resta aperto
 
 - **Il passo B, la taratura.** Lo script del §9, in `scripts/`, che misura la Scalata duello per
   duello: membri, miniboss, boss e mazzo vuoto. Dal primo sguardo il compagno perde già troppo coi
-  membri della prima isola, dove il rinforzo è zero. Quindi la prima leva è il suo mazzo (gli
+  membri della prima isola, dove il rinforzo è zero, e col miniboss obbligatorio soprattutto col
+  primo miniboss (13 vinti su 30). Quindi la prima leva è il suo mazzo (gli
   aiuti, i ninnoli, le offerte), prima di `RINFORZO_PER_ISOLA`. E un campione con quasi tutte le
   carte forti cresce poco col rinforzo: se servisse, ci vorrà un'altra leva.
 - **Il passo C, a video.**
   - Il lucchetto con la sua frase e la scelta del compagno.
   - La mappa, le offerte, il mercante e le sorprese col prezzo scritto.
   - Le stelle sulla carta, perché il §8.1 le vuole visibili.
-  - La scelta della base del Fischio.
-  - Il riepilogo con le Conchiglie.
+  - La scelta della base del Sonaglio.
+  - Il riepilogo con le Conchiglie, e il tasto per abbandonare la run (`abbandonaScalata`).
+  - I costi e i PV delle carte letti dalle regole, non da quelli stampati (sopra, «Per il passo
+    C»).
 - **La fase 6.** «Si apre la Quota dopo» non c'è ancora. La run ha già `quota: 0` e il diario,
   quello che leggeranno le Quote, la Maestria e il diario.
-- **Il miniboss che si può evitare** (sopra). Se lo vuoi obbligatorio, basta un controllo in
-  `problemaIsola`.

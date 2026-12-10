@@ -802,7 +802,7 @@ class SchermoDuello {
         if (lato === null) break;
         const el = elementoCreatura(t, lato, v.posto);
         if (lato === 1 && v.v === "evolve" && el) {
-          const html = htmlCarta(v.carta, { aspetto: aspettoDelLato(lato), ritirata: costoRitirata(this.vista) });
+          const html = htmlCarta(v.carta, { aspetto: aspettoDelLato(lato), ritirata: costoRitirata(this.vista, lato) });
           const mostra = Math.max(800, durata * 0.6);
           const grande = cartaInMostra(t.strato, html, mostra);
           await this.aspetta(mostra * 0.8);
@@ -814,7 +814,7 @@ class SchermoDuello {
         }
         applica();
         bagliore(t.strato, elementoCreatura(t, lato, v.posto));
-        if (lato === 1 && v.v === "regressione") cartaInMostra(t.strato, htmlCarta(v.carta, { aspetto: aspettoDelLato(lato), ritirata: costoRitirata(this.vista) }), Math.max(900, durata * 0.95));
+        if (lato === 1 && v.v === "regressione") cartaInMostra(t.strato, htmlCarta(v.carta, { aspetto: aspettoDelLato(lato), ritirata: costoRitirata(this.vista, lato) }), Math.max(900, durata * 0.95));
         // Il Risveglio porta in campo un'abilità: il suo nome sale dalla creatura appena cambiata.
         const nuova = abilitaDellaVoce(v);
         if (nuova) this.annunciaAbilita([{ abilita: nuova, lato, breve: nomeAbilita(nuova), posti: [v.posto] }]);

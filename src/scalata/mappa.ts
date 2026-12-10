@@ -1,4 +1,4 @@
-import { casuale, intero, type ConSeme } from "../motore/casuale.ts";
+import { casuale, intero, mescola, type ConSeme } from "../motore/casuale.ts";
 import { DUELLI_PER_RUN, ISOLE, RIGHE_PER_ISOLA } from "./numeri.ts";
 
 /**
@@ -26,18 +26,20 @@ export function eDuello(t: TipoTappa): boolean {
 }
 
 /**
- * Quanti duelli fa un percorso dentro l'isola, il più corto e il più lungo, boss escluso. Un
- * percorso parte da una tappa qualunque della prima riga e segue i collegamenti fino all'ultima.
+ * Quante tappe che `conta` accetta incontra un percorso dentro l'isola, il più corto e il più
+ * lungo, boss escluso. Un percorso parte da una tappa qualunque della prima riga e segue i
+ * collegamenti fino all'ultima. Un conto all'indietro riga per riga, non un elenco dei percorsi:
+ * con 3 tappe e 2 collegamenti per riga i percorsi sarebbero pochi, ma il conto resta lineare.
  */
-export function duelliDellIsola(isola: Isola): { minimo: number; massimo: number } {
+function estremi(isola: Isola, conta: (t: TipoTappa) => boolean): { minimo: number; massimo: number } {
   let conti: Array<{ minimo: number; massimo: number }> = isola.righe[isola.righe.length - 1].map((t) => {
-    const n = eDuello(t.tipo) ? 1 : 0;
+    const n = conta(t.tipo) ? 1 : 0;
     return { minimo: n, massimo: n };
   });
   for (let r = isola.righe.length - 2; r >= 0; r--) {
     const dopo = conti;
     conti = isola.righe[r].map((t) => {
-      const n = eDuello(t.tipo) ? 1 : 0;
+      const n = conta(t.tipo) ? 1 : 0;
       return {
         minimo: n + Math.min(...t.verso.map((k) => dopo[k].minimo)),
         massimo: n + Math.max(...t.verso.map((k) => dopo[k].massimo)),
@@ -45,6 +47,20 @@ export function duelliDellIsola(isola: Isola): { minimo: number; massimo: number
     });
   }
   return { minimo: Math.min(...conti.map((c) => c.minimo)), massimo: Math.max(...conti.map((c) => c.massimo)) };
+}
+
+/** Quanti duelli fa un percorso dentro l'isola, il più corto e il più lungo, boss escluso. */
+export function duelliDellIsola(isola: Isola): { minimo: number; massimo: number } {
+  return estremi(isola, eDuello);
+}
+
+/**
+ * Quanti miniboss incontra un percorso dentro l'isola, il più corto e il più lungo: dal 10/12
+ * (decisione dell'utente dopo la revisione del passo A) devono essere 1 e 1, cioè il miniboss c'è
+ * su ogni percorso.
+ */
+export function minibossDellIsola(isola: Isola): { minimo: number; massimo: number } {
+  return estremi(isola, (t) => t === "miniboss");
 }
 
 /**
@@ -70,41 +86,46 @@ function collega(caso: ConSeme, da: number, a: number): number[][] {
 }
 
 /**
- * La probabilità che una tappa esca «fuori posto»: una sosta (mercante o sorpresa) fra i duelli, o
- * un duello nella riga di sosta. È quello che fa variare i duelli di una run fra 8 e 10 invece di
- * farne sempre 9; più alta, e la mappa si rigenera più spesso per stare nei limiti.
+ * La probabilità che una tappa esca «fuori posto»: una sosta (mercante o sorpresa) nella riga dei
+ * duelli, o un duello nella riga di sosta. È quello che fa variare i duelli di una run fra 8 e 10
+ * invece di farne sempre 9; più alta, e la mappa si rigenera più spesso per stare nei limiti. La
+ * riga del miniboss non ha tappe fuori posto: il miniboss deve stare su ogni percorso.
  */
 const FUORI_POSTO = 0.15;
 
-/** Una sosta: il mercante o una sorpresa, che nell'ultima riga non ci può stare (`problemaIsola`). */
-function sosta(caso: ConSeme, ultima: boolean): TipoTappa {
-  return ultima || casuale(caso) < 0.5 ? "mercante" : "sorpresa";
+/**
+ * Una sosta: il mercante o una sorpresa. La sorpresa solo se `sorpresa` lo permette, cioè se la
+ * riga dopo è quella dei duelli normali (`problemaIsola`): il suo prezzo cade sul duello dopo.
+ */
+function sosta(caso: ConSeme, sorpresa: boolean): TipoTappa {
+  return !sorpresa || casuale(caso) < 0.5 ? "mercante" : "sorpresa";
 }
 
 /**
- * Un'isola come esce dal caso, senza controlli: `generaMappa` scarta quelle che non vanno. Una
- * delle tre righe è di sosta (mercante e sorprese), le altre due di duelli: così quasi ogni
- * percorso fa due duelli e una sosta per isola, cioè 9 duelli coi boss, e le tappe `FUORI_POSTO`
- * ne tolgono o ne aggiungono uno. Prima i tipi si tiravano tappa per tappa, metà duelli e metà
- * soste: i percorsi facevano da 1 a 3 duelli per isola e la mappa si rigenerava centinaia di
- * volte prima di stare fra 8 e 10 (3,3 ms a mappa, misurato su 2000 semi).
+ * Un'isola come esce dal caso, senza controlli: `generaMappa` scarta quelle che non vanno. Le tre
+ * righe hanno tre ruoli, in un ordine a caso: quella del miniboss (tutte le tappe sono il miniboss,
+ * così c'è su ogni percorso), quella di sosta (mercante e sorprese) e quella dei duelli normali.
+ * Quasi ogni percorso fa quindi un miniboss, un duello e una sosta per isola, cioè 9 duelli coi
+ * boss, e le tappe `FUORI_POSTO` ne tolgono o ne aggiungono uno. Nella prima isola la prima riga
+ * è quella dei duelli, senza tappe fuori posto: si comincia con un duello normale.
+ *
+ * Prima i tipi si tiravano tappa per tappa, metà duelli e metà soste: la mappa si rigenerava
+ * centinaia di volte prima di stare fra 8 e 10 (3,3 ms a mappa, misurato su 2000 semi). Fino al
+ * 10/12 il miniboss era una tappa sola, al posto di un duello, e un percorso poteva evitarlo.
  */
 function isolaACaso(caso: ConSeme, prima: boolean): Isola {
   const misure = Array.from({ length: RIGHE_PER_ISOLA }, () => 2 + intero(caso, 2));
-  // Nella prima isola la prima riga è di soli duelli normali: si comincia giocando.
-  const righeSosta = prima ? RIGHE_PER_ISOLA - 1 : RIGHE_PER_ISOLA;
-  const rigaSosta = RIGHE_PER_ISOLA - righeSosta + intero(caso, righeSosta);
+  // I ruoli delle righe: nella prima isola i duelli stanno davanti, il resto a caso.
+  const ruoli = prima ? ["duelli", ...mescola(caso, ["miniboss", "sosta"])] : mescola(caso, ["miniboss", "sosta", "duelli"]);
+  const rigaDuelli = ruoli.indexOf("duelli");
   const righe: Tappa[][] = misure.map((n, r) =>
     Array.from({ length: n }, (): Tappa => {
-      const ultima = r === RIGHE_PER_ISOLA - 1;
+      if (ruoli[r] === "miniboss") return { tipo: "miniboss", verso: [] };
       const fuori = !(prima && r === 0) && casuale(caso) < FUORI_POSTO;
-      const diSosta = (r === rigaSosta) !== fuori;
-      return { tipo: diSosta ? sosta(caso, ultima) : "duello", verso: [] };
+      const diSosta = (ruoli[r] === "sosta") !== fuori;
+      return { tipo: diSosta ? sosta(caso, r + 1 === rigaDuelli) : "duello", verso: [] };
     }),
   );
-  // Un miniboss per isola, al posto di un duello normale; mai nella prima riga della prima isola.
-  const duelli = righe.flatMap((riga, r) => (prima && r === 0 ? [] : riga.filter((t) => t.tipo === "duello")));
-  if (duelli.length) duelli[intero(caso, duelli.length)].tipo = "miniboss";
   for (let r2 = 0; r2 < RIGHE_PER_ISOLA - 1; r2++) {
     const verso = collega(caso, righe[r2].length, righe[r2 + 1].length);
     righe[r2].forEach((t, j) => (t.verso = verso[j]));
@@ -114,7 +135,8 @@ function isolaACaso(caso: ConSeme, prima: boolean): Isola {
 
 /**
  * Perché un'isola non va, o null se va:
- * - c'è un miniboss e uno solo;
+ * - ogni percorso incontra un miniboss e uno solo (`minibossDellIsola`): il miniboss è
+ *   obbligatorio, uno per isola, e senza tappe di miniboss in più le run non ne ripetono;
  * - c'è almeno un mercante o una sorpresa, così ogni isola ha qualcosa da scegliere oltre ai duelli;
  * - una sorpresa non sta nell'ultima riga e porta solo a duelli normali: il suo prezzo («il
  *   prossimo duello è col miniboss», «il prossimo sfidante è più forte») cade sulla tappa dopo, e
@@ -122,7 +144,8 @@ function isolaACaso(caso: ConSeme, prima: boolean): Isola {
  */
 export function problemaIsola(isola: Isola): string | null {
   const tappe = isola.righe.flat();
-  if (tappe.filter((t) => t.tipo === "miniboss").length !== 1) return "un miniboss solo";
+  const miniboss = minibossDellIsola(isola);
+  if (miniboss.minimo !== 1 || miniboss.massimo !== 1) return "un miniboss su ogni percorso, uno solo";
   if (!tappe.some((t) => t.tipo === "mercante" || t.tipo === "sorpresa")) return "niente da scegliere";
   for (let r = 0; r < isola.righe.length; r++) {
     for (const t of isola.righe[r]) {

@@ -23,11 +23,14 @@ export interface Equipaggiamento {
 
 /**
  * Cosa fa il potenziamento di `id`, in una frase: per le creature (basi e leggendarie) i PV in più
- * in tutte le forme, per gli aiuti il numero nuovo o il mana in meno (`AIUTI_POTENZIATI`).
+ * in tutte le forme, per gli aiuti il numero nuovo o il mana in meno (`AIUTI_POTENZIATI`). Lancia
+ * per un aiuto che non si potenzia (`potenziabile`): offerte e mercante non lo propongono, quindi
+ * chiederne la frase è un errore di chi chiama.
  */
 export function testoPotenziamento(id: string): string {
   const c = carta(id);
   if (c.genere === "creatura") return `${c.nome}+ ha ${PV_POTENZIAMENTO} PV in più, in tutte le sue forme.`;
+  if (!potenziabile(id)) throw new Error(`${c.nome} non si potenzia.`);
   const p = AIUTI_POTENZIATI[id];
   if (p.sconto) return `${c.nome}+ costa ${Math.max(0, c.costo - p.sconto)} mana invece di ${c.costo}.`;
   const frasi: Record<string, string> = {
@@ -43,7 +46,11 @@ export function testoPotenziamento(id: string): string {
   return frasi[id] ?? `${c.nome}+.`;
 }
 
-/** Ogni carta si potenzia: c'è un potenziamento per ogni creatura e per ogni aiuto. */
+/**
+ * La carta `id` si potenzia? Tutte le creature sì; degli aiuti solo quelli in
+ * `AIUTI_POTENZIATI`: gli aiuti da 1 mana senza un numero da alzare no, perché lo sconto li
+ * renderebbe gratis (decisione D3 della revisione del passo A, brief §16).
+ */
 export function potenziabile(id: string): boolean {
   return carta(id).genere === "creatura" || Object.hasOwn(AIUTI_POTENZIATI, id);
 }

@@ -5,8 +5,9 @@ import { ID_AIUTI, carta, eBase } from "../src/carte/carte.ts";
 import { forma } from "../src/carte/forme.ts";
 import { AIUTI_INIZIALI, BASI_MINIME, CARTE_PER_MAZZO, problemiMazzo } from "../src/carte/mazzi.ts";
 import type { StatoDuello } from "../src/duello/regole.ts";
-import { duelliDellIsola, eDuello, generaMappa, problemaIsola, type Isola, type TipoTappa } from "../src/scalata/mappa.ts";
+import { duelliDellIsola, eDuello, generaMappa, minibossDellIsola, problemaIsola, type Isola, type TipoTappa } from "../src/scalata/mappa.ts";
 import { basiDellAlbum, mazzoDelCompagno, problemaSostituzione } from "../src/scalata/mazzo.ts";
+import { potenziabile } from "../src/scalata/modifiche.ts";
 import { NINNOLI, ninnolo } from "../src/scalata/ninnoli.ts";
 import {
   CONCHIGLIE_SCALATA,
@@ -16,6 +17,7 @@ import {
   PERLE_AZZARDO,
   PERLE_RIPIEGO,
   PREZZI_MERCANTE,
+  DANNO_PER_STELLA,
   RIGHE_PER_ISOLA,
   RINFORZO_PER_ISOLA,
 } from "../src/scalata/numeri.ts";
@@ -29,14 +31,17 @@ import {
   prossimeTappe,
   rispondiSorpresa,
   runValida,
+  scegliBaseCercata,
   scegliOfferta,
   scegliTappa,
   tipoDellaTappa,
   type Fase,
   type Run,
+  type Sorpresa,
 } from "../src/scalata/run.ts";
-import { iniziaScalata, riscuotiScalata, salvaScalata, scalataAperta } from "../src/scalata/scalata.ts";
+import { abbandonaScalata, bustaDellaVittoria, iniziaScalata, riscuotiScalata, salvaScalata, scalataAperta } from "../src/scalata/scalata.ts";
 import { BOSS, MEMBRI, mazzoDiverso, rinforza, sfidante } from "../src/scalata/sfidanti.ts";
+import { TIPI } from "../src/motore/tipi.ts";
 import { ALBUM_INIZIALE, esitoImposto, giocaDuello } from "./scalata-aiuto.ts";
 
 /**
@@ -70,18 +75,20 @@ function portaA(isola: Isola, riga: number, k: number, voluto: string): boolean 
 /**
  * Va avanti fino alla prossima tappa del tipo voluto: sceglie fra le prossime una che lo è, se no
  * una da cui ci si arriva, se no la prima; i duelli li vince, delle offerte prende la prima che non
- * è una carta, il mercante e le sorprese li lascia stare. Si ferma appena scelta la tappa voluta, o
- * a run finita: chi chiama guarda la fase. Con «fine», che non è una tappa, gioca la run intera.
+ * è una carta, il mercante lo lascia stare, e le sorprese le accetta solo se `o.accetta` dice sì.
+ * Si ferma appena scelta la tappa voluta, o a run finita: chi chiama guarda la fase. Con «fine»,
+ * che non è una tappa, gioca la run intera, passando dalle tappe di tipo `o.strada` quando può.
  */
-function finoA(r0: Run, voluto: TipoTappa | "boss" | "fine"): Run {
+function finoA(r0: Run, voluto: TipoTappa | "boss" | "fine", o: { strada?: TipoTappa; accetta?: (so: Sorpresa) => boolean } = {}): Run {
   let r = r0;
+  const verso = voluto === "fine" && o.strada ? o.strada : voluto;
   for (let passi = 0; passi < 100; passi++) {
     switch (r.fase.f) {
       case "mappa": {
         const p = prossimeTappe(r);
         const k =
-          p.tappe.find((x) => tipo(r, x) === voluto) ??
-          p.tappe.find((x) => p.riga < RIGHE_PER_ISOLA && portaA(r.isole[p.isola], p.riga, x, voluto)) ??
+          p.tappe.find((x) => tipo(r, x) === verso) ??
+          p.tappe.find((x) => p.riga < RIGHE_PER_ISOLA && portaA(r.isole[p.isola], p.riga, x, verso)) ??
           p.tappe[0];
         const scelta = tipo(r, k);
         r = scegliTappa(r, k);
@@ -100,7 +107,7 @@ function finoA(r0: Run, voluto: TipoTappa | "boss" | "fine"): Run {
         r = esciDalMercante(r);
         break;
       case "sorpresa":
-        r = rispondiSorpresa(r, false);
+        r = rispondiSorpresa(r, o.accetta?.(r.fase.sorpresa) ?? false);
         break;
       case "fine":
         return r;
@@ -234,6 +241,20 @@ describe("la mappa", () => {
     expect(totali.size).toBeGreaterThan(1);
   });
 
+  it("il miniboss è obbligatorio: ogni percorso di ogni isola ne incontra esattamente uno (D1)", () => {
+    for (let seme = 1; seme <= 400; seme++) {
+      for (const isola of generaMappa({ seme: seme * 104729 })) {
+        expect(minibossDellIsola(isola)).toEqual({ minimo: 1, massimo: 1 });
+        for (const p of percorsi(isola)) expect(p.filter((t) => t === "miniboss"), `seme ${seme}`).toHaveLength(1);
+      }
+    }
+    // Un'isola dove un percorso lo evita non passa i controlli della mappa.
+    const isola = structuredClone(generaMappa({ seme: 5 })[1]);
+    const riga = isola.righe.findIndex((r) => r.some((t) => t.tipo === "miniboss"));
+    isola.righe[riga][0].tipo = "duello";
+    expect(problemaIsola(isola)).toMatch(/miniboss/);
+  });
+
   it("si va solo avanti, lungo i collegamenti, e dopo la terza riga c'è il boss", () => {
     expect(() => scegliTappa(run(2), 9)).toThrow();
     const r = finoA(run(2), "boss");
@@ -262,6 +283,8 @@ describe("gli sfidanti", () => {
     const mini = fine.diario.filter((d) => d.ruolo === "miniboss").map((d) => d.sfidante);
     expect(new Set(boss).size).toBe(ISOLE);
     expect(new Set(mini).size).toBe(mini.length);
+    // Un miniboss per isola, e senza patti nessuno in più.
+    expect(mini).toHaveLength(ISOLE);
     expect(fine.diario.filter((d) => d.ruolo === "membro").every((d) => MEMBRI.includes(d.sfidante))).toBe(true);
   });
 
@@ -429,6 +452,57 @@ describe("le perle e il mercante", () => {
     expect(conCarta.mazzo).toHaveLength(CARTE_PER_MAZZO);
     expect(esciDalMercante(conCarta).fase).toEqual({ f: "mappa" });
   });
+
+  it("dopo un acquisto il banco perde quello che non si può più comprare, e il resto si compra", () => {
+    let provati = 0;
+    for (let seme = 1; seme < 400 && provati < 5; seme++) {
+      const r = finoA(run(seme), "mercante");
+      if (r.fase.f !== "mercante") continue;
+      const banco = r.fase.banco;
+      // Una carta del banco che prende il posto di una carta di cui il banco vende il potenziamento.
+      const pot = banco.find((m) => m.offerta.o === "potenziamento");
+      if (!pot || pot.offerta.o !== "potenziamento") continue;
+      const esce = pot.offerta.carta;
+      const kc = banco.findIndex((m) => m.offerta.o === "carta" && problemaSostituzione(r.mazzo, r.compagno, m.offerta.carta, esce) === null);
+      if (kc < 0) continue;
+      provati++;
+      const dopo = compra({ ...r, perle: 1000 }, kc, esce);
+      const resta = fase(dopo, "mercante").banco;
+      expect(resta.some((m) => m.offerta.o === "potenziamento" && m.offerta.carta === esce)).toBe(false);
+      expect(resta).toHaveLength(banco.length - 2);
+      // Tutto quello che resta sul banco si compra davvero.
+      resta.forEach((m, k) => {
+        const via = m.offerta.o === "carta" ? dopo.mazzo.find((id) => problemaSostituzione(dopo.mazzo, dopo.compagno, (m.offerta as { carta: string }).carta, id) === null) : undefined;
+        expect(() => compra(dopo, k, via), JSON.stringify(m)).not.toThrow();
+      });
+    }
+    expect(provati).toBe(5);
+  });
+
+  it("offerte e mercante non propongono mai il potenziamento di un aiuto che non si potenzia (D3)", () => {
+    const daUno = ["bussola", "fischietto", "erbe", "ancora", "amuleto"];
+    let potenziamenti = 0;
+    const guarda = (o: { o: string; carta?: string }) => {
+      if (o.o !== "potenziamento") return;
+      potenziamenti++;
+      expect(potenziabile(o.carta!), o.carta).toBe(true);
+      expect(daUno).not.toContain(o.carta);
+    };
+    for (let seme = 1; seme <= 60; seme++) {
+      // Il mazzo del compagno ha tutti e cinque gli aiuti da 1 mana: prima della decisione D3 erano
+      // fra i potenziamenti possibili.
+      const r = run(seme);
+      expect(daUno.every((id) => r.mazzo.includes(id))).toBe(true);
+      for (const o of fase(esitoImposto(finoA(r, "duello"), 0), "offerte").offerte) guarda(o);
+      const m = finoA(r, "mercante");
+      if (m.fase.f === "mercante") for (const merce of m.fase.banco) guarda(merce.offerta);
+    }
+    expect(potenziamenti).toBeGreaterThan(50);
+    // Potenziato tutto quello che si potenzia, l'offerta di un potenziamento passa ad altro.
+    const r = finoA(run(3), "duello");
+    r.potenziate = r.mazzo.filter(potenziabile);
+    for (const o of fase(esitoImposto(r, 0), "offerte").offerte) expect(o.o).not.toBe("potenziamento");
+  });
 });
 
 describe("le sorprese", () => {
@@ -459,6 +533,31 @@ describe("le sorprese", () => {
     expect(fase(dopo, "duello").sfidante.ruolo).toBe("miniboss");
     expect(dopo.patto).toBeUndefined();
     expect(esitoImposto(dopo, 0).perle - dopo.perle).toBe(PERLE.miniboss);
+  });
+
+  it("il patto non fa mai ripetere un miniboss: i tre della mappa e quelli dei patti stanno nei sei maestri", () => {
+    let patti = 0;
+    for (let seme = 1; seme <= 80; seme++) {
+      const fine = finoA(run(seme), "fine", { strada: "sorpresa", accetta: (so) => so.s === "patto" });
+      expect(fase(fine, "fine").vinta).toBe(true);
+      const mini = fine.diario.filter((d) => d.ruolo === "miniboss").map((d) => d.sfidante);
+      expect(new Set(mini).size, `seme ${seme}`).toBe(mini.length);
+      expect(mini.length).toBeGreaterThanOrEqual(ISOLE);
+      expect(mini.length).toBeLessThanOrEqual(MAESTRI.length);
+      patti += mini.length - ISOLE;
+    }
+    expect(patti).toBeGreaterThan(10);
+    // Con tre maestri già incontrati, i tre della mappa bastano a fare sei: niente patto.
+    for (let seme = 1; seme <= 80; seme++) {
+      const fine = finoA({ ...run(seme), minibossIncontrati: 3 }, "fine", {
+        strada: "sorpresa",
+        accetta: (so) => {
+          expect(so.s).not.toBe("patto");
+          return false;
+        },
+      });
+      expect(fine.minibossIncontrati).toBe(3 + ISOLE);
+    }
   });
 
   it("il baratto: lasci un ninnolo comune, prendi un raro", () => {
@@ -492,7 +591,7 @@ describe("la fine della run", () => {
     const perso = esitoImposto(r, 1);
     const f = fase(perso, "fine");
     expect(f.vinta).toBe(false);
-    expect(f.busta).toBeNull();
+    expect(riscuotiScalata({ ...scegliMazzoIniziale(nuovaPartita(2), "favillo"), scalata: perso }).busta).toBeNull();
     const vinti = perso.diario.filter((d) => d.esito === "vinto").length;
     expect(vinti).toBeGreaterThanOrEqual(3);
     expect(f.conchiglie).toBe(vinti * CONCHIGLIE_SCALATA.perDuello + CONCHIGLIE_SCALATA.perBoss);
@@ -510,19 +609,55 @@ describe("la fine della run", () => {
     const fine = finoA(p.scalata!, "fine");
     const f = fase(fine, "fine");
     expect(f.vinta).toBe(true);
-    expect(f.busta).toBe("corona");
     const duelli = fine.diario.length;
     expect(duelli).toBeGreaterThanOrEqual(DUELLI_PER_RUN.minimo);
     expect(duelli).toBeLessThanOrEqual(DUELLI_PER_RUN.massimo);
     expect(f.conchiglie).toBe(duelli * CONCHIGLIE_SCALATA.perDuello + ISOLE * CONCHIGLIE_SCALATA.perBoss + CONCHIGLIE_SCALATA.vittoria);
     p = salvaScalata(p, fine);
+    // Una run finita e non riscossa: prima si riscuote, e il messaggio lo dice.
+    expect(() => iniziaScalata(p, "muschietto")).toThrow(/riscuotila/);
     const riscossa = riscuotiScalata(p);
     expect(riscossa.partita.scalata).toBeNull();
     expect(riscossa.partita.conchiglie).toBe(p.conchiglie + f.conchiglie);
-    expect(riscossa.partita.busteDaAprire).toEqual([...p.busteDaAprire, "corona"]);
-    expect(riscossa.busta).toBe("corona");
+    // Nessun sigillo e il Faro chiuso: la Bottega vende solo la Sorgente.
+    expect(p.sigilli).toEqual([]);
+    expect(riscossa.busta).toBe("sorgente");
+    expect(riscossa.partita.busteDaAprire).toEqual([...p.busteDaAprire, "sorgente"]);
     // Riscossa la run, se ne può cominciare un'altra.
     expect(iniziaScalata(riscossa.partita, "muschietto").scalata).not.toBeNull();
+  });
+
+  it("la busta della vittoria è la più cara che la Bottega vende: la Corona solo col Faro aperto (D2)", () => {
+    const p = scegliMazzoIniziale(nuovaPartita(4), "muschietto");
+    expect(bustaDellaVittoria(p)).toBe("sorgente");
+    expect(bustaDellaVittoria({ ...p, sigilli: ["brace"] })).toBe("abisso");
+    // Cinque sigilli non bastano: la Corona arriva col Faro, come in Bottega.
+    expect(bustaDellaVittoria({ ...p, sigilli: ["brace", "germoglio", "pietra", "tuono", "marea"] })).toBe("abisso");
+    const faro = { ...p, sigilli: [...TIPI], storia: { ...p.storia, "faro-aperto": true } };
+    expect(bustaDellaVittoria(faro)).toBe("corona");
+    // E la riscossione usa la partita di quel momento.
+    const vinta: Run = { ...run(1), fase: { f: "fine", vinta: true, conchiglie: 100 } };
+    expect(riscuotiScalata({ ...faro, scalata: vinta }).busta).toBe("corona");
+    expect(riscuotiScalata({ ...p, scalata: vinta }).busta).toBe("sorgente");
+  });
+
+  it("abbandonare: la run finisce persa, con le Conchiglie dei duelli fatti, anche a metà di un duello", () => {
+    const p0 = { ...scegliMazzoIniziale(nuovaPartita(4), "favillo"), vittorie: { selene: 1 } };
+    expect(() => abbandonaScalata(p0)).toThrow();
+    let p = iniziaScalata(p0, "favillo");
+    const r = finoA(p.scalata!, "boss");
+    expect(r.fase.f).toBe("duello");
+    p = salvaScalata(p, r);
+    const via = abbandonaScalata(p);
+    expect(via.busta).toBeNull();
+    expect(via.conchiglie).toBe(conchiglieDellaRun(r.diario, false));
+    expect(via.conchiglie).toBeGreaterThan(0);
+    expect(via.partita.conchiglie).toBe(p.conchiglie + via.conchiglie);
+    expect(via.partita.scalata).toBeNull();
+    expect(via.partita.busteDaAprire).toEqual(p.busteDaAprire);
+    // Una run già finita si riscuote com'è, vinta compresa.
+    const vinta = salvaScalata(p, finoA(r, "fine"));
+    expect(abbandonaScalata(vinta)).toEqual(riscuotiScalata(vinta));
   });
 
   it("un pareggio si rigioca con lo stesso sfidante e un seme nuovo, senza perle né stelle", () => {
@@ -589,6 +724,122 @@ describe("il caso e il salvataggio", () => {
       const rovinata = { ...p, scalata: { ...run(), ...rovina } } as unknown as Partita;
       expect(runValida(rovinata.scalata), JSON.stringify(rovina)).toBe(false);
       expect(normalizzaPartita(rovinata).scalata).toBeNull();
+    }
+  });
+
+  it("una run giocata è valida a ogni passo, in tutte le fasi, anche passando da JSON", () => {
+    const fasi = new Set<string>();
+    for (let seme = 1; seme <= 12; seme++) {
+      let r = run(seme);
+      for (let passi = 0; passi < 100; passi++) {
+        expect(runValida(r), `seme ${seme}, fase ${r.fase.f}`).toBe(true);
+        expect(runValida(JSON.parse(JSON.stringify(r)))).toBe(true);
+        fasi.add(r.fase.f);
+        // Un passo, come lo farebbe chi gioca: strade diverse a seconda del seme, sorprese accettate.
+        const f = r.fase;
+        if (f.f === "fine") break;
+        if (f.f === "mappa") {
+          const t = prossimeTappe(r).tappe;
+          r = scegliTappa(r, t[(seme + passi) % t.length]);
+        } else if (f.f === "duello") r = esitoImposto(r, 0);
+        else if (f.f === "offerte") {
+          const k = f.offerte.findIndex((o) => o.o !== "carta");
+          r = scegliOfferta(r, k >= 0 ? k : 0, k >= 0 ? undefined : r.mazzo.find((id) => id !== r.compagno && !eBase(id)));
+        } else if (f.f === "mercante") r = esciDalMercante(r);
+        else r = rispondiSorpresa(r, true);
+      }
+      expect(r.fase.f).toBe("fine");
+    }
+    expect([...fasi].sort()).toEqual(["duello", "fine", "mappa", "mercante", "offerte", "sorpresa"]);
+  });
+
+  it("una run rovinata dentro si scarta: la prima mossa non può lanciare (revisione del passo A)", () => {
+    const p0 = { ...scegliMazzoIniziale(nuovaPartita(4), "favillo"), vittorie: { selene: 1 } };
+    const p = iniziaScalata(p0, "favillo");
+    const r = p.scalata!;
+    const basi = r.mazzo.filter((id) => eBase(id) && id !== r.compagno);
+    const fuori = ID_AIUTI.filter((id) => !r.mazzo.includes(id));
+    const baseFuori = basiDellAlbum(ALBUM_INIZIALE).find((id) => !r.mazzo.includes(id))!;
+    const sf = sfidante(MEMBRI[0], "membro", 0);
+    // Le rovine del revisore (`rovinata.mts`), e altre dello stesso genere.
+    const casi: Record<string, (x: Run) => void> = {
+      "offerte senza elenco": (x) => void ((x as { fase: unknown }).fase = { f: "offerte" }),
+      "posizione vuota": (x) => void ((x as { dove: unknown }).dove = {}),
+      "posizione fuori dalla mappa": (x) => void (x.dove = { isola: 0, riga: 1, tappa: 9 }),
+      "ordini vuoti": (x) => void ((x as { ordini: unknown }).ordini = {}),
+      "un boss che non c'è": (x) => void (x.ordini.boss[0] = "nessuno"),
+      "isole vuote": (x) => void ((x as { isole: unknown }).isole = [{}, {}, {}]),
+      "un'isola senza miniboss": (x) => void (x.isole[1].righe = x.isole[1].righe.map((riga) => riga.map((t) => (t.tipo === "miniboss" ? { ...t, tipo: "duello" as const } : t)))),
+      "mazzo con 3 basi": (x) => void (x.mazzo = x.mazzo.map((id) => (id === basi[0] ? fuori[0] : id === basi[1] ? fuori[1] : id === basi[2] ? fuori[2] : id))),
+      "compagno fuori dal mazzo": (x) => void (x.compagno = baseFuori),
+      "base cercata fuori dal mazzo": (x) => void (x.baseCercata = baseFuori),
+      "base cercata che non è una base": (x) => void (x.baseCercata = "taccuino"),
+      "potenziata fuori dal mazzo": (x) => void (x.potenziate = [fuori[0]]),
+      "potenziato un aiuto da 1 mana": (x) => void (x.potenziate = ["bussola"]),
+      "troppe stelle": (x) => void (x.stelle = { favillo: 9 }),
+      "duello senza stato": (x) => void ((x as { fase: unknown }).fase = { f: "duello", sfidante: sf, pareggi: 0 }),
+      "duello con lo stato a metà": (x) => void ((x as { fase: unknown }).fase = { f: "duello", sfidante: sf, stato: { fase: "turno" }, pareggi: 0 }),
+      "banco che vende perle": (x) => void ((x as { fase: unknown }).fase = { f: "mercante", banco: [{ prezzo: 10, offerta: { o: "perle", perle: 5 } }] }),
+      "baratto di un ninnolo che non hai": (x) => void (x.fase = { f: "sorpresa", sorpresa: { s: "baratto", lasci: "alba", prendi: "corteccia" } }),
+      "fine senza Conchiglie": (x) => void ((x as { fase: unknown }).fase = { f: "fine", vinta: true }),
+    };
+    for (const [nome, rovina] of Object.entries(casi)) {
+      const q = structuredClone(p);
+      rovina(q.scalata!);
+      expect(runValida(q.scalata), nome).toBe(false);
+      const letta = normalizzaPartita(JSON.parse(JSON.stringify(q)) as Partita);
+      expect(letta.scalata, nome).toBeNull();
+      expect(() => iniziaScalata(letta, "favillo"), nome).not.toThrow();
+    }
+  });
+
+  it("la base cercata torna al compagno quando la sua carta esce dal mazzo", () => {
+    let r = esitoImposto(finoA(run(4), "duello"), 0);
+    const altra = r.mazzo.find((id) => eBase(id) && id !== r.compagno)!;
+    expect(() => scegliBaseCercata(r, "taccuino")).toThrow(/base del mazzo/);
+    r = scegliBaseCercata(r, altra);
+    expect(r.baseCercata).toBe(altra);
+    const k = fase(r, "offerte").offerte.findIndex((o) => o.o === "carta");
+    const dopo = scegliOfferta(r, k, altra);
+    expect(dopo.mazzo).not.toContain(altra);
+    expect(dopo.baseCercata).toBe(r.compagno);
+    expect(runValida(dopo)).toBe(true);
+    // E col Sonaglio il duello dopo cerca il compagno.
+    const duello = finoA({ ...dopo, ninnoli: [...dopo.ninnoli, "sonaglio"] }, "duello");
+    expect(fase(duello, "duello").stato.modifiche![0].cercaBase).toBe(r.compagno);
+  });
+
+  it("le stelle di un duello vinto entrano nelle modifiche del duello dopo", () => {
+    const r = finoA(run(12), "duello");
+    const s = structuredClone(fase(r, "duello").stato);
+    // Due KO d'attacco del compagno, scritti come li scrivono le regole nei duelli della Scalata.
+    for (let n = 0; n < 2; n++) s.registro.push({ v: "ko", lato: 1, carta: "scattino", posto: "attiva", causa: "attacco", da: r.compagno, testo: "KO" });
+    s.fase = "fine";
+    s.vincitore = 0;
+    const vinto = chiudiDuello(aggiornaDuello(r, s));
+    expect(vinto.stelle).toEqual({ [r.compagno]: 2 });
+    // Fino al duello subito dopo, senza prendere ninnoli (l'Artiglio del compagno sommerebbe i suoi).
+    let dopo = scegliOfferta(vinto, fase(vinto, "offerte").offerte.findIndex((o) => o.o === "potenziamento"));
+    while (dopo.fase.f !== "duello") {
+      if (dopo.fase.f === "mappa") dopo = scegliTappa(dopo, prossimeTappe(dopo).tappe[0]);
+      else if (dopo.fase.f === "mercante") dopo = esciDalMercante(dopo);
+      else dopo = rispondiSorpresa(dopo, false);
+    }
+    expect(fase(dopo, "duello").stato.modifiche![0].dannoCarta).toEqual({ [r.compagno]: 2 * DANNO_PER_STELLA });
+  });
+
+  it("col boss al livello 3 la run passa da JSON in più punti del duello, e il duello riparte identico", () => {
+    const r0 = finoA(run(3), "boss");
+    const { sfidante: sf, stato } = fase(r0, "duello");
+    expect(sf.livello).toBe(3);
+    const intero = giocaDuello(stato, sf, 2);
+    expect(intero.fase).toBe("fine");
+    for (const passi of [0, 3, 8]) {
+      const r = aggiornaDuello(r0, giocaDuello(stato, sf, 2, passi));
+      const letta: unknown = JSON.parse(JSON.stringify(r));
+      expect(letta).toStrictEqual(r);
+      expect(runValida(letta)).toBe(true);
+      expect(giocaDuello(fase(letta as Run, "duello").stato, sf, 2), `dopo ${passi} passi`).toStrictEqual(intero);
     }
   });
 
