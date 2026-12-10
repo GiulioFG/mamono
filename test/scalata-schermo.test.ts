@@ -1,16 +1,51 @@
-import { describe, expect, it } from "vitest";
-import { MAESTRI } from "../src/avventura/avversari.ts";
-import { carta } from "../src/carte/carte.ts";
-import { forma } from "../src/carte/forme.ts";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { avversario, MAESTRI } from "../src/avventura/avversari.ts";
+import { leggiSalvataggio, nuovaPartita, partitaValida, scegliMazzoIniziale, type Partita } from "../src/avventura/partita.ts";
+import { carta, eBase, ID_AIUTI } from "../src/carte/carte.ts";
+import { forma, formeDellaLinea } from "../src/carte/forme.ts";
 import { MANO_ZAINO } from "../src/carte/numeri.ts";
 import { mossaIA, preparaIA, type Livello } from "../src/duello/ia.ts";
 import { chiTocca, esegui, nuovoDuello, possibili, type InGioco, type Lato, type Modifiche, type StatoDuello } from "../src/duello/regole.ts";
 import { casuale, type ConSeme } from "../src/motore/casuale.ts";
 import { modificheDi, potenziabile, testoPotenziamento } from "../src/scalata/modifiche.ts";
 import { NINNOLI } from "../src/scalata/ninnoli.ts";
-import { nuovaRun } from "../src/scalata/run.ts";
+import { ISOLE, PERLE, RIGHE_PER_ISOLA, STELLE_MASSIME } from "../src/scalata/numeri.ts";
+import {
+  esciDalMercante,
+  nuovaRun,
+  prossimeTappe,
+  rispondiSorpresa,
+  scegliOfferta,
+  scegliTappa,
+  tipoDellaTappa,
+  type Fase,
+  type Run,
+} from "../src/scalata/run.ts";
+import { abbandonaScalata, iniziaScalata, riscuotiScalata, salvaScalata } from "../src/scalata/scalata.ts";
 import { applicaVoce, descriviBersaglio, motivoBloccata, scelteMano } from "../src/schermi/duello-vista.ts";
-import { ALBUM_INIZIALE, inGioco, tavolo } from "./scalata-aiuto.ts";
+import {
+  anteprimaAbbandono,
+  basiDelSonaglio,
+  chiudiDuelloDellaRun,
+  conDuelloSalvato,
+  descriviOfferta,
+  duelloDellaRun,
+  fraseSostituzione,
+  mappaVista,
+  mazzoInOrdine,
+  merceVista,
+  MESSAGGIO_SCALATA_PERSA,
+  messaggioGuasto,
+  riepilogoRun,
+  SalvataggioRotto,
+  scalataPersaAllaLettura,
+  segniCarta,
+  sorpresaVista,
+  togliBusta,
+  usciteDelMazzo,
+  voceScalata,
+} from "../src/schermi/scalata-calcoli.ts";
+import { ALBUM_INIZIALE, esitoImposto, giocaDuello, inGioco, tavolo } from "./scalata-aiuto.ts";
 
 /**
  * Lo schermo della Scalata (passo C della fase 5): il tavolo che legge costi e PV dalle regole, e
@@ -116,5 +151,295 @@ describe("il tavolo della Scalata legge costi e PV dalle regole", () => {
     const con = tavolo({ mio: inGioco("favillo"), suo: inGioco("muschietto"), manoMia: mano(MANO_ZAINO + 2), modifiche: [{ aiuti: { zaino: { numero: MANO_ZAINO + 2 } } }, {}] });
     expect(motivoBloccata(senza, 0, 0)).toBe(`Hai già ${MANO_ZAINO} carte in mano.`);
     expect(motivoBloccata(con, 0, 0)).toBe(`Hai già ${MANO_ZAINO + 2} carte in mano.`);
+  });
+});
+
+// ── I conti delle schermate della run ──────────────────────────────────────────────────────────
+
+/** Una partita con la Scalata aperta (un campione battuto) e il mazzo iniziale `compagno`. */
+const apertaCon = (compagno: string, seme = 4): Partita => ({ ...scegliMazzoIniziale(nuovaPartita(seme), compagno), vittorie: { selene: 1 } });
+
+/** Il tipo della tappa `k` della prossima riga. */
+function tipoProssima(r: Run, k: number) {
+  const p = prossimeTappe(r);
+  return tipoDellaTappa(r, p.riga, p.isola, k);
+}
+
+/**
+ * Porta la run alla fase `voluta`: sulla mappa preferisce la tappa che ci porta (un duello di
+ * qualunque ruolo per «duello»), i duelli li vince d'ufficio, alle offerte prende la prima che non è
+ * una carta (o la prima carta, facendo uscire la prima carta che può), dal mercante esce, le
+ * sorprese le lascia stare.
+ */
+function fino(r0: Run, voluta: Fase["f"]): Run {
+  let r = r0;
+  for (let passi = 0; passi < 200 && r.fase.f !== voluta; passi++) {
+    const f = r.fase;
+    if (f.f === "mappa") {
+      const tappe = prossimeTappe(r).tappe;
+      const porta = (k: number) => {
+        const t = tipoProssima(r, k);
+        return voluta === "duello" ? t === "duello" || t === "miniboss" || t === "boss" : t === voluta;
+      };
+      r = scegliTappa(r, tappe.find(porta) ?? tappe[0]);
+    } else if (f.f === "duello") r = esitoImposto(r, 0);
+    else if (f.f === "offerte") {
+      const k = Math.max(0, f.offerte.findIndex((o) => o.o !== "carta"));
+      const o = f.offerte[k];
+      r = scegliOfferta(r, k, o.o === "carta" ? usciteDelMazzo(r, o.carta).find((u) => !u.problema)!.id : undefined);
+    } else if (f.f === "mercante") r = esciDalMercante(r);
+    else if (f.f === "sorpresa") r = rispondiSorpresa(r, false);
+    else break;
+  }
+  expect(r.fase.f).toBe(voluta);
+  return r;
+}
+
+describe("le schermate della Scalata: i conti", () => {
+  it("la voce: col lucchetto e la frase del motore, poi da cominciare, in corso, da riscuotere", () => {
+    const chiusa = scegliMazzoIniziale(nuovaPartita(4), "favillo");
+    const v0 = voceScalata(chiusa);
+    expect(v0.stato).toBe("chiusa");
+    expect(v0.testo).toMatch(/campione/);
+    const p = apertaCon("favillo");
+    expect(voceScalata(p).stato).toBe("nuova");
+    const inCorso = iniziaScalata(p, "favillo");
+    const v1 = voceScalata(inCorso);
+    expect(v1.stato).toBe("in-corso");
+    expect(v1.testo).toContain(carta("favillo").nome);
+    expect(v1.testo).toContain(`isola 1 di ${ISOLE}`);
+    const finita = { ...inCorso, scalata: { ...inCorso.scalata!, fase: { f: "fine" as const, vinta: false, conchiglie: 15 } } };
+    expect(voceScalata(finita).stato).toBe("finita");
+  });
+
+  it("la mappa: righe dal basso, il boss in cima col suo nome, dove sei e dove puoi andare", () => {
+    let r = iniziaScalata(apertaCon("favillo"), "favillo").scalata!;
+    let m = mappaVista(r);
+    expect(m.isola).toBe(0);
+    expect(m.partenza).toBe(true);
+    expect(m.righe).toHaveLength(RIGHE_PER_ISOLA + 1);
+    expect(m.righe[RIGHE_PER_ISOLA]).toHaveLength(1);
+    expect(m.righe[RIGHE_PER_ISOLA][0].tipo).toBe("boss");
+    expect(m.righe[RIGHE_PER_ISOLA][0].nota).toBe(avversario(r.ordini.boss[0]).nome);
+    expect(m.righe[0].filter((t) => t.raggiungibile).map((t) => t.k)).toEqual(prossimeTappe(r).tappe);
+    expect(m.righe.slice(1).flat().some((t) => t.raggiungibile)).toBe(false);
+    // Ogni collegamento porta a una tappa che c'è; l'ultima riga porta al boss.
+    m.righe.slice(0, -1).forEach((riga, i) => riga.forEach((t) => t.verso.forEach((k) => expect(m.righe[i + 1][k]).toBeDefined())));
+
+    // In duello non si va da nessuna parte; dopo il duello, la tappa è «qui» e la riga dopo si apre.
+    r = fino(r, "duello");
+    m = mappaVista(r);
+    expect(m.righe.flat().some((t) => t.raggiungibile)).toBe(false);
+    expect(m.righe[0].filter((t) => t.qui)).toHaveLength(1);
+    r = fino(r, "mappa");
+    m = mappaVista(r);
+    const qui = m.righe[0].find((t) => t.qui)!;
+    expect(m.partenza).toBe(false);
+    expect(m.righe[1].filter((t) => t.raggiungibile).map((t) => t.k)).toEqual(qui.verso);
+    expect(prossimeTappe(r).tappe).toEqual(qui.verso);
+  });
+
+  it("chi può lasciare il posto: il compagno resta, servono 4 basi, e quello che si perde è detto prima", () => {
+    const r0 = iniziaScalata(apertaCon("favillo"), "favillo").scalata!;
+    const fuori = ID_AIUTI.filter((id) => !r0.mazzo.includes(id));
+    const basi = r0.mazzo.filter(eBase);
+    const potenziata = r0.mazzo.find((id) => potenziabile(id) && !eBase(id))!;
+    const r: Run = { ...r0, potenziate: [potenziata] };
+    const uscite = usciteDelMazzo(r, fuori[0]);
+    expect(uscite.map((u) => u.id)).toEqual(r.mazzo);
+    expect(uscite.find((u) => u.id === r.compagno)!.problema).not.toBeNull();
+    expect(uscite.filter((u) => !u.problema).length).toBe(r.mazzo.length - 1);
+    // Con due basi cambiate in aiuti le basi sono 4, il minimo: nessuna base esce per un aiuto.
+    const altre = basi.filter((id) => id !== r0.compagno);
+    expect(altre.length).toBeGreaterThanOrEqual(2);
+    const quattro: Run = { ...r, mazzo: r.mazzo.map((id) => (id === altre[0] ? fuori[1] : id === altre[1] ? fuori[2] : id)) };
+    expect(quattro.mazzo.filter(eBase)).toHaveLength(4);
+    for (const u of usciteDelMazzo(quattro, fuori[0])) expect(u.problema === null, u.id).toBe(!eBase(u.id));
+    const u = uscite.find((x) => x.id === potenziata)!;
+    expect(u.avviso).toContain("perde il potenziamento");
+    expect(fraseSostituzione(r, fuori[0], potenziata)).toBe(`Entra ${carta(fuori[0]).nome}, esce ${carta(potenziata).nome}. ${u.avviso}`);
+    // Il Sonaglio che cercava una base che esce torna al compagno, e lo si dice.
+    const altra = basi.find((id) => id !== r.compagno)!;
+    const conSonaglio: Run = { ...r0, ninnoli: ["sonaglio"], baseCercata: altra };
+    const baseFuori = ALBUM_INIZIALE.find((id) => eBase(id) && !r0.mazzo.includes(id))!;
+    expect(usciteDelMazzo(conSonaglio, baseFuori).find((x) => x.id === altra)!.avviso).toContain(carta(r.compagno).nome);
+    expect(basiDelSonaglio(r0)).toBeNull();
+    expect(basiDelSonaglio(conSonaglio)!.filter((b) => b.scelta).map((b) => b.id)).toEqual([altra]);
+    expect(mazzoInOrdine(r0)[0]).toBe(r0.compagno);
+  });
+
+  it("il mercante: il prezzo in perle, e la merce che non ti puoi permettere dice perché", () => {
+    const r = iniziaScalata(apertaCon("favillo"), "favillo").scalata!;
+    const merce = { offerta: { o: "ninnolo" as const, ninnolo: "alba" }, prezzo: 30 };
+    expect(merceVista({ ...r, perle: 10 }, merce).motivo).toBe("Costa 30 perle: ne hai 10.");
+    const ok = merceVista({ ...r, perle: 30 }, merce);
+    expect(ok.motivo).toBeNull();
+    expect(ok.prezzo).toBe(30);
+    expect(ok.titolo).toBe(NINNOLI.find((n) => n.id === "alba")!.nome);
+  });
+
+  it("le offerte e le sorprese in parole: il potenziamento col «+», il prezzo della sorpresa scritto", () => {
+    expect(descriviOfferta({ o: "potenziamento", carta: "borraccia" }).titolo).toBe(`${carta("borraccia").nome}+`);
+    expect(descriviOfferta({ o: "carta", carta: "lente" }).carta).toBe("lente");
+    const patto = sorpresaVista({ s: "patto", ninnolo: "alba" });
+    expect(patto.paghi).toMatch(/miniboss/);
+    const baratto = sorpresaVista({ s: "baratto", lasci: "alba", prendi: "sandali" });
+    expect(baratto.paghi).toContain(NINNOLI.find((n) => n.id === "alba")!.nome);
+    expect(baratto.prendi).toContain(NINNOLI.find((n) => n.id === "sandali")!.nome);
+    const azzardo = sorpresaVista({ s: "azzardo", perle: 40 });
+    expect(azzardo.prendi).toContain("40 perle");
+    expect(azzardo.paghi).toMatch(/più forte/);
+  });
+
+  it("i segni: le stelle valgono per la linea (anche la forma evoluta) e non superano il tetto", () => {
+    // Una forma con una via della linea di Favillo (umanoide o spirito), se ne ha.
+    const evoluta = formeDellaLinea("favillo")[0];
+    const r = { stelle: { favillo: 9 }, potenziate: ["borraccia"] };
+    expect(segniCarta(r, "favillo")).toEqual({ stelle: STELLE_MASSIME, potenziata: false });
+    if (evoluta) expect(segniCarta(r, evoluta)).toEqual({ stelle: STELLE_MASSIME, potenziata: false });
+    expect(segniCarta(r, "borraccia")).toEqual({ stelle: 0, potenziata: true });
+    expect(segniCarta(r, "muschietto")).toBeUndefined();
+  });
+
+  it("l'abbandono dice prima le stesse Conchiglie che dà, e il riepilogo non promette altro", () => {
+    let p = iniziaScalata(apertaCon("favillo"), "favillo");
+    p = salvaScalata(p, fino(fino(p.scalata!, "duello"), "mappa"));
+    p = salvaScalata(p, fino(p.scalata!, "duello"));
+    const prima = p.scalata!;
+    const anteprima = anteprimaAbbandono(prima);
+    expect(anteprima.testo).toContain("Il duello in corso non conta.");
+    const esito = abbandonaScalata(p);
+    expect(esito.conchiglie).toBe(anteprima.conchiglie);
+    expect(anteprima.testo).toContain(`${esito.conchiglie} Conchiglie`);
+    const rp = riepilogoRun(prima, esito.conchiglie, esito.busta, true);
+    expect(rp.titolo).toBe("Run abbandonata");
+    expect(rp.frasi.join(" ")).toContain("Duelli vinti: 1.");
+    expect(rp.frasi.join(" ")).not.toMatch(/Quota/);
+  });
+
+  it("una run vinta: la busta si riscuote una volta, e togliendola per aprirla non ne resta una doppia", () => {
+    const p = apertaCon("favillo");
+    const r = iniziaScalata(p, "favillo").scalata!;
+    const vinta: Run = { ...r, fase: { f: "fine", vinta: true, conchiglie: 300 } };
+    const conRun = salvaScalata({ ...p, busteDaAprire: ["sorgente"] }, vinta);
+    const esito = riscuotiScalata(conRun);
+    expect(esito.busta).not.toBeNull();
+    expect(esito.partita.busteDaAprire).toEqual(["sorgente", esito.busta]);
+    expect(togliBusta(esito.partita, esito.busta!).busteDaAprire).toEqual(["sorgente"]);
+    const rp = riepilogoRun(vinta, esito.conchiglie, esito.busta, false);
+    expect(rp.vinta).toBe(true);
+    expect(rp.titolo).toBe("Scalata vinta!");
+  });
+});
+
+// ── Il duello della run: salvato a ogni mossa, riaperto dallo stesso punto ───────────────────────
+
+describe("il duello della Scalata a metà", () => {
+  const CHIAVE = "gioco-creature:avventura";
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.resetModules();
+  });
+
+  /** Un disco finto per `stato.ts`, che legge localStorage quando si carica. */
+  function disco(partita: unknown): Map<string, string> {
+    const d = new Map([[CHIAVE, JSON.stringify(partita)]]);
+    vi.stubGlobal("localStorage", {
+      getItem: (k: string) => d.get(k) ?? null,
+      setItem: (k: string, v: string) => void d.set(k, v),
+      removeItem: (k: string) => void d.delete(k),
+    });
+    return d;
+  }
+
+  /** Una partita in duello nella Scalata, e il duello giocato `mosse` passi, salvando a ogni passo come lo schermo. */
+  function aMeta(mosse: number): { partita: Partita; stato: ReturnType<typeof giocaDuello> } {
+    let p = iniziaScalata(apertaCon("favillo"), "favillo");
+    p = salvaScalata(p, fino(p.scalata!, "duello"));
+    const d = duelloDellaRun(p)!;
+    let s = giocaDuello(d.stato, d.sfidante, 2, 0);
+    p = conDuelloSalvato(p, s);
+    for (let i = 0; i < mosse && s.fase !== "fine"; i++) {
+      s = giocaDuello(s, d.sfidante, 2, 1);
+      p = conDuelloSalvato(p, s);
+    }
+    return { partita: p, stato: s };
+  }
+
+  it("riaprendo il gioco il duello riparte dallo stesso punto, e da lì va avanti uguale", async () => {
+    const { partita: p, stato: s } = aMeta(8);
+    expect(s.fase).not.toBe("fine");
+    disco(p);
+    vi.resetModules();
+    const stato = await import("../src/schermi/stato.ts");
+    expect(stato.scalataScartata()).toBe(false);
+    const ripreso = duelloDellaRun(stato.partita())!;
+    expect(ripreso).not.toBeNull();
+    expect(ripreso.stato).toEqual(s);
+    expect(ripreso.sfidante).toEqual(duelloDellaRun(p)!.sfidante);
+    const fineDiQua = giocaDuello(s, ripreso.sfidante, 2);
+    const fineDiLa = giocaDuello(ripreso.stato, ripreso.sfidante, 2);
+    expect(fineDiLa.registro).toEqual(fineDiQua.registro);
+    expect(fineDiLa.vincitore).toBe(fineDiQua.vincitore);
+  });
+
+  it("il salvataggio passa anche dalla lettura del motore: JSON, controllo, normalizzazione", () => {
+    const { partita: p, stato: s } = aMeta(5);
+    const grezza = JSON.parse(JSON.stringify(p)) as unknown;
+    expect(partitaValida(grezza)).toBe(true);
+    const letta = leggiSalvataggio(grezza as Partita).partita;
+    expect(scalataPersaAllaLettura(grezza, letta)).toBe(false);
+    expect(duelloDellaRun(letta)!.stato).toEqual(s);
+  });
+
+  it("chiudere il duello lo segna nella run: perle, fase dopo, e le stelle che ha dato davvero", () => {
+    let p = iniziaScalata(apertaCon("favillo"), "favillo");
+    p = salvaScalata(p, fino(p.scalata!, "duello"));
+    const st = structuredClone(p.scalata!.fase.f === "duello" ? p.scalata!.fase.stato : null)!;
+    st.fase = "fine";
+    st.vincitore = 0;
+    p = conDuelloSalvato(p, st);
+    const esito = chiudiDuelloDellaRun(p);
+    expect(esito.esito).toBe("vinto");
+    expect([PERLE.duello, PERLE.miniboss]).toContain(esito.perle);
+    expect(esito.partita.scalata!.fase.f).toBe("offerte");
+    expect(esito.finita).toBe(false);
+    for (const x of esito.stelle) expect(x.n).toBeGreaterThan(0);
+  });
+
+  it("un salvataggio che non riesce si dice chiaro, e la partita resta quella di prima", () => {
+    const { partita: p } = aMeta(3);
+    const rotto = { fase: "turno" } as unknown as ReturnType<typeof giocaDuello>;
+    let errore: unknown = null;
+    try {
+      conDuelloSalvato(p, rotto);
+    } catch (e) {
+      errore = e;
+    }
+    expect(errore).toBeInstanceOf(SalvataggioRotto);
+    expect(messaggioGuasto(errore)).toMatch(/non si è potuta salvare/);
+    expect(messaggioGuasto(errore)).toMatch(/abbandonare la run/);
+    expect(messaggioGuasto(new Error("altro"))).toMatch(/inceppato/);
+    // Fuori da un duello il salvataggio non ha niente da salvare: anche questo è un salvataggio rotto.
+    expect(() => conDuelloSalvato({ ...p, scalata: null }, aMeta(1).stato)).toThrow(SalvataggioRotto);
+    expect(duelloDellaRun(p)).not.toBeNull();
+  });
+
+  it("una run rovinata nel salvataggio si scarta alla lettura e si dice una volta sola", async () => {
+    const { partita: p } = aMeta(2);
+    const rovinata = structuredClone(p) as unknown as { scalata: { fase: { stato: unknown } } };
+    rovinata.scalata.fase.stato = { fase: "turno" };
+    const d = disco(rovinata);
+    vi.resetModules();
+    const primo = await import("../src/schermi/stato.ts");
+    expect(primo.partita().scalata).toBeNull();
+    expect(primo.scalataScartata()).toBe(true);
+    expect(primo.scalataScartata()).toBe(false);
+    expect(MESSAGGIO_SCALATA_PERSA).toMatch(/non si è potuta riaprire/);
+    // Scritta subito: riaprendo, l'avviso non torna.
+    expect((JSON.parse(d.get(CHIAVE)!) as Partita).scalata).toBeNull();
+    vi.resetModules();
+    const secondo = await import("../src/schermi/stato.ts");
+    expect(secondo.scalataScartata()).toBe(false);
   });
 });

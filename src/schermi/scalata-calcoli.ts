@@ -1,0 +1,431 @@
+import { avversario, type Avversario } from "../avventura/avversari.ts";
+import type { Partita } from "../avventura/partita.ts";
+import type { SerieBusta } from "../carte/buste.ts";
+import { carta, CARTE, eBase } from "../carte/carte.ts";
+import { forma } from "../carte/forme.ts";
+import type { StatoDuello } from "../duello/regole.ts";
+import type { TipoTappa } from "../scalata/mappa.ts";
+import { problemaSostituzione } from "../scalata/mazzo.ts";
+import { testoPotenziamento } from "../scalata/modifiche.ts";
+import { ninnolo } from "../scalata/ninnoli.ts";
+import { ISOLE, PERLE, RIGHE_PER_ISOLA, RINFORZO_PER_ISOLA, STELLE_MASSIME } from "../scalata/numeri.ts";
+import { aggiornaDuello, chiudiDuello, conchiglieDellaRun, prossimeTappe, tipoDellaTappa, type Merce, type Offerta, type Run, type Sorpresa } from "../scalata/run.ts";
+import { salvaScalata, scalataAperta } from "../scalata/scalata.ts";
+import type { Sfidante } from "../scalata/sfidanti.ts";
+import type { SegniCarta } from "./carta-vista.ts";
+
+/**
+ * I conti delle schermate della Scalata (`scalata.ts`) e del suo duello (`duello.ts`), senza DOM:
+ * cosa dice la voce nella scelta della regione, com'è fatta la mappa di un'isola, le frasi delle
+ * offerte, del mercante e delle sorprese, quali carte possono lasciare il posto, il riepilogo, e il
+ * giro del salvataggio del duello a metà. Le regole stanno nel motore (`src/scalata/`): qui si
+ * leggono e si mettono in parole, e una mossa che il motore rifiuta resta un suo errore.
+ */
+
+// ── La voce nella scelta della regione ─────────────────────────────────────────────────────────
+
+/** Lo stato della voce «La Scalata»: chiusa (col lucchetto), da cominciare, in corso o da riscuotere. */
+export interface VoceScalata {
+  stato: "chiusa" | "nuova" | "in-corso" | "finita";
+  testo: string;
+}
+
+/** L'isola in cui sei adesso: sulla mappa, dopo un boss, è già quella dopo. Da 0. */
+export function isolaDiAdesso(r: Run): number {
+  return r.fase.f === "mappa" ? Math.min(prossimeTappe(r).isola, ISOLE - 1) : r.dove.isola;
+}
+
+/** Dove sei in una run, in poche parole: «isola 2 di 3, sulla mappa». */
+export function doveSei(r: Run): string {
+  const cosa: Record<Run["fase"]["f"], string> = {
+    mappa: "sulla mappa",
+    duello: r.fase.f === "duello" ? `in duello con ${r.fase.sfidante.nome}` : "",
+    offerte: "un premio da scegliere",
+    mercante: "dal mercante",
+    sorpresa: "davanti a una sorpresa",
+    fine: "finita",
+  };
+  return `isola ${isolaDiAdesso(r) + 1} di ${ISOLE}, ${cosa[r.fase.f]}`;
+}
+
+/**
+ * La voce della Scalata nella scelta della regione. Una run, in corso o finita, si riprende da lì
+ * anche se la Scalata fosse chiusa: non succede (le vittorie non si perdono), ma una run salvata
+ * non deve restare irraggiungibile dietro un lucchetto.
+ */
+export function voceScalata(p: Pick<Partita, "vittorie" | "scalata">): VoceScalata {
+  const r = p.scalata;
+  if (r?.fase.f === "fine") return { stato: "finita", testo: r.fase.vinta ? "Run vinta: ritira i premi." : "Run finita: ritira le Conchiglie." };
+  if (r) return { stato: "in-corso", testo: `Run in corso con ${carta(r.compagno).nome}: ${doveSei(r)}. Riprendila da qui.` };
+  const aperta = scalataAperta(p);
+  return aperta.si ? { stato: "nuova", testo: "Scegli un compagno e comincia una run." } : { stato: "chiusa", testo: aperta.perche };
+}
+
+// ── La mappa ───────────────────────────────────────────────────────────────────────────────────
+
+export const NOMI_TAPPA: Record<TipoTappa | "boss", string> = {
+  duello: "Duello",
+  miniboss: "Miniboss",
+  mercante: "Mercante",
+  sorpresa: "Sorpresa",
+  boss: "Boss",
+};
+
+/** Cosa c'è in una tappa, in una riga: la legenda della mappa. */
+export const SPIEGA_TAPPA: Record<TipoTappa | "boss", string> = {
+  duello: `Un membro di una palestra. Vinci: ${PERLE.duello} perle e un premio.`,
+  miniboss: `Un maestro. Vinci: ${PERLE.miniboss} perle e un premio migliore.`,
+  boss: `Il campione dell'isola. Vinci: ${PERLE.boss} perle e un ninnolo raro.`,
+  mercante: "Compri con le perle, quello che vuoi.",
+  sorpresa: "Un'offerta col suo prezzo, scritto prima. Puoi lasciar stare.",
+};
+
+export interface TappaVista {
+  /** 0 = la prima riga, `RIGHE_PER_ISOLA` = il boss. */
+  riga: number;
+  k: number;
+  tipo: TipoTappa | "boss";
+  /** Una riga in più: il nome del boss, o il patto che cambia il duello. */
+  nota: string;
+  /** Le tappe della riga dopo a cui porta (il boss per l'ultima riga). */
+  verso: number[];
+  /** Ci puoi andare adesso. */
+  raggiungibile: boolean;
+  /** È l'ultima tappa scelta. */
+  qui: boolean;
+  /** È una riga che hai già passato. */
+  passata: boolean;
+}
+
+export interface MappaVista {
+  isola: number;
+  /** Le righe dal basso in alto: la prima riga per prima, il boss per ultimo. */
+  righe: TappaVista[][];
+  /** Sei all'inizio dell'isola, prima della prima riga. */
+  partenza: boolean;
+}
+
+/**
+ * La mappa dell'isola in cui sei, pronta da disegnare: i tipi delle tappe, dove porta ognuna, dove
+ * sei e dove puoi andare (`prossimeTappe`, solo sulla mappa: in un duello o dal mercante non si va
+ * da nessuna parte). Il percorso fatto la run non lo ricorda: si sa solo l'ultima tappa, quindi le
+ * righe prima di quella sono «passate» tutte intere.
+ */
+export function mappaVista(r: Run): MappaVista {
+  const isola = isolaDiAdesso(r);
+  const dopo = r.fase.f === "mappa" ? prossimeTappe(r) : null;
+  const qui = r.dove.isola === isola ? r.dove : null;
+  const vista = (riga: number, k: number, verso: number[]): TappaVista => {
+    const tipo = tipoDellaTappa(r, riga, isola, k);
+    const raggiungibile = !!dopo && dopo.isola === isola && dopo.riga === riga && dopo.tappe.includes(k);
+    let nota = "";
+    if (tipo === "boss") nota = avversario(r.ordini.boss[isola]).nome;
+    else if (tipo === "duello" && r.patto && raggiungibile) nota = "col patto: il miniboss";
+    return {
+      riga,
+      k,
+      tipo,
+      nota,
+      verso,
+      raggiungibile,
+      qui: !!qui && qui.riga === riga && qui.tappa === k,
+      passata: !!qui && riga < qui.riga,
+    };
+  };
+  const righe = r.isole[isola].righe.map((riga, i) => riga.map((t, k) => vista(i, k, i === RIGHE_PER_ISOLA - 1 ? [0] : t.verso)));
+  righe.push([vista(RIGHE_PER_ISOLA, 0, [])]);
+  return { isola, righe, partenza: !qui || qui.riga === -1 };
+}
+
+// ── Offerte, mercante, sorprese ────────────────────────────────────────────────────────────────
+
+/** Un'offerta (o una merce) in parole, con quello che serve per disegnarla. */
+export interface Proposta {
+  titolo: string;
+  testo: string;
+  /** La carta da mostrare: quella che entra, o quella che si potenzia. */
+  carta?: string;
+  potenziata?: boolean;
+  ninnolo?: string;
+  perle?: number;
+}
+
+/** Una frase sulla rarità, per carte e ninnoli. */
+function rarita(r: string): string {
+  return r === "raro" || r === "rara" ? "rara" : r === "noncomune" ? "non comune" : "comune";
+}
+
+export function descriviOfferta(o: Offerta): Proposta {
+  switch (o.o) {
+    case "carta": {
+      const c = carta(o.carta);
+      return { titolo: c.nome, testo: `Carta ${rarita(c.rarita)}: entra nel mazzo al posto di una che scegli tu.`, carta: o.carta };
+    }
+    case "potenziamento":
+      return { titolo: `${carta(o.carta).nome}+`, testo: testoPotenziamento(o.carta), carta: o.carta, potenziata: true };
+    case "ninnolo": {
+      const n = ninnolo(o.ninnolo);
+      return { titolo: n.nome, testo: `Ninnolo ${n.rarita === "raro" ? "raro" : "comune"}: ${n.testo}`, ninnolo: o.ninnolo };
+    }
+    case "perle":
+      return { titolo: `${o.perle} perle`, testo: "Non resta niente da offrire: prendi le perle.", perle: o.perle };
+  }
+}
+
+/** Una carta del mazzo come possibile uscita per `entra`: se può uscire, e cosa succede se esce. */
+export interface Uscita {
+  id: string;
+  /** Perché non può uscire (`problemaSostituzione`), o null. */
+  problema: string | null;
+  /** Quello che perdi facendola uscire, da dire prima: il potenziamento, la base del Sonaglio. */
+  avviso: string;
+}
+
+/**
+ * Le carte del mazzo che possono lasciare il posto a `entra`, nell'ordine del mazzo, con i vincoli
+ * del motore (almeno `BASI_MINIME` basi, il compagno resta, nessun doppione) e quello che si perde:
+ * una carta potenziata che esce perde il potenziamento, e se era la base del Sonaglio il Sonaglio
+ * torna a cercare il compagno (`prendi` in `run.ts`).
+ */
+export function usciteDelMazzo(r: Pick<Run, "mazzo" | "compagno" | "potenziate" | "baseCercata" | "ninnoli">, entra: string): Uscita[] {
+  return r.mazzo.map((id) => {
+    const avvisi: string[] = [];
+    if (r.potenziate.includes(id)) avvisi.push(`${carta(id).nome}+ perde il potenziamento.`);
+    if (id === r.baseCercata && id !== r.compagno && r.ninnoli.includes("sonaglio")) avvisi.push(`Il Sonaglio torna a cercare ${carta(r.compagno).nome}.`);
+    return { id, problema: problemaSostituzione(r.mazzo, r.compagno, entra, id), avviso: avvisi.join(" ") };
+  });
+}
+
+/** La frase della conferma di una sostituzione: chi entra, chi esce, e cosa si perde. */
+export function fraseSostituzione(r: Pick<Run, "mazzo" | "compagno" | "potenziate" | "baseCercata" | "ninnoli">, entra: string, esce: string): string {
+  const u = usciteDelMazzo(r, entra).find((x) => x.id === esce);
+  return `Entra ${carta(entra).nome}, esce ${carta(esce).nome}.${u?.avviso ? ` ${u.avviso}` : ""}`;
+}
+
+/** Una merce del banco: l'offerta, il prezzo e perché adesso non si compra (o null). */
+export function merceVista(r: Run, m: Merce): Proposta & { prezzo: number; motivo: string | null } {
+  const p = descriviOfferta(m.offerta);
+  let motivo: string | null = null;
+  if (r.perle < m.prezzo) motivo = `Costa ${m.prezzo} perle: ne hai ${r.perle}.`;
+  else if (m.offerta.o === "carta" && !usciteDelMazzo(r, m.offerta.carta).some((u) => !u.problema)) motivo = "Nessuna carta del mazzo può lasciarle il posto.";
+  // Al banco la carta non entra «al posto di una che scegli» detto due volte: basta il nome.
+  if (m.offerta.o === "carta") p.testo = `Carta ${rarita(carta(m.offerta.carta).rarita)}: entra al posto di una del mazzo.`;
+  return { ...p, prezzo: m.prezzo, motivo };
+}
+
+/** Una sorpresa a carte scoperte: cosa prendi e cosa paghi, scritti prima (mai un tiro a caso). */
+export interface SorpresaVista {
+  titolo: string;
+  prendi: string;
+  paghi: string;
+  /** I ninnoli di cui parla, da mostrare. */
+  ninnoli: string[];
+}
+
+export function sorpresaVista(so: Sorpresa): SorpresaVista {
+  switch (so.s) {
+    case "patto": {
+      const n = ninnolo(so.ninnolo);
+      return {
+        titolo: "Il patto",
+        prendi: `${n.nome}: ${n.testo}`,
+        paghi: "Il prossimo duello normale è col miniboss. Se lo vinci, ne prendi il premio.",
+        ninnoli: [so.ninnolo],
+      };
+    }
+    case "baratto": {
+      const lasci = ninnolo(so.lasci);
+      const prendi = ninnolo(so.prendi);
+      return { titolo: "Il baratto", prendi: `${prendi.nome}: ${prendi.testo}`, paghi: `Lasci ${lasci.nome}: ${lasci.testo}`, ninnoli: [so.lasci, so.prendi] };
+    }
+    case "azzardo":
+      return {
+        titolo: "L'azzardo",
+        prendi: `${so.perle} perle, subito.`,
+        paghi: `Il prossimo sfidante ha un mazzo più forte: fino a ${RINFORZO_PER_ISOLA} carte cambiate con carte forti.`,
+        ninnoli: [],
+      };
+  }
+}
+
+// ── Il mazzo, le stelle, il Sonaglio ───────────────────────────────────────────────────────────
+
+/** Il mazzo della run da mostrare: il compagno, poi le altre basi, poi il resto, nell'ordine del mazzo. */
+export function mazzoInOrdine(r: Pick<Run, "mazzo" | "compagno">): string[] {
+  const peso = (id: string) => (id === r.compagno ? 0 : eBase(id) ? 1 : carta(id).genere === "creatura" ? 2 : 3);
+  return [...r.mazzo].sort((a, b) => peso(a) - peso(b));
+}
+
+/**
+ * I segni della Scalata su una carta: le stelle del veterano e il potenziamento. Valgono per la
+ * linea, quindi anche una forma evoluta li porta (le stelle sono della creatura, non della forma).
+ * undefined se la carta non ne ha.
+ */
+export function segniCarta(r: Pick<Run, "stelle" | "potenziate">, id: string): SegniCarta | undefined {
+  const linea = Object.hasOwn(CARTE, id) ? id : forma(id).linea;
+  const stelle = Math.min(STELLE_MASSIME, r.stelle[linea] ?? 0);
+  const potenziata = r.potenziate.includes(linea);
+  return stelle || potenziata ? { stelle, potenziata } : undefined;
+}
+
+/** Una riga che spiega i segni di una carta: per il dettaglio, sotto la carta in grande. */
+export function spiegaSegni(r: Pick<Run, "stelle" | "potenziate">, id: string): string {
+  const s = segniCarta(r, id);
+  if (!s) return "";
+  const parti: string[] = [];
+  if (s.potenziata) parti.push(testoPotenziamento(Object.hasOwn(CARTE, id) ? id : forma(id).linea));
+  if (s.stelle) parti.push(`Veterana: ${s.stelle} ${s.stelle === 1 ? "stella" : "stelle"}, ${s.stelle * 10} danni in più (dentro il tetto dei bonus).`);
+  return parti.join(" ");
+}
+
+/** Le basi fra cui il Sonaglio può cercare, o null se il Sonaglio non ce l'hai. */
+export function basiDelSonaglio(r: Pick<Run, "mazzo" | "ninnoli" | "baseCercata" | "compagno">): Array<{ id: string; scelta: boolean }> | null {
+  if (!r.ninnoli.includes("sonaglio")) return null;
+  return mazzoInOrdine(r)
+    .filter(eBase)
+    .map((id) => ({ id, scelta: id === r.baseCercata }));
+}
+
+// ── La fine e l'abbandono ──────────────────────────────────────────────────────────────────────
+
+/** Quello che dà abbandonare la run adesso, in una frase (lo stesso conto di `abbandonaScalata`). */
+export function anteprimaAbbandono(r: Run): { conchiglie: number; testo: string } {
+  const conchiglie = r.fase.f === "fine" ? r.fase.conchiglie : conchiglieDellaRun(r.diario, false);
+  const duello = r.fase.f === "duello" ? " Il duello in corso non conta." : "";
+  return { conchiglie, testo: `Abbandoni la run: prendi ${conchiglie} Conchiglie per i duelli vinti, niente busta.${duello} Non si torna indietro.` };
+}
+
+export interface Riepilogo {
+  vinta: boolean;
+  titolo: string;
+  frasi: string[];
+  conchiglie: number;
+  busta: SerieBusta | null;
+}
+
+/**
+ * Il riepilogo di una run finita (o abbandonata): com'è andata, fin dove sei arrivato, i duelli
+ * vinti e i boss battuti, le Conchiglie e la busta. Nient'altro: la Quota dopo è la fase 6.
+ */
+export function riepilogoRun(r: Run, conchiglie: number, busta: SerieBusta | null, abbandonata: boolean): Riepilogo {
+  const vinti = r.diario.filter((d) => d.esito === "vinto");
+  const boss = vinti.filter((d) => d.ruolo === "boss").length;
+  const vinta = r.fase.f === "fine" && r.fase.vinta;
+  const isola = `isola ${r.dove.isola + 1} di ${ISOLE}`;
+  const frasi: string[] = [];
+  if (vinta) frasi.push("Hai battuto il terzo boss: la Scalata è tua.");
+  else if (abbandonata) frasi.push(`Hai lasciato la run all'${isola}.`);
+  else {
+    const fermato = [...r.diario].reverse().find((d) => d.esito === "perso");
+    frasi.push(`Sei arrivato all'${isola}.${fermato ? ` Ti ha fermato ${avversario(fermato.sfidante).nome}.` : ""}`);
+  }
+  frasi.push(`Duelli vinti: ${vinti.length}. Boss battuti: ${boss} su ${ISOLE}.`);
+  return { vinta, titolo: vinta ? "Scalata vinta!" : abbandonata ? "Run abbandonata" : "Run finita", frasi, conchiglie, busta };
+}
+
+/** Toglie una busta `serie` da quelle da aprire: per aprirla subito, dopo `riscuotiScalata`. */
+export function togliBusta(p: Partita, serie: SerieBusta): Partita {
+  const k = p.busteDaAprire.indexOf(serie);
+  if (k < 0) return p;
+  return { ...p, busteDaAprire: p.busteDaAprire.filter((_, i) => i !== k) };
+}
+
+// ── Il duello della run ────────────────────────────────────────────────────────────────────────
+
+/** Come si presenta uno sfidante della Scalata: il ruolo e l'isola, al posto del titolo dell'avventura. */
+export function titoloSfidante(sf: Sfidante, isola: number): string {
+  const ruolo = sf.ruolo === "boss" ? "Boss" : sf.ruolo === "miniboss" ? "Miniboss" : "Sfidante";
+  return `${ruolo} · isola ${isola + 1}${sf.variante ? " · di nuovo" : ""}`;
+}
+
+/**
+ * L'avversario che lo schermo del duello si aspetta, fatto dallo sfidante della run: lo stesso
+ * dell'avventura (ritratto, sigillo per la musica), col mazzo, il livello e il piano della run.
+ */
+export function avversarioDelloSfidante(sf: Sfidante, isola: number): Avversario {
+  return { ...avversario(sf.id), nome: sf.nome, titolo: titoloSfidante(sf, isola), livello: sf.livello, piano: sf.piano, mazzo: [...sf.mazzo] };
+}
+
+export interface DuelloDellaRun {
+  avversario: Avversario;
+  sfidante: Sfidante;
+  stato: StatoDuello;
+  pareggi: number;
+  isola: number;
+}
+
+/** Il duello in corso della run della partita, pronto per lo schermo; null se la run non è in un duello. */
+export function duelloDellaRun(p: Pick<Partita, "scalata">): DuelloDellaRun | null {
+  const r = p.scalata;
+  if (r?.fase.f !== "duello") return null;
+  const { sfidante, stato, pareggi } = r.fase;
+  return { avversario: avversarioDelloSfidante(sfidante, r.dove.isola), sfidante, stato: structuredClone(stato), pareggi, isola: r.dove.isola };
+}
+
+/** Un salvataggio della run che non è riuscito: lo schermo lo distingue da una mossa rotta. */
+export class SalvataggioRotto extends Error {
+  constructor(causa: unknown) {
+    super(`Il duello della Scalata non si è potuto salvare: ${causa instanceof Error ? causa.message : String(causa)}`);
+    this.name = "SalvataggioRotto";
+  }
+}
+
+/**
+ * Il passo di salvataggio dello schermo del duello, dopo ogni azione: lo stato dentro la run
+ * (`aggiornaDuello`) e la run dentro la partita (`salvaScalata`). Lancia `SalvataggioRotto` se non
+ * c'è un duello in corso o se la run che ne esce non è valida: la partita resta quella di prima.
+ */
+export function conDuelloSalvato(p: Partita, stato: StatoDuello): Partita {
+  try {
+    if (!p.scalata) throw new Error("non c'è una Scalata in corso");
+    return salvaScalata(p, aggiornaDuello(p.scalata, stato));
+  } catch (e) {
+    throw new SalvataggioRotto(e);
+  }
+}
+
+export interface EsitoDellaRun {
+  partita: Partita;
+  esito: "vinto" | "perso" | "pareggio";
+  perle: number;
+  /** Le stelle che il duello ha dato davvero, per carta: quelle oltre il tetto non si contano. */
+  stelle: Array<{ id: string; n: number }>;
+  /** La run è finita (persa, o vinta col terzo boss). */
+  finita: boolean;
+}
+
+/**
+ * Chiude il duello della run (`chiudiDuello`) e la salva nella partita: l'esito e le perle li legge
+ * dall'ultima riga del diario, che è quella di questo duello; le stelle dalla differenza fra prima
+ * e dopo, così una carta già a tre stelle non ne mostra una in più che non ha.
+ */
+export function chiudiDuelloDellaRun(p: Partita): EsitoDellaRun {
+  const prima = p.scalata;
+  if (!prima) throw new Error("Non c'è una Scalata in corso.");
+  const r = chiudiDuello(prima);
+  const d = r.diario[r.diario.length - 1];
+  const stelle = Object.keys(d.stelle)
+    .map((id) => ({ id, n: (r.stelle[id] ?? 0) - (prima.stelle[id] ?? 0) }))
+    .filter((x) => x.n > 0);
+  return { partita: salvaScalata(p, r), esito: d.esito, perle: d.perle, stelle, finita: r.fase.f === "fine" };
+}
+
+/**
+ * Cosa dice lo schermo quando qualcosa si rompe nel duello della Scalata: mai una schermata
+ * bianca, e sempre una via d'uscita. Il salvataggio rotto lascia la run all'ultima mossa salvata.
+ */
+export function messaggioGuasto(e: unknown): string {
+  if (e instanceof SalvataggioRotto) return "Questa mossa non si è potuta salvare: la run resta all'ultima mossa salvata. Puoi riprovare, o abbandonare la run e prendere le Conchiglie dei duelli già vinti.";
+  return "Qualcosa si è inceppato nel duello della Scalata. La run è salvata fino all'ultima mossa riuscita: puoi riprovare, o abbandonarla e prendere le Conchiglie dei duelli già vinti.";
+}
+
+/**
+ * Una run c'era nel salvataggio e la lettura l'ha scartata (`leggiSalvataggio` toglie una run che
+ * non passa `runValida`): va detto, sennò la run sparisce in silenzio.
+ */
+export function scalataPersaAllaLettura(grezza: unknown, letta: Pick<Partita, "scalata">): boolean {
+  const g = grezza && typeof grezza === "object" ? (grezza as { scalata?: unknown }).scalata : null;
+  return g !== null && g !== undefined && letta.scalata === null;
+}
+
+export const MESSAGGIO_SCALATA_PERSA = "La Scalata che avevi in corso non si è potuta riaprire: il salvataggio era rovinato. Puoi cominciarne un'altra.";

@@ -1,10 +1,11 @@
 import { leggiSalvataggio, partitaValida, partitaVecchia, type Partita } from "../avventura/partita.ts";
+import { scalataPersaAllaLettura } from "./scalata-calcoli.ts";
 
 /**
  * La partita dell'avventura e le impostazioni, in localStorage (chiavi separate da quelle della
  * Spedizione). La partita si riscrive a ogni `aggiorna`: chiudere la scheda in qualunque momento
- * perde al massimo l'ultima mossa del duello in corso (i duelli non si salvano a metà: se chiudi,
- * il duello non conta).
+ * perde al massimo l'ultima mossa del duello in corso. I duelli dell'avventura non si salvano a
+ * metà (se chiudi, il duello non conta); quello della Scalata sì, dentro la run, a ogni mossa.
  */
 
 const CHIAVE = "gioco-creature:avventura";
@@ -17,10 +18,13 @@ let vecchio = false;
  * copie in più e, dal 06/12/2026, le evolute che sono diventate forme.
  */
 let cambiati = 0;
+/** La run della Scalata che la lettura ha scartato perché rovinata (vedi `scalataScartata`). */
+let scartata = false;
 let corrente: Partita | null = leggi();
 // La conversione delle copie in più si scrive subito: sennò chi chiude senza giocare la rivede
-// (con lo stesso avviso) a ogni avvio, finché un `aggiorna` qualunque non salva.
-if (cambiati > 0) scrivi();
+// (con lo stesso avviso) a ogni avvio, finché un `aggiorna` qualunque non salva. Lo stesso per
+// la run scartata: l'avviso si vede una volta, non a ogni avvio.
+if (cambiati > 0 || scartata) scrivi();
 
 function leggi(): Partita | null {
   try {
@@ -31,6 +35,7 @@ function leggi(): Partita | null {
     if (!partitaValida(p)) return null;
     const letta = leggiSalvataggio(p);
     cambiati = letta.conchiglie;
+    scartata = scalataPersaAllaLettura(p, letta.partita);
     return letta.partita;
   } catch {
     return null;
@@ -67,6 +72,17 @@ export function doppioniCambiati(): number {
   const n = cambiati;
   cambiati = 0;
   return n;
+}
+
+/**
+ * Se all'avvio c'era una run della Scalata che non si è potuta riaprire (`leggiSalvataggio` la
+ * toglie quando non passa `runValida`). Risponde sì UNA volta, come `salvataggioVecchio`: la
+ * scelta della regione lo dice accanto alla voce della Scalata.
+ */
+export function scalataScartata(): boolean {
+  const v = scartata;
+  scartata = false;
+  return v;
 }
 
 export function haPartita(): boolean {
