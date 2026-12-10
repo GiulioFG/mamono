@@ -307,7 +307,34 @@ export interface OpzioniCarta {
    * il numero ce l'ha dipinto, compare un contrassegno sul bordo, come «nuova!».
    */
   ritirata?: number;
+  /**
+   * I segni della Scalata: le stelle del veterano e il potenziamento (`segniCarta` in
+   * `scalata-calcoli.ts`). Li passano solo le schermate della Scalata e il suo duello; senza, la
+   * carta è quella di sempre.
+   */
+  segni?: SegniCarta;
   classe?: string;
+}
+
+/** Le stelle (da 0 a 3) e il potenziamento di una carta nella run della Scalata. */
+export interface SegniCarta {
+  stelle: number;
+  potenziata: boolean;
+}
+
+const STELLA =
+  '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 .6 7.6 4.2l3.9.4-2.9 2.6.8 3.9L6 9.1 2.6 11.1l.8-3.9L.5 4.6l3.9-.4Z"/></svg>';
+
+/**
+ * Il segno della Scalata: una stella d'oro per ogni stella del veterano e un «+» se la carta è
+ * potenziata, su una pillola scura che si legge sopra qualunque disegno. `classe` dice dove sta:
+ * sulla carta a cavallo del bordo in alto, al centro (gli angoli sono di «nuova!» e della via), sulla
+ * creatura in campo nell'angolo libero del disegno. Vuoto se non c'è niente da segnare.
+ */
+export function htmlSegniScalata(s: SegniCarta | undefined, classe = "carta-scalata"): string {
+  if (!s || (!s.stelle && !s.potenziata)) return "";
+  const parole = [s.potenziata ? "potenziata" : "", s.stelle ? `veterana, ${s.stelle} ${s.stelle === 1 ? "stella" : "stelle"}` : ""].filter(Boolean).join(", ");
+  return `<span class="segni-scalata ${classe}" role="img" aria-label="${parole}" title="${parole}">${STELLA.repeat(s.stelle)}${s.potenziata ? "<b>+</b>" : ""}</span>`;
 }
 
 /** Una carta intera, come HTML. */
@@ -332,7 +359,8 @@ export function htmlCarta(id: string, o: OpzioniCarta = {}): string {
     .filter(Boolean)
     .join(" ");
   // I contrassegni del gioco stanno sugli angoli, a cavallo del bordo: fuori dal margine di sicurezza.
-  const nuova = o.nuova ? `<span class="carta-nuova">nuova!</span>` : "";
+  // Quelli della Scalata vanno con «nuova!» (`nuova` qui sotto): stessa riga, stesso giro.
+  const nuova = (o.nuova ? `<span class="carta-nuova">nuova!</span>` : "") + htmlSegniScalata(o.segni);
   const segno = a ? `<span class="carta-aspetto" title="${esc(nomeAspetto(a))}">✦<span> ${esc(nomeAspetto(a))}</span></span>` : "";
   const colore = coloreCarta(id);
   const attr = `class="${classi}" data-carta="${id}"${a ? ` data-aspetto="${esc(nomeAspetto(a))}"` : ""} style="--tipo:${colore}"`;

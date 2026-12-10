@@ -685,6 +685,43 @@ canvas.pixel {
 }
 
 /*
+ * I SEGNI DELLA SCALATA (`htmlSegniScalata`): le stelle d'oro del veterano e il «+» del
+ * potenziamento, su una pillola scura. Sulla carta in alto al centro, a cavallo del bordo come gli
+ * altri segni: gli angoli in alto sono di «nuova!» e della via.
+ */
+.segni-scalata {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.08em;
+  padding: 0.1em 0.4em;
+  border: 0.12em solid var(--carta);
+  border-radius: 1em;
+  background: var(--inchiostro);
+  color: var(--oro);
+  font-weight: 800;
+  line-height: 1.1;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.segni-scalata svg {
+  width: 0.95em;
+  height: 0.95em;
+  fill: currentColor;
+}
+.segni-scalata b {
+  margin-left: 0.1em;
+  color: var(--carta);
+}
+.carta-scalata {
+  position: absolute;
+  z-index: 3;
+  top: var(--carta-margine);
+  left: 50%;
+  transform: translate(-50%, -100%);
+  font-size: clamp(11px, calc(var(--w) / 11), 16px);
+}
+
+/*
  * LA CROMATICA. Il segno ✦ (col nome sulle carte grandi) in basso a sinistra, a cavallo del
  * bordo; il bordo arcobaleno sulla provvisoria; e su tutte un riflesso che passa, come una carta
  * olografica. Se `asset/carte/<id>-cromatico.png` non c'è, la carta normale si RICOLORA.
