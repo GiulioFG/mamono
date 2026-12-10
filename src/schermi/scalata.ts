@@ -25,7 +25,6 @@ import {
   sorpresaVista,
   SPIEGA_TAPPA,
   spiegaSegni,
-  togliBusta,
   usciteDelMazzo,
   type Proposta,
   type Riepilogo,
@@ -115,7 +114,8 @@ function htmlProposta(p: Proposta, r: Pick<Run, "stelle" | "potenziate">): strin
  * pulsante da cui parte. B ed Esc chiamano `indietro`. Restituisce come smettere.
  */
 function comandi(radice: HTMLElement, indietro: () => void, primo?: HTMLElement | null): () => void {
-  const elementi = () => [...radice.querySelectorAll<HTMLButtonElement>("button.sc-tasto")].filter((b) => !b.disabled && b.isConnected);
+  // Anche la legenda delle tappe (un `summary`) si raggiunge con la tastiera: A la apre e la chiude.
+  const elementi = () => [...radice.querySelectorAll<HTMLButtonElement>("button.sc-tasto, summary.sc-tasto")].filter((b) => !b.disabled && b.isConnected);
   let scelta = Math.max(0, primo ? elementi().indexOf(primo as HTMLButtonElement) : 0);
   const mostra = () => {
     const el = elementi();
@@ -156,6 +156,18 @@ function finestra(contenuto: string, voci: (chiudi: () => void) => Voce[], class
 }
 
 /**
+ * Dopo una mossa che cambia schermata, per un attimo i tocchi non arrivano alla schermata nuova:
+ * un doppio tocco sul pulsante di prima cadrebbe sul pulsante che gli compare sotto il dito (un
+ * premio, la scelta della regione). La tastiera non è toccata.
+ */
+function scudoDiTocchi(): void {
+  const velo = document.createElement("div");
+  velo.style.cssText = "position:fixed;inset:0;z-index:9999;";
+  document.body.append(velo);
+  setTimeout(() => velo.remove(), 300);
+}
+
+/**
  * Una mossa della run: la applica alla partita (che si salva) e torna alla Scalata, che mostra la
  * fase nuova. Una mossa che il motore rifiuta non cambia niente e lo dice in un avviso.
  */
@@ -168,6 +180,7 @@ function mossa(f: (r: Run) => Run): void {
     return;
   }
   vai("scalata");
+  scudoDiTocchi();
 }
 
 /** La testata delle schermate della Scalata: il titolo e, a destra, le perle della run (se c'è). */
@@ -243,6 +256,7 @@ function vistaCompagno(sezione: HTMLElement): () => void {
             return;
           }
           vai("scalata", { mazzo: true });
+          scudoDiTocchi();
         },
       },
       { testo: "Guarda gli altri", azione: chiudi },
@@ -320,7 +334,7 @@ function vistaMappa(sezione: HTMLElement, r: Run, mostraMazzo: boolean): () => v
         ${sonaglio ? `<button type="button" class="bottone piccolo sc-tasto sc-sonaglio">Sonaglio: cerca ${esc(carta(r.baseCercata).nome)} · cambia</button>` : ""}
         <h3>Ninnoli</h3>
         ${ninnoli}
-        <details class="sc-legenda"><summary>Le tappe</summary><ul>${legenda}</ul></details>
+        <details class="sc-legenda"><summary class="sc-tasto">Le tappe</summary><ul>${legenda}</ul></details>
         <button type="button" class="bottone piccolo pericolo sc-tasto sc-abbandona">Abbandona la run</button>
       </aside>
     </div>`);
@@ -357,6 +371,7 @@ function vistaMappa(sezione: HTMLElement, r: Run, mostraMazzo: boolean): () => v
         const esito = abbandonaScalata(partita());
         aggiorna(() => esito.partita);
         vai("scalata", { riepilogo: { run: r, conchiglie: esito.conchiglie, busta: esito.busta, abbandonata: true } });
+        scudoDiTocchi();
       } catch (e) {
         avviso(e instanceof Error ? e.message : "La run non si è potuta abbandonare.");
       }
@@ -402,7 +417,7 @@ function sceltaUscita(r: Run, entra: string, fatto: (esce: string) => void): voi
     const b = t.closest<HTMLButtonElement>(".sc-carta-tasto");
     if (b && !b.disabled) {
       const esce = b.dataset.carta!;
-      void conferma(esc(fraseSostituzione(r, entra, esce)), { si: "Sì, fai uscire questa", no: "No, scelgo un'altra" }).then((si) => {
+      void conferma(esc(fraseSostituzione(r, entra, esce)), { si: "Sì, fai uscire questa", no: "No, scelgo un'altra", pericolo: true }).then((si) => {
         if (!si) return;
         chiudi();
         fatto(esce);
@@ -546,21 +561,31 @@ function vistaFine(sezione: HTMLElement, r: Run): () => void {
   sezione.append(testataScalata("La Scalata", r));
   const corpo = html(htmlRiepilogo(rp, rp.busta ? ["Ritira e apri la busta", "Ritira, la apro dopo"] : ["Ritira i premi"]));
   sezione.append(corpo);
-  corpo.querySelectorAll<HTMLElement>(".sc-fine").forEach((b) =>
+  const pulsanti = corpo.querySelectorAll<HTMLButtonElement>(".sc-fine");
+  let fatto = false;
+  pulsanti.forEach((b) =>
     b.addEventListener("click", () => {
+      if (fatto) return;
+      fatto = true;
+      pulsanti.forEach((x) => (x.disabled = true));
       suona("conferma");
       const apri = b.dataset.k === "0";
       let busta: SerieBusta | null;
       try {
         const esito = riscuotiScalata(partita());
+        // La busta resta fra quelle da aprire finché non è strappata (`dalInventario`): chi ricarica
+        // prima dello strappo la ritrova in Bottega.
         busta = esito.busta && apri ? esito.busta : null;
-        aggiorna(() => (busta ? togliBusta(esito.partita, busta) : esito.partita));
+        aggiorna(() => esito.partita);
       } catch (e) {
         avviso(e instanceof Error ? e.message : "La run non si è potuta riscuotere.");
+        fatto = false;
+        pulsanti.forEach((x) => (x.disabled = false));
         return;
       }
-      if (busta) vai("buste", { buste: [busta], dopo: { schermo: "regioni" } });
+      if (busta) vai("buste", { buste: [busta], dopo: { schermo: "regioni" }, dalInventario: true });
       else vai("regioni");
+      scudoDiTocchi();
     }),
   );
   return comandi(corpo, () => vai("regioni"), corpo.querySelector<HTMLElement>(".sc-fine"));
@@ -575,6 +600,7 @@ function vistaAbbandonata(sezione: HTMLElement, d: NonNullable<DatiScalata["riep
   corpo.querySelector(".sc-fine")!.addEventListener("click", () => {
     suona("conferma");
     vai("regioni");
+    scudoDiTocchi();
   });
   return comandi(corpo, () => vai("regioni"), corpo.querySelector<HTMLElement>(".sc-fine"));
 }

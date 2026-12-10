@@ -881,6 +881,14 @@ export function descriviBersaglio(s: StatoDuello, lato: Lato, c: CartaAiuto, b: 
   return { testo: carta(id).nome, nota: daScarti ? "dalla pila degli scarti" : "dal mazzo", carta: id };
 }
 
+/**
+ * Il testo di un aiuto per chi lo gioca: un aiuto potenziato nella Scalata dice il suo numero
+ * nuovo (quello stampato sarebbe falso), ovunque lo si legga.
+ */
+export function testoAiuto(s: StatoDuello, lato: Lato, id: string): string {
+  return s.modifiche?.[lato].aiuti?.[id] ? testoPotenziamento(id) : (carta(id) as CartaAiuto).testo;
+}
+
 /** Le voci del menu di una carta della mano: solo quello che le regole permettono adesso. */
 export function scelteMano(s: StatoDuello, lato: Lato, mano: number): Scelta[] {
   const id = s.giocatori[lato].mano[mano];
@@ -891,8 +899,7 @@ export function scelteMano(s: StatoDuello, lato: Lato, mano: number): Scelta[] {
   const scelte: Scelta[] = [];
   for (const m of mosse) if (m.a === "panchina") scelte.push({ testo: "Evoca in panchina", nota: `${costoCarta(s, lato, id)} mana`, azione: m });
   if (c.genere === "aiuto") {
-    // Un aiuto potenziato della Scalata dice il suo numero nuovo: quello stampato sarebbe falso.
-    const testo = s.modifiche?.[lato].aiuti?.[id] ? testoPotenziamento(id) : c.testo;
+    const testo = testoAiuto(s, lato, id);
     const aiuti = mosse.filter((m): m is Extract<Azione, { a: "aiuto" }> => m.a === "aiuto");
     if (aiuti.length === 1 && !aiuti[0].bersaglio) scelte.push({ testo: "Gioca", nota: testo, azione: aiuti[0] });
     else if (aiuti.length) {
@@ -918,7 +925,7 @@ export function scelteSuCreatura(s: StatoDuello, lato: Lato, posto: Posto): Scel
     if (m.a === "aiuto" && m.bersaglio?.posto === posto) {
       const id = g.mano[m.mano];
       if (scelte.some((x) => x.azione?.a === "aiuto" && g.mano[(x.azione as typeof m).mano] === id)) continue;
-      scelte.push({ testo: `Usa ${carta(id).nome}`, nota: (carta(id) as CartaAiuto).testo, azione: m });
+      scelte.push({ testo: `Usa ${carta(id).nome}`, nota: testoAiuto(s, lato, id), azione: m });
     }
   }
   return scelte;

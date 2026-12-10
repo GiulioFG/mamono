@@ -7,6 +7,7 @@ import type { CartaAiuto, Creatura, Ruolo, Via } from "../carte/modello.ts";
 import { COSTO_RITIRATA, SCONTO_RESISTENZA } from "../duello/regole.ts";
 import { stileRitaglio } from "../grafica/carta-vuota.ts";
 import { coloreDi, svgSigillo, svgTipo } from "../grafica/icone.ts";
+import { testoPotenziamento } from "../scalata/modifiche.ts";
 import type { Tipo } from "../motore/tipi.ts";
 import { urlAsset } from "../asset/risorse.ts";
 import { esc } from "./app.ts";
@@ -428,7 +429,7 @@ export function htmlCarta(id: string, o: OpzioniCarta = {}): string {
         <span><small>ritirata</small>${htmlMana(o.ritirata ?? COSTO_RITIRATA)}</span>
       </footer>`;
   } else {
-    corpo = `<p class="carta-sotto">Aiuto</p><p class="carta-testo">${esc((c as CartaAiuto).testo)}</p>`;
+    corpo = `<p class="carta-sotto">Aiuto</p><p class="carta-testo">${esc(o.segni?.potenziata ? testoPotenziamento(c!.id) : (c as CartaAiuto).testo)}</p>`;
   }
   const rarita = c ? `<span class="carta-rarita" title="${c.rarita}">${RARITA[c.rarita]}</span>` : "";
   return `<article ${attr}><div class="carta-dentro">${testa}${zona}${corpo}${rarita}</div>${segno}${nuova}</article>`;

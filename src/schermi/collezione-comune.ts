@@ -26,6 +26,9 @@ interface OpzioniConferma {
   pericolo?: boolean;
 }
 
+/** Quanto, dopo l'apertura di una conferma, i tocchi non contano (vedi `conferma`). */
+const ATTESA_CONFERMA_MS = 300;
+
 function finestra(contenuto: string, classe = ""): HTMLElement {
   const sfondo = html(`<div class="col-velo" role="dialog" aria-modal="true"><div class="col-finestra riquadro ${classe}">${contenuto}</div></div>`);
   document.body.append(sfondo);
@@ -37,6 +40,10 @@ export function conferma(testo: string, o: OpzioniConferma = {}): Promise<boolea
   return new Promise((risolvi) => {
     const velo = finestra(`<p class="col-finestra-testo">${testo}</p><div class="col-finestra-voci"></div>`);
     let fatto = false;
+    // Un doppio tocco sulla voce che ha aperto la domanda cade sul «Sì» che le compare sotto il dito:
+    // per un attimo i tocchi non contano (la tastiera di «Esc» sì, che è una scelta voluta).
+    const aperta = performance.now();
+    const presto = () => performance.now() - aperta < ATTESA_CONFERMA_MS;
     const fine = (v: boolean) => {
       if (fatto) return;
       fatto = true;
@@ -47,13 +54,13 @@ export function conferma(testo: string, o: OpzioniConferma = {}): Promise<boolea
     const chiudi = menu(
       velo.querySelector<HTMLElement>(".col-finestra-voci")!,
       [
-        { testo: o.si ?? "Sì", azione: () => fine(true) },
-        { testo: o.no ?? "No", azione: () => fine(false) },
+        { testo: o.si ?? "Sì", azione: () => presto() || fine(true) },
+        { testo: o.no ?? "No", azione: () => presto() || fine(false) },
       ],
       { indietro: () => fine(false), scelta: o.pericolo ? 1 : 0 },
     );
     velo.addEventListener("click", (e) => {
-      if (e.target === velo) fine(false);
+      if (e.target === velo && !presto()) fine(false);
     });
   });
 }

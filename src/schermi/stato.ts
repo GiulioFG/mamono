@@ -18,13 +18,19 @@ let vecchio = false;
  * copie in più e, dal 06/12/2026, le evolute che sono diventate forme.
  */
 let cambiati = 0;
-/** La run della Scalata che la lettura ha scartato perché rovinata (vedi `scalataScartata`). */
-let scartata = false;
+/**
+ * Gli avvisi che il salvataggio porta con sé finché non sono stati letti, per id: il campo
+ * `avvisi` del JSON salvato (assente in un salvataggio di prima: vale nessuno). Stanno nel
+ * salvataggio e non in RAM perché la run scartata è già sparita dal disco: chi chiude prima di
+ * vedere il messaggio non lo rivedrebbe mai. Non fanno parte di `Partita`, che è del motore.
+ */
+let avvisi: string[] = [];
+const AVVISO_SCALATA_PERSA = "scalata-persa";
 let corrente: Partita | null = leggi();
 // La conversione delle copie in più si scrive subito: sennò chi chiude senza giocare la rivede
-// (con lo stesso avviso) a ogni avvio, finché un `aggiorna` qualunque non salva. Lo stesso per
-// la run scartata: l'avviso si vede una volta, non a ogni avvio.
-if (cambiati > 0 || scartata) scrivi();
+// (con lo stesso avviso) a ogni avvio, finché un `aggiorna` qualunque non salva. Per la run
+// scartata il segno è nel salvataggio e si toglie solo quando il messaggio è stato letto.
+if (cambiati > 0 || avvisi.length) scrivi();
 
 function leggi(): Partita | null {
   try {
@@ -35,7 +41,11 @@ function leggi(): Partita | null {
     if (!partitaValida(p)) return null;
     const letta = leggiSalvataggio(p);
     cambiati = letta.conchiglie;
-    scartata = scalataPersaAllaLettura(p, letta.partita);
+    const portati = (p as { avvisi?: unknown }).avvisi;
+    avvisi = Array.isArray(portati) ? portati.filter((x): x is string => typeof x === "string") : [];
+    if (scalataPersaAllaLettura(p, letta.partita) && !avvisi.includes(AVVISO_SCALATA_PERSA)) avvisi.push(AVVISO_SCALATA_PERSA);
+    // La lettura del motore lascia passare i campi che non conosce: qui non devono restare sulla partita.
+    delete (letta.partita as { avvisi?: unknown }).avvisi;
     return letta.partita;
   } catch {
     return null;
@@ -44,7 +54,7 @@ function leggi(): Partita | null {
 
 function scrivi(): void {
   try {
-    if (corrente) localStorage.setItem(CHIAVE, JSON.stringify(corrente));
+    if (corrente) localStorage.setItem(CHIAVE, JSON.stringify(avvisi.length ? { ...corrente, avvisi } : corrente));
     else localStorage.removeItem(CHIAVE);
   } catch {
     // Spazio pieno o modalità privata: si gioca lo stesso, senza salvare.
@@ -75,14 +85,20 @@ export function doppioniCambiati(): number {
 }
 
 /**
- * Se all'avvio c'era una run della Scalata che non si è potuta riaprire (`leggiSalvataggio` la
- * toglie quando non passa `runValida`). Risponde sì UNA volta, come `salvataggioVecchio`: la
- * scelta della regione lo dice accanto alla voce della Scalata.
+ * Se c'era una run della Scalata che non si è potuta riaprire (`leggiSalvataggio` la toglie quando
+ * non passa `runValida`) e nessuno ha ancora letto l'avviso. Non lo consuma: lo fa
+ * `scalataScartataVista`, quando il messaggio è stato davvero letto, così chi chiude prima lo
+ * rivede alla prossima apertura.
  */
 export function scalataScartata(): boolean {
-  const v = scartata;
-  scartata = false;
-  return v;
+  return avvisi.includes(AVVISO_SCALATA_PERSA);
+}
+
+/** L'avviso della run scartata è stato letto: si toglie dal salvataggio. */
+export function scalataScartataVista(): void {
+  if (!avvisi.includes(AVVISO_SCALATA_PERSA)) return;
+  avvisi = avvisi.filter((x) => x !== AVVISO_SCALATA_PERSA);
+  scrivi();
 }
 
 export function haPartita(): boolean {
@@ -97,6 +113,7 @@ export function partita(): Partita {
 
 export function impostaPartita(p: Partita | null): void {
   corrente = p;
+  avvisi = []; // una partita nuova o caricata non eredita gli avvisi di quella di prima
   scrivi();
 }
 

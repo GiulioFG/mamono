@@ -941,6 +941,11 @@
   scroll-snap-type: x proximity;
   scrollbar-width: thin;
 }
+/* Le carte della Scalata hanno la pillola dei segni (stelle e «+») sopra il bordo: la mano taglia
+   in verticale, quindi le serve un po' d'aria sopra. Senza pillole (l'avventura) non cambia. */
+.du-mano:has(.carta-scalata) {
+  padding-top: 18px;
+}
 .du-carta-mano {
   flex: none;
   position: relative;

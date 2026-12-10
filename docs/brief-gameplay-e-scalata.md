@@ -3795,6 +3795,38 @@ perché le schermate stanno tutte in `scalata.ts`:
     È ancora lo stesso dopo aver ricaricato la pagina, e di nuovo dopo la promozione.
   - L'unico errore in console è quello voluto: il salvataggio rotto provocato dallo script.
 
+### Correzioni della revisione del passo C
+
+- **Il testo di un aiuto potenziato, dappertutto.** La voce «Usa …» del menu su una creatura
+  mostrava il testo stampato anche per un aiuto potenziato. Ora c'è `testoAiuto(s, lato, id)` in
+  `duello-vista.ts`, usato dalla mano e dal menu sulla creatura. Anche la carta in mano di un aiuto
+  potenziato porta il testo nuovo (`carta-vista.ts`, solo se ha i segni della Scalata: nell'avventura
+  non cambia niente).
+- **La pillola dei segni sulle carte in mano** era tagliata di 4 px in alto. Ora `.du-mano:has(.carta-scalata)`
+  ha 18 px di aria sopra: la pillola si vede intera a 390 e a 1280 (da -4 a +6 px dal bordo). La mano
+  dell'avventura non ha pillole e non cambia (stessa posizione e altezza, foto uguali pixel per pixel).
+- **Il doppio tocco sulla conferma.** `conferma` ignora i tocchi per 300 ms dopo l'apertura (vale
+  per tutte le conferme, anche quelle dell'avventura: 300 ms non si notano). «Chi lascia il posto»
+  ora parte da «No», perché la sostituzione non si disfa.
+- **La busta del riepilogo non si perde più.** «Ritira e apri la busta» lascia la busta fra quelle da
+  aprire e passa a `buste` con `dalInventario`: la busta esce dall'inventario solo allo strappo, e
+  «Apri più tardi» non ne rimette una seconda. Senza il flag `buste` fa quello di prima (Bottega,
+  premi). Provato a video: ricaricando prima dello strappo la busta c'è ancora.
+- **Il doppio clic che porta via dalla schermata.** «Ritira» disattiva i pulsanti al primo clic, e
+  ogni cambio di schermata della Scalata (mosse, ritiro, abbandono, inizio) mette per 300 ms un
+  velo trasparente sui tocchi: il secondo clic non cade più sul pulsante che compare sotto il dito.
+- **L'avviso della run scartata sta nel salvataggio.** `Partita` è del motore e non si tocca, quindi
+  il campo `avvisi` lo scrive e lo legge solo `stato.ts` nel JSON. Si toglie quando il messaggio è
+  stato letto (`scalataScartataVista`). Un salvataggio vecchio, senza il campo, si legge come prima.
+- **La legenda delle tappe** si raggiunge con la tastiera (un `summary.sc-tasto`; A la apre).
+- **Testi.** Il baratto dice «Paghi Cuore del compagno: …», senza «Lasci». I testi dei potenziamenti
+  prendono il nome dalla carta (`c.nome`) come gli altri: «sabbia+» minuscolo era un nome che manca
+  in questa copia, non un difetto, e «Taccuino+» scritto a mano sarebbe stato diverso dal nome vero.
+- **Test.** 710 (erano 703): menu su creatura e carta potenziata, nomi dei potenziamenti, stelle
+  disegnate, motivo della merce spenta, busta tolta allo strappo, avvisi nel salvataggio (anche
+  vecchio e da file), e il passo `aggiorna(conDuelloSalvato)` di `salvaRun` senza il DOM. Il DOM di
+  `SchermoDuello` non si isola: lì la prova è a video. Impronte, `tsc` e build uguali a prima.
+
 ### Cosa resta aperto
 
 - **La curva degli sfidanti, alla fase 6.** L'utente ha tenuto E3 da sola. Nelle letture rifatte
@@ -3820,7 +3852,9 @@ perché le schermate stanno tutte in `scalata.ts`:
   - I duelli della Scalata non contano per gli obiettivi dell'avventura (stessa sezione). Se
     devono contare, serve una funzione nuova in `src/avventura`.
   - Una run rovinata dentro un file importato (`leggiPartitaDaFile`) si scarta in silenzio. Il
-    messaggio della run scartata vale solo per il salvataggio del browser.
+    messaggio della run scartata vale solo per il salvataggio del browser (l'avviso sta nel
+    JSON salvato da `stato.ts`, non in `Partita`: se un giorno serve anche al file, va nel motore).
+  - Il DOM dello schermo del duello e delle conferme non ha test: si prova a video.
 - **La fase 6.** «Si apre la Quota dopo» non c'è ancora. La run ha già `quota: 0` e il diario,
   quello che leggeranno le Quote, la Maestria e il diario. Le Quote si prendono anche la curva
   degli sfidanti (sopra).

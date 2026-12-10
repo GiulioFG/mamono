@@ -12,6 +12,7 @@ import { cartaGrande } from "./collezione-comune.ts";
 import { segnaNuove, testoRiepilogo } from "./collezione-calcoli.ts";
 import { ascolta } from "./input.ts";
 import { avviso } from "./menu.ts";
+import { togliBusta } from "./scalata-calcoli.ts";
 import { aggiorna, haPartita, partita } from "./stato.ts";
 
 /**
@@ -36,6 +37,12 @@ interface DatiBuste {
   buste?: SerieBusta[];
   sigillo?: Tipo | null;
   dopo?: Dopo;
+  /**
+   * Le buste sono ancora fra quelle da aprire della partita (la Scalata ritirata): ciascuna ne esce
+   * solo allo strappo, così chi ricarica prima di aprirla non la perde, e «Apri più tardi» non
+   * ne rimette una seconda. Senza, le buste arrivano già tolte dall'inventario (Bottega, premi).
+   */
+  dalInventario?: boolean;
 }
 
 /** Quanto dura lo strappo della busta prima che compaia la prima carta (ms): è nel CSS. */
@@ -134,7 +141,7 @@ const buste: Schermata = (sezione, dati: DatiBuste) => {
         carte = r.carte;
         aspetti = r.aspetti;
         doppioni = r.doppioni;
-        return r.partita;
+        return dati?.dalInventario ? togliBusta(r.partita, serie) : r.partita;
       });
       suona("busta");
       busta.classList.add("aperta");
@@ -154,7 +161,7 @@ const buste: Schermata = (sezione, dati: DatiBuste) => {
     palco.querySelector(".buste-dopo")!.addEventListener("click", () => {
       if (aperta) return;
       const restano = elenco.slice(k);
-      aggiorna((p) => dai(p, { buste: restano }));
+      if (!dati?.dalInventario) aggiorna((p) => dai(p, { buste: restano }));
       suona("annulla");
       avviso(restano.length === 1 ? "La busta ti aspetta in Bottega." : `Le ${restano.length} buste ti aspettano in Bottega.`);
       fine();

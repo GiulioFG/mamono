@@ -236,7 +236,7 @@ export function sorpresaVista(so: Sorpresa): SorpresaVista {
     case "baratto": {
       const lasci = ninnolo(so.lasci);
       const prendi = ninnolo(so.prendi);
-      return { titolo: "Il baratto", prendi: `${prendi.nome}: ${prendi.testo}`, paghi: `Lasci ${lasci.nome}: ${lasci.testo}`, ninnoli: [so.lasci, so.prendi] };
+      return { titolo: "Il baratto", prendi: `${prendi.nome}: ${prendi.testo}`, paghi: `${lasci.nome}: ${lasci.testo}`, ninnoli: [so.lasci, so.prendi] };
     }
     case "azzardo":
       return {

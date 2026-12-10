@@ -15,7 +15,7 @@ import { avviso, menu, type Voce } from "./menu.ts";
 import { htmlConchiglie, htmlPremio } from "./premi-vista.ts";
 import "./regioni.css";
 import { MESSAGGIO_SCALATA_PERSA, voceScalata } from "./scalata-calcoli.ts";
-import { aggiorna, haPartita, partita, scalataScartata } from "./stato.ts";
+import { aggiorna, haPartita, partita, scalataScartata, scalataScartataVista } from "./stato.ts";
 
 /**
  * Le due schermate da cui si parte per duellare (dal 06/12/2026, al posto del mondo a caselle):
@@ -156,9 +156,9 @@ const sceltaRegione: Schermata = (sezione) => {
     },
   );
   mostra();
-  // Una run che la lettura del salvataggio ha dovuto scartare si dice qui, una volta, accanto alla
-  // voce della Scalata: sparire in silenzio sarebbe peggio.
-  if (scalataScartata()) void messaggio(esc(MESSAGGIO_SCALATA_PERSA));
+  // Una run che la lettura del salvataggio ha dovuto scartare si dice qui, accanto alla voce della
+  // Scalata, finché non si è letto il messaggio: sparire in silenzio sarebbe peggio.
+  if (scalataScartata()) void messaggio(esc(MESSAGGIO_SCALATA_PERSA)).then(scalataScartataVista);
   return smetti;
 };
 

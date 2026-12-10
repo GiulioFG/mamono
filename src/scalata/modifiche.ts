@@ -34,14 +34,14 @@ export function testoPotenziamento(id: string): string {
   const p = AIUTI_POTENZIATI[id];
   if (p.sconto) return `${c.nome}+ costa ${Math.max(0, c.costo - p.sconto)} mana invece di ${c.costo}.`;
   const frasi: Record<string, string> = {
-    taccuino: `Taccuino+ pesca ${p.numero} carte.`,
-    borraccia: `Borraccia+ toglie ${p.numero} danni.`,
-    rete: `Rete da pesca+ dà ${p.numero} mana in più.`,
-    lente: `Lente+ guarda le prime ${p.numero} carte.`,
-    fionda: `Fionda+ fa ${p.numero} danni.`,
-    zaino: `Zaino+ pesca finché hai ${p.numero} carte in mano.`,
-    tamburo: `Tamburo+ dà ${p.numero} danni in più all'attacco.`,
-    fonte: `Acqua di fonte+ toglie solo ${p.numero} mana nel turno dopo.`,
+    taccuino: `${c.nome}+ pesca ${p.numero} carte.`,
+    borraccia: `${c.nome}+ toglie ${p.numero} danni.`,
+    rete: `${c.nome}+ dà ${p.numero} mana in più.`,
+    lente: `${c.nome}+ guarda le prime ${p.numero} carte.`,
+    fionda: `${c.nome}+ fa ${p.numero} danni.`,
+    zaino: `${c.nome}+ pesca finché hai ${p.numero} carte in mano.`,
+    tamburo: `${c.nome}+ dà ${p.numero} danni in più all'attacco.`,
+    fonte: `${c.nome}+ toglie solo ${p.numero} mana nel turno dopo.`,
   };
   return frasi[id] ?? `${c.nome}+.`;
 }

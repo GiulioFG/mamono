@@ -21,8 +21,9 @@ import {
   type Fase,
   type Run,
 } from "../src/scalata/run.ts";
+import { apriBustaPartita } from "../src/avventura/partita.ts";
 import { abbandonaScalata, iniziaScalata, riscuotiScalata, salvaScalata } from "../src/scalata/scalata.ts";
-import { applicaVoce, descriviBersaglio, motivoBloccata, scelteMano } from "../src/schermi/duello-vista.ts";
+import { applicaVoce, descriviBersaglio, motivoBloccata, scelteMano, scelteSuCreatura, testoAiuto } from "../src/schermi/duello-vista.ts";
 import {
   anteprimaAbbandono,
   basiDelSonaglio,
@@ -45,6 +46,7 @@ import {
   usciteDelMazzo,
   voceScalata,
 } from "../src/schermi/scalata-calcoli.ts";
+import { htmlCarta, htmlSegniScalata } from "../src/schermi/carta-vista.ts";
 import { ALBUM_INIZIALE, esitoImposto, giocaDuello, inGioco, tavolo } from "./scalata-aiuto.ts";
 
 /**
@@ -135,6 +137,46 @@ describe("il tavolo della Scalata legge costi e PV dalle regole", () => {
     expect(scelteMano(senza, 0, 0).map((s) => s.nota)).toContain((carta("taccuino") as { testo: string }).testo);
     const con = tavolo({ mio: inGioco("favillo"), suo: inGioco("muschietto"), manoMia: mano, modifiche: [{ aiuti: { taccuino: { numero: 3 } } }, {}] });
     expect(scelteMano(con, 0, 0).map((s) => s.nota)).toContain(testoPotenziamento("taccuino"));
+  });
+
+  it("il menu su una creatura dice, per un aiuto potenziato, il numero nuovo: come il menu della mano", () => {
+    const stampato = (carta("borraccia") as { testo: string }).testo;
+    const mano = ["borraccia"];
+    const senza = tavolo({ mio: inGioco("favillo", 30), suo: inGioco("muschietto"), manoMia: mano, modifiche: null });
+    expect(scelteSuCreatura(senza, 0, "attiva").map((s) => s.nota)).toEqual([stampato]);
+    const con = tavolo({ mio: inGioco("favillo", 30), suo: inGioco("muschietto"), manoMia: mano, modifiche: [{ aiuti: { borraccia: { numero: 90 } } }, {}] });
+    expect(scelteSuCreatura(con, 0, "attiva").map((s) => s.nota)).toEqual([testoPotenziamento("borraccia")]);
+    expect(testoPotenziamento("borraccia")).not.toBe(stampato);
+    // Le modifiche sono del lato che gioca: quelle dell'avversario non cambiano il mio testo.
+    const dellAltro = tavolo({ mio: inGioco("favillo", 30), suo: inGioco("muschietto"), manoMia: mano, modifiche: [{}, { aiuti: { borraccia: { numero: 90 } } }] });
+    expect(testoAiuto(dellAltro, 0, "borraccia")).toBe(stampato);
+  });
+
+  it("la carta in mano di un aiuto potenziato porta scritto il numero nuovo, la stessa carta senza «+» quello stampato", () => {
+    const stampato = (carta("borraccia") as { testo: string }).testo;
+    expect(htmlCarta("borraccia", { aspetto: null })).toContain(stampato);
+    const potenziata = htmlCarta("borraccia", { aspetto: null, segni: { stelle: 0, potenziata: true } });
+    expect(potenziata).toContain(testoPotenziamento("borraccia"));
+    expect(potenziata).not.toContain(stampato);
+  });
+
+  it("i nomi nei testi dei potenziamenti vengono dal nome della carta, tutti allo stesso modo", () => {
+    for (const id of ["taccuino", "borraccia", "rete", "lente", "fionda", "zaino", "tamburo", "fonte", "sabbia"]) {
+      if (!potenziabile(id)) continue;
+      expect(testoPotenziamento(id).startsWith(`${carta(id).nome}+ `), id).toBe(true);
+    }
+  });
+
+  it("le stelle e il «+» si disegnano sulla carta: tante stelle quante ne ha, il «+» solo se potenziata", () => {
+    expect(htmlSegniScalata(undefined)).toBe("");
+    expect(htmlSegniScalata({ stelle: 0, potenziata: false })).toBe("");
+    const tre = htmlSegniScalata({ stelle: 3, potenziata: false });
+    expect(tre).toContain("veterana, 3 stelle");
+    expect(tre).not.toContain("<b>+</b>");
+    const una = htmlSegniScalata({ stelle: 1, potenziata: true });
+    expect(una).toContain("potenziata, veterana, 1 stella");
+    expect(una).toContain("<b>+</b>");
+    expect(htmlCarta("favillo", { aspetto: null, segni: { stelle: 2, potenziata: false } })).toContain("veterana, 2 stelle");
   });
 
   it("i PV di un bersaglio sono quelli pieni delle regole: la forma più i PV in più", () => {
@@ -278,6 +320,19 @@ describe("le schermate della Scalata: i conti", () => {
     expect(ok.titolo).toBe(NINNOLI.find((n) => n.id === "alba")!.nome);
   });
 
+  it("il mercante: una carta che nessuna del mazzo può rimpiazzare è spenta, e dice perché", () => {
+    const r = iniziaScalata(apertaCon("favillo"), "favillo").scalata!;
+    // Un mazzo di sole carte che non possono uscire: il compagno e le basi che servono (4 basi in tutto).
+    const basi = r.mazzo.filter(eBase);
+    const stretto = { ...r, perle: 99, mazzo: basi.slice(0, 4), potenziate: [] };
+    const nuova = ID_AIUTI.find((id) => !stretto.mazzo.includes(id))!;
+    const m = merceVista(stretto, { offerta: { o: "carta", carta: nuova }, prezzo: 5 });
+    expect(usciteDelMazzo(stretto, nuova).every((u) => u.problema)).toBe(true);
+    expect(m.motivo).toBe("Nessuna carta del mazzo può lasciarle il posto.");
+    // Le perle contano per prime: senza, il motivo è il prezzo.
+    expect(merceVista({ ...stretto, perle: 1 }, { offerta: { o: "carta", carta: nuova }, prezzo: 5 }).motivo).toBe("Costa 5 perle: ne hai 1.");
+  });
+
   it("le offerte e le sorprese in parole: il potenziamento col «+», il prezzo della sorpresa scritto", () => {
     expect(descriviOfferta({ o: "potenziamento", carta: "borraccia" }).titolo).toBe(`${carta("borraccia").nome}+`);
     expect(descriviOfferta({ o: "carta", carta: "lente" }).carta).toBe("lente");
@@ -285,6 +340,8 @@ describe("le schermate della Scalata: i conti", () => {
     expect(patto.paghi).toMatch(/miniboss/);
     const baratto = sorpresaVista({ s: "baratto", lasci: "alba", prendi: "sandali" });
     expect(baratto.paghi).toContain(NINNOLI.find((n) => n.id === "alba")!.nome);
+    // Il «Paghi» della scheda ha già il verbo: la riga del prezzo non ne ripete un altro.
+    expect(baratto.paghi).not.toMatch(/^Lasci/);
     expect(baratto.prendi).toContain(NINNOLI.find((n) => n.id === "sandali")!.nome);
     const azzardo = sorpresaVista({ s: "azzardo", perle: 40 });
     expect(azzardo.prendi).toContain("40 perle");
@@ -326,6 +383,10 @@ describe("le schermate della Scalata: i conti", () => {
     expect(esito.busta).not.toBeNull();
     expect(esito.partita.busteDaAprire).toEqual(["sorgente", esito.busta]);
     expect(togliBusta(esito.partita, esito.busta!).busteDaAprire).toEqual(["sorgente"]);
+    // La busta si toglie allo strappo (`dalInventario`): prima, ricaricando, la partita ce l'ha ancora.
+    const aperta = apriBustaPartita(esito.partita, esito.busta!);
+    expect(esito.partita.busteDaAprire).toContain(esito.busta);
+    expect(togliBusta(aperta.partita, esito.busta!).busteDaAprire).toEqual(["sorgente"]);
     const rp = riepilogoRun(vinta, esito.conchiglie, esito.busta, false);
     expect(rp.vinta).toBe(true);
     expect(rp.titolo).toBe("Scalata vinta!");
@@ -434,12 +495,54 @@ describe("il duello della Scalata a metà", () => {
     const primo = await import("../src/schermi/stato.ts");
     expect(primo.partita().scalata).toBeNull();
     expect(primo.scalataScartata()).toBe(true);
-    expect(primo.scalataScartata()).toBe(false);
     expect(MESSAGGIO_SCALATA_PERSA).toMatch(/non si è potuta riaprire/);
-    // Scritta subito: riaprendo, l'avviso non torna.
-    expect((JSON.parse(d.get(CHIAVE)!) as Partita).scalata).toBeNull();
+    // La run è già sparita dal disco, e il segno dell'avviso sta nel salvataggio.
+    const scritto = JSON.parse(d.get(CHIAVE)!) as Partita & { avvisi?: string[] };
+    expect(scritto.scalata).toBeNull();
+    expect(scritto.avvisi).toEqual(["scalata-persa"]);
+    expect((primo.partita() as Partita & { avvisi?: string[] }).avvisi).toBeUndefined();
+    // Chi chiude prima di vedere il messaggio lo rivede alla prossima apertura...
     vi.resetModules();
     const secondo = await import("../src/schermi/stato.ts");
+    expect(secondo.scalataScartata()).toBe(true);
+    // ...e una volta letto non torna più.
+    secondo.scalataScartataVista();
     expect(secondo.scalataScartata()).toBe(false);
+    expect((JSON.parse(d.get(CHIAVE)!) as { avvisi?: string[] }).avvisi).toBeUndefined();
+    vi.resetModules();
+    const terzo = await import("../src/schermi/stato.ts");
+    expect(terzo.scalataScartata()).toBe(false);
+  });
+
+  it("un salvataggio di prima, senza il campo degli avvisi, si legge come sempre; e dal file si legge lo stesso", async () => {
+    const { partita: p } = aMeta(2);
+    const vecchio = JSON.parse(JSON.stringify(p)) as Record<string, unknown>;
+    expect("avvisi" in vecchio).toBe(false);
+    disco(vecchio);
+    vi.resetModules();
+    const stato = await import("../src/schermi/stato.ts");
+    expect(stato.scalataScartata()).toBe(false);
+    expect(stato.partita().scalata).not.toBeNull();
+    // Un avviso portato dal salvataggio non rompe nemmeno la lettura del motore.
+    const conAvvisi = { ...vecchio, avvisi: ["scalata-persa", 7] };
+    expect(partitaValida(conAvvisi)).toBe(true);
+    expect(leggiSalvataggio(conAvvisi as unknown as Partita).partita.scalata).not.toBeNull();
+    const file = { text: async () => JSON.stringify(conAvvisi) } as unknown as File;
+    const dalFile = await stato.leggiPartitaDaFile(file);
+    expect(dalFile?.partita.scalata).not.toBeNull();
+  });
+
+  it("il salvataggio dello schermo del duello: aggiorna(conDuelloSalvato) scrive la run sul disco, e riaprendo c'è", async () => {
+    const { partita: p, stato: s } = aMeta(4);
+    const d = disco(p);
+    vi.resetModules();
+    const stato = await import("../src/schermi/stato.ts");
+    const dopo = giocaDuello(s, duelloDellaRun(p)!.sfidante, 2, 2);
+    // Il passo di `SchermoDuello.salvaRun`, senza il DOM dello schermo.
+    stato.aggiorna((q) => conDuelloSalvato(q, dopo));
+    expect(duelloDellaRun(JSON.parse(d.get(CHIAVE)!) as Partita)!.stato).toEqual(dopo);
+    vi.resetModules();
+    const riaperto = await import("../src/schermi/stato.ts");
+    expect(duelloDellaRun(riaperto.partita())!.stato).toEqual(dopo);
   });
 });
