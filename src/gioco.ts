@@ -11,6 +11,7 @@ import * as mazzi from "./schermi/mazzi.ts";
 import * as obiettivi from "./schermi/obiettivi.ts";
 import * as officina from "./schermi/officina.ts";
 import * as regioni from "./schermi/regioni.ts";
+import * as scalata from "./schermi/scalata.ts";
 import * as sceltaMazzo from "./schermi/scelta-mazzo.ts";
 import * as titolo from "./schermi/titolo.ts";
 
@@ -26,6 +27,7 @@ const MODULI: Array<{ SCHERMATE: Record<string, Schermata> }> = [
   titolo,
   sceltaMazzo,
   regioni,
+  scalata,
   duello,
   finale,
   buste,

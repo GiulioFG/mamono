@@ -1,0 +1,587 @@
+/*
+ * La Scalata (scalata.ts): il compagno, la mappa dell'isola, le offerte, il mercante, le sorprese,
+ * il riepilogo e il mazzo della run sopra a tutto. Classi col prefisso sc-. Si legge a 390 px (una
+ * colonna, la mappa sopra e il pannello sotto) e a 1280 (la mappa a sinistra, il pannello accanto).
+ */
+
+.sc-corpo {
+  padding: 14px 14px 32px;
+  max-width: 1000px;
+  width: 100%;
+  margin: 0 auto;
+  display: grid;
+  gap: 14px;
+  align-content: start;
+}
+.sc-intro {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--carta-2);
+  line-height: 1.45;
+}
+.sc-titoletto,
+.sc-pannello h3 {
+  margin: 4px 0 0;
+  font-size: 1rem;
+  color: var(--oro);
+  letter-spacing: 0.04em;
+}
+.sc-nota {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--carta-3);
+  line-height: 1.4;
+}
+.sc-aiuto {
+  margin: 0;
+  font-size: 0.75rem;
+  color: var(--carta-3);
+  text-align: center;
+}
+.sc-piede {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: center;
+}
+
+/* Il cursore della tastiera, come nella scelta della regione; il passaggio del mouse solo dove
+   c'è davvero un mouse (su un telefono l'«hover» resta attaccato all'ultimo tocco). */
+.sc-tasto.scelta {
+  outline: 3px solid var(--oro);
+  outline-offset: 2px;
+}
+@media (hover: hover) {
+  .sc-tasto:hover:not(:disabled) {
+    outline: 3px solid var(--oro);
+    outline-offset: 2px;
+  }
+}
+
+/* ── Perle e ninnoli ────────────────────────────────────────────────────────────────────── */
+
+.sc-perle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3em;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.sc-perla {
+  width: 1.15em;
+  height: 1.15em;
+  flex: none;
+  filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.35));
+}
+.sc-ninnoli {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.sc-ninnolo {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  font-size: 0.82rem;
+  line-height: 1.35;
+}
+.sc-ninnolo small {
+  color: var(--oro);
+}
+.sc-ninnolo-testo {
+  color: var(--carta-2);
+}
+.sc-ninnolo-icona {
+  width: 1.6em;
+  height: 1.6em;
+  flex: none;
+  color: #c8d0e0;
+}
+.sc-ninnolo-icona .sc-ninnolo-pietra {
+  fill: #9aa9c8;
+  stroke: #1d1b26;
+  stroke-width: 1;
+}
+.sc-ninnolo-icona--raro {
+  color: var(--oro);
+}
+.sc-ninnolo-icona--raro .sc-ninnolo-pietra {
+  fill: var(--oro);
+}
+
+/* ── Le griglie di carte (compagno, mazzo, chi esce) ─────────────────────────────────────── */
+
+.sc-griglia {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(var(--w), 1fr));
+  gap: 22px 10px;
+  justify-items: center;
+  padding-top: 12px;
+  --w: 104px;
+}
+@media (min-width: 700px) {
+  .sc-griglia {
+    --w: 124px;
+  }
+}
+.sc-griglia .carta {
+  --w: inherit;
+}
+.sc-carta-tasto {
+  position: relative;
+  display: grid;
+  gap: 4px;
+  justify-items: center;
+  background: none;
+  border: none;
+  padding: 0;
+  color: inherit;
+  border-radius: 8px;
+  touch-action: manipulation;
+}
+.sc-carta-tasto:disabled {
+  cursor: default;
+}
+.sc-carta-tasto:disabled .carta {
+  filter: grayscale(0.8) brightness(0.6);
+}
+.sc-compagno,
+.sc-carta-nota {
+  font-size: 0.7rem;
+  line-height: 1.3;
+  text-align: center;
+  max-width: var(--w);
+  color: var(--carta-3);
+}
+.sc-compagno {
+  color: var(--oro);
+  font-weight: 700;
+}
+.sc-carta-nota--avviso {
+  color: var(--risveglio);
+}
+
+/* Il mazzo della run e la scelta di chi esce: un foglio scuro che scorre, sopra la schermata. */
+.sc-velo-mazzo {
+  align-items: start;
+  overflow: auto;
+}
+.sc-mazzo {
+  width: min(96vw, 900px);
+  display: grid;
+  gap: 8px;
+}
+.sc-mazzo-testa {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  justify-content: space-between;
+}
+.sc-mazzo-testa h2 {
+  margin: 0;
+  font-size: 1.05rem;
+  color: var(--oro);
+}
+.sc-mazzo-testa small {
+  color: var(--carta-3);
+  font-weight: 400;
+}
+.sc-finestra-carta {
+  display: grid;
+  justify-items: center;
+  margin-bottom: 10px;
+}
+.sc-finestra-carta .carta {
+  --w: min(58vw, 210px);
+}
+.sc-finestra-titolo {
+  margin: 0 0 8px;
+  font-size: 1.05rem;
+}
+
+/* ── La mappa ───────────────────────────────────────────────────────────────────────────── */
+
+.sc-corpo--mappa {
+  grid-template-columns: 1fr;
+}
+@media (min-width: 860px) {
+  .sc-corpo--mappa {
+    grid-template-columns: minmax(0, 1fr) 300px;
+    align-items: start;
+  }
+}
+.sc-mappa-box {
+  display: grid;
+  gap: 8px;
+}
+.sc-isole {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  gap: 6px;
+  justify-content: center;
+}
+.sc-isole li {
+  font-size: 0.75rem;
+  padding: 0.2em 0.7em;
+  border-radius: 999px;
+  border: 2px solid var(--notte-3);
+  color: var(--carta-3);
+}
+.sc-isole li.fatta {
+  border-color: var(--verde);
+  color: var(--carta-2);
+}
+.sc-isole li.qui {
+  border-color: var(--oro);
+  color: var(--oro);
+  font-weight: 700;
+}
+
+/* Il mare e l'isola: un'ellisse verde in un mare scuro, disegnata col CSS. */
+.sc-mappa {
+  position: relative;
+  height: min(72dvh, 560px);
+  min-height: 420px;
+  border: var(--bordo) solid #0a0b16;
+  border-radius: 10px;
+  background:
+    radial-gradient(ellipse 46% 52% at 50% 50%, #3d6b45 0 60%, #c9b98a 62% 66%, transparent 68%),
+    radial-gradient(ellipse 60% 64% at 50% 50%, #1f4f72 0 70%, transparent 72%),
+    linear-gradient(#0e2a48, #081a30);
+  box-shadow: 0 4px 0 #0a0b16;
+  overflow: hidden;
+}
+.sc-vie {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.sc-vie line {
+  stroke: rgba(244, 236, 214, 0.35);
+  stroke-width: 2.5;
+  stroke-dasharray: 5 5;
+  vector-effect: non-scaling-stroke;
+}
+.sc-vie line.sc-via--passata {
+  stroke: rgba(244, 236, 214, 0.18);
+}
+.sc-vie line.sc-via--aperta {
+  stroke: var(--oro);
+  stroke-width: 3.5;
+  stroke-dasharray: none;
+}
+
+.sc-tappa,
+.sc-partenza {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: grid;
+  justify-items: center;
+  gap: 1px;
+}
+.sc-tappa {
+  width: 86px;
+  padding: 0;
+  background: none;
+  border: none;
+  color: var(--carta);
+  border-radius: 10px;
+  touch-action: manipulation;
+  z-index: 1;
+}
+.sc-tappa-icona {
+  width: 46px;
+  height: 46px;
+  padding: 8px;
+  border-radius: 50%;
+  background: var(--notte-2);
+  border: var(--bordo) solid #0a0b16;
+  box-shadow: 0 3px 0 #0a0b16;
+  fill: none;
+  stroke: var(--carta);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.sc-tappa-nome {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-shadow: 0 1px 0 #000;
+}
+.sc-tappa small {
+  font-size: 0.65rem;
+  line-height: 1.2;
+  color: var(--carta-2);
+  text-shadow: 0 1px 0 #000;
+}
+.sc-tappa--miniboss .sc-tappa-icona {
+  background: #5a2a3a;
+}
+.sc-tappa--boss .sc-tappa-icona {
+  width: 58px;
+  height: 58px;
+  background: #6a2420;
+  stroke: var(--oro);
+}
+.sc-tappa--mercante .sc-tappa-icona {
+  background: #2f5a3a;
+}
+.sc-tappa--sorpresa .sc-tappa-icona {
+  background: #3f2f6a;
+}
+.sc-tappa:disabled {
+  cursor: default;
+}
+.sc-tappa:disabled:not(.sc-tappa--qui) .sc-tappa-icona {
+  filter: saturate(0.4) brightness(0.8);
+}
+.sc-tappa--passata .sc-tappa-icona {
+  opacity: 0.45;
+}
+.sc-tappa--aperta .sc-tappa-icona {
+  border-color: var(--oro);
+  box-shadow:
+    0 3px 0 #0a0b16,
+    0 0 0 4px rgba(232, 200, 74, 0.35);
+  animation: sc-respira 1.6s ease-in-out infinite;
+}
+.sc-tappa--qui .sc-tappa-icona {
+  border-color: var(--verde);
+}
+.sc-qui,
+.sc-partenza span {
+  font-size: 0.65rem;
+  font-weight: 800;
+  color: var(--notte);
+  background: var(--verde);
+  border-radius: 999px;
+  padding: 0 0.5em;
+}
+.sc-partenza .sc-tappa-icona {
+  width: 38px;
+  height: 38px;
+  padding: 7px;
+}
+@keyframes sc-respira {
+  50% {
+    transform: scale(1.08);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sc-tappa--aperta .sc-tappa-icona {
+    animation: none;
+  }
+}
+@media (max-width: 480px) {
+  .sc-tappa {
+    width: 72px;
+  }
+  .sc-tappa-icona {
+    width: 40px;
+    height: 40px;
+    padding: 7px;
+  }
+  .sc-tappa--boss .sc-tappa-icona {
+    width: 50px;
+    height: 50px;
+  }
+}
+
+.sc-pannello {
+  display: grid;
+  gap: 10px;
+  align-content: start;
+  padding: 12px 14px;
+  background: var(--notte-2);
+  border: var(--bordo) solid #0a0b16;
+  border-radius: 8px;
+  box-shadow: 0 4px 0 #0a0b16;
+}
+.sc-riga-perle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 1.05rem;
+}
+.sc-avviso {
+  margin: 0;
+  font-size: 0.78rem;
+  line-height: 1.4;
+  color: var(--notte);
+  background: var(--risveglio);
+  border-radius: 6px;
+  padding: 0.4em 0.6em;
+}
+.sc-legenda {
+  font-size: 0.78rem;
+}
+.sc-legenda summary {
+  cursor: pointer;
+  color: var(--carta-2);
+}
+.sc-legenda ul {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.sc-legenda li {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  line-height: 1.35;
+}
+.sc-legenda .sc-tappa-icona {
+  width: 30px;
+  height: 30px;
+  padding: 5px;
+  flex: none;
+  box-shadow: none;
+  border-width: 2px;
+}
+
+/* ── Offerte e mercante ─────────────────────────────────────────────────────────────────── */
+
+.sc-proposte {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+  gap: 12px;
+}
+.sc-proposta {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-areas:
+    "figura testo"
+    "figura prezzo"
+    "figura motivo";
+  align-items: start;
+  gap: 4px 12px;
+  text-align: left;
+  padding: 18px 12px 12px;
+  background: var(--notte-2);
+  color: var(--carta);
+  border: var(--bordo) solid #0a0b16;
+  border-radius: 8px;
+  box-shadow: 0 4px 0 #0a0b16;
+  touch-action: manipulation;
+}
+.sc-proposta:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #0a0b16;
+}
+.sc-proposta:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.sc-proposta-figura {
+  grid-area: figura;
+  --w: 92px;
+}
+.sc-proposta-figura .carta {
+  --w: 92px;
+}
+.sc-figura {
+  display: grid;
+  place-items: center;
+  width: 92px;
+  aspect-ratio: 5 / 7;
+  border-radius: 8px;
+  background: var(--notte-3);
+  font-size: 2.6rem;
+}
+.sc-figura svg {
+  width: 1.2em;
+  height: 1.2em;
+}
+.sc-proposta-testo {
+  grid-area: testo;
+  display: grid;
+  gap: 4px;
+  font-size: 0.82rem;
+  line-height: 1.4;
+}
+.sc-proposta-testo b {
+  font-size: 1rem;
+  color: var(--oro);
+}
+.sc-prezzo {
+  grid-area: prezzo;
+  font-weight: 800;
+  font-size: 1rem;
+}
+.sc-motivo {
+  grid-area: motivo;
+  font-size: 0.75rem;
+  color: #f3b0a8;
+}
+
+/* ── Sorpresa e riepilogo ───────────────────────────────────────────────────────────────── */
+
+.sc-sorpresa,
+.sc-riepilogo {
+  max-width: 560px;
+  width: 100%;
+  margin: 0 auto;
+  display: grid;
+  gap: 10px;
+}
+.sc-sorpresa h2,
+.sc-riepilogo h2 {
+  margin: 0;
+  font-size: 1.2rem;
+}
+.sc-sorpresa-riga {
+  margin: 0;
+  display: grid;
+  grid-template-columns: 4.5em 1fr;
+  gap: 8px;
+  line-height: 1.4;
+}
+.sc-sorpresa-riga--prendi b {
+  color: #2f7a3a;
+}
+.sc-sorpresa-riga--paghi b {
+  color: #a8302a;
+}
+.sc-sorpresa-ninnoli {
+  display: flex;
+  gap: 10px;
+  color: var(--inchiostro-2);
+  font-size: 1.6rem;
+}
+.sc-sorpresa .sc-nota {
+  color: var(--inchiostro-2);
+}
+.sc-riepilogo p {
+  margin: 0;
+  line-height: 1.45;
+}
+.sc-riepilogo--vinta h2 {
+  color: var(--oro-scuro);
+}
+.sc-premi {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.3rem;
+  font-weight: 800;
+  padding: 6px 0;
+}
+.sc-premio {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  font-size: 0.75rem;
+}
+.sc-busta {
+  width: 64px;
+  font-size: 0.6rem;
+}

@@ -1,0 +1,627 @@
+import { musica, suona } from "../audio/audio.ts";
+import type { SerieBusta } from "../carte/buste.ts";
+import { BUSTE } from "../carte/buste.ts";
+import { carta } from "../carte/carte.ts";
+import { ninnolo } from "../scalata/ninnoli.ts";
+import { ISOLE, RIGHE_PER_ISOLA } from "../scalata/numeri.ts";
+import { compra, esciDalMercante, rispondiSorpresa, scegliBaseCercata, scegliOfferta, scegliTappa, type Run } from "../scalata/run.ts";
+import { abbandonaScalata, bustaDellaVittoria, compagniPossibili, iniziaScalata, riscuotiScalata, salvaScalata, scalataAperta } from "../scalata/scalata.ts";
+import { esc, html, vai, type Schermata } from "./app.ts";
+import { htmlBusta, htmlCarta } from "./carta-vista.ts";
+import { ascoltaIndietro, cartaGrande, conferma, spostaInGriglia, testata } from "./collezione-comune.ts";
+import { avviso, menu, type Voce } from "./menu.ts";
+import { htmlConchiglie } from "./premi-vista.ts";
+import {
+  anteprimaAbbandono,
+  basiDelSonaglio,
+  descriviOfferta,
+  fraseSostituzione,
+  mappaVista,
+  mazzoInOrdine,
+  merceVista,
+  NOMI_TAPPA,
+  riepilogoRun,
+  segniCarta,
+  sorpresaVista,
+  SPIEGA_TAPPA,
+  spiegaSegni,
+  togliBusta,
+  usciteDelMazzo,
+  type Proposta,
+  type Riepilogo,
+  type TappaVista,
+} from "./scalata-calcoli.ts";
+import "./scalata.css";
+import { aggiorna, haPartita, partita } from "./stato.ts";
+
+/**
+ * Le schermate della SCALATA: `vai("scalata")` guarda la run della partita e mostra la schermata
+ * della sua fase, così ogni mossa finisce con un `vai("scalata")` e chi riapre il gioco ritrova
+ * la run dov'era:
+ *
+ * - nessuna run: la scelta del COMPAGNO (fra `compagniPossibili`), e poi il mazzo che ne esce;
+ * - mappa: l'ISOLA a bivi, con la tappa in cui sei e quelle in cui puoi andare, e accanto perle,
+ *   ninnoli, il mazzo della run, il Sonaglio e «Abbandona la run»;
+ * - duello: il duello della run (`vai("duello", { scalata: true })`, in `duello.ts`);
+ * - offerte, mercante, sorpresa: una scelta ciascuna, a carte scoperte;
+ * - fine: il RIEPILOGO, e i premi da ritirare (`riscuotiScalata`).
+ *
+ * Con `{ riepilogo }` mostra il riepilogo di una run appena abbandonata, già riscossa. Con
+ * `{ mazzo: true }` (la run è appena cominciata) apre subito il mazzo, perché si veda cosa è uscito.
+ *
+ * Le regole sono del motore (`src/scalata/`), le parole di `scalata-calcoli.ts`: qui c'è solo come
+ * si mostrano. Ogni schermata si usa con le frecce e A/B (Esc come B), col mouse e col dito; B
+ * torna alla scelta della regione, e la run resta salvata dov'è.
+ */
+
+interface DatiScalata {
+  riepilogo?: { run: Run; conchiglie: number; busta: SerieBusta | null; abbandonata: boolean };
+  mazzo?: boolean;
+}
+
+// ── Disegni piccoli ────────────────────────────────────────────────────────────────────────────
+
+const PERLA =
+  '<svg class="sc-perla" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8.4" r="6.1" fill="#eef1f7" stroke="#2b3550" stroke-width="1.3"/><circle cx="6" cy="6.2" r="1.8" fill="#fff"/><path d="M4.6 11.2a4.4 4.4 0 0 0 6.8 0" fill="none" stroke="#b9c3d8" stroke-width="1.1"/></svg>';
+
+/** «◯ 45 perle»: la perla disegnata e il numero; `breve` toglie la parola. */
+function htmlPerle(n: number, breve = false): string {
+  return `<span class="sc-perle" title="${n} perle">${PERLA}<b>${n}</b>${breve ? `<span class="solo-lettore"> perle</span>` : " perle"}</span>`;
+}
+
+/** Il ninnolo disegnato: un ciondolo, d'oro se è raro, d'argento se è comune. */
+function htmlIconaNinnolo(id: string): string {
+  const raro = ninnolo(id).rarita === "raro";
+  return `<svg class="sc-ninnolo-icona${raro ? " sc-ninnolo-icona--raro" : ""}" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1v3.4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><circle cx="8" cy="5" r="1.3" fill="none" stroke="currentColor" stroke-width="1.1"/><path class="sc-ninnolo-pietra" d="M8 6.4 12.4 10 8 15 3.6 10Z"/><path d="M6.4 9.4 8 8.2" stroke="#fff" stroke-width="1" stroke-linecap="round" opacity=".8"/></svg>`;
+}
+
+/** Un ninnolo in una riga: il ciondolo, il nome e cosa fa. */
+function htmlNinnolo(id: string): string {
+  const n = ninnolo(id);
+  return `<span class="sc-ninnolo">${htmlIconaNinnolo(id)}<span><b>${esc(n.nome)}</b>${n.rarita === "raro" ? " <small>raro</small>" : ""}<br><span class="sc-ninnolo-testo">${esc(n.testo)}</span></span></span>`;
+}
+
+/** I disegni delle tappe: due lame (duello), uno scudo (miniboss), una corona (boss), una borsa (mercante), un rombo col punto di domanda (sorpresa), la bandiera della partenza. */
+const ICONA_TAPPA: Record<TappaVista["tipo"] | "partenza", string> = {
+  duello: '<path d="M4 4l10 10M20 4 10 14M6.5 15.5 4 18l2 2 2.5-2.5M17.5 15.5 20 18l-2 2-2.5-2.5"/>',
+  miniboss: '<path d="M12 2.5 20 5.5v6c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10v-6Z"/><path d="M12 7.5v8M8.5 11h7"/>',
+  boss: '<path d="M3.5 18h17l-1.6-11-4.4 4L12 4.5 9.5 11 5.1 7Z"/><path d="M4.5 21h15"/>',
+  mercante: '<path d="M5.5 9h13l-1.2 11.5H6.7Z"/><path d="M9 9a3 3 0 0 1 6 0"/>',
+  sorpresa: '<path d="M12 2 22 12 12 22 2 12Z"/><path d="M9.8 9.6a2.3 2.3 0 1 1 3.3 2.1c-.8.4-1.1.9-1.1 1.7M12 16.3v.2"/>',
+  partenza: '<path d="M6 21V3.5M6 4h11l-2.5 4L17 12H6"/>',
+};
+
+function htmlIconaTappa(tipo: keyof typeof ICONA_TAPPA): string {
+  return `<svg class="sc-tappa-icona" viewBox="0 0 24 24" aria-hidden="true">${ICONA_TAPPA[tipo]}</svg>`;
+}
+
+/** Una proposta (offerta o merce) disegnata: la carta, il ciondolo o le perle, poi titolo e testo. */
+function htmlProposta(p: Proposta, r: Pick<Run, "stelle" | "potenziate">): string {
+  let figura: string;
+  if (p.carta) {
+    // Un potenziamento si mostra già col «+»: è quello che la carta diventa se lo scegli.
+    const s = segniCarta(r, p.carta);
+    figura = htmlCarta(p.carta, { piccola: true, segni: p.potenziata ? { stelle: s?.stelle ?? 0, potenziata: true } : s });
+  } else if (p.ninnolo) figura = `<span class="sc-figura">${htmlIconaNinnolo(p.ninnolo)}</span>`;
+  else figura = `<span class="sc-figura">${PERLA}</span>`;
+  return `<span class="sc-proposta-figura">${figura}</span><span class="sc-proposta-testo"><b>${esc(p.titolo)}</b><span>${esc(p.testo)}</span></span>`;
+}
+
+// ── Comandi ────────────────────────────────────────────────────────────────────────────────────
+
+/**
+ * Frecce, A e B sui pulsanti `.sc-tasto` di `radice` (quelli spenti si saltano): il cursore è la
+ * classe `scelta`, come nella scelta della regione, e A preme il pulsante scelto. `primo` è il
+ * pulsante da cui parte. B ed Esc chiamano `indietro`. Restituisce come smettere.
+ */
+function comandi(radice: HTMLElement, indietro: () => void, primo?: HTMLElement | null): () => void {
+  const elementi = () => [...radice.querySelectorAll<HTMLButtonElement>("button.sc-tasto")].filter((b) => !b.disabled && b.isConnected);
+  let scelta = Math.max(0, primo ? elementi().indexOf(primo as HTMLButtonElement) : 0);
+  const mostra = () => {
+    const el = elementi();
+    el.forEach((b, i) => b.classList.toggle("scelta", i === scelta));
+    el[scelta]?.scrollIntoView({ block: "nearest" });
+  };
+  mostra();
+  return ascoltaIndietro(indietro, (t, ripetuto) => {
+    const el = elementi();
+    if (t === "a") {
+      if (!ripetuto) el[scelta]?.click();
+      return;
+    }
+    const nuova = spostaInGriglia(el, scelta, t);
+    if (nuova < 0 || nuova === scelta) return;
+    scelta = nuova;
+    suona("cursore");
+    mostra();
+  });
+}
+
+/** Una finestra con un contenuto (HTML) e un menu sotto; B, Esc o un tocco fuori la chiudono. */
+function finestra(contenuto: string, voci: (chiudi: () => void) => Voce[], classe = ""): () => void {
+  const velo = html(`<div class="col-velo" role="dialog" aria-modal="true"><div class="col-finestra riquadro sc-finestra ${classe}">${contenuto}<div class="sc-finestra-voci"></div></div></div>`);
+  document.body.append(velo);
+  let chiusa = false;
+  const chiudi = () => {
+    if (chiusa) return;
+    chiusa = true;
+    smetti();
+    velo.remove();
+  };
+  const smetti = menu(velo.querySelector<HTMLElement>(".sc-finestra-voci")!, voci(chiudi), { indietro: chiudi });
+  velo.addEventListener("click", (e) => {
+    if (e.target === velo) chiudi();
+  });
+  return chiudi;
+}
+
+/**
+ * Una mossa della run: la applica alla partita (che si salva) e torna alla Scalata, che mostra la
+ * fase nuova. Una mossa che il motore rifiuta non cambia niente e lo dice in un avviso.
+ */
+function mossa(f: (r: Run) => Run): void {
+  try {
+    aggiorna((p) => salvaScalata(p, f(p.scalata!)));
+  } catch (e) {
+    console.error(e);
+    avviso(e instanceof Error ? e.message : "Questa mossa non si può fare.");
+    return;
+  }
+  vai("scalata");
+}
+
+/** La testata delle schermate della Scalata: il titolo e, a destra, le perle della run (se c'è). */
+function testataScalata(titolo: string, r: Run | null): HTMLElement {
+  return testata(esc(titolo), () => vai("regioni"), r ? htmlPerle(r.perle, true) : htmlConchiglie(partita().conchiglie, "bot-saldo"));
+}
+
+// ── Il mazzo della run ─────────────────────────────────────────────────────────────────────────
+
+/** La carta in grande con la riga dei suoi segni della run (o del compagno). */
+function cartaDellaRun(r: Run, id: string): Promise<void> {
+  const righe = [id === r.compagno ? "Il tuo compagno: resta nel mazzo per tutta la run." : "", spiegaSegni(r, id)].filter(Boolean);
+  return cartaGrande(id, esc(righe.join(" ")));
+}
+
+/**
+ * Il mazzo della run a tutto schermo: 20 carte, il compagno per primo, coi segni (stelle e
+ * potenziamenti). Toccare una carta la mostra in grande. `titolo` cambia all'inizio della run.
+ */
+function apriMazzo(r: Run, titolo = "Il tuo mazzo"): void {
+  const carte = mazzoInOrdine(r);
+  const velo = html(`<div class="col-velo sc-velo-mazzo" role="dialog" aria-modal="true" aria-label="${esc(titolo)}">
+      <section class="sc-mazzo riquadro-scuro">
+        <header class="sc-mazzo-testa"><h2>${esc(titolo)} <small>${carte.length} carte</small></h2><button type="button" class="bottone piccolo sc-tasto sc-chiudi">Chiudi</button></header>
+        <p class="sc-nota">Il compagno resta sempre. Le stelle sono dei veterani (10 danni in più ciascuna), il «+» è un potenziamento.</p>
+        <div class="sc-griglia">${carte
+          .map((id) => `<button type="button" class="sc-tasto sc-carta-tasto" data-carta="${id}" aria-label="${esc(carta(id).nome)}">${htmlCarta(id, { piccola: true, segni: segniCarta(r, id) })}${id === r.compagno ? '<span class="sc-compagno">compagno</span>' : ""}</button>`)
+          .join("")}</div>
+      </section>
+    </div>`);
+  document.body.append(velo);
+  let smetti: () => void = () => {};
+  const chiudi = () => {
+    smetti();
+    velo.remove();
+  };
+  velo.addEventListener("click", (e) => {
+    const t = e.target as HTMLElement;
+    const b = t.closest<HTMLElement>(".sc-carta-tasto");
+    if (b) {
+      // La carta grande prende i tasti finché è aperta; chiusa, tornano al mazzo.
+      void cartaDellaRun(r, b.dataset.carta!);
+    } else if (t === velo || t.closest(".sc-chiudi")) chiudi();
+  });
+  smetti = comandi(velo, chiudi, velo.querySelector<HTMLElement>(".sc-carta-tasto"));
+}
+
+// ── Nessuna run: il compagno ───────────────────────────────────────────────────────────────────
+
+function vistaCompagno(sezione: HTMLElement): () => void {
+  const p = partita();
+  const basi = compagniPossibili(p);
+  sezione.append(testataScalata("La Scalata", null));
+  const corpo = html(`<div class="sc-corpo">
+      <p class="sc-intro">Tre isole, un boss in cima a ognuna. Scegli il compagno: resta nel mazzo per tutta la run. Le altre 19 carte le decide la run, e il mazzo cresce duello dopo duello. Alla prima sconfitta la run finisce.</p>
+      <h2 class="sc-titoletto">Il tuo compagno</h2>
+      <div class="sc-griglia">${basi
+        .map((id) => `<button type="button" class="sc-tasto sc-carta-tasto" data-carta="${id}" aria-label="${esc(carta(id).nome)}">${htmlCarta(id, { piccola: true })}</button>`)
+        .join("")}</div>
+    </div>`);
+  sezione.append(corpo);
+  const scegli = (id: string) => {
+    suona("conferma");
+    finestra(`<div class="sc-finestra-carta">${htmlCarta(id)}</div><p class="col-finestra-testo">Cominci la Scalata con <b>${esc(carta(id).nome)}</b>? Il mazzo che ne esce lo vedi subito dopo.</p>`, (chiudi) => [
+      {
+        testo: `Comincia con ${esc(carta(id).nome)}`,
+        azione: () => {
+          chiudi();
+          try {
+            aggiorna((q) => iniziaScalata(q, id));
+          } catch (e) {
+            avviso(e instanceof Error ? e.message : "La Scalata non si può cominciare.");
+            return;
+          }
+          vai("scalata", { mazzo: true });
+        },
+      },
+      { testo: "Guarda gli altri", azione: chiudi },
+    ]);
+  };
+  corpo.querySelectorAll<HTMLElement>(".sc-carta-tasto").forEach((b) => b.addEventListener("click", () => scegli(b.dataset.carta!)));
+  return comandi(corpo, () => vai("regioni"), corpo.querySelector<HTMLElement>(".sc-carta-tasto"));
+}
+
+// ── La mappa ───────────────────────────────────────────────────────────────────────────────────
+
+/** Dove sta una tappa sulla mappa, in percentuale: le righe dal basso (partenza) in alto (boss). */
+function posto(riga: number, k: number, quante: number): { x: number; y: number } {
+  const livelli = RIGHE_PER_ISOLA + 2;
+  return { x: ((k + 0.5) / quante) * 100, y: 92 - ((riga + 1) / (livelli - 1)) * 84 };
+}
+
+/** La mappa dell'isola: le linee dei collegamenti sotto, le tappe sopra, la partenza in fondo. */
+function htmlMappa(r: Run): string {
+  const m = mappaVista(r);
+  const linee: string[] = [];
+  const partenza = { x: 50, y: 92 };
+  const quante = (riga: number) => m.righe[riga].length;
+  m.righe[0].forEach((t) => {
+    const a = posto(0, t.k, quante(0));
+    linee.push(`<line class="${m.partenza && t.raggiungibile ? "sc-via--aperta" : m.partenza ? "" : "sc-via--passata"}" x1="${partenza.x}" y1="${partenza.y}" x2="${a.x}" y2="${a.y}"/>`);
+  });
+  m.righe.forEach((riga, i) => {
+    if (i === m.righe.length - 1) return;
+    for (const t of riga) {
+      const da = posto(i, t.k, quante(i));
+      for (const k of t.verso) {
+        const a = posto(i + 1, k, quante(i + 1));
+        const dopo = m.righe[i + 1][k];
+        const classe = t.qui && dopo.raggiungibile ? "sc-via--aperta" : t.passata || t.qui ? "sc-via--passata" : "";
+        linee.push(`<line class="${classe}" x1="${da.x}" y1="${da.y}" x2="${a.x}" y2="${a.y}"/>`);
+      }
+    }
+  });
+  const tappe = m.righe.flatMap((riga, i) =>
+    riga.map((t) => {
+      const { x, y } = posto(i, t.k, riga.length);
+      const classi = ["sc-tasto", "sc-tappa", `sc-tappa--${t.tipo}`, t.raggiungibile ? "sc-tappa--aperta" : "", t.qui ? "sc-tappa--qui" : "", t.passata ? "sc-tappa--passata" : ""].filter(Boolean).join(" ");
+      const etichetta = `${NOMI_TAPPA[t.tipo]}${t.nota ? `, ${t.nota}` : ""}${t.qui ? ", sei qui" : ""}${t.raggiungibile ? ", ci puoi andare" : ""}`;
+      return `<button type="button" class="${classi}" style="left:${x}%;top:${y}%" data-riga="${t.riga}" data-k="${t.k}" ${t.raggiungibile ? "" : "disabled"} aria-label="${esc(etichetta)}" title="${esc(SPIEGA_TAPPA[t.tipo])}">
+          ${htmlIconaTappa(t.tipo)}<span class="sc-tappa-nome">${NOMI_TAPPA[t.tipo]}</span>${t.nota ? `<small>${esc(t.nota)}</small>` : ""}${t.qui ? '<span class="sc-qui">sei qui</span>' : ""}
+        </button>`;
+    }),
+  );
+  const start = `<span class="sc-partenza${m.partenza ? " sc-partenza--qui" : ""}" style="left:${partenza.x}%;top:${partenza.y}%">${htmlIconaTappa("partenza")}${m.partenza ? "<span>sei qui</span>" : ""}</span>`;
+  return `<div class="sc-mappa" aria-label="Mappa dell'isola ${m.isola + 1}">
+      <svg class="sc-vie" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${linee.join("")}</svg>
+      ${start}${tappe.join("")}
+    </div>`;
+}
+
+function vistaMappa(sezione: HTMLElement, r: Run, mostraMazzo: boolean): () => void {
+  const m = mappaVista(r);
+  sezione.append(testataScalata(`La Scalata · isola ${m.isola + 1}`, r));
+  const isole = Array.from({ length: ISOLE }, (_, i) => `<li class="${i < m.isola ? "fatta" : i === m.isola ? "qui" : ""}">Isola ${i + 1}</li>`).join("");
+  const sonaglio = basiDelSonaglio(r);
+  const avvisi = [r.patto ? "Il patto: il prossimo duello normale è col miniboss." : "", r.azzardo ? "L'azzardo: il prossimo sfidante ha il mazzo più forte." : ""].filter(Boolean);
+  const ninnoli = r.ninnoli.length ? `<ul class="sc-ninnoli">${r.ninnoli.map((id) => `<li>${htmlNinnolo(id)}</li>`).join("")}</ul>` : `<p class="sc-nota">Nessuno, per ora: arrivano dal miniboss, dal boss, dal mercante e dalle sorprese.</p>`;
+  const legenda = (["duello", "miniboss", "mercante", "sorpresa", "boss"] as const).map((t) => `<li>${htmlIconaTappa(t)}<span><b>${NOMI_TAPPA[t]}</b> ${esc(SPIEGA_TAPPA[t])}</span></li>`).join("");
+  const corpo = html(`<div class="sc-corpo sc-corpo--mappa">
+      <section class="sc-mappa-box">
+        <ol class="sc-isole" aria-label="Le isole">${isole}</ol>
+        ${htmlMappa(r)}
+        <p class="sc-aiuto">Tocca una tappa illuminata: si sale riga per riga fino al boss.</p>
+      </section>
+      <aside class="sc-pannello">
+        <div class="sc-riga-perle">${htmlPerle(r.perle)}<span class="sc-nota">si spendono dal mercante</span></div>
+        ${avvisi.map((a) => `<p class="sc-avviso">${esc(a)}</p>`).join("")}
+        <button type="button" class="bottone sc-tasto sc-apri-mazzo">Il tuo mazzo <small>(${r.mazzo.length})</small></button>
+        ${sonaglio ? `<button type="button" class="bottone piccolo sc-tasto sc-sonaglio">Sonaglio: cerca ${esc(carta(r.baseCercata).nome)} · cambia</button>` : ""}
+        <h3>Ninnoli</h3>
+        ${ninnoli}
+        <details class="sc-legenda"><summary>Le tappe</summary><ul>${legenda}</ul></details>
+        <button type="button" class="bottone piccolo pericolo sc-tasto sc-abbandona">Abbandona la run</button>
+      </aside>
+    </div>`);
+  sezione.append(corpo);
+
+  corpo.querySelectorAll<HTMLButtonElement>(".sc-tappa").forEach((b) =>
+    b.addEventListener("click", () => {
+      if (b.disabled) return;
+      suona("conferma");
+      mossa((x) => scegliTappa(x, Number(b.dataset.k)));
+    }),
+  );
+  corpo.querySelector(".sc-apri-mazzo")!.addEventListener("click", () => {
+    suona("conferma");
+    apriMazzo(r);
+  });
+  corpo.querySelector(".sc-sonaglio")?.addEventListener("click", () => {
+    suona("conferma");
+    finestra(`<h2 class="sc-finestra-titolo">Il Sonaglio</h2><p class="col-finestra-testo">${esc(ninnolo("sonaglio").testo)} Quale base cerca?</p>`, (chiudi) =>
+      (sonaglio ?? []).map((b) => ({
+        testo: esc(carta(b.id).nome),
+        nota: b.scelta ? "la cerca adesso" : b.id === r.compagno ? "il compagno" : undefined,
+        azione: () => {
+          chiudi();
+          mossa((x) => scegliBaseCercata(x, b.id));
+        },
+      })),
+    );
+  });
+  corpo.querySelector(".sc-abbandona")!.addEventListener("click", () => {
+    void conferma(esc(anteprimaAbbandono(r).testo), { si: "Abbandona la run", no: "Continua la run", pericolo: true }).then((si) => {
+      if (!si) return;
+      try {
+        const esito = abbandonaScalata(partita());
+        aggiorna(() => esito.partita);
+        vai("scalata", { riepilogo: { run: r, conchiglie: esito.conchiglie, busta: esito.busta, abbandonata: true } });
+      } catch (e) {
+        avviso(e instanceof Error ? e.message : "La run non si è potuta abbandonare.");
+      }
+    });
+  });
+  const smetti = comandi(corpo, () => vai("regioni"), corpo.querySelector<HTMLElement>(".sc-tappa--aperta"));
+  if (mostraMazzo) apriMazzo(r, "Il mazzo con cui parti");
+  return smetti;
+}
+
+// ── Chi lascia il posto ────────────────────────────────────────────────────────────────────────
+
+/**
+ * La scelta della carta che esce per far posto a `entra`: il mazzo della run, con spente (e il
+ * perché) le carte che non possono uscire, e scritto prima quello che si perde. Poi la conferma,
+ * con la frase intera. `fatto` riceve la carta che esce.
+ */
+function sceltaUscita(r: Run, entra: string, fatto: (esce: string) => void): void {
+  const uscite = usciteDelMazzo(r, entra);
+  const ordine = mazzoInOrdine(r);
+  const per = new Map(uscite.map((u) => [u.id, u]));
+  const velo = html(`<div class="col-velo sc-velo-mazzo" role="dialog" aria-modal="true" aria-label="Chi lascia il posto?">
+      <section class="sc-mazzo riquadro-scuro">
+        <header class="sc-mazzo-testa"><h2>Chi lascia il posto a ${esc(carta(entra).nome)}?</h2><button type="button" class="bottone piccolo sc-tasto sc-chiudi">Indietro</button></header>
+        <p class="sc-nota">Il mazzo resta di 20 carte: una entra, una esce. Il compagno resta, e servono almeno 4 basi. Una carta potenziata che esce perde il potenziamento.</p>
+        <div class="sc-griglia">${ordine
+          .map((id) => {
+            const u = per.get(id)!;
+            const nota = u.problema ?? u.avviso;
+            return `<button type="button" class="sc-tasto sc-carta-tasto${u.problema ? " sc-carta-tasto--no" : ""}" data-carta="${id}" ${u.problema ? "disabled" : ""} aria-label="${esc(`${carta(id).nome}${nota ? `: ${nota}` : ""}`)}">${htmlCarta(id, { piccola: true, segni: segniCarta(r, id) })}${nota ? `<span class="sc-carta-nota${u.problema ? "" : " sc-carta-nota--avviso"}">${esc(nota)}</span>` : ""}</button>`;
+          })
+          .join("")}</div>
+      </section>
+    </div>`);
+  document.body.append(velo);
+  let smetti: () => void = () => {};
+  const chiudi = () => {
+    smetti();
+    velo.remove();
+  };
+  velo.addEventListener("click", (e) => {
+    const t = e.target as HTMLElement;
+    const b = t.closest<HTMLButtonElement>(".sc-carta-tasto");
+    if (b && !b.disabled) {
+      const esce = b.dataset.carta!;
+      void conferma(esc(fraseSostituzione(r, entra, esce)), { si: "Sì, fai uscire questa", no: "No, scelgo un'altra" }).then((si) => {
+        if (!si) return;
+        chiudi();
+        fatto(esce);
+      });
+    } else if (t === velo || t.closest(".sc-chiudi")) chiudi();
+  });
+  smetti = comandi(velo, chiudi, velo.querySelector<HTMLElement>(".sc-carta-tasto:not(:disabled)"));
+}
+
+// ── Le offerte ─────────────────────────────────────────────────────────────────────────────────
+
+function vistaOfferte(sezione: HTMLElement, r: Run): () => void {
+  if (r.fase.f !== "offerte") return () => {};
+  const offerte = r.fase.offerte;
+  sezione.append(testataScalata("Un premio", r));
+  const corpo = html(`<div class="sc-corpo">
+      <p class="sc-intro">Hai vinto! Scegli uno di questi premi. Una carta nuova prende il posto di una del mazzo: quale, lo scegli tu.</p>
+      <div class="sc-proposte">${offerte
+        .map((o, k) => `<button type="button" class="sc-tasto sc-proposta" data-k="${k}">${htmlProposta(descriviOfferta(o), r)}</button>`)
+        .join("")}</div>
+      <div class="sc-piede"><button type="button" class="bottone piccolo sc-tasto sc-apri-mazzo">Il tuo mazzo</button></div>
+    </div>`);
+  sezione.append(corpo);
+  corpo.querySelectorAll<HTMLElement>(".sc-proposta").forEach((b) =>
+    b.addEventListener("click", () => {
+      const k = Number(b.dataset.k);
+      const o = offerte[k];
+      suona("conferma");
+      if (o.o === "carta") sceltaUscita(r, o.carta, (esce) => mossa((x) => scegliOfferta(x, k, esce)));
+      else mossa((x) => scegliOfferta(x, k));
+    }),
+  );
+  corpo.querySelector(".sc-apri-mazzo")!.addEventListener("click", () => apriMazzo(r));
+  return comandi(corpo, () => vai("regioni"), corpo.querySelector<HTMLElement>(".sc-proposta"));
+}
+
+// ── Il mercante ────────────────────────────────────────────────────────────────────────────────
+
+function vistaMercante(sezione: HTMLElement, r: Run): () => void {
+  if (r.fase.f !== "mercante") return () => {};
+  const banco = r.fase.banco;
+  sezione.append(testataScalata("Il mercante", r));
+  const merci = banco.map((m) => merceVista(r, m));
+  const corpo = html(`<div class="sc-corpo">
+      <p class="sc-intro">Il mercante vende per perle: ne hai ${r.perle}. Compra quello che vuoi, poi riparti.</p>
+      <div class="sc-proposte sc-proposte--banco">${
+        merci.length
+          ? merci
+              .map(
+                (m, k) => `<button type="button" class="sc-tasto sc-proposta" data-k="${k}" ${m.motivo ? "disabled" : ""}>${htmlProposta(m, r)}
+              <span class="sc-prezzo">${htmlPerle(m.prezzo)}</span>${m.motivo ? `<span class="sc-motivo">${esc(m.motivo)}</span>` : ""}</button>`,
+              )
+              .join("")
+          : '<p class="sc-nota">Il banco è vuoto.</p>'
+      }</div>
+      <div class="sc-piede">
+        <button type="button" class="bottone primario sc-tasto sc-riparti">Riparti</button>
+        <button type="button" class="bottone piccolo sc-tasto sc-apri-mazzo">Il tuo mazzo</button>
+      </div>
+    </div>`);
+  sezione.append(corpo);
+  corpo.querySelectorAll<HTMLButtonElement>(".sc-proposta").forEach((b) =>
+    b.addEventListener("click", () => {
+      if (b.disabled) return;
+      const k = Number(b.dataset.k);
+      const m = banco[k];
+      suona("conferma");
+      if (m.offerta.o === "carta") {
+        sceltaUscita(r, m.offerta.carta, (esce) => mossa((x) => compra(x, k, esce)));
+        return;
+      }
+      void conferma(`Compri <b>${esc(merci[k].titolo)}</b> per ${m.prezzo} perle?`, { si: "Compra", no: "No" }).then((si) => {
+        if (si) mossa((x) => compra(x, k));
+      });
+    }),
+  );
+  corpo.querySelector(".sc-riparti")!.addEventListener("click", () => {
+    suona("conferma");
+    mossa(esciDalMercante);
+  });
+  corpo.querySelector(".sc-apri-mazzo")!.addEventListener("click", () => apriMazzo(r));
+  return comandi(corpo, () => vai("regioni"), corpo.querySelector<HTMLElement>(".sc-proposta:not(:disabled)") ?? corpo.querySelector<HTMLElement>(".sc-riparti"));
+}
+
+// ── Le sorprese ────────────────────────────────────────────────────────────────────────────────
+
+function vistaSorpresa(sezione: HTMLElement, r: Run): () => void {
+  if (r.fase.f !== "sorpresa") return () => {};
+  const v = sorpresaVista(r.fase.sorpresa);
+  sezione.append(testataScalata("Una sorpresa", r));
+  const corpo = html(`<div class="sc-corpo">
+      <section class="sc-sorpresa riquadro">
+        <h2>${esc(v.titolo)}</h2>
+        <p class="sc-sorpresa-riga sc-sorpresa-riga--prendi"><b>Prendi</b><span>${esc(v.prendi)}</span></p>
+        <p class="sc-sorpresa-riga sc-sorpresa-riga--paghi"><b>Paghi</b><span>${esc(v.paghi)}</span></p>
+        ${v.ninnoli.length ? `<div class="sc-sorpresa-ninnoli">${v.ninnoli.map((id) => htmlIconaNinnolo(id)).join("")}</div>` : ""}
+        <p class="sc-nota">È tutto scritto: niente tiri a caso. Puoi anche lasciar stare.</p>
+      </section>
+      <div class="sc-piede">
+        <button type="button" class="bottone primario sc-tasto sc-accetta">Accetta</button>
+        <button type="button" class="bottone sc-tasto sc-lascia">Lascia stare</button>
+      </div>
+    </div>`);
+  sezione.append(corpo);
+  corpo.querySelector(".sc-accetta")!.addEventListener("click", () => {
+    suona("conferma");
+    mossa((x) => rispondiSorpresa(x, true));
+  });
+  corpo.querySelector(".sc-lascia")!.addEventListener("click", () => {
+    suona("annulla");
+    mossa((x) => rispondiSorpresa(x, false));
+  });
+  return comandi(corpo, () => vai("regioni"), corpo.querySelector<HTMLElement>(".sc-accetta"));
+}
+
+// ── La fine ────────────────────────────────────────────────────────────────────────────────────
+
+/** Il riepilogo: com'è andata, le Conchiglie, la busta, e sotto i pulsanti (`data-k` = posizione). */
+function htmlRiepilogo(rp: Riepilogo, pulsanti: string[]): string {
+  const busta = rp.busta ? `<div class="sc-premio">${htmlBusta(rp.busta, "sc-busta")}<span>${esc(BUSTE[rp.busta].nome)}</span></div>` : "";
+  return `<div class="sc-corpo sc-corpo--fine">
+      <section class="sc-riepilogo riquadro${rp.vinta ? " sc-riepilogo--vinta" : ""}">
+        <h2>${esc(rp.titolo)}</h2>
+        ${rp.frasi.map((f) => `<p>${esc(f)}</p>`).join("")}
+        <div class="sc-premi">${htmlConchiglie(rp.conchiglie)}${busta}</div>
+        <div class="sc-piede">${pulsanti.map((t, k) => `<button type="button" class="bottone${k ? "" : " primario"} sc-tasto sc-fine" data-k="${k}">${esc(t)}</button>`).join("")}</div>
+      </section>
+    </div>`;
+}
+
+/**
+ * La run finita, non ancora riscossa: il riepilogo con quello che arriva (la busta la decide la
+ * partita adesso, `bustaDellaVittoria`, la stessa che `riscuotiScalata` darà). Ritirare la chiude:
+ * le Conchiglie vanno nella partita e la busta si apre subito, o resta fra quelle da aprire della
+ * Bottega («la apro dopo»), come le buste vinte altrove.
+ */
+function vistaFine(sezione: HTMLElement, r: Run): () => void {
+  if (r.fase.f !== "fine") return () => {};
+  musica(r.fase.vinta ? "vittoria" : "sconfitta");
+  const rp = riepilogoRun(r, r.fase.conchiglie, r.fase.vinta ? bustaDellaVittoria(partita()) : null, false);
+  sezione.append(testataScalata("La Scalata", r));
+  const corpo = html(htmlRiepilogo(rp, rp.busta ? ["Ritira e apri la busta", "Ritira, la apro dopo"] : ["Ritira i premi"]));
+  sezione.append(corpo);
+  corpo.querySelectorAll<HTMLElement>(".sc-fine").forEach((b) =>
+    b.addEventListener("click", () => {
+      suona("conferma");
+      const apri = b.dataset.k === "0";
+      let busta: SerieBusta | null;
+      try {
+        const esito = riscuotiScalata(partita());
+        busta = esito.busta && apri ? esito.busta : null;
+        aggiorna(() => (busta ? togliBusta(esito.partita, busta) : esito.partita));
+      } catch (e) {
+        avviso(e instanceof Error ? e.message : "La run non si è potuta riscuotere.");
+        return;
+      }
+      if (busta) vai("buste", { buste: [busta], dopo: { schermo: "regioni" } });
+      else vai("regioni");
+    }),
+  );
+  return comandi(corpo, () => vai("regioni"), corpo.querySelector<HTMLElement>(".sc-fine"));
+}
+
+/** Il riepilogo di una run appena abbandonata: già riscossa, resta solo da tornare al gioco. */
+function vistaAbbandonata(sezione: HTMLElement, d: NonNullable<DatiScalata["riepilogo"]>): () => void {
+  const rp = riepilogoRun(d.run, d.conchiglie, d.busta, d.abbandonata);
+  sezione.append(testataScalata("La Scalata", null));
+  const corpo = html(htmlRiepilogo(rp, ["Torna al gioco"]));
+  sezione.append(corpo);
+  corpo.querySelector(".sc-fine")!.addEventListener("click", () => {
+    suona("conferma");
+    vai("regioni");
+  });
+  return comandi(corpo, () => vai("regioni"), corpo.querySelector<HTMLElement>(".sc-fine"));
+}
+
+// ── La schermata ───────────────────────────────────────────────────────────────────────────────
+
+const schermataScalata: Schermata = (sezione, dati: DatiScalata | undefined) => {
+  // Mai `vai` dentro il montaggio: `app.ts` perderebbe lo smontaggio della schermata nuova.
+  if (!haPartita()) {
+    setTimeout(() => vai("titolo"));
+    return;
+  }
+  sezione.classList.add("sc-schermo");
+  if (dati?.riepilogo) return vistaAbbandonata(sezione, dati.riepilogo);
+  const p = partita();
+  const r = p.scalata;
+  if (!r) {
+    const aperta = scalataAperta(p);
+    if (!aperta.si) {
+      setTimeout(() => {
+        avviso(aperta.perche);
+        vai("regioni");
+      });
+      return;
+    }
+    musica("mondo");
+    return vistaCompagno(sezione);
+  }
+  switch (r.fase.f) {
+    case "duello":
+      setTimeout(() => vai("duello", { scalata: true }));
+      return;
+    case "mappa":
+      musica("faro");
+      return vistaMappa(sezione, r, !!dati?.mazzo);
+    case "offerte":
+      musica("faro");
+      return vistaOfferte(sezione, r);
+    case "mercante":
+      musica("faro");
+      return vistaMercante(sezione, r);
+    case "sorpresa":
+      musica("faro");
+      return vistaSorpresa(sezione, r);
+    case "fine":
+      return vistaFine(sezione, r);
+  }
+};
+
+export const SCHERMATE: Record<string, Schermata> = { scalata: schermataScalata };
