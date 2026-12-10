@@ -2469,10 +2469,17 @@ corrisponde» resta nascosto. Le etichette a video sono «tizzone risvegliata �
 e «tizzone risvegliata — cromatica». L'anteprima della cromatica ha ancora il bordo arcobaleno e il
 segno ✦. Nessun errore in console.
 
+**Il ricontrollo** di quel commit ha approvato, con due rilievi bassi nuovi. Le forme col nome di
+prima in una cartella come «carta» ricevevano un'altra forma (`carta/cenerino-utility-1` →
+`scattino-utility-1`, 10 su 13): ora l'Officina dà subito il nome giusto («ceneraccio»), e così
+anche `npm run asset`, che prima proponeva `carte/<lo stesso nome>`. E la ricerca trova le
+risvegliate anche al plurale («risvegliate», «forme risvegliate»), come scrivono LEGGIMI e VALORI.
+I test sono 597.
+
 ### Le misure
 
-- **I test**: 571 su main, 589 al commit della fase 4, 595 dopo la revisione, in 29–33 s. `tsc`
-  pulito, la build pulita.
+- **I test**: 571 su main, 589 al commit della fase 4, 595 dopo la revisione, 597 dopo il
+  ricontrollo, in 29–33 s. `tsc` pulito, la build pulita.
 - **`node scripts/asset.ts`**, lanciato nella copia senza i tuoi disegni, dice «Asset sostituiti: 0
   su 252» (su main 0 su 240), con le carte a 0/182. Dice «Nomi scritti in asset/nomi.txt: 0 su 41
   carte, 0 su 54 forme evolute e 0 su 6 risvegliate» e «Righe da aggiungere: 56» (su main 50: le 6

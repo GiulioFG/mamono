@@ -3,6 +3,7 @@ import { catalogo } from "../src/asset/catalogo.ts";
 import { BUSTE, carteDellaBusta, type SerieBusta } from "../src/carte/buste.ts";
 import { CARTE, ID_CARTE, eBase } from "../src/carte/carte.ts";
 import { ID_FORME, ID_RISVEGLIATE, RISVEGLIATE, formeDellaLinea, idRisveglio } from "../src/carte/forme.ts";
+import { ID_DI_PRIMA } from "../src/carte/id-di-prima.ts";
 import { CARTE_PER_MAZZO, MAZZI_INIZIALI } from "../src/carte/mazzi.ts";
 import {
   baseDellaVoce,
@@ -278,6 +279,32 @@ describe("officina", () => {
     expect(diagnosi("ritratti/tizzonante.png", voci).problema).not.toContain("non c'è più");
   });
 
+  it("una forma col nome di prima in una cartella che voleva dire carte/: il nome giusto, non un'altra forma", () => {
+    // Prima il controllo valeva solo in «carte», e il più vicino fra tutti gli id sbagliava forma
+    // per 10 delle 13: «carta/cenerino-utility-1» → «carte/scattino-utility-1».
+    expect(diagnosi("asset/carta/cenerino-utility-1.png", voci).suggerimento).toBe("asset/carte/ceneraccio.png");
+    expect(diagnosi("asset/carta/ghiandino-control-1.png", voci).suggerimento).toBe("asset/carte/quercione.png");
+    expect(diagnosi("asset/carta/nebbiolo-utility-1.png", voci).suggerimento).toBe("asset/carte/caligine.png");
+    const ids = new Set(voci.map((a) => a.id));
+    const restate = Object.entries(ID_DI_PRIMA).filter(([, vero]) => ids.has(`carte/${vero}`));
+    expect(restate).toHaveLength(13);
+    for (const [schema, vero] of restate) {
+      const d = diagnosi(`asset/carta/${schema}.png`, voci);
+      expect(d.suggerimento, schema).toBe(`asset/carte/${vero}.png`);
+      expect(d.problema, schema).toBe(`la cartella «carta» non esiste, e questa forma ha tenuto il nome di prima: il file si chiama «${vero}»`);
+    }
+    // Con le maiuscole, cromatica, e col formato che la voce non accetta.
+    expect(diagnosi("Carte/Nebbiolo-Utility-1-cromatico.mp3", voci).suggerimento).toBe("asset/carte/caligine-cromatico.png");
+    // I casi di controllo restano com'erano: in carte/ il testo di prima, e fuori dalle cartelle
+    // vicine a carte/ nessuna forma.
+    expect(diagnosi("carte/cenerino-utility-1.png", voci)).toEqual({
+      percorso: "carte/cenerino-utility-1.png",
+      problema: "questa forma ha tenuto il nome di prima: il file si chiama «ceneraccio»",
+      suggerimento: "asset/carte/ceneraccio.png",
+    });
+    expect(diagnosi("ritratti/cenerino-utility-1.png", voci).problema).not.toContain("nome di prima");
+  });
+
   it("«Da fare» lascia fuori le cromatiche, che sono facoltative; «Tutte» e «Personalizzate» no", () => {
     expect(eCromatica(voce("carte/favillo-cromatico"))).toBe(true);
     expect(eCromatica(voce("carte/fiammardo-cromatico"))).toBe(true);
@@ -378,11 +405,12 @@ describe("officina: le forme evolute raccolte sotto la loro base", () => {
     expect(carte.filter((a) => corrisponde(a, "risveglio")).map((a) => a.nome).filter((n) => !n.endsWith("-cromatico"))).toEqual(ID_RISVEGLIATE);
   });
 
-  it("«risvegliata» e «forma risvegliata» trovano le 6 risvegliate, anche con «Da fare»", () => {
+  it("«risvegliata» e «forma risvegliata», anche al plurale, trovano le 6 risvegliate, anche con «Da fare»", () => {
     // Prima trovavano solo le cromatiche («tizzone risvegliata — cromatica»), che «Da fare» lascia
-    // fuori: «Nessuna voce corrisponde», con sei disegni da fare.
+    // fuori: «Nessuna voce corrisponde», con sei disegni da fare. Il plurale, come lo scrivono
+    // LEGGIMI e VALORI («forme risvegliate»), dava 0 voci anche con «Tutte».
     const tutte = ID_RISVEGLIATE.flatMap((id) => [id, `${id}-cromatico`]);
-    for (const cerca of ["risvegliata", "forma risvegliata", "RISVEGLIATA"]) {
+    for (const cerca of ["risvegliata", "forma risvegliata", "RISVEGLIATA", "risvegliate", "forme risvegliate"]) {
       expect(carte.filter((a) => corrisponde(a, cerca)).map((a) => a.nome), cerca).toEqual(tutte);
       expect(carte.filter((a) => corrisponde(a, cerca) && passaIlFiltro(a, false, "da-fare")).map((a) => a.nome), cerca).toEqual(ID_RISVEGLIATE);
     }

@@ -259,15 +259,17 @@ export function normalizza(s: string): string {
  * («— cromatica»); e le evolute di prima («muschione-cromatico») non dicono né base né via. Così
  * «favillo», o il nome che gli hai dato, trova sempre tutte e quattordici le sue voci: la base, le
  * sei forme e le loro sette cromatiche. La forma risvegliata si trova dalla sua bestia, da
- * «risveglio» e da «forma risvegliata», come la chiama il titolo del suo gruppo: anche la
- * cromatica, e anche quando ha un nome suo, che nell'etichetta non lascia «risvegliata».
+ * «risveglio» e da «forma risvegliata», come la chiama il titolo del suo gruppo, o al plurale,
+ * come la chiamano LEGGIMI e VALORI («forme risvegliate»; la ricerca confronta pezzi di testo, e
+ * «risvegliate» non è dentro «risvegliata»): anche la cromatica, e anche quando ha un nome suo,
+ * che nell'etichetta non lascia «risvegliata».
  */
 export function corrisponde(a: Asset, ricerca: string): boolean {
   const parole = normalizza(ricerca).split(/\s+/).filter(Boolean);
   if (!parole.length) return true;
   const id = a.nome.replace(/-cromatico$/, "");
   const f = a.cartella === "carte" ? (FORME[id] ?? RISVEGLIATE[id]) : undefined;
-  const forma = f ? ` ${f.linea} ${carta(f.linea).nome} ${f.via ? `${f.via} ${f.fase}` : "risveglio forma risvegliata"}` : "";
+  const forma = f ? ` ${f.linea} ${carta(f.linea).nome} ${f.via ? `${f.via} ${f.fase}` : "risveglio forma risvegliata forme risvegliate"}` : "";
   const dove = normalizza(`${a.etichetta} ${a.nome} ${a.cartella} ${a.id}${forma}`);
   return parole.every((p) => dove.includes(p));
 }
@@ -420,20 +422,23 @@ export function diagnosi(percorso: string, voci: Asset[]): Diagnosi {
       suggerimento: `asset/${esatto.id}.${ammesse[0]}`,
     };
   }
+  // Le forme che hanno tenuto l'id di prima e quelle sparite si riconoscono anche in una cartella
+  // che voleva dire carte/ («carta», «Carte»): lì il più vicino fra tutti gli id manderebbe il file
+  // a un'altra forma (`carta/cenerino-utility-1` → `carte/scattino-utility-1`,
+  // `carta/cenerino-aggro-2` → `carte/cenerino-aggro-1`).
+  const [cartella, nome] = trovato.id.split("/");
+  const inCarte = piuVicino(cartella.toLowerCase(), CARTELLE.map((c) => c.id)) === "carte";
+  const altrove = cartella === "carte" ? "" : `la cartella «${cartella}» non esiste, e `;
   // Una forma che ha tenuto l'id di prima, scritta a schema: come in `npm run asset` (vedi
   // `analizza`), il nome giusto e il perché, non il più vicino, che sbaglierebbe forma.
-  const [cartella, nome] = trovato.id.split("/");
-  const prima = cartella === "carte" ? idDiPrima(nome.toLowerCase()) : null;
+  const prima = inCarte ? idDiPrima(nome.toLowerCase()) : null;
   const diPrima = prima ? per.get(`carte/${prima}`) : undefined;
   if (diPrima) {
     const ammesse = ESTENSIONI[diPrima.formato];
     const estensione = ammesse.includes(trovato.estensione) ? trovato.estensione : ammesse[0];
-    return { percorso, problema: `questa forma ha tenuto il nome di prima: il file si chiama «${prima}»`, suggerimento: `asset/${diPrima.id}.${estensione}` };
+    return { percorso, problema: `${altrove}questa forma ha tenuto il nome di prima: il file si chiama «${prima}»`, suggerimento: `asset/${diPrima.id}.${estensione}` };
   }
   // Una forma sparita con la fase 2: il perché e nessun suggerimento, come in `npm run asset`.
-  // Anche in una cartella che voleva dire carte/ («carta», «Carte»): il più vicino fra tutti gli
-  // id manderebbe il file a un'altra forma (`carta/cenerino-aggro-2` → `carte/cenerino-aggro-1`).
-  const inCarte = piuVicino(cartella.toLowerCase(), CARTELLE.map((c) => c.id)) === "carte";
   const sparita = inCarte ? percheSparita(nome.toLowerCase()) : null;
   if (sparita) {
     const problema = cartella === "carte" ? sparita : `la cartella «${cartella}» non esiste, ma spostarlo in carte/ non serve: ${sparita}`;

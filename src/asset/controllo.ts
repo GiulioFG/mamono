@@ -103,6 +103,19 @@ export function analizza(percorsi: string[]): Esito {
       // lì la farebbe solo segnalare di nuovo al giro dopo, con il perché vero. Lo si dice subito,
       // e niente `prova`.
       const sparita = vicina === "carte" ? percheSparita(base.toLowerCase()) : null;
+      // E una forma che ha tenuto l'id di prima riceve subito il nome giusto, come nell'Officina
+      // (`diagnosi`): con `carte/<lo stesso nome>` andava spostata e poi rinominata al giro dopo, e
+      // i due controlli dicevano due cose diverse sullo stesso file.
+      const prima = vicina === "carte" ? idDiPrima(base.toLowerCase()) : null;
+      if (prima && perId.has(`carte/${prima}`)) {
+        problemi.push({
+          percorso,
+          perche: `la cartella «${parti[0]}» non esiste, e questa forma ha tenuto il nome di prima: il file si chiama «${prima}»`,
+          // Senza estensione il controllo delle cartelle viene prima di quello che la chiede.
+          prova: `carte/${prima}${estensione ? `.${estensione.toLowerCase()}` : ""}`,
+        });
+        continue;
+      }
       problemi.push({
         percorso,
         perche: sparita ? `la cartella «${parti[0]}» non esiste, ma spostarlo in carte/ non serve: ${sparita}` : `la cartella «${parti[0]}» non esiste`,

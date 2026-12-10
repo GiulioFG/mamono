@@ -126,6 +126,26 @@ describe("le forme sparite con la fase 2", () => {
     expect(per["carta/cenerino-aggro-1.png"]).toEqual({ percorso: "carta/cenerino-aggro-1.png", perche: "la cartella «carta» non esiste", prova: "carte/cenerino-aggro-1.png" });
     expect(per["ritrati/tizzonante.png"]).toEqual({ percorso: "ritrati/tizzonante.png", perche: "la cartella «ritrati» non esiste", prova: "ritratti/tizzonante.png" });
   });
+
+  it("e una forma col nome di prima, in una cartella che voleva dire carte/, riceve subito il nome giusto, come nell'Officina", () => {
+    // Prima la `prova` era «carte/cenerino-utility-1.png»: giusta come cartella, ma il nome andava
+    // cambiato al giro dopo, e l'Officina sullo stesso file diceva già «ceneraccio».
+    const esito = analizza(["carta/cenerino-utility-1.png", "Carte/Ghiandino-Control-1.WEBP", "carta/nebbiolo-utility-1", "carta/cenerino-utility-1-cromatico.png"]);
+    const per = Object.fromEntries(esito.problemi.map((p) => [p.percorso, p]));
+    expect(per["carta/cenerino-utility-1.png"]).toEqual({
+      percorso: "carta/cenerino-utility-1.png",
+      perche: "la cartella «carta» non esiste, e questa forma ha tenuto il nome di prima: il file si chiama «ceneraccio»",
+      prova: "carte/ceneraccio.png",
+    });
+    expect(per["Carte/Ghiandino-Control-1.WEBP"].prova).toBe("carte/quercione.webp");
+    expect(per["carta/cenerino-utility-1-cromatico.png"].prova).toBe("carte/ceneraccio-cromatico.png");
+    // Senza estensione la prova resta senza estensione, come per gli altri file in una cartella sbagliata.
+    expect(per["carta/nebbiolo-utility-1"].prova).toBe("carte/caligine");
+    // In carte/ non cambia niente.
+    expect(analizza(["carte/cenerino-utility-1.png"]).problemi).toEqual([
+      { percorso: "carte/cenerino-utility-1.png", perche: "questa forma ha tenuto il nome di prima: il file si chiama «ceneraccio»", prova: "carte/ceneraccio.png" },
+    ]);
+  });
 });
 
 describe("le righe di nomi.txt delle risvegliate e delle forme sparite", () => {
