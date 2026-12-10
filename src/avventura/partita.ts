@@ -7,6 +7,7 @@ import type { Rarita, Via } from "../carte/modello.ts";
 import type { Lato, Voce } from "../duello/regole.ts";
 import { casuale, type ConSeme } from "../motore/casuale.ts";
 import { leggiDiario, type PaginaDiario } from "../scalata/diario.ts";
+import { leggiPunti } from "../scalata/maestria.ts";
 import { QUOTA_MASSIMA } from "../scalata/numeri.ts";
 import { runValida, type Run } from "../scalata/run.ts";
 import type { Tipo } from "../motore/tipi.ts";
@@ -94,6 +95,11 @@ export interface Partita extends ConSeme {
    * veloce, colpo più forte e KO. Si aggiorna quando una run si riscuote.
    */
   diario: Record<string, PaginaDiario>;
+  /**
+   * I punti di Maestria di ogni base (`scalata/maestria.ts`): il livello si legge da qui
+   * (`livelloMaestria`), e il premio del livello 5 lo dà la riscossione della run (`daiMaestria`).
+   */
+  maestria: Record<string, number>;
 }
 
 export interface Contatori {
@@ -142,7 +148,7 @@ export function nuovaPartita(seme: number): Partita {
 
 function campiNuovi(): Pick<
   Partita,
-  "conchiglie" | "aspetti" | "aspettoScelto" | "busteDaAprire" | "obiettiviRiscossi" | "sfide" | "regione" | "contatori" | "scalata" | "quotaAperta" | "diario"
+  "conchiglie" | "aspetti" | "aspettoScelto" | "busteDaAprire" | "obiettiviRiscossi" | "sfide" | "regione" | "contatori" | "scalata" | "quotaAperta" | "diario" | "maestria"
 > {
   return {
     conchiglie: 0,
@@ -165,6 +171,7 @@ function campiNuovi(): Pick<
     scalata: null,
     quotaAperta: 0,
     diario: {},
+    maestria: {},
   };
 }
 
@@ -215,6 +222,7 @@ export function leggiSalvataggio(p: Partita): { partita: Partita; conchiglie: nu
   // Come i contatori: un valore rovinato vale 0, e oltre la Quota più alta si ferma lì.
   q.quotaAperta = Math.min(num(p.quotaAperta), QUOTA_MASSIMA);
   q.diario = leggiDiario(p.diario);
+  q.maestria = leggiPunti(p.maestria) ?? {};
   if (typeof q.conchiglie !== "number" || !Number.isFinite(q.conchiglie)) q.conchiglie = 0;
   const daiForme = convertiForme(q);
   Object.assign(q, aspettiDiOggi(q));

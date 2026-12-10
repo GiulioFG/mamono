@@ -219,3 +219,25 @@ export const STELLE_MASSIME_QUOTA = 2;
  * terzo) senza ripeterne uno nella stessa run. L'ordine non conta: li mescola il seme della run.
  */
 export const NINNOLI_DEI_BOSS: readonly string[] = ["stendardo", "scorza", "corteccia", "sandali"];
+
+// ── La Maestria (fase 6, brief §8.3) ───────────────────────────────────────────────────────────
+
+/**
+ * I punti di Maestria di un duello della Scalata (brief §8.3, alla lettera): il compagno 3 per
+ * ogni duello vinto e 1 per ogni duello perso, le altre basi del mazzo 1 per ogni duello vinto. Un
+ * pareggio non dà punti (si rigioca, e conta il duello che lo chiude).
+ */
+export const PUNTI_MAESTRIA = { compagnoVinto: 3, compagnoPerso: 1, altraBaseVinto: 1 } as const;
+/**
+ * I punti che servono per ogni livello di Maestria, dal livello 0 al 5. Valori di partenza scelti
+ * sulle misure dei giocatori automatici (`scripts/misure-scalata.ts`, la riga della Maestria): il
+ * compagno prende circa 13 punti a run, quindi il livello 1 arriva alla prima run, il 3 verso la
+ * quinta, e il 5, la cromatica, dopo una ventina di run con lo stesso compagno: settimane, non una
+ * sera (il brief). Da rivedere col passo B, insieme al resto.
+ */
+export const SOGLIE_MAESTRIA: readonly number[] = [0, 10, 30, 70, 150, 300];
+/**
+ * Le Conchiglie del livello 5 al posto della cromatica, se quella cromatica ce l'hai già: il prezzo
+ * di un Abisso (`PREZZI` in `avventura/economia.ts`), cioè una busta buona, non una cromatica.
+ */
+export const CONCHIGLIE_MAESTRIA = 150;

@@ -1,10 +1,13 @@
 import { avversario, REGIONI_CON_PALESTRE } from "../avventura/avversari.ts";
+import { chiaveAspetto } from "../carte/aspetti.ts";
 import { inVendita, PREZZI } from "../avventura/economia.ts";
 import { dai, type Partita } from "../avventura/partita.ts";
 import type { SerieBusta } from "../carte/buste.ts";
 import { casuale } from "../motore/casuale.ts";
 import { basiDellAlbum } from "./mazzo.ts";
 import { aggiornaPagina } from "./diario.ts";
+import { LIVELLO_MASSIMO, livelloMaestria } from "./maestria.ts";
+import { CONCHIGLIE_MAESTRIA } from "./numeri.ts";
 import { quotaApertaDopo } from "./quote.ts";
 import { conchiglieDellaRun, nuovaRun, runValida, type Run } from "./run.ts";
 import { BOSS } from "./sfidanti.ts";
@@ -72,21 +75,71 @@ export function bustaDellaVittoria(p: Pick<Partita, "sigilli" | "storia">): Seri
   return serie.find((s) => inVendita(p, s).si) ?? serie[serie.length - 1];
 }
 
+/** Una base che una run ha fatto salire di livello di Maestria. */
+export interface Salita {
+  base: string;
+  /** Il livello prima e dopo la run. */
+  da: number;
+  a: number;
+  /**
+   * Arrivata al livello 5: la cromatica nuova, che entra fra i tuoi aspetti, o le Conchiglie
+   * (`CONCHIGLIE_MAESTRIA`) se quella cromatica ce l'avevi già.
+   */
+  cromatica?: "nuova" | "conchiglie";
+}
+
+/**
+ * Somma i punti di Maestria di una run (`punti`, per base) a quelli della partita, e dà il premio
+ * di chi arriva al livello 5: la cromatica della base, che diventa quella mostrata se la base si
+ * mostrava normale (come una cromatica trovata in una busta), o `CONCHIGLIE_MAESTRIA` se c'era già.
+ * Gli altri premi (cornici, titolo, dorso) non sono cose da dare: si leggono dal livello
+ * (`premiDelLivello`). Restituisce le basi salite, nell'ordine dei punti.
+ */
+export function daiMaestria(p0: Partita, punti: Readonly<Record<string, number>>): { partita: Partita; saliti: Salita[] } {
+  const p = structuredClone(p0);
+  const saliti: Salita[] = [];
+  let conchiglie = 0;
+  for (const [base, n] of Object.entries(punti)) {
+    if (n <= 0) continue;
+    const prima = p.maestria[base] ?? 0;
+    p.maestria[base] = prima + n;
+    const da = livelloMaestria(prima);
+    const a = livelloMaestria(prima + n);
+    if (a === da) continue;
+    const salita: Salita = { base, da, a };
+    if (a === LIVELLO_MASSIMO) {
+      const k = chiaveAspetto({ carta: base, cromatico: true });
+      if ((p.aspetti[k] ?? 0) > 0) {
+        salita.cromatica = "conchiglie";
+        conchiglie += CONCHIGLIE_MAESTRIA;
+      } else {
+        salita.cromatica = "nuova";
+        p.aspetti[k] = 1;
+        if (!p.aspettoScelto[base]) p.aspettoScelto[base] = k;
+      }
+    }
+    saliti.push(salita);
+  }
+  return { partita: conchiglie ? dai(p, { conchiglie }) : p, saliti };
+}
+
 /**
  * Chiude una run finita: le Conchiglie e, se l'hai vinta, la busta (`bustaDellaVittoria`), che va
  * fra quelle da aprire dalla Bottega (`dai`): `busta` lo dice a chi mostra il riepilogo, non va
  * aperta di nuovo. Vinta, apre anche la Quota dopo (`quotaApertaDopo`). La pagina del compagno
  * nel diario si aggiorna in ogni caso (`aggiornaPagina`: colpo e KO sempre, Quota e run più veloce
- * se vinta). Poi la Scalata è libera per un'altra run. Lancia se la run non è finita.
+ * se vinta), e i punti di Maestria della run vanno alle basi (`daiMaestria`). Poi la Scalata è
+ * libera per un'altra run. Lancia se la run non è finita.
  */
 export function riscuotiScalata(p0: Partita): { partita: Partita; conchiglie: number; busta: SerieBusta | null } {
   const r = p0.scalata;
   if (!r || r.fase.f !== "fine") throw new Error("Non c'è una Scalata finita da riscuotere.");
   const { conchiglie, vinta } = r.fase;
   const busta = vinta ? bustaDellaVittoria(p0) : null;
-  const p = dai(p0, { conchiglie, buste: busta ? [busta] : [] });
-  p.quotaAperta = quotaApertaDopo(p0.quotaAperta, r.quota, vinta);
-  p.diario = { ...p0.diario, [r.compagno]: aggiornaPagina(p0.diario?.[r.compagno], r, vinta) };
+  const conPremio = dai(p0, { conchiglie, buste: busta ? [busta] : [] });
+  conPremio.quotaAperta = quotaApertaDopo(p0.quotaAperta, r.quota, vinta);
+  conPremio.diario = { ...p0.diario, [r.compagno]: aggiornaPagina(p0.diario?.[r.compagno], r, vinta) };
+  const { partita: p } = daiMaestria(conPremio, r.puntiMaestria ?? {});
   p.scalata = null;
   return { partita: p, conchiglie, busta };
 }

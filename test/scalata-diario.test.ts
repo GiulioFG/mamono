@@ -3,24 +3,11 @@ import { leggiSalvataggio, nuovaPartita, scegliMazzoIniziale, type Partita } fro
 import { evoluzioniDi } from "../src/carte/forme.ts";
 import type { Voce } from "../src/duello/regole.ts";
 import { aggiornaPagina, impreseDelDuello, leggiDiario, paginaVuota, sommaImprese, turniDellaRun, type Imprese, type PaginaDiario } from "../src/scalata/diario.ts";
-import { eBase } from "../src/carte/carte.ts";
 import { basiDellAlbum } from "../src/scalata/mazzo.ts";
 import { stelleDelDuello } from "../src/scalata/modifiche.ts";
-import {
-  aggiornaDuello,
-  chiudiDuello,
-  esciDalMercante,
-  nuovaRun,
-  prossimeTappe,
-  rispondiSorpresa,
-  runValida,
-  scegliOfferta,
-  scegliTappa,
-  type Duellato,
-  type Run,
-} from "../src/scalata/run.ts";
+import { aggiornaDuello, chiudiDuello, nuovaRun, prossimeTappe, runValida, scegliTappa, type Duellato, type Run } from "../src/scalata/run.ts";
 import { abbandonaScalata, iniziaScalata, riscuotiScalata } from "../src/scalata/scalata.ts";
-import { ALBUM_INIZIALE, esitoImposto } from "./scalata-aiuto.ts";
+import { ALBUM_INIZIALE, esitoImposto, passo } from "./scalata-aiuto.ts";
 import { BRAVO, giocaRun, SEMPLICE } from "./scalata-giocatori.ts";
 
 /**
@@ -46,27 +33,6 @@ function chiudiCon(r: Run, vincitore: 0 | 1 | "pareggio", voci: Voce[]): Run {
   s.fase = "fine";
   s.vincitore = vincitore;
   return chiudiDuello(aggiornaDuello(r, s));
-}
-
-/**
- * Una mossa fuori dai duelli, sempre la stessa: la prima tappa, la prima offerta che non è una
- * carta (o una carta al posto di un aiuto), via dal mercante, la sorpresa lasciata stare.
- */
-function passo(r: Run): Run {
-  switch (r.fase.f) {
-    case "mappa":
-      return scegliTappa(r, prossimeTappe(r).tappe[0]);
-    case "offerte": {
-      const k = r.fase.offerte.findIndex((o) => o.o !== "carta");
-      return scegliOfferta(r, Math.max(k, 0), k >= 0 ? undefined : r.mazzo.find((id) => id !== r.compagno && !eBase(id)));
-    }
-    case "mercante":
-      return esciDalMercante(r);
-    case "sorpresa":
-      return rispondiSorpresa(r, false);
-    default:
-      throw new Error(`La run è in fase ${r.fase.f}.`);
-  }
 }
 
 /** Un colpo del compagno all'attiva avversaria, da `quanto` danni. */

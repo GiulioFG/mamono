@@ -1,7 +1,8 @@
 import { MAZZI_INIZIALI } from "../src/carte/mazzi.ts";
 import { mossaIA, preparaIA, turnoIA, type Livello } from "../src/duello/ia.ts";
 import { chiTocca, esegui, MANA_MASSIMO, nuovoDuello, type InGioco, type Modifiche, type StatoDuello } from "../src/duello/regole.ts";
-import { aggiornaDuello, chiudiDuello, type Run } from "../src/scalata/run.ts";
+import { eBase } from "../src/carte/carte.ts";
+import { aggiornaDuello, chiudiDuello, esciDalMercante, prossimeTappe, rispondiSorpresa, scegliOfferta, scegliTappa, type Run } from "../src/scalata/run.ts";
 import type { Sfidante } from "../src/scalata/sfidanti.ts";
 
 /**
@@ -81,4 +82,26 @@ export function esitoImposto(r: Run, vincitore: 0 | 1 | "pareggio"): Run {
   s.fase = "fine";
   s.vincitore = vincitore;
   return chiudiDuello(aggiornaDuello(r, s));
+}
+
+/**
+ * Una mossa fuori dai duelli, sempre la stessa, per i test che vogliono solo arrivare al duello
+ * dopo: la prima tappa, la prima offerta che non è una carta (o una carta al posto di un aiuto),
+ * via dal mercante, la sorpresa lasciata stare. Lancia in un duello o a run finita.
+ */
+export function passo(r: Run): Run {
+  switch (r.fase.f) {
+    case "mappa":
+      return scegliTappa(r, prossimeTappe(r).tappe[0]);
+    case "offerte": {
+      const k = r.fase.offerte.findIndex((o) => o.o !== "carta");
+      return scegliOfferta(r, Math.max(k, 0), k >= 0 ? undefined : r.mazzo.find((id) => id !== r.compagno && !eBase(id)));
+    }
+    case "mercante":
+      return esciDalMercante(r);
+    case "sorpresa":
+      return rispondiSorpresa(r, false);
+    default:
+      throw new Error(`La run è in fase ${r.fase.f}, non fuori da un duello.`);
+  }
 }
