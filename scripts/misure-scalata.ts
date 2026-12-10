@@ -175,6 +175,12 @@ const pct = (x: number) => `${(100 * x).toFixed(1)}%`;
 const quota = (c: Conto | undefined) => (c && c.giocati ? c.vinti / c.giocati : NaN);
 /** Il margine al 95% di una quota letta su `n` duelli, in punti: due deviazioni della binomiale. */
 const margine = (p: number, n: number) => (n ? 200 * Math.sqrt((p * (1 - p)) / n) : NaN);
+/**
+ * Il margine al 95% della differenza fra due quote lette su duelli diversi, in punti: la curva
+ * delle isole (decisioni E2 ed E3, brief §16) vuole che la 2ª e la 3ª isola non superino la 1ª di
+ * più di questo. È largo (6–8 punti sulla terza isola) perché alla terza arrivano poche run.
+ */
+const differenza = (p: number, n: number, q: number, k: number) => 200 * Math.sqrt((p * (1 - p)) / n + (q * (1 - q)) / k);
 const breve = (c: Conto | undefined) => (c?.giocati ? `${pct(quota(c))} (${c.vinti}/${c.giocati})` : "-");
 
 /** Le righe di un gruppo: le tre quote, le run vinte, il mazzo vuoto. */
@@ -205,6 +211,17 @@ function lettura(m: Misura, tempo: number): boolean {
     const banda = max === 1 ? `almeno il ${Math.round(min * 100)}%` : `fra il ${Math.round(min * 100)} e l'${Math.round(max * 100)}%`;
     const nome = r === "membro" ? "duelli normali, isole 2–3" : NOME_RUOLO[r];
     console.log(`    ${nome}: ${breve(c)} ± ${margine(q, c?.giocati ?? 0).toFixed(1)}, il §9 vuole ${banda}${fuori ? " (FUORI)" : ""}; per isola ${perIsola}`);
+  }
+  for (const r of ["miniboss", "boss"] as Ruolo[]) {
+    const uno = m.duelli[`${r}:0`];
+    const salti = [1, 2].map((i) => {
+      const c = m.duelli[`${r}:${i}`];
+      if (!uno?.giocati || !c?.giocati) return `isola ${i + 1} -`;
+      const d = 100 * (quota(c) - quota(uno));
+      const mm = differenza(quota(uno), uno.giocati, quota(c), c.giocati);
+      return `isola ${i + 1} ${d >= 0 ? "+" : ""}${d.toFixed(1)} ± ${mm.toFixed(1)}${d > mm ? " (più facile oltre il rumore)" : ""}`;
+    });
+    console.log(`    la curva dei ${NOME_RUOLO[r]}, contro la prima isola: ${salti.join(", ")}`);
   }
   const vuoto = m.fine.mazzoVuoto / m.fine.duelli;
   if (vuoto > 0.1 || m.fine.turnoMassimo > ULTIMO_TURNO) tengono = false;
