@@ -1,5 +1,6 @@
 import { suona } from "../audio/audio.ts";
 import { aspettiPosseduti, aspettoMostrato, completezza, scegliAspetto } from "../avventura/partita.ts";
+import { CORNICI, corniciDellaCarta, traversataAperta } from "../avventura/traversata.ts";
 import { aspettiDi, eBase, type Aspetto } from "../carte/aspetti.ts";
 import { ID_CARTE, carta, eBase as eCartaBase } from "../carte/carte.ts";
 import { esc, html, torna, vai, type Dopo, type Schermata } from "./app.ts";
@@ -8,6 +9,7 @@ import { gruppiAlbum, statoAlbum } from "./collezione-calcoli.ts";
 import { ascoltaIndietro, cartaGrande, formeDellaBase, spostaInGriglia, testata } from "./collezione-comune.ts";
 import { avviso } from "./menu.ts";
 import { aggiorna, haPartita, partita } from "./stato.ts";
+import "./traversata.css";
 
 /**
  * L'album: tutte le carte, nell'ordine dell'album, divise per serie. Tre stati: tua, vista ma non
@@ -17,6 +19,11 @@ import { aggiorna, haPartita, partita } from "./stato.ts";
  *
  * Le immagini si caricano solo quando stanno per entrare nello schermo (`pigra`): con tutte le
  * carte disegnate sono quasi cento immagini da 750×1050, e la prima riga deve arrivare subito.
+ *
+ * Le cornici della Seconda traversata (fase 7, `CORNICI` in `avventura/traversata.ts`) si vedono
+ * sulle tue carte che le portano: per ora un bordo di madreperla disegnato dal CSS
+ * (`.album-cornice`, con `data-cornice` = gli id), e il nome nella carta in grande. Le immagini
+ * vere arriveranno con la grafica finale.
  */
 
 const album: Schermata = (sezione, dati) => {
@@ -44,6 +51,7 @@ const album: Schermata = (sezione, dati) => {
         <p>Hai <b>${c.avute}</b> carte diverse su ${c.totale}${viste > c.avute ? `; altre ${viste - c.avute} le hai viste in mano agli avversari` : ""}.</p>
         <p class="album-aspetti">✦ Cromatiche trovate: <b>${aspettiTrovati}</b> su ${aspettiTotali}${aspettiTrovati ? ". Tocca una carta per scegliere quale versione usare." : "."}</p>
         <p class="album-forme">Tocca una base per vedere le sue forme: le vie che può prendere, o il suo Risveglio. Non sono carte da trovare: arrivano tutte con la base.</p>
+        ${traversataAperta(p).si ? `<p class="album-cornici">◈ Cornici della Seconda traversata: <b>${CORNICI.filter((x) => p.traversata.cornici.includes(x.id)).length}</b> su ${CORNICI.length}. Le dà ogni maestro, ogni campione e Nico, la prima volta che li batti nella traversata.</p>` : ""}
       </div>
       ${gruppiAlbum()
         .map((g) => {
@@ -55,7 +63,9 @@ const album: Schermata = (sezione, dati) => {
               .map((id) => {
                 const stato = statoAlbum(id, p.collezione, p.viste);
                 const nome = stato === "ignota" ? "Carta mai vista" : esc(carta(id).nome);
-                return `<button type="button" class="album-carta ${stato}" data-id="${id}" aria-label="${nome}">
+                const cornici = stato === "posseduta" ? corniciDellaCarta(p, id) : [];
+                const conCornice = cornici.length ? ` data-cornice="${cornici.map((x) => x.id).join(" ")}"` : "";
+                return `<button type="button" class="album-carta ${stato}${cornici.length ? " album-cornice" : ""}" data-id="${id}"${conCornice} aria-label="${nome}">
                   ${htmlCarta(id, { piccola: true, pigra: true, ignota: stato === "ignota" })}
                   <span class="album-numero">${String(numero.get(id)).padStart(2, "0")}</span>
                 </button>`;
@@ -79,7 +89,10 @@ const album: Schermata = (sezione, dati) => {
     }
     const ora = partita();
     const posseduti = stato === "posseduta" ? aspettiPosseduti(ora, id) : [];
-    const nota = stato === "posseduta" ? `N. ${numero.get(id)} · è tua` : `N. ${numero.get(id)} · vista in un duello, ma non ancora tua`;
+    const cornici = stato === "posseduta" ? corniciDellaCarta(ora, id) : [];
+    const nota =
+      (stato === "posseduta" ? `N. ${numero.get(id)} · è tua` : `N. ${numero.get(id)} · vista in un duello, ma non ancora tua`) +
+      (cornici.length ? ` · ◈ ${cornici.map((x) => esc(x.nome)).join(", ")} (Seconda traversata)` : "");
     const aspetti = posseduti.length > 1 ? { posseduti, scelto: aspettoMostrato(ora, id), scegli: (a: Aspetto) => aggiorna((q) => scegliAspetto(q, a)) } : undefined;
     // Una base apre le sue forme (con la scelta della cromatica sotto la base); una leggendaria
     // lo dice, perché è l'unica creatura che non ne ha; gli aiuti restano la carta in grande.

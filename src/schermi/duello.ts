@@ -1,4 +1,5 @@
 import "./duello.css";
+import "./traversata.css";
 import { lasciaImmagini, precaricaImmagini, preparaForme } from "../asset/risorse.ts";
 import { musica, suona } from "../audio/audio.ts";
 import { FINALE, avversario as cercaAvversario, importante, type Avversario } from "../avventura/avversari.ts";
@@ -6,6 +7,7 @@ import type { Premio } from "../avventura/economia.ts";
 import { esitoDuello, mazzoInUso, semeDuello } from "../avventura/partita.ts";
 import { spriteDi } from "../avventura/personaggi.ts";
 import { valutaSfida, vinciSfida, type Sfida } from "../avventura/sfide.ts";
+import { NOME_TRAVERSATA, esitoTraversata, sfidanteTraversata, traversataAperta } from "../avventura/traversata.ts";
 import { carta, eBase, nomeAbilita, nomeTipo } from "../carte/carte.ts";
 import { forma } from "../carte/forme.ts";
 import { mossaIA, preparaIA } from "../duello/ia.ts";
@@ -26,7 +28,7 @@ import {
 } from "../duello/regole.ts";
 import { htmlRitrattoPersonaggio } from "../grafica/ritratto-personaggio.ts";
 import { esc, vai, type Dopo, type Schermata } from "./app.ts";
-import { aspettoDelLato, htmlBusta, htmlCarta, htmlDorso, htmlSegniScalata, htmlSigillo, urlCarta, type SegniCarta } from "./carta-vista.ts";
+import { aspettoDelLato, htmlBusta, htmlCarta, htmlDorso, htmlSegniScalata, htmlSigillo, htmlSigilloArgento, urlCarta, type SegniCarta } from "./carta-vista.ts";
 import {
   ZONE,
   creaTavolo,
@@ -124,6 +126,12 @@ import { aggiorna, haPartita, partita, ritardoMosse } from "./stato.ts";
  * «Esci» e «Abbandona la run», e un guasto (una mossa o un salvataggio che lancia) lo dice e offre
  * di riprovare o di abbandonare.
  *
+ * Con `{ traversata: true }` è un duello della Seconda traversata (fase 7, `avventura/traversata.ts`):
+ * lo sfidante è quello della traversata (stesso nome, mazzo nuovo, livello 3), la presentazione e
+ * l'intestazione lo dicono, e la fine registra l'esito nella traversata (`esitoTraversata`): sigillo
+ * d'argento, cornice, Conchiglie della traversata. Niente titoli di coda battendo Nico la prima volta:
+ * quelli sono della prima traversata. La musica è quella della prima (maestri, campioni e Nico).
+ *
  * Gli altri pezzi: `duello-campo.ts` disegna il tavolo, `duello-effetti.ts` le animazioni,
  * `duello-fogli.ts` i menu e i riquadri che si aprono sopra, `duello-vista.ts` i calcoli puri
  * (cosa si vede a metà di una mossa, quali voci offrire nei menu).
@@ -145,6 +153,8 @@ interface DatiDuello {
   sfida?: Sfida;
   /** Il duello in corso della run della Scalata (gli altri campi non servono). */
   scalata?: boolean;
+  /** Un duello della Seconda traversata (fase 7): lo sfidante e l'esito sono quelli di `traversata.ts`. */
+  traversata?: boolean;
 }
 
 /** Come finisce l'attesa di una tua scelta: una mossa, la resa, o la schermata che se ne va. */
@@ -242,6 +252,8 @@ class SchermoDuello {
     private readonly sfida: Sfida | undefined,
     /** Il duello della run della Scalata, già cominciato o a metà: lo stato è suo, il seme pure. */
     private readonly run?: DuelloDellaRun,
+    /** Un duello della Seconda traversata: sfidante, esito e premi da `avventura/traversata.ts`. */
+    private readonly traversata = false,
   ) {
     if (run) {
       this.a = run.avversario;
@@ -249,7 +261,7 @@ class SchermoDuello {
       const r = partita().scalata!;
       this.segni = (c) => segniCarta(r, c);
     } else {
-      this.a = cercaAvversario(id);
+      this.a = traversata ? sfidanteTraversata(id) : cercaAvversario(id);
       let seme = 0;
       aggiorna((p0) => {
         const r = semeDuello(p0);
@@ -264,7 +276,8 @@ class SchermoDuello {
     const urls = [...mazzo.map((c) => urlCarta(c, aspettoDelLato(0))), ...this.a.mazzo.map((c) => urlCarta(c, aspettoDelLato(1)))];
     this.pronte = precaricaImmagini(urls.filter((u): u is string => !!u));
 
-    const intestazione = `<span class="du-ritratto">${htmlRitrattoPersonaggio(spriteDi(id), "du-ritratto-img")}</span><span class="du-chi"><b>${esc(this.a.nome)}</b><small>${esc(this.a.titolo)}</small></span>`;
+    const giro = traversata ? ` · ${esc(NOME_TRAVERSATA)}` : "";
+    const intestazione = `<span class="du-ritratto">${htmlRitrattoPersonaggio(spriteDi(id), "du-ritratto-img")}</span><span class="du-chi"><b>${esc(this.a.nome)}</b><small>${esc(this.a.titolo)}${giro}</small></span>`;
     this.t = creaTavolo(sezione, intestazione);
     this.fogli = new FogliDuello({
       t: this.t,
@@ -290,7 +303,9 @@ class SchermoDuello {
       scalata: run ? this.contestoScalata() : undefined,
     });
     this.collegaComandi();
-    musica(importante(this.a) ? "duello-maestro" : "duello");
+    // Nella traversata giocano tutti al livello 3, che per `importante` vorrebbe dire tutti maestri:
+    // la musica la decide lo sfidante della prima, come le Conchiglie (`conchiglieTraversata`).
+    musica(importante(traversata ? cercaAvversario(id) : this.a) ? "duello-maestro" : "duello");
     void this.gioca().catch((e: unknown) => this.guasto(e));
   }
 
@@ -502,6 +517,7 @@ class SchermoDuello {
       </div>
       <div class="du-vs-premi"><span class="du-premi-carte">${premi}</span><span>${PREMI} premi a testa: uno per ogni KO</span></div>
       ${this.run ? this.introScalata() : ""}
+      ${this.traversata ? `<p class="du-intro-traversata">${esc(NOME_TRAVERSATA)}: ${esc(this.a.nome)} gioca al massimo, con un mazzo nuovo.</p>` : ""}
       <p class="du-intro-testo">${esc(this.a.nome)} accetta la sfida!</p>
       <div class="du-intro-moneta"></div>
       <p class="du-intro-tocca">tocca per andare avanti</p>`;
@@ -826,7 +842,7 @@ class SchermoDuello {
     const esito = this.resa ? "perso" : esitoPerTe(this.s);
     // Si registra SUBITO: se chi gioca chiude la scheda sul riquadro finale, il risultato conta.
     // Col registro, perché le tue evoluzioni contano per gli obiettivi sulle vie.
-    const e = esitoDuello(partita(), this.id, esito, this.s.registro);
+    const e = this.traversata ? esitoTraversata(partita(), this.id, esito, this.s.registro) : { ...esitoDuello(partita(), this.id, esito, this.s.registro), cornice: null };
     aggiorna(() => e.partita);
     // La sfida del giorno: si valuta sullo stato FINALE (con la resa non c'è un vincitore, quindi
     // non riesce) e si paga subito, per la stessa ragione dell'esito qui sopra.
@@ -850,11 +866,17 @@ class SchermoDuello {
     const buste = e.buste.length
       ? `<div class="du-esito-premi"><span class="du-esito-buste">${e.buste.map((b) => htmlBusta(b, "du-busta")).join("")}</span><span>${e.buste.length === 1 ? "Una busta da aprire" : `${e.buste.length} buste da aprire`}</span></div>`
       : "";
-    const sigillo = e.sigillo ? `<div class="du-esito-premi">${htmlSigillo(e.sigillo, "du-esito-sigillo")}<span>Sigillo ${nomeTipo(e.sigillo)}!</span></div>` : "";
+    const sigillo = !e.sigillo
+      ? ""
+      : this.traversata
+        ? `<div class="du-esito-premi">${htmlSigilloArgento(e.sigillo, "du-esito-sigillo")}<span>Sigillo d'argento ${nomeTipo(e.sigillo)}!</span></div>`
+        : `<div class="du-esito-premi">${htmlSigillo(e.sigillo, "du-esito-sigillo")}<span>Sigillo ${nomeTipo(e.sigillo)}!</span></div>`;
+    const c = e.cornice;
+    const cornice = c ? `<p class="du-esito-cornice"><b>◈ ${esc(c.nome)}</b>: d'ora in poi ${c.carte.length > 1 ? "la portano" : "la porta"} ${esc(c.chiLaPorta)} nell'album.</p>` : "";
     const box = document.createElement("div");
     box.className = `du-esito du-esito--${esito}`;
     box.innerHTML = `<div class="du-velo"></div><div class="du-esito-box riquadro" role="dialog" aria-label="${titolo}">
-        <h2>${titolo}</h2><p>${esc(motivo)}</p>${sigillo}${buste}
+        <h2>${titolo}</h2><p>${esc(motivo)}</p>${sigillo}${cornice}${buste}
         <p class="du-esito-conchiglie">+${htmlConchiglie(e.conchiglie)}</p>${sfida}
         <button type="button" class="bottone primario du-continua">Continua</button></div>`;
     this.t.sopra.append(box);
@@ -879,8 +901,9 @@ class SchermoDuello {
     const prima = this.dopo?.dati && typeof this.dopo.dati === "object" ? (this.dopo.dati as Record<string, unknown>) : {};
     let meta: Dopo = { schermo: this.dopo?.schermo ?? "regione", dati: { ...prima, dopoDuello: { avversario: this.id, esito } } };
     // La prima vittoria su Nico in cima al Faro: dopo le buste, i titoli di coda; poi si torna qui.
-    if (e.primaVittoria && this.id === FINALE) meta = { schermo: "finale", dati: { dopo: meta } };
-    if (e.buste.length) vai("buste", { buste: e.buste, sigillo: e.sigillo, dopo: meta });
+    // Solo nella prima traversata: nella Seconda, Nico dà la cornice del Faro e basta.
+    if (e.primaVittoria && this.id === FINALE && !this.traversata) meta = { schermo: "finale", dati: { dopo: meta } };
+    if (e.buste.length) vai("buste", { buste: e.buste, sigillo: e.sigillo, ...(this.traversata ? { argento: true } : {}), dopo: meta });
     else vai(meta.schermo, meta.dati);
   }
 
@@ -1734,15 +1757,18 @@ const duello: Schermata = (sezione, dati: DatiDuello | undefined) => {
     return () => sd.smonta();
   }
   try {
-    cercaAvversario(id);
+    if (dati?.traversata) sfidanteTraversata(id);
+    else cercaAvversario(id);
   } catch {
     return nonSiPuo(sezione, "Questo sfidante non esiste.", dopo);
   }
+  const aperta = traversataAperta(partita());
+  if (dati?.traversata && !aperta.si) return nonSiPuo(sezione, aperta.perche, dopo);
   const mazzo = mazzoInUso(partita());
   if (!mazzo) return nonSiPuo(sezione, "Ti serve un mazzo valido per duellare: sistemalo in «Mazzi».", dopo);
   // Una sfida vale solo contro il suo sfidante: dati sbagliati non devono pagare un premio.
   const sfida = dati?.sfida && dati.sfida.avversario === id ? dati.sfida : undefined;
-  const d = new SchermoDuello(sezione, id, dopo, mazzo, sfida);
+  const d = new SchermoDuello(sezione, id, dopo, mazzo, sfida, undefined, !!dati?.traversata);
   return () => d.smonta();
 };
 

@@ -7,7 +7,7 @@ import { BUSTE, type SerieBusta } from "../carte/buste.ts";
 import { carta, nomeTipo } from "../carte/carte.ts";
 import { TIPI, type Tipo } from "../motore/tipi.ts";
 import { esc, torna, vai, type Dopo, type Schermata } from "./app.ts";
-import { htmlBusta, htmlCarta, htmlDorso, htmlSigillo } from "./carta-vista.ts";
+import { htmlBusta, htmlCarta, htmlDorso, htmlSigillo, htmlSigilloArgento } from "./carta-vista.ts";
 import { cartaGrande } from "./collezione-comune.ts";
 import { segnaNuove, testoRiepilogo } from "./collezione-calcoli.ts";
 import { ascolta } from "./input.ts";
@@ -16,7 +16,8 @@ import { togliBusta } from "./scalata-calcoli.ts";
 import { aggiorna, haPartita, partita } from "./stato.ts";
 
 /**
- * Le buste vinte (e, se c'è, il sigillo appena conquistato). Il ritmo è a passi, uno per tasto:
+ * Le buste vinte (e, se c'è, il sigillo appena conquistato: d'oro, o d'argento nella Seconda
+ * traversata, con `argento`). Il ritmo è a passi, uno per tasto:
  * cerimonia del sigillo → busta chiusa → strappo → cinque carte girate una alla volta (dalle
  * comuni alla rara, che arriva per ultima con un bagliore) → riepilogo → busta dopo.
  *
@@ -36,6 +37,8 @@ import { aggiorna, haPartita, partita } from "./stato.ts";
 interface DatiBuste {
   buste?: SerieBusta[];
   sigillo?: Tipo | null;
+  /** Il sigillo è d'argento: quello di un maestro della Seconda traversata (fase 7). */
+  argento?: boolean;
   dopo?: Dopo;
   /**
    * Le buste sono ancora fra quelle da aprire della partita (la Scalata ritirata): ciascuna ne esce
@@ -89,13 +92,18 @@ const buste: Schermata = (sezione, dati: DatiBuste) => {
 
   // ── 1. Il sigillo ──
   const cerimonia = (tipo: Tipo) => {
-    const presi = partita().sigilli;
-    palco.innerHTML = `<div class="buste-cerimonia">
+    // Nella Seconda traversata (fase 7) il sigillo è d'argento, e si contano quelli della traversata.
+    const argento = !!dati?.argento;
+    const presi = argento ? partita().traversata.sigilli : partita().sigilli;
+    const disegna = argento ? htmlSigilloArgento : htmlSigillo;
+    const nome = argento ? "Sigilli d'argento" : "Sigilli";
+    const tutti = argento ? "Tutti e sei: Nico ti aspetta di nuovo in cima al Faro." : "Tutti e sei: la porta del Faro ora è aperta.";
+    palco.innerHTML = `<div class="buste-cerimonia${argento ? " buste-cerimonia--argento" : ""}">
         <div class="buste-raggi" aria-hidden="true"></div>
-        <div class="buste-sigillo">${htmlSigillo(tipo)}</div>
-        <h2 class="buste-titolo">Hai ottenuto il Sigillo ${nomeTipo(tipo)}!</h2>
-        <div class="buste-sigilli" aria-label="Sigilli: ${presi.length} su ${SIGILLI_PER_IL_FARO}">${TIPI.map((t) => htmlSigillo(t, presi.includes(t) ? "preso" : "mancante")).join("")}</div>
-        <p class="buste-nota">${presi.length >= SIGILLI_PER_IL_FARO ? "Tutti e sei: la porta del Faro ora è aperta." : `Sigilli: ${presi.length} su ${SIGILLI_PER_IL_FARO}. Al Faro servono tutti.`}</p>
+        <div class="buste-sigillo">${disegna(tipo)}</div>
+        <h2 class="buste-titolo">Hai ottenuto il Sigillo ${argento ? "d'argento " : ""}${nomeTipo(tipo)}!</h2>
+        <div class="buste-sigilli" aria-label="${nome}: ${presi.length} su ${SIGILLI_PER_IL_FARO}">${TIPI.map((t) => disegna(t, presi.includes(t) ? "preso" : "mancante")).join("")}</div>
+        <p class="buste-nota">${presi.length >= SIGILLI_PER_IL_FARO ? tutti : `${nome}: ${presi.length} su ${SIGILLI_PER_IL_FARO}. Al Faro servono tutti.`}</p>
         <button type="button" class="bottone primario buste-avanti">Avanti ▶</button>
       </div>`;
     suona("sigillo");

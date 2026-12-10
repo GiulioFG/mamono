@@ -29,11 +29,18 @@ export function svgTipo(t: Tipo): string {
   return `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="${coloreDi(t)}" stroke="#1b1a22" stroke-width="1.6"/><g fill="#fffaf0" stroke="#fffaf0" stroke-linejoin="round" transform="translate(2.4 2.4) scale(.8)">${GLIFO[t]}</g></svg>`;
 }
 
-/** Un sigillo: esagono dorato con il simbolo del tipo. */
-export function svgSigillo(t: Tipo): string {
+/**
+ * I due metalli dei sigilli: [riempimento, bordo]. L'oro è quello della prima traversata; l'argento
+ * della Seconda (fase 7, 10/12/2026) è un segno provvisorio, finché non arrivano le immagini.
+ */
+const METALLO = { oro: ["#e8c84a", "#5a4210"], argento: ["#d3dbe4", "#3f4a58"] } as const;
+
+/** Un sigillo: esagono dorato (o d'argento, quelli della Seconda traversata) con il simbolo del tipo. */
+export function svgSigillo(t: Tipo, metallo: keyof typeof METALLO = "oro"): string {
+  const [pieno, bordo] = METALLO[metallo];
   const esagono = Array.from({ length: 6 }, (_, i) => {
     const a = (i * Math.PI) / 3 - Math.PI / 2;
     return `${50 + Math.cos(a) * 44},${50 + Math.sin(a) * 44}`;
   }).join(" ");
-  return `<svg viewBox="0 0 100 100" aria-hidden="true" class="sigillo-svg"><polygon points="${esagono}" fill="#e8c84a" stroke="#5a4210" stroke-width="5" stroke-linejoin="round"/><circle cx="50" cy="50" r="28" fill="${COLORE[t]}" stroke="#5a4210" stroke-width="4"/><g transform="translate(26 26) scale(2)" fill="#fffaf0" stroke="#fffaf0" stroke-linejoin="round">${GLIFO[t]}</g></svg>`;
+  return `<svg viewBox="0 0 100 100" aria-hidden="true" class="sigillo-svg"><polygon points="${esagono}" fill="${pieno}" stroke="${bordo}" stroke-width="5" stroke-linejoin="round"/><circle cx="50" cy="50" r="28" fill="${COLORE[t]}" stroke="${bordo}" stroke-width="4"/><g transform="translate(26 26) scale(2)" fill="#fffaf0" stroke="#fffaf0" stroke-linejoin="round">${GLIFO[t]}</g></svg>`;
 }

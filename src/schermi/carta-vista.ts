@@ -453,6 +453,14 @@ export function htmlSigillo(t: Tipo, classe = ""): string {
   return `<span class="sigillo ${classe}" title="Sigillo ${nomeTipo(t)}">${url ? img(url, `Sigillo ${nomeTipo(t)}`) : svgSigillo(t)}</span>`;
 }
 
+/**
+ * Un sigillo d'argento, quelli della Seconda traversata (fase 7, 10/12/2026). Sempre disegnato: le
+ * immagini dei sigilli d'oro non valgono qui, e quelle d'argento non ci sono ancora.
+ */
+export function htmlSigilloArgento(t: Tipo, classe = ""): string {
+  return `<span class="sigillo sigillo--argento ${classe}" title="Sigillo d'argento ${nomeTipo(t)}">${svgSigillo(t, "argento")}</span>`;
+}
+
 /** Il logo del gioco: l'immagine se c'è, altrimenti il titolo scritto. */
 export function htmlLogo(): string {
   const url = urlAsset("interfaccia/titolo");

@@ -1,0 +1,90 @@
+/*
+ * La Seconda traversata (fase 7, 10/12/2026): i segni che la distinguono dalla prima, nelle
+ * schermate che la mostrano (scelta della regione, regione, duello, album). Sono segni provvisori,
+ * fatti col CSS: l'argento dei sigilli e la madreperla delle cornici aspettano le immagini vere.
+ * I sigilli d'argento sono disegnati da `svgSigillo(t, "argento")`, non da qui.
+ *
+ * Questo foglio lo importano più schermate, quindi può arrivare PRIMA di `regioni.css`: le regole
+ * che correggono una regola di là hanno una classe in più (`.reg-riquadro.reg-riquadro--traversata`),
+ * così valgono in qualunque ordine arrivino i fogli.
+ */
+
+/* ── La scelta della regione e la regione ─────────────────────────────────────────────────── */
+
+/* I riquadri della traversata: bordo e nome d'argento, invece del nero e dell'oro. */
+.reg-riquadro.reg-riquadro--traversata {
+  border-color: #8d99a8;
+}
+.reg-riquadro.reg-riquadro--traversata .reg-riquadro-nome {
+  color: #e4eaf1;
+}
+.reg-riquadro.reg-riquadro--traversata.scelta {
+  outline-color: #e4eaf1;
+}
+@media (hover: hover) {
+  .reg-riquadro.reg-riquadro--traversata:hover {
+    outline-color: #e4eaf1;
+  }
+}
+
+/* Sotto il nome della regione, nella testata: «Seconda traversata». */
+.reg-giro {
+  display: block;
+  font-size: 0.62em;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #c9d2dc;
+}
+
+/* La mappa della traversata: la stessa, al chiaro di luna, con la cornice d'argento. */
+.reg-mappa.reg-mappa--traversata {
+  border-color: #c9d2dc;
+}
+.reg-mappa--traversata .reg-mappa-img {
+  filter: saturate(0.6) brightness(0.88);
+}
+
+/* La cornice in palio, nella riga dello sfidante: accanto al premio, o sotto se non ci sta. */
+.reg-cornice-premio {
+  align-self: center;
+  font-weight: 700;
+  color: #6b5a92;
+}
+
+/* ── Il duello ───────────────────────────────────────────────────────────────────────────── */
+
+.du-intro-traversata {
+  margin: 0;
+  max-width: 30em;
+  font-size: 0.8rem;
+  line-height: 1.4;
+  color: #e4eaf1;
+}
+.du-esito-cornice {
+  margin: 6px 0;
+  font-size: 0.85rem;
+  line-height: 1.4;
+}
+.du-esito-cornice b {
+  color: #b9a7dd;
+}
+
+/* ── La cerimonia del sigillo d'argento ──────────────────────────────────────────────────── */
+
+.buste-cerimonia--argento .buste-raggi {
+  background: repeating-conic-gradient(rgba(211, 219, 228, 0.22) 0 9deg, transparent 9deg 18deg);
+}
+
+/* ── L'album: le cornici ─────────────────────────────────────────────────────────────────── */
+
+.album-progresso .album-cornici {
+  color: #e9e2f6;
+}
+/* La madreperla: un filo chiaro, un filo lilla e un alone azzurro, sopra l'ombra della carta. */
+.album-cornice .carta {
+  box-shadow:
+    0 0 0 2px #fbf7ef,
+    0 0 0 4px #b9a7dd,
+    0 0 10px 4px rgba(160, 220, 235, 0.55),
+    var(--carta-ombra);
+}
