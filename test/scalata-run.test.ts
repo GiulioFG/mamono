@@ -352,11 +352,16 @@ describe("gli sfidanti", () => {
 });
 
 describe("le offerte", () => {
-  it("dopo un duello normale: una carta, un potenziamento e un ninnolo comune, nessuno che hai già", () => {
+  it("dopo un duello normale: carte e potenziamenti, almeno uno per genere, nessun ninnolo e niente che hai già", () => {
     for (let seme = 1; seme <= 20; seme++) {
       const r = esitoImposto(finoA(run(seme), "duello"), 0);
       const offerte = fase(r, "offerte").offerte;
-      expect(offerte.map((o) => o.o).sort()).toEqual(["carta", "ninnolo", "potenziamento"]);
+      // Decisione E3 (brief §16): i ninnoli vengono da miniboss, boss, mercante e sorprese.
+      expect(offerte).toHaveLength(3);
+      expect(offerte.some((o) => o.o === "ninnolo")).toBe(false);
+      expect(offerte.some((o) => o.o === "carta")).toBe(true);
+      expect(offerte.some((o) => o.o === "potenziamento")).toBe(true);
+      expect(new Set(offerte.map((o) => JSON.stringify(o))).size).toBe(3);
       for (const o of offerte) {
         if (o.o === "carta") {
           expect(r.mazzo).not.toContain(o.carta);
@@ -377,8 +382,16 @@ describe("le offerte", () => {
     expect(r.mazzo).toEqual(r0.mazzo);
     const offerte = fase(esitoImposto(finoA(r, "duello"), 0), "offerte").offerte;
     expect(offerte.some((o) => o.o === "carta")).toBe(false);
-    expect(offerte.filter((o) => o.o === "potenziamento")).toHaveLength(2);
+    expect(offerte.filter((o) => o.o === "potenziamento")).toHaveLength(3);
     expect(new Set(offerte.map((o) => JSON.stringify(o))).size).toBe(offerte.length);
+  });
+
+  it("dopo un duello normale il ripiego salta i ninnoli: senza carte né potenziamenti, le perle", () => {
+    const r = finoA(nuovaRun(run(8).mazzo, "favillo", 8), "duello");
+    r.potenziate = [...r.mazzo];
+    expect(r.ninnoli).toEqual([]);
+    const dopo = esitoImposto(r, 0);
+    expect(fase(dopo, "offerte").offerte).toEqual([{ o: "perle", perle: PERLE_RIPIEGO }]);
   });
 
   it("quando non resta niente da offrire, il ripiego sono le perle, una volta sola", () => {

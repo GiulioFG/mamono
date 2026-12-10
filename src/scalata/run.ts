@@ -362,11 +362,12 @@ function migliore(id: string): boolean {
  * non ha più niente (l'album è finito, tutto il mazzo è potenziato, i ninnoli li hai tutti) si
  * ripiega su un altro, e per ultimo sulle perle: il brief vuole che una carta che non c'è diventi
  * un potenziamento. Con `meglio` (dopo il miniboss e il boss) carte non comuni o rare e ninnoli
- * rari, se ce ne sono; se no quelli normali.
+ * rari, se ce ne sono; se no quelli normali. Dopo un duello normale `meglio` è falso e il ripiego
+ * salta i ninnoli: carta, potenziamento, poi le perle (decisione E3, brief §16).
  */
 function offerta(r: Run, g: Genere, meglio: boolean, gia: Set<string>): Offerta {
   const ordine: Genere[] = g === "carta" ? ["carta", "potenziamento", "ninnolo"] : g === "potenziamento" ? ["potenziamento", "carta", "ninnolo"] : ["ninnolo", "potenziamento", "carta"];
-  for (const genere of ordine) {
+  for (const genere of meglio ? ordine : ordine.filter((x) => x !== "ninnolo")) {
     let possibili: Offerta[];
     if (genere === "carta") {
       const carte = carteOfferibili(r.album, r.mazzo);
@@ -387,8 +388,10 @@ function offerta(r: Run, g: Genere, meglio: boolean, gia: Set<string>): Offerta 
 
 /**
  * Le offerte dopo una vittoria, 1 da scegliere fra `OFFERTE_PER_SCELTA` (brief §8.1):
- * - dopo un duello normale una carta, un potenziamento e un ninnolo comune, in ordine a caso: così
- *   ogni scelta è fra tre cose diverse, e non fra tre carte;
+ * - dopo un duello normale una carta, un potenziamento e la terza a caso fra le due, e nessun
+ *   ninnolo: decisione E3 del 10/12/2026 (brief §16). Con un ninnolo comune a ogni duello normale
+ *   il giocatore automatico arrivava alla terza isola con otto ninnoli, e la terza isola era la più
+ *   facile; i ninnoli adesso vengono da miniboss, boss, mercante e sorprese;
  * - dopo il miniboss carte o ninnoli migliori (carte non comuni e rare, ninnoli rari);
  * - dopo il boss tre ninnoli rari: il boss dà un ninnolo raro.
  * Mai la stessa offerta due volte nella stessa scelta: quando non resta niente da offrire, le
@@ -400,7 +403,7 @@ function offerteDopo(r: Run, ruolo: Ruolo): Offerta[] {
       ? Array.from({ length: OFFERTE_PER_SCELTA }, () => "ninnolo")
       : ruolo === "miniboss"
         ? Array.from({ length: OFFERTE_PER_SCELTA }, (_, k): Genere => (k === 0 ? "carta" : k === 1 ? "ninnolo" : casuale(r) < 0.5 ? "carta" : "ninnolo"))
-        : mescola(r, ["carta", "potenziamento", "ninnolo"] as Genere[]).slice(0, OFFERTE_PER_SCELTA);
+        : Array.from({ length: OFFERTE_PER_SCELTA }, (_, k): Genere => (k === 0 ? "carta" : k === 1 ? "potenziamento" : casuale(r) < 0.5 ? "carta" : "potenziamento"));
   const gia = new Set<string>();
   const offerte: Offerta[] = [];
   for (const g of generi) {
