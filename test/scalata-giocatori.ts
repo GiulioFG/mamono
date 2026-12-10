@@ -18,6 +18,7 @@ import {
   type Run,
   type Sorpresa,
 } from "../src/scalata/run.ts";
+import { DA_TOGLIERE } from "../src/scalata/sfidanti.ts";
 import { giocaDuello } from "./scalata-aiuto.ts";
 
 /**
@@ -41,13 +42,6 @@ export interface Giocatore {
   esce(r: Run, entra: string): string;
 }
 
-/**
- * Gli aiuti dal più inutile al più utile per l'IA del livello 2: lo stesso ordine in cui il
- * rinforzo li toglie agli sfidanti (`DA_TOGLIERE` in `sfidanti.ts`). Una carta nuova prende il
- * posto del primo che il mazzo ha.
- */
-export const AIUTI_DEBOLI = ["ancora", "lente", "erbe", "amuleto", "ricordo", "fischietto", "bussola", "taccuino", "rete", "fionda", "seme", "borraccia", "scudo", "fonte"];
-
 /** Il prezzo della cosa più economica del mercante: una carta comune (`PREZZI_MERCANTE`). */
 const PERLE_PER_COMPRARE = 20;
 
@@ -64,13 +58,14 @@ function creatureDelTipo(r: Run, tipo: string): number {
 /**
  * La carta del mazzo che lascia il posto a `entra`, per tutti e due i giocatori: una base prende il
  * posto di una base che non è il compagno, prima quelle di un tipo diverso dal suo; un aiuto o una
- * leggendaria il posto del primo aiuto di `AIUTI_DEBOLI` che il mazzo ha. Se la regola darebbe un
- * mazzo che non va (sotto le 4 basi), la prima carta che si può togliere.
+ * leggendaria il posto del primo aiuto che il mazzo ha fra quelli che il rinforzo toglie agli
+ * sfidanti (`DA_TOGLIERE`, dal più inutile al più utile per l'IA del livello 2). Se la regola
+ * darebbe un mazzo che non va (sotto le 4 basi), la prima carta che si può togliere.
  */
 function cartaCheEsce(r: Run, entra: string): string {
   const tipo = forma(r.compagno).tipo;
   const basi = r.mazzo.filter((id) => eBase(id) && id !== r.compagno).sort((a, b) => Number(forma(a).tipo === tipo) - Number(forma(b).tipo === tipo));
-  const candidate = eBase(entra) ? [...basi, ...r.mazzo] : [...AIUTI_DEBOLI, ...r.mazzo];
+  const candidate = eBase(entra) ? [...basi, ...r.mazzo] : [...DA_TOGLIERE, ...r.mazzo];
   return candidate.find((id) => r.mazzo.includes(id) && problemaSostituzione(r.mazzo, r.compagno, entra, id) === null)!;
 }
 
@@ -134,8 +129,10 @@ export function valore(r: Run, o: Offerta | Merce["offerta"]): number {
  *   stesso (brief §16, passo B): fra un duello e l'altro le due regole si equivalgono.
  * - Le offerte e il mercante: la cosa che vale di più (dal mercante, finché le perle bastano, solo
  *   quello che vale almeno 3: niente carte comuni che non servono).
- * - Le sorprese: il patto se il ninnolo vale almeno 8, il baratto sempre (un comune per un raro),
- *   l'azzardo mai (40 perle non valgono un duello più duro).
+ * - Le sorprese: il patto se il ninnolo vale almeno 8, il baratto se quello che prendi vale più di
+ *   quello che lasci, l'azzardo mai (40 perle non valgono un duello più duro). Il baratto lo
+ *   accettava sempre, perché cedeva un comune per un raro; dalla revisione del passo B (M1) si
+ *   cede un ninnolo qualunque, anche un raro che vale più di quello che arriva.
  * - Le carte nuove escono come per il semplice.
  */
 export const BRAVO: Giocatore = {
@@ -154,7 +151,7 @@ export const BRAVO: Giocatore = {
   },
   accetta(r, so) {
     if (so.s === "patto") return valore(r, { o: "ninnolo", ninnolo: so.ninnolo }) >= 8;
-    return so.s === "baratto";
+    return so.s === "baratto" && valore(r, { o: "ninnolo", ninnolo: so.prendi }) > valore(r, { o: "ninnolo", ninnolo: so.lasci });
   },
   esce: cartaCheEsce,
 };

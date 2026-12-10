@@ -46,7 +46,10 @@ export type Offerta =
   /** Il potenziamento di una carta del mazzo, per questa run (`testoPotenziamento`). */
   | { o: "potenziamento"; carta: string }
   | { o: "ninnolo"; ninnolo: string }
-  /** Il ripiego quando non c'è più niente da offrire: album finito, tutto potenziato e tutti i ninnoli. */
+  /**
+   * Il ripiego quando non c'è più niente da offrire: album finito e tutto potenziato, e dopo
+   * miniboss e boss anche tutti i ninnoli presi (dopo un duello normale non se ne offrono: E3).
+   */
   | { o: "perle"; perle: number };
 
 export interface Merce {
@@ -60,7 +63,7 @@ export interface Merce {
  * è scritto prima. Si può sempre lasciar stare.
  * - patto: prendi il ninnolo, ma il duello dopo è col miniboss (e dà il premio del miniboss). È un
  *   miniboss in più dei tre della mappa, quindi c'è solo finché i maestri bastano a non ripeterne;
- * - baratto: lasci un tuo ninnolo comune e prendi un raro;
+ * - baratto: lasci un tuo ninnolo, comune o raro, e prendi un raro che non hai (uno per uno);
  * - azzardo: prendi delle perle, ma lo sfidante dopo ha il rinforzo di un'isola in più.
  */
 export type Sorpresa =
@@ -363,7 +366,9 @@ function migliore(id: string): boolean {
  * ripiega su un altro, e per ultimo sulle perle: il brief vuole che una carta che non c'è diventi
  * un potenziamento. Con `meglio` (dopo il miniboss e il boss) carte non comuni o rare e ninnoli
  * rari, se ce ne sono; se no quelli normali. Dopo un duello normale `meglio` è falso e il ripiego
- * salta i ninnoli: carta, potenziamento, poi le perle (decisione E3, brief §16).
+ * salta i ninnoli: carta, potenziamento, poi le perle (decisione E3, brief §16). Quindi un ninnolo
+ * si offre solo con `meglio`, e il ramo dei ninnoli comuni dopo un duello normale non c'è più
+ * (revisione del passo B, B1).
  */
 function offerta(r: Run, g: Genere, meglio: boolean, gia: Set<string>): Offerta {
   const ordine: Genere[] = g === "carta" ? ["carta", "potenziamento", "ninnolo"] : g === "potenziamento" ? ["potenziamento", "carta", "ninnolo"] : ["ninnolo", "potenziamento", "carta"];
@@ -377,7 +382,7 @@ function offerta(r: Run, g: Genere, meglio: boolean, gia: Set<string>): Offerta 
       possibili = r.mazzo.filter((id) => !r.potenziate.includes(id) && potenziabile(id)).map((id) => ({ o: "potenziamento", carta: id }));
     } else {
       const liberi = NINNOLI.filter((n) => !r.ninnoli.includes(n.id));
-      const rari = meglio ? liberi.filter((n) => n.rarita === "raro") : liberi.filter((n) => n.rarita === "comune");
+      const rari = liberi.filter((n) => n.rarita === "raro");
       possibili = (rari.length ? rari : liberi).map((n) => ({ o: "ninnolo", ninnolo: n.id }));
     }
     possibili = possibili.filter((o) => !gia.has(chiave(o)));
@@ -544,13 +549,20 @@ function minibossAvanti(r: Run): number {
 /**
  * La sorpresa della tappa, fra quelle che si possono offrire adesso: il patto se c'è un ninnolo da
  * dare (un raro, se ne restano) e se un miniboss in più non costringe a ripeterne uno (i tre della
- * mappa, quelli già fatti e il patto non superano i sei maestri); il baratto se hai un ninnolo
- * comune e ne resta uno raro; l'azzardo sempre.
+ * mappa, quelli già fatti e il patto non superano i sei maestri); il baratto se hai almeno un
+ * ninnolo, comune o raro, e resta un raro che non hai; l'azzardo sempre.
+ *
+ * Il baratto voleva un ninnolo comune: con E3 i comuni non arrivano più dopo i duelli normali, e
+ * il baratto quasi spariva (revisione del passo B, M1). Decisione dell'utente: si lascia un
+ * ninnolo qualunque, scelto dal caso come prima, e resta uno per uno, quindi i ninnoli in mano non
+ * aumentano. Il raro che si prende è uno che non hai: mai un doppione, mai quello che lasci.
+ * Lasciare il Sonaglio non tocca la base cercata: è una scelta del mazzo (`scegliBaseCercata`),
+ * che torna a valere se il Sonaglio torna.
  */
 function sorpresaACaso(r: Run): Sorpresa {
   const liberi = NINNOLI.filter((n) => !r.ninnoli.includes(n.id));
   const rari = liberi.filter((n) => n.rarita === "raro");
-  const miei = r.ninnoli.filter((id) => ninnolo(id).rarita === "comune");
+  const miei = r.ninnoli;
   const possibili: Array<() => Sorpresa> = [() => ({ s: "azzardo", perle: PERLE_AZZARDO })];
   const minibossDellaRun = r.minibossIncontrati + minibossAvanti(r) + (r.patto ? 1 : 0);
   if (liberi.length && minibossDellaRun < r.ordini.miniboss.length) {

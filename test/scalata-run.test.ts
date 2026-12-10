@@ -78,10 +78,11 @@ function portaA(isola: Isola, riga: number, k: number, voluto: string): boolean 
  * Va avanti fino alla prossima tappa del tipo voluto: sceglie fra le prossime una che lo è, se no
  * una da cui ci si arriva, se no la prima; i duelli li vince, delle offerte prende la prima che non
  * è una carta, il mercante lo lascia stare, e le sorprese le accetta solo se `o.accetta` dice sì.
- * Si ferma appena scelta la tappa voluta, o a run finita: chi chiama guarda la fase. Con «fine»,
- * che non è una tappa, gioca la run intera, passando dalle tappe di tipo `o.strada` quando può.
+ * Si ferma appena scelta la tappa voluta, o a run finita: chi chiama guarda la fase. Con `o.prima`
+ * si ferma un passo prima, sulla mappa, con la tappa voluta fra le prossime. Con «fine», che non è
+ * una tappa, gioca la run intera, passando dalle tappe di tipo `o.strada` quando può.
  */
-function finoA(r0: Run, voluto: TipoTappa | "boss" | "fine", o: { strada?: TipoTappa; accetta?: (so: Sorpresa) => boolean } = {}): Run {
+function finoA(r0: Run, voluto: TipoTappa | "boss" | "fine", o: { strada?: TipoTappa; accetta?: (so: Sorpresa) => boolean; prima?: true } = {}): Run {
   let r = r0;
   const verso = voluto === "fine" && o.strada ? o.strada : voluto;
   for (let passi = 0; passi < 100; passi++) {
@@ -93,6 +94,7 @@ function finoA(r0: Run, voluto: TipoTappa | "boss" | "fine", o: { strada?: TipoT
           p.tappe.find((x) => p.riga < RIGHE_PER_ISOLA && portaA(r.isole[p.isola], p.riga, x, verso)) ??
           p.tappe[0];
         const scelta = tipo(r, k);
+        if (scelta === voluto && o.prima) return r;
         r = scegliTappa(r, k);
         if (scelta === voluto) return r;
         break;
@@ -371,7 +373,6 @@ describe("le offerte", () => {
           expect(r.mazzo).toContain(o.carta);
           expect(r.potenziate).not.toContain(o.carta);
         }
-        if (o.o === "ninnolo") expect(ninnolo(o.ninnolo).rarita).toBe("comune");
       }
     }
   });
@@ -394,11 +395,19 @@ describe("le offerte", () => {
     expect(fase(dopo, "offerte").offerte).toEqual([{ o: "perle", perle: PERLE_RIPIEGO }]);
   });
 
-  it("quando non resta niente da offrire, il ripiego sono le perle, una volta sola", () => {
-    const r = finoA(nuovaRun(run(8).mazzo, "favillo", 8), "duello");
-    r.potenziate = [...r.mazzo];
+  it("dopo il boss, coi rari tutti presi, i ninnoli comuni; senza più niente da offrire, le perle una volta sola", () => {
+    // Dove i ninnoli contano: dopo un duello normale non se ne offrono (E3), quindi questo ripiego
+    // si vede dopo il boss (revisione del passo B, B2). L'album è il mazzo, tutto potenziato.
+    const r = finoA(nuovaRun(run(8).mazzo, "favillo", 8), "boss");
+    r.potenziate = r.mazzo.filter(potenziabile);
+    r.ninnoli = NINNOLI.filter((n) => n.rarita === "raro").map((n) => n.id);
+    const comuni = fase(esitoImposto(r, 0), "offerte").offerte;
+    expect(comuni).toHaveLength(3);
+    expect(new Set(comuni.map((o) => JSON.stringify(o))).size).toBe(3);
+    for (const o of comuni) expect(o.o === "ninnolo" && ninnolo(o.ninnolo).rarita).toBe("comune");
     r.ninnoli = NINNOLI.map((n) => n.id);
     const dopo = esitoImposto(r, 0);
+    expect(runValida(dopo)).toBe(true);
     expect(fase(dopo, "offerte").offerte).toEqual([{ o: "perle", perle: PERLE_RIPIEGO }]);
     expect(scegliOfferta(dopo, 0).perle).toBe(dopo.perle + PERLE_RIPIEGO);
   });
@@ -585,14 +594,88 @@ describe("le sorprese", () => {
     }
   });
 
-  it("il baratto: lasci un ninnolo comune, prendi un raro", () => {
-    const r = allaSorpresa("baratto", (x) => ({ ...x, ninnoli: ["alba"] }));
+  let tappeConSorpresa: Array<{ r: Run; k: number }> | undefined;
+  /**
+   * Le tappe con una sorpresa dei semi da 1 a 60, un passo prima di entrarci: la run sulla mappa e
+   * l'indice della tappa. Chi chiama mette i ninnoli che vuole e ci entra, così le offerte prese
+   * per strada (il boss dà un ninnolo raro) non cambiano quelli in mano. Si calcolano una volta
+   * (le mosse non cambiano la run che ricevono); `daCapo` le rifà dai semi.
+   */
+  function primaDelleSorprese(daCapo = false): Array<{ r: Run; k: number }> {
+    if (tappeConSorpresa && !daCapo) return tappeConSorpresa;
+    const tappe: Array<{ r: Run; k: number }> = [];
+    for (let seme = 1; seme <= 60; seme++) {
+      const r = finoA(run(seme), "sorpresa", { prima: true });
+      if (r.fase.f !== "mappa") continue;
+      tappe.push({ r, k: prossimeTappe(r).tappe.find((x) => tipo(r, x) === "sorpresa")! });
+    }
+    return (tappeConSorpresa = tappe);
+  }
+  /** La sorpresa che si trova entrando con i ninnoli `ninnoli` in mano. */
+  const conNinnoli = (t: { r: Run; k: number }, ninnoli: string[]) => scegliTappa({ ...t.r, ninnoli: [...ninnoli] }, t.k);
+  /** La prima sorpresa che è un baratto, entrando con i ninnoli `ninnoli`. */
+  function baratto(ninnoli: string[], tappe = primaDelleSorprese()): Run {
+    for (const t of tappe) {
+      const r = conNinnoli(t, ninnoli);
+      if (fase(r, "sorpresa").sorpresa.s === "baratto") return r;
+    }
+    throw new Error("Nessun baratto.");
+  }
+  const RARI = NINNOLI.filter((n) => n.rarita === "raro").map((n) => n.id);
+
+  it("il baratto: lasci un ninnolo qualunque, anche il tuo solo raro, e prendi un raro che non hai (M1)", () => {
+    // Revisione del passo B (M1): il baratto voleva un ninnolo comune, e con E3 i comuni non
+    // arrivano più dopo i duelli normali. Ora si lascia un ninnolo qualunque, uno per uno.
+    const r = baratto(["stendardo"]);
     const so = fase(r, "sorpresa").sorpresa as { s: "baratto"; lasci: string; prendi: string };
-    expect(r.ninnoli).toContain(so.lasci);
-    expect(ninnolo(so.lasci).rarita).toBe("comune");
+    expect(so.lasci).toBe("stendardo");
     expect(ninnolo(so.prendi).rarita).toBe("raro");
+    expect(so.prendi).not.toBe(so.lasci);
     const dopo = rispondiSorpresa(r, true);
-    expect(dopo.ninnoli).toEqual(r.ninnoli.map((id) => (id === so.lasci ? so.prendi : id)));
+    expect(dopo.ninnoli).toEqual([so.prendi]);
+    expect(runValida(dopo)).toBe(true);
+    // Con più ninnoli, comuni e rari: lasci uno dei tuoi, il raro è uno che non hai, e i ninnoli
+    // restano quanti erano.
+    const mano = ["alba", "corteccia", "tipo-brace"];
+    const r2 = baratto(mano);
+    const so2 = fase(r2, "sorpresa").sorpresa as { s: "baratto"; lasci: string; prendi: string };
+    expect(mano).toContain(so2.lasci);
+    expect(mano).not.toContain(so2.prendi);
+    expect(ninnolo(so2.prendi).rarita).toBe("raro");
+    const dopo2 = rispondiSorpresa(r2, true);
+    expect(dopo2.ninnoli).toHaveLength(mano.length);
+    expect(dopo2.ninnoli).toEqual(mano.map((id) => (id === so2.lasci ? so2.prendi : id)));
+    expect(new Set(dopo2.ninnoli).size).toBe(mano.length);
+    // Lo stesso seme, la stessa sorpresa: rifatte dai semi, con altre run nel mezzo.
+    expect(baratto(mano, primaDelleSorprese(true))).toEqual(r2);
+  });
+
+  it("il baratto non si offre senza ninnoli, né quando i rari li hai tutti", () => {
+    const tappe = primaDelleSorprese();
+    expect(tappe.length).toBeGreaterThan(20);
+    let baratti = 0;
+    for (const t of tappe) {
+      expect(fase(conNinnoli(t, []), "sorpresa").sorpresa.s).not.toBe("baratto");
+      expect(fase(conNinnoli(t, RARI), "sorpresa").sorpresa.s).not.toBe("baratto");
+      expect(fase(conNinnoli(t, [...RARI, "alba", "sandali"]), "sorpresa").sorpresa.s).not.toBe("baratto");
+      if (fase(conNinnoli(t, ["sandali"]), "sorpresa").sorpresa.s === "baratto") baratti++;
+    }
+    // Con un ninnolo in mano e i rari da prendere, invece, il baratto esce.
+    expect(baratti).toBeGreaterThan(0);
+  });
+
+  it("lasciare il Sonaglio non tocca la base cercata: il duello dopo non la cerca, e torna col Sonaglio", () => {
+    const r0 = baratto(["sonaglio"]);
+    const altra = r0.mazzo.find((id) => eBase(id) && id !== r0.compagno)!;
+    const r = scegliBaseCercata(r0, altra);
+    expect(fase(r, "sorpresa").sorpresa).toMatchObject({ s: "baratto", lasci: "sonaglio" });
+    const dopo = rispondiSorpresa(r, true);
+    expect(dopo.ninnoli).not.toContain("sonaglio");
+    expect(dopo.baseCercata).toBe(altra);
+    expect(runValida(dopo)).toBe(true);
+    expect(fase(finoA(dopo, "duello"), "duello").stato.modifiche![0].cercaBase).toBeUndefined();
+    const ancora = finoA({ ...dopo, ninnoli: [...dopo.ninnoli, "sonaglio"] }, "duello");
+    expect(fase(ancora, "duello").stato.modifiche![0].cercaBase).toBe(altra);
   });
 
   it("l'azzardo: le perle subito, e lo sfidante dopo ha il rinforzo di un'isola in più", () => {
@@ -705,19 +788,34 @@ describe("la fine della run", () => {
 });
 
 describe("il caso e il salvataggio", () => {
-  it("tutta la run viene dal suo seme: stesse scelte, stessa run", () => {
-    expect(finoA(run(9), "fine")).toEqual(finoA(run(9), "fine"));
-    expect(finoA(run(9), "fine")).not.toEqual(finoA(run(10), "fine"));
+  it("tutta la run viene dal suo seme: stesse scelte, stessa run, anche con altre run nel mezzo", () => {
+    // Revisione del passo B (A1): `ordiniDellaRun` mescolava sul posto l'elenco dei maestri della
+    // prima isola, una costante del modulo, quindi ogni run cambiava la successiva. Lo stesso seme,
+    // chiamato due volte di fila, dava un altro primo miniboss: il vecchio test qui sotto passava
+    // solo perché col seme 9 i due mescolamenti cadevano sullo stesso maestro.
+    for (let seme = 1; seme <= 20; seme++) {
+      const a = run(seme);
+      const b = run(seme);
+      expect(b.ordini, `seme ${seme}`).toEqual(a.ordini);
+      expect(b, `seme ${seme}`).toEqual(a);
+    }
+    // Giocata fino in fondo, e con altre run in mezzo: la stessa.
+    const prima = finoA(run(9), "fine");
+    for (let seme = 100; seme < 110; seme++) run(seme);
+    expect(finoA(run(9), "fine")).toEqual(prima);
+    expect(finoA(run(10), "fine")).not.toEqual(prima);
   });
 
   it("la run sta nella partita: passa da JSON col duello in corso, e il duello riparte identico", () => {
-    const p0 = { ...scegliMazzoIniziale(nuovaPartita(7), "ondina"), vittorie: { aurelio: 1 } };
+    // Il seme 4 e non il 7 di prima: col mazzo del passo B, col 7 lo sfidante vinceva al secondo
+    // turno, e il test si fermava dopo un'azione sola (revisione del passo B, B3). Col 4 il duello
+    // dura 13 turni.
+    const p0 = { ...scegliMazzoIniziale(nuovaPartita(4), "ondina"), vittorie: { aurelio: 1 } };
     let p = iniziaScalata(p0, "ondina");
     let r = finoA(p.scalata!, "duello");
     const sf = fase(r, "duello").sfidante;
-    // A metà del duello: il primo turno, poi si salva. Non di più: con questo seme lo sfidante
-    // vince al secondo turno (dal passo B, che ha cambiato il mazzo con cui comincia la run).
-    r = aggiornaDuello(r, giocaDuello(fase(r, "duello").stato, sf, 2, 1));
+    // A metà del duello: tre azioni, poi si salva.
+    r = aggiornaDuello(r, giocaDuello(fase(r, "duello").stato, sf, 2, 3));
     expect(fase(r, "duello").stato.fase).not.toBe("fine");
     expect(fase(r, "duello").stato.registro.length).toBeGreaterThan(0);
     p = salvaScalata(p, r);
@@ -976,9 +1074,10 @@ describe("i giocatori automatici delle misure (passo B)", () => {
   // Le misure del §9 (`scripts/misure-scalata.ts`) giocano migliaia di run con questi giocatori; qui
   // solo poche, per sapere che arrivano in fondo e che a ogni passo la run resta valida: mappa,
   // offerte, banco, sorprese e duello. Le quote non si guardano: con sei run non vogliono dire niente.
-  it("sei run, tre per giocatore, arrivano in fondo e restano valide a ogni passo", () => {
+  it("sei run, tre per giocatore, arrivano in fondo e restano valide a ogni passo, anche a metà duello", () => {
     const basi = basiDellAlbum(ALBUM_INIZIALE);
     let passi = 0;
+    let aMeta = 0;
     for (const [k, g] of [SEMPLICE, SEMPLICE, SEMPLICE, BRAVO, BRAVO, BRAVO].entries()) {
       const r = giocaRun(g, ALBUM_INIZIALE, basi[(k * 5) % basi.length], 11 + k * 7919, {
         passo(r) {
@@ -986,10 +1085,26 @@ describe("i giocatori automatici delle misure (passo B)", () => {
           expect(runValida(r), `${g.nome}, run ${k}, fase ${r.fase.f}`).toBe(true);
           expect(problemiMazzo(r.mazzo)).toEqual([]);
         },
+        // `passo` vede il duello solo all'inizio, perché `giocaRun` lo gioca in un colpo solo
+        // (revisione del passo B, B4). Qui lo si rigioca dall'inizio fino a metà: il duello è
+        // deterministico, quindi lo stato è quello che il giocatore ha attraversato. Un passo di
+        // `giocaDuello` è un turno intero o una promozione, quindi metà dei turni è metà duello o
+        // poco prima. La run con quello stato, salvata come dopo ogni azione, deve restare valida
+        // anche passando da JSON.
+        duello(r, s) {
+          const { stato, sfidante } = fase(r, "duello");
+          const meta = giocaDuello(stato, sfidante, 2, Math.max(1, Math.floor(s.turno / 2)));
+          if (meta.fase === "fine") return;
+          aMeta++;
+          const salvata = aggiornaDuello(r, meta);
+          expect(runValida(salvata), `${g.nome}, run ${k}, a metà duello con ${sfidante.id}`).toBe(true);
+          expect(runValida(JSON.parse(JSON.stringify(salvata)))).toBe(true);
+        },
       });
       expect(fase(r, "fine").f).toBe("fine");
       expect(r.diario.length).toBeGreaterThan(0);
     }
     expect(passi).toBeGreaterThan(30);
+    expect(aMeta).toBeGreaterThan(20);
   });
 });

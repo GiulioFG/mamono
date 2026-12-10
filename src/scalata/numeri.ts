@@ -43,8 +43,10 @@ export const DUELLI_PER_RUN = { minimo: 8, massimo: 10 } as const;
  * lasciano il posto a Tamburo, Esca, Zaino e Sabbia: è la leva che sposta di più, circa 7 punti
  * sui normali, 9 sui miniboss e 13 sui boss (brief §16, passo B). Nebbia e Vento nuovo restano
  * soltanto premi della run; i quattro usciti restano nell'album e tornano con le offerte.
+ * `readonly`, come gli elenchi di `sfidanti.ts`: lo condividono tutte le run, e `tsc` rifiuta di
+ * passarlo a chi lo cambia sul posto, come `mescola` (revisione del passo B, A1).
  */
-export const AIUTI_DEL_MAZZO = ["taccuino", "borraccia", "bussola", "fischietto", "rete", "fionda", "ricordo", "scudo", "seme", "fonte", "tamburo", "esca", "zaino", "sabbia"];
+export const AIUTI_DEL_MAZZO: readonly string[] = ["taccuino", "borraccia", "bussola", "fischietto", "rete", "fionda", "ricordo", "scudo", "seme", "fonte", "tamburo", "esca", "zaino", "sabbia"];
 
 // ── Gli sfidanti ───────────────────────────────────────────────────────────────────────────────
 
@@ -56,7 +58,8 @@ export const AIUTI_DEL_MAZZO = ["taccuino", "borraccia", "bussola", "fischietto"
  * membro da un maestro. Il passo B l'ha lasciato a 2, ma ha misurato che non basta: il mazzo della
  * run cresce più in fretta degli sfidanti, e la terza isola è la più facile (miniboss e boss vinti
  * il 90% delle volte, contro il 58–65% della prima). Anche dopo E3, senza ninnoli dopo i duelli
- * normali, la terza isola li dà vinti l'84–91% delle volte contro il 57–59% della prima. Alzarlo,
+ * normali, la terza isola li dà vinti l'86–90% delle volte contro il 57–61% della prima (le due
+ * letture rifatte dopo la revisione del passo B). Alzarlo,
  * anche a sei carte dalla seconda isola, non abbassa la terza isola oltre il rumore: le misure sono
  * nel brief (§16, decisioni E2 ed E3).
  */
@@ -72,8 +75,10 @@ export const RINFORZO_PER_ISOLA = 2;
  */
 export const PERLE: Record<"duello" | "miniboss" | "boss", number> = { duello: 15, miniboss: 25, boss: 40 };
 /**
- * Le perle che si prendono quando un'offerta non trova niente da offrire (album finito, tutto
- * potenziato, tutti i ninnoli presi). Mezza carta comune: un ripiego, non un premio.
+ * Le perle che si prendono quando un'offerta non trova niente da offrire: album finito e tutto
+ * potenziato, e dopo miniboss e boss anche tutti i ninnoli presi. Dopo un duello normale i ninnoli
+ * non contano, perché lì non se ne offrono (decisione E3, brief §16). Mezza carta comune: un
+ * ripiego, non un premio.
  */
 export const PERLE_RIPIEGO = 10;
 

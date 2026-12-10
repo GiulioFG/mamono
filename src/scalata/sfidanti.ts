@@ -33,10 +33,14 @@ export interface Sfidante {
   variante?: true;
 }
 
-/** I membri delle palestre: livello 1, gli sfidanti dei duelli normali. */
-export const MEMBRI = AVVERSARI.filter((a) => a.livello === 1).map((a) => a.id);
+/**
+ * I membri delle palestre: livello 1, gli sfidanti dei duelli normali. Come le altre costanti di
+ * questo file, `readonly`: `mescola` mescola sul posto, e su un elenco del modulo ogni run
+ * cambierebbe la successiva (revisione del passo B, A1). `tsc` rifiuta di passargliele.
+ */
+export const MEMBRI: readonly string[] = AVVERSARI.filter((a) => a.livello === 1).map((a) => a.id);
 /** I boss possibili: i tre campioni e Nico, i campioni delle quattro regioni. */
-export const BOSS = REGIONI.map((r) => r.campione);
+export const BOSS: readonly string[] = REGIONI.map((r) => r.campione);
 
 /** L'ordine in cui la run incontrerà gli sfidanti, deciso all'inizio col caso della run. */
 export interface Ordini {
@@ -57,38 +61,43 @@ export interface Ordini {
  * altri tre (passo B, 200 duelli per maestro, coi loro mazzi e il loro livello 2 come
  * nell'avventura). Il miniboss della prima isola è il duello dove finiscono più run: con tutti e
  * sei in fila il giocatore automatico ne vinceva il 57% e ci finivano 406 run su 1200, con questi
- * tre ne vince il 61–65% e ci finiscono 334–377 run (due letture da 1200 su semi diversi). Gli
- * altri tre restano, dalla seconda isola in poi.
+ * tre il 61–65% e 334–377 run. Con E3, che dopo i duelli normali non dà più ninnoli, ne vince il
+ * 59–61% e ci finiscono 372–396 run (due letture da 1200 su semi diversi, rifatte dopo la
+ * revisione del passo B; brief §16). Gli altri tre restano, dalla seconda isola in poi.
  */
-const MAESTRI_DELLA_PRIMA_ISOLA = ["marina", "corvina", "ardesio"];
+const MAESTRI_DELLA_PRIMA_ISOLA: readonly string[] = ["marina", "corvina", "ardesio"];
 
 /**
  * Gli ordini di una run nuova, col caso della run: `isole` boss diversi, e maestri e membri
  * mescolati tutti, col primo maestro fra i `MAESTRI_DELLA_PRIMA_ISOLA`. Consuma il caso, quindi
  * conta dove `nuovaRun` la chiama: spostarla cambierebbe la run che esce da ogni seme (non quelle
- * già salvate, che gli ordini li tengono dentro).
+ * già salvate, che gli ordini li tengono dentro). Mescola sempre copie: fino alla revisione del
+ * passo B i maestri della prima isola si mescolavano sul posto, e lo stesso seme non dava più la
+ * stessa run nello stesso processo (A1).
  */
 export function ordiniDellaRun(caso: ConSeme, isole: number): Ordini {
   const boss = mescola(caso, [...BOSS]).slice(0, isole);
-  const primo = mescola(caso, MAESTRI_DELLA_PRIMA_ISOLA)[0];
+  const primo = mescola(caso, [...MAESTRI_DELLA_PRIMA_ISOLA])[0];
   const miniboss = [primo, ...mescola(caso, MAESTRI.map((a) => a.id).filter((id) => id !== primo))];
   return { boss, miniboss, membri: mescola(caso, [...MEMBRI]) };
 }
 
 /**
  * Gli aiuti che il rinforzo toglie, dal primo al più utile: i comuni e i non comuni che servono di
- * meno a chi gioca automatico. L'ordine è fisso, quindi il rinforzo non dipende dal caso.
+ * meno a chi gioca automatico. L'ordine è fisso, quindi il rinforzo non dipende dal caso. Lo usano
+ * anche i giocatori automatici delle misure (`test/scalata-giocatori.ts`): una carta nuova prende
+ * il posto del primo che il mazzo ha.
  */
-const DA_TOGLIERE = ["ancora", "lente", "erbe", "amuleto", "ricordo", "fischietto", "bussola", "taccuino", "rete", "fionda", "seme", "borraccia", "scudo", "fonte"];
+export const DA_TOGLIERE: readonly string[] = ["ancora", "lente", "erbe", "amuleto", "ricordo", "fischietto", "bussola", "taccuino", "rete", "fionda", "seme", "borraccia", "scudo", "fonte"];
 /**
  * Gli aiuti che il rinforzo mette, dal più forte: Tamburo ed Esca sono quelli misurati il 06/12 a
  * 6–7 punti di vittorie (`avventura/avversari.ts`), poi i rari che rallentano e pescano. Dopo gli
  * aiuti, la leggendaria del tipo principale (che non conta come base: il mazzo non perde basi).
  */
-const DA_METTERE = ["tamburo", "esca", "sabbia", "zaino", "nebbia", "vento-nuovo"];
+const DA_METTERE: readonly string[] = ["tamburo", "esca", "sabbia", "zaino", "nebbia", "vento-nuovo"];
 
 /** Le leggendarie, per tipo. */
-const LEGGENDARIE = ID_CARTE.filter((id) => carta(id).genere === "creatura" && !eBase(id));
+const LEGGENDARIE: readonly string[] = ID_CARTE.filter((id) => carta(id).genere === "creatura" && !eBase(id));
 
 /**
  * Il mazzo rinforzato: `quante` carte deboli prese da `DA_TOGLIERE` (fra quelle che il mazzo ha)
