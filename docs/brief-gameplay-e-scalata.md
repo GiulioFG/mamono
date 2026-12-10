@@ -3858,3 +3858,258 @@ perché le schermate stanno tutte in `scalata.ts`:
 - **La fase 6.** «Si apre la Quota dopo» non c'è ancora. La run ha già `quota: 0` e il diario,
   quello che leggeranno le Quote, la Maestria e il diario. Le Quote si prendono anche la curva
   degli sfidanti (sopra).
+
+## 17. Cosa è cambiato strada facendo (fase 6)
+
+*Il passo A della fase 6, del 10/12/2026: Quote, Maestria, diario e Scalata del giorno del §8.2–8.4,
+senza schermo. Tutto si gioca e si riscuote da codice. Le regole e i numeri del duello non cambiano:
+le impronte senza modifiche danno gli hash di main, e la guardia del registro è verde con lo stesso
+hash. La Spedizione nemmeno (`git diff main` su `src/dati` e `src/motore` vuoto). Alla Quota 0 la
+run è quella di main: stesse run, stessi duelli, stesse misure (sotto, «Le misure»). Dove il §8
+lasciava una scelta l'ho fatta io, e le trovi tutte in «Le scelte fatte al posto tuo». Le misure
+alle Quote 0, 3, 6 e 10 ci sono, più la 4 e la 5: la Quota 10 vince meno di una run su 50, come
+vuole il §9, ma la scala è ripida, e il salto è alla 4 e alla 6. La taratura non l'ho fatta: è il
+passo B. Lo schermo è il passo C.*
+
+### Passo A: Quote, Maestria, diario e Scalata del giorno
+
+**Dove sta.** Quattro file nuovi in `src/scalata/`, tutti di funzioni pure come il resto:
+
+- `quote.ts`: le regole di ogni Quota (`regoleDellaQuota`) e le loro frasi (`QUOTE`).
+- `diario.ts`: la pagina del diario di ogni compagno.
+- `maestria.ts`: i punti, i livelli e i premi della Maestria.
+- `giorno.ts`: il giorno, il suo compagno e il record della Scalata del giorno.
+
+Cambiano anche `run.ts` (la Quota della run, le imprese e i punti di ogni duello, la run del
+giorno), `mappa.ts` (il secondo miniboss, l'isola sola), `scalata.ts` (inizio e riscossione) e
+`numeri.ts`, dove ogni numero nuovo ha il suo perché. In `avventura/partita.ts` ci sono quattro
+campi nuovi: `quotaAperta`, `diario`, `maestria` e `scalataDelGiorno`.
+
+**Le Quote** (`quote.ts`). La Quota si sceglie all'inizio della run (`iniziaScalata(p, compagno,
+quota)`), fino alla più alta aperta, ed è fissa fino alla fine. Vincere alla Quota N apre la N+1,
+fino alla 10 (`quotaApertaDopo`); perdere non chiude niente. Le regole si sommano, e
+`regoleDellaQuota` le dà già sommate, così la run legge un valore invece di confrontare numeri:
+
+| Quota | Regola in più | Come |
+|---|---|---|
+| 1 | gli sfidanti partono con 2 mana | `manaPrimoTurno` nelle modifiche del loro lato |
+| 2 | dopo i duelli normali scegli 1 fra 2 | la carta e il potenziamento, senza la terza a caso |
+| 3 | gli sfidanti hanno 10 PV in più | `pvBasi` e `pvEvolute`: basi, leggendarie, evolute e risvegliate |
+| 4 | un miniboss in più per isola | la riga dei duelli normali diventa una seconda riga del miniboss |
+| 5 | il mercante costa la metà in più | ×1,5, arrotondato per eccesso a 5 perle |
+| 6 | tutti gli sfidanti al livello 3 | membri e maestri compresi |
+| 7 | i boss hanno un ninnolo | uno a boss, deciso all'inizio della run |
+| 8 | 20 PV in più invece di 10 | come la 3 |
+| 9 | veterani al massimo a 2 stelle | il tetto di `aggiungiStelle` |
+| 10 | il boss finale ha due ninnoli | i due che restano dei quattro |
+
+Le regole fisse del tuo lato non cambiano: 20 carte, 3 premi, evoluzione 2 / 4 / 6. Alla Quota 0
+`regoleDellaQuota` dà i valori di prima e `modificheSfidante` un oggetto vuoto, esattamente quello
+che il duello riceveva nella fase 5; e la run consuma il caso come prima (i ninnoli dei boss si
+tirano dopo gli ordini e solo dalla Quota 7). Un test tiene l'impronta di quattro run giocate
+davvero alla Quota 0, e una run per ogni Quota controlla la sua regola.
+
+**Il diario** (`diario.ts`, `Partita.diario`). Una pagina per compagno:
+- la Quota più alta a cui hai vinto con lui;
+- la run vinta più veloce, coi meno turni contati in tutti i duelli, pareggi compresi;
+- il colpo più forte del compagno;
+- i suoi KO.
+
+Colpo e KO si leggono dal registro di ogni duello che la run chiude (vinto, perso o pari) e si
+raccolgono in `Run.imprese`: il duello e le righe del diario della run non cambiano. Il colpo è
+il danno di un attacco del compagno all'attiva dell'avversario; i KO sono quelli fatti con un
+attacco, come per le stelle dei veterani. La pagina si aggiorna quando la run si riscuote: colpo
+e KO sempre, Quota e run veloce solo se l'hai vinta.
+
+**La Maestria** (`maestria.ts`, `Partita.maestria`). I punti sono quelli del §8.3, alla lettera:
+3 al compagno per un duello vinto e 1 per uno perso, 1 a ogni altra base del mazzo di quel momento
+per un duello vinto; un pareggio non ne dà. La run li raccoglie a ogni duello chiuso
+(`Run.puntiMaestria`), la partita li somma quando la riscuote, anche persa o abbandonata. I
+livelli vanno da 0 a 5 (`SOGLIE_MAESTRIA`: 0, 10, 30, 70, 150, 300 punti). I premi sono dati da
+mostrare (`premiDelLivello`): cornice di bronzo, il titolo «Amico di <nome>», cornice d'argento,
+il dorso `maestria-<base>`, cornice d'oro. Il livello 5 dà anche la cromatica della base, che
+diventa quella mostrata se la base si mostrava normale; se ce l'hai già, `CONCHIGLIE_MAESTRIA`
+(150, il prezzo di un Abisso).
+
+**La Scalata del giorno** (`giorno.ts`, `nuovaRunDelGiorno`). Una run di un'isola sola, uguale per
+tutto il giorno.
+- Dalla data vengono il compagno (fra tutte le 18 basi del gioco, lo stesso per tutti), la mappa
+  e gli sfidanti. Le ricompense escono poi dallo stesso caso, quindi due tentativi con le stesse
+  scelte vedono le stesse offerte. Ogni cosa del giorno ha il suo seme (`semeDelGiorno(giorno,
+  cosa)`, FNV-1a come le sfide del giorno): il compagno non dipende dalla mappa, e la mappa non
+  dipende dal tuo album.
+- I mescolamenti dei duelli no: il seme di ogni duello viene da un dado suo (`Run.dadoDuelli`),
+  che la partita tira a ogni tentativo.
+- Il compagno che non hai entra nell'album in prestito (`Run.prestato`).
+- La data è sempre un parametro, «AAAA-MM-GG» come la scrive `oggi`: il motore non guarda
+  l'orologio.
+- La partita la tiene in un posto suo, `Partita.scalataDelGiorno`, accanto alla run normale:
+  giorno, tentativi, record, premio già dato, run in corso. Le funzioni sono
+  `iniziaScalataDelGiorno`, `salvaScalataDelGiorno`, `riscuotiScalataDelGiorno`,
+  `abbandonaScalataDelGiorno` e `scalataDiOggi`, la vista per lo schermo.
+- Il record: prima chi vince, poi chi vince più duelli, poi chi ci mette meno turni
+  (`recordMigliore`). La prima vittoria del giorno dà `CONCHIGLIE_GIORNO`.
+
+Per l'isola sola, `run.ts` legge il numero delle isole dalla run (`r.isole.length`) invece di
+`ISOLE`, e `generaMappa` accetta `isole` e i limiti dei duelli. Senza le due opzioni il caso si
+consuma come prima, tentativo per tentativo.
+
+**La riscossione, una volta sola.** `riscuotiScalata` e `abbandonaScalata` aggiornano Quota aperta,
+diario e Maestria, e restituiscono, oltre a Conchiglie e busta, quello che serve al riepilogo del
+passo C: `quotaNuova` (la Quota aperta dalla run, o null) e `saliti` (le basi salite di livello,
+con la cromatica se è arrivata). La partita che esce non ha più la run, quindi una seconda
+riscossione lancia invece di contare di nuovo; la partita che entra non cambia, quindi riscuoterla
+di nuovo dà la stessa riscossa, non il doppio. Lo stesso vale per la Scalata del giorno, che si
+riscuote nel suo posto e non tocca la run normale.
+
+**I salvataggi.** Un salvataggio di prima si legge con Quota aperta 0, diario e Maestria vuoti e
+nessuna Scalata del giorno. Una run della fase 5 resta valida e si gioca uguale: le mancano solo
+imprese e punti, quindi i duelli già fatti non contano per diario e Maestria. Un diario rovinato
+perde le pagine rovinate; una Scalata del giorno rovinata si perde tutta; una run del giorno
+rovinata, o di un altro giorno, si perde da sola e il record resta. `runValida` controlla la
+Quota, i miniboss della mappa, le stelle, i ninnoli dei boss, imprese e punti, e i campi del
+giorno: tutti assenti in una run normale, tutti a posto in una run del giorno.
+
+**Lo script delle misure.** `node scripts/misure-scalata.ts … quota=<n>` gioca le run alla Quota
+n. Le bande del §9 per ruolo valgono alla Quota 0, e solo lì danno FUORI; alle altre si stampano
+accanto, per confronto. Alla Quota 10 la soglia è «meno di una run su 50». Mazzo vuoto e duello
+più lungo valgono a ogni Quota, perché sono regole del duello. Una riga nuova dice i punti di
+Maestria del compagno a run, e quante run con lo stesso compagno servono per ogni livello.
+
+### Le scelte fatte al posto tuo
+
+- **Quota 1: 2 mana al primo turno degli sfidanti**, come l'Alba.
+- **Quota 2: 1 fra 2 solo dopo i duelli normali.** Miniboss e boss restano a 3. Le due offerte
+  sono la carta e il potenziamento; la terza, quella a caso fra i due, sparisce, e quindi non
+  consuma il caso.
+- **Quote 3 e 8: i PV in più valgono per ogni creatura degli sfidanti**, basi, leggendarie,
+  evolute e risvegliate.
+- **Quota 4: la riga dei duelli normali diventa una seconda riga del miniboss.** Le battaglie
+  restano fra 8 e 10 (9 o 10: i duelli normali vengono solo dalle tappe fuori posto della riga di
+  sosta), la prima isola comincia col miniboss invece che con un duello normale, e i sei miniboss
+  della mappa sono tutti diversi. Di conseguenza dalla Quota 4 il patto non esce più: il settimo
+  miniboss sarebbe una ripetizione, e la regola del passo A (D1) lo esclude già, senza codice
+  nuovo. Una sorpresa può portare a un miniboss: l'azzardo vale anche lì, il baratto è immediato.
+- **Quota 5: i prezzi si arrotondano per eccesso a 5 perle**: 30, 45, 70 per le carte comuni, non
+  comuni e rare, 45 il potenziamento, 60 e 105 i ninnoli.
+- **Quota 6: tutti gli sfidanti al livello 3**, membri compresi. Costa tempo: sotto, nelle misure.
+- **Quote 7 e 10: i ninnoli dei boss sono quattro**: Stendardo, Scorza, Corteccia e Sandali.
+  Restano fuori l'Alba (gli sfidanti hanno già 2 mana dalla Quota 1), il Sonaglio e i due del
+  compagno (lo sfidante non ha un compagno), e quelli per tipo (i boss hanno due tipi, e uno solo
+  varrebbe a metà). Si tirano col caso della run, dopo gli ordini, senza ripetizioni.
+- **Il giocatore automatico delle misure** entra dal mercante quando ha le perle della cosa più
+  economica, e dalla Quota 5 quella soglia sale col rincaro (30 invece di 20): senza, entrerebbe
+  per uscire a mani vuote.
+- **Il diario.**
+  - La Quota più alta e la run più veloce sono di run vinte.
+  - La run più veloce conta i turni di tutti i duelli, pareggi compresi; a pari turni resta la
+    prima.
+  - Colpo e KO sono solo del compagno, in tutte le sue forme, e vengono da tutti i duelli chiusi,
+    anche da run perse o abbandonate. Un duello lasciato a metà non conta.
+  - La Scalata del giorno non scrive nel diario: non è una run col tuo compagno.
+- **La Maestria.**
+  - Le soglie sono 0, 10, 30, 70, 150, 300: valori di partenza, da rivedere col passo B.
+  - Il titolo è «Amico di <nome>», il dorso `maestria-<base>` (l'immagine è da fare).
+  - Se la cromatica ce l'hai già, 150 Conchiglie.
+  - I punti arrivano alla riscossione, anche da una run persa o abbandonata.
+- **La Scalata del giorno.**
+  - L'isola è la prima: niente rinforzo, si comincia con un duello normale, poi miniboss, una
+    sosta e il boss, 3 o 4 duelli in tutto (`DUELLI_DEL_GIORNO`).
+  - È sempre alla Quota 0.
+  - Il compagno viene da tutte le 18 basi del gioco, non dal tuo album: è lo stesso per tutti.
+  - Il mazzo viene da un seme suo della data e dalla tua collezione: è lo stesso a ogni tentativo
+    finché la collezione non cambia, ma non è lo stesso per tutti.
+  - Non dà Conchiglie per i duelli né la busta, perché si riprova quante volte vuoi. Il premio
+    piccolo della prima vittoria è di 50 Conchiglie, quanto due rivincite dell'avventura.
+  - Abbandonare conta come un tentativo, col record dei duelli già vinti.
+  - La Maestria conta solo il primo tentativo, e il compagno prestato non prende punti; le altre
+    basi del mazzo, che sono tue, sì.
+  - Una run del giorno alla volta, accanto a una run normale. Vale per il giorno in cui è
+    cominciata: finita dopo mezzanotte, si riscuote per quel giorno. Il primo tentativo di un
+    giorno nuovo azzera tentativi, record e premio.
+  - Si apre insieme alla Scalata, dopo il primo campione.
+
+### Le misure
+
+- **I test.** Su main erano 710; adesso 781, in 26–32 s. Sono nuovi `scalata-quote.test.ts` (18),
+  `scalata-diario.test.ts` (10), `scalata-maestria.test.ts` (10), `scalata-giorno.test.ts` (26) e
+  `scalata-riscossione.test.ts` (7). Nessuna soglia allentata, nessun `.skip`. `tsc` è pulito, e
+  anche la build. `git diff main -- src/dati src/motore` è vuoto.
+- **Le impronte** danno gli hash di main, e la guardia del registro (`scalata-duello.test.ts`) è
+  verde con lo stesso hash.
+  - `impronta.mjs`: 200 duelli `9d1dad2c…`/`dfee2064…`, 1000 `aa1a04fc…`/`3e7ca38f…`.
+  - `impronta-rev3.mjs`: 300 duelli seme 424242 `6be1dbd3…`/`14100352…`; 1000 seme 31337
+    `ae531d4c…`/`b54f8952…`; 40 al livello 3 pieno seme 99 `ef270eeb…`/`a631b7a9…`.
+- **La Quota 0 è main.**
+  - 400 run dei due giocatori automatici, giocate da main e dal ramo: stessi diari (`69f4ab91…`),
+    stesse run (`9d257b58…`), stessi duelli (`227fd0d3…`).
+  - Lo script, `semplice 40 veloce` e `semplice 240`, stampa le stesse righe di main, numero per
+    numero; cambiano solo i tempi, e c'è la riga nuova della Maestria.
+- **Le Quote.** 1200 run del giocatore semplice per Quota (`semplice 240 quota=<n>`), album dei tre
+  mazzi iniziali, livello 3 del gioco. Le Quote 4 e 5 non erano chieste: le ho misurate per capire
+  dove sta il salto. Fra parentesi i duelli, dove sono pochi.
+
+  | Quota | Run vinte | Miniboss | Boss | Normali, isola 1 | Normali, isole 2–3 | Maestria del compagno |
+  |---|---|---|---|---|---|---|
+  | 0 | 10,8% (130) | 67,3% | 66,0% | 80,0% | 95,3% | 8,3 a run |
+  | 3 | 4,4% (53) | 55,4% | 56,2% | 73,4% | 91,7% | 6,3 |
+  | 4 | 2,4% (29) | 50,9% | 55,5% | 82,6% (23) | 75,0% (8) | 4,1 |
+  | 5 | 2,8% (34) | 51,3% | 60,7% | 80,6% (31) | 4 su 7 | 4,3 |
+  | 6 | 0,5% (6) | 30,6% | 60,4% (134) | 5 su 14 | 2 su 2 | 2,5 |
+  | 10 | 0,2% (2) | 26,4% | 40,4% (99) | 4 su 14 | 0 su 1 | 2,1 |
+
+  - **Alla Quota 10 la soglia del §9 tiene**: 2 run vinte su 1200, contro «meno di una su 50».
+  - **La Quota 0 resta fuori banda sui miniboss** (67,3%), come in main: è la stessa misura.
+  - **Il salto sta alla 4 e alla 6.** Dalla Quota 4 la prima isola comincia col miniboss e ne ha
+    due, e i duelli normali quasi spariscono (le ultime due colonne). Nove run su dieci finiscono a
+    un miniboss della prima isola: 931 su 1200 alla Quota 4, 1081 alla 6, 1100 alla 10. Alla 6,
+    col livello 3 per tutti, i miniboss scendono dal 51 al 31%. Dalla 6 in su le run vinte sono
+    sotto l'1%, e per questo giocatore le Quote 7–10 quasi non si distinguono.
+  - **La 5 vince più della 4**, 2,8% contro 2,4%: è rumore (il margine della differenza è di 1,3
+    punti), perché il rincaro del mercante non può aiutare.
+  - **La curva degli sfidanti resta al contrario a ogni Quota**: sulla terza isola i miniboss si
+    vincono 26 punti più che sulla prima alla Quota 0, 35 alla 3, 44 alla 4, 45 alla 6.
+  - **Mazzo vuoto e duello più lungo tengono a ogni Quota**: al più 3 duelli a mazzo vuoto su
+    1600–4000, il più lungo al 21°–23° turno come alla Quota 0. I PV in più allungano i duelli:
+    10,6 turni in media alla Quota 0, 12,0 alla 3, 12,5 alla 10.
+  - **Il tempo.** Dalla Quota 6 ogni sfidante gioca al livello 3, e un duello normale passa da
+    16 a 150–180 ms: la misura sale da 2 a 3,5 minuti, anche se le run finiscono prima. Le Quote
+    0, 3, 6 e 10 le ho fatte girare insieme, quindi i tempi sono un po' più alti di quelli da sole.
+- **La Scalata del giorno, un primo sguardo.** 365 giorni dal 01/12/2026, primo tentativo, il
+  giocatore semplice e l'album dei tre mazzi iniziali, che ha tutte le 18 basi (quindi nessun
+  prestito). Ha vinto il 25,5% delle run (93 su 365): duelli normali 80,1%, miniboss 62,3%, boss
+  52,2%, 2,4 duelli a run. Il compagno ha preso 5,6 punti di Maestria a run. È un giro a mano dei
+  giocatori automatici, non una misura dello script: il §9 non ha soglie per la Scalata del giorno.
+
+### Cosa resta aperto
+
+- **La taratura delle Quote, col passo B.** La Quota 10 tiene, ma la scala è ripida: 10,8% di run
+  vinte alla 0, 4,4% alla 3, 2,4% alla 4, 0,5% alla 6. Le due leve più forti sono la 4 (la prima
+  isola comincia col miniboss, e ne ha due) e la 6 (il livello 3 anche per i maestri). Per
+  esempio, il secondo miniboss solo dalla seconda isola, o il livello 3 solo per i membri. Non le
+  ho toccate: il passo chiedeva di misurare, non di tarare.
+- **La curva degli sfidanti**, dalla fase 5. Le Quote non la raddrizzano, perché valgono uguali
+  su tutte le isole. Servirebbe una regola per isola, che il §8.2 non ha.
+- **Il miniboss oltre il sesto** (`mazzoDiverso`) resta senza uso: dalla Quota 4 i sei maestri
+  sono già tutti sulla mappa, quindi il patto non esce. Se vuoi il patto anche lì, con un maestro
+  che torna col mazzo diverso, è una condizione sola in `sorpresaACaso`.
+- **Le soglie della Maestria.** Alla Quota 0 il compagno prende 8,3 punti a run: la cromatica
+  arriva alla 36ª run con lo stesso compagno. Alle Quote alte ne prende meno (2,1 alla 10), perché
+  le run finiscono prima. Il messaggio del commit della Maestria dice ancora «una ventina» di run:
+  il numero misurato è questo, e il commento di `SOGLIE_MAESTRIA` lo dice. Se 36 run sono troppe,
+  si abbassano le soglie.
+- **La Scalata del giorno.**
+  - Il premio della prima vittoria (50 Conchiglie) è da tarare con il resto dell'economia.
+  - Il giorno viene dall'orologio di chi gioca, come per le sfide del giorno: chi lo sposta in
+    avanti trova un giorno nuovo, col suo premio. Vale già per le sfide, e qui non l'ho chiuso.
+  - Il mazzo dipende dalla collezione, quindi due giocatori non giocano la stessa run, e il
+    record non si confronta fra giocatori. Se un giorno servirà una classifica, anche il mazzo
+    dovrà venire dalla data.
+  - Con un solo mazzo iniziale, il compagno del giorno è in prestito circa due giorni su tre.
+- **Lo schermo, col passo C.**
+  - La scelta della Quota, con le frasi di `QUOTE`.
+  - La pagina del diario.
+  - La Maestria nell'album: cornici, titolo e dorso.
+  - L'entrata della Scalata del giorno, col compagno del giorno e il record (`scalataDiOggi`).
+  - Il riepilogo, con `quotaNuova`, `saliti` e il record del giorno.
+  - Le immagini da fare: tre cornici e i diciotto dorsi `maestria-<base>`.
