@@ -84,6 +84,18 @@
   font-size: 0.75rem;
   color: var(--carta-3);
 }
+/* La Scalata: un riquadro come le regioni, col bordo d'oro, e il segno della run in corso. */
+.reg-riquadro--scalata {
+  border-color: var(--oro-scuro);
+}
+.reg-in-corso {
+  font-size: 0.6em;
+  vertical-align: middle;
+  padding: 0.1em 0.5em;
+  border-radius: 999px;
+  background: var(--verde);
+  color: var(--notte);
+}
 
 .reg-sigilli {
   display: inline-flex;

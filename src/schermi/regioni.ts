@@ -10,17 +10,20 @@ import { htmlRitrattoPersonaggio } from "../grafica/ritratto-personaggio.ts";
 import { urlSfondoRegione } from "../grafica/sfondo-regione.ts";
 import { esc, html, vai, type Dopo, type Schermata } from "./app.ts";
 import { htmlSigillo, htmlTipo } from "./carta-vista.ts";
-import { ascoltaIndietro, spostaInGriglia, testata } from "./collezione-comune.ts";
+import { ascoltaIndietro, messaggio, spostaInGriglia, testata } from "./collezione-comune.ts";
 import { avviso, menu, type Voce } from "./menu.ts";
 import { htmlConchiglie, htmlPremio } from "./premi-vista.ts";
 import "./regioni.css";
-import { aggiorna, haPartita, partita } from "./stato.ts";
+import { MESSAGGIO_SCALATA_PERSA, voceScalata } from "./scalata-calcoli.ts";
+import { aggiorna, haPartita, partita, scalataScartata } from "./stato.ts";
 
 /**
  * Le due schermate da cui si parte per duellare (dal 06/12/2026, al posto del mondo a caselle):
  *
  * - `vai("regioni")`: la SCELTA DELLA REGIONE, un riquadro per regione e il Faro, che si apre con
- *   tutti e sei i sigilli. Si va dove si vuole, nell'ordine che si vuole.
+ *   tutti e sei i sigilli. Si va dove si vuole, nell'ordine che si vuole. In fondo, dopo il Faro,
+ *   il riquadro della SCALATA (passo C della fase 5): chiuso col lucchetto e la frase del motore
+ *   finché non batti un campione, poi apre la Scalata, e se c'è una run la riprende dov'era.
  * - `vai("regione", { id, aperta? })`: la REGIONE, con la mappa (un'immagine ferma) e sopra le due
  *   palestre e il campione come pulsanti. Una palestra apre la sua scheda con gli sfidanti in fila:
  *   nome, titolo, ritratto, premio; toccarne uno è sfidarlo. Cosa serve per vincere non c'è: sono
@@ -96,9 +99,31 @@ const sceltaRegione: Schermata = (sezione) => {
         ${stato}
       </button>`;
   }).join("");
+  // La Scalata sta in fondo, dopo il Faro: è la cosa che si apre dopo un campione, non una regione.
+  const voce = voceScalata(p);
+  const statoScalata = voce.stato === "chiusa" ? `<span class="reg-chiusa">🔒 ${esc(voce.testo)}</span>` : `<span class="reg-conto">${esc(voce.testo)}</span>`;
+  riquadri.insertAdjacentHTML(
+    "beforeend",
+    `<button type="button" class="reg-riquadro reg-riquadro--scalata${voce.stato === "chiusa" ? " reg-riquadro--chiuso" : ""}" data-id="scalata" aria-disabled="${voce.stato === "chiusa"}" style="--t1:#e8c84a;--t2:#3f7ad8">
+        <span class="reg-riquadro-nome">La Scalata${voce.stato === "in-corso" ? ' <small class="reg-in-corso">in corso</small>' : ""}</span>
+        <span class="reg-riquadro-desc">Tre isole, un boss in cima a ognuna. Un mazzo da 20 carte che cresce duello dopo duello; alla prima sconfitta la run finisce.</span>
+        ${statoScalata}
+      </button>`,
+  );
 
   const elementi = [...riquadri.querySelectorAll<HTMLButtonElement>(".reg-riquadro")];
   const entra = (i: number) => {
+    if (i === REGIONI.length) {
+      const v = voceScalata(partita());
+      if (v.stato === "chiusa") {
+        suona("annulla");
+        avviso(v.testo);
+        return;
+      }
+      suona("conferma");
+      vai("scalata");
+      return;
+    }
     const r = REGIONI[i];
     const aperta = regioneAperta(partita(), r);
     if (!aperta.si) {
@@ -131,6 +156,9 @@ const sceltaRegione: Schermata = (sezione) => {
     },
   );
   mostra();
+  // Una run che la lettura del salvataggio ha dovuto scartare si dice qui, una volta, accanto alla
+  // voce della Scalata: sparire in silenzio sarebbe peggio.
+  if (scalataScartata()) void messaggio(esc(MESSAGGIO_SCALATA_PERSA));
   return smetti;
 };
 
