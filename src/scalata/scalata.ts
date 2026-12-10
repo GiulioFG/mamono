@@ -127,6 +127,19 @@ export function daiMaestria(p0: Partita, punti: Readonly<Record<string, number>>
   return { partita: conchiglie ? dai(p, { conchiglie }) : p, saliti };
 }
 
+/** Quello che la riscossione di una run ha dato, per il riepilogo. */
+export interface Riscossa {
+  partita: Partita;
+  /** Le Conchiglie della run (`Fase` «fine»); quelle della Maestria, se ci sono, le dice `saliti`. */
+  conchiglie: number;
+  /** La busta di una run vinta, già fra quelle da aprire: va mostrata, non data di nuovo. */
+  busta: SerieBusta | null;
+  /** La Quota che la run ha aperto vincendo, o null se non ne ha aperta una (persa, o già aperta). */
+  quotaNuova: number | null;
+  /** Le basi salite di livello di Maestria con questa run (`daiMaestria`), cromatica compresa. */
+  saliti: Salita[];
+}
+
 /**
  * Chiude una run finita: le Conchiglie e, se l'hai vinta, la busta (`bustaDellaVittoria`), che va
  * fra quelle da aprire dalla Bottega (`dai`): `busta` lo dice a chi mostra il riepilogo, non va
@@ -134,8 +147,12 @@ export function daiMaestria(p0: Partita, punti: Readonly<Record<string, number>>
  * nel diario si aggiorna in ogni caso (`aggiornaPagina`: colpo e KO sempre, Quota e run più veloce
  * se vinta), e i punti di Maestria della run vanno alle basi (`daiMaestria`). Poi la Scalata è
  * libera per un'altra run. Lancia se la run non è finita.
+ *
+ * Tutto questo succede una volta sola per run: la partita che esce non ha più la run, quindi una
+ * seconda chiamata lancia invece di contare di nuovo Quota, diario e Maestria; e la partita che
+ * entra non cambia, quindi rifare la chiamata sulla stessa dà la stessa riscossa, non il doppio.
  */
-export function riscuotiScalata(p0: Partita): { partita: Partita; conchiglie: number; busta: SerieBusta | null } {
+export function riscuotiScalata(p0: Partita): Riscossa {
   const r = p0.scalata;
   if (!r || r.fase.f !== "fine") throw new Error("Non c'è una Scalata finita da riscuotere.");
   const { conchiglie, vinta } = r.fase;
@@ -143,9 +160,10 @@ export function riscuotiScalata(p0: Partita): { partita: Partita; conchiglie: nu
   const conPremio = dai(p0, { conchiglie, buste: busta ? [busta] : [] });
   conPremio.quotaAperta = quotaApertaDopo(p0.quotaAperta, r.quota, vinta);
   conPremio.diario = { ...p0.diario, [r.compagno]: aggiornaPagina(p0.diario?.[r.compagno], r, vinta) };
-  const { partita: p } = daiMaestria(conPremio, r.puntiMaestria ?? {});
+  const { partita: p, saliti } = daiMaestria(conPremio, r.puntiMaestria ?? {});
   p.scalata = null;
-  return { partita: p, conchiglie, busta };
+  const quotaNuova = p.quotaAperta > p0.quotaAperta ? p.quotaAperta : null;
+  return { partita: p, conchiglie, busta, quotaNuova, saliti };
 }
 
 /**
@@ -154,7 +172,7 @@ export function riscuotiScalata(p0: Partita): { partita: Partita; conchiglie: nu
  * anche a metà di un duello (che non conta: nel diario ci sono solo quelli finiti). Una run già
  * finita si riscuote com'è, vinta compresa. Lancia se non c'è una run.
  */
-export function abbandonaScalata(p0: Partita): { partita: Partita; conchiglie: number; busta: SerieBusta | null } {
+export function abbandonaScalata(p0: Partita): Riscossa {
   const r = p0.scalata;
   if (!r) throw new Error("Non c'è una Scalata da abbandonare.");
   if (r.fase.f === "fine") return riscuotiScalata(p0);
