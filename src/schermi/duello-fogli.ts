@@ -128,6 +128,8 @@ export interface ScalataNelDuello {
   /** Una riga che spiega i segni di una tua carta, sotto la carta in grande ("" se non ne ha). */
   spiegaSegni(id: string): string;
   ninnoli: ReadonlyArray<{ nome: string; testo: string }>;
+  /** La Quota della run e le sue regole in più, sotto i ninnoli; assente alla Quota 0. */
+  quota?: { numero: number; regole: readonly string[] };
   /** La frase della conferma dell'abbandono: cosa prendi, cosa perdi. */
   abbandono: string;
   /** Esce dal duello: resta salvato com'è, e si riprende dalla Scalata. */
@@ -722,20 +724,26 @@ export class FogliDuello {
     }
     this.modaleConMenu("Pausa", "", (chiudi) => [
       { testo: "Riprendi", azione: chiudi },
-      { testo: "I tuoi ninnoli", nota: sc.ninnoli.length ? `${sc.ninnoli.length} in questa run` : "non ne hai ancora", azione: () => this.elencoNinnoli() },
+      {
+        testo: sc.quota ? `I tuoi ninnoli e la Quota ${sc.quota.numero}` : "I tuoi ninnoli",
+        nota: sc.ninnoli.length ? `${sc.ninnoli.length} in questa run` : "non ne hai ancora",
+        azione: () => this.elencoNinnoli(),
+      },
       regole,
       { testo: "Esci", nota: "il duello resta salvato: lo riprendi dalla Scalata", azione: () => sc.esci() },
       { testo: "Abbandona la run", nota: "finisce qui, con le Conchiglie dei duelli vinti", azione: () => this.confermaAbbandono(sc) },
     ]);
   }
 
-  /** I ninnoli della run, ognuno col suo testo: si rileggono durante il duello. */
+  /** I ninnoli della run, ognuno col suo testo: si rileggono durante il duello. Sotto, la Quota se non è la 0. */
   elencoNinnoli(): void {
     const ninnoli = this.c.scalata?.ninnoli ?? [];
+    const quota = this.c.scalata?.quota;
     const righe = ninnoli.length
       ? `<ul class="du-ninnoli">${ninnoli.map((n) => `<li><b>${esc(n.nome)}</b> ${esc(n.testo)}</li>`).join("")}</ul>`
       : "<p>Non hai ancora ninnoli: arrivano dal miniboss, dal boss, dal mercante e dalle sorprese.</p>";
-    const r = this.modale(`<div class="riquadro du-elenco"><h2>I tuoi ninnoli</h2>${righe}<button type="button" class="bottone">Ho capito</button></div>`, { classe: "du-modale--elenco" });
+    const regole = quota ? `<h2>Quota ${quota.numero} <small>le regole in più</small></h2><ol class="du-ninnoli du-quota">${quota.regole.map((t) => `<li>${esc(t)}</li>`).join("")}</ol>` : "";
+    const r = this.modale(`<div class="riquadro du-elenco"><h2>I tuoi ninnoli</h2>${righe}${regole}<button type="button" class="bottone">Ho capito</button></div>`, { classe: "du-modale--elenco" });
     const b = r.box.querySelector<HTMLButtonElement>("button")!;
     b.addEventListener("click", r.chiudi);
     b.focus({ preventScroll: true });

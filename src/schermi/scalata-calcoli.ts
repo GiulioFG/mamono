@@ -8,7 +8,8 @@ import type { TipoTappa } from "../scalata/mappa.ts";
 import { problemaSostituzione } from "../scalata/mazzo.ts";
 import { testoPotenziamento } from "../scalata/modifiche.ts";
 import { ninnolo } from "../scalata/ninnoli.ts";
-import { ISOLE, PERLE, RIGHE_PER_ISOLA, RINFORZO_PER_ISOLA, STELLE_MASSIME } from "../scalata/numeri.ts";
+import { ISOLE, PERLE, QUOTA_MASSIMA, RIGHE_PER_ISOLA, RINFORZO_PER_ISOLA, STELLE_MASSIME } from "../scalata/numeri.ts";
+import { QUOTE, quotaApertaDopo } from "../scalata/quote.ts";
 import { aggiornaDuello, chiudiDuello, conchiglieDellaRun, prossimeTappe, tipoDellaTappa, type Merce, type Offerta, type Run, type Sorpresa } from "../scalata/run.ts";
 import { salvaScalata, scalataAperta } from "../scalata/scalata.ts";
 import type { Sfidante } from "../scalata/sfidanti.ts";
@@ -56,9 +57,45 @@ export function doveSei(r: Run): string {
 export function voceScalata(p: Pick<Partita, "vittorie" | "scalata">): VoceScalata {
   const r = p.scalata;
   if (r?.fase.f === "fine") return { stato: "finita", testo: r.fase.vinta ? "Run vinta: ritira i premi." : "Run finita: ritira le Conchiglie." };
-  if (r) return { stato: "in-corso", testo: `Run in corso con ${carta(r.compagno).nome}: ${doveSei(r)}. Riprendila da qui.` };
+  if (r) return { stato: "in-corso", testo: `Run in corso con ${carta(r.compagno).nome}${r.quota ? ` alla Quota ${r.quota}` : ""}: ${doveSei(r)}. Riprendila da qui.` };
   const aperta = scalataAperta(p);
   return aperta.si ? { stato: "nuova", testo: "Scegli un compagno e comincia una run." } : { stato: "chiusa", testo: aperta.perche };
+}
+
+// ── Le Quote ───────────────────────────────────────────────────────────────────────────────────
+
+/**
+ * Le regole in più di una run alla Quota `q`, in frasi. Sono quelle di `QUOTE` del motore, mai
+ * riscritte qui: così una taratura arriva a video da sola. La Quota N ha tutte le regole da 1 a N;
+ * la Quota 0 ha una frase sola, che dice che non ne ha.
+ */
+export function regoleInParole(q: number): string[] {
+  return q > 0 ? QUOTE.slice(1, q + 1) : [QUOTE[0]];
+}
+
+/** Una Quota nella scelta all'inizio della run. */
+export interface QuotaDaScegliere {
+  numero: number;
+  /** Si può scegliere: è al più la più alta che hai aperto (`Partita.quotaAperta`). */
+  aperta: boolean;
+  /** La regola che aggiunge a quelle prima (`QUOTE[numero]`). */
+  regola: string;
+}
+
+/** Tutte le Quote, dalla 0 alla `QUOTA_MASSIMA`: aperte quelle fino a `quotaAperta`, le altre col lucchetto. */
+export function quoteDaScegliere(p: Pick<Partita, "quotaAperta">): QuotaDaScegliere[] {
+  return Array.from({ length: QUOTA_MASSIMA + 1 }, (_, n) => ({ numero: n, aperta: n <= p.quotaAperta, regola: QUOTE[n] }));
+}
+
+/**
+ * Come si apre la Quota dopo la più alta, in una frase. La Quota da vincere è la più bassa che apre
+ * la prossima secondo `quotaApertaDopo`, la regola del motore, invece di un «N+1» scritto qui.
+ */
+export function comeSiApreLaProssima(p: Pick<Partita, "quotaAperta">): string {
+  const a = p.quotaAperta;
+  if (a >= QUOTA_MASSIMA) return "Hai aperto tutte le Quote.";
+  const q = Array.from({ length: a + 1 }, (_, n) => n).find((n) => quotaApertaDopo(a, n, true) > a) ?? a;
+  return `Vinci una run alla Quota ${q} e si apre la ${a + 1}.`;
 }
 
 // ── La mappa ───────────────────────────────────────────────────────────────────────────────────
@@ -332,18 +369,22 @@ export function togliBusta(p: Partita, serie: SerieBusta): Partita {
 
 // ── Il duello della run ────────────────────────────────────────────────────────────────────────
 
-/** Come si presenta uno sfidante della Scalata: il ruolo e l'isola, al posto del titolo dell'avventura. */
-export function titoloSfidante(sf: Sfidante, isola: number): string {
+/**
+ * Come si presenta uno sfidante della Scalata: il ruolo e l'isola, al posto del titolo dell'avventura,
+ * e la Quota della run se non è la 0 (alla 0 non ci sono regole in più da ricordare, e il titolo
+ * resta quello della fase 5).
+ */
+export function titoloSfidante(sf: Sfidante, isola: number, quota = 0): string {
   const ruolo = sf.ruolo === "boss" ? "Boss" : sf.ruolo === "miniboss" ? "Miniboss" : "Sfidante";
-  return `${ruolo} · isola ${isola + 1}${sf.variante ? " · di nuovo" : ""}`;
+  return `${ruolo} · isola ${isola + 1}${sf.variante ? " · di nuovo" : ""}${quota ? ` · Quota ${quota}` : ""}`;
 }
 
 /**
  * L'avversario che lo schermo del duello si aspetta, fatto dallo sfidante della run: lo stesso
  * dell'avventura (ritratto, sigillo per la musica), col mazzo, il livello e il piano della run.
  */
-export function avversarioDelloSfidante(sf: Sfidante, isola: number): Avversario {
-  return { ...avversario(sf.id), nome: sf.nome, titolo: titoloSfidante(sf, isola), livello: sf.livello, piano: sf.piano, mazzo: [...sf.mazzo] };
+export function avversarioDelloSfidante(sf: Sfidante, isola: number, quota = 0): Avversario {
+  return { ...avversario(sf.id), nome: sf.nome, titolo: titoloSfidante(sf, isola, quota), livello: sf.livello, piano: sf.piano, mazzo: [...sf.mazzo] };
 }
 
 export interface DuelloDellaRun {
@@ -359,7 +400,7 @@ export function duelloDellaRun(p: Pick<Partita, "scalata">): DuelloDellaRun | nu
   const r = p.scalata;
   if (r?.fase.f !== "duello") return null;
   const { sfidante, stato, pareggi } = r.fase;
-  return { avversario: avversarioDelloSfidante(sfidante, r.dove.isola), sfidante, stato: structuredClone(stato), pareggi, isola: r.dove.isola };
+  return { avversario: avversarioDelloSfidante(sfidante, r.dove.isola, r.quota), sfidante, stato: structuredClone(stato), pareggi, isola: r.dove.isola };
 }
 
 /** Un salvataggio della run che non è riuscito: lo schermo lo distingue da una mossa rotta. */

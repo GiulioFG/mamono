@@ -585,3 +585,88 @@
   width: 64px;
   font-size: 0.6rem;
 }
+
+/* ── La Quota: la scelta all'inizio della run, e la Quota della run sulla mappa ──────────── */
+
+.sc-quota-scelta {
+  display: grid;
+  gap: 8px;
+  padding: 12px 14px;
+  background: var(--notte-2);
+  border: var(--bordo) solid #0a0b16;
+  border-radius: 8px;
+  box-shadow: 0 4px 0 #0a0b16;
+}
+.sc-quota-scelta .sc-titoletto {
+  margin: 0;
+}
+.sc-quote {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.sc-quota {
+  min-width: 2.4em;
+  height: 2.4em;
+  padding: 0 0.4em;
+  border-radius: 999px;
+  border: 2px solid var(--notte-3);
+  background: var(--notte);
+  color: var(--carta-2);
+  font: inherit;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  touch-action: manipulation;
+}
+.sc-quota[aria-pressed="true"] {
+  background: var(--oro);
+  border-color: var(--oro);
+  color: var(--notte);
+}
+.sc-quota--chiusa {
+  opacity: 0.35;
+  cursor: default;
+}
+.sc-quota-dettaglio {
+  display: grid;
+  gap: 4px;
+  font-size: 0.82rem;
+  line-height: 1.4;
+}
+.sc-quota-nome {
+  color: var(--oro);
+}
+.sc-quota-regole {
+  margin: 0;
+  padding-left: 1.8em;
+  display: grid;
+  gap: 3px;
+  color: var(--carta-2);
+}
+.sc-quota-regole li::marker {
+  color: var(--oro);
+  font-weight: 800;
+}
+.sc-isole-riga {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: center;
+  align-items: center;
+}
+.sc-quota-chip {
+  font-size: 0.75rem;
+  font-weight: 800;
+  padding: 0.2em 0.7em;
+  border-radius: 999px;
+  background: var(--oro);
+  color: var(--notte);
+  border: 2px solid var(--oro);
+}
+.sc-quota-run .sc-quota-regole {
+  margin-top: 8px;
+}
+/* La legenda mette le sue righe in fila (display: flex), che toglierebbe i numeri all'elenco. */
+.sc-quota-run .sc-quota-regole li {
+  display: list-item;
+}

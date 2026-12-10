@@ -14,12 +14,15 @@ import { htmlConchiglie } from "./premi-vista.ts";
 import {
   anteprimaAbbandono,
   basiDelSonaglio,
+  comeSiApreLaProssima,
   descriviOfferta,
   fraseSostituzione,
   mappaVista,
   mazzoInOrdine,
   merceVista,
   NOMI_TAPPA,
+  quoteDaScegliere,
+  regoleInParole,
   riepilogoRun,
   segniCarta,
   sorpresaVista,
@@ -230,27 +233,66 @@ function apriMazzo(r: Run, titolo = "Il tuo mazzo"): void {
 
 // ── Nessuna run: il compagno ───────────────────────────────────────────────────────────────────
 
+/** Le regole in più di una Quota, in un elenco numerato con la Quota che porta ognuna (alla 0, la sua frase). */
+function htmlRegoleQuota(q: number): string {
+  const regole = regoleInParole(q);
+  return q > 0 ? `<ol class="sc-quota-regole">${regole.map((t, i) => `<li value="${i + 1}">${esc(t)}</li>`).join("")}</ol>` : `<p class="sc-nota">${esc(regole[0])}</p>`;
+}
+
+/**
+ * La scelta della Quota, in cima alla scelta del compagno: una fila di pulsanti dalla 0 alla 10,
+ * aperti fino alla più alta (le altre col lucchetto), e sotto le regole della Quota scelta e come
+ * si apre la prossima. Parte dalla più alta aperta. Cambiare Quota ridisegna solo l'elenco.
+ */
+function htmlSceltaQuota(scelta: number): string {
+  const p = partita();
+  const chip = quoteDaScegliere(p)
+    .map((q) =>
+      q.aperta
+        ? `<button type="button" class="sc-tasto sc-quota" data-quota="${q.numero}" aria-pressed="${q.numero === scelta}" aria-label="Quota ${q.numero}">${q.numero}</button>`
+        : `<button type="button" class="sc-tasto sc-quota sc-quota--chiusa" disabled aria-label="Quota ${q.numero}, ancora chiusa" title="Ancora chiusa">${q.numero}</button>`,
+    )
+    .join("");
+  return `<section class="sc-quota-scelta" aria-label="La Quota">
+      <h2 class="sc-titoletto">La Quota</h2>
+      <div class="sc-quote" role="group" aria-label="Quota della run">${chip}</div>
+      <div class="sc-quota-dettaglio" aria-live="polite"><b class="sc-quota-nome">Quota ${scelta}</b>${htmlRegoleQuota(scelta)}</div>
+      <p class="sc-nota">Ogni Quota aggiunge la sua regola a quelle prima. ${esc(comeSiApreLaProssima(p))}</p>
+    </section>`;
+}
+
 function vistaCompagno(sezione: HTMLElement): () => void {
   const p = partita();
   const basi = compagniPossibili(p);
+  let quota = p.quotaAperta;
   sezione.append(testataScalata("La Scalata", null));
   const corpo = html(`<div class="sc-corpo">
       <p class="sc-intro">Tre isole, un boss in cima a ognuna. Scegli il compagno: resta nel mazzo per tutta la run. Le altre 19 carte le decide la run, e il mazzo cresce duello dopo duello. Alla prima sconfitta la run finisce.</p>
+      ${htmlSceltaQuota(quota)}
       <h2 class="sc-titoletto">Il tuo compagno</h2>
       <div class="sc-griglia">${basi
         .map((id) => `<button type="button" class="sc-tasto sc-carta-tasto" data-carta="${id}" aria-label="${esc(carta(id).nome)}">${htmlCarta(id, { piccola: true })}</button>`)
         .join("")}</div>
     </div>`);
   sezione.append(corpo);
+  corpo.querySelectorAll<HTMLButtonElement>(".sc-quota:not(:disabled)").forEach((b) =>
+    b.addEventListener("click", () => {
+      quota = Number(b.dataset.quota);
+      suona("cursore");
+      corpo.querySelectorAll<HTMLElement>(".sc-quota").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+      corpo.querySelector(".sc-quota-dettaglio")!.innerHTML = `<b class="sc-quota-nome">Quota ${quota}</b>${htmlRegoleQuota(quota)}`;
+    }),
+  );
   const scegli = (id: string) => {
     suona("conferma");
-    finestra(`<div class="sc-finestra-carta">${htmlCarta(id)}</div><p class="col-finestra-testo">Cominci la Scalata con <b>${esc(carta(id).nome)}</b>? Il mazzo che ne esce lo vedi subito dopo.</p>`, (chiudi) => [
+    const alla = p.quotaAperta > 0 ? ` alla <b>Quota ${quota}</b>` : "";
+    finestra(`<div class="sc-finestra-carta">${htmlCarta(id)}</div><p class="col-finestra-testo">Cominci la Scalata${alla} con <b>${esc(carta(id).nome)}</b>? Il mazzo che ne esce lo vedi subito dopo.</p>`, (chiudi) => [
       {
         testo: `Comincia con ${esc(carta(id).nome)}`,
         azione: () => {
           chiudi();
           try {
-            aggiorna((q) => iniziaScalata(q, id));
+            aggiorna((q) => iniziaScalata(q, id, quota));
           } catch (e) {
             avviso(e instanceof Error ? e.message : "La Scalata non si può cominciare.");
             return;
@@ -321,14 +363,19 @@ function vistaMappa(sezione: HTMLElement, r: Run, mostraMazzo: boolean): () => v
   const avvisi = [r.patto ? "Il patto: il prossimo duello normale è col miniboss." : "", r.azzardo ? "L'azzardo: il prossimo sfidante ha il mazzo più forte." : ""].filter(Boolean);
   const ninnoli = r.ninnoli.length ? `<ul class="sc-ninnoli">${r.ninnoli.map((id) => `<li>${htmlNinnolo(id)}</li>`).join("")}</ul>` : `<p class="sc-nota">Nessuno, per ora: arrivano dal miniboss, dal boss, dal mercante e dalle sorprese.</p>`;
   const legenda = (["duello", "miniboss", "mercante", "sorpresa", "boss"] as const).map((t) => `<li>${htmlIconaTappa(t)}<span><b>${NOMI_TAPPA[t]}</b> ${esc(SPIEGA_TAPPA[t])}</span></li>`).join("");
+  // La Quota della run: accanto alle isole, e nel pannello con le sue regole (alla 0 una riga sola).
+  const quota = r.quota
+    ? `<details class="sc-legenda sc-quota-run"><summary class="sc-tasto">Quota ${r.quota}: le regole in più</summary>${htmlRegoleQuota(r.quota)}</details>`
+    : `<p class="sc-nota sc-quota-run">Quota 0: ${esc(regoleInParole(0)[0])}</p>`;
   const corpo = html(`<div class="sc-corpo sc-corpo--mappa">
       <section class="sc-mappa-box">
-        <ol class="sc-isole" aria-label="Le isole">${isole}</ol>
+        <div class="sc-isole-riga"><ol class="sc-isole" aria-label="Le isole">${isole}</ol><span class="sc-quota-chip">Quota ${r.quota}</span></div>
         ${htmlMappa(r)}
         <p class="sc-aiuto">Tocca una tappa illuminata: si sale riga per riga fino al boss.</p>
       </section>
       <aside class="sc-pannello">
         <div class="sc-riga-perle">${htmlPerle(r.perle)}<span class="sc-nota">si spendono dal mercante</span></div>
+        ${quota}
         ${avvisi.map((a) => `<p class="sc-avviso">${esc(a)}</p>`).join("")}
         <button type="button" class="bottone sc-tasto sc-apri-mazzo">Il tuo mazzo <small>(${r.mazzo.length})</small></button>
         ${sonaglio ? `<button type="button" class="bottone piccolo sc-tasto sc-sonaglio">Sonaglio: cerca ${esc(carta(r.baseCercata).nome)} · cambia</button>` : ""}

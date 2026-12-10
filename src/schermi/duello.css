@@ -1684,6 +1684,10 @@
   font-size: 0.85rem;
   line-height: 1.4;
 }
+/* Le regole della Quota, numerate: i numeri a due cifre (fino a 10) stanno dentro il riquadro. */
+.du-quota {
+  padding-left: 2em;
+}
 .du-dettaglio-scalata {
   color: var(--oro-scuro);
   font-weight: 700;
