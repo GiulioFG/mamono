@@ -5,13 +5,14 @@ import { carta } from "../carte/carte.ts";
 import { ninnolo } from "../scalata/ninnoli.ts";
 import { ISOLE, RIGHE_PER_ISOLA } from "../scalata/numeri.ts";
 import { compra, esciDalMercante, rispondiSorpresa, scegliBaseCercata, scegliOfferta, scegliTappa, type Run } from "../scalata/run.ts";
-import { abbandonaScalata, bustaDellaVittoria, compagniPossibili, iniziaScalata, riscuotiScalata, salvaScalata, scalataAperta } from "../scalata/scalata.ts";
+import { compagniPossibili, iniziaScalata, riscuotiScalata, salvaScalata, scalataAperta } from "../scalata/scalata.ts";
 import { esc, html, vai, type Schermata } from "./app.ts";
 import { htmlBusta, htmlCarta } from "./carta-vista.ts";
 import { ascoltaIndietro, cartaGrande, conferma, spostaInGriglia, testata } from "./collezione-comune.ts";
 import { avviso, menu, type Voce } from "./menu.ts";
 import { htmlConchiglie } from "./premi-vista.ts";
 import {
+  abbandonaConRiepilogo,
   anteprimaAbbandono,
   basiDelSonaglio,
   comeSiApreLaProssima,
@@ -21,6 +22,7 @@ import {
   mazzoInOrdine,
   merceVista,
   NOMI_TAPPA,
+  novitaDellaRiscossa,
   quoteDaScegliere,
   regoleInParole,
   riepilogoRun,
@@ -29,6 +31,8 @@ import {
   SPIEGA_TAPPA,
   spiegaSegni,
   usciteDelMazzo,
+  type DatiRiepilogo,
+  type Novita,
   type Proposta,
   type Riepilogo,
   type TappaVista,
@@ -57,7 +61,7 @@ import { aggiorna, haPartita, partita } from "./stato.ts";
  */
 
 interface DatiScalata {
-  riepilogo?: { run: Run; conchiglie: number; busta: SerieBusta | null; abbandonata: boolean };
+  riepilogo?: DatiRiepilogo;
   mazzo?: boolean;
 }
 
@@ -415,9 +419,9 @@ function vistaMappa(sezione: HTMLElement, r: Run, mostraMazzo: boolean): () => v
     void conferma(esc(anteprimaAbbandono(r).testo), { si: "Abbandona la run", no: "Continua la run", pericolo: true }).then((si) => {
       if (!si) return;
       try {
-        const esito = abbandonaScalata(partita());
+        const esito = abbandonaConRiepilogo(partita());
         aggiorna(() => esito.partita);
-        vai("scalata", { riepilogo: { run: r, conchiglie: esito.conchiglie, busta: esito.busta, abbandonata: true } });
+        vai("scalata", { riepilogo: esito.riepilogo });
         scudoDiTocchi();
       } catch (e) {
         avviso(e instanceof Error ? e.message : "La run non si è potuta abbandonare.");
@@ -582,31 +586,57 @@ function vistaSorpresa(sezione: HTMLElement, r: Run): () => void {
 
 // ── La fine ────────────────────────────────────────────────────────────────────────────────────
 
-/** Il riepilogo: com'è andata, le Conchiglie, la busta, e sotto i pulsanti (`data-k` = posizione). */
-function htmlRiepilogo(rp: Riepilogo, pulsanti: string[]): string {
+/**
+ * Quello che la run ha cambiato oltre ai premi (`Novita`): la Quota che si apre, con la sua regola;
+ * le basi salite di Maestria, con la carta piccola e i premi; i record nuovi del diario.
+ */
+function htmlNovita(n: Novita): string {
+  const quota = n.quota
+    ? `<div class="sc-novita sc-novita--quota"><b>Si apre la Quota ${n.quota.numero}!</b><span>${esc(n.quota.regola)}</span></div>`
+    : "";
+  const saliti = n.saliti.length
+    ? `<div class="sc-novita"><h3>Maestria</h3><ul class="sc-saliti">${n.saliti
+        .map(
+          (s) =>
+            `<li>${htmlCarta(s.base, { piccola: true })}<span><b>${esc(s.nome)}</b> sale al livello ${s.a}${s.a - s.da > 1 ? ` (era al ${s.da})` : ""}.<br><span class="sc-saliti-premi">${s.premi.map(esc).join(" · ")}</span></span></li>`,
+        )
+        .join("")}</ul></div>`
+    : "";
+  const diario = n.diario
+    ? `<div class="sc-novita"><h3>Il diario di ${esc(carta(n.diario.compagno).nome)}</h3><ul class="sc-record">${n.diario.righe.map((t) => `<li>${esc(t)}</li>`).join("")}</ul></div>`
+    : "";
+  return quota + saliti + diario;
+}
+
+/** Il riepilogo: com'è andata, le Conchiglie, la busta, le novità, e sotto i pulsanti (`data-k` = posizione). */
+function htmlRiepilogo(rp: Riepilogo, novita: Novita, pulsanti: string[]): string {
   const busta = rp.busta ? `<div class="sc-premio">${htmlBusta(rp.busta, "sc-busta")}<span>${esc(BUSTE[rp.busta].nome)}</span></div>` : "";
   return `<div class="sc-corpo sc-corpo--fine">
       <section class="sc-riepilogo riquadro${rp.vinta ? " sc-riepilogo--vinta" : ""}">
         <h2>${esc(rp.titolo)}</h2>
         ${rp.frasi.map((f) => `<p>${esc(f)}</p>`).join("")}
         <div class="sc-premi">${htmlConchiglie(rp.conchiglie)}${busta}</div>
+        ${htmlNovita(novita)}
         <div class="sc-piede">${pulsanti.map((t, k) => `<button type="button" class="bottone${k ? "" : " primario"} sc-tasto sc-fine" data-k="${k}">${esc(t)}</button>`).join("")}</div>
       </section>
     </div>`;
 }
 
 /**
- * La run finita, non ancora riscossa: il riepilogo con quello che arriva (la busta la decide la
- * partita adesso, `bustaDellaVittoria`, la stessa che `riscuotiScalata` darà). Ritirare la chiude:
- * le Conchiglie vanno nella partita e la busta si apre subito, o resta fra quelle da aprire della
- * Bottega («la apro dopo»), come le buste vinte altrove.
+ * La run finita, non ancora riscossa: il riepilogo con quello che arriva. È quello che
+ * `riscuotiScalata` darà, perché viene da lei: è una funzione pura, e chiamata sulla partita di
+ * adesso dà la stessa riscossa che darà «Ritira» (la busta, la Quota nuova, la Maestria, il
+ * diario), senza salvare niente. Ritirare la chiude: le Conchiglie vanno nella partita e la busta
+ * si apre subito, o resta fra quelle da aprire della Bottega («la apro dopo»), come le buste vinte
+ * altrove.
  */
 function vistaFine(sezione: HTMLElement, r: Run): () => void {
   if (r.fase.f !== "fine") return () => {};
   musica(r.fase.vinta ? "vittoria" : "sconfitta");
-  const rp = riepilogoRun(r, r.fase.conchiglie, r.fase.vinta ? bustaDellaVittoria(partita()) : null, false);
+  const anteprima = riscuotiScalata(partita());
+  const rp = riepilogoRun(r, r.fase.conchiglie, anteprima.busta, false);
   sezione.append(testataScalata("La Scalata", r));
-  const corpo = html(htmlRiepilogo(rp, rp.busta ? ["Ritira e apri la busta", "Ritira, la apro dopo"] : ["Ritira i premi"]));
+  const corpo = html(htmlRiepilogo(rp, novitaDellaRiscossa(partita(), anteprima), rp.busta ? ["Ritira e apri la busta", "Ritira, la apro dopo"] : ["Ritira i premi"]));
   sezione.append(corpo);
   const pulsanti = corpo.querySelectorAll<HTMLButtonElement>(".sc-fine");
   let fatto = false;
@@ -642,7 +672,7 @@ function vistaFine(sezione: HTMLElement, r: Run): () => void {
 function vistaAbbandonata(sezione: HTMLElement, d: NonNullable<DatiScalata["riepilogo"]>): () => void {
   const rp = riepilogoRun(d.run, d.conchiglie, d.busta, d.abbandonata);
   sezione.append(testataScalata("La Scalata", null));
-  const corpo = html(htmlRiepilogo(rp, ["Torna al gioco"]));
+  const corpo = html(htmlRiepilogo(rp, d.novita, ["Torna al gioco"]));
   sezione.append(corpo);
   corpo.querySelector(".sc-fine")!.addEventListener("click", () => {
     suona("conferma");

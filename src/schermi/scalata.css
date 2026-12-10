@@ -670,3 +670,58 @@
 .sc-quota-run .sc-quota-regole li {
   display: list-item;
 }
+
+/* ── Le novità del riepilogo: la Quota che si apre, la Maestria, il diario ──────────────────── */
+
+.sc-novita {
+  display: grid;
+  gap: 6px;
+  padding-top: 10px;
+  border-top: 2px dashed rgba(29, 27, 38, 0.25);
+}
+.sc-novita h3 {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--inchiostro-2);
+  letter-spacing: 0.04em;
+}
+.sc-novita--quota {
+  border: 3px solid var(--oro-scuro);
+  border-radius: 8px;
+  padding: 10px 12px;
+  background: #fff4c2;
+  text-align: center;
+  line-height: 1.4;
+}
+.sc-novita--quota b {
+  font-size: 1.1rem;
+  color: var(--oro-scuro);
+}
+.sc-saliti {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.sc-saliti li {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  font-size: 0.85rem;
+  line-height: 1.4;
+}
+.sc-saliti .carta {
+  --w: 56px;
+  flex: none;
+}
+.sc-saliti-premi {
+  color: var(--oro-scuro);
+  font-weight: 700;
+}
+.sc-record {
+  margin: 0;
+  padding-left: 1.2em;
+  font-size: 0.85rem;
+  line-height: 1.4;
+}

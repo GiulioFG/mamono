@@ -4,14 +4,16 @@ import type { SerieBusta } from "../carte/buste.ts";
 import { carta, CARTE, eBase } from "../carte/carte.ts";
 import { forma } from "../carte/forme.ts";
 import type { StatoDuello } from "../duello/regole.ts";
+import type { PaginaDiario } from "../scalata/diario.ts";
+import { premiDelLivello, type PremioMaestria } from "../scalata/maestria.ts";
 import type { TipoTappa } from "../scalata/mappa.ts";
 import { problemaSostituzione } from "../scalata/mazzo.ts";
 import { testoPotenziamento } from "../scalata/modifiche.ts";
 import { ninnolo } from "../scalata/ninnoli.ts";
-import { ISOLE, PERLE, QUOTA_MASSIMA, RIGHE_PER_ISOLA, RINFORZO_PER_ISOLA, STELLE_MASSIME } from "../scalata/numeri.ts";
+import { CONCHIGLIE_MAESTRIA, ISOLE, PERLE, QUOTA_MASSIMA, RIGHE_PER_ISOLA, RINFORZO_PER_ISOLA, STELLE_MASSIME } from "../scalata/numeri.ts";
 import { QUOTE, quotaApertaDopo } from "../scalata/quote.ts";
 import { aggiornaDuello, chiudiDuello, conchiglieDellaRun, prossimeTappe, tipoDellaTappa, type Merce, type Offerta, type Run, type Sorpresa } from "../scalata/run.ts";
-import { salvaScalata, scalataAperta } from "../scalata/scalata.ts";
+import { abbandonaScalata, salvaScalata, scalataAperta, type Riscossa, type Salita } from "../scalata/scalata.ts";
 import type { Sfidante } from "../scalata/sfidanti.ts";
 import type { SegniCarta } from "./carta-vista.ts";
 
@@ -342,7 +344,8 @@ export interface Riepilogo {
 
 /**
  * Il riepilogo di una run finita (o abbandonata): com'è andata, fin dove sei arrivato, i duelli
- * vinti e i boss battuti, le Conchiglie e la busta. Nient'altro: la Quota dopo è la fase 6.
+ * vinti e i boss battuti, le Conchiglie e la busta. La Quota che si apre, la Maestria e il diario
+ * li dice `novitaDellaRiscossa`, accanto.
  */
 export function riepilogoRun(r: Run, conchiglie: number, busta: SerieBusta | null, abbandonata: boolean): Riepilogo {
   const vinti = r.diario.filter((d) => d.esito === "vinto");
@@ -358,6 +361,112 @@ export function riepilogoRun(r: Run, conchiglie: number, busta: SerieBusta | nul
   }
   frasi.push(`Duelli vinti: ${vinti.length}. Boss battuti: ${boss} su ${ISOLE}.`);
   return { vinta, titolo: vinta ? "Scalata vinta!" : abbandonata ? "Run abbandonata" : "Run finita", frasi, conchiglie, busta };
+}
+
+// ── Il riepilogo: la Quota nuova, la Maestria, il diario ───────────────────────────────────────
+
+/** Un premio della Maestria in parole, con la maiuscola: «Cornice d'argento», «Il titolo «…»». */
+export function premioInParole(base: string, p: PremioMaestria): string {
+  const nome = carta(base).nome;
+  switch (p.p) {
+    case "cornice":
+      return `Cornice ${p.metallo === "bronzo" ? "di bronzo" : p.metallo === "argento" ? "d'argento" : "d'oro"}`;
+    case "titolo":
+      return `Il titolo «${p.titolo}»`;
+    case "dorso":
+      return `Il dorso di ${nome}`;
+    case "cromatica":
+      return `La cromatica di ${nome}`;
+  }
+}
+
+/** Una base salita di livello di Maestria, pronta per il riepilogo. */
+export interface SalitaVista {
+  base: string;
+  nome: string;
+  da: number;
+  a: number;
+  /** I premi di ogni livello salito, in ordine (`premiDelLivello`), con la cromatica com'è arrivata. */
+  premi: string[];
+}
+
+/**
+ * Una base salita (`Salita` di `daiMaestria`) in parole: i premi di tutti i livelli saliti, anche
+ * più d'uno in una run. La cromatica del livello 5 è quella nuova, o le Conchiglie se c'era già.
+ */
+export function salitaVista(s: Salita): SalitaVista {
+  const premi: string[] = [];
+  for (let l = s.da + 1; l <= s.a; l++) {
+    for (const p of premiDelLivello(s.base, l)) {
+      if (p.p === "cromatica" && s.cromatica === "conchiglie") premi.push(`${CONCHIGLIE_MAESTRIA} Conchiglie: la cromatica ce l'avevi già`);
+      else premi.push(premioInParole(s.base, p));
+    }
+  }
+  return { base: s.base, nome: carta(s.base).nome, da: s.da, a: s.a, premi };
+}
+
+/**
+ * I record nuovi di una pagina del diario dopo una run: la Quota più alta, la run più veloce, il
+ * colpo più forte (i KO sono una somma, non un record). La prima run vinta col compagno è una riga
+ * sola, con la sua Quota e i suoi turni. Vuoto se la run non ha battuto niente.
+ */
+export function recordDelDiario(prima: PaginaDiario | undefined, dopo: PaginaDiario): string[] {
+  const righe: string[] = [];
+  const primaQuota = prima?.quota ?? null;
+  if (dopo.quota !== null && primaQuota === null) righe.push(`La prima run vinta con questo compagno: Quota ${dopo.quota}${dopo.veloce ? `, ${dopo.veloce.turni} turni` : ""}.`);
+  else {
+    if (dopo.quota !== null && primaQuota !== null && dopo.quota > primaQuota) righe.push(`Quota più alta: ${dopo.quota} (era ${primaQuota}).`);
+    if (dopo.veloce && prima?.veloce && dopo.veloce.turni < prima.veloce.turni) righe.push(`Run più veloce: ${dopo.veloce.turni} turni (era ${prima.veloce.turni}).`);
+  }
+  const primaColpo = prima?.colpo ?? 0;
+  if (dopo.colpo > primaColpo) righe.push(`Colpo più forte: ${dopo.colpo} danni${primaColpo ? ` (era ${primaColpo})` : ""}.`);
+  return righe;
+}
+
+/** Quello che una run ha cambiato oltre ai premi: la Quota che apre, chi sale di Maestria, i record del diario. */
+export interface Novita {
+  /** La Quota che la run ha aperto, con la regola che aggiunge (`QUOTE`). */
+  quota: { numero: number; regola: string } | null;
+  saliti: SalitaVista[];
+  /** I record nuovi nel diario del compagno, o null se non ce ne sono. */
+  diario: { compagno: string; righe: string[] } | null;
+}
+
+/**
+ * Le novità di una run riscossa (`riscuotiScalata` o `abbandonaScalata`) rispetto alla partita di
+ * prima, che ha ancora la run: la Quota nuova (`quotaNuova`), le basi salite (`saliti`) e i record
+ * del diario, confrontando la pagina del compagno prima e dopo.
+ */
+export function novitaDellaRiscossa(prima: Pick<Partita, "diario" | "scalata">, riscossa: Pick<Riscossa, "partita" | "quotaNuova" | "saliti">): Novita {
+  const compagno = prima.scalata?.compagno;
+  const dopo = compagno ? riscossa.partita.diario[compagno] : undefined;
+  const righe = dopo ? recordDelDiario(prima.diario[compagno!], dopo) : [];
+  return {
+    quota: riscossa.quotaNuova === null ? null : { numero: riscossa.quotaNuova, regola: QUOTE[riscossa.quotaNuova] },
+    saliti: riscossa.saliti.map(salitaVista),
+    diario: righe.length ? { compagno: compagno!, righe } : null,
+  };
+}
+
+/** Quello che serve al riepilogo di una run già riscossa (abbandonata): la run com'era e quello che ha dato. */
+export interface DatiRiepilogo {
+  run: Run;
+  conchiglie: number;
+  busta: SerieBusta | null;
+  abbandonata: boolean;
+  novita: Novita;
+}
+
+/**
+ * Abbandona la run della partita (`abbandonaScalata`: le Conchiglie dei duelli vinti, niente busta)
+ * e prepara il suo riepilogo, novità comprese. Lo usano la mappa e il duello. Lancia come
+ * `abbandonaScalata` se non c'è una run.
+ */
+export function abbandonaConRiepilogo(p: Partita): { partita: Partita; riepilogo: DatiRiepilogo } {
+  const run = p.scalata;
+  if (!run) throw new Error("Non c'è una Scalata da abbandonare.");
+  const esito = abbandonaScalata(p);
+  return { partita: esito.partita, riepilogo: { run, conchiglie: esito.conchiglie, busta: esito.busta, abbandonata: true, novita: novitaDellaRiscossa(p, esito) } };
 }
 
 /** Toglie una busta `serie` da quelle da aprire: per aprirla subito, dopo `riscuotiScalata`. */

@@ -86,6 +86,7 @@ import { ascolta, tastoDi, type Tasto } from "./input.ts";
 import { avviso, menu } from "./menu.ts";
 import { conferma } from "./collezione-comune.ts";
 import {
+  abbandonaConRiepilogo,
   anteprimaAbbandono,
   chiudiDuelloDellaRun,
   conDuelloSalvato,
@@ -97,7 +98,6 @@ import {
   type DuelloDellaRun,
   type EsitoDellaRun,
 } from "./scalata-calcoli.ts";
-import { abbandonaScalata } from "../scalata/scalata.ts";
 import { ninnolo } from "../scalata/ninnoli.ts";
 import { htmlConchiglie, htmlPremio } from "./premi-vista.ts";
 import { aggiorna, haPartita, partita, ritardoMosse } from "./stato.ts";
@@ -488,17 +488,16 @@ class SchermoDuello {
     this.pulizie.push(smetti);
   }
 
-  /** Abbandona la run (`abbandonaScalata`: le Conchiglie dei duelli vinti, niente busta) e mostra il riepilogo. */
+  /** Abbandona la run (`abbandonaConRiepilogo`: le Conchiglie dei duelli vinti, niente busta) e mostra il riepilogo. */
   private abbandonaRun(): void {
-    const prima = partita().scalata;
-    if (!prima) {
+    if (!partita().scalata) {
       vai("scalata");
       return;
     }
     try {
-      const r = abbandonaScalata(partita());
+      const r = abbandonaConRiepilogo(partita());
       aggiorna(() => r.partita);
-      vai("scalata", { riepilogo: { run: prima, conchiglie: r.conchiglie, busta: r.busta, abbandonata: true } });
+      vai("scalata", { riepilogo: r.riepilogo });
     } catch (e) {
       console.error(e);
       avviso("La run non si è potuta abbandonare: riprova dalla Scalata.");

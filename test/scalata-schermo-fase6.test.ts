@@ -1,11 +1,25 @@
 import { describe, expect, it } from "vitest";
 import { nuovaPartita, scegliMazzoIniziale, type Partita } from "../src/avventura/partita.ts";
 import { carta } from "../src/carte/carte.ts";
-import { QUOTA_MASSIMA } from "../src/scalata/numeri.ts";
+import { livelloMaestria } from "../src/scalata/maestria.ts";
+import { CONCHIGLIE_MAESTRIA, QUOTA_MASSIMA, SOGLIE_MAESTRIA } from "../src/scalata/numeri.ts";
 import { QUOTE, quotaApertaDopo } from "../src/scalata/quote.ts";
 import { prossimeTappe, scegliTappa, tipoDellaTappa, type Run } from "../src/scalata/run.ts";
-import { iniziaScalata, salvaScalata } from "../src/scalata/scalata.ts";
-import { comeSiApreLaProssima, duelloDellaRun, quoteDaScegliere, regoleInParole, titoloSfidante, voceScalata } from "../src/schermi/scalata-calcoli.ts";
+import { abbandonaScalata, iniziaScalata, riscuotiScalata, salvaScalata } from "../src/scalata/scalata.ts";
+import {
+  abbandonaConRiepilogo,
+  comeSiApreLaProssima,
+  duelloDellaRun,
+  novitaDellaRiscossa,
+  premioInParole,
+  quoteDaScegliere,
+  recordDelDiario,
+  regoleInParole,
+  salitaVista,
+  titoloSfidante,
+  voceScalata,
+} from "../src/schermi/scalata-calcoli.ts";
+import { esitoImposto, passo } from "./scalata-aiuto.ts";
 
 /**
  * Lo schermo della fase 6 (passo C): i conti puri di Quote, riepilogo, diario, Maestria e Scalata
@@ -15,6 +29,20 @@ import { comeSiApreLaProssima, duelloDellaRun, quoteDaScegliere, regoleInParole,
  */
 
 const apertaCon = (compagno: string, seme = 4): Partita => ({ ...scegliMazzoIniziale(nuovaPartita(seme), compagno), vittorie: { selene: 1 } });
+
+/** Porta la run in fondo con le mosse di sempre: vince i primi `vinti` duelli e perde il dopo. */
+function finoAllaFine(r0: Run, vinti = Infinity): Run {
+  let r = r0;
+  let n = 0;
+  while (r.fase.f !== "fine") r = r.fase.f === "duello" ? esitoImposto(r, n++ < vinti ? 0 : 1) : passo(r);
+  return r;
+}
+
+/** La partita con una run di Favillo alla Quota `quota` finita (`vinti` come in `finoAllaFine`), con colpo e KO scritti a mano. */
+function conRunFinita(p0: Partita, quota: number, vinti = Infinity, colpo = 70): Partita {
+  const p = iniziaScalata(p0, "favillo", quota);
+  return salvaScalata(p, { ...finoAllaFine(p.scalata!, vinti), imprese: { colpo, ko: 2 } });
+}
 
 /** La run alla prima tappa da duello della prima riga: in duello, con lo sfidante deciso. */
 function inDuello(r: Run): Run {
@@ -70,5 +98,78 @@ describe("le Quote a video", () => {
     const d0 = duelloDellaRun(salvaScalata(zero, inDuello(zero.scalata!)))!;
     expect(d0.avversario.titolo).not.toMatch(/Quota/);
     expect(d0.avversario.titolo).toBe(titoloSfidante(d0.sfidante, 0));
+  });
+});
+
+describe("il riepilogo: la Quota che si apre, la Maestria, il diario", () => {
+  it("i premi della Maestria in parole, livello per livello, anche più d'uno in una run", () => {
+    const nome = carta("favillo").nome;
+    expect(premioInParole("favillo", { p: "cornice", metallo: "argento" })).toBe("Cornice d'argento");
+    expect(premioInParole("favillo", { p: "titolo", titolo: "Amico di X" })).toBe("Il titolo «Amico di X»");
+    expect(salitaVista({ base: "favillo", da: 0, a: 2 })).toEqual({ base: "favillo", nome, da: 0, a: 2, premi: ["Cornice di bronzo", `Il titolo «Amico di ${nome}»`] });
+    expect(salitaVista({ base: "favillo", da: 4, a: 5, cromatica: "nuova" }).premi).toEqual(["Cornice d'oro", `La cromatica di ${nome}`]);
+    const gia = salitaVista({ base: "favillo", da: 4, a: 5, cromatica: "conchiglie" }).premi;
+    expect(gia[1]).toContain(`${CONCHIGLIE_MAESTRIA} Conchiglie`);
+    expect(gia.join(" ")).not.toContain("La cromatica di");
+  });
+
+  it("i record del diario: la prima run vinta, poi solo quello che migliora", () => {
+    expect(recordDelDiario(undefined, { quota: 0, veloce: { turni: 40, quota: 0 }, colpo: 90, ko: 3 })).toEqual([
+      "La prima run vinta con questo compagno: Quota 0, 40 turni.",
+      "Colpo più forte: 90 danni.",
+    ]);
+    const prima = { quota: 1, veloce: { turni: 50, quota: 1 }, colpo: 100, ko: 5 };
+    expect(recordDelDiario(prima, { quota: 2, veloce: { turni: 45, quota: 2 }, colpo: 100, ko: 9 })).toEqual(["Quota più alta: 2 (era 1).", "Run più veloce: 45 turni (era 50)."]);
+    expect(recordDelDiario(prima, { ...prima, colpo: 120, ko: 7 })).toEqual(["Colpo più forte: 120 danni (era 100)."]);
+    // Una run persa: i KO crescono, ma non sono un record.
+    expect(recordDelDiario(prima, { ...prima, ko: 8 })).toEqual([]);
+    expect(recordDelDiario(undefined, { quota: null, veloce: null, colpo: 0, ko: 1 })).toEqual([]);
+  });
+
+  it("una run vinta: la Quota nuova con la sua regola, chi sale di Maestria, i record, come nella riscossa", () => {
+    const p = conRunFinita({ ...apertaCon("favillo"), quotaAperta: 2 }, 2);
+    const esito = riscuotiScalata(p);
+    const n = novitaDellaRiscossa(p, esito);
+    expect(esito.quotaNuova).toBe(3);
+    expect(n.quota).toEqual({ numero: 3, regola: QUOTE[3] });
+    expect(n.saliti).toEqual(esito.saliti.map(salitaVista));
+    expect(n.saliti.map((s) => s.base)).toContain("favillo");
+    const favillo = n.saliti.find((s) => s.base === "favillo")!;
+    expect(favillo.a).toBe(livelloMaestria(esito.partita.maestria.favillo));
+    expect(n.diario!.compagno).toBe("favillo");
+    expect(n.diario!.righe[0]).toMatch(/^La prima run vinta con questo compagno: Quota 2, \d+ turni\.$/);
+    expect(n.diario!.righe).toContain("Colpo più forte: 70 danni.");
+    // La riscossa è pura: chiamata due volte sulla stessa partita dà le stesse novità (il riepilogo
+    // le mostra prima di «Ritira», e «Ritira» riscuote di nuovo).
+    expect(novitaDellaRiscossa(p, riscuotiScalata(p))).toEqual(n);
+  });
+
+  it("una run vinta a una Quota già superata non apre niente, e una persa nemmeno", () => {
+    const giaAperta = conRunFinita({ ...apertaCon("favillo"), quotaAperta: 4 }, 1);
+    expect(novitaDellaRiscossa(giaAperta, riscuotiScalata(giaAperta)).quota).toBeNull();
+    const persa = conRunFinita({ ...apertaCon("favillo"), quotaAperta: 2 }, 2, 1);
+    const n = novitaDellaRiscossa(persa, riscuotiScalata(persa));
+    expect(n.quota).toBeNull();
+    // Il colpo conta anche da una run persa; la Quota e la run veloce no.
+    expect(n.diario!.righe).toEqual(["Colpo più forte: 70 danni."]);
+  });
+
+  it("abbandonare prepara il riepilogo con le stesse novità e le stesse Conchiglie di abbandonaScalata", () => {
+    let p = iniziaScalata({ ...apertaCon("favillo"), maestria: { favillo: SOGLIE_MAESTRIA[1] - 1 } }, "favillo");
+    let r = p.scalata!;
+    while (r.fase.f !== "duello") r = passo(r);
+    r = esitoImposto(r, 0);
+    p = salvaScalata(p, r);
+    const esito = abbandonaConRiepilogo(p);
+    const diretto = abbandonaScalata(p);
+    expect(esito.partita).toEqual(diretto.partita);
+    expect(esito.riepilogo.run).toBe(p.scalata);
+    expect(esito.riepilogo.abbandonata).toBe(true);
+    expect(esito.riepilogo.conchiglie).toBe(diretto.conchiglie);
+    expect(esito.riepilogo.busta).toBeNull();
+    expect(esito.riepilogo.novita).toEqual(novitaDellaRiscossa(p, diretto));
+    // Un duello vinto dà 3 punti al compagno: da una soglia meno 1 sale al livello 1.
+    expect(esito.riepilogo.novita.saliti.find((s) => s.base === "favillo")).toMatchObject({ da: 0, a: 1, premi: ["Cornice di bronzo"] });
+    expect(() => abbandonaConRiepilogo({ ...p, scalata: null })).toThrow();
   });
 });
