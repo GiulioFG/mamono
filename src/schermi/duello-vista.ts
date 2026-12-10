@@ -24,6 +24,7 @@ import {
   bonusTramonto,
   calcolaColpo,
   compagniDiTipo,
+  costoCarta,
   costoEvolvere,
   costoRitirata,
   debolezzaIn,
@@ -32,11 +33,14 @@ import {
   MANA_MASSIMO,
   MANA_RETE,
   nomeEvento,
+  numeroAiuto,
   possibili,
   prendi,
   puoAttaccareOra,
   puoMuoversi,
   puoRitirarsi,
+  pvInPiuDi,
+  pvMassimi,
   pvRimasti,
   POSTI_PANCHINA,
   rallentamentoBloccato,
@@ -53,6 +57,7 @@ import {
   type StatoDuello,
   type Voce,
 } from "../duello/regole.ts";
+import { testoPotenziamento } from "../scalata/modifiche.ts";
 
 /**
  * La parte del duello che si può pensare senza schermo: come la «vista» (lo stato che si vede sul
@@ -95,6 +100,17 @@ function togliUna(v: string[], id: string): void {
 function spesa(g: Giocatore, quanto: number, perEvolvere = false): void {
   g.mana -= quanto;
   if (!perEvolvere) g.manaRete = Math.max(0, g.manaRete - quanto);
+}
+
+/**
+ * I PV in più della Scalata per la forma che `ig` ha adesso, scritti come li scrivono le regole
+ * (`segnaPvInPiu`, che è loro e non si esporta): il campo c'è solo se non vale 0. Fuori dalla
+ * Scalata non c'è mai, quindi nell'avventura la vista resta quella di prima, campo per campo.
+ */
+function segnaPvInPiu(vista: StatoDuello, lato: Lato, ig: InGioco): void {
+  const n = pvInPiuDi(vista, lato, ig.carta);
+  if (n) ig.pvInPiu = n;
+  else delete ig.pvInPiu;
 }
 
 /**
@@ -144,10 +160,12 @@ export function applicaVoce(vista: StatoDuello, voce: Voce, mossa: Mossa | null)
       // Dalla mano (evocata, a pagamento) o dal mazzo (la Chiamata di un attacco o il Seme, gratis).
       if (az?.a === "panchina" && dalla) {
         g.mano.splice(az.mano, 1);
-        spesa(g, carta(voce.carta).costo);
+        spesa(g, costoCarta(vista, l, voce.carta));
       } else togliUna(g.mazzo, voce.carta);
       // Le regole numerano le creature nello stesso ordine in cui entrano: stesso id.
-      g.panchina.push({ id: vista.prossimoId++, carta: voce.carta, danni: 0, veleno: false, stato: null, entrataAlTurno: vista.turno });
+      const ig: InGioco = { id: vista.prossimoId++, carta: voce.carta, danni: 0, veleno: false, stato: null, entrataAlTurno: vista.turno };
+      segnaPvInPiu(vista, l, ig);
+      g.panchina.push(ig);
       break;
     }
     case "evolve": {
@@ -155,6 +173,10 @@ export function applicaVoce(vista: StatoDuello, voce: Voce, mossa: Mossa | null)
       const ig = prendi(g, voce.posto);
       if (!ig) break;
       ig.carta = voce.carta;
+      // Come le regole: i PV in più della forma nuova, e mai KO cambiando forma. Fuori dalla
+      // Scalata il tetto non scatta mai (ogni forma ha più PV di quella da cui viene).
+      segnaPvInPiu(vista, l, ig);
+      ig.danni = Math.min(ig.danni, pvMassimi(ig) - 10);
       ig.entrataAlTurno = vista.turno;
       ig.veleno = false;
       ig.stato = null;
@@ -164,6 +186,7 @@ export function applicaVoce(vista: StatoDuello, voce: Voce, mossa: Mossa | null)
       const ig = prendi(g, voce.posto);
       if (!ig) break;
       ig.carta = voce.carta;
+      segnaPvInPiu(vista, l, ig);
       ig.danni = voce.danni;
       ig.regreditaAlTurno = vista.turno;
       break;
@@ -172,7 +195,7 @@ export function applicaVoce(vista: StatoDuello, voce: Voce, mossa: Mossa | null)
       const c = carta(voce.carta) as CartaAiuto;
       if (az?.a === "aiuto" && dalla) {
         g.mano.splice(az.mano, 1);
-        spesa(g, c.costo);
+        spesa(g, costoCarta(vista, l, c.id));
       } else togliUna(g.mano, voce.carta);
       g.scarti.push(voce.carta);
       // Gli effetti che il registro racconta solo a parole (o non racconta) si applicano qui;
@@ -207,7 +230,7 @@ export function applicaVoce(vista: StatoDuello, voce: Voce, mossa: Mossa | null)
           vista.curaFatta = true;
           break;
         case "mana-2":
-          g.manaRete += MANA_RETE;
+          g.manaRete += numeroAiuto(vista, l, c.id, MANA_RETE);
           break;
         case "ancora":
           g.ancoraFino = vista.turno + 1;
@@ -753,7 +776,7 @@ function nomeIn(g: Giocatore, posto: Posto): string {
 }
 
 function pvDi(ig: InGioco): string {
-  return `PV ${pvRimasti(ig)}/${forma(ig.carta).pv}`;
+  return `PV ${pvRimasti(ig)}/${pvMassimi(ig)}`;
 }
 
 /** Perché un aiuto adesso non si gioca, mana a parte (lo specchio di `bersagliAiuto`). */
@@ -764,7 +787,7 @@ function motivoAiuto(s: StatoDuello, lato: Lato, c: CartaAiuto): string {
     case "pesca-2":
       return "Il mazzo è vuoto.";
     case "zaino":
-      return g.mazzo.length ? `Hai già ${MANO_ZAINO} carte in mano.` : "Il mazzo è vuoto.";
+      return g.mazzo.length ? `Hai già ${numeroAiuto(s, lato, c.id, MANO_ZAINO)} carte in mano.` : "Il mazzo è vuoto.";
     case "cura":
     case "cura-tutto":
       if (eventoInVigore(s, "arsura")) return "C'è l'Arsura: niente cure fino alla fine del duello.";
@@ -780,7 +803,7 @@ function motivoAiuto(s: StatoDuello, lato: Lato, c: CartaAiuto): string {
     case "recupera-creatura":
       return "Negli scarti non ci sono creature.";
     case "lente":
-      return `Nel mazzo ci sono meno di 2 carte da guardare (ne guarda ${CARTE_LENTE}).`;
+      return `Nel mazzo ci sono meno di 2 carte da guardare (ne guarda ${numeroAiuto(s, lato, c.id, CARTE_LENTE)}).`;
     case "ancora":
     case "amuleto":
     case "scudo":
@@ -823,7 +846,8 @@ export function motivoBloccata(s: StatoDuello, lato: Lato, mano: number): string
   const c = carta(id);
   const cura = c.genere === "aiuto" && (c.effetto === "cura" || c.effetto === "cura-tutto");
   if (cura && eventoInVigore(s, "arsura")) return motivoAiuto(s, lato, c);
-  if (c.costo > g.mana) return `Costa ${c.costo} mana: ne hai ${g.mana}.`;
+  const costo = costoCarta(s, lato, id);
+  if (costo > g.mana) return `Costa ${costo} mana: ne hai ${g.mana}.`;
   if (c.genere === "creatura") {
     return g.panchina.length >= POSTI_PANCHINA ? `La panchina è piena (${POSTI_PANCHINA} posti).` : "Adesso non si può mettere in campo.";
   }
@@ -865,14 +889,16 @@ export function scelteMano(s: StatoDuello, lato: Lato, mano: number): Scelta[] {
   const mosse = possibili(s, lato).filter((m) => "mano" in m && m.mano === mano);
   const c = carta(id);
   const scelte: Scelta[] = [];
-  for (const m of mosse) if (m.a === "panchina") scelte.push({ testo: "Evoca in panchina", nota: `${c.costo} mana`, azione: m });
+  for (const m of mosse) if (m.a === "panchina") scelte.push({ testo: "Evoca in panchina", nota: `${costoCarta(s, lato, id)} mana`, azione: m });
   if (c.genere === "aiuto") {
+    // Un aiuto potenziato della Scalata dice il suo numero nuovo: quello stampato sarebbe falso.
+    const testo = s.modifiche?.[lato].aiuti?.[id] ? testoPotenziamento(id) : c.testo;
     const aiuti = mosse.filter((m): m is Extract<Azione, { a: "aiuto" }> => m.a === "aiuto");
-    if (aiuti.length === 1 && !aiuti[0].bersaglio) scelte.push({ testo: "Gioca", nota: c.testo, azione: aiuti[0] });
+    if (aiuti.length === 1 && !aiuti[0].bersaglio) scelte.push({ testo: "Gioca", nota: testo, azione: aiuti[0] });
     else if (aiuti.length) {
       const bersagli = aiuti.map((m) => ({ ...descriviBersaglio(s, lato, c, m.bersaglio!), azione: m as Azione }));
-      if (bersagli.length === 1) scelte.push({ testo: `Gioca su ${bersagli[0].testo}`, nota: c.testo, azione: bersagli[0].azione, mira: bersagli[0].mira });
-      else scelte.push({ testo: "Gioca…", nota: c.testo, bersagli });
+      if (bersagli.length === 1) scelte.push({ testo: `Gioca su ${bersagli[0].testo}`, nota: testo, azione: bersagli[0].azione, mira: bersagli[0].mira });
+      else scelte.push({ testo: "Gioca…", nota: testo, bersagli });
     }
   }
   return scelte;
@@ -1259,7 +1285,7 @@ export function rilasciMano(s: StatoDuello, lato: Lato, mano: number): Rilascio[
   const fuori: Rilascio[] = [];
   const daScegliere: SceltaBersaglio[] = [];
   for (const m of possibili(s, lato)) {
-    if (m.a === "panchina" && m.mano === mano) fuori.push({ approdo: { su: "panchina" }, azione: m, testo: `${c.nome} va in panchina · ${c.costo} mana` });
+    if (m.a === "panchina" && m.mano === mano) fuori.push({ approdo: { su: "panchina" }, azione: m, testo: `${c.nome} va in panchina · ${costoCarta(s, lato, id)} mana` });
     else if (m.a === "aiuto" && m.mano === mano) {
       const b = m.bersaglio;
       if (!b) fuori.push({ approdo: { su: "tavolo" }, azione: m, testo: `Gioca ${c.nome}` });

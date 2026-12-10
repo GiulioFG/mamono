@@ -32,6 +32,7 @@ import {
   nomeEvento,
   possibili,
   prendi,
+  pvMassimi,
   pvRimasti,
   testoEvento,
   type Azione,
@@ -361,7 +362,7 @@ export class FogliDuello {
     // Le condizioni si spiegano qui, al tocco: in campo c'è posto solo per il segno.
     const conds = condizioni(ig);
     this.apriFoglio({
-      titolo: `${c.via ? `${htmlSegnoVia(c.via, c.fase)} ` : c.abilita ? `${htmlSegnoRisveglio()} ` : ""}${esc(nomeInTesta(ig.carta, c.nome))} <small>${dove(posto)} · PV ${pvRimasti(ig)}/${c.pv}</small>`,
+      titolo: `${c.via ? `${htmlSegnoVia(c.via, c.fase)} ` : c.abilita ? `${htmlSegnoRisveglio()} ` : ""}${esc(nomeInTesta(ig.carta, c.nome))} <small>${dove(posto)} · PV ${pvRimasti(ig)}/${pvMassimi(ig)}</small>`,
       nota: conds.length ? conds.map((k) => `${htmlCondizione(k)} ${esc(spiegaCondizione(k))}`).join("<br>") : undefined,
       anteprima: this.carta(ig.carta),
       voci,
@@ -453,7 +454,7 @@ export class FogliDuello {
       const c = forma(ig.carta);
       return {
         testo: this.conMini(ig.carta, esc(c.nome)),
-        nota: `PV ${pvRimasti(ig)}/${c.pv}`,
+        nota: `PV ${pvRimasti(ig)}/${pvMassimi(ig)}`,
         azione: () => this.c.decidi(m),
       };
     });
@@ -612,7 +613,7 @@ export class FogliDuello {
     const c = forma(ig.carta);
     const conds = condizioni(ig);
     const righe = [
-      `<p><b>PV ${pvRimasti(ig)}/${c.pv}</b>${ig.danni ? ` · ${ig.danni} danni addosso` : ""}</p>`,
+      `<p><b>PV ${pvRimasti(ig)}/${pvMassimi(ig)}</b>${ig.danni ? ` · ${ig.danni} danni addosso` : ""}</p>`,
       ...conds.map((k) => `<p>${htmlCondizione(k)} ${esc(spiegaCondizione(k))}</p>`),
       ...difese(ig, this.c.vista().turno).map(([nome, spiega]) => `<p><span class="cr-stato cr-stato--protetta">${nome}</span> ${esc(spiega)}, fino al prossimo turno.</p>`),
       c.via ? `<p>${htmlSegnoVia(c.via, c.fase)} <b>${NOMI_VIA[c.via]}, fase ${c.fase}</b>: si è evoluta da ${esc(carta(c.linea).nome)}.</p>` : "",

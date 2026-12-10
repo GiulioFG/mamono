@@ -2,7 +2,7 @@ import { carta, nomeAbilita } from "../carte/carte.ts";
 import { forma } from "../carte/forme.ts";
 import type { Condizione } from "../carte/modello.ts";
 import type { Evento, Lato, Posto, StatoDuello, InGioco, Voce } from "../duello/regole.ts";
-import { POSTI_PANCHINA, PREMI, debolezzaIn, nomeEvento, pvRimasti } from "../duello/regole.ts";
+import { POSTI_PANCHINA, PREMI, debolezzaIn, nomeEvento, pvMassimi, pvRimasti } from "../duello/regole.ts";
 import { coloreDi } from "../grafica/icone.ts";
 import { esc } from "./app.ts";
 import { aspettoDelLato, aspettoVisibile, htmlArte, htmlCarta, htmlDorso, htmlSegnoRisveglio, htmlSegnoVia, nomeInTesta } from "./carta-vista.ts";
@@ -220,11 +220,14 @@ function aggiornaCreatura(el: HTMLElement, ig: InGioco, s: StatoDuello, lato: La
     el.querySelector(".cr-stadio")!.textContent = c.via ? segnoVia(ig.carta) : c.abilita ? "Risv." : c.leggendaria ? "Legg." : "Base";
   }
 
+  // I PV pieni dalle regole (`pvMassimi`): nella Scalata ci sono anche quelli dei ninnoli e dei
+  // potenziamenti, che sulla carta stampata non stanno.
   const rimasti = pvRimasti(ig);
-  const frazione = rimasti / c.pv;
+  const pieni = pvMassimi(ig);
+  const frazione = rimasti / pieni;
   el.style.setProperty("--pv", `${Math.round(frazione * 1000) / 10}%`);
   el.dataset.pv = fasciaPV(frazione);
-  el.querySelector(".cr-pv-n")!.innerHTML = `<small>PV</small>${rimasti}/${c.pv}`;
+  el.querySelector(".cr-pv-n")!.innerHTML = `<small>PV</small>${rimasti}/${pieni}`;
 
   // Le difese che valgono ancora (fino al prossimo turno di chi le ha messe): un'etichetta ciascuna.
   const difese = difeseDi(ig, s.turno);
@@ -252,7 +255,7 @@ function aggiornaCreatura(el: HTMLElement, ig: InGioco, s: StatoDuello, lato: La
   const condTesto = conds.length ? `, ${conds.map(nomeCondizione).join(", ")}` : "";
   // La risvegliata dice anche la sua abilità: chi non vede il segno deve sapere che c'è.
   const via = c.via ? `, ${segnoVia(ig.carta)}` : c.abilita ? `, risvegliata, abilità ${nomeAbilita(c.abilita)}` : "";
-  el.setAttribute("aria-label", `${nomeInTesta(ig.carta, c.nome)}${via}, ${posto === "attiva" ? "attiva" : "in panchina"}, PV ${rimasti} su ${c.pv}${condTesto}`);
+  el.setAttribute("aria-label", `${nomeInTesta(ig.carta, c.nome)}${via}, ${posto === "attiva" ? "attiva" : "in panchina"}, PV ${rimasti} su ${pieni}${condTesto}`);
 }
 
 export interface Disegno {
