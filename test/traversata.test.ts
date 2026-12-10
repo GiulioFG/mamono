@@ -116,8 +116,9 @@ describe("la Seconda traversata: quando si apre e chi si sfida", () => {
   });
 
   it("le tre isole sono aperte, il Faro della Seconda chiede i sei sigilli d'argento", () => {
-    let p = dopoNico();
     const faro = REGIONI.find((r) => !r.palestre.length)!;
+    expect(regioneApertaInTraversata(conMazzo(), REGIONI[0])).toEqual(traversataAperta(conMazzo()));
+    let p = dopoNico();
     for (const r of REGIONI.filter((x) => x.palestre.length)) expect(regioneApertaInTraversata(p, r), r.id).toEqual({ si: true });
     expect(regioneApertaInTraversata(p, faro)).toEqual({ si: false, perche: "Servono tutti e sei i sigilli d'argento: ne hai 0." });
     for (const m of MAESTRI) p = esitoTraversata(p, m.id, "vinto").partita;

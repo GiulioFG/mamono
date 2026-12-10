@@ -167,10 +167,12 @@ export function battutoInTraversata(p: Pick<Partita, "traversata">, id: string):
 }
 
 /**
- * Si può entrare in una regione della traversata? Le tre isole sempre; il Faro con tutti e sei i
- * sigilli d'argento. Quelli d'oro della prima non contano.
+ * Si può entrare in una regione della traversata? A traversata aperta, le tre isole sempre; il Faro
+ * con tutti e sei i sigilli d'argento. Quelli d'oro della prima non contano.
  */
-export function regioneApertaInTraversata(p: Pick<Partita, "traversata">, r: Regione): Permesso {
+export function regioneApertaInTraversata(p: Pick<Partita, "traversata" | "vittorie">, r: Regione): Permesso {
+  const aperta = traversataAperta(p);
+  if (!aperta.si) return aperta;
   if (r.palestre.length) return { si: true };
   const presi = r.tipi.filter((t) => p.traversata.sigilli.includes(t)).length;
   return presi < r.tipi.length ? { si: false, perche: `Servono tutti e sei i sigilli d'argento: ne hai ${presi}.` } : { si: true };
@@ -197,12 +199,6 @@ export function puoSfidareInTraversata(p: Partita, id: string): Permesso {
   const mancano = (a.richiede ?? []).filter((r) => !battutoInTraversata(p, r));
   if (mancano.length) return { si: false, perche: `Prima devi battere ${mancano.map((r) => avversario(r).nome).join(" e ")}.` };
   return { si: true };
-}
-
-/** Quanti sfidanti della traversata hai battuto, su quanti sono, in una regione (o in tutte, senza). */
-export function progressoTraversata(p: Pick<Partita, "traversata">, r?: Regione): { battuti: number; totale: number } {
-  const ids = r ? [...r.palestre.flatMap((id) => AVVERSARI.filter((a) => a.luogo === id).map((a) => a.id)), r.campione] : AVVERSARI.map((a) => a.id);
-  return { battuti: ids.filter((id) => battutoInTraversata(p, id)).length, totale: ids.length };
 }
 
 // ── I premi ──────────────────────────────────────────────────────────────────────────────────
