@@ -10,6 +10,7 @@ import { basiDellAlbum, mazzoDelCompagno, problemaSostituzione } from "../src/sc
 import { potenziabile } from "../src/scalata/modifiche.ts";
 import { NINNOLI, ninnolo } from "../src/scalata/ninnoli.ts";
 import {
+  AIUTI_DEL_MAZZO,
   CONCHIGLIE_SCALATA,
   DUELLI_PER_RUN,
   ISOLE,
@@ -43,6 +44,7 @@ import { abbandonaScalata, bustaDellaVittoria, iniziaScalata, riscuotiScalata, s
 import { BOSS, MEMBRI, mazzoDiverso, rinforza, sfidante } from "../src/scalata/sfidanti.ts";
 import { TIPI } from "../src/motore/tipi.ts";
 import { ALBUM_INIZIALE, esitoImposto, giocaDuello } from "./scalata-aiuto.ts";
+import { BRAVO, giocaRun, SEMPLICE } from "./scalata-giocatori.ts";
 
 /**
  * Il motore della Scalata senza schermo (brief §8.1, fase 5 passo A): lo sblocco, il mazzo del
@@ -144,7 +146,7 @@ describe("lo sblocco", () => {
 });
 
 describe("il mazzo del compagno", () => {
-  it("il compagno, 5 basi dell'album con almeno una del suo tipo, i 14 aiuti dei mazzi iniziali", () => {
+  it("il compagno, 5 basi dell'album con almeno una del suo tipo, i 14 aiuti del mazzo modesto", () => {
     for (let seme = 1; seme <= 30; seme++) {
       for (const compagno of ["favillo", "felcina", "corallina"]) {
         const m = mazzoDelCompagno(ALBUM_INIZIALE, compagno, { seme });
@@ -154,9 +156,17 @@ describe("il mazzo del compagno", () => {
         const basi = m.filter(eBase);
         expect(basi).toHaveLength(6);
         expect(basi.filter((id) => id !== compagno && forma(id).tipo === forma(compagno).tipo).length).toBeGreaterThanOrEqual(1);
-        expect(m.filter((id) => !eBase(id)).sort()).toEqual([...AIUTI_INIZIALI].sort());
+        expect(m.filter((id) => !eBase(id)).sort()).toEqual([...AIUTI_DEL_MAZZO].sort());
       }
     }
+  });
+
+  it("i 14 aiuti del mazzo modesto sono 14 aiuti diversi, e quelli che restano fuori si trovano nell'album", () => {
+    expect(new Set(AIUTI_DEL_MAZZO).size).toBe(14);
+    for (const id of AIUTI_DEL_MAZZO) expect(ID_AIUTI, id).toContain(id);
+    // Quelli dei mazzi iniziali che il passo B ha tolto restano carte dell'album: le offerte li
+    // possono riportare.
+    for (const id of AIUTI_INIZIALI.filter((a) => !AIUTI_DEL_MAZZO.includes(a))) expect(ALBUM_INIZIALE, id).toContain(id);
   });
 
   it("le basi vengono dall'album e cambiano col seme; senza basi del suo tipo ne prende altre", () => {
@@ -274,6 +284,8 @@ describe("gli sfidanti", () => {
       expect([...r.ordini.miniboss].sort()).toEqual(MAESTRI.map((a) => a.id).sort());
       expect([...r.ordini.membri].sort()).toEqual([...MEMBRI].sort());
       primi.add(`${r.ordini.boss[0]}-${r.ordini.miniboss[0]}`);
+      // Il miniboss della prima isola è uno dei tre maestri che il mazzo modesto batte più spesso.
+      expect(["marina", "corvina", "ardesio"]).toContain(r.ordini.miniboss[0]);
     }
     expect(primi.size).toBeGreaterThan(5);
     // In una run vinta i tre boss sono diversi, e anche i miniboss.
@@ -489,10 +501,10 @@ describe("le perle e il mercante", () => {
       expect(daUno).not.toContain(o.carta);
     };
     for (let seme = 1; seme <= 60; seme++) {
-      // Il mazzo del compagno ha tutti e cinque gli aiuti da 1 mana: prima della decisione D3 erano
-      // fra i potenziamenti possibili.
+      // Il mazzo del compagno ha Bussola e Fischietto, due aiuti da 1 mana: prima della decisione D3
+      // erano fra i potenziamenti possibili. Erbe, Ancora e Amuleto ci entrano con le offerte.
       const r = run(seme);
-      expect(daUno.every((id) => r.mazzo.includes(id))).toBe(true);
+      expect(daUno.filter((id) => r.mazzo.includes(id))).toEqual(["bussola", "fischietto"]);
       for (const o of fase(esitoImposto(finoA(r, "duello"), 0), "offerte").offerte) guarda(o);
       const m = finoA(r, "mercante");
       if (m.fase.f === "mercante") for (const merce of m.fase.banco) guarda(merce.offerta);
@@ -690,8 +702,9 @@ describe("il caso e il salvataggio", () => {
     let p = iniziaScalata(p0, "ondina");
     let r = finoA(p.scalata!, "duello");
     const sf = fase(r, "duello").sfidante;
-    // A metà del duello: tre turni, poi si salva.
-    r = aggiornaDuello(r, giocaDuello(fase(r, "duello").stato, sf, 2, 3));
+    // A metà del duello: il primo turno, poi si salva. Non di più: con questo seme lo sfidante
+    // vince al secondo turno (dal passo B, che ha cambiato il mazzo con cui comincia la run).
+    r = aggiornaDuello(r, giocaDuello(fase(r, "duello").stato, sf, 2, 1));
     expect(fase(r, "duello").stato.fase).not.toBe("fine");
     expect(fase(r, "duello").stato.registro.length).toBeGreaterThan(0);
     p = salvaScalata(p, r);
@@ -943,5 +956,27 @@ describe("le rovine del ricontrollo del passo A: runValida guarda anche dentro o
   it("un duello con la panchina che non è un elenco di creature", () => {
     siScarta(duelloRovinato((s) => void ((s.giocatori[0] as { panchina: unknown }).panchina = [null])), "panchina nulla");
     siScarta(duelloRovinato((s) => void ((s.giocatori[1] as { panchina: unknown }).panchina = [{ carta: "favillo" }])), "panchina a metà");
+  });
+});
+
+describe("i giocatori automatici delle misure (passo B)", () => {
+  // Le misure del §9 (`scripts/misure-scalata.ts`) giocano migliaia di run con questi giocatori; qui
+  // solo poche, per sapere che arrivano in fondo e che a ogni passo la run resta valida: mappa,
+  // offerte, banco, sorprese e duello. Le quote non si guardano: con sei run non vogliono dire niente.
+  it("sei run, tre per giocatore, arrivano in fondo e restano valide a ogni passo", () => {
+    const basi = basiDellAlbum(ALBUM_INIZIALE);
+    let passi = 0;
+    for (const [k, g] of [SEMPLICE, SEMPLICE, SEMPLICE, BRAVO, BRAVO, BRAVO].entries()) {
+      const r = giocaRun(g, ALBUM_INIZIALE, basi[(k * 5) % basi.length], 11 + k * 7919, {
+        passo(r) {
+          passi++;
+          expect(runValida(r), `${g.nome}, run ${k}, fase ${r.fase.f}`).toBe(true);
+          expect(problemiMazzo(r.mazzo)).toEqual([]);
+        },
+      });
+      expect(fase(r, "fine").f).toBe("fine");
+      expect(r.diario.length).toBeGreaterThan(0);
+    }
+    expect(passi).toBeGreaterThan(30);
   });
 });

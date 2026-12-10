@@ -1,0 +1,201 @@
+import { carta, eBase } from "../src/carte/carte.ts";
+import { forma } from "../src/carte/forme.ts";
+import type { StatoDuello } from "../src/duello/regole.ts";
+import { problemaSostituzione } from "../src/scalata/mazzo.ts";
+import {
+  aggiornaDuello,
+  chiudiDuello,
+  compra,
+  esciDalMercante,
+  nuovaRun,
+  prossimeTappe,
+  rispondiSorpresa,
+  scegliOfferta,
+  scegliTappa,
+  tipoDellaTappa,
+  type Merce,
+  type Offerta,
+  type Run,
+  type Sorpresa,
+} from "../src/scalata/run.ts";
+import { giocaDuello } from "./scalata-aiuto.ts";
+
+/**
+ * Chi gioca una run della Scalata al posto della persona, per le misure del §9
+ * (`scripts/misure-scalata.ts`) e per il test che una run giocata così arrivi in fondo
+ * (`scalata-run.test.ts`). I duelli li gioca sempre l'IA del livello 2, come vuole il §9; i due
+ * giocatori cambiano solo come scelgono fra un duello e l'altro. Sta qui e non nello script per la
+ * stessa ragione di `vie.ts`: lo usano tutti e due, e il test non deve importare uno script che
+ * misura appena lo si carica.
+ */
+export interface Giocatore {
+  nome: string;
+  /** Dove va sulla mappa: una delle `tappe` raggiungibili (indici di `prossimeTappe`). */
+  tappa(r: Run, tappe: number[]): number;
+  /** Quale offerta prende dopo una vittoria (un indice). */
+  offerta(r: Run, offerte: Offerta[]): number;
+  /** Cosa compra dal mercante: un indice del banco, o -1 per andarsene. */
+  merce(r: Run, banco: Merce[]): number;
+  accetta(r: Run, so: Sorpresa): boolean;
+  /** Quale carta del mazzo lascia il posto a `entra`: sempre una che si può sostituire. */
+  esce(r: Run, entra: string): string;
+}
+
+/**
+ * Gli aiuti dal più inutile al più utile per l'IA del livello 2: lo stesso ordine in cui il
+ * rinforzo li toglie agli sfidanti (`DA_TOGLIERE` in `sfidanti.ts`). Una carta nuova prende il
+ * posto del primo che il mazzo ha.
+ */
+export const AIUTI_DEBOLI = ["ancora", "lente", "erbe", "amuleto", "ricordo", "fischietto", "bussola", "taccuino", "rete", "fionda", "seme", "borraccia", "scudo", "fonte"];
+
+/** Il prezzo della cosa più economica del mercante: una carta comune (`PREZZI_MERCANTE`). */
+const PERLE_PER_COMPRARE = 20;
+
+/** Un ninnolo per tipo serve solo se nel mazzo c'è una creatura di quel tipo; gli altri sempre. */
+function serve(r: Run, ninnolo: string): boolean {
+  if (!ninnolo.startsWith("tipo-")) return true;
+  return creatureDelTipo(r, ninnolo.slice("tipo-".length)) > 0;
+}
+
+function creatureDelTipo(r: Run, tipo: string): number {
+  return r.mazzo.filter((id) => carta(id).genere === "creatura" && forma(id).tipo === tipo).length;
+}
+
+/**
+ * La carta del mazzo che lascia il posto a `entra`, per tutti e due i giocatori: una base prende il
+ * posto di una base che non è il compagno, prima quelle di un tipo diverso dal suo; un aiuto o una
+ * leggendaria il posto del primo aiuto di `AIUTI_DEBOLI` che il mazzo ha. Se la regola darebbe un
+ * mazzo che non va (sotto le 4 basi), la prima carta che si può togliere.
+ */
+function cartaCheEsce(r: Run, entra: string): string {
+  const tipo = forma(r.compagno).tipo;
+  const basi = r.mazzo.filter((id) => eBase(id) && id !== r.compagno).sort((a, b) => Number(forma(a).tipo === tipo) - Number(forma(b).tipo === tipo));
+  const candidate = eBase(entra) ? [...basi, ...r.mazzo] : [...AIUTI_DEBOLI, ...r.mazzo];
+  return candidate.find((id) => r.mazzo.includes(id) && problemaSostituzione(r.mazzo, r.compagno, entra, id) === null)!;
+}
+
+/**
+ * Il giocatore automatico delle soglie del §9: scelte «semplici», cioè una regola fissa e
+ * leggibile per ogni scelta, senza conti.
+ * - La strada: va dal mercante se lo vede e ha le perle per la cosa più economica; se no prende la
+ *   prima tappa da sinistra. Il miniboss è su ogni strada, quindi non lo sceglie né lo evita.
+ * - Le offerte: un ninnolo che serve (uno per tipo solo se nel mazzo c'è quel tipo), se no un
+ *   potenziamento, se no la carta; fra due dello stesso genere il primo.
+ * - Il mercante: compra con la stessa preferenza finché le perle bastano.
+ * - Le sorprese: le accetta tutte.
+ * - Una carta nuova entra al posto dell'aiuto più debole, o di una base se è una base
+ *   (`cartaCheEsce`). Il Sonaglio cerca il compagno: la base cercata non la cambia mai.
+ */
+export const SEMPLICE: Giocatore = {
+  nome: "semplice",
+  tappa(r, tappe) {
+    const p = prossimeTappe(r);
+    const mercante = tappe.find((k) => tipoDellaTappa(r, p.riga, p.isola, k) === "mercante");
+    return mercante !== undefined && r.perle >= PERLE_PER_COMPRARE ? mercante : tappe[0];
+  },
+  offerta(r, offerte) {
+    const rango = (o: Offerta) => (o.o === "ninnolo" ? (serve(r, o.ninnolo) ? 0 : 3) : o.o === "potenziamento" ? 1 : o.o === "carta" ? 2 : 4);
+    return offerte.reduce((k, o, i) => (rango(o) < rango(offerte[k]) ? i : k), 0);
+  },
+  merce(r, banco) {
+    // Un ninnolo che non serve non si compra: dalle offerte si prende solo se non c'è altro.
+    const rango = (o: Merce["offerta"]) => (o.o === "ninnolo" ? (serve(r, o.ninnolo) ? 0 : Infinity) : o.o === "potenziamento" ? 1 : 2);
+    return banco.reduce((k, m, i) => (m.prezzo <= r.perle && rango(m.offerta) < Infinity && (k < 0 || rango(m.offerta) < rango(banco[k].offerta)) ? i : k), -1);
+  },
+  accetta: () => true,
+  esce: cartaCheEsce,
+};
+
+/**
+ * Quanto vale una cosa per il giocatore che sceglie bene, in punti: una tabella fissa, non un conto
+ * sul duello. Sopra tutto i ninnoli che valgono per tutte le creature in ogni duello; il compagno
+ * prima delle altre carte, perché non esce mai dal mazzo; delle carte, Tamburo ed Esca, i due rari
+ * che valgono 6–7 punti di vittorie (misura del 06/12 in `avventura/avversari.ts`). Un ninnolo per
+ * tipo vale 2 punti per creatura di quel tipo nel mazzo.
+ */
+export function valore(r: Run, o: Offerta | Merce["offerta"]): number {
+  if (o.o === "perle") return 1;
+  if (o.o === "ninnolo") {
+    if (o.ninnolo.startsWith("tipo-")) return 2 * creatureDelTipo(r, o.ninnolo.slice("tipo-".length));
+    const fissi: Record<string, number> = { stendardo: 12, scorza: 11, corteccia: 9, alba: 8, "cuore-compagno": 8, "artiglio-compagno": 8, sonaglio: 4, sandali: 3 };
+    return fissi[o.ninnolo] ?? 5;
+  }
+  if (o.o === "potenziamento") return o.carta === r.compagno ? 7 : eBase(o.carta) || ["tamburo", "esca", "zaino"].includes(o.carta) ? 5 : 3;
+  if (r.mazzo.includes(o.carta)) return 0;
+  if (["tamburo", "esca"].includes(o.carta)) return 10;
+  if (["zaino", "sabbia", "nebbia", "vento-nuovo"].includes(o.carta)) return 6;
+  return carta(o.carta).genere === "creatura" && !eBase(o.carta) ? 6 : 1;
+}
+
+/**
+ * Il giocatore che sceglie bene: gli stessi duelli al livello 2, ma le scelte pesate (`valore`).
+ * - La strada: il mercante se ha le perle per qualcosa, poi la sorpresa, poi il duello: un duello in
+ *   meno è un rischio in meno, ma anche un'offerta in meno. Preferire il duello alla sorpresa dà lo
+ *   stesso (brief §16, passo B): fra un duello e l'altro le due regole si equivalgono.
+ * - Le offerte e il mercante: la cosa che vale di più (dal mercante, finché le perle bastano, solo
+ *   quello che vale almeno 3: niente carte comuni che non servono).
+ * - Le sorprese: il patto se il ninnolo vale almeno 8, il baratto sempre (un comune per un raro),
+ *   l'azzardo mai (40 perle non valgono un duello più duro).
+ * - Le carte nuove escono come per il semplice.
+ */
+export const BRAVO: Giocatore = {
+  nome: "che sceglie bene",
+  tappa(r, tappe) {
+    const p = prossimeTappe(r);
+    const tipo = (k: number) => tipoDellaTappa(r, p.riga, p.isola, k);
+    const ordine = (k: number) => (tipo(k) === "mercante" ? (r.perle >= PERLE_PER_COMPRARE ? 0 : 3) : tipo(k) === "sorpresa" ? 1 : 2);
+    return tappe.reduce((m, k) => (ordine(k) < ordine(m) ? k : m), tappe[0]);
+  },
+  offerta(r, offerte) {
+    return offerte.reduce((k, o, i) => (valore(r, o) > valore(r, offerte[k]) ? i : k), 0);
+  },
+  merce(r, banco) {
+    return banco.reduce((k, m, i) => (m.prezzo <= r.perle && valore(r, m.offerta) >= 3 && (k < 0 || valore(r, m.offerta) > valore(r, banco[k].offerta)) ? i : k), -1);
+  },
+  accetta(r, so) {
+    if (so.s === "patto") return valore(r, { o: "ninnolo", ninnolo: so.ninnolo }) >= 8;
+    return so.s === "baratto";
+  },
+  esce: cartaCheEsce,
+};
+
+/** Chi vuole vedere la run mentre si gioca: ogni duello finito (pareggi compresi) e ogni passo. */
+export interface Osservatore {
+  /** Un duello finito, prima che la run lo chiuda: `r` è la run in quel duello, `ms` quanto è durato. */
+  duello?(r: Run, s: StatoDuello, ms: number): void;
+  /** La run dopo ogni mossa, prima della mossa dopo: per controllare che resti valida. */
+  passo?(r: Run): void;
+}
+
+/**
+ * Una run intera, dalla scelta del compagno alla fine, giocata da `g`; i duelli li gioca l'IA del
+ * livello 2 contro lo sfidante al suo livello e col suo piano, come nell'avventura. Lancia se un
+ * duello non finisce in 400 azioni o la run in 500 mosse: sarebbe un errore del gioco, e una misura
+ * che lo nasconde misura un'altra cosa.
+ */
+export function giocaRun(g: Giocatore, album: readonly string[], compagno: string, seme: number, o: Osservatore = {}): Run {
+  let r = nuovaRun(album, compagno, seme);
+  for (let passi = 0; passi < 500 && r.fase.f !== "fine"; passi++) {
+    o.passo?.(r);
+    const f = r.fase;
+    if (f.f === "mappa") r = scegliTappa(r, g.tappa(r, prossimeTappe(r).tappe));
+    else if (f.f === "duello") {
+      const t0 = performance.now();
+      const s = giocaDuello(f.stato, f.sfidante, 2);
+      if (s.fase !== "fine") throw new Error(`Un duello della run ${seme} non finisce: ${f.sfidante.id}.`);
+      o.duello?.(r, s, performance.now() - t0);
+      r = chiudiDuello(aggiornaDuello(r, s));
+    } else if (f.f === "offerte") {
+      const k = g.offerta(r, f.offerte);
+      const scelta = f.offerte[k];
+      r = scegliOfferta(r, k, scelta.o === "carta" ? g.esce(r, scelta.carta) : undefined);
+    } else if (f.f === "mercante") {
+      const k = g.merce(r, f.banco);
+      const merce = f.banco[k]?.offerta;
+      r = k < 0 ? esciDalMercante(r) : compra(r, k, merce.o === "carta" ? g.esce(r, merce.carta) : undefined);
+    } else r = rispondiSorpresa(r, g.accetta(r, f.sorpresa));
+  }
+  o.passo?.(r);
+  if (r.fase.f !== "fine") throw new Error(`La run ${seme} non finisce.`);
+  return r;
+}

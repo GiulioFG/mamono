@@ -7,7 +7,12 @@ import type { AiutoPotenziato } from "../duello/regole.ts";
  * invece li legge solo la Scalata, e chi tara una run (il passo B della fase 5, con lo script delle
  * misure) cambia questo file e basta.
  *
- * Tutti valori di partenza del 10/12/2026, da tarare: accanto a ognuno, perché si parte da lì.
+ * Tutti valori di partenza del 10/12/2026: accanto a ognuno, perché si parte da lì. Il passo B,
+ * con lo script delle misure, qui ha cambiato soltanto gli aiuti del mazzo modesto
+ * (`AIUTI_DEL_MAZZO`; in `sfidanti.ts` anche il primo miniboss). Perle e ninnoli più generosi
+ * alzavano insieme miniboss e boss, e i boss uscivano dalla loro banda prima che i miniboss
+ * arrivassero al centro; gli altri numeri agiscono dopo il primo duello della run, che è dove la
+ * soglia dei duelli normali si perde (brief §16, passo B).
  * Restano fuori le regole fisse del brief, che non si tarano: tre isole, tre tappe per isola, 8–10
  * duelli per run, una stella al più per KO.
  */
@@ -24,16 +29,34 @@ export const RIGHE_PER_ISOLA = 3;
  */
 export const DUELLI_PER_RUN = { minimo: 8, massimo: 10 } as const;
 
+// ── Il mazzo modesto ───────────────────────────────────────────────────────────────────────────
+
+/**
+ * I 14 aiuti del mazzo con cui comincia la run, accanto al compagno e alle sue 5 basi
+ * (`mazzoDelCompagno`). Li dà il gioco e non l'album, così il mazzo è sempre di 20.
+ *
+ * Erano i 14 dei mazzi iniziali (tutti i comuni e i non comuni). Con quelli il giocatore
+ * automatico del §9 vinceva il 76,8% dei duelli normali, il 58,3% dei miniboss e il 57,7% dei
+ * boss, e una run su 17 (passo B, 1200 run): il mazzo appena dato perdeva contro i membri della
+ * prima isola un duello su quattro, e col miniboss della prima isola uno su due. Ancora, Lente, Erbe e
+ * Amuleto, i quattro che servono di meno all'IA (i primi di `DA_TOGLIERE` in `sfidanti.ts`),
+ * lasciano il posto a Tamburo, Esca, Zaino e Sabbia: è la leva che sposta di più, circa 7 punti
+ * sui normali, 9 sui miniboss e 13 sui boss (brief §16, passo B). Nebbia e Vento nuovo restano
+ * soltanto premi della run; i quattro usciti restano nell'album e tornano con le offerte.
+ */
+export const AIUTI_DEL_MAZZO = ["taccuino", "borraccia", "bussola", "fischietto", "rete", "fionda", "ricordo", "scudo", "seme", "fonte", "tamburo", "esca", "zaino", "sabbia"];
+
 // ── Gli sfidanti ───────────────────────────────────────────────────────────────────────────────
 
 /**
  * Quanti aiuti deboli lo sfidante cambia con aiuti forti a ogni isola dopo la prima: 0 sulla
- * prima (come nell'avventura), 2 sulla seconda, 4 sulla terza. Da tarare nel passo B con le
- * soglie del brief §9 (alla Quota 0 il giocatore automatico vince 9 duelli normali su 10, i
- * miniboss fra il 70 e l'85%, i boss fra il 55 e il 75%). Si parte da 2 perché Tamburo ed Esca,
- * i primi due della lista, sono quelli misurati il 06/12 a 6–7 punti di vittorie l'uno: due carte
- * a isola dovrebbero spostare un duello di una decina di punti, cioè quanto separa un membro da
- * un maestro.
+ * prima (come nell'avventura), 2 sulla seconda, 4 sulla terza. Si è partiti da 2 perché Tamburo
+ * ed Esca, i primi due della lista, sono quelli misurati il 06/12 a 6–7 punti di vittorie l'uno:
+ * due carte a isola dovrebbero spostare un duello di una decina di punti, cioè quanto separa un
+ * membro da un maestro. Il passo B l'ha lasciato a 2, ma ha misurato che non basta: il mazzo della
+ * run cresce più in fretta degli sfidanti, e la terza isola è la più facile (miniboss e boss vinti
+ * il 90% delle volte, contro il 58–65% della prima). Alzarlo abbasserebbe le letture del §9, che
+ * sono già sotto per i duelli normali: la scelta è nel brief (§16, passo B).
  */
 export const RINFORZO_PER_ISOLA = 2;
 

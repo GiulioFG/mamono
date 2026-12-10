@@ -1,7 +1,8 @@
 import { carta, eBase, ID_CARTE } from "../carte/carte.ts";
 import { forma } from "../carte/forme.ts";
-import { AIUTI_INIZIALI, BASI_MINIME, CARTE_PER_MAZZO } from "../carte/mazzi.ts";
+import { BASI_MINIME, CARTE_PER_MAZZO } from "../carte/mazzi.ts";
 import { intero, mescola, type ConSeme } from "../motore/casuale.ts";
+import { AIUTI_DEL_MAZZO } from "./numeri.ts";
 
 /**
  * Il mazzo della run (brief §8.1): resta di 20 carte, perché è l'orologio del duello, e migliora
@@ -16,11 +17,12 @@ export function basiDellAlbum(album: readonly string[]): string[] {
 
 /**
  * Il mazzo con cui comincia la run: il compagno, altre 5 basi dell'album (almeno una del suo tipo,
- * se l'album ne ha), e i 14 aiuti dei mazzi iniziali, tutti i comuni e i non comuni.
+ * se l'album ne ha), e i 14 `AIUTI_DEL_MAZZO`: dieci dei mazzi iniziali e quattro rari.
  *
- * Gli aiuti li dà il gioco e non l'album: sono «i più semplici» del brief, chiunque abbia aperto la
- * Scalata li ha già tutti (il primo mazzo li contiene), e così il mazzo è sempre di 20 anche con un
- * album che non ne avesse. I rari restano premi della run: si trovano nelle offerte e dal mercante.
+ * Gli aiuti li dà il gioco e non l'album, così il mazzo è sempre di 20 anche con un album che non
+ * ne avesse. Fino al passo B erano i 14 dei mazzi iniziali, «i più semplici» del brief; quattro
+ * rari al posto dei quattro più deboli sono la taratura delle soglie del §9 (in `numeri.ts` il
+ * perché). Gli altri rari restano premi della run: si trovano nelle offerte e dal mercante.
  * Le 5 basi sono scelte col caso della run fra quelle dell'album, prima quella del tipo del
  * compagno: un mazzo «modesto» come vuole il brief, e diverso da una run all'altra.
  *
@@ -39,7 +41,7 @@ export function mazzoDelCompagno(album: readonly string[], compagno: string, cas
   const resto = mescola(caso, altre.filter((id) => !scelte.includes(id)));
   scelte.push(...resto.slice(0, 5 - scelte.length));
   // L'ordine dell'album: il mazzo si mescola comunque all'inizio di ogni duello.
-  const nelMazzo = new Set([compagno, ...scelte, ...AIUTI_INIZIALI]);
+  const nelMazzo = new Set([compagno, ...scelte, ...AIUTI_DEL_MAZZO]);
   const mazzo = ID_CARTE.filter((id) => nelMazzo.has(id));
   if (mazzo.length !== CARTE_PER_MAZZO) throw new Error(`Il mazzo del compagno ha ${mazzo.length} carte.`);
   return mazzo;

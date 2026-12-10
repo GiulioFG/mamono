@@ -42,23 +42,37 @@ export const BOSS = REGIONI.map((r) => r.campione);
 export interface Ordini {
   /** `ISOLE` boss diversi, uno per isola. */
   boss: string[];
-  /** I sei maestri in un ordine a caso: si prendono in fila, e oltre il sesto si ricomincia. */
+  /**
+   * I sei maestri in un ordine a caso, il primo fra i `MAESTRI_DELLA_PRIMA_ISOLA`: si prendono in
+   * fila, e oltre il sesto si ricomincia.
+   */
   miniboss: string[];
   /** I dodici membri in un ordine a caso, presi in fila e in giro. */
   membri: string[];
 }
 
 /**
+ * I maestri fra cui si pesca il miniboss della prima isola: i tre che il mazzo con cui comincia la
+ * run batte più spesso, Marina, Corvina e Ardesio, il 56–58% dei duelli contro il 37–49% degli
+ * altri tre (passo B, 200 duelli per maestro, coi loro mazzi e il loro livello 2 come
+ * nell'avventura). Il miniboss della prima isola è il duello dove finiscono più run: con tutti e
+ * sei in fila il giocatore automatico ne vinceva il 57% e ci finivano 406 run su 1200, con questi
+ * tre ne vince il 61–65% e ci finiscono 334–377 run (due letture da 1200 su semi diversi). Gli
+ * altri tre restano, dalla seconda isola in poi.
+ */
+const MAESTRI_DELLA_PRIMA_ISOLA = ["marina", "corvina", "ardesio"];
+
+/**
  * Gli ordini di una run nuova, col caso della run: `isole` boss diversi, e maestri e membri
- * mescolati tutti. Consuma il caso, quindi conta dove `nuovaRun` la chiama: spostarla cambierebbe
- * la run che esce da ogni seme (non quelle già salvate, che gli ordini li tengono dentro).
+ * mescolati tutti, col primo maestro fra i `MAESTRI_DELLA_PRIMA_ISOLA`. Consuma il caso, quindi
+ * conta dove `nuovaRun` la chiama: spostarla cambierebbe la run che esce da ogni seme (non quelle
+ * già salvate, che gli ordini li tengono dentro).
  */
 export function ordiniDellaRun(caso: ConSeme, isole: number): Ordini {
-  return {
-    boss: mescola(caso, [...BOSS]).slice(0, isole),
-    miniboss: mescola(caso, MAESTRI.map((a) => a.id)),
-    membri: mescola(caso, [...MEMBRI]),
-  };
+  const boss = mescola(caso, [...BOSS]).slice(0, isole);
+  const primo = mescola(caso, MAESTRI_DELLA_PRIMA_ISOLA)[0];
+  const miniboss = [primo, ...mescola(caso, MAESTRI.map((a) => a.id).filter((id) => id !== primo))];
+  return { boss, miniboss, membri: mescola(caso, [...MEMBRI]) };
 }
 
 /**
