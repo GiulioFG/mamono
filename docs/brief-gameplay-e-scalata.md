@@ -502,8 +502,12 @@ Se ne aggiungono altre:
   «Correzioni della revisione del passo B»);
 - **la Scalata**, con soglie per duello e non per run: una run è una catena, e per vincerne una su
   quattro in 9 duelli servirebbe l'86% a duello. Alla Quota 0 il giocatore automatico (livello 2,
-  scelte semplici) vince almeno 9 duelli normali su 10, i miniboss fra il 70 e l'85% delle volte e
-  i boss fra il 55 e il 75%: ne viene circa una run su dieci, e chi sceglie bene fa di più. Alla
+  scelte semplici) vince almeno 9 duelli normali su 10 dalla seconda isola in poi, i miniboss fra
+  il 70 e l'85% delle volte e i boss fra il 55 e il 75%, questi due su tutte le isole insieme: ne
+  viene circa una run su dieci, e chi sceglie bene fa di più. **I normali della prima isola si
+  riportano senza soglia** (decisione dell'utente del 10/12/2026, dopo il passo B della fase 5): la
+  prima isola gioca come nell'avventura ed è il rodaggio del mazzo modesto, che lì vince circa
+  l'80%, e il primo duello della run viene prima di qualunque offerta. Alla
   Quota 10 vince meno di una run su 50. Anche la soglia del mazzo vuoto si misura qui, perché
   Taccuino+ e i ninnoli toccano l'orologio.
 
@@ -519,7 +523,7 @@ caso, quindi nei test i margini sono larghi e la misura vera la fa uno script in
 | tre ruoli | script; nei test un caso solo, con margini larghi | fase 2 |
 | eventi | script; nei test un duello per evento | fase 3 |
 | livello 3 | script; nei test il limite di nodi e la prova che non bara (§7) | fase 3 |
-| Scalata | script (`node scripts/misure-scalata.ts`); nei test sei run dei giocatori automatici, valide a ogni passo, e l'impronta del duello senza modifiche | fase 5 |
+| Scalata | script (`node scripts/misure-scalata.ts`: i normali della prima isola riportati, la soglia sulle isole 2–3); nei test sei run dei giocatori automatici, valide a ogni passo, e l'impronta del duello senza modifiche | fase 5 |
 
 ## 10. Ordine dei lavori
 

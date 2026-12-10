@@ -12,7 +12,8 @@
  *   Scalata (`ALBUM_INIZIALE`).
  *
  * Le soglie, per duello e non per run (§9): il giocatore automatico vince almeno 9 duelli normali
- * su 10, i miniboss fra il 70 e l'85%, i boss fra il 55 e il 75%; al più un duello su dieci finisce
+ * su 10 dalla seconda isola in poi (quelli della prima si riportano senza soglia), i miniboss fra il
+ * 70 e l'85% e i boss fra il 55 e il 75% su tutte le isole insieme; al più un duello su dieci finisce
  * a mazzo vuoto e nessuno va oltre il 12° turno di chi gioca per secondo. Ne viene circa una run su
  * dieci, che si riporta e non è una soglia. Lo script scrive FUORI accanto a una soglia letta
  * insieme che non tiene, come `misure-vie.ts`. Gira con Node 24 senza compilare niente, e non
@@ -53,6 +54,13 @@ const RUOLI: Ruolo[] = ["membro", "miniboss", "boss"];
 const NOME_RUOLO: Record<Ruolo, string> = { membro: "duelli normali", miniboss: "miniboss", boss: "boss" };
 /** Le bande del §9, per ruolo: la minima e la massima quota di duelli vinti. */
 const BANDE: Record<Ruolo, [number, number]> = { membro: [0.9, 1], miniboss: [0.7, 0.85], boss: [0.55, 0.75] };
+/**
+ * Dove si legge la soglia dei duelli normali: le isole 2 e 3 (le chiavi `membro:1` e `membro:2`).
+ * Decisione dell'utente del 10/12/2026 (brief §9): la prima isola gioca come nell'avventura ed è
+ * il rodaggio del mazzo modesto, che lì vince l'80% circa; il suo valore si stampa, senza FUORI.
+ * Miniboss e boss restano letti su tutte le isole insieme.
+ */
+const NORMALI_CON_SOGLIA = ["membro:1", "membro:2"];
 
 // ── La misura ────────────────────────────────────────────────────────────────────────────────────
 
@@ -145,7 +153,14 @@ const breve = (c: Conto | undefined) => (c?.giocati ? `${pct(quota(c))} (${c.vin
 
 /** Le righe di un gruppo: le tre quote, le run vinte, il mazzo vuoto. */
 function rigaDelGruppo(n: number, m: Misura): string {
-  return `  gruppo ${n}: ${RUOLI.map((r) => `${NOME_RUOLO[r]} ${breve(m.duelli[r])}`).join(", ")}; run vinte ${m.vinte}/${m.run}; mazzo vuoto ${m.fine.mazzoVuoto}/${m.fine.duelli}`;
+  const normali = `normali isola 1 ${breve(m.duelli["membro:0"])}, isole 2–3 ${breve(insieme(m, NORMALI_CON_SOGLIA))}`;
+  const altri = (["miniboss", "boss"] as Ruolo[]).map((r) => `${NOME_RUOLO[r]} ${breve(m.duelli[r])}`).join(", ");
+  return `  gruppo ${n}: ${normali}, ${altri}; run vinte ${m.vinte}/${m.run}; mazzo vuoto ${m.fine.mazzoVuoto}/${m.fine.duelli}`;
+}
+
+/** I conti di più chiavi sommati: le isole 2 e 3 dei duelli normali. */
+function insieme(m: Misura, chiavi: string[]): Conto {
+  return chiavi.reduce((t, k) => ({ vinti: t.vinti + (m.duelli[k]?.vinti ?? 0), giocati: t.giocati + (m.duelli[k]?.giocati ?? 0) }), { vinti: 0, giocati: 0 });
 }
 
 /** La lettura insieme, con le bande del §9: ritorna false se una soglia non tiene. */
@@ -153,14 +168,17 @@ function lettura(m: Misura, tempo: number): boolean {
   let tengono = true;
   console.log(`  insieme (${m.run} run, ${m.fine.duelli} duelli):`);
   for (const r of RUOLI) {
-    const c = m.duelli[r];
+    const perIsola = [0, 1, 2].map((i) => breve(m.duelli[`${r}:${i}`])).join(" / ");
+    // I normali: la prima isola si riporta, la soglia si legge sulle isole 2 e 3 (`NORMALI_CON_SOGLIA`).
+    if (r === "membro") console.log(`    duelli normali, isola 1: ${breve(m.duelli["membro:0"])} (si riporta, senza soglia); tutte le isole ${breve(m.duelli[r])}`);
+    const c = r === "membro" ? insieme(m, NORMALI_CON_SOGLIA) : m.duelli[r];
     const q = quota(c);
     const [min, max] = BANDE[r];
     const fuori = !(q >= min && q <= max);
     if (fuori) tengono = false;
     const banda = max === 1 ? `almeno il ${Math.round(min * 100)}%` : `fra il ${Math.round(min * 100)} e l'${Math.round(max * 100)}%`;
-    const perIsola = [0, 1, 2].map((i) => breve(m.duelli[`${r}:${i}`])).join(" / ");
-    console.log(`    ${NOME_RUOLO[r]}: ${breve(c)} ± ${margine(q, c?.giocati ?? 0).toFixed(1)}, il §9 vuole ${banda}${fuori ? " (FUORI)" : ""}; per isola ${perIsola}`);
+    const nome = r === "membro" ? "duelli normali, isole 2–3" : NOME_RUOLO[r];
+    console.log(`    ${nome}: ${breve(c)} ± ${margine(q, c?.giocati ?? 0).toFixed(1)}, il §9 vuole ${banda}${fuori ? " (FUORI)" : ""}; per isola ${perIsola}`);
   }
   const vuoto = m.fine.mazzoVuoto / m.fine.duelli;
   if (vuoto > 0.1 || m.fine.turnoMassimo > ULTIMO_TURNO) tengono = false;
@@ -197,6 +215,8 @@ const misure = giocatori.map(misura);
 if (misure.length === 2) {
   const [a, b] = misure;
   console.log(`== Quanto fa in più chi sceglie bene, sugli stessi semi ==`);
-  for (const r of RUOLI) console.log(`  ${NOME_RUOLO[r]}: ${pct(quota(a.duelli[r]))} → ${pct(quota(b.duelli[r]))}`);
+  console.log(`  duelli normali, isola 1: ${pct(quota(a.duelli["membro:0"]))} → ${pct(quota(b.duelli["membro:0"]))}`);
+  console.log(`  duelli normali, isole 2–3: ${pct(quota(insieme(a, NORMALI_CON_SOGLIA)))} → ${pct(quota(insieme(b, NORMALI_CON_SOGLIA)))}`);
+  for (const r of ["miniboss", "boss"] as Ruolo[]) console.log(`  ${NOME_RUOLO[r]}: ${pct(quota(a.duelli[r]))} → ${pct(quota(b.duelli[r]))}`);
   console.log(`  run vinte: ${pct(a.vinte / a.run)} → ${pct(b.vinte / b.run)}`);
 }
