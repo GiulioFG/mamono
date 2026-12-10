@@ -4117,13 +4117,160 @@ Maestria del compagno a run, e quante run con lo stesso compagno servono per ogn
     record non si confronta fra giocatori. Se un giorno servirà una classifica, anche il mazzo
     dovrà venire dalla data.
   - Con un solo mazzo iniziale, il compagno del giorno è in prestito circa due giorni su tre.
-- **Lo schermo, col passo C.**
-  - La scelta della Quota, con le frasi di `QUOTE`.
-  - La pagina del diario.
-  - La Maestria nell'album: cornici, titolo e dorso.
-  - L'entrata della Scalata del giorno, col compagno del giorno e il record (`scalataDiOggi`).
-  - Il riepilogo, con `quotaNuova`, `saliti` e il record del giorno.
-  - Le immagini da fare: tre cornici e i diciotto dorsi `maestria-<base>`.
+- **Lo schermo, dopo il passo C** (sotto, «Passo C: Quote, diario, Maestria e Scalata del giorno a
+  video»).
+  - Le immagini. Le tre cornici e il dorso del livello 4 adesso sono disegnati in CSS; i diciotto
+    dorsi `maestria-<base>` restano da fare. Dorso e titolo si vedono solo nell'album e nel
+    riepilogo: come retro del mazzo nel duello, o accanto al nome, non ci sono ancora.
+  - La Scalata del giorno mostra solo oggi: niente archivio dei giorni passati. Il motore non li
+    tiene (il primo tentativo di un giorno nuovo azzera tutto), quindi andrebbe fatto prima lì.
+  - Il tentativo di un giorno prima, finché è aperto, viene prima di quello di oggi: è la regola
+    del passo A. Lo schermo lo dice sull'entrata e sulla mappa; per lasciarlo si passa dalla mappa,
+    con «Lascia il tentativo».
+  - Un test vecchio, il trascinamento in `duello-vista.test.ts`, da solo ci mette 3,1 s, e con la
+    macchina carica supera i 5 s del tempo limite: il giro intero diventa rosso a caso (sotto,
+    «Le misure del passo C»). Il passo C non tocca né il test né il codice che prova; basterebbe
+    dargli un tempo limite suo.
+
+### Passo C: Quote, diario, Maestria e Scalata del giorno a video
+
+*Il passo C della fase 6, del 10/12/2026: lo schermo di quello che il passo A ha messo nel motore.
+Il motore non cambia: `git diff main` su `src/dati`, `src/motore`, `src/duello`, `src/carte`,
+`src/scalata`, `src/avventura` e `src/schermi/regioni.ts` è vuoto. Le frasi delle Quote, le soglie
+e i premi si leggono dai dati, quindi la taratura del passo B arriva a video da sola. Il duello
+dell'avventura è identico, pixel per pixel.*
+
+**Dove sta.**
+
+- `src/schermi/scalata.ts`: le viste nuove (l'entrata, il diario, la pagina del giorno) e quelle
+  di prima, che adesso sanno della Quota e del giorno.
+- `src/schermi/scalata-calcoli.ts`: i conti, senza DOM, coi loro test in
+  `test/scalata-schermo-fase6.test.ts`.
+- `src/schermi/duello.ts` e `duello-fogli.ts`: la Quota e il giorno nel duello della run.
+- `src/schermi/album.ts`, `collezione-comune.ts` e `collezione.css`: la Maestria nell'album. Il
+  foglio delle forme ha un campo nuovo, `extra`; chi non lo passa (l'editor) vede il foglio di
+  sempre.
+- `scalata.css` e `duello.css`: la veste. Nessuna immagine nuova.
+
+**Cosa si vede.**
+
+- **La scelta della Quota.** Sopra la scelta del compagno c'è la fila delle Quote, dalla 0 alla
+  10. Quelle aperte si scelgono, e si parte dalla più alta; le altre sono spente, col lucchetto.
+  Sotto ci sono le regole della Quota scelta (`regoleInParole`) e quale vittoria apre la prossima
+  (`quotaApertaDopo`). La conferma del compagno dice anche la Quota.
+- **La Quota sulla mappa e nel duello.** Sulla mappa sta accanto alle isole, e nel pannello con le
+  sue regole. Nel duello sta nel titolo dello sfidante, solo sopra la 0, e nell'elenco dei
+  ninnoli (il tasto ◆ e la pausa).
+- **Il riepilogo.** Oltre a quello di prima, dice:
+  - «Si apre la Quota N!», con la sua regola, se la vittoria ne ha aperta una;
+  - le basi salite di Maestria: la carta piccola, il livello di prima e di adesso, i premi presi;
+  - il record nuovo del diario del compagno, col valore di prima.
+
+  Lo dice anche la run abbandonata, dalla mappa o dalla pausa. Il riepilogo di una vittoria chiama
+  `riscuotiScalata` solo per vedere cosa succederà: la funzione è pura, e il salvataggio vero
+  resta al tasto «Ritira». L'abbandono passa da `abbandonaConRiepilogo`, che confronta la partita
+  prima e dopo.
+- **L'entrata.** Il riquadro della Scalata, nella scelta della regione, apre un'entrata con tre
+  voci: la Scalata, la Scalata del giorno e il diario. Ogni voce dice il suo stato (da cominciare,
+  in corso, da ritirare), e il cursore parte da una run da riprendere.
+- **Il diario.** Una pagina per compagno, nell'ordine dell'album: la Quota più alta, la run più
+  veloce (turni e Quota), il colpo più forte, i KO e il livello di Maestria. Ogni pagina è un
+  pulsante, così le frecce la raggiungono anche sul telefono, e apre la carta in grande con le sue
+  righe. Se il diario è vuoto lo dice, e dice quando si scrive.
+- **La Maestria nell'album.** Nella griglia, una base con dei punti ha la cornice del suo metallo
+  (bronzo dal livello 1, argento dal 3, oro con un alone al 5), e sotto «Maestria N» con una
+  barretta verso il livello dopo. Aprendo la base, il foglio delle forme ha in cima un riquadro:
+  livello e punti, la barra, il titolo, i premi presi, il dorso del livello 4, e quanti punti
+  mancano al livello dopo, con i suoi premi.
+- **La Scalata del giorno.** Dall'entrata si apre la sua pagina:
+  - il compagno di oggi in grande, col nastro «in prestito» se non è nella tua collezione;
+  - i tentativi di oggi e il record;
+  - il premio della prima vittoria, o che l'hai già preso;
+  - chi prende Maestria: solo il primo tentativo, e mai il compagno in prestito;
+  - «Comincia il tentativo N».
+
+  Il tentativo è una run di un'isola sola, con le schermate di sempre: mazzo, mappa, offerte,
+  mercante, sorprese, duello, pausa. Cambiano le parole. La mappa si chiama «La Scalata del
+  giorno» e non ha la fila delle isole, lo sfidante è «Ruolo · Scalata del giorno», e al posto di
+  «Abbandona la run» c'è «Lascia il tentativo». Il riepilogo dice com'è finito il tentativo, i
+  duelli vinti e i turni, se il record è nuovo o resta, se arrivano le 50 Conchiglie della prima
+  vittoria, e perché la Maestria non sale. Poi si torna alla pagina del giorno.
+  - Se è ancora aperto il tentativo di un giorno prima, l'entrata lo dice («Il tentativo di ieri è
+    ancora aperto: finiscilo, poi tocca alla Scalata di oggi.») e la mappa lo ripete in un avviso.
+  - Senza una run normale, il riquadro nella scelta della regione racconta la run del giorno.
+- **I comandi** sono quelli del resto della Scalata: frecce, A, B (Esc vale B), mouse e dito, a
+  390 e a 1280 px.
+
+**Come si naviga.** `vai("scalata")` è l'entrata. `vai("scalata", { posto: "normale" })` e
+`{ posto: "giorno" }` sono le due run, `{ pagina: "diario" }` il diario. Il posto viaggia fino al
+duello e torna indietro (`runDelPosto`, `salvaNelPosto`): da una pagina del giorno la run normale
+non si tocca mai. `regioni.ts` non cambia: chiama ancora `vai("scalata")`.
+
+**I commit** sono cinque, uno per pezzo, sul ramo `fase6-c`, più quello di questo capitolo:
+- `835e75c`: la scelta della Quota, e la Quota sulla mappa e nel duello;
+- `fdcee59`: il riepilogo, con la Quota nuova, la Maestria e il diario;
+- `2c604fe`: l'entrata e il diario;
+- `f80c370`: la Maestria nell'album;
+- `6a1bbcf`: la Scalata del giorno.
+
+### Le scelte fatte al posto tuo (passo C)
+
+- **La Quota di partenza è la più alta aperta.** Chi ha aperto una Quota di solito vuole giocarla.
+- **Le Quote chiuse si vedono**, spente e col lucchetto, così si capisce fin dove si arriva.
+- **Nel duello la Quota si vede solo sopra la 0.** Alla Quota 0 il duello della run resta quello
+  della fase 5. Nel pannello della mappa, la Quota 0 ha una riga sola.
+- **I KO non sono un record.** Si contano e basta, e stanno nella pagina del diario.
+- **La prima run vinta con un compagno ha una riga sua** nel riepilogo («La prima run vinta con
+  questo compagno: Quota N, T turni.»), invece di tre record nuovi senza un valore di prima.
+- **Le Conchiglie della Maestria** (la cromatica che avevi già) stanno nella riga dei premi.
+- **Un'entrata con tre voci**, invece di tre riquadri nella scelta della regione. Lì la Scalata
+  resta una voce sola, e `regioni.ts` non cambia.
+- **B, «Indietro», «Esci» del duello e «Ritira» tornano all'entrata**, non più alla scelta della
+  regione come nella fase 5: con tre voci, l'entrata è il posto da cui si riparte. Dall'entrata, B
+  torna alla scelta della regione.
+- **Il diario mostra anche il livello di Maestria** del compagno, accanto ai suoi record.
+- **Nell'album, cornice e numero solo per le basi con punti.** Il riquadro nel foglio delle forme
+  compare se la base ha punti, o se è tua e la Scalata è aperta: prima della Scalata un «livello
+  0» non direbbe niente.
+- **La cromatica del livello 5 si scrive «o 150 Conchiglie se l'avevi già».** Dai punti non si
+  sa com'è arrivata; lo dice il riepilogo della run in cui è arrivata.
+- **Il dorso del livello 4 è disegnato in CSS**, finché non c'è l'immagine.
+- **Il compagno in prestito ha un nastro sulla carta**, di traverso sull'angolo del disegno.
+- **Il riepilogo del giorno torna alla pagina del giorno**, dove si vede subito il record e si
+  riprova.
+- **«Lascia il tentativo»** invece di «Abbandona la run»: lasciare non chiude niente, conta come
+  un tentativo.
+- **Lo sfidante dice «Scalata del giorno»** invece di «isola 1»: l'isola è una sola.
+- **Il tasto alla fine** è «Ritira le Conchiglie» se arrivano, «Chiudi il tentativo» se no: la
+  busta non c'è.
+- **Le date si scrivono in parole**: «di oggi», «di ieri», «del primo dicembre», «dell'8
+  dicembre», e l'anno solo se è un altro.
+- **Il tentativo di un giorno prima si dice due volte**, sull'entrata e sulla mappa.
+- **Senza una run normale, il riquadro della regione racconta la run del giorno**, così un
+  tentativo a metà non resta nascosto.
+- **Senza duelli vinti il riepilogo dice «Nessun duello vinto.»**, e con uno solo «Un duello
+  vinto, in T turni.».
+
+### Le misure del passo C
+
+- **I test.** Sono 803, erano 782 su main: 21 nuovi in `test/scalata-schermo-fase6.test.ts`
+  (Quote, riepilogo, entrata e diario, Maestria nell'album, Scalata del giorno). Il giro intero ci
+  mette 40–57 s, con la macchina carica. Nessuna soglia allentata, nessun `.skip`. `tsc` è pulito,
+  e anche la build.
+  - In 2 giri su 5 il giro intero ha avuto un test rosso per tempo scaduto. Quello che ho
+    guardato è il trascinamento di `duello-vista.test.ts` (5,07 s contro un limite di 5): da solo
+    ci mette 3,1 s, e né il test né il codice che prova sono toccati dal passo C.
+- **Le impronte** danno gli hash di main. `impronta-rev3.mjs`: 300 duelli seme 424242
+  `6be1dbd3…`/`14100352…`; 1000 seme 31337 `ae531d4c…`/`b54f8952…`; 40 al livello 3 pieno seme
+  99 `ef270eeb…`/`a631b7a9…`.
+- **Il duello dell'avventura, prima e dopo.** Le foto a 1280 e a 390 con gli schermi di main e del
+  ramo sono uguali pixel per pixel: il duello, il menu di una carta e la pausa. Sono uguali anche
+  i numeri letti dalla pagina.
+- **A video**, con Playwright a 1280 e a 390, 41 foto per larghezza: la scelta della Quota, la
+  mappa e il duello con la Quota, i riepiloghi (Quota nuova e Maestria, abbandono), l'entrata, il
+  diario vuoto e pieno, l'album alla Maestria 0, 1, 3 e 5, la Scalata del giorno prima e dopo una
+  vittoria col compagno in prestito, un tentativo lasciato, il tentativo di ieri. Nessun errore in
+  console.
 
 ## 18. Cosa è cambiato strada facendo (fase 7)
 
