@@ -76,6 +76,14 @@ export interface Partita extends ConSeme {
   sfide: { giorno: string; avversari: string[]; vinte: string[] };
   contatori: Contatori;
 
+  // ── Dal 10/12/2026 (fase 7 del brief del gameplay nuovo): la Seconda traversata ──
+  /**
+   * Lo stato della Seconda traversata: sigilli d'argento, chi hai battuto, cornici riscosse. Sta
+   * a parte da `sigilli`, `vittorie` e `sconfitte`, che restano della prima traversata. Un
+   * salvataggio di prima la prende vuota (`leggiTraversata`).
+   */
+  traversata: StatoTraversata;
+
   // ── Dal 10/12/2026 (fase 5 del brief del gameplay nuovo) ──
   /**
    * La run della Scalata in corso o finita da riscuotere, duello in corso compreso; null quando
@@ -149,6 +157,7 @@ export function nuovaPartita(seme: number): Partita {
     sconfitte: {},
     storia: {},
     busteAperte: 0,
+    traversata: traversataVuota(),
     viste: {},
     ...campiNuovi(),
     ...campiDellaFase6(),
@@ -230,6 +239,7 @@ export function leggiSalvataggio(p: Partita): { partita: Partita; conchiglie: nu
   const q = { ...vuoti, ...p } as Partita;
   for (const vecchio of ["posizione", "nome", "trovati"]) delete (q as unknown as Record<string, unknown>)[vecchio];
   if (typeof q.regione !== "string") q.regione = null;
+  q.traversata = leggiTraversata((p as { traversata?: unknown }).traversata);
   // Ogni contatore passa da `num`: un valore rovinato («tante», -3, 2.5, NaN) o assente vale 0.
   // Un salvataggio buono ha solo interi da 0 in su, quindi per lui non cambia niente; uno rovinato
   // farebbe leggere agli obiettivi `NaN` o un testo, e la barra resterebbe ferma per sempre.
@@ -612,6 +622,48 @@ export function esitoDuello(p0: Partita, id: string, esito: "vinto" | "perso" | 
 function guadagna(p: Partita, n: number): void {
   p.conchiglie += n;
   p.contatori.conchiglieGuadagnate += n;
+}
+
+// ── La Seconda traversata (fase 7 del brief del gameplay nuovo, 10/12/2026) ─────────────────────
+// Qui solo lo stato salvato e la sua lettura. Chi si sfida, i premi e l'esito di un duello stanno
+// in `traversata.ts`, che importa da questo file e non il contrario.
+
+/** Quello che la Seconda traversata ricorda (brief §8.5). Tutto a parte dalla prima traversata. */
+export interface StatoTraversata {
+  /** I sigilli d'argento, quelli dei maestri della traversata, nell'ordine in cui li hai presi. */
+  sigilli: Tipo[];
+  /** Chi hai battuto nella traversata (gli id sono quelli di `AVVERSARI`), e quante volte. */
+  vittorie: Record<string, number>;
+  sconfitte: Record<string, number>;
+  /** Le cornici della traversata riscosse (gli id di `CORNICI` in `traversata.ts`). */
+  cornici: string[];
+}
+
+export function traversataVuota(): StatoTraversata {
+  return { sigilli: [], vittorie: {}, sconfitte: {}, cornici: [] };
+}
+
+/**
+ * Lo stato della traversata di un salvataggio letto da fuori. Un salvataggio di prima della fase 7
+ * non ce l'ha, e la prende vuota. In uno rovinato resta solo quello che si legge: i sigilli che
+ * un maestro dà, una volta sola; i conti interi da 1 in su e degli sfidanti che esistono; le
+ * cornici scritte come testo, una volta sola. Quelle che il gioco non conosce più le ignora l'album.
+ */
+function leggiTraversata(x: unknown): StatoTraversata {
+  const t: Partial<Record<keyof StatoTraversata, unknown>> = x && typeof x === "object" ? x : {};
+  const ids = new Set(AVVERSARI.map((a) => a.id));
+  const sigilli = new Set<string>(AVVERSARI.flatMap((a) => (a.sigillo ? [a.sigillo] : [])));
+  const conti = (c: unknown): Record<string, number> =>
+    c && typeof c === "object"
+      ? Object.fromEntries(Object.entries(c).filter(([id, n]) => ids.has(id) && typeof n === "number" && Number.isInteger(n) && n > 0))
+      : {};
+  const elenco = (v: unknown) => (Array.isArray(v) ? [...new Set(v.filter((s): s is string => typeof s === "string"))] : []);
+  return {
+    sigilli: elenco(t.sigilli).filter((s): s is Tipo => sigilli.has(s)),
+    vittorie: conti(t.vittorie),
+    sconfitte: conti(t.sconfitte),
+    cornici: elenco(t.cornici),
+  };
 }
 
 export interface BustaAperta {

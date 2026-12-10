@@ -31,7 +31,8 @@ export interface Obiettivo {
   premio: Premio;
 }
 
-const vittorie = (p: Partita) => Object.values(p.vittorie).reduce((a, b) => a + b, 0);
+/** Tutti i duelli vinti nell'avventura, quelli della Seconda traversata compresi (dal 10/12/2026). */
+const vittorie = (p: Partita) => [...Object.values(p.vittorie), ...Object.values(p.traversata.vittorie)].reduce((a, b) => a + b, 0);
 /** Le cromatiche trovate (le chiavi che non si leggono più non contano). */
 const cromatiche = (p: Partita) => Object.entries(p.aspetti).filter(([k, n]) => n > 0 && !!leggiChiave(k)?.cromatico).length;
 /** «Aggro, Control e Utility», dai dati: se una via cambia nome, la descrizione la segue. */
