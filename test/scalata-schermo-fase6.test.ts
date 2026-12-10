@@ -11,6 +11,7 @@ import {
   comeSiApreLaProssima,
   duelloDellaRun,
   novitaDellaRiscossa,
+  pagineDelDiario,
   premioInParole,
   quoteDaScegliere,
   recordDelDiario,
@@ -18,6 +19,7 @@ import {
   salitaVista,
   titoloSfidante,
   voceScalata,
+  vociEntrata,
 } from "../src/schermi/scalata-calcoli.ts";
 import { esitoImposto, passo } from "./scalata-aiuto.ts";
 
@@ -168,8 +170,59 @@ describe("il riepilogo: la Quota che si apre, la Maestria, il diario", () => {
     expect(esito.riepilogo.conchiglie).toBe(diretto.conchiglie);
     expect(esito.riepilogo.busta).toBeNull();
     expect(esito.riepilogo.novita).toEqual(novitaDellaRiscossa(p, diretto));
-    // Un duello vinto dà 3 punti al compagno: da una soglia meno 1 sale al livello 1.
+    // Un duello vinto dà punti al compagno (`PUNTI_MAESTRIA`): da una soglia meno 1 sale al livello 1.
     expect(esito.riepilogo.novita.saliti.find((s) => s.base === "favillo")).toMatchObject({ da: 0, a: 1, premi: ["Cornice di bronzo"] });
     expect(() => abbandonaConRiepilogo({ ...p, scalata: null })).toThrow();
+  });
+});
+
+describe("l'entrata della Scalata e il diario", () => {
+  it("l'entrata ha la Scalata e il diario, con lo stato della run e le pagine", () => {
+    const p = apertaCon("favillo");
+    const [scalata, diario] = vociEntrata(p);
+    expect(scalata).toMatchObject({ id: "normale", titolo: "La Scalata", segno: null });
+    expect(scalata.testo).toBe(voceScalata(p).testo);
+    expect(vociEntrata({ ...p, quotaAperta: 3 })[0].testo).toMatch(/^Sono aperte le Quote fino alla 3:/);
+    expect(diario).toMatchObject({ id: "diario", segno: null });
+    expect(diario.testo).toMatch(/^Ancora vuoto/);
+    // Una run in corso: la stessa frase della voce nella scelta della regione, e il cartellino.
+    const inCorso = iniziaScalata(p, "favillo", 0);
+    expect(vociEntrata(inCorso)[0]).toMatchObject({ testo: voceScalata(inCorso).testo, segno: "in corso" });
+    const finita = conRunFinita(p, 0);
+    expect(vociEntrata(finita)[0]).toMatchObject({ testo: voceScalata(finita).testo, segno: "da ritirare" });
+    const conPagine = riscuotiScalata(finita).partita;
+    expect(vociEntrata(conPagine)[1].testo).toMatch(/^Una pagina, una per compagno/);
+  });
+
+  it("le pagine del diario stanno nell'ordine dell'album e dicono le run vinte, il colpo, i KO e la Maestria", () => {
+    const vuota = { quota: null, veloce: null, colpo: 0, ko: 0 };
+    const p = {
+      diario: { volticchio: { quota: 3, veloce: { turni: 61, quota: 2 }, colpo: 120, ko: 7 }, favillo: vuota },
+      maestria: { volticchio: SOGLIE_MAESTRIA[3] },
+    };
+    const pagine = pagineDelDiario(p);
+    expect(pagine.map((pg) => pg.base)).toEqual(["favillo", "volticchio"]);
+    expect(pagine[1]).toEqual({
+      base: "volticchio",
+      nome: carta("volticchio").nome,
+      righe: [
+        { voce: "Quota più alta", valore: "Quota 3" },
+        { voce: "Run più veloce", valore: "61 turni, alla Quota 2" },
+        { voce: "Colpo più forte", valore: "120 danni" },
+        { voce: "KO", valore: "7" },
+        { voce: "Maestria", valore: "livello 3" },
+      ],
+    });
+    expect(pagine[0].righe.map((r) => r.valore)).toEqual(["nessuna run vinta, per ora", "nessuna run vinta, per ora", "nessuno, per ora", "0", "livello 0"]);
+    expect(pagineDelDiario({ diario: {}, maestria: {} })).toEqual([]);
+  });
+
+  it("una run riscossa scrive la pagina del suo compagno, che il diario poi mostra", () => {
+    const p = riscuotiScalata(conRunFinita({ ...apertaCon("favillo"), quotaAperta: 1 }, 1)).partita;
+    const [pg] = pagineDelDiario(p);
+    expect(pg.base).toBe("favillo");
+    expect(pg.righe[0].valore).toBe("Quota 1");
+    expect(pg.righe[2].valore).toBe("70 danni");
+    expect(pg.righe[4].valore).toBe(`livello ${livelloMaestria(p.maestria.favillo)}`);
   });
 });

@@ -23,6 +23,7 @@ import {
   merceVista,
   NOMI_TAPPA,
   novitaDellaRiscossa,
+  pagineDelDiario,
   quoteDaScegliere,
   regoleInParole,
   riepilogoRun,
@@ -31,36 +32,44 @@ import {
   SPIEGA_TAPPA,
   spiegaSegni,
   usciteDelMazzo,
+  vociEntrata,
   type DatiRiepilogo,
   type Novita,
   type Proposta,
   type Riepilogo,
   type TappaVista,
+  type VoceEntrata,
 } from "./scalata-calcoli.ts";
 import "./scalata.css";
 import { aggiorna, haPartita, partita } from "./stato.ts";
 
 /**
- * Le schermate della SCALATA: `vai("scalata")` guarda la run della partita e mostra la schermata
- * della sua fase, così ogni mossa finisce con un `vai("scalata")` e chi riapre il gioco ritrova
- * la run dov'era:
+ * Le schermate della SCALATA. `vai("scalata")` è l'ENTRATA: una voce per la Scalata (con lo stato
+ * della run) e una per il diario. `vai("scalata", { posto: "normale" })` guarda la run della
+ * partita e mostra la schermata della sua fase, così ogni mossa finisce lì e chi riapre il gioco
+ * ritrova la run dov'era:
  *
- * - nessuna run: la scelta del COMPAGNO (fra `compagniPossibili`), e poi il mazzo che ne esce;
+ * - nessuna run: la scelta della QUOTA e del COMPAGNO (fra `compagniPossibili`), e poi il mazzo;
  * - mappa: l'ISOLA a bivi, con la tappa in cui sei e quelle in cui puoi andare, e accanto perle,
- *   ninnoli, il mazzo della run, il Sonaglio e «Abbandona la run»;
+ *   Quota, ninnoli, il mazzo della run, il Sonaglio e «Abbandona la run»;
  * - duello: il duello della run (`vai("duello", { scalata: true })`, in `duello.ts`);
  * - offerte, mercante, sorpresa: una scelta ciascuna, a carte scoperte;
  * - fine: il RIEPILOGO, e i premi da ritirare (`riscuotiScalata`).
  *
- * Con `{ riepilogo }` mostra il riepilogo di una run appena abbandonata, già riscossa. Con
- * `{ mazzo: true }` (la run è appena cominciata) apre subito il mazzo, perché si veda cosa è uscito.
+ * Con `{ pagina: "diario" }` mostra il diario. Con `{ riepilogo }` il riepilogo di una run appena
+ * abbandonata, già riscossa. Con `{ mazzo: true }` (la run è appena cominciata) apre subito il
+ * mazzo, perché si veda cosa è uscito.
  *
  * Le regole sono del motore (`src/scalata/`), le parole di `scalata-calcoli.ts`: qui c'è solo come
  * si mostrano. Ogni schermata si usa con le frecce e A/B (Esc come B), col mouse e col dito; B
- * torna alla scelta della regione, e la run resta salvata dov'è.
+ * torna all'entrata (dall'entrata alla scelta della regione), e la run resta salvata dov'è.
  */
 
 interface DatiScalata {
+  /** Quale Scalata mostrare: senza, l'entrata. */
+  posto?: "normale";
+  /** Una pagina dell'entrata che non è una run: il diario. */
+  pagina?: "diario";
   riepilogo?: DatiRiepilogo;
   mazzo?: boolean;
 }
@@ -186,13 +195,16 @@ function mossa(f: (r: Run) => Run): void {
     avviso(e instanceof Error ? e.message : "Questa mossa non si può fare.");
     return;
   }
-  vai("scalata");
+  vai("scalata", { posto: "normale" });
   scudoDiTocchi();
 }
 
-/** La testata delle schermate della Scalata: il titolo e, a destra, le perle della run (se c'è). */
-function testataScalata(titolo: string, r: Run | null): HTMLElement {
-  return testata(esc(titolo), () => vai("regioni"), r ? htmlPerle(r.perle, true) : htmlConchiglie(partita().conchiglie, "bot-saldo"));
+/**
+ * La testata delle schermate della Scalata: il titolo e, a destra, le perle della run (se c'è) o
+ * le Conchiglie. «Indietro» torna all'entrata della Scalata; dall'entrata, alla scelta della regione.
+ */
+function testataScalata(titolo: string, r: Run | null, indietro: () => void = () => vai("scalata")): HTMLElement {
+  return testata(esc(titolo), indietro, r ? htmlPerle(r.perle, true) : htmlConchiglie(partita().conchiglie, "bot-saldo"));
 }
 
 // ── Il mazzo della run ─────────────────────────────────────────────────────────────────────────
@@ -301,7 +313,7 @@ function vistaCompagno(sezione: HTMLElement): () => void {
             avviso(e instanceof Error ? e.message : "La Scalata non si può cominciare.");
             return;
           }
-          vai("scalata", { mazzo: true });
+          vai("scalata", { posto: "normale", mazzo: true });
           scudoDiTocchi();
         },
       },
@@ -309,7 +321,7 @@ function vistaCompagno(sezione: HTMLElement): () => void {
     ]);
   };
   corpo.querySelectorAll<HTMLElement>(".sc-carta-tasto").forEach((b) => b.addEventListener("click", () => scegli(b.dataset.carta!)));
-  return comandi(corpo, () => vai("regioni"), corpo.querySelector<HTMLElement>(".sc-carta-tasto"));
+  return comandi(corpo, () => vai("scalata"), corpo.querySelector<HTMLElement>(".sc-carta-tasto"));
 }
 
 // ── La mappa ───────────────────────────────────────────────────────────────────────────────────
@@ -428,7 +440,7 @@ function vistaMappa(sezione: HTMLElement, r: Run, mostraMazzo: boolean): () => v
       }
     });
   });
-  const smetti = comandi(corpo, () => vai("regioni"), corpo.querySelector<HTMLElement>(".sc-tappa--aperta"));
+  const smetti = comandi(corpo, () => vai("scalata"), corpo.querySelector<HTMLElement>(".sc-tappa--aperta"));
   if (mostraMazzo) apriMazzo(r, "Il mazzo con cui parti");
   return smetti;
 }
@@ -502,7 +514,7 @@ function vistaOfferte(sezione: HTMLElement, r: Run): () => void {
     }),
   );
   corpo.querySelector(".sc-apri-mazzo")!.addEventListener("click", () => apriMazzo(r));
-  return comandi(corpo, () => vai("regioni"), corpo.querySelector<HTMLElement>(".sc-proposta"));
+  return comandi(corpo, () => vai("scalata"), corpo.querySelector<HTMLElement>(".sc-proposta"));
 }
 
 // ── Il mercante ────────────────────────────────────────────────────────────────────────────────
@@ -550,7 +562,7 @@ function vistaMercante(sezione: HTMLElement, r: Run): () => void {
     mossa(esciDalMercante);
   });
   corpo.querySelector(".sc-apri-mazzo")!.addEventListener("click", () => apriMazzo(r));
-  return comandi(corpo, () => vai("regioni"), corpo.querySelector<HTMLElement>(".sc-proposta:not(:disabled)") ?? corpo.querySelector<HTMLElement>(".sc-riparti"));
+  return comandi(corpo, () => vai("scalata"), corpo.querySelector<HTMLElement>(".sc-proposta:not(:disabled)") ?? corpo.querySelector<HTMLElement>(".sc-riparti"));
 }
 
 // ── Le sorprese ────────────────────────────────────────────────────────────────────────────────
@@ -581,7 +593,7 @@ function vistaSorpresa(sezione: HTMLElement, r: Run): () => void {
     suona("annulla");
     mossa((x) => rispondiSorpresa(x, false));
   });
-  return comandi(corpo, () => vai("regioni"), corpo.querySelector<HTMLElement>(".sc-accetta"));
+  return comandi(corpo, () => vai("scalata"), corpo.querySelector<HTMLElement>(".sc-accetta"));
 }
 
 // ── La fine ────────────────────────────────────────────────────────────────────────────────────
@@ -660,26 +672,95 @@ function vistaFine(sezione: HTMLElement, r: Run): () => void {
         pulsanti.forEach((x) => (x.disabled = false));
         return;
       }
-      if (busta) vai("buste", { buste: [busta], dopo: { schermo: "regioni" }, dalInventario: true });
-      else vai("regioni");
+      if (busta) vai("buste", { buste: [busta], dopo: { schermo: "scalata" }, dalInventario: true });
+      else vai("scalata");
       scudoDiTocchi();
     }),
   );
-  return comandi(corpo, () => vai("regioni"), corpo.querySelector<HTMLElement>(".sc-fine"));
+  return comandi(corpo, () => vai("scalata"), corpo.querySelector<HTMLElement>(".sc-fine"));
 }
 
-/** Il riepilogo di una run appena abbandonata: già riscossa, resta solo da tornare al gioco. */
+/** Il riepilogo di una run appena abbandonata: già riscossa, resta solo da tornare all'entrata. */
 function vistaAbbandonata(sezione: HTMLElement, d: NonNullable<DatiScalata["riepilogo"]>): () => void {
   const rp = riepilogoRun(d.run, d.conchiglie, d.busta, d.abbandonata);
   sezione.append(testataScalata("La Scalata", null));
-  const corpo = html(htmlRiepilogo(rp, d.novita, ["Torna al gioco"]));
+  const corpo = html(htmlRiepilogo(rp, d.novita, ["Torna alla Scalata"]));
   sezione.append(corpo);
   corpo.querySelector(".sc-fine")!.addEventListener("click", () => {
     suona("conferma");
-    vai("regioni");
+    vai("scalata");
     scudoDiTocchi();
   });
-  return comandi(corpo, () => vai("regioni"), corpo.querySelector<HTMLElement>(".sc-fine"));
+  return comandi(corpo, () => vai("scalata"), corpo.querySelector<HTMLElement>(".sc-fine"));
+}
+
+// ── L'entrata e il diario ──────────────────────────────────────────────────────────────────────
+
+/** L'entrata della Scalata: una voce per posto (`vociEntrata`), con lo stato scritto sotto il titolo. */
+function vistaEntrata(sezione: HTMLElement): () => void {
+  const voci = vociEntrata(partita());
+  sezione.append(testataScalata("La Scalata", null, () => vai("regioni")));
+  const corpo = html(`<div class="sc-corpo sc-entrata">
+      <p class="sc-intro">Tre isole, un boss in cima a ognuna, e un mazzo che cresce duello dopo duello. Alla prima sconfitta la run finisce.</p>
+      <div class="sc-voci">${voci
+        .map(
+          (v) => `<button type="button" class="sc-tasto sc-voce${v.segno ? " sc-voce--in-corso" : ""}" data-voce="${v.id}">
+            <b class="sc-voce-titolo">${esc(v.titolo)}${v.segno ? ` <small class="sc-voce-segno">${esc(v.segno)}</small>` : ""}</b>
+            <span>${esc(v.testo)}</span>
+          </button>`,
+        )
+        .join("")}</div>
+    </div>`);
+  sezione.append(corpo);
+  corpo.querySelectorAll<HTMLElement>(".sc-voce").forEach((b) =>
+    b.addEventListener("click", () => {
+      suona("conferma");
+      const id = b.dataset.voce as VoceEntrata["id"];
+      if (id === "diario") vai("scalata", { pagina: "diario" });
+      else vai("scalata", { posto: id });
+      scudoDiTocchi();
+    }),
+  );
+  // Il cursore parte da una run da riprendere, se c'è.
+  return comandi(corpo, () => vai("regioni"), corpo.querySelector<HTMLElement>(".sc-voce--in-corso") ?? corpo.querySelector<HTMLElement>(".sc-voce"));
+}
+
+/**
+ * Il diario: una pagina per compagno (`pagineDelDiario`), con la carta e le sue righe. Ogni pagina è
+ * un pulsante, così le frecce la raggiungono anche su un telefono; A, un clic o un tocco mostrano
+ * la carta in grande.
+ */
+function vistaDiario(sezione: HTMLElement): () => void {
+  const pagine = pagineDelDiario(partita());
+  sezione.append(testataScalata("Il diario", null));
+  const corpo = html(`<div class="sc-corpo">
+      <p class="sc-intro">Una pagina per ogni compagno con cui hai finito una run. La Quota più alta e la run più veloce contano solo le run vinte; il colpo più forte e i KO sono del compagno, in tutte le sue forme, anche nelle run perse.</p>
+      ${
+        pagine.length
+          ? `<div class="sc-diario">${pagine
+              .map(
+                (pg) => `<button type="button" class="sc-tasto sc-pagina" data-carta="${pg.base}" aria-label="${esc(`Il diario di ${pg.nome}`)}">
+                  ${htmlCarta(pg.base, { piccola: true })}
+                  <span class="sc-pagina-testo"><b>${esc(pg.nome)}</b><dl>${pg.righe.map((r) => `<div><dt>${esc(r.voce)}</dt><dd>${esc(r.valore)}</dd></div>`).join("")}</dl></span>
+                </button>`,
+              )
+              .join("")}</div>`
+          : `<p class="sc-vuoto">Il diario è ancora vuoto. Si scrive alla fine di ogni run, vinta, persa o abbandonata: la prima pagina sarà del compagno che porti.</p>`
+      }
+      <div class="sc-piede"><button type="button" class="bottone sc-tasto sc-torna">Torna alla Scalata</button></div>
+    </div>`);
+  sezione.append(corpo);
+  corpo.querySelectorAll<HTMLElement>(".sc-pagina").forEach((b, k) =>
+    b.addEventListener("click", () => {
+      const pg = pagine[k];
+      void cartaGrande(pg.base, `<b>Il diario di ${esc(pg.nome)}</b><br>${pg.righe.map((r) => `${esc(r.voce)}: ${esc(r.valore)}`).join("<br>")}`);
+    }),
+  );
+  corpo.querySelector(".sc-torna")!.addEventListener("click", () => {
+    suona("annulla");
+    vai("scalata");
+  });
+  return comandi(corpo, () => vai("scalata"), corpo.querySelector<HTMLElement>(".sc-pagina") ?? corpo.querySelector<HTMLElement>(".sc-torna"));
 }
 
 // ── La schermata ───────────────────────────────────────────────────────────────────────────────
@@ -694,15 +775,25 @@ const schermataScalata: Schermata = (sezione, dati: DatiScalata | undefined) => 
   if (dati?.riepilogo) return vistaAbbandonata(sezione, dati.riepilogo);
   const p = partita();
   const r = p.scalata;
+  const aperta = scalataAperta(p);
+  // La Scalata chiusa, e nessuna run da riprendere: si torna alla scelta della regione. Una run
+  // salvata resta raggiungibile anche dietro il lucchetto (vedi `voceScalata`).
+  if (!aperta.si && !r) {
+    setTimeout(() => {
+      avviso(aperta.perche);
+      vai("regioni");
+    });
+    return;
+  }
+  if (dati?.pagina === "diario") {
+    musica("mondo");
+    return vistaDiario(sezione);
+  }
+  if (!dati?.posto) {
+    musica("mondo");
+    return vistaEntrata(sezione);
+  }
   if (!r) {
-    const aperta = scalataAperta(p);
-    if (!aperta.si) {
-      setTimeout(() => {
-        avviso(aperta.perche);
-        vai("regioni");
-      });
-      return;
-    }
     musica("mondo");
     return vistaCompagno(sezione);
   }

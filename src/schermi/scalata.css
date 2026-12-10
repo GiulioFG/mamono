@@ -725,3 +725,110 @@
   font-size: 0.85rem;
   line-height: 1.4;
 }
+
+/* ── L'entrata della Scalata e il diario ───────────────────────────────────────────────────── */
+
+.sc-entrata {
+  max-width: 640px;
+}
+.sc-voci {
+  display: grid;
+  gap: 12px;
+}
+.sc-voce {
+  display: grid;
+  gap: 6px;
+  text-align: left;
+  padding: 16px 16px 14px;
+  background: var(--notte-2);
+  color: var(--carta);
+  border: var(--bordo) solid #0a0b16;
+  border-radius: 8px;
+  box-shadow: 0 4px 0 #0a0b16;
+  font-size: 0.85rem;
+  line-height: 1.45;
+  touch-action: manipulation;
+}
+.sc-voce:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #0a0b16;
+}
+.sc-voce-titolo {
+  font-size: 1.1rem;
+  color: var(--oro);
+}
+.sc-voce--in-corso {
+  border-color: var(--oro);
+}
+.sc-voce-segno {
+  margin-left: 6px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--oro);
+  color: var(--notte);
+  font-size: 0.7rem;
+  vertical-align: 2px;
+}
+.sc-diario {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: 12px;
+}
+.sc-pagina {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  text-align: left;
+  padding: 12px;
+  background: var(--notte-2);
+  color: var(--carta);
+  border: var(--bordo) solid #0a0b16;
+  border-radius: 8px;
+  box-shadow: 0 4px 0 #0a0b16;
+  touch-action: manipulation;
+}
+.sc-pagina .carta {
+  --w: 72px;
+  flex: none;
+}
+.sc-pagina-testo {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.sc-pagina-testo b {
+  font-size: 1rem;
+  color: var(--oro);
+}
+.sc-pagina dl {
+  margin: 0;
+  display: grid;
+  gap: 3px;
+  font-size: 0.78rem;
+  line-height: 1.35;
+}
+.sc-pagina dl div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 6px;
+}
+.sc-pagina dt {
+  color: var(--carta-3);
+}
+.sc-pagina dt::after {
+  content: ":";
+}
+.sc-pagina dd {
+  margin: 0;
+  font-weight: 700;
+}
+.sc-vuoto {
+  margin: 0;
+  padding: 18px;
+  border: 2px dashed var(--carta-3);
+  border-radius: 8px;
+  color: var(--carta-2);
+  font-size: 0.85rem;
+  line-height: 1.45;
+  text-align: center;
+}

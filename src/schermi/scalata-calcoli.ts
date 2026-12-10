@@ -1,11 +1,11 @@
 import { avversario, type Avversario } from "../avventura/avversari.ts";
 import type { Partita } from "../avventura/partita.ts";
 import type { SerieBusta } from "../carte/buste.ts";
-import { carta, CARTE, eBase } from "../carte/carte.ts";
+import { carta, CARTE, eBase, ID_CARTE } from "../carte/carte.ts";
 import { forma } from "../carte/forme.ts";
 import type { StatoDuello } from "../duello/regole.ts";
 import type { PaginaDiario } from "../scalata/diario.ts";
-import { premiDelLivello, type PremioMaestria } from "../scalata/maestria.ts";
+import { livelloMaestria, premiDelLivello, type PremioMaestria } from "../scalata/maestria.ts";
 import type { TipoTappa } from "../scalata/mappa.ts";
 import { problemaSostituzione } from "../scalata/mazzo.ts";
 import { testoPotenziamento } from "../scalata/modifiche.ts";
@@ -62,6 +62,78 @@ export function voceScalata(p: Pick<Partita, "vittorie" | "scalata">): VoceScala
   if (r) return { stato: "in-corso", testo: `Run in corso con ${carta(r.compagno).nome}${r.quota ? ` alla Quota ${r.quota}` : ""}: ${doveSei(r)}. Riprendila da qui.` };
   const aperta = scalataAperta(p);
   return aperta.si ? { stato: "nuova", testo: "Scegli un compagno e comincia una run." } : { stato: "chiusa", testo: aperta.perche };
+}
+
+// ── L'entrata della Scalata e il diario ────────────────────────────────────────────────────────
+
+/** Una voce dell'entrata della Scalata: dove porta, il titolo, lo stato in poche parole. */
+export interface VoceEntrata {
+  /** Dove porta: la Scalata (la run normale) o il diario. */
+  id: "normale" | "diario";
+  titolo: string;
+  testo: string;
+  /** Il cartellino accanto al titolo quando c'è una run da riprendere («in corso», «da ritirare»); null se non c'è. */
+  segno: string | null;
+}
+
+/**
+ * Le voci dell'entrata della Scalata, nell'ordine in cui si mostrano: la Scalata, con lo stato
+ * della run (le stesse parole della voce nella scelta della regione, `voceScalata`), e il diario,
+ * con quante pagine ha.
+ */
+export function vociEntrata(p: Pick<Partita, "vittorie" | "scalata" | "quotaAperta" | "diario">): VoceEntrata[] {
+  const v = voceScalata(p);
+  const pagine = Object.keys(p.diario).length;
+  return [
+    {
+      id: "normale",
+      titolo: "La Scalata",
+      testo: v.stato !== "nuova" ? v.testo : p.quotaAperta ? `Sono aperte le Quote fino alla ${p.quotaAperta}: scegli la Quota e il compagno, e comincia una run.` : v.testo,
+      segno: v.stato === "in-corso" ? "in corso" : v.stato === "finita" ? "da ritirare" : null,
+    },
+    {
+      id: "diario",
+      titolo: "Il diario",
+      testo: pagine
+        ? `${pagine === 1 ? "Una pagina" : `${pagine} pagine`}, una per compagno: la Quota più alta, la run più veloce, il colpo più forte, i KO.`
+        : "Ancora vuoto: si scrive alla fine di ogni run, col compagno che hai portato.",
+      segno: null,
+    },
+  ];
+}
+
+/** Una pagina del diario come la mostra lo schermo: la base, il nome e le righe, voce e valore. */
+export interface PaginaVista {
+  base: string;
+  nome: string;
+  righe: Array<{ voce: string; valore: string }>;
+}
+
+/**
+ * Le pagine del diario nell'ordine dell'album, una per compagno con cui hai finito almeno una run.
+ * Quota più alta e run più veloce contano solo le run vinte; colpo e KO tutte (`aggiornaPagina`);
+ * in fondo il livello di Maestria della base, che sale anche con le run in cui non era il compagno.
+ */
+export function pagineDelDiario(p: Pick<Partita, "diario" | "maestria">): PaginaVista[] {
+  const ordine = new Map(ID_CARTE.map((id, i) => [id, i]));
+  const nessuna = "nessuna run vinta, per ora";
+  return Object.keys(p.diario)
+    .filter((id) => ordine.has(id))
+    .sort((a, b) => ordine.get(a)! - ordine.get(b)!)
+    .map((base) => {
+      const d = p.diario[base];
+      return {
+        base,
+        nome: carta(base).nome,
+        righe: [
+          { voce: "Quota più alta", valore: d.quota === null ? nessuna : `Quota ${d.quota}` },
+          { voce: "Run più veloce", valore: d.veloce ? `${d.veloce.turni} turni, alla Quota ${d.veloce.quota}` : nessuna },
+          { voce: "Colpo più forte", valore: d.colpo ? `${d.colpo} danni` : "nessuno, per ora" },
+          { voce: "KO", valore: String(d.ko) },
+          { voce: "Maestria", valore: `livello ${livelloMaestria(p.maestria[base] ?? 0)}` },
+        ],
+      };
+    });
 }
 
 // ── Le Quote ───────────────────────────────────────────────────────────────────────────────────

@@ -374,7 +374,7 @@ class SchermoDuello {
       ninnoli: r.ninnoli.map((id) => ninnolo(id)),
       quota: r.quota ? { numero: r.quota, regole: regoleInParole(r.quota) } : undefined,
       abbandono: anteprimaAbbandono(r).testo,
-      esci: () => vai("regioni"),
+      esci: () => vai("scalata"),
       abbandona: () => this.abbandonaRun(),
     };
   }
@@ -459,7 +459,7 @@ class SchermoDuello {
       this.pulizie.push(smetti);
       pulsante.addEventListener("click", via);
     });
-    if (this.vivo) vai("scalata");
+    if (this.vivo) vai("scalata", { posto: "normale" });
   }
 
   /**
@@ -472,12 +472,12 @@ class SchermoDuello {
     this.t.sopra.innerHTML = `<div class="du-modale du-guasto"><div class="du-velo"></div><div class="du-modale-box riquadro du-pausa" role="alertdialog" aria-labelledby="du-guasto-titolo">
         <h2 id="du-guasto-titolo">Il duello si è inceppato</h2><p>${esc(messaggioGuasto(e))}</p><div class="du-pausa-menu"></div></div></div>`;
     const smetti = menu(this.t.sopra.querySelector<HTMLElement>(".du-pausa-menu")!, [
-      { testo: "Riprova", nota: "riapre il duello dall'ultima mossa salvata", azione: () => vai("scalata") },
+      { testo: "Riprova", nota: "riapre il duello dall'ultima mossa salvata", azione: () => vai("scalata", { posto: "normale" }) },
       {
         testo: "Abbandona la run",
         azione: () => {
           const r = partita().scalata;
-          if (!r) return vai("scalata");
+          if (!r) return vai("scalata", { posto: "normale" });
           void conferma(esc(anteprimaAbbandono(r).testo), { si: "Abbandona la run", no: "No", pericolo: true }).then((si) => {
             if (si) this.abbandonaRun();
           });
@@ -491,7 +491,7 @@ class SchermoDuello {
   /** Abbandona la run (`abbandonaConRiepilogo`: le Conchiglie dei duelli vinti, niente busta) e mostra il riepilogo. */
   private abbandonaRun(): void {
     if (!partita().scalata) {
-      vai("scalata");
+      vai("scalata", { posto: "normale" });
       return;
     }
     try {
@@ -1751,10 +1751,10 @@ const duello: Schermata = (sezione, dati: DatiDuello | undefined) => {
     const d = duelloDellaRun(partita());
     // La run non è (più) in un duello: la Scalata sa dove mandarti. Mai `vai` dentro il montaggio.
     if (!d) {
-      setTimeout(() => vai("scalata"));
+      setTimeout(() => vai("scalata", { posto: "normale" }));
       return;
     }
-    const sd = new SchermoDuello(sezione, d.sfidante.id, { schermo: "scalata" }, [...partita().scalata!.mazzo], undefined, d);
+    const sd = new SchermoDuello(sezione, d.sfidante.id, { schermo: "scalata", dati: { posto: "normale" } }, [...partita().scalata!.mazzo], undefined, d);
     return () => sd.smonta();
   }
   try {
