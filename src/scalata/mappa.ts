@@ -178,16 +178,24 @@ export function problemaIsola(isola: Isola, minibossPerIsola = 1): string | null
  * Il tetto a 10.000 tentativi c'è solo perché un ciclo senza fine non deve poter esistere: quanti
  * ne servono davvero lo dice il test della mappa. `minibossPerIsola` viene dalla Quota della run
  * (`regoleDellaQuota`): 1 fino alla Quota 3, e allora la mappa è quella della fase 5.
+ *
+ * La Scalata del giorno chiede `isole: 1` e i suoi limiti (`DUELLI_DEL_GIORNO`): un'isola sola,
+ * fatta come la prima. Senza le due opzioni il caso si consuma come prima, tentativo per tentativo.
  */
-export function generaMappa(caso: ConSeme, o: { minibossPerIsola?: number } = {}): Isola[] {
+export function generaMappa(
+  caso: ConSeme,
+  o: { minibossPerIsola?: number; isole?: number; duelli?: { minimo: number; massimo: number } } = {},
+): Isola[] {
   const minibossPerIsola = o.minibossPerIsola ?? 1;
+  const quante = o.isole ?? ISOLE;
+  const limiti = o.duelli ?? DUELLI_PER_RUN;
   for (let tentativo = 0; tentativo < 10_000; tentativo++) {
-    const isole = Array.from({ length: ISOLE }, (_, i) => isolaACaso(caso, i === 0, minibossPerIsola));
+    const isole = Array.from({ length: quante }, (_, i) => isolaACaso(caso, i === 0, minibossPerIsola));
     if (isole.some((isola) => problemaIsola(isola, minibossPerIsola))) continue;
     const conti = isole.map(duelliDellIsola);
-    const minimo = conti.reduce((t, c) => t + c.minimo, 0) + ISOLE;
-    const massimo = conti.reduce((t, c) => t + c.massimo, 0) + ISOLE;
-    if (minimo >= DUELLI_PER_RUN.minimo && massimo <= DUELLI_PER_RUN.massimo) return isole;
+    const minimo = conti.reduce((t, c) => t + c.minimo, 0) + quante;
+    const massimo = conti.reduce((t, c) => t + c.massimo, 0) + quante;
+    if (minimo >= limiti.minimo && massimo <= limiti.massimo) return isole;
   }
   throw new Error("La mappa della Scalata non si genera: i vincoli sono troppo stretti.");
 }

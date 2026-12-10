@@ -241,3 +241,20 @@ export const SOGLIE_MAESTRIA: readonly number[] = [0, 10, 30, 70, 150, 300];
  * di un Abisso (`PREZZI` in `avventura/economia.ts`), cioè una busta buona, non una cromatica.
  */
 export const CONCHIGLIE_MAESTRIA = 150;
+
+// ── La Scalata del giorno (fase 6, brief §8.4) ─────────────────────────────────────────────────
+
+/**
+ * I duelli della Scalata del giorno, boss compreso, il più corto e il più lungo dei percorsi: una
+ * sola isola, la prima (`generaMappa` con `isole: 1`), quindi un duello, il miniboss, una sosta che
+ * a volte è un duello, e il boss. Il conto viene da come è fatta la prima isola; il limite c'è per
+ * dirlo e perché `generaMappa` lo controlli, come `DUELLI_PER_RUN` per la run intera.
+ */
+export const DUELLI_DEL_GIORNO = { minimo: 3, massimo: 4 } as const;
+/**
+ * Il premio piccolo della prima vittoria del giorno (il brief): le Conchiglie di due rivincite
+ * dell'avventura. È l'unico: la run del giorno non dà Conchiglie per i duelli né la busta, perché
+ * si riprova quante volte vuoi, e con le Conchiglie di ogni tentativo si comprerebbe tutto
+ * rigiocando la stessa isola facile.
+ */
+export const CONCHIGLIE_GIORNO = 50;

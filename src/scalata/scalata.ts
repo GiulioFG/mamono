@@ -6,10 +6,11 @@ import type { SerieBusta } from "../carte/buste.ts";
 import { casuale } from "../motore/casuale.ts";
 import { basiDellAlbum } from "./mazzo.ts";
 import { aggiornaPagina } from "./diario.ts";
+import { compagnoDelGiorno, giornoValido, recordDellaRun, recordMigliore, type RecordGiorno, type ScalataDelGiorno } from "./giorno.ts";
 import { LIVELLO_MASSIMO, livelloMaestria } from "./maestria.ts";
-import { CONCHIGLIE_MAESTRIA } from "./numeri.ts";
+import { CONCHIGLIE_GIORNO, CONCHIGLIE_MAESTRIA } from "./numeri.ts";
 import { quotaApertaDopo } from "./quote.ts";
-import { conchiglieDellaRun, nuovaRun, runValida, type Run } from "./run.ts";
+import { conchiglieDellaRun, nuovaRun, nuovaRunDelGiorno, runValida, type Run } from "./run.ts";
 import { BOSS } from "./sfidanti.ts";
 
 /**
@@ -57,9 +58,12 @@ export function iniziaScalata(p0: Partita, compagno: string, quota = 0): Partita
   return p;
 }
 
-/** Mette nella partita la run dopo una mossa (`run.ts`): è così che la run si salva. */
+/**
+ * Mette nella partita la run dopo una mossa (`run.ts`): è così che la run si salva. Una run del
+ * giorno si salva nel suo posto (`salvaScalataDelGiorno`).
+ */
 export function salvaScalata(p0: Partita, run: Run): Partita {
-  if (!runValida(run)) throw new Error("Questa run non si può salvare.");
+  if (!runValida(run) || run.giorno !== undefined) throw new Error("Questa run non si può salvare.");
   return { ...p0, scalata: run };
 }
 
@@ -156,4 +160,105 @@ export function abbandonaScalata(p0: Partita): { partita: Partita; conchiglie: n
   if (r.fase.f === "fine") return riscuotiScalata(p0);
   const persa: Run = { ...r, fase: { f: "fine", vinta: false, conchiglie: conchiglieDellaRun(r.diario, false) } };
   return riscuotiScalata({ ...p0, scalata: persa });
+}
+
+// ── La Scalata del giorno ──────────────────────────────────────────────────────────────────────
+
+/**
+ * La Scalata del giorno `giorno` vista dalla partita: il compagno del giorno, se te lo presta il
+ * gioco, e tentativi, record e premio di quel giorno, che valgono zero e niente se il posto del
+ * giorno è vuoto o è di un altro giorno. La run del giorno in corso è `p.scalataDelGiorno.run`:
+ * può essere di un giorno prima, perché una run vale per il giorno in cui è cominciata.
+ */
+export function scalataDiOggi(
+  p: Pick<Partita, "collezione" | "scalataDelGiorno">,
+  giorno: string,
+): { compagno: string; prestato: boolean; tentativi: number; record: RecordGiorno | null; premiata: boolean } {
+  const compagno = compagnoDelGiorno(giorno);
+  const g = p.scalataDelGiorno?.giorno === giorno ? p.scalataDelGiorno : null;
+  return {
+    compagno,
+    prestato: !((p.collezione[compagno] ?? 0) > 0),
+    tentativi: g?.tentativi ?? 0,
+    record: g?.record ?? null,
+    premiata: g?.premiata ?? false,
+  };
+}
+
+/**
+ * Comincia un tentativo della Scalata del giorno `giorno` («AAAA-MM-GG», l'orologio di chi gioca:
+ * `oggi` in `avventura/sfide.ts`). Si apre con la Scalata e convive con una run normale in corso:
+ * sono due posti diversi della partita. Il primo tentativo di un giorno nuovo azzera tentativi,
+ * record e premio; il caso dei duelli esce dal dado della partita, quindi cambia a ogni tentativo.
+ * Lancia se la Scalata è chiusa, se il giorno è scritto male o se c'è ancora una run del giorno
+ * (in corso, o finita e non riscossa).
+ */
+export function iniziaScalataDelGiorno(p0: Partita, giorno: string): Partita {
+  const aperta = scalataAperta(p0);
+  if (!aperta.si) throw new Error(aperta.perche);
+  if (!giornoValido(giorno)) throw new Error(`«${giorno}» non è un giorno (AAAA-MM-GG).`);
+  const prima = p0.scalataDelGiorno;
+  if (prima?.run?.fase.f === "fine") throw new Error("La Scalata del giorno di prima è finita: riscuotila prima di cominciarne un'altra.");
+  if (prima?.run) throw new Error("Una Scalata del giorno è già in corso.");
+  const p = structuredClone(p0);
+  const stato: ScalataDelGiorno =
+    p.scalataDelGiorno?.giorno === giorno ? p.scalataDelGiorno : { giorno, tentativi: 0, record: null, premiata: false, run: null };
+  const semeDuelli = Math.floor(casuale(p) * 2 ** 31);
+  const collezione = Object.keys(p.collezione).filter((id) => p.collezione[id] > 0);
+  stato.tentativi += 1;
+  stato.run = nuovaRunDelGiorno(collezione, giorno, stato.tentativi, semeDuelli);
+  p.scalataDelGiorno = stato;
+  return p;
+}
+
+/** Mette nella partita la run del giorno dopo una mossa, come `salvaScalata` per quella normale. */
+export function salvaScalataDelGiorno(p0: Partita, run: Run): Partita {
+  const g = p0.scalataDelGiorno;
+  if (!g?.run) throw new Error("Non c'è una Scalata del giorno in corso.");
+  if (!runValida(run) || run.giorno !== g.giorno) throw new Error("Questa run non si può salvare.");
+  return { ...p0, scalataDelGiorno: { ...g, run } };
+}
+
+/** Quello che la riscossione della Scalata del giorno ha dato, per il riepilogo. */
+export interface RiscossaDelGiorno {
+  partita: Partita;
+  /** Il premio della prima vittoria del giorno (`CONCHIGLIE_GIORNO`), o 0. */
+  conchiglie: number;
+  /** La run ha battuto il record del giorno (`recordMigliore`): il primo tentativo lo fa sempre. */
+  record: boolean;
+  /** Le basi salite di livello di Maestria: solo col primo tentativo, e mai il compagno in prestito. */
+  saliti: Salita[];
+}
+
+/**
+ * Chiude la run del giorno finita: il record del giorno se l'ha battuto, il premio se è la prima
+ * vittoria del giorno, i punti di Maestria della run (`daiMaestria`: la run li ha già contati solo
+ * se era il primo tentativo, e senza il compagno in prestito). Il diario non cambia: la run del
+ * giorno non è una run della Scalata scelta da te. Poi il posto è libero per un altro tentativo.
+ * Lancia se non c'è una run del giorno finita.
+ */
+export function riscuotiScalataDelGiorno(p0: Partita): RiscossaDelGiorno {
+  const g = p0.scalataDelGiorno;
+  const r = g?.run;
+  if (!g || !r || r.fase.f !== "fine") throw new Error("Non c'è una Scalata del giorno finita da riscuotere.");
+  const fatto = recordDellaRun(r);
+  const record = recordMigliore(fatto, g.record);
+  const conchiglie = r.fase.vinta && !g.premiata ? CONCHIGLIE_GIORNO : 0;
+  const conPremio = dai(p0, { conchiglie });
+  conPremio.scalataDelGiorno = { giorno: g.giorno, tentativi: g.tentativi, record: record ? fatto : g.record, premiata: g.premiata || conchiglie > 0, run: null };
+  const { partita, saliti } = daiMaestria(conPremio, r.puntiMaestria ?? {});
+  return { partita, conchiglie, record, saliti };
+}
+
+/**
+ * Lascia la run del giorno dov'è e la chiude come persa, poi la riscuote: conta come un tentativo,
+ * col record dei duelli già vinti. Una run già finita si riscuote com'è. Lancia se non c'è.
+ */
+export function abbandonaScalataDelGiorno(p0: Partita): RiscossaDelGiorno {
+  const g = p0.scalataDelGiorno;
+  const r = g?.run;
+  if (!g || !r) throw new Error("Non c'è una Scalata del giorno da abbandonare.");
+  if (r.fase.f === "fine") return riscuotiScalataDelGiorno(p0);
+  const persa: Run = { ...r, fase: { f: "fine", vinta: false, conchiglie: 0 } };
+  return riscuotiScalataDelGiorno({ ...p0, scalataDelGiorno: { ...g, run: persa } });
 }

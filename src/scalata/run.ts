@@ -5,6 +5,7 @@ import { problemiMazzo } from "../carte/mazzi.ts";
 import { nuovoDuello, type InGioco, type StatoDuello } from "../duello/regole.ts";
 import { casuale, intero, mescola, type ConSeme } from "../motore/casuale.ts";
 import { impreseDelDuello, sommaImprese, type Imprese } from "./diario.ts";
+import { compagnoDelGiorno, giornoValido, semeDelGiorno } from "./giorno.ts";
 import { leggiPunti, puntiDelDuello, sommaPunti } from "./maestria.ts";
 import { generaMappa, minibossDellIsola, problemaIsola, type Isola, type TipoTappa } from "./mappa.ts";
 import { carteOfferibili, mazzoDelCompagno, problemaSostituzione, sostituisci } from "./mazzo.ts";
@@ -13,6 +14,7 @@ import { eNinnolo, NINNOLI, ninnolo } from "./ninnoli.ts";
 import {
   BANCO_MERCANTE,
   CONCHIGLIE_SCALATA,
+  DUELLI_DEL_GIORNO,
   ISOLE,
   OFFERTE_PER_SCELTA,
   PERLE,
@@ -38,6 +40,10 @@ import { BOSS, MEMBRI, ordiniDellaRun, sfidante, type Ordini, type Ruolo, type S
  * (`rispondiSorpresa`); dopo una vittoria le offerte (`scegliOfferta`), e si torna alla mappa.
  * Alla prima sconfitta, o battuto il terzo boss, la run è finita: le Conchiglie le dà la partita
  * (`scalata/scalata.ts`).
+ *
+ * La Scalata del giorno (`nuovaRunDelGiorno`, brief §8.4) è una run come le altre con un'isola sola
+ * e i campi del giorno: l'unica eccezione al caso della run è il seme dei duelli, che viene da un
+ * dado suo (`dadoDuelli`) e cambia a ogni tentativo.
  */
 
 /** Cambia quando il formato salvato cambia in un modo che una run vecchia non può seguire. */
@@ -165,6 +171,23 @@ export interface Run extends ConSeme {
    * salvate nella fase 5: quei duelli non danno punti, perché non si sa più con che mazzo erano.
    */
   puntiMaestria?: Record<string, number>;
+  /**
+   * La Scalata del giorno (brief §8.4, `giorno.ts`): il giorno della run, «AAAA-MM-GG». Assente in
+   * una run normale, e allora sono assenti anche i tre campi qui sotto. Una run del giorno ha
+   * un'isola sola e la Quota 0, non dà Conchiglie per i duelli (`finisci`) e la partita la tiene
+   * in un posto suo (`Partita.scalataDelGiorno`), non in `Partita.scalata`.
+   */
+  giorno?: string;
+  /** Quale tentativo del giorno è, da 1: la Maestria conta solo il primo (brief §8.3). */
+  tentativo?: number;
+  /** Il compagno del giorno non è nella tua collezione: il gioco te lo presta, e non prende punti. */
+  prestato?: true;
+  /**
+   * Il caso dei duelli della run del giorno: il seme di ogni duello esce da qui e non dal seme
+   * della run. Così mappa, sfidanti e ricompense restano quelli della data a ogni tentativo, e i
+   * mescolamenti dei duelli no (il brief): il seme di partenza lo dà il dado della partita.
+   */
+  dadoDuelli?: ConSeme;
 }
 
 /**
@@ -214,6 +237,51 @@ export function nuovaRun(album: readonly string[], compagno: string, seme: numbe
 }
 
 /**
+ * La run della Scalata del giorno `giorno` (brief §8.4), al tentativo `tentativo`, per chi ha le
+ * carte di `collezione`. Dalla data vengono il compagno (`compagnoDelGiorno`, lo stesso per tutti),
+ * la mappa (un'isola sola, la prima) e l'ordine degli sfidanti, dal seme della data; le ricompense
+ * escono poi dallo stesso caso, quindi due tentativi con le stesse scelte vedono le stesse offerte.
+ * Il mazzo dipende anche dalla collezione: viene da un seme suo della data, così non sposta il caso
+ * della run, ed è lo stesso a ogni tentativo finché la collezione non cambia. `semeDuelli` è il
+ * caso dei duelli (`dadoDuelli`), diverso a ogni tentativo. Se il compagno non è nella collezione
+ * entra nell'album in prestito (`prestato`). Lancia per un giorno scritto male.
+ */
+export function nuovaRunDelGiorno(collezione: readonly string[], giorno: string, tentativo: number, semeDuelli: number): Run {
+  if (!giornoValido(giorno)) throw new Error(`«${giorno}» non è un giorno (AAAA-MM-GG).`);
+  const compagno = compagnoDelGiorno(giorno);
+  const prestato = !collezione.includes(compagno);
+  const album = prestato ? [...collezione, compagno] : [...collezione];
+  const caso: ConSeme = { seme: semeDelGiorno(giorno, "run") };
+  const mazzo = mazzoDelCompagno(album, compagno, { seme: semeDelGiorno(giorno, "mazzo") });
+  const isole = generaMappa(caso, { isole: 1, duelli: DUELLI_DEL_GIORNO });
+  const ordini = ordiniDellaRun(caso, 1);
+  return {
+    versione: VERSIONE_RUN,
+    seme: caso.seme,
+    quota: 0,
+    album,
+    compagno,
+    baseCercata: compagno,
+    mazzo,
+    potenziate: [],
+    ninnoli: [],
+    stelle: {},
+    perle: 0,
+    isole,
+    ordini,
+    minibossIncontrati: 0,
+    membriIncontrati: 0,
+    dove: { isola: 0, riga: -1, tappa: 0 },
+    fase: { f: "mappa" },
+    diario: [],
+    giorno,
+    tentativo,
+    ...(prestato ? { prestato: true as const } : {}),
+    dadoDuelli: { seme: semeDuelli },
+  };
+}
+
+/**
  * La fase della run, se è `f`, col suo tipo; se no lancia, con la fase vera nel messaggio. Ogni
  * mossa comincia da qui: una mossa fuori posto (comprare in un duello, scegliere una tappa a run
  * finita) è un errore di chi chiama, non uno stato da correggere.
@@ -232,7 +300,7 @@ function controllaFase<F extends Fase["f"]>(r: Run, f: F): Extract<Fase, { f: F 
 export function prossimeTappe(r: Run): { isola: number; riga: number; tappe: number[] } {
   const { isola, riga, tappa } = r.dove;
   const tutte = (i: number) => r.isole[i].righe[0].map((_, k) => k);
-  if (riga === RIGHE_PER_ISOLA) return { isola: isola + 1, riga: 0, tappe: isola + 1 < ISOLE ? tutte(isola + 1) : [] };
+  if (riga === RIGHE_PER_ISOLA) return { isola: isola + 1, riga: 0, tappe: isola + 1 < r.isole.length ? tutte(isola + 1) : [] };
   if (riga === -1) return { isola, riga: 0, tappe: tutte(isola) };
   if (riga === RIGHE_PER_ISOLA - 1) return { isola, riga: RIGHE_PER_ISOLA, tappe: [0] };
   return { isola, riga: riga + 1, tappe: [...r.isole[isola].righe[riga][tappa].verso] };
@@ -299,13 +367,13 @@ function prossimoSfidante(r: Run, ruolo: Ruolo): Sfidante {
 
 /**
  * Il duello con `sf`: il tuo mazzo con le tue modifiche, il suo con quelle della Quota
- * (`modificheSfidante`: vuote alla Quota 0, come nella fase 5). Il seme esce dal caso della run.
- * La preparazione la fanno, come nell'avventura, chi gioca e l'IA dello sfidante (`preparaIA` al
- * suo livello).
+ * (`modificheSfidante`: vuote alla Quota 0, come nella fase 5). Il seme esce dal caso della run, o
+ * da quello dei duelli nella Scalata del giorno (`dadoDuelli`). La preparazione la fanno, come
+ * nell'avventura, chi gioca e l'IA dello sfidante (`preparaIA` al suo livello).
  */
 function duelloCon(r: Run, sf: Sfidante): StatoDuello {
   return nuovoDuello({
-    seme: Math.floor(casuale(r) * 2 ** 31),
+    seme: Math.floor(casuale(r.dadoDuelli ?? r) * 2 ** 31),
     mazzi: [[...r.mazzo], [...sf.mazzo]],
     nomi: ["Tu", sf.nome],
     modifiche: [modificheDi(r), modificheSfidante(sf, regoleDellaQuota(r.quota))],
@@ -347,7 +415,9 @@ export function aggiornaDuello(r0: Run, stato: StatoDuello): Run {
  * - Pari: si rigioca con lo stesso sfidante e un seme nuovo, senza perle né stelle (brief §8.1: un
  *   duello non si rigioca da capo, un pareggio sì). Il diario lo ricorda.
  * In tutti e tre i casi colpo e KO del compagno vanno nelle imprese della run (il diario del
- * compagno conta anche i duelli persi), e i punti di Maestria del duello nella run.
+ * compagno conta anche i duelli persi), e i punti di Maestria del duello nella run. Nella Scalata
+ * del giorno i punti li dà solo il primo tentativo, e al compagno solo se non è in prestito (brief
+ * §8.3); l'ultimo boss è quello della sua isola sola.
  */
 export function chiudiDuello(r0: Run): Run {
   const fase = controllaFase(r0, "duello");
@@ -359,7 +429,11 @@ export function chiudiDuello(r0: Run): Run {
   const stelle = esito === "vinto" ? stelleDelDuello(stato.registro, 0) : {};
   r.diario.push({ isola: r.dove.isola, sfidante: sf.id, ruolo: sf.ruolo, esito, turni: stato.turno, perle, stelle });
   r.imprese = sommaImprese(r.imprese, impreseDelDuello(stato.registro, r.compagno));
-  r.puntiMaestria = sommaPunti(r.puntiMaestria, puntiDelDuello(esito, r.compagno, r.mazzo));
+  if (r.giorno === undefined || r.tentativo === 1) {
+    const punti = puntiDelDuello(esito, r.compagno, r.mazzo);
+    if (r.prestato) delete punti[r.compagno];
+    r.puntiMaestria = sommaPunti(r.puntiMaestria, punti);
+  }
   if (esito === "pareggio") {
     r.fase = { f: "duello", sfidante: sf, stato: duelloCon(r, sf), pareggi: fase.pareggi + 1 };
     return r;
@@ -367,7 +441,7 @@ export function chiudiDuello(r0: Run): Run {
   if (esito === "perso") return finisci(r, false);
   r.perle += perle;
   r.stelle = aggiungiStelle(r.stelle, stelle, regoleDellaQuota(r.quota).stelleMassime);
-  if (sf.ruolo === "boss" && r.dove.isola === ISOLE - 1) return finisci(r, true);
+  if (sf.ruolo === "boss" && r.dove.isola === r.isole.length - 1) return finisci(r, true);
   r.fase = { f: "offerte", offerte: offerteDopo(r, sf.ruolo) };
   return r;
 }
@@ -382,10 +456,11 @@ export function conchiglieDellaRun(diario: readonly Duellato[], vinta: boolean):
 /**
  * La run è finita: vinta battendo il terzo boss, persa alla prima sconfitta. Le Conchiglie si
  * contano adesso dal diario (`conchiglieDellaRun`), ma le dà la partita quando la riscuote
- * (`riscuotiScalata`). Lavora su `r`, che è già una copia.
+ * (`riscuotiScalata`). La Scalata del giorno non ne dà: il suo premio è quello della prima
+ * vittoria del giorno (`CONCHIGLIE_GIORNO`). Lavora su `r`, che è già una copia.
  */
 function finisci(r: Run, vinta: boolean): Run {
-  r.fase = { f: "fine", vinta, conchiglie: conchiglieDellaRun(r.diario, vinta) };
+  r.fase = { f: "fine", vinta, conchiglie: r.giorno === undefined ? conchiglieDellaRun(r.diario, vinta) : 0 };
   return r;
 }
 
@@ -703,16 +778,19 @@ function isolaValida(x: unknown, minibossPerIsola: number): boolean {
   return problemaIsola(x as Isola, minibossPerIsola) === null;
 }
 
-/** Gli ordini degli sfidanti: boss diversi fra quelli possibili, e tutti i maestri e i membri. */
-function ordiniValidi(o: Partial<Ordini> | undefined): boolean {
+/**
+ * Gli ordini degli sfidanti: un boss diverso per ognuna delle `isole`, fra quelli possibili, e
+ * tutti i maestri e i membri.
+ */
+function ordiniValidi(o: Partial<Ordini> | undefined, isole: number): boolean {
   if (!o || typeof o !== "object") return false;
   const tutti = (v: unknown, di: readonly string[]) =>
     Array.isArray(v) && v.length === di.length && new Set(v).size === v.length && v.every((id) => di.includes(id));
   const boss = o.boss;
   return (
     Array.isArray(boss) &&
-    boss.length === ISOLE &&
-    new Set(boss).size === ISOLE &&
+    boss.length === isole &&
+    new Set(boss).size === isole &&
     boss.every((id) => BOSS.includes(id)) &&
     tutti(o.miniboss, MAESTRI.map((a) => a.id)) &&
     tutti(o.membri, MEMBRI)
@@ -754,8 +832,8 @@ function sfidanteValido(sf: Partial<Sfidante> | undefined): boolean {
 function ninnoliDeiBossValidi(r: Run, regole: ReturnType<typeof regoleDellaQuota>): boolean {
   const v = r.ninnoliDeiBoss as unknown;
   if (!regole.ninnoliDelBoss && !regole.ninnoliDelBossFinale) return v === undefined;
-  if (!Array.isArray(v) || v.length !== ISOLE) return false;
-  const quanti = (i: number) => (i === ISOLE - 1 ? regole.ninnoliDelBossFinale : regole.ninnoliDelBoss);
+  if (!Array.isArray(v) || v.length !== r.isole.length) return false;
+  const quanti = (i: number) => (i === r.isole.length - 1 ? regole.ninnoliDelBossFinale : regole.ninnoliDelBoss);
   if (!v.every((suoi, i) => sonoNinnoli(suoi) && suoi.length === quanti(i) && suoi.every((id) => NINNOLI_DEI_BOSS.includes(id)))) return false;
   return sonoNinnoli(v.flat());
 }
@@ -851,13 +929,13 @@ function sorpresaValida(r: Run, so: Partial<Sorpresa> | undefined): boolean {
   }
 }
 
-/** Una riga del diario: isola, sfidante dell'avventura, ruolo ed esito noti, numeri interi. */
-function duellatoValido(d: Partial<Duellato> | undefined): boolean {
+/** Una riga del diario: un'isola della run, sfidante dell'avventura, ruolo ed esito noti, numeri interi. */
+function duellatoValido(d: Partial<Duellato> | undefined, isole: number): boolean {
   return (
     !!d &&
     typeof d === "object" &&
     naturale(d.isola) &&
-    d.isola < ISOLE &&
+    d.isola < isole &&
     AVVERSARI.some((a) => a.id === d.sfidante) &&
     ["membro", "miniboss", "boss"].includes(d.ruolo as string) &&
     ["vinto", "perso", "pareggio"].includes(d.esito as string) &&
@@ -906,6 +984,21 @@ function problemaFase(r: Run): string | null {
 }
 
 /**
+ * I campi della Scalata del giorno: tutti assenti in una run normale; in una run del giorno un
+ * giorno scritto bene, la Quota 0, un tentativo da 1 in su, il prestito segnato con `true` e il
+ * caso dei duelli. Che il compagno sia quello del giorno non si guarda, come il resto della storia.
+ */
+function problemaDelGiorno(r: Run): string | null {
+  if (r.giorno === undefined) {
+    return r.tentativo === undefined && r.prestato === undefined && r.dadoDuelli === undefined ? null : "giorno";
+  }
+  if (!giornoValido(r.giorno) || r.quota !== 0) return "giorno";
+  if (!naturale(r.tentativo) || r.tentativo < 1 || (r.prestato !== undefined && r.prestato !== true)) return "giorno";
+  const dado = r.dadoDuelli as Partial<ConSeme> | undefined;
+  return dado && typeof dado === "object" && Number.isFinite(dado.seme) ? null : "giorno";
+}
+
+/**
  * Perché una run letta da fuori (il salvataggio) non si può usare, o null se si può. Fino alla
  * revisione del passo A si guardava solo la forma esterna: una run con la fase delle offerte senza
  * l'elenco, la posizione vuota, isole vuote o un mazzo con 3 basi passava, la prima mossa lanciava
@@ -931,17 +1024,20 @@ function problemaRun(x: unknown): string | null {
   const stelle = r.stelle as unknown;
   if (!stelle || typeof stelle !== "object" || Array.isArray(stelle)) return "stelle";
   if (!Object.entries(stelle).every(([id, n]) => Object.hasOwn(CARTE, id) && naturale(n) && n <= regole.stelleMassime)) return "stelle";
-  if (!Array.isArray(r.isole) || r.isole.length !== ISOLE || !r.isole.every((i) => isolaValida(i, regole.minibossPerIsola))) return "isole";
-  if (!ordiniValidi(r.ordini)) return "ordini";
+  const delGiorno = problemaDelGiorno(r);
+  if (delGiorno) return delGiorno;
+  const isole = r.giorno === undefined ? ISOLE : 1;
+  if (!Array.isArray(r.isole) || r.isole.length !== isole || !r.isole.every((i) => isolaValida(i, regole.minibossPerIsola))) return "isole";
+  if (!ordiniValidi(r.ordini, isole)) return "ordini";
   if (!ninnoliDeiBossValidi(r, regole)) return "ninnoli dei boss";
   if (!naturale(r.minibossIncontrati) || !naturale(r.membriIncontrati)) return "incontri";
   const dove = r.dove as Partial<Posizione> | undefined;
-  if (!dove || typeof dove !== "object" || !naturale(dove.isola) || dove.isola >= ISOLE) return "posizione";
+  if (!dove || typeof dove !== "object" || !naturale(dove.isola) || dove.isola >= isole) return "posizione";
   if (!Number.isInteger(dove.riga) || dove.riga! < -1 || dove.riga! > RIGHE_PER_ISOLA || !naturale(dove.tappa)) return "posizione";
   const inMezzo = dove.riga! >= 0 && dove.riga! < RIGHE_PER_ISOLA;
   if (inMezzo ? dove.tappa >= r.isole[dove.isola].righe[dove.riga!].length : dove.tappa !== 0) return "posizione";
   if ((r.patto !== undefined && r.patto !== true) || (r.azzardo !== undefined && r.azzardo !== true)) return "sorprese";
-  if (!Array.isArray(r.diario) || !r.diario.every(duellatoValido)) return "diario";
+  if (!Array.isArray(r.diario) || !r.diario.every((d) => duellatoValido(d, isole))) return "diario";
   const imprese = r.imprese as Partial<Imprese> | undefined;
   if (imprese !== undefined && (!imprese || typeof imprese !== "object" || !naturale(imprese.colpo) || !naturale(imprese.ko))) return "imprese";
   if (r.puntiMaestria !== undefined) {

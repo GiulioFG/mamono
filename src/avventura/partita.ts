@@ -7,6 +7,7 @@ import type { Rarita, Via } from "../carte/modello.ts";
 import type { Lato, Voce } from "../duello/regole.ts";
 import { casuale, type ConSeme } from "../motore/casuale.ts";
 import { leggiDiario, type PaginaDiario } from "../scalata/diario.ts";
+import { leggiGiorno, type ScalataDelGiorno } from "../scalata/giorno.ts";
 import { leggiPunti } from "../scalata/maestria.ts";
 import { QUOTA_MASSIMA } from "../scalata/numeri.ts";
 import { runValida, type Run } from "../scalata/run.ts";
@@ -100,6 +101,12 @@ export interface Partita extends ConSeme {
    * (`livelloMaestria`), e il premio del livello 5 lo dà la riscossione della run (`daiMaestria`).
    */
   maestria: Record<string, number>;
+  /**
+   * La Scalata del giorno (brief §8.4, `scalata/giorno.ts`): il giorno, i tentativi, il record, il
+   * premio della prima vittoria e la run del giorno in corso. Un posto suo, accanto a `scalata`:
+   * le due run vanno avanti insieme, ognuna per conto suo. null finché non ne cominci una.
+   */
+  scalataDelGiorno: ScalataDelGiorno | null;
 }
 
 export interface Contatori {
@@ -148,7 +155,7 @@ export function nuovaPartita(seme: number): Partita {
 
 function campiNuovi(): Pick<
   Partita,
-  "conchiglie" | "aspetti" | "aspettoScelto" | "busteDaAprire" | "obiettiviRiscossi" | "sfide" | "regione" | "contatori" | "scalata" | "quotaAperta" | "diario" | "maestria"
+  "conchiglie" | "aspetti" | "aspettoScelto" | "busteDaAprire" | "obiettiviRiscossi" | "sfide" | "regione" | "contatori" | "scalata" | "quotaAperta" | "diario" | "maestria" | "scalataDelGiorno"
 > {
   return {
     conchiglie: 0,
@@ -172,6 +179,7 @@ function campiNuovi(): Pick<
     quotaAperta: 0,
     diario: {},
     maestria: {},
+    scalataDelGiorno: null,
   };
 }
 
@@ -218,7 +226,11 @@ export function leggiSalvataggio(p: Partita): { partita: Partita; conchiglie: nu
       ? { ...p.sfide, avversari: sfidantiAncoraVeri(p.sfide.avversari) }
       : vuoti.sfide;
   if (!Array.isArray(q.busteDaAprire)) q.busteDaAprire = [];
-  if (q.scalata !== null && !runValida(q.scalata)) q.scalata = null;
+  // Una run del giorno non sta in `scalata`, e una run normale non sta nel posto del giorno.
+  if (q.scalata !== null && (!runValida(q.scalata) || q.scalata.giorno !== undefined)) q.scalata = null;
+  q.scalataDelGiorno = leggiGiorno(p.scalataDelGiorno);
+  const delGiorno = q.scalataDelGiorno?.run;
+  if (delGiorno && (!runValida(delGiorno) || delGiorno.giorno !== q.scalataDelGiorno!.giorno)) q.scalataDelGiorno!.run = null;
   // Come i contatori: un valore rovinato vale 0, e oltre la Quota più alta si ferma lì.
   q.quotaAperta = Math.min(num(p.quotaAperta), QUOTA_MASSIMA);
   q.diario = leggiDiario(p.diario);
