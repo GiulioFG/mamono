@@ -2,7 +2,8 @@ import { ESTENSIONI, idDaPercorso, piuVicino, type Asset, type Formato } from ".
 import { conchiglie } from "../avventura/economia.ts";
 import { BUSTE, carteDellaBusta, type SerieBusta } from "../carte/buste.ts";
 import { CARTE, ID_CARTE, carta, eBase } from "../carte/carte.ts";
-import { FORME } from "../carte/forme.ts";
+import { FORME, RISVEGLIATE, idRisveglio } from "../carte/forme.ts";
+import { percheSparita } from "../carte/forme-sparite.ts";
 import { idDiPrima } from "../carte/id-di-prima.ts";
 import { CARTE_PER_MAZZO, COPIE_MASSIME, conteggi } from "../carte/mazzi.ts";
 import type { Carta, Serie } from "../carte/modello.ts";
@@ -256,25 +257,28 @@ export function normalizza(s: string): string {
  * l'id appena la base ha un nome in `nomi.txt`; quella della cromatica non dice nemmeno quello
  * («— cromatica»); e le evolute di prima («muschione-cromatico») non dicono né base né via. Così
  * «favillo», o il nome che gli hai dato, trova sempre tutte e quattordici le sue voci: la base, le
- * sei forme e le loro sette cromatiche.
+ * sei forme e le loro sette cromatiche. La forma risvegliata si trova dalla sua bestia e da
+ * «risveglio», anche la cromatica.
  */
 export function corrisponde(a: Asset, ricerca: string): boolean {
   const parole = normalizza(ricerca).split(/\s+/).filter(Boolean);
   if (!parole.length) return true;
-  const f = a.cartella === "carte" ? FORME[a.nome.replace(/-cromatico$/, "")] : undefined;
-  const forma = f ? ` ${f.linea} ${carta(f.linea).nome} ${f.via} ${f.fase}` : "";
+  const id = a.nome.replace(/-cromatico$/, "");
+  const f = a.cartella === "carte" ? (FORME[id] ?? RISVEGLIATE[id]) : undefined;
+  const forma = f ? ` ${f.linea} ${carta(f.linea).nome} ${f.via ? `${f.via} ${f.fase}` : "risveglio"}` : "";
   const dove = normalizza(`${a.etichetta} ${a.nome} ${a.cartella} ${a.id}${forma}`);
   return parole.every((p) => dove.includes(p));
 }
 
 /**
- * Di quale base è una voce di `carte/` che appartiene a una forma evoluta (la forma o la sua
- * cromatica), o null per tutte le altre voci. Nessun id di carta finisce in «-cromatico», quindi
- * togliere il suffisso non confonde mai una carta con l'altra.
+ * Di quale base è una voce di `carte/` che appartiene a una forma evoluta o risvegliata (la forma o
+ * la sua cromatica), o null per tutte le altre voci. Nessun id di carta finisce in «-cromatico»,
+ * quindi togliere il suffisso non confonde mai una carta con l'altra.
  */
 export function baseDellaVoce(a: Asset): string | null {
   if (a.cartella !== "carte") return null;
-  return FORME[a.nome.replace(/-cromatico$/, "")]?.linea ?? null;
+  const id = a.nome.replace(/-cromatico$/, "");
+  return (FORME[id] ?? RISVEGLIATE[id])?.linea ?? null;
 }
 
 /** Le forme di una base, nell'Officina: un gruppo che si apre e si chiude. */
@@ -285,9 +289,9 @@ export interface GruppoForme {
 
 /**
  * Le voci di una cartella dell'Officina, con le forme evolute raccolte in un gruppo per base
- * subito dopo la base e la sua cromatica, nell'ordine del catalogo. Le carte erano 62 voci; con
- * le forme sono 278, e in fila non si trovava più niente: chiuse sotto la loro base restano 62
- * voci e 18 gruppi.
+ * subito dopo la base e la sua cromatica, nell'ordine del catalogo. Le carte sono 62 voci; con
+ * le forme e le risvegliate 182, e in fila non si trovava più niente: chiuse sotto la loro base
+ * restano 62 voci e 18 gruppi (6 umanoidi, 6 spiriti, 6 bestie con la sola risvegliata).
  */
 export function vociInGruppi(voci: readonly Asset[]): Array<Asset | GruppoForme> {
   const fuori: Array<Asset | GruppoForme> = [];
@@ -298,6 +302,42 @@ export function vociInGruppi(voci: readonly Asset[]): Array<Asset | GruppoForme>
     else if (ultimo && "linea" in ultimo && ultimo.linea === linea) ultimo.voci.push(a);
     else fuori.push({ linea, voci: [a] });
   }
+  return fuori;
+}
+
+/**
+ * Il titolo di un gruppo dell'Officina, con `nome` (già pronto per l'HTML) al posto della base. Le
+ * forme si contano dalle voci del gruppo, cromatiche escluse: il titolo dice quello che c'è
+ * dentro. La bestia ha la sola risvegliata, e «Le 1 forme evolute» sarebbe falso due volte (è una,
+ * e non è un'evoluzione con una via): la si chiama col suo nome.
+ */
+export function titoloGruppo(g: GruppoForme, nome: string): string {
+  const disegni = g.voci.filter((a) => !eCromatica(a));
+  const forme = disegni.filter((a) => FORME[a.nome]).length;
+  const risvegliate = disegni.filter((a) => RISVEGLIATE[a.nome]).length;
+  if (!forme) return `La forma risvegliata di ${nome}, con la sua cromatica`;
+  if (!risvegliate) return `Le ${forme} forme evolute di ${nome}, con le loro cromatiche`;
+  return `Le ${forme} forme evolute e la forma risvegliata di ${nome}, con le loro cromatiche`;
+}
+
+/** Un gruppo che contiene la forma risvegliata: l'Officina lo veste d'ambra, come la sua carta. */
+export function gruppoDelRisveglio(g: GruppoForme): boolean {
+  return g.voci.some((a) => RISVEGLIATE[a.nome]);
+}
+
+/**
+ * Le voci dell'Officina da ridisegnare quando cambia la prova di `a` (`perId`: le voci che ci
+ * sono). La voce stessa e la sua cromatica, che senza un file suo è la carta normale ricolorata. E
+ * per una bestia, o la sua cromatica, anche la risvegliata con la sua cromatica: senza un disegno
+ * suo, la provvisoria della risvegliata ritaglia quello della bestia (`carta-vista.ts`), e provando
+ * un file sulla bestia l'anteprima della risvegliata restava vuota finché non si ricaricava la
+ * pagina.
+ */
+export function vociDaRidisegnare(a: Asset, perId: ReadonlyMap<string, Asset>): string[] {
+  const fuori = [a.id];
+  if (a.cartella !== "carte") return fuori;
+  const risveglio = `carte/${idRisveglio(a.nome.replace(/-cromatico$/, ""))}`;
+  for (const id of [`${a.id}-cromatico`, risveglio, `${risveglio}-cromatico`]) if (perId.has(id)) fuori.push(id);
   return fuori;
 }
 
@@ -317,7 +357,7 @@ export function eCromatica(a: Asset): boolean {
 
 /**
  * La voce passa il filtro dell'Officina? `tua`: il gioco usa un file tuo (dalla cartella o in
- * prova). «Da fare» lascia fuori le cromatiche: sono facoltative, e con le forme sono 129 su 278
+ * prova). «Da fare» lascia fuori le cromatiche: sono facoltative, e con le forme sono 81 su 182
  * voci delle carte, cioè quasi metà di un elenco che deve dire cosa manca. Restano in «Tutte», e
  * in «Personalizzate» quando ne hai fatta una.
  */
@@ -370,6 +410,9 @@ export function diagnosi(percorso: string, voci: Asset[]): Diagnosi {
     const estensione = ammesse.includes(trovato.estensione) ? trovato.estensione : ammesse[0];
     return { percorso, problema: `questa forma ha tenuto il nome di prima: il file si chiama «${prima}»`, suggerimento: `asset/${diPrima.id}.${estensione}` };
   }
+  // Una forma sparita con la fase 2: il perché e nessun suggerimento, come in `npm run asset`.
+  const sparita = cartella === "carte" ? percheSparita(nome.toLowerCase()) : null;
+  if (sparita) return { percorso, problema: sparita, suggerimento: null };
   const vicino = piuVicino(trovato.id, [...per.keys()]);
   if (!vicino) return { percorso, problema: "nessuna voce del catalogo ha questo nome", suggerimento: null };
   const voce = per.get(vicino)!;

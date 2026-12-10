@@ -295,7 +295,7 @@ export const FORME: Record<string, Creatura> = Object.fromEntries(ELENCO_FORME.m
  * Le 54 forme con una via, linea per linea: l'umanoide in ordine Aggro 1-2, Control 1-2, Utility
  * 1-2, lo spirito Aggro, Control, Utility. Le risvegliate non ci sono di proposito: hanno le loro
  * righe in `ID_RISVEGLIATE`, e l'elenco delle immagini e dei nomi da fare (`asset/`) le aggiunge
- * nella fase 4 del brief, insieme alla carta della forma risvegliata.
+ * per conto suo, ognuna dopo la sua bestia (dalla fase 4 del brief).
  */
 export const ID_FORME = ELENCO_FORME.map((f) => f.id);
 

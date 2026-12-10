@@ -1,9 +1,12 @@
+import { ID_FORME_SPARITE } from "../carte/forme-sparite.ts";
 import { ID_DI_PRIMA } from "../carte/id-di-prima.ts";
 import { piuVicino } from "./vicino.ts";
 
+const SPARITE = new Set(ID_FORME_SPARITE);
+
 /**
  * I NOMI DELLE CARTE scelti da te: il file `asset/nomi.txt`, una riga per carta e una per forma
- * evoluta (brief delle vie, §9).
+ * evoluta (brief delle vie, §9) o risvegliata (brief del gameplay nuovo, §4.5).
  *
  *     favillo = Brucio
  *     favillo-control-1 = Brucione
@@ -14,8 +17,8 @@ import { piuVicino } from "./vicino.ts";
  * il nome del codice. Le righe vuote e quelle che cominciano con `#` non contano.
  *
  * Il file lo crea `npm run asset` la prima volta e poi non lo riscrive MAI: è tuo. Quando il gioco
- * ha carte o forme che il file non elenca (le 87 forme nuove delle vie, i 9 aiuti nuovi), le righe
- * che mancano le elenca `LEGGIMI.md`, pronte da copiare (`righeMancanti`).
+ * ha carte o forme che il file non elenca (le 87 forme nuove delle vie, i 9 aiuti nuovi, le 6
+ * risvegliate), le righe che mancano le elenca `LEGGIMI.md`, pronte da copiare (`righeMancanti`).
  *
  * Un file di testo e non un JSON di proposito: lo modifica chi non programma, e un JSON si rompe
  * per una virgola o una virgoletta (e allora non vale più niente). Qui una riga sbagliata si
@@ -47,6 +50,12 @@ export interface NomiLetti {
    * sistemare: chi ha già la riga la completa lì, e non deve vedersela fra quelle da aggiungere.
    */
   righe: Set<string>;
+  /**
+   * Le righe di forme che non ci sono più (`carte/forme-sparite.ts`), per id: non sono errori da
+   * correggere né righe da tenere, e non ricevono suggerimenti (vedi `leggiNomi`). Il nome scritto
+   * lì non vale per nessuno. Solo col controllo (`ids`): il gioco legge e basta.
+   */
+  sparite: Set<string>;
   problemi: ProblemaNome[];
 }
 
@@ -79,10 +88,21 @@ export interface GruppoNomi {
  * gioco, che legge senza `ids`, e senza avviso: il LEGGIMI elenca a parte le righe che valgono solo
  * per la Spedizione, e non sono da sistemare. Se l'id vero non c'è da nessuna parte, la riga resta
  * un id sconosciuto.
+ *
+ * Le altre forme sparite con la fase 2 (`tizzone-control-1`…, 46 senza un nome e senza la
+ * Spedizione) hanno righe in `nomi.txt` se chi gioca aveva copiato quelle che il LEGGIMI gli
+ * preparava. Fino al 10/12/2026 erano «né una carta né una forma: forse «cenerino-aggro-1»?», un
+ * consiglio che dava il nome di una forma a un'altra. Ora vanno in `sparite`: niente problema,
+ * niente suggerimento, e il LEGGIMI dice che si possono cancellare. Solo l'id scritto per intero:
+ * la riga a schema di una delle otto col nome (`tizzone-aggro-1`) va alla Spedizione come sopra.
+ *
+ * Una forma risvegliata (`<base>-risveglio`) col nome della sua base non è un doppione: finché la
+ * sua riga è vuota si chiama proprio così (`carte/forme.ts`), e scriverlo è la stessa scelta.
  */
 export function leggiNomi(testo: string, ids?: readonly string[], spedizione: readonly string[] = []): NomiLetti {
   const nomi = new Map<string, string>();
   const righe = new Set<string>();
+  const sparite = new Set<string>();
   const rigaDi = new Map<string, number>();
   // Gli id il cui nome viene da una riga scritta a schema (vedi sopra): una riga con l'id vero li scavalca.
   const daSchema = new Set<string>();
@@ -106,6 +126,10 @@ export function leggiNomi(testo: string, ids?: readonly string[], spedizione: re
       const schema = Object.hasOwn(ID_DI_PRIMA, scritto) && buono(ID_DI_PRIMA[scritto]);
       const id = schema ? ID_DI_PRIMA[scritto] : scritto;
       const nome = r.slice(uguale + 1).trim();
+      if (!buono(id) && SPARITE.has(id)) {
+        sparite.add(id);
+        return;
+      }
       if (!buono(id)) {
         const forse = piuVicino(id, ids!);
         problemi.push({ riga, perche: `«${id}» non è né una carta né una forma${forse ? `: forse «${forse}»?` : ""} (la parte prima di «=» non si cambia)` });
@@ -147,6 +171,9 @@ export function leggiNomi(testo: string, ids?: readonly string[], spedizione: re
     for (const id of ids) {
       const nome = (nomi.get(id) ?? id).toLowerCase();
       const altro = chi.get(nome);
+      // L'id della risvegliata lo costruisce `idRisveglio` in `carte/forme.ts`, che da qui non si
+      // importa (le carte importano i nomi): la regola è la stessa, `<base>-risveglio`.
+      if (altro !== undefined && id === `${altro}-risveglio`) continue;
       if (altro !== undefined) {
         const qui = rigaDi.get(id) ?? rigaDi.get(altro) ?? 0;
         problemi.push({ riga: qui, perche: `«${altro}» e «${id}» si chiamerebbero tutti e due «${nomi.get(id) ?? id}»` });
@@ -154,7 +181,7 @@ export function leggiNomi(testo: string, ids?: readonly string[], spedizione: re
     }
   }
   problemi.sort((a, b) => a.riga - b.riga);
-  return { nomi, righe, problemi };
+  return { nomi, righe, sparite, problemi };
 }
 
 /**
@@ -192,7 +219,9 @@ export function modelloNomi(gruppi: readonly GruppoNomi[]): string {
     "# (asset/carte/favillo.png) e quello che c'è nei salvataggi.",
     "#",
     "# Ogni creatura è seguita dalle sue forme evolute: favillo-control-1 è la fase 1 della via",
-    "# Control di favillo. Le evolute di prima (fiammardo…) hanno tenuto il loro nome.",
+    "# Control di favillo. Le evolute di prima (fiammardo…) hanno tenuto il loro nome. Una bestia",
+    "# è seguita dalla sua forma risvegliata (tizzone-risveglio): finché la riga è vuota, si chiama",
+    "# come la sua base.",
     "#",
     `# Meglio nomi fino a ${NOME_LUNGO} lettere: più lunghi, sulle carte piccole si vedono tagliati.`,
     "# Lettere, spazi e apostrofi vanno bene; < > \" & { } no.",

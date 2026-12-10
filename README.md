@@ -233,8 +233,8 @@ asset/musica/duello.mp3            → la musica dei duelli
 asset/font/testo.woff2             → il carattere di tutto il gioco
 ```
 
-Sono **348 voci** in 7 cartelle: carte (41 carte e 21 cromatiche, più le 108 forme evolute
-ognuna con la sua cromatica facoltativa: 278 voci), ritratti, mappe delle regioni, interfaccia (logo, retro delle carte, buste, sigilli, sfondi), effetti sonori, musiche,
+Sono **252 voci** in 7 cartelle: carte (41 carte e 21 cromatiche, più le 54 forme evolute e le
+6 forme risvegliate, ognuna con la sua cromatica facoltativa: 182 voci), ritratti, mappe delle regioni, interfaccia (logo, retro delle carte, buste, sigilli, sfondi), effetti sonori, musiche,
 carattere. Le mappe delle regioni hanno i pulsanti sempre negli stessi punti: dall'Officina si
 scarica il modello con i posti segnati.
 
@@ -244,13 +244,17 @@ scarica il modello con i posti segnati.
    ricarica da solo.
 3. **`npm run asset`** controlla i nomi: ti dice quali file il gioco non userà e perché (nome
    sbagliato, maiuscole, cartella sbagliata o che non si usa più, estensione non ammessa), con il
-   nome giusto quando lo indovina, e riscrive `LEGGIMI.md` e `VALORI.md`. Le 21 forme che hanno
+   nome giusto quando lo indovina, e riscrive `LEGGIMI.md` e `VALORI.md`. Le 13 forme che hanno
    tenuto il nome di prima si disegnano con quello: un file chiamato con l'id a schema
-   (`tizzone-aggro-1.png`) non si usa, e `npm run asset` e l'Officina dicono il nome giusto
-   (`tizzonante.png`) invece del più vicino, che sarebbe un'altra forma.
+   (`ciottolo-aggro-1.png`) non si usa, e `npm run asset` e l'Officina dicono il nome giusto
+   (`macigno.png`) invece del più vicino, che sarebbe un'altra forma. Il file di una delle 54
+   forme sparite con i ruoli (`tizzonante.png`, `cenerino-aggro-2.png`) non si usa e non riceve un
+   nome da provare, perché un nome giusto non c'è: si dice solo che quella forma non c'è più.
+   `LEGGIMI.md` elenca in un posto solo le forme che restano e quelle sparite.
 4. Dentro il gioco, dal titolo, l'**Officina degli asset** mostra ogni voce con quello che il
    gioco sta usando, e permette di **provare** un file dal computer prima di copiarlo. Le forme
-   evolute stanno in un gruppo chiuso sotto la loro base (con quante ne hai già fatte): si apre
+   evolute stanno in un gruppo chiuso sotto la loro base (con quante ne hai già fatte), e la forma
+   risvegliata di una bestia nel suo, che si chiama «La forma risvegliata di…» ed è in ambra: si apre
    col tocco o, da tastiera, con Invio o Spazio, e la ricerca o «Personalizzate» lo aprono da
    sole. La ricerca trova una base e tutte le sue voci anche col nome che le hai dato in
    `nomi.txt`. «Da fare» elenca le carte e le forme ancora del gioco: le cromatiche no, perché
@@ -271,14 +275,18 @@ internet, annota autore e licenza in `asset/CREDITI.md` (per le licenze CC-BY è
 - **I numeri da scrivere**: `asset/VALORI.md`, carta per carta (costo, PV, attacco con danno ed
   effetto, senza costo, debolezza, resistenza, ritirata, rarità), diviso per tipo e per creatura:
   sotto ogni base le sue forme evolute (sei o tre, secondo il ruolo), con via e fase al posto di
-  costo e rarità, poi le leggendarie e gli aiuti. Lo riscrive `npm run asset`: se un numero
+  costo e rarità, e sotto ogni bestia la sua forma risvegliata, coi PV e il danno del Risveglio e
+  la sua abilità; poi le leggendarie e gli aiuti. Lo riscrive `npm run asset`: se un numero
   cambia perché lo si tara, la carta (o la forma) prende il giorno e l'ora del cambio e, se la
-  sua immagine è più vecchia, finisce in «Da ridisegnare». Le 21 forme che hanno tenuto l'id di prima partono dal giorno
+  sua immagine è più vecchia, finisce in «Da ridisegnare» (lo dice anche `LEGGIMI.md`). Le 13 forme che hanno tenuto l'id di prima partono dal giorno
   delle vie (06/12/2026), quando i loro numeri sono cambiati; le altre forme da «mai», cioè dai
   valori di partenza. Un'impronta rovinata a mano nel file non sparisce: la voce riparte come
   nuova e lo script lo dice. Il mana per evolvere non si scrive sulla carta: è uguale per
   tutte le forme e il gioco lo mostra dove si paga. Una forma si disegna come una carta
-  (`asset/carte/<forma>.png`, e `<forma>-cromatico.png` se vuoi la sua cromatica).
+  (`asset/carte/<forma>.png`, e `<forma>-cromatico.png` se vuoi la sua cromatica), anche la
+  risvegliata (`asset/carte/<base>-risveglio.png`): finché manca, la sua carta provvisoria ha
+  dentro il disegno della bestia; quando c'è, il gioco usa il suo, intero, e ne ritaglia
+  l'illustrazione sul campo.
 - **Finché una carta manca** si gioca con la **carta provvisoria**: la carta vuota coi numeri e
   il nome, senza disegno. Così si gioca da subito e le carte arrivano una alla volta. Quella di
   una forma ha il segno della via al posto del costo; se la forma non ha ancora un nome, in testa
@@ -291,7 +299,7 @@ internet, annota autore e licenza in `asset/CREDITI.md` (per le licenze CC-BY è
 
 ### I nomi delle carte: `asset/nomi.txt`
 
-Una riga per carta e una per forma evoluta, che parte vuota: `favillo =`. Scrivi il nome **dopo** l'uguale e il gioco lo
+Una riga per carta e una per forma (evoluta o risvegliata), che parte vuota: `favillo =`. Scrivi il nome **dopo** l'uguale e il gioco lo
 usa nei messaggi del duello, nell'album e nei mazzi (e per le creature anche nella Spedizione),
 quindi conviene che sia quello scritto sulla carta. Finché una riga è vuota, il gioco usa
 l'identificativo. Quello **prima** dell'uguale resta com'è: è il nome del file della carta
@@ -304,9 +312,12 @@ le sue forme evolute), in un blocco pronto da copiare. Una riga sbagliata si ign
 file: lì le carte si chiamano col loro id e le creature della Spedizione col nome del codice.
 Valgono anche le righe delle forme evolute (`fiammardo =`, `favillo-control-1 =`): le evolute di
 prima sono diventate forme e hanno tenuto il loro id, quindi i nomi già scritti restano. Per
-quelle 21 vale anche la riga con l'id a schema (`tizzone-aggro-1 = Nome` dà il nome a
-`tizzonante`), con un avviso nel `LEGGIMI.md`; se ci sono tutte e due e dicono nomi diversi, vince
-quella con l'id vero, che è l'id che resta.
+le 13 che ci sono ancora vale anche la riga con l'id a schema (`ciottolo-aggro-1 = Nome` dà il
+nome a `macigno`), con un avviso nel `LEGGIMI.md`; se ci sono tutte e due e dicono nomi diversi,
+vince quella con l'id vero, che è l'id che resta. La riga della risvegliata (`tizzone-risveglio =`),
+finché è vuota, le lascia il nome della sua bestia. Le righe delle forme sparite con i ruoli non
+danno errori: `LEGGIMI.md` le nomina a parte e dice che si possono cancellare, tranne quelle delle
+8 che avevano un nome (`tizzonante`…), che restano buone perché la Spedizione le legge.
 
 ## Com'è fatto
 
@@ -314,8 +325,9 @@ quella con l'id vero, che è l'id che resta.
 src/
   main.ts       sceglie il gioco: l'avventura, o la Spedizione con ?modo=spedizione
   gioco.ts      l'avventura: registra le schermate e parte dal titolo
-  carte/        le 41 carte (18 basi, 3 leggendarie, 20 aiuti); forme.ts: le 108 forme evolute;
+  carte/        le 41 carte (18 basi, 3 leggendarie, 20 aiuti); forme.ts: le 54 forme evolute e le 6 risvegliate;
                 id-di-prima.ts: le 21 che hanno tenuto l'id di prima (senza dipendenze: lo legge anche nomi.ts);
+                forme-sparite.ts: le 54 forme che i ruoli hanno tolto, per dirlo a chi ne ha il disegno;
                 numeri.ts: tutti i numeri da tarare; i mazzi iniziali da 20; le tre serie di buste
   duello/       le regole del duello, pure e deterministiche (stesso seme, stessa partita):
     regole.ts     preparazione, turni, mana, evocazione ed evoluzione, attacchi ed effetti, il
@@ -331,7 +343,7 @@ src/
     economia.ts, sfide.ts, obiettivi.ts   Conchiglie e buste, sfide del giorno, obiettivi
     personaggi.ts l'aspetto dei 23 personaggi, per i ritratti
   asset/        il sistema di sostituzione:
-    catalogo.ts   le 348 voci sostituibili, forme comprese, con cartelle, formati e misure (puro: lo usa anche lo script)
+    catalogo.ts   le 252 voci sostituibili, forme e risvegliate comprese, con cartelle, formati e misure (puro: lo usa anche lo script)
     risorse.ts    trova i file in asset/ e li dà al gioco; le prove dall'Officina
     controllo.ts  cosa è sostituito e cosa non va: lo usa `npm run asset`
     valori.ts     asset/VALORI.md: i numeri delle carte e delle forme, e quali ridisegnare
@@ -357,6 +369,7 @@ test/
   collezione.test.ts    editor dei mazzi, album, buste, Bottega (cosa c'è, quante ne mancano), Officina
   officina-nomi.test.ts la ricerca dell'Officina con un nome scritto in nomi.txt (finto)
   asset.test.ts         catalogo, controllo della cartella, nomi.txt
+  asset-risveglio.test.ts  le risvegliate e le forme sparite negli asset, nel LEGGIMI e nei personaggi
   carte-immagine.test.ts  carta immagine e provvisoria, la cromatica, il ritaglio, VALORI.md
   grafica.test.ts       durata delle animazioni del duello, carta che si inclina, carte pronte prima del
                         tavolo, forme pronte prima dell'evoluzione

@@ -3,14 +3,19 @@
 > Questo file lo riscrive `npm run asset` ogni volta che lo lanci: le modifiche a mano si perdono.
 
 I numeri che il gioco usa davvero: sono quelli da scrivere sulle tue carte (`asset/carte/<id>.png`,
-750×1050). Ci sono tutte le 75 forme di creatura, divise per creatura: le 18 basi, ognuna
-con sotto le sue forme evolute (6, 3 o 0, secondo il ruolo), e le 3 leggendarie. In fondo i 20 aiuti. Il nome non c'è perché lo
-decidi tu, in `asset/nomi.txt`.
+750×1050). Ci sono tutte le 81 forme di creatura, divise per creatura: le 18 basi, ognuna
+con sotto le sue forme evolute (6, 3 o 0, secondo il ruolo) e, per le 6 bestie, la forma
+risvegliata; poi le 3 leggendarie. In fondo i 20 aiuti. Il nome non c'è perché lo decidi tu, in
+`asset/nomi.txt`.
 
 Una **forma evoluta** non ha costo né rarità: sulla carta, al loro posto, vanno la via e la fase.
 Quanto costa arrivarci (2 mana dalla base alla fase 1, 4 dalla fase 1 alla fase 2, 6 col salto
 dalla base alla fase 2) non si scrive: lo dice il gioco accanto alla carta, nel foglio «Evolvi»
 e nell'album.
+
+Una **forma risvegliata** non ha costo, rarità, via né fase: al loro posto il segno del Risveglio.
+Ha l'attacco della sua bestia con più danno, più PV, e un'abilità che va in una riga sotto
+l'attacco. Anche quanto costa risvegliarsi lo dice il gioco, non la carta.
 
 Gli **attacchi** non hanno un costo: dall'08/12/2026 sono gratis, e accanto all'attacco vanno solo
 il nome, il danno e l'effetto. Le carte disegnate prima, col mana dell'attacco, sono da rifare.
@@ -18,7 +23,7 @@ il nome, il danno e l'effetto. Le carte disegnate prima, col mana dell'attacco, 
 Quando un numero cambia perché lo si tara, qui la carta prende il giorno e l'ora del cambio, e
 se una sua immagine è stata salvata prima finisce nell'elenco «Da ridisegnare» qui sotto.
 
-Carte con un'immagine: **0** su 41. Forme evolute con un'immagine: **0** su 54.
+Carte con un'immagine: **0** su 41. Forme evolute con un'immagine: **0** su 54. Forme risvegliate con un'immagine: **0** su 6.
 
 ## Da ridisegnare: 0
 
@@ -130,6 +135,21 @@ Debolezza: Ombra (×2) · Resistenza: nessuna
 <!-- valori tizzone 705a9682 2026-12-08T15:00:52.826Z -->
 <sub>valori cambiati il 2026-12-08 alle 16:00</sub>
 
+#### `tizzone-risveglio` — senza immagine
+
+Forma risvegliata · Brace · **Risveglio, da tizzone** · PV **190** · ritirata 1
+
+| Attacco | Danno | Effetto |
+|---|---|---|
+| Morso ardente | 80 | — |
+
+Abilità (una riga sotto l'attacco): **Focolare**. Le tue creature Brace fanno 10 danni in più.
+
+Debolezza: Ombra (×2) · Resistenza: nessuna
+
+<!-- valori tizzone-risveglio 8ebb5864 mai -->
+<sub>valori di partenza</sub>
+
 ### `cenerino` — senza immagine
 
 Base · Brace · comune · costo **2** · PV **70** · ritirata 1
@@ -209,6 +229,21 @@ Debolezza: Brace (×2) · Resistenza: nessuna
 
 <!-- valori muschietto b069ca07 2026-12-08T15:00:52.826Z -->
 <sub>valori cambiati il 2026-12-08 alle 16:00</sub>
+
+#### `muschietto-risveglio` — senza immagine
+
+Forma risvegliata · Germoglio · **Risveglio, da muschietto** · PV **190** · ritirata 1
+
+| Attacco | Danno | Effetto |
+|---|---|---|
+| Frustata | 80 | — |
+
+Abilità (una riga sotto l'attacco): **Fotosintesi**. Alla fine del tuo turno ognuna delle tue creature Germoglio recupera 10 PV.
+
+Debolezza: Brace (×2) · Resistenza: nessuna
+
+<!-- valori muschietto-risveglio 8432b901 mai -->
+<sub>valori di partenza</sub>
 
 ### `felcina` — senza immagine
 
@@ -367,6 +402,21 @@ Debolezza: Germoglio (×2) · Resistenza: Tuono (−20)
 
 <!-- valori grevo fa1314ea 2026-12-08T15:00:52.826Z -->
 <sub>valori cambiati il 2026-12-08 alle 16:00</sub>
+
+#### `grevo-risveglio` — senza immagine
+
+Forma risvegliata · Pietra · **Risveglio, da grevo** · PV **190** · ritirata 1
+
+| Attacco | Danno | Effetto |
+|---|---|---|
+| Rotola | 80 | — |
+
+Abilità (una riga sotto l'attacco): **Roccia madre**. Le tue creature Pietra subiscono 10 danni in meno dagli attacchi.
+
+Debolezza: Germoglio (×2) · Resistenza: Tuono (−20)
+
+<!-- valori grevo-risveglio 732b0247 mai -->
+<sub>valori di partenza</sub>
 
 ### `basaltino` — senza immagine
 
@@ -669,6 +719,21 @@ Debolezza: Pietra (×2) · Resistenza: nessuna
 <!-- valori nembino 62c70292 2026-12-08T15:00:52.826Z -->
 <sub>valori cambiati il 2026-12-08 alle 16:00</sub>
 
+#### `nembino-risveglio` — senza immagine
+
+Forma risvegliata · Tuono · **Risveglio, da nembino** · PV **190** · ritirata 1
+
+| Attacco | Danno | Effetto |
+|---|---|---|
+| Nube carica | 80 | — |
+
+Abilità (una riga sotto l'attacco): **Piove su di te**. Alla fine di ogni tuo turno l'attiva avversaria prende 10 danni.
+
+Debolezza: Pietra (×2) · Resistenza: nessuna
+
+<!-- valori nembino-risveglio bfef4f3e mai -->
+<sub>valori di partenza</sub>
+
 ### `tempestra` — senza immagine
 
 Leggendaria · Tuono · rara · costo **6** · PV **180** · ritirata 1
@@ -748,6 +813,21 @@ Debolezza: Tuono (×2) · Resistenza: Ombra (−20)
 
 <!-- valori corallina 66641a24 2026-12-08T15:00:52.826Z -->
 <sub>valori cambiati il 2026-12-08 alle 16:00</sub>
+
+#### `corallina-risveglio` — senza immagine
+
+Forma risvegliata · Marea · **Risveglio, da corallina** · PV **190** · ritirata 1
+
+| Attacco | Danno | Effetto |
+|---|---|---|
+| Bolla | 80 | — |
+
+Abilità (una riga sotto l'attacco): **Pesciolini pulitori**. Le tue creature Marea non prendono condizioni.
+
+Debolezza: Tuono (×2) · Resistenza: Ombra (−20)
+
+<!-- valori corallina-risveglio f8583b2b mai -->
+<sub>valori di partenza</sub>
 
 ### `medusella` — senza immagine
 
@@ -854,6 +934,21 @@ Debolezza: Marea (×2) · Resistenza: nessuna
 
 <!-- valori fosco 5e35238c 2026-12-08T15:00:52.826Z -->
 <sub>valori cambiati il 2026-12-08 alle 16:00</sub>
+
+#### `fosco-risveglio` — senza immagine
+
+Forma risvegliata · Ombra · **Risveglio, da fosco** · PV **190** · ritirata 1
+
+| Attacco | Danno | Effetto |
+|---|---|---|
+| Morso | 80 | — |
+
+Abilità (una riga sotto l'attacco): **Ombra qualsiasi**. Le tue creature Ombra non hanno debolezza.
+
+Debolezza: Marea (×2) · Resistenza: nessuna
+
+<!-- valori fosco-risveglio cfb9fced mai -->
+<sub>valori di partenza</sub>
 
 ### `nebbiolo` — senza immagine
 

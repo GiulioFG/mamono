@@ -1,10 +1,12 @@
 import { CARTELLE, ESTENSIONI, catalogo, idDaPercorso, misuraDi, piuVicino, type Asset } from "./catalogo.ts";
 import { GARANZIA_CROMATICO, PROBABILITA } from "../avventura/economia.ts";
 import { ID_AIUTI, ID_CARTE, ID_CREATURE_CARTE, cartaCreatura, nomeTipo } from "../carte/carte.ts";
-import { ID_FORME, formeDellaLinea } from "../carte/forme.ts";
+import { ID_FORME, ID_RISVEGLIATE, RISVEGLIATE, formeDellaLinea, idRisveglio } from "../carte/forme.ts";
+import { FORME_SPARITE, ID_FORME_SPARITE, percheSparita } from "../carte/forme-sparite.ts";
 import { ID_DI_PRIMA, idDiPrima } from "../carte/id-di-prima.ts";
+import type { Ruolo } from "../carte/modello.ts";
 import { FILE_NOMI, NOME_LUNGO, righeDeiGruppi, righeMancanti, type GruppoNomi, type ProblemaNome } from "./nomi.ts";
-import { FILE_VALORI } from "./valori.ts";
+import { FILE_VALORI, leggibile, type EsitoValori } from "./valori.ts";
 
 /**
  * Il controllo della cartella `asset/`: quali voci hai sostituito, quali file il gioco non userà
@@ -128,6 +130,14 @@ export function analizza(percorsi: string[]): Esito {
         });
         continue;
       }
+      // Una forma sparita con la fase 2 (`carte/forme-sparite.ts`): si dice perché, e NIENTE
+      // `prova`. Il più vicino c'è quasi sempre (`cenerino-aggro-2` → `cenerino-aggro-1`), ma è
+      // un'altra forma: rinominare il file vorrebbe dire dare il disegno di una a un'altra.
+      const sparita = parti[0] === "carte" ? percheSparita(base.toLowerCase()) : null;
+      if (sparita) {
+        problemi.push({ percorso, perche: sparita });
+        continue;
+      }
       const vicino = piuVicino(id.toLowerCase(), ids.filter((x) => x.startsWith(`${parti[0]}/`)));
       problemi.push({
         percorso,
@@ -199,6 +209,101 @@ export interface StatoNomi {
   scritti: ReadonlyMap<string, string>;
   problemi: ProblemaNome[];
   righe?: ReadonlySet<string>;
+  /** Le righe di forme che non ci sono più (vedi `NomiLetti.sparite`). */
+  sparite?: ReadonlySet<string>;
+}
+
+/**
+ * Il ruolo di una base con le parole del brief del gameplay nuovo (§4.1) e della direzione
+ * artistica: chi disegna pensa «umanoide, spirito, bestia», non «due evoluzioni».
+ */
+const CHI_E: Record<Ruolo, string> = {
+  "due-evoluzioni": "umanoide",
+  "una-evoluzione": "spirito",
+  "solo-base": "bestia",
+};
+
+/**
+ * La sezione «Le forme che restano e quelle che spariscono» del LEGGIMI (brief del gameplay
+ * nuovo, §10.4): base per base, quello che si disegna, e poi quello che NON si disegna più. La
+ * seconda lista è il motivo per cui c'è la sezione: senza, chi aveva in mente le 108 forme di
+ * prima (o una lista vecchia, o i prompt) poteva disegnare per giorni una forma che il gioco non
+ * mostra. I numeri si contano dai dati, come le forme col nome di prima.
+ */
+function formeCheRestano(): string[] {
+  const basi = ID_CREATURE_CARTE.filter((id) => !cartaCreatura(id).leggendaria);
+  const prima = ID_FORME.length + ID_FORME_SPARITE.length;
+  const codice = (ids: readonly string[]) => ids.map((id) => `\`${id}\``).join(", ");
+  const conNome = ID_FORME_SPARITE.filter((id) => Object.values(ID_DI_PRIMA).includes(id));
+  const r = [
+    "## Le forme che restano e quelle che spariscono",
+    "",
+    "Dall'08/12/2026 ogni base cresce secondo il suo **ruolo**: l'umanoide ha 3 vie con 2 fasi",
+    "(6 forme), lo spirito le 3 fasi 1, la bestia nessuna via ma la sua **forma risvegliata**, che",
+    `è lei con più PV, più danno e un'abilità. Le forme evolute sono passate da ${prima} a ${ID_FORME.length}, più`,
+    `${ID_RISVEGLIATE.length} risvegliate: oltre alle ${ID_CARTE.length} carte, da disegnare ci sono ${ID_FORME.length + ID_RISVEGLIATE.length} forme.`,
+    "",
+    `### Restano: ${ID_FORME.length} forme e ${ID_RISVEGLIATE.length} risvegliate`,
+    "",
+  ];
+  for (const id of basi) {
+    const c = cartaCreatura(id);
+    const risveglio = RISVEGLIATE[idRisveglio(id)] ? [idRisveglio(id)] : [];
+    r.push(`- \`${id}\` (${nomeTipo(c.tipo)}, ${c.ruolo ? CHI_E[c.ruolo] : "—"}): ${codice([...formeDellaLinea(id), ...risveglio])}`);
+  }
+  r.push(
+    "",
+    `### Non ci sono più: ${ID_FORME_SPARITE.length} forme`,
+    "",
+    "Queste **non disegnarle**: il gioco non le usa. Sono tutte le forme con una via delle bestie e",
+    "le fasi 2 degli spiriti. Se ne hai già un file in `asset/carte/`, resta tuo, ma il gioco non lo",
+    "legge, e `npm run asset` te lo segnala qui sotto, fra i file che il gioco non userà, senza",
+    "proporti un altro nome: non ce n'è uno giusto.",
+    "",
+    // «col nome di prima» come le 13 della sezione dei nomi: «che hanno un nome» si leggeva come
+    // «a cui hai dato un nome in nomi.txt», e due di loro un tuo nome non ce l'hanno (§4.5).
+    `Le ${conNome.length} col nome di prima (${codice(conNome)}) sono ancora creature della`,
+    "Spedizione: le loro righe in `nomi.txt` restano buone, anche se il disegno non lo usa nessuno.",
+    "",
+  );
+  for (const [linea, ids] of Object.entries(FORME_SPARITE)) r.push(`- di \`${linea}\`: ${codice(ids)}`);
+  r.push("");
+  return r;
+}
+
+/**
+ * La sezione «Da ridisegnare» del LEGGIMI: i tuoi disegni salvati prima dell'ultimo cambio dei
+ * numeri della loro carta (`EsitoValori.daRidisegnare`, lo stesso elenco di `VALORI.md`). Prima la
+ * stampava solo la console di `npm run asset`: chi apriva il LEGGIMI per sapere cosa fare non la
+ * trovava.
+ *
+ * Vuota non vuol dire sempre la stessa cosa, e la frase lo dice: se nella cartella non c'è nessuna
+ * carta disegnata (è il caso del LEGGIMI che sta in git, rigenerato in una copia senza i tuoi
+ * file), l'elenco non ha guardato niente, e lo si dice invece di promettere che è tutto a posto.
+ */
+function daRidisegnare(esito: Esito, elenco: EsitoValori["daRidisegnare"]): string[] {
+  const r = [
+    `## Da ridisegnare: ${elenco.length}`,
+    "",
+    "I numeri sulle carte cambiano quando il gioco si tara, e un disegno salvato prima del cambio ha",
+    "quelli vecchi. Dall'08/12/2026 è cambiato quasi tutto: l'attacco non ha più un costo (va tolto",
+    "da ogni creatura e da ogni forma), e i ruoli hanno cambiato PV e danni di molte basi e molte",
+    `forme. Il giorno e l'ora dell'ultimo cambio di ogni voce stanno in \`asset/${FILE_VALORI}\`.`,
+    "",
+  ];
+  if (elenco.length) {
+    for (const d of elenco) r.push(`- \`${d.file}\`: i valori sono cambiati il ${leggibile(d.valori)}, l'immagine è del ${leggibile(d.immagine)}.`);
+  } else if ([...esito.usati.keys()].some((id) => id.startsWith("carte/"))) {
+    r.push("Nessuno: ogni tuo disegno è stato salvato dopo l'ultimo cambio dei numeri della sua carta.");
+  } else {
+    r.push(
+      "Nessuno, perché in questa cartella non c'è ancora una carta disegnata da te. L'elenco lo fa",
+      "`npm run asset` guardando i file di `asset/carte/` della cartella in cui lo lanci: lancialo",
+      "dove tieni i tuoi disegni, e qui compaiono quelli coi numeri vecchi, con le date.",
+    );
+  }
+  r.push("");
+  return r;
 }
 
 /**
@@ -206,15 +311,19 @@ export interface StatoNomi {
  * brief delle vie, §9, le vuole «raggruppate per creatura»: chi dà un nome a una creatura pensa
  * anche alle sue forme), poi le leggendarie e gli aiuti. Così il file nuovo e le righe da copiare
  * del LEGGIMI hanno la stessa forma. Le forme sono 6, 3 o nessuna, secondo il ruolo (brief del
- * gameplay nuovo, §4.2): una base senza forme ha un gruppo di una riga sola.
+ * gameplay nuovo, §4.2); la bestia, che di forme con una via non ne ha, è seguita dalla sua forma
+ * risvegliata (§4.5: «ha la sua riga, e finché è vuota si chiama come la base»).
  */
 export function gruppiDeiNomi(): GruppoNomi[] {
   const leggendarie = ID_CREATURE_CARTE.filter((id) => cartaCreatura(id).leggendaria);
   return [
-    ...ID_CREATURE_CARTE.filter((id) => !cartaCreatura(id).leggendaria).map((id) => ({
-      titolo: `${id} (${nomeTipo(cartaCreatura(id).tipo)}) e le sue forme`,
-      ids: [id, ...formeDellaLinea(id)],
-    })),
+    ...ID_CREATURE_CARTE.filter((id) => !cartaCreatura(id).leggendaria).map((id) => {
+      const risveglio = RISVEGLIATE[idRisveglio(id)] ? [idRisveglio(id)] : [];
+      return {
+        titolo: `${id} (${nomeTipo(cartaCreatura(id).tipo)}) e ${risveglio.length ? "la sua forma risvegliata" : "le sue forme"}`,
+        ids: [id, ...formeDellaLinea(id), ...risveglio],
+      };
+    }),
     { titolo: "Leggendarie", ids: leggendarie },
     { titolo: "Aiuti", ids: ID_AIUTI },
   ];
@@ -227,9 +336,13 @@ export function gruppiDeiNomi(): GruppoNomi[] {
  *
  * Le 8 che non sono più carte (tizzonante…) restano creature della Spedizione, che legge i nomi
  * dallo stesso file: le loro righe, se ci sono, si nominano a parte e NON fra quelle da sistemare,
- * perché chi le cancellasse toglierebbe il nome a una creatura che si gioca ancora.
+ * perché chi le cancellasse toglierebbe il nome a una creatura che si gioca ancora. Le righe delle
+ * altre forme sparite si nominano a parte anche loro, ma per dire che si possono cancellare.
+ *
+ * `ridisegnare`: i disegni coi numeri vecchi, da `testoValori` (vedi `daRidisegnare`). Senza, la
+ * sezione dice che non ha guardato niente, come quando la cartella non ha disegni.
  */
-export function leggimi(esito: Esito, nomi: StatoNomi = { scritti: new Map(), problemi: [] }): string {
+export function leggimi(esito: Esito, nomi: StatoNomi = { scritti: new Map(), problemi: [] }, ridisegnare: EsitoValori["daRidisegnare"] = []): string {
   const voci = catalogo();
   const conti = riepilogo(esito);
   const tuoi = conti.reduce((n, c) => n + c.tuoi, 0);
@@ -238,7 +351,7 @@ export function leggimi(esito: Esito, nomi: StatoNomi = { scritti: new Map(), pr
   const quanteMancano = mancanti.reduce((n, g) => n + g.ids.length, 0);
   const scritti = (ids: readonly string[]) => ids.filter((id) => nomi.scritti.has(id)).length;
   const tenuti = Object.values(ID_DI_PRIMA).filter((id) => ID_FORME.includes(id)).length;
-  const soloSpedizione = [...(nomi.righe ?? [])].filter((id) => !ID_CARTE.includes(id) && !ID_FORME.includes(id));
+  const soloSpedizione = [...(nomi.righe ?? [])].filter((id) => !ID_CARTE.includes(id) && !ID_FORME.includes(id) && !ID_RISVEGLIATE.includes(id));
   const r: string[] = [];
 
   r.push(
@@ -272,13 +385,23 @@ export function leggimi(esito: Esito, nomi: StatoNomi = { scritti: new Map(), pr
     "provvisoria col segno della via. La sua cromatica è facoltativa: se manca e la base è",
     "cromatica, il gioco ricolora il disegno della forma.",
     "",
+    "Una **bestia** non ha vie: ha la sua **forma risvegliata**, che si disegna allo stesso modo",
+    "(`asset/carte/tizzone-risveglio.png`) e in tabella sta subito dopo la bestia. È la bestia con",
+    "più PV e più danno: stesso tipo, stessa debolezza e resistenza, stesso attacco, e in più",
+    "un'abilità, che sulla carta va in una riga sotto l'attacco. Niente costo né rarità (una forma",
+    "non si evoca): al loro posto il segno del Risveglio, l'occhio che si apre. Finché il disegno",
+    "manca, il gioco mette quello della bestia dentro la carta provvisoria della risvegliata, coi",
+    "numeri giusti e la cornice ambra del Risveglio; quando c'è, usa il tuo, intero, e sul campo ne",
+    "ritaglia l'illustrazione. La cromatica (`tizzone-risveglio-cromatico.png`) è facoltativa.",
+    "",
     "Nel duello il gioco aggiunge alla tua immagine solo i danni, le condizioni e la luce sulle",
     "carte che puoi pagare, fuori dal margine di sicurezza. Sul campo,",
     "dove lo spazio è poco, si vede la zona dell'illustrazione suggerita dalle guide.",
     "",
+    ...formeCheRestano(),
     "## I nomi: `asset/nomi.txt`",
     "",
-    "Una riga per carta e una per forma evoluta, che partono vuote: `favillo =`,",
+    "Una riga per carta e una per forma, evoluta o risvegliata, che partono vuote: `favillo =`,",
     "`favillo-control-1 =`. Scrivi il nome **dopo** l'uguale e salva: il gioco lo usa nei messaggi",
     "del duello, nell'album e nei mazzi, quindi conviene che sia quello scritto sulla carta. Finché",
     "una riga è vuota il gioco usa l'identificativo; una forma con l'id nuovo (`favillo-control-1`),",
@@ -290,13 +413,25 @@ export function leggimi(esito: Esito, nomi: StatoNomi = { scritti: new Map(), pr
     "quello. Se scrivi `ciottolo-aggro-1 =`, la riga vale lo stesso per `macigno` e qui sotto te",
     "lo ricordo; se ci sono tutte e due e dicono nomi diversi, vale quella con l'id vero.",
     "",
-    `Nomi scritti: **${scritti(ID_CARTE)}** su ${ID_CARTE.length} carte e **${scritti(ID_FORME)}** su ${ID_FORME.length} forme evolute.`,
+    "La riga di una forma risvegliata (`tizzone-risveglio =`) può restare vuota: finché lo è, la",
+    "risvegliata si chiama come la sua bestia. Se vuoi darle un nome suo, scrivilo lì.",
+    "",
+    `Nomi scritti: **${scritti(ID_CARTE)}** su ${ID_CARTE.length} carte, **${scritti(ID_FORME)}** su ${ID_FORME.length} forme evolute e **${scritti(ID_RISVEGLIATE)}** su ${ID_RISVEGLIATE.length} forme risvegliate.`,
     "",
   );
   if (soloSpedizione.length) {
     r.push(
       "Queste righe vanno bene così, anche se non sono più carte dell'avventura: sono creature della",
       `Spedizione, che prende il nome da qui. Lasciale come sono: ${soloSpedizione.map((id) => `\`${id}\``).join(", ")}.`,
+      "",
+    );
+  }
+  const sparite = [...(nomi.sparite ?? [])];
+  if (sparite.length) {
+    r.push(
+      "Queste righe sono di forme che non ci sono più (vedi «Le forme che restano e quelle che",
+      "spariscono»): il gioco non le legge e il nome scritto lì non va a nessuno. Puoi cancellarle, o",
+      `lasciarle: non danno fastidio. ${sparite.map((id) => `\`${id}\``).join(", ")}.`,
       "",
     );
   }
@@ -378,6 +513,10 @@ export function leggimi(esito: Esito, nomi: StatoNomi = { scritti: new Map(), pr
     }
     r.push("");
   }
+
+  // Dopo «Da sistemare», che è un sottotitolo di «A che punto sei»: messo prima, ci sarebbe finito
+  // sotto, come se i file col nome sbagliato fossero disegni da rifare.
+  r.push(...daRidisegnare(esito, ridisegnare));
 
   r.push("## Tutte le voci", "");
   for (const c of CARTELLE) {

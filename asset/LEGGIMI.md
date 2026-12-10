@@ -28,13 +28,73 @@ ha costo né rarità: al loro posto, sulla carta, la via e la fase. Finché manc
 provvisoria col segno della via. La sua cromatica è facoltativa: se manca e la base è
 cromatica, il gioco ricolora il disegno della forma.
 
+Una **bestia** non ha vie: ha la sua **forma risvegliata**, che si disegna allo stesso modo
+(`asset/carte/tizzone-risveglio.png`) e in tabella sta subito dopo la bestia. È la bestia con
+più PV e più danno: stesso tipo, stessa debolezza e resistenza, stesso attacco, e in più
+un'abilità, che sulla carta va in una riga sotto l'attacco. Niente costo né rarità (una forma
+non si evoca): al loro posto il segno del Risveglio, l'occhio che si apre. Finché il disegno
+manca, il gioco mette quello della bestia dentro la carta provvisoria della risvegliata, coi
+numeri giusti e la cornice ambra del Risveglio; quando c'è, usa il tuo, intero, e sul campo ne
+ritaglia l'illustrazione. La cromatica (`tizzone-risveglio-cromatico.png`) è facoltativa.
+
 Nel duello il gioco aggiunge alla tua immagine solo i danni, le condizioni e la luce sulle
 carte che puoi pagare, fuori dal margine di sicurezza. Sul campo,
 dove lo spazio è poco, si vede la zona dell'illustrazione suggerita dalle guide.
 
+## Le forme che restano e quelle che spariscono
+
+Dall'08/12/2026 ogni base cresce secondo il suo **ruolo**: l'umanoide ha 3 vie con 2 fasi
+(6 forme), lo spirito le 3 fasi 1, la bestia nessuna via ma la sua **forma risvegliata**, che
+è lei con più PV, più danno e un'abilità. Le forme evolute sono passate da 108 a 54, più
+6 risvegliate: oltre alle 41 carte, da disegnare ci sono 60 forme.
+
+### Restano: 54 forme e 6 risvegliate
+
+- `favillo` (Brace, umanoide): `fiammardo`, `fiammagno`, `favillo-control-1`, `favillo-control-2`, `favillo-utility-1`, `favillo-utility-2`
+- `tizzone` (Brace, bestia): `tizzone-risveglio`
+- `cenerino` (Brace, spirito): `cenerino-aggro-1`, `cenerino-control-1`, `ceneraccio`
+- `muschietto` (Germoglio, bestia): `muschietto-risveglio`
+- `felcina` (Germoglio, umanoide): `felcina-aggro-1`, `felcina-aggro-2`, `felcina-control-1`, `felcina-control-2`, `frondosa`, `felcina-utility-2`
+- `ghiandino` (Germoglio, spirito): `ghiandino-aggro-1`, `quercione`, `ghiandino-utility-1`
+- `grevo` (Pietra, bestia): `grevo-risveglio`
+- `basaltino` (Pietra, spirito): `basaltino-aggro-1`, `basaltino-control-1`, `basaltone`
+- `ciottolo` (Pietra, umanoide): `macigno`, `ciottolo-aggro-2`, `ciottolo-control-1`, `ciottolo-control-2`, `ciottolo-utility-1`, `ciottolo-utility-2`
+- `scattino` (Tuono, umanoide): `saettone`, `scattino-aggro-2`, `scattino-control-1`, `scattino-control-2`, `scattino-utility-1`, `scattino-utility-2`
+- `volticchio` (Tuono, spirito): `volticchio-aggro-1`, `volticchio-control-1`, `anellampo`
+- `nembino` (Tuono, bestia): `nembino-risveglio`
+- `ondina` (Marea, spirito): `ondalta`, `ondina-control-1`, `ondina-utility-1`
+- `corallina` (Marea, bestia): `corallina-risveglio`
+- `medusella` (Marea, umanoide): `medusella-aggro-1`, `medusella-aggro-2`, `medusella-control-1`, `medusella-control-2`, `medusalta`, `medusella-utility-2`
+- `fosco` (Ombra, bestia): `fosco-risveglio`
+- `nebbiolo` (Ombra, spirito): `nebbiolo-aggro-1`, `nebbiolo-control-1`, `caligine`
+- `penombra` (Ombra, umanoide): `penombra-aggro-1`, `penombra-aggro-2`, `tenebrone`, `penombra-control-2`, `penombra-utility-1`, `penombra-utility-2`
+
+### Non ci sono più: 54 forme
+
+Queste **non disegnarle**: il gioco non le usa. Sono tutte le forme con una via delle bestie e
+le fasi 2 degli spiriti. Se ne hai già un file in `asset/carte/`, resta tuo, ma il gioco non lo
+legge, e `npm run asset` te lo segnala qui sotto, fra i file che il gioco non userà, senza
+proporti un altro nome: non ce n'è uno giusto.
+
+Le 8 col nome di prima (`tizzonante`, `muschione`, `selvarbo`, `grevone`, `nembone`, `marosone`, `scogliera`, `foscuro`) sono ancora creature della
+Spedizione: le loro righe in `nomi.txt` restano buone, anche se il disegno non lo usa nessuno.
+
+- di `tizzone`: `tizzonante`, `tizzone-aggro-2`, `tizzone-control-1`, `tizzone-control-2`, `tizzone-utility-1`, `tizzone-utility-2`
+- di `cenerino`: `cenerino-aggro-2`, `cenerino-control-2`, `cenerino-utility-2`
+- di `muschietto`: `muschietto-aggro-1`, `muschietto-aggro-2`, `muschione`, `selvarbo`, `muschietto-utility-1`, `muschietto-utility-2`
+- di `ghiandino`: `ghiandino-aggro-2`, `ghiandino-control-2`, `ghiandino-utility-2`
+- di `grevo`: `grevo-aggro-1`, `grevo-aggro-2`, `grevone`, `grevo-control-2`, `grevo-utility-1`, `grevo-utility-2`
+- di `basaltino`: `basaltino-aggro-2`, `basaltino-control-2`, `basaltino-utility-2`
+- di `volticchio`: `volticchio-aggro-2`, `volticchio-control-2`, `volticchio-utility-2`
+- di `nembino`: `nembino-aggro-1`, `nembino-aggro-2`, `nembone`, `nembino-control-2`, `nembino-utility-1`, `nembino-utility-2`
+- di `ondina`: `marosone`, `ondina-control-2`, `ondina-utility-2`
+- di `corallina`: `corallina-aggro-1`, `corallina-aggro-2`, `scogliera`, `corallina-control-2`, `corallina-utility-1`, `corallina-utility-2`
+- di `fosco`: `foscuro`, `fosco-aggro-2`, `fosco-control-1`, `fosco-control-2`, `fosco-utility-1`, `fosco-utility-2`
+- di `nebbiolo`: `nebbiolo-aggro-2`, `nebbiolo-control-2`, `nebbiolo-utility-2`
+
 ## I nomi: `asset/nomi.txt`
 
-Una riga per carta e una per forma evoluta, che partono vuote: `favillo =`,
+Una riga per carta e una per forma, evoluta o risvegliata, che partono vuote: `favillo =`,
 `favillo-control-1 =`. Scrivi il nome **dopo** l'uguale e salva: il gioco lo usa nei messaggi
 del duello, nell'album e nei mazzi, quindi conviene che sia quello scritto sulla carta. Finché
 una riga è vuota il gioco usa l'identificativo; una forma con l'id nuovo (`favillo-control-1`),
@@ -46,12 +106,15 @@ Le 13 forme che hanno tenuto il nome di prima (`fiammardo`, `macigno`…) si scr
 quello. Se scrivi `ciottolo-aggro-1 =`, la riga vale lo stesso per `macigno` e qui sotto te
 lo ricordo; se ci sono tutte e due e dicono nomi diversi, vale quella con l'id vero.
 
-Nomi scritti: **0** su 41 carte e **0** su 54 forme evolute.
+La riga di una forma risvegliata (`tizzone-risveglio =`) può restare vuota: finché lo è, la
+risvegliata si chiama come la sua bestia. Se vuoi darle un nome suo, scrivilo lì.
+
+Nomi scritti: **0** su 41 carte, **0** su 54 forme evolute e **0** su 6 forme risvegliate.
 
 Queste righe vanno bene così, anche se non sono più carte dell'avventura: sono creature della
 Spedizione, che prende il nome da qui. Lasciale come sono: `tizzonante`, `muschione`, `selvarbo`, `grevone`, `nembone`, `marosone`, `scogliera`, `foscuro`.
 
-### Le righe da aggiungere: 50
+### Le righe da aggiungere: 56
 
 Queste righe in `nomi.txt` non ci sono ancora. Il gioco non scrive nel tuo file: copiale tu,
 dove vuoi (anche tutte in fondo), e scrivi il nome dopo l'uguale quando l'hai deciso. Sono a
@@ -64,9 +127,15 @@ favillo-control-2 =
 favillo-utility-1 =
 favillo-utility-2 =
 
+# ── tizzone (Brace) e la sua forma risvegliata ──
+tizzone-risveglio =
+
 # ── cenerino (Brace) e le sue forme ──
 cenerino-aggro-1 =
 cenerino-control-1 =
+
+# ── muschietto (Germoglio) e la sua forma risvegliata ──
+muschietto-risveglio =
 
 # ── felcina (Germoglio) e le sue forme ──
 felcina-aggro-1 =
@@ -78,6 +147,9 @@ felcina-utility-2 =
 # ── ghiandino (Germoglio) e le sue forme ──
 ghiandino-aggro-1 =
 ghiandino-utility-1 =
+
+# ── grevo (Pietra) e la sua forma risvegliata ──
+grevo-risveglio =
 
 # ── basaltino (Pietra) e le sue forme ──
 basaltino-aggro-1 =
@@ -101,9 +173,15 @@ scattino-utility-2 =
 volticchio-aggro-1 =
 volticchio-control-1 =
 
+# ── nembino (Tuono) e la sua forma risvegliata ──
+nembino-risveglio =
+
 # ── ondina (Marea) e le sue forme ──
 ondina-control-1 =
 ondina-utility-1 =
+
+# ── corallina (Marea) e la sua forma risvegliata ──
+corallina-risveglio =
 
 # ── medusella (Marea) e le sue forme ──
 medusella-aggro-1 =
@@ -111,6 +189,9 @@ medusella-aggro-2 =
 medusella-control-1 =
 medusella-control-2 =
 medusella-utility-2 =
+
+# ── fosco (Ombra) e la sua forma risvegliata ──
+fosco-risveglio =
 
 # ── nebbiolo (Ombra) e le sue forme ──
 nebbiolo-aggro-1 =
@@ -173,17 +254,28 @@ ridisegnarci sopra.
 - Un'immagine gratuita non rende gratuito il **personaggio** che raffigura: niente creature,
   personaggi o loghi di altri giochi, anche se il disegno lo è.
 
-## A che punto sei: 0 su 240
+## A che punto sei: 0 su 252
 
 | Cartella | Sostituiti |
 |---|---|
-| Carte (`carte/`) | 0 / 170 |
+| Carte (`carte/`) | 0 / 182 |
 | Ritratti (`ritratti/`) | 0 / 23 |
 | Mappe delle regioni (`regioni/`) | 0 / 4 |
 | Interfaccia (`interfaccia/`) | 0 / 13 |
 | Effetti sonori (`suoni/`) | 0 / 20 |
 | Musica (`musica/`) | 0 / 9 |
 | Carattere (`font/`) | 0 / 1 |
+
+## Da ridisegnare: 0
+
+I numeri sulle carte cambiano quando il gioco si tara, e un disegno salvato prima del cambio ha
+quelli vecchi. Dall'08/12/2026 è cambiato quasi tutto: l'attacco non ha più un costo (va tolto
+da ogni creatura e da ogni forma), e i ruoli hanno cambiato PV e danni di molte basi e molte
+forme. Il giorno e l'ora dell'ultimo cambio di ogni voce stanno in `asset/VALORI.md`.
+
+Nessuno, perché in questa cartella non c'è ancora una carta disegnata da te. L'elenco lo fa
+`npm run asset` guardando i file di `asset/carte/` della cartella in cui lo lanci: lancialo
+dove tieni i tuoi disegni, e qui compaiono quelli coi numeri vecchi, con le date.
 
 ## Tutte le voci
 
@@ -213,6 +305,8 @@ Ogni carta è un'immagine intera disegnata da te: illustrazione, nome, costo, PV
 | `carte/favillo-utility-2-cromatico.png` | favillo-utility-2 — cromatica | · provvisoria |
 | `carte/tizzone.png` | tizzone — brace, base | · provvisoria |
 | `carte/tizzone-cromatico.png` | tizzone — cromatica | · provvisoria |
+| `carte/tizzone-risveglio.png` | tizzone — Risveglio, da tizzone | · provvisoria |
+| `carte/tizzone-risveglio-cromatico.png` | tizzone risvegliata — cromatica | · provvisoria |
 | `carte/cenerino.png` | cenerino — brace, base | · provvisoria |
 | `carte/cenerino-cromatico.png` | cenerino — cromatica | · provvisoria |
 | `carte/cenerino-aggro-1.png` | cenerino-aggro-1 — Aggro 1, da cenerino | · provvisoria |
@@ -223,6 +317,8 @@ Ogni carta è un'immagine intera disegnata da te: illustrazione, nome, costo, PV
 | `carte/ceneraccio-cromatico.png` | ceneraccio — cromatica | · provvisoria |
 | `carte/muschietto.png` | muschietto — germoglio, base | · provvisoria |
 | `carte/muschietto-cromatico.png` | muschietto — cromatica | · provvisoria |
+| `carte/muschietto-risveglio.png` | muschietto — Risveglio, da muschietto | · provvisoria |
+| `carte/muschietto-risveglio-cromatico.png` | muschietto risvegliata — cromatica | · provvisoria |
 | `carte/felcina.png` | felcina — germoglio, base | · provvisoria |
 | `carte/felcina-cromatico.png` | felcina — cromatica | · provvisoria |
 | `carte/felcina-aggro-1.png` | felcina-aggro-1 — Aggro 1, da felcina | · provvisoria |
@@ -247,6 +343,8 @@ Ogni carta è un'immagine intera disegnata da te: illustrazione, nome, costo, PV
 | `carte/ghiandino-utility-1-cromatico.png` | ghiandino-utility-1 — cromatica | · provvisoria |
 | `carte/grevo.png` | grevo — pietra, base | · provvisoria |
 | `carte/grevo-cromatico.png` | grevo — cromatica | · provvisoria |
+| `carte/grevo-risveglio.png` | grevo — Risveglio, da grevo | · provvisoria |
+| `carte/grevo-risveglio-cromatico.png` | grevo risvegliata — cromatica | · provvisoria |
 | `carte/basaltino.png` | basaltino — pietra, base | · provvisoria |
 | `carte/basaltino-cromatico.png` | basaltino — cromatica | · provvisoria |
 | `carte/basaltino-aggro-1.png` | basaltino-aggro-1 — Aggro 1, da basaltino | · provvisoria |
@@ -293,6 +391,8 @@ Ogni carta è un'immagine intera disegnata da te: illustrazione, nome, costo, PV
 | `carte/anellampo-cromatico.png` | anellampo — cromatica | · provvisoria |
 | `carte/nembino.png` | nembino — tuono, base | · provvisoria |
 | `carte/nembino-cromatico.png` | nembino — cromatica | · provvisoria |
+| `carte/nembino-risveglio.png` | nembino — Risveglio, da nembino | · provvisoria |
+| `carte/nembino-risveglio-cromatico.png` | nembino risvegliata — cromatica | · provvisoria |
 | `carte/ondina.png` | ondina — marea, base | · provvisoria |
 | `carte/ondina-cromatico.png` | ondina — cromatica | · provvisoria |
 | `carte/ondalta.png` | ondalta — Aggro 1, da ondina | · provvisoria |
@@ -303,6 +403,8 @@ Ogni carta è un'immagine intera disegnata da te: illustrazione, nome, costo, PV
 | `carte/ondina-utility-1-cromatico.png` | ondina-utility-1 — cromatica | · provvisoria |
 | `carte/corallina.png` | corallina — marea, base | · provvisoria |
 | `carte/corallina-cromatico.png` | corallina — cromatica | · provvisoria |
+| `carte/corallina-risveglio.png` | corallina — Risveglio, da corallina | · provvisoria |
+| `carte/corallina-risveglio-cromatico.png` | corallina risvegliata — cromatica | · provvisoria |
 | `carte/medusella.png` | medusella — marea, base | · provvisoria |
 | `carte/medusella-cromatico.png` | medusella — cromatica | · provvisoria |
 | `carte/medusella-aggro-1.png` | medusella-aggro-1 — Aggro 1, da medusella | · provvisoria |
@@ -319,6 +421,8 @@ Ogni carta è un'immagine intera disegnata da te: illustrazione, nome, costo, PV
 | `carte/medusella-utility-2-cromatico.png` | medusella-utility-2 — cromatica | · provvisoria |
 | `carte/fosco.png` | fosco — ombra, base | · provvisoria |
 | `carte/fosco-cromatico.png` | fosco — cromatica | · provvisoria |
+| `carte/fosco-risveglio.png` | fosco — Risveglio, da fosco | · provvisoria |
+| `carte/fosco-risveglio-cromatico.png` | fosco risvegliata — cromatica | · provvisoria |
 | `carte/nebbiolo.png` | nebbiolo — ombra, base | · provvisoria |
 | `carte/nebbiolo-cromatico.png` | nebbiolo — cromatica | · provvisoria |
 | `carte/nebbiolo-aggro-1.png` | nebbiolo-aggro-1 — Aggro 1, da nebbiolo | · provvisoria |

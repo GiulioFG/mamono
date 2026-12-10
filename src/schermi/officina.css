@@ -225,12 +225,21 @@
   display: none;
 }
 /* Le forme evolute di una base: una riga intera della griglia, chiusa finché non la apri tu o
-   non la apre la ricerca. Chiusa occupa una riga sola: le 278 voci delle carte tornano 62 più
+   non la apre la ricerca. Chiusa occupa una riga sola: le 182 voci delle carte tornano 62 più
    diciotto titoli. */
 .off-forme {
   grid-column: 1 / -1;
   border: 3px solid var(--notte-3);
   border-radius: 8px;
+}
+/* Il gruppo della forma risvegliata di una bestia: il filo a sinistra e il nome nell'ambra del
+   Risveglio (`--risveglio` in `gioco.css`), lo stesso colore della sua carta. Si distingue dai
+   gruppi delle forme con una via anche a gruppo chiuso; il titolo lo dice comunque a parole. */
+.off-forme--risveglio {
+  border-left-color: var(--risveglio);
+}
+.off-forme--risveglio .off-forme-titolo b {
+  color: var(--risveglio);
 }
 .off-forme-testa {
   display: flex;

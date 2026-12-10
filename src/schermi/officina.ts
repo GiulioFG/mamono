@@ -5,7 +5,7 @@ import type { IdMusica, IdSuono } from "../audio/elenco.ts";
 import type { Aspetto } from "../carte/aspetti.ts";
 import { BUSTE, type SerieBusta } from "../carte/buste.ts";
 import { carta } from "../carte/carte.ts";
-import { formeDellaLinea } from "../carte/forme.ts";
+import { FORME, RISVEGLIATE } from "../carte/forme.ts";
 import { avversario, palestra } from "../avventura/avversari.ts";
 import { MISURA_MAPPA, POSTI, regione, type Regione } from "../avventura/regioni.ts";
 import { CARTA, disegnaCartaVuota } from "../grafica/carta-vuota.ts";
@@ -21,9 +21,12 @@ import {
   eCromatica,
   estensioneAccettata,
   gruppiApertiDaSoli,
+  gruppoDelRisveglio,
   passaIlFiltro,
   percorsoAsset,
   proporzioniGiuste,
+  titoloGruppo,
+  vociDaRidisegnare,
   vociInGruppi,
   type GruppoForme,
 } from "./collezione-calcoli.ts";
@@ -147,10 +150,17 @@ function cornice(ctx: CanvasRenderingContext2D, w: number, h: number): void {
 /**
  * Una voce di `carte/`: di quale carta è e se è la cromatica («favillo-cromatico» → favillo,
  * cromatica). Nessun id di carta finisce in «-cromatico», quindi il nome non è mai ambiguo.
+ *
+ * L'aspetto di una forma è quello della sua BASE, come nel gioco (l'aspetto lo sceglie chi gioca
+ * per la carta, e la forma lo eredita): conta per la risvegliata senza disegno suo, che ritaglia
+ * quello della bestia e quindi ne cerca la cromatica (`carte/tizzone-cromatico`). Con l'id della
+ * forma cercava `tizzone-risveglio-cromatico`, che non c'è, e mostrava la bestia ricolorata
+ * anche quando la sua cromatica disegnata c'era.
  */
 function cartaDiVoce(nome: string): { id: string; aspetto: Aspetto | null } {
   const id = nome.replace(/-cromatico$/, "");
-  return { id, aspetto: id !== nome ? { carta: id, cromatico: true } : null };
+  const base = (FORME[id] ?? RISVEGLIATE[id])?.linea ?? id;
+  return { id, aspetto: id !== nome ? { carta: base, cromatico: true } : null };
 }
 
 /** Il retro delle carte come lo disegna il CSS di `gioco.css`. */
@@ -350,7 +360,9 @@ function anteprima(box: HTMLElement, a: Asset): void {
   switch (a.cartella) {
     case "carte": {
       // La carta com'è adesso: la tua immagine, o la provvisoria. `aspetto` esplicito: qui si vede
-      // la voce, non quello che hai scelto nell'album. Con le forme sono 278: ognuna si disegna
+      // la voce, non quello che hai scelto nell'album. La risvegliata senza disegno suo si vede
+      // come nel duello: la sua provvisoria, col ritaglio della bestia. Con le forme e le
+      // risvegliate le voci delle carte sono 182: ognuna si disegna
       // quando arriva sullo schermo, non tutte all'apertura. Quelle dentro un gruppo chiuso non
       // hanno misura, quindi non arrivano sullo schermo finché il gruppo non si apre.
       const v = cartaDiVoce(n);
@@ -480,8 +492,9 @@ const officina: Schermata = (sezione, dati) => {
     </article>`;
   // Le forme evolute di una base: un gruppo chiuso che occupa tutta la riga, subito dopo la base e
   // la sua cromatica. Dentro, le voci sono quelle di sempre (anteprima, «Prova un file», modelli).
-  const htmlGruppo = (g: GruppoForme) => `<details class="off-forme" data-linea="${g.linea}">
-      <summary class="off-forme-testa"><span class="off-forme-titolo">Le ${formeDellaLinea(g.linea).length} forme evolute di <b>${esc(carta(g.linea).nome)}</b>, con le loro cromatiche</span><span class="off-conto"></span></summary>
+  // La bestia ha nel gruppo la sua sola risvegliata: il titolo lo dice, e il bordo è ambra.
+  const htmlGruppo = (g: GruppoForme) => `<details class="off-forme${gruppoDelRisveglio(g) ? " off-forme--risveglio" : ""}" data-linea="${g.linea}">
+      <summary class="off-forme-testa"><span class="off-forme-titolo">${titoloGruppo(g, `<b>${esc(carta(g.linea).nome)}</b>`)}</span><span class="off-conto"></span></summary>
       <div class="off-voci">${g.voci.map(htmlVoce).join("")}</div>
     </details>`;
 
@@ -671,10 +684,9 @@ const officina: Schermata = (sezione, dati) => {
 
   // ── Clic ──
   const daRidisegnare = new Set<string>();
-  // La cromatica senza file è la carta normale ricolorata: cambiando quella, cambia anche lei.
+  // Non solo la voce toccata: anche quelle che ne mostrano il disegno (`vociDaRidisegnare`).
   const segnaDaRidisegnare = (a: Asset) => {
-    daRidisegnare.add(a.id);
-    if (a.cartella === "carte" && perId.has(`${a.id}-cromatico`)) daRidisegnare.add(`${a.id}-cromatico`);
+    for (const id of vociDaRidisegnare(a, perId)) daRidisegnare.add(id);
   };
   sezioni.addEventListener("click", async (e) => {
     const t = e.target as HTMLElement;

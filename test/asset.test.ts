@@ -7,7 +7,7 @@ import { REGIONI } from "../src/avventura/regioni.ts";
 import { MUSICHE, SUONI } from "../src/audio/elenco.ts";
 import { NOME_LUNGO, leggiNomi, modelloNomi, righeMancanti } from "../src/asset/nomi.ts";
 import { CREATURE, ID_CREATURE } from "../src/dati/creature.ts";
-import { FORME, ID_DI_PRIMA, ID_FORME, formeDellaLinea } from "../src/carte/forme.ts";
+import { FORME, ID_DI_PRIMA, ID_FORME, ID_RISVEGLIATE, RISVEGLIATE, formeDellaLinea, idRisveglio } from "../src/carte/forme.ts";
 import { idDiPrima } from "../src/carte/id-di-prima.ts";
 
 describe("catalogo degli asset", () => {
@@ -27,8 +27,10 @@ describe("catalogo degli asset", () => {
     for (const id of ID_CARTE) expect(ids.has(`carte/${id}`), id).toBe(true);
     for (const id of ID_CREATURE_CARTE) expect(ids.has(`carte/${id}-cromatico`), id).toBe(true);
     for (const id of ID_AIUTI) expect(ids.has(`carte/${id}-cromatico`), id).toBe(false);
-    // Le carte, le cromatiche delle creature, e ogni forma evoluta con la sua cromatica.
-    expect(voci.filter((a) => a.cartella === "carte")).toHaveLength(ID_CARTE.length + ID_CREATURE_CARTE.length + 2 * ID_FORME.length);
+    // Le carte, le cromatiche delle creature, e ogni forma evoluta e risvegliata con la sua cromatica.
+    expect(voci.filter((a) => a.cartella === "carte")).toHaveLength(
+      ID_CARTE.length + ID_CREATURE_CARTE.length + 2 * ID_FORME.length + 2 * ID_RISVEGLIATE.length,
+    );
     // Nessun id di carta finisce in «-cromatico»: l'Officina e lo script lo tolgono per sapere di che carta è.
     for (const id of ID_CARTE) expect(id.endsWith("-cromatico"), id).toBe(false);
   });
@@ -226,17 +228,21 @@ describe("le righe di nomi.txt per le forme", () => {
   const gruppi = gruppiDeiNomi();
   const basi = ID_CREATURE_CARTE.filter((id) => !cartaCreatura(id).leggendaria);
 
-  it("i gruppi: ogni base con le sue forme (6, 3 o nessuna), poi le leggendarie e gli aiuti; ogni carta e ogni forma una volta sola", () => {
+  it("i gruppi: ogni base con le sue forme (6, 3 o la risvegliata), poi le leggendarie e gli aiuti; ogni carta e ogni forma una volta sola", () => {
     expect(gruppi).toHaveLength(basi.length + 2);
     for (const [k, base] of basi.entries()) {
-      expect(gruppi[k].ids, base).toEqual([base, ...formeDellaLinea(base)]);
+      // Una bestia non ha forme evolute ma ha la sua risvegliata, che sta nel suo gruppo come le
+      // forme stanno in quello della loro base.
+      const risveglio = RISVEGLIATE[idRisveglio(base)] ? [idRisveglio(base)] : [];
+      expect(gruppi[k].ids, base).toEqual([base, ...formeDellaLinea(base), ...risveglio]);
       expect(gruppi[k].titolo, base).toContain(base);
+      expect(gruppi[k].titolo, base).toContain(risveglio.length ? "la sua forma risvegliata" : "le sue forme");
     }
     expect(gruppi.at(-2)).toEqual({ titolo: "Leggendarie", ids: ID_CREATURE_CARTE.filter((id) => cartaCreatura(id).leggendaria) });
     expect(gruppi.at(-1)).toEqual({ titolo: "Aiuti", ids: ID_AIUTI });
     const tutti = gruppi.flatMap((g) => g.ids);
     expect(new Set(tutti).size).toBe(tutti.length);
-    expect([...tutti].sort()).toEqual([...ID_CARTE, ...ID_FORME].sort());
+    expect([...tutti].sort()).toEqual([...ID_CARTE, ...ID_FORME, ...ID_RISVEGLIATE].sort());
   });
 
   it("le righe ci sono anche vuote o col nome da sistemare; quelle di un id che non esiste no", () => {
@@ -254,46 +260,63 @@ describe("le righe di nomi.txt per le forme", () => {
     expect(primo.titolo).toContain("favillo");
     // favillo e le due evolute di prima hanno la riga: restano le altre 4 forme.
     expect(primo.ids).toEqual(formeDellaLinea("favillo").filter((id) => id !== "fiammardo" && id !== "fiammagno"));
-    // tizzone ha la sua riga e, bestia, nessuna forma (brief del gameplay nuovo, §4.2): il suo gruppo
-    // non resta, nemmeno vuoto. Il prossimo è cenerino, intero.
+    // tizzone ha la sua riga e, bestia, nessuna forma evoluta (brief del gameplay nuovo, §4.2): del
+    // suo gruppo resta solo la riga della risvegliata (fase 4), sotto il titolo della bestia. Il
+    // prossimo è cenerino, intero.
     expect(formeDellaLinea("tizzone")).toEqual([]);
-    expect(mancanti.some((g) => g.titolo.startsWith("tizzone"))).toBe(false);
-    expect(mancanti[1].ids).toEqual(["cenerino", ...formeDellaLinea("cenerino")]);
+    expect(mancanti[1].titolo).toBe("tizzone (Brace) e la sua forma risvegliata");
+    expect(mancanti[1].ids).toEqual(["tizzone-risveglio"]);
+    expect(mancanti[2].ids).toEqual(["cenerino", ...formeDellaLinea("cenerino")]);
     for (const id of ["favillo", "fiammardo", "fiammagno", "tizzone", "taccuino"]) {
       expect(mancanti.some((g) => g.ids.includes(id)), id).toBe(false);
     }
     // Con tutte le righe non manca niente, e i gruppi vuoti spariscono.
-    expect(righeMancanti(gruppi, new Set([...ID_CARTE, ...ID_FORME]))).toEqual([]);
+    expect(righeMancanti(gruppi, new Set([...ID_CARTE, ...ID_FORME, ...ID_RISVEGLIATE]))).toEqual([]);
+    expect(righeMancanti(gruppi, new Set([...ID_CARTE, ...ID_FORME])).flatMap((g) => g.ids)).toEqual(ID_RISVEGLIATE);
   });
 
   it("il file nuovo ha una riga per carta e per forma, a gruppi per creatura, e non lascia niente da copiare", () => {
     const testo = modelloNomi(gruppi);
-    for (const id of [...ID_CARTE, ...ID_FORME]) expect(testo, id).toContain(`\n${id} =\n`);
+    for (const id of [...ID_CARTE, ...ID_FORME, ...ID_RISVEGLIATE]) expect(testo, id).toContain(`\n${id} =\n`);
     expect(testo.indexOf("\nfavillo =\n")).toBeLessThan(testo.indexOf("\nfavillo-control-1 =\n"));
     expect(testo.indexOf("\nfavillo-utility-2 =\n")).toBeLessThan(testo.indexOf("\ntizzone =\n"));
-    const letti = leggiNomi(testo, [...ID_CARTE, ...ID_FORME]);
+    expect(testo.indexOf("\ntizzone =\n")).toBeLessThan(testo.indexOf("\ntizzone-risveglio =\n"));
+    expect(testo.indexOf("\ntizzone-risveglio =\n")).toBeLessThan(testo.indexOf("\ncenerino =\n"));
+    const letti = leggiNomi(testo, [...ID_CARTE, ...ID_FORME, ...ID_RISVEGLIATE]);
     expect(letti.problemi).toEqual([]);
     expect(letti.nomi.size).toBe(0);
     expect(righeMancanti(gruppi, letti.righe)).toEqual([]);
   });
 
   it("il LEGGIMI conta carte e forme a parte, ed elenca da copiare solo le righe che mancano", () => {
-    const { nomi, righe, problemi } = leggiNomi(["favillo = Brucio", "fiammardo = Fiammardo", "ciottolo-aggro-2 ="].join("\n"), [...ID_CARTE, ...ID_FORME]);
+    const tutti = [...ID_CARTE, ...ID_FORME, ...ID_RISVEGLIATE];
+    const { nomi, righe, problemi } = leggiNomi(
+      ["favillo = Brucio", "fiammardo = Fiammardo", "ciottolo-aggro-2 =", "grevo-risveglio = Grevissimo"].join("\n"),
+      tutti,
+    );
     const testo = leggimi(analizza([]), { scritti: nomi, problemi, righe });
-    expect(testo).toContain(`Nomi scritti: **1** su ${ID_CARTE.length} carte e **1** su ${ID_FORME.length} forme evolute.`);
+    expect(testo).toContain(
+      `Nomi scritti: **1** su ${ID_CARTE.length} carte, **1** su ${ID_FORME.length} forme evolute e **1** su ${ID_RISVEGLIATE.length} forme risvegliate.`,
+    );
     const blocco = /### Le righe da aggiungere: (\d+)[\s\S]*?```text\n([\s\S]*?)```/.exec(testo)!;
-    expect(Number(blocco[1])).toBe(ID_CARTE.length + ID_FORME.length - 3);
+    expect(Number(blocco[1])).toBe(tutti.length - 4);
     const daCopiare = blocco[2].split("\n").filter((r) => r && !r.startsWith("#"));
-    expect(daCopiare).toHaveLength(ID_CARTE.length + ID_FORME.length - 3);
+    expect(daCopiare).toHaveLength(tutti.length - 4);
     for (const r of daCopiare) expect(r).toMatch(/^[a-z0-9-]+ =$/);
-    for (const id of ["favillo", "fiammardo", "ciottolo-aggro-2"]) expect(daCopiare, id).not.toContain(`${id} =`);
+    for (const id of ["favillo", "fiammardo", "ciottolo-aggro-2", "grevo-risveglio"]) expect(daCopiare, id).not.toContain(`${id} =`);
     expect(daCopiare).toContain("favillo-control-1 =");
+    // Le righe delle risvegliate sono da aggiungere, ognuna subito sotto la sua bestia.
+    for (const r of ID_RISVEGLIATE.filter((id) => id !== "grevo-risveglio")) {
+      expect(daCopiare.indexOf(`${r} =`), r).toBe(daCopiare.indexOf(`${RISVEGLIATE[r].linea} =`) + 1);
+    }
+    expect(blocco[2]).toContain("# ── tizzone (Brace) e la sua forma risvegliata ──\ntizzone =\ntizzone-risveglio =\n");
     // Il blocco si incolla così com'è: letto da solo, è un nomi.txt buono.
-    expect(leggiNomi(blocco[2], [...ID_CARTE, ...ID_FORME]).problemi).toEqual([]);
+    expect(leggiNomi(blocco[2], tutti).problemi).toEqual([]);
     // Il nome di una forma si vede anche nella tabella delle voci.
     expect(testo).toContain("| `carte/fiammardo.png` | **Fiammardo** · fiammardo — Aggro 1, da favillo |");
+    expect(testo).toContain("| `carte/grevo-risveglio.png` | **Grevissimo** · ");
     // Con tutte le righe, niente da copiare.
-    const pieno = leggimi(analizza([]), { scritti: new Map(), problemi: [], righe: new Set([...ID_CARTE, ...ID_FORME]) });
+    const pieno = leggimi(analizza([]), { scritti: new Map(), problemi: [], righe: new Set(tutti) });
     expect(pieno).toContain("### Le righe da aggiungere: 0");
     expect(pieno).not.toContain("```text");
   });
@@ -372,10 +395,13 @@ describe("le forme che hanno tenuto il nome di prima, scritte a schema", () => {
     const testo = leggimi(analizza([]), { scritti: controllo.nomi, problemi: controllo.problemi, righe: controllo.righe });
     expect(testo).not.toContain("\nmacigno =\n");
     expect(testo).toContain("- riga 1: «ciottolo-aggro-1» va bene");
-    // La spiegazione conta le forme che restano e non porta ad esempio una sparita.
+    // La spiegazione conta le forme che restano e non porta ad esempio una sparita. Le sparite le
+    // nomina solo la sezione che dice cosa non disegnare più (fase 4), non quella dei nomi.
     expect(testo).toContain("Le 13 forme che hanno tenuto il nome di prima");
     expect(testo).toContain("Se scrivi `ciottolo-aggro-1 =`, la riga vale lo stesso per `macigno`");
-    for (const id of SPARITE) expect(testo, id).not.toContain(`\`${id}\``);
+    const sezioneNomi = testo.slice(testo.indexOf("## I nomi"), testo.indexOf("## La cromatica"));
+    expect(sezioneNomi.length).toBeGreaterThan(0);
+    for (const id of SPARITE) expect(sezioneNomi, id).not.toContain(`\`${id}\``);
   });
 
   it("senza gli id della Spedizione, la riga a schema di una forma sparita non si converte: è un id che non c'è, scritto com'è", () => {
@@ -408,7 +434,9 @@ describe("le forme che hanno tenuto il nome di prima, scritte a schema", () => {
     expect(leggi).not.toContain("Da sistemare in `nomi.txt`");
     expect(leggi).not.toContain("forse");
     // Le loro righe non sono da aggiungere né contano fra le carte o le forme scritte.
-    expect(leggi).toContain(`Nomi scritti: **0** su ${ID_CARTE.length} carte e **0** su ${ID_FORME.length} forme evolute.`);
+    expect(leggi).toContain(
+      `Nomi scritti: **0** su ${ID_CARTE.length} carte, **0** su ${ID_FORME.length} forme evolute e **0** su ${ID_RISVEGLIATE.length} forme risvegliate.`,
+    );
   });
 
   it("se ci sono tutte e due le righe vince quella con l'id vero, prima o dopo che stia", () => {

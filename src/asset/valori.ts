@@ -1,5 +1,16 @@
-import { CARTE, ID_AIUTI, ID_CREATURE_CARTE, carta, cartaCreatura, nomeTipo, scrittaDanno, testoAttacco } from "../carte/carte.ts";
-import { FORME, ID_DI_PRIMA, ID_FORME, NOMI_VIA, costoEvoluzione, formeDellaLinea, idForma } from "../carte/forme.ts";
+import { CARTE, ID_AIUTI, ID_CREATURE_CARTE, carta, cartaCreatura, nomeAbilita, nomeTipo, scrittaDanno, testoAbilita, testoAttacco } from "../carte/carte.ts";
+import {
+  FORME,
+  ID_DI_PRIMA,
+  ID_FORME,
+  ID_RISVEGLIATE,
+  NOMI_VIA,
+  RISVEGLIATE,
+  costoEvoluzione,
+  formeDellaLinea,
+  idForma,
+  idRisveglio,
+} from "../carte/forme.ts";
 import type { Creatura } from "../carte/modello.ts";
 import { COSTO_RITIRATA, SCONTO_RESISTENZA } from "../duello/regole.ts";
 import { TIPI } from "../motore/tipi.ts";
@@ -37,6 +48,11 @@ import { TIPI } from "../motore/tipi.ts";
  * eccezione le 21 forme che hanno tenuto l'id di prima: i loro numeri sono cambiati con le vie, e
  * partono da quel momento (`CAMBIO_DELLE_VIE`).
  *
+ * Dal 10/12/2026 (fase 4 del brief del gameplay nuovo) ci sono anche le 6 forme risvegliate, ognuna
+ * sotto la sua bestia. Entrano allo stesso modo: valori «di partenza», nessun disegno da rifare, e
+ * le impronte delle carte e delle forme che c'erano già non cambiano (un test le confronta con
+ * quelle di `asset/VALORI.md`).
+ *
  * Puro: riceve il file di prima, l'istante e le immagini, restituisce il testo. L'I/O lo fa
  * `scripts/asset.ts`.
  */
@@ -60,8 +76,27 @@ export const FILE_VALORI = "VALORI.md";
  * ogni carta già disegnata risulterebbe cambiata. È successo una volta di proposito, l'08/12/2026:
  * con gli attacchi gratis (brief del gameplay nuovo, §1) il costo dell'attacco, che era scritto su
  * ogni carta e su ogni forma, è uscito dai valori, e tutte le impronte sono cambiate insieme.
+ *
+ * La risvegliata ha un ramo suo, e per questo non tocca le impronte di nessun altro: niente via e
+ * fase (non ne ha), niente costo né rarità (non si evoca), e in più l'abilità, nome e testo, che
+ * sulla carta è una riga sotto l'attacco. Se l'abilità cambia, il disegno va rifatto come per un
+ * attacco.
  */
 export function valoriDi(id: string): Record<string, unknown> {
+  const r = RISVEGLIATE[id];
+  if (r) {
+    const a = r.attacco;
+    return {
+      genere: "risvegliata",
+      tipo: r.tipo,
+      pv: r.pv,
+      attacco: { nome: a.nome, danno: scrittaDanno(a), effetto: testoAttacco(a) },
+      abilita: r.abilita ? { nome: nomeAbilita(r.abilita), testo: testoAbilita(r.abilita) } : null,
+      debolezza: r.debolezza,
+      resistenza: r.resistenza,
+      ritirata: COSTO_RITIRATA,
+    };
+  }
   const f = FORME[id];
   if (f) {
     const a = f.attacco;
@@ -182,7 +217,7 @@ export function fileDelleCarte(usati: ReadonlyMap<string, string>): Map<string, 
   const fuori = new Map<string, FileCarta[]>();
   for (const [voce, file] of usati) {
     const m = /^carte\/(.+?)(-cromatico)?$/.exec(voce);
-    if (!m || !(CARTE[m[1]] || FORME[m[1]])) continue;
+    if (!m || !(CARTE[m[1]] || FORME[m[1]] || RISVEGLIATE[m[1]])) continue;
     const elenco = fuori.get(m[1]) ?? [];
     elenco.push({ file, cromatica: !!m[2] });
     fuori.set(m[1], elenco);
@@ -208,9 +243,14 @@ const RARITA: Record<string, string> = { comune: "comune", noncomune: "non comun
 /** Le righe di una carta o di una forma: la riga dei numeri, l'attacco in tabella, debolezza e resistenza. */
 function righeCarta(id: string): string[] {
   const f = FORME[id];
+  const r = RISVEGLIATE[id];
   let cr: Creatura;
   let testa: string;
-  if (f) {
+  if (r) {
+    // Né costo né rarità, né via né fase: il segno del Risveglio, e da quale bestia viene.
+    cr = r;
+    testa = `Forma risvegliata · ${nomeTipo(r.tipo)} · **Risveglio, da ${r.linea}** · PV **${r.pv}** · ritirata ${COSTO_RITIRATA}`;
+  } else if (f) {
     // Al posto di costo e rarità, la via e la fase: è quello che la carta di una forma dice.
     cr = f;
     testa = `Forma evoluta · ${nomeTipo(f.tipo)} · **${NOMI_VIA[f.via!]}, fase ${f.fase}** · PV **${f.pv}** · ritirata ${COSTO_RITIRATA}`;
@@ -230,6 +270,7 @@ function righeCarta(id: string): string[] {
     "|---|---|---|",
     `| ${a.nome} | ${scrittaDanno(a)} | ${a.effetto ? testoAttacco(a) : "—"} |`,
     "",
+    ...(cr.abilita ? [`Abilità (una riga sotto l'attacco): **${nomeAbilita(cr.abilita)}**. ${testoAbilita(cr.abilita)}`, ""] : []),
     `Debolezza: ${nomeTipo(cr.debolezza)} (×2) · Resistenza: ${cr.resistenza ? `${nomeTipo(cr.resistenza)} (−${SCONTO_RESISTENZA})` : "nessuna"}`,
   ];
 }
@@ -251,9 +292,9 @@ function costiDelleForme(): { fase1: number; fase2: number; salto: number } {
  * (ms), che diventa il cambio delle carte e delle forme i cui numeri sono diversi. `immagini`: id
  * della carta o della forma → i suoi file (vedi `fileDelleCarte`) con l'istante del salvataggio.
  *
- * Divise per creatura: in ogni tipo, ogni base (`###`) è seguita dalle sue forme (`####`), poi
- * vengono le leggendarie; gli aiuti in fondo. Chi disegna una creatura ha le sue carte una sotto
- * l'altra.
+ * Divise per creatura: in ogni tipo, ogni base (`###`) è seguita dalle sue forme (`####`), la
+ * bestia dalla sua risvegliata, poi vengono le leggendarie; gli aiuti in fondo. Chi disegna una
+ * creatura ha le sue carte una sotto l'altra.
  *
  * Quante forme ha una base dipende dal ruolo (brief del gameplay nuovo, §4.2): la testa le conta
  * dal codice invece di dividere il totale per le basi, che dava «3» quando sono 6, 3 o nessuna.
@@ -306,6 +347,7 @@ export function testoValori(prima: ReadonlyMap<string, Impronta>, adesso: number
     for (const id of ID_CREATURE_CARTE.filter((x) => cartaCreatura(x).tipo === t)) {
       voce(id, "###");
       for (const f of formeDellaLinea(id)) voce(f, "####");
+      if (RISVEGLIATE[idRisveglio(id)]) voce(idRisveglio(id), "####");
     }
   }
   corpo.push("## Aiuti", "");
@@ -325,14 +367,19 @@ export function testoValori(prima: ReadonlyMap<string, Impronta>, adesso: number
     "> Questo file lo riscrive `npm run asset` ogni volta che lo lanci: le modifiche a mano si perdono.",
     "",
     "I numeri che il gioco usa davvero: sono quelli da scrivere sulle tue carte (`asset/carte/<id>.png`,",
-    `750×1050). Ci sono tutte le ${ID_CREATURE_CARTE.length + ID_FORME.length} forme di creatura, divise per creatura: le ${basi} basi, ognuna`,
-    `con sotto le sue forme evolute (${quanteTesto}, secondo il ruolo), e le ${leggendarie} leggendarie. In fondo i ${ID_AIUTI.length} aiuti. Il nome non c'è perché lo`,
-    "decidi tu, in `asset/nomi.txt`.",
+    `750×1050). Ci sono tutte le ${ID_CREATURE_CARTE.length + ID_FORME.length + ID_RISVEGLIATE.length} forme di creatura, divise per creatura: le ${basi} basi, ognuna`,
+    `con sotto le sue forme evolute (${quanteTesto}, secondo il ruolo) e, per le ${ID_RISVEGLIATE.length} bestie, la forma`,
+    `risvegliata; poi le ${leggendarie} leggendarie. In fondo i ${ID_AIUTI.length} aiuti. Il nome non c'è perché lo decidi tu, in`,
+    "`asset/nomi.txt`.",
     "",
     "Una **forma evoluta** non ha costo né rarità: sulla carta, al loro posto, vanno la via e la fase.",
     `Quanto costa arrivarci (${costi.fase1} mana dalla base alla fase 1, ${costi.fase2} dalla fase 1 alla fase 2, ${costi.salto} col salto`,
     "dalla base alla fase 2) non si scrive: lo dice il gioco accanto alla carta, nel foglio «Evolvi»",
     "e nell'album.",
+    "",
+    "Una **forma risvegliata** non ha costo, rarità, via né fase: al loro posto il segno del Risveglio.",
+    "Ha l'attacco della sua bestia con più danno, più PV, e un'abilità che va in una riga sotto",
+    "l'attacco. Anche quanto costa risvegliarsi lo dice il gioco, non la carta.",
     "",
     "Gli **attacchi** non hanno un costo: dall'08/12/2026 sono gratis, e accanto all'attacco vanno solo",
     "il nome, il danno e l'effetto. Le carte disegnate prima, col mana dell'attacco, sono da rifare.",
@@ -340,7 +387,7 @@ export function testoValori(prima: ReadonlyMap<string, Impronta>, adesso: number
     "Quando un numero cambia perché lo si tara, qui la carta prende il giorno e l'ora del cambio, e",
     "se una sua immagine è stata salvata prima finisce nell'elenco «Da ridisegnare» qui sotto.",
     "",
-    `Carte con un'immagine: **${carte.filter(conDisegno).length}** su ${carte.length}. Forme evolute con un'immagine: **${ID_FORME.filter(conDisegno).length}** su ${ID_FORME.length}.`,
+    `Carte con un'immagine: **${carte.filter(conDisegno).length}** su ${carte.length}. Forme evolute con un'immagine: **${ID_FORME.filter(conDisegno).length}** su ${ID_FORME.length}. Forme risvegliate con un'immagine: **${ID_RISVEGLIATE.filter(conDisegno).length}** su ${ID_RISVEGLIATE.length}.`,
     "",
     `## Da ridisegnare: ${daRidisegnare.length}`,
     "",

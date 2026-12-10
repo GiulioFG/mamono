@@ -6,10 +6,12 @@
  * - segnala i file che il gioco NON userà (nome sbagliato, maiuscole, cartella sbagliata o di
  *   prima della fase 3, estensione non ammessa) con il nome giusto quando si può indovinare;
  * - crea `asset/CREDITI.md` se manca (e poi non lo tocca più);
- * - crea `asset/nomi.txt` se manca, con una riga vuota per carta e per forma evoluta, e lo
- *   controlla; se c'è già non lo tocca, e le righe che gli mancano le scrive nel LEGGIMI;
+ * - crea `asset/nomi.txt` se manca, con una riga vuota per carta, per forma evoluta e per forma
+ *   risvegliata, e lo controlla; se c'è già non lo tocca, e le righe che gli mancano le scrive nel
+ *   LEGGIMI;
  * - riscrive `asset/VALORI.md`, i numeri da scrivere sulle carte, e dice quali carte vanno
- *   ridisegnate perché i loro numeri sono cambiati dopo l'immagine (vedi `src/asset/valori.ts`).
+ *   ridisegnate perché i loro numeri sono cambiati dopo l'immagine (vedi `src/asset/valori.ts`):
+ *   l'elenco lo stampa qui e lo scrive anche nel LEGGIMI, dove lo cerca chi disegna.
  *
  * Gira con Node 24 senza compilare niente (Node toglie da solo i tipi TypeScript). Non cambia mai
  * un file tuo: scrive solo LEGGIMI.md, VALORI.md e, se mancano, CREDITI.md, nomi.txt e i .gitkeep.
@@ -24,7 +26,7 @@ import { CARTELLA_MODELLI, CREDITI_VUOTO, analizza, gruppiDeiNomi, leggimi, riep
 import { FILE_NOMI, leggiNomi, modelloNomi, righeMancanti } from "../src/asset/nomi.ts";
 import { FILE_VALORI, fileDelleCarte, leggibile, leggiImpronte, testoValori, type ImmagineCarta } from "../src/asset/valori.ts";
 import { ID_CARTE } from "../src/carte/carte.ts";
-import { ID_FORME } from "../src/carte/forme.ts";
+import { ID_FORME, ID_RISVEGLIATE } from "../src/carte/forme.ts";
 import { ID_CREATURE } from "../src/dati/creature.ts";
 
 const RADICE = fileURLToPath(new URL("../asset/", import.meta.url));
@@ -72,8 +74,9 @@ if (nomiCreato) writeFileSync(fileNomi, modelloNomi(gruppiDeiNomi()), "utf8");
 // Anche gli id delle forme sono righe buone: le evolute di prima (fiammardo…) hanno tenuto il loro
 // id come forme, e senza questo le righe già scritte in nomi.txt diventerebbero «non è una carta».
 // E quelli della Spedizione, che prende i nomi dallo stesso file: 8 sue creature (tizzonante…)
-// non sono più carte dal passo A della fase 2, ma la Spedizione le usa ancora.
-const letti = leggiNomi(readFileSync(fileNomi, "utf8"), [...ID_CARTE, ...ID_FORME], ID_CREATURE);
+// non sono più carte dal passo A della fase 2, ma la Spedizione le usa ancora. E le risvegliate,
+// che una riga loro ce l'hanno dalla fase 4 (`tizzone-risveglio =`).
+const letti = leggiNomi(readFileSync(fileNomi, "utf8"), [...ID_CARTE, ...ID_FORME, ...ID_RISVEGLIATE], ID_CREATURE);
 const daAggiungere = righeMancanti(gruppiDeiNomi(), letti.righe).reduce((n, g) => n + g.ids.length, 0);
 
 const esito = analizza(elenca(RADICE));
@@ -103,10 +106,11 @@ if (esito.problemi.length || esito.doppioni.length) {
 
 const scritti = (ids: readonly string[]) => ids.filter((id) => letti.nomi.has(id)).length;
 console.log(
-  `\nNomi scritti in asset/${FILE_NOMI}: ${scritti(ID_CARTE)} su ${ID_CARTE.length} carte e ${scritti(ID_FORME)} su ${ID_FORME.length} forme evolute${nomiCreato ? " (file appena creato: una riga per carta e per forma, il nome va dopo l'uguale)" : ""}`,
+  `\nNomi scritti in asset/${FILE_NOMI}: ${scritti(ID_CARTE)} su ${ID_CARTE.length} carte, ${scritti(ID_FORME)} su ${ID_FORME.length} forme evolute e ${scritti(ID_RISVEGLIATE)} su ${ID_RISVEGLIATE.length} risvegliate${nomiCreato ? " (file appena creato: una riga per carta e per forma, il nome va dopo l'uguale)" : ""}`,
 );
 for (const p of letti.problemi) console.log(`  ✗ ${FILE_NOMI}, riga ${p.riga}: ${p.perche}.`);
 if (daAggiungere) console.log(`  Righe da aggiungere: ${daAggiungere}. Il file non lo tocco: le trovi in asset/LEGGIMI.md, pronte da copiare.`);
+if (letti.sparite.size) console.log(`  Righe di forme che non ci sono più: ${letti.sparite.size}. Il gioco non le legge: puoi cancellarle (sono elencate in asset/LEGGIMI.md).`);
 
 // I valori delle carte, e quali immagini sono state salvate prima che i loro numeri cambiassero.
 // Solo i file che il gioco usa davvero (`esito.usati`): uno che ignora non si ridisegna.
@@ -136,5 +140,8 @@ if (!existsSync(join(RADICE, CARTELLA_MODELLI, "carta-vuota.png"))) {
   console.log(`\nManca asset/${CARTELLA_MODELLI}/carta-vuota.png: la scarichi dall'Officina (voce di una carta, «Scarica la carta vuota»), che la salva col nome della carta: rinominala carta-vuota.png.`);
 }
 
-const cambiato = scriviSeCambia(join(RADICE, "LEGGIMI.md"), leggimi(esito, { scritti: letti.nomi, problemi: letti.problemi, righe: letti.righe }));
+const cambiato = scriviSeCambia(
+  join(RADICE, "LEGGIMI.md"),
+  leggimi(esito, { scritti: letti.nomi, problemi: letti.problemi, righe: letti.righe, sparite: letti.sparite }, valori.daRidisegnare),
+);
 console.log(`\nasset/LEGGIMI.md ${cambiato ? "aggiornato" : "già aggiornato"}: lì c'è l'elenco completo, con i nomi e le misure.\n`);

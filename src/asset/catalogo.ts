@@ -1,7 +1,7 @@
 import { haAspetti } from "../carte/aspetti.ts";
 import { ID_CARTE, carta, nomeTipo } from "../carte/carte.ts";
 import { BUSTE } from "../carte/buste.ts";
-import { FORME, NOMI_VIA, formeDellaLinea } from "../carte/forme.ts";
+import { FORME, NOMI_VIA, RISVEGLIATE, formeDellaLinea, idRisveglio } from "../carte/forme.ts";
 import { PERSONAGGI } from "../avventura/personaggi.ts";
 import { MISURA_MAPPA, REGIONI } from "../avventura/regioni.ts";
 import { MUSICHE, SUONI } from "../audio/elenco.ts";
@@ -16,6 +16,7 @@ import { TIPI } from "../motore/tipi.ts";
  *
  *     asset/carte/favillo.png         → la carta di favillo, intera: su album, mano e duelli
  *     asset/carte/favillo-control-1.png → una sua forma evoluta: nel duello, quando si evolve
+ *     asset/carte/tizzone-risveglio.png → la forma risvegliata di tizzone, una bestia
  *     asset/regioni/ardenti.png       → la mappa delle Isole Ardenti
  *     asset/musica/duello.mp3         → la musica dei duelli
  *
@@ -143,6 +144,16 @@ function etichettaForma(id: string): string {
   return `${f.nome} — ${NOMI_VIA[f.via!]} ${f.fase}, da ${carta(f.linea).nome}`;
 }
 
+/**
+ * La stessa cosa per una forma risvegliata: al posto di via e fase, «Risveglio». La base serve
+ * ancora di più: finché la sua riga di `nomi.txt` è vuota la risvegliata si chiama come la base
+ * (brief del gameplay nuovo, §4.5), e «tizzone» da solo non direbbe quale delle due voci è.
+ */
+function etichettaRisveglio(id: string): string {
+  const r = RISVEGLIATE[id];
+  return `${r.nome} — Risveglio, da ${carta(r.linea).nome}`;
+}
+
 /** Cosa dice di una carta la colonna «Cosa»: il nome (o l'id) e che carta è. */
 function etichettaCarta(id: string): string {
   const c = carta(id);
@@ -157,12 +168,12 @@ function voce(cartella: string, nome: string, etichetta: string): Asset {
 
 /**
  * La voce di una carta o di una forma, seguita dalla sua cromatica se ce l'ha. La regola è una
- * sola: ha la cromatica chi è una creatura (`haAspetti`), carta o forma che sia; una forma è
- * creatura come la sua base, gli aiuti non lo sono. La cromatica è sempre facoltativa: se manca,
- * il gioco ricolora il disegno normale.
+ * sola: ha la cromatica chi è una creatura (`haAspetti`), carta o forma che sia; una forma, con
+ * la via o risvegliata, è creatura come la sua base, gli aiuti non lo sono. La cromatica è sempre
+ * facoltativa: se manca, il gioco ricolora il disegno normale.
  */
 function conCromatica(id: string, etichetta: string, nome: string): Asset[] {
-  const creatura = haAspetti(FORME[id]?.linea ?? id);
+  const creatura = haAspetti((FORME[id] ?? RISVEGLIATE[id])?.linea ?? id);
   return [voce("carte", id, etichetta), ...(creatura ? [voce("carte", `${id}-cromatico`, `${nome} — cromatica`)] : [])];
 }
 
@@ -172,11 +183,19 @@ export function catalogo(): Asset[] {
     // Nell'ordine dell'album, ogni creatura seguita dalla sua cromatica e poi dalle sue forme
     // evolute (brief delle vie, §9), ognuna con la sua cromatica. Le forme non sono carte, ma un
     // disegno ce l'hanno: senza una voce qui il loro file finiva fra quelli sconosciuti e il gioco
-    // non lo leggeva (fino al 07/12/2026).
-    ...ID_CARTE.flatMap((id) => [
-      ...conCromatica(id, etichettaCarta(id), carta(id).nome),
-      ...formeDellaLinea(id).flatMap((f) => conCromatica(f, etichettaForma(f), FORME[f].nome)),
-    ]),
+    // non lo leggeva (fino al 07/12/2026). Lo stesso per la forma risvegliata di una bestia (brief
+    // del gameplay nuovo, §4.5), che una via non ce l'ha: fino al 10/12/2026 il suo disegno finiva
+    // fra gli sconosciuti, e il gioco le dava per sempre il ritaglio di quello della base.
+    ...ID_CARTE.flatMap((id) => {
+      const risveglio = idRisveglio(id);
+      return [
+        ...conCromatica(id, etichettaCarta(id), carta(id).nome),
+        ...formeDellaLinea(id).flatMap((f) => conCromatica(f, etichettaForma(f), FORME[f].nome)),
+        // «tizzone — cromatica» sarebbe la stessa scritta della cromatica della bestia: finché la
+        // risvegliata non ha un nome suo, si chiamano uguali.
+        ...(RISVEGLIATE[risveglio] ? conCromatica(risveglio, etichettaRisveglio(risveglio), `${RISVEGLIATE[risveglio].nome} risvegliata`) : []),
+      ];
+    }),
     ...PERSONAGGI.map((p) => voce("ritratti", p.id, p.nome)),
     ...REGIONI.map((r) => voce("regioni", r.id, r.nome)),
     voce("interfaccia", "titolo", "Logo del titolo"),

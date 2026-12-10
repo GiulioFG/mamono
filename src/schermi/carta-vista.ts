@@ -65,7 +65,8 @@ export function aspettoVisibile(id: string, quale: QualeAspetto = undefined): As
  * Una creatura che non è una carta: una forma con la sua via o una forma risvegliata (brief del
  * gameplay nuovo, §4.4). `carta()` non conosce nessuna delle due e lancia: chi disegna passa da qui.
  * La risvegliata sta in un elenco a parte (`RISVEGLIATE`), perché `FORME` è quello che legge la
- * fabbrica delle immagini, e i disegni delle risvegliate arrivano con la fase 4.
+ * fabbrica delle immagini; il suo disegno (`asset/carte/<base>-risveglio`) il catalogo degli asset
+ * lo conosce dalla fase 4, e da lì lo legge `immagineCarta` come quello di ogni altra forma.
  */
 function nonCarta(id: string): Creatura | undefined {
   return FORME[id] ?? RISVEGLIATE[id];

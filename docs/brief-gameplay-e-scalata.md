@@ -1457,22 +1457,14 @@ chiesto di togliere il patto col testo delle regole, ora che il passo B è su ma
 - **Dopo il passo C (la veste).** Fatto: vedi «Passo C: la veste delle creature», compreso quello
   che il passo B chiedeva (il perché del Risveglio prima del 5° turno con `risveglioAperto`, il
   prezzo letto da `COSTO_RISVEGLIO`, la misura del primo Risveglio rifatta sui numeri nuovi).
-  Restano: il disegno vero delle risvegliate (fase 4, sotto); nell'Officina degli asset il conto
-  «Le N forme evolute» non distingue le risvegliate (è uno strumento per chi disegna, fuori dal
-  gioco).
 - **I premi delle tre vie sono stati scelti su numeri che non ci sono più.** Il 07/12 le tre vie
   nello stesso duello arrivavano nel 39–44% dei duelli e la vittoria con tre vie in uno su quattro;
   sui numeri del passo B sono al 17–18% e all'11% (la fase 2 dal 92% al 66–70%). I premi sono
   rimasti gli stessi (fase 2 40, tre vie 50, vittoria con tre vie una busta): se le tre vie, ora
   più rare, vadano pagate di più lo decidi tu.
-- **Per la fase 4 (gli asset).** Mancano le righe e i disegni delle risvegliate: finché non ci
-  sono, la risvegliata usa il disegno della base. (Le righe delle 8 forme sparite in `nomi.txt` non
-  sono più un problema: vedi «Correzioni della revisione del passo A».) Il LEGGIMI e
-  `VALORI.md` sono rigenerati con `node scripts/asset.ts`; nel LEGGIMI ho solo corretto i due
-  passaggi che il passo A aveva reso falsi (le forme per base, e le 13 forme col nome di prima con
-  un esempio che c'è ancora).
-- **In `personaggi.ts`** Aurelio e Selene «giocano Marosone» e «Selvarbo», che non ci sono più. La
-  frase oggi non si vede a video, e non l'ho toccata.
+- **Le tre note per la fase 4** (le righe e i disegni delle risvegliate, il conto «Le N forme
+  evolute» dell'Officina, Aurelio e Selene che «giocano Marosone» e «Selvarbo» in `personaggi.ts`):
+  chiuse nella fase 4, vedi §15.
 
 ## 14. Cosa è cambiato strada facendo (fase 3)
 
@@ -2342,7 +2334,116 @@ in più.». Nessun errore in console. Foto `c-*` in `scratchpad/f3c-video/foto/`
   tutte provvisorie); i colori dei quattro segni sono fissi nel CSS, come quelli delle vie; fra la
   voce del turno e quella del mana la stella delle Stelle resta col contorno per un attimo, come le
   gemme normali, perché la vista azzera il mana alla voce del turno.
-- **Fase 4: i nomi degli attacchi col Branco**, insieme ai disegni (`docs/arte-creature.md` e
-  `docs/prompt-creature.md`, che la fase 3 non tocca). Tre raccontano ancora l'effetto che avevano:
-  «Valanga furiosa» (la Furia), «Saetta che trapassa» (lo Sfondamento), «Pioggia di filamenti» (le
-  Schegge).
+- **I nomi degli attacchi col Branco**, rimandati alla fase 4 insieme ai disegni
+  (`docs/arte-creature.md` e `docs/prompt-creature.md`, che la fase 3 non tocca): la fase 4 non li
+  ha toccati, e restano aperti (vedi §15, «Cosa resta aperto»). Tre raccontano ancora l'effetto che
+  avevano: «Valanga furiosa» (la Furia), «Saetta che trapassa» (lo Sfondamento), «Pioggia di
+  filamenti» (le Schegge).
+
+## 15. Cosa è cambiato strada facendo (fase 4)
+
+*La fase 4, del 09–10/12/2026: gli asset del §10.4. Le regole e i numeri del duello non cambiano,
+la Spedizione nemmeno (`git diff` su `src/dati` e `src/motore` vuoto), e nessun file tuo in
+`asset/` è stato toccato: il lavoro è stato fatto in una copia con i soli file di git, e lì
+`nomi.txt` è rimasto com'era. La fase è stata fatta in due sessioni: la prima si è chiusa prima
+del commit; la seconda ha riletto tutto contro il §10.4, ha corretto quello che non andava (sotto,
+«Le correzioni della ripresa») e ha chiuso.*
+
+### Gli asset delle risvegliate e delle forme sparite
+
+- **Le 6 risvegliate sono voci del catalogo** (`asset/carte/<bestia>-risveglio`, con la
+  cromatica), subito dopo la loro bestia. Prima il loro disegno era un file sconosciuto («il nome
+  non corrisponde a nessuna voce»), il gioco non lo leggeva e la risvegliata ritagliava per sempre
+  quello della bestia. Ora, se il file c'è, la carta è il disegno intero, il campo ne ritaglia
+  l'illustrazione e la cromatica è la sua, o il suo disegno ricolorato; se non c'è, tutto come
+  prima. Le voci passano da 240 a 252, quelle delle carte da 170 a 182.
+- **L'elenco delle forme sparite sta in un posto solo**, `src/carte/forme-sparite.ts`: le 54 che il
+  passo A della fase 2 ha tolto, cioè tutte le forme delle bestie e le fasi 2 degli spiriti.
+  L'elenco viene dalla storia di git: gli `ID_FORME` del commit c7b9a5f, l'ultimo prima del passo
+  A, meno quelli di oggi. Rifatto il conto nella ripresa, viene lo stesso elenco nello stesso
+  ordine. È scritto e non calcolato perché il codice di oggi quelle forme non le costruisce più.
+- **Il disegno di una forma sparita ha un messaggio suo, senza un nome da provare.** Prima
+  `npm run asset` e l'Officina gli proponevano il nome più vicino, cioè un'altra forma: dei 54 file
+  possibili 34 ricevevano un nome (`cenerino-aggro-2` → `cenerino-aggro-1`, `basaltino-utility-2`
+  → `scattino-utility-2`), e chi lo seguiva dava il disegno di una forma a un'altra. Ora 0 su 54:
+  «questa forma di cenerino non c'è più dall'08/12/2026, quando ogni base ha cominciato a crescere
+  secondo il suo ruolo: il gioco non usa il disegno, e non c'è un nome giusto da dargli». Per le 8
+  col nome di prima (tizzonante…) aggiunge che la riga di `nomi.txt` resta buona, perché la
+  Spedizione la legge.
+- **`nomi.txt`.** Le righe delle risvegliate sono buone, vuote o col nome, e col nome della loro
+  bestia non sono un doppione (§4.5: finché è vuota si chiama così). Quelle che mancano stanno
+  fra le «righe da aggiungere» del LEGGIMI, ognuna sotto la sua bestia. Le righe delle forme
+  sparite senza nome non sono più errori con un «forse …?»: il LEGGIMI le nomina a parte e dice
+  che si possono cancellare. Le 8 della Spedizione restano trattate come prima, e il gioco il file
+  non lo riscrive.
+- **`VALORI.md`.** Ogni risvegliata sta sotto la sua bestia, con i PV e il danno della bestia più
+  il Risveglio, la sua debolezza e la sua resistenza, e l'abilità col testo (una riga sotto
+  l'attacco). Non ha costo né rarità, e parte «di partenza». Le impronte delle 95 voci che c'erano
+  non cambiano: confrontate col file di main, 95 righe su 95 sono uguali, date comprese, e le sole
+  righe nuove sono le 6 risvegliate.
+- **`LEGGIMI.md` ha due sezioni nuove.** «Le forme che restano e quelle che spariscono» elenca base
+  per base le 54 forme e le 6 risvegliate, poi le 54 da non disegnare più. «Da ridisegnare»
+  elenca i disegni salvati prima dell'ultimo cambio dei loro numeri, ognuno con le due date: prima
+  l'elenco lo stampava solo la console. Quando è vuota dice perché: o ogni disegno è aggiornato, o
+  nella cartella non c'è ancora una carta disegnata. Il secondo è il caso del LEGGIMI che sta in
+  git, generato in una copia senza i tuoi file, e allora dice di lanciare `npm run asset` dove
+  tieni i disegni.
+- **L'Officina** mette la risvegliata nel gruppo della sua bestia: «La forma risvegliata di
+  tizzone, con la sua cromatica», col filo ambra. «Le 6 forme evolute di favillo» e «Le 3 forme
+  evolute di cenerino» contano le forme che il gruppo contiene davvero. L'anteprima è la carta del
+  gioco; «Scarica la carta vuota» (`tizzone-risveglio.png`) e «Prova un file…» vanno come per le
+  altre voci. La carta vuota è la stessa per tutte: `carta-vuota.ts` non ha varianti per le vie, e
+  quindi nemmeno una per il Risveglio.
+- **`personaggi.ts`**: Aurelio «gioca Medusalta» e Selene «gioca Quercione», forme che il loro
+  mazzo prende davvero, nella via del loro piano. Un test lo controlla per i tre campioni.
+- Il README e i commenti in testa (`forme.ts`, `carta-vista.ts`, `nomi.ts`) dicono quello che c'è
+  adesso.
+
+### Le correzioni della ripresa
+
+*Riletto contro il §10.4, il lavoro della prima sessione era quasi tutto giusto. Le correzioni:*
+
+- **L'anteprima della risvegliata non seguiva la prova sulla bestia.** Con «Prova un file…» sulla
+  bestia l'Officina ridisegnava la bestia e la sua cromatica, ma non la risvegliata, che senza un
+  disegno suo ne ritaglia l'illustrazione: restava vuota fino al ricaricamento della pagina. Ora
+  quali voci ridisegnare lo dice `vociDaRidisegnare` (`collezione-calcoli.ts`, con un test), e a
+  video la risvegliata mostra subito il ritaglio.
+- **Il test delle impronte prometteva più di quello che fa.** Rileggeva il `VALORI.md` della
+  cartella, che si rigenera insieme al codice, quindi un'impronta cambiata non poteva vederla. Il
+  commento ora lo dice, il confronto con main è quello fatto per il commit (sopra), e il test
+  guarda l'unico modo in cui questa fase poteva cambiare tutte le impronte: l'abilità passata a
+  carte e forme.
+- **«Le 8 che hanno un nome»**, nel LEGGIMI, si leggeva come «a cui hai dato un nome»: ora è «col
+  nome di prima», come le 13 della sezione dei nomi.
+- Le date nei commenti sono quella del commit (10/12), e la sezione dei nomi del LEGGIMI dice «una
+  per forma, evoluta o risvegliata».
+
+### Le misure
+
+- **I test**: 571 su main, 589 adesso, in 29–33 s. `tsc` pulito, la build pulita.
+- **`node scripts/asset.ts`**, lanciato nella copia senza i tuoi disegni, dice «Asset sostituiti: 0
+  su 252» (su main 0 su 240), con le carte a 0/182. Dice «Nomi scritti in asset/nomi.txt: 0 su 41
+  carte, 0 su 54 forme evolute e 0 su 6 risvegliate» e «Righe da aggiungere: 56» (su main 50: le 6
+  in più sono le risvegliate). Poi `VALORI.md` «già aggiornato» e `LEGGIMI.md` rigenerato;
+  `asset/nomi.txt` non è cambiato.
+- **A video** (Vite sulla 5191, a 1280×800 e a 390×844, con due PNG finti in prova e nessun file
+  nella cartella): ci sono 18 gruppi, 6 d'ambra, coi titoli giusti. Il conto «0/2 personalizzati»
+  diventa «1/2» con la prova, e il file scaricato si chiama `tizzone-risveglio.png`. Con la prova
+  sulla bestia la risvegliata ne mostra il ritaglio; con la prova sulla risvegliata mostra il suo
+  disegno intero, e la sua cromatica è il suo disegno ricolorato. Il ritaglio del campo
+  (`htmlArte`) viene dal file della risvegliata, non da quello della bestia. Nell'album, nella
+  stessa pagina, «Le forme di tizzone» mostrano la risvegliata col suo disegno. Nessun errore in
+  console.
+
+### Cosa resta aperto
+
+- **I nomi degli attacchi col Branco** (§14, «Cosa resta aperto»). La fase 4 non rinomina attacchi.
+  Il nome dell'attacco sta nei valori della carta: rinominarlo cambia l'impronta, e la carta già
+  disegnata finisce in «Da ridisegnare». Conviene deciderlo prima che le forme col Branco abbiano
+  un disegno.
+- **Il duello con la risvegliata disegnata non l'ho visto giocato.** Il ritaglio del campo è
+  provato da un test e, a video, dalla funzione del campo su una pagina vera; un duello vero arriva
+  al Risveglio solo dal turno 9.
+- **Nell'Officina stretta le cromatiche non si distinguono.** A 390 px l'anteprima di una cromatica
+  non mostra il bordo arcobaleno né il segno ✦ (la classe c'è). Succede con tutte le cromatiche, non
+  solo con quella della risvegliata, ed era già così: non l'ho toccato.

@@ -62,8 +62,11 @@ export const PERSONAGGI: Personaggio[] = [
   P("nives", "Nives", "Membro della Biblioteca.", { pelle: PELLE[4], capelli: "#f0f0f8", maglia: "#3a3050", pantaloni: "#1a1828", lunghi: true }),
   P("corvina", "Corvina", "Maestra della Biblioteca.", { pelle: PELLE[2], capelli: "#140f20", maglia: "#a079f2", pantaloni: "#1a1428", lunghi: true, cappello: "#3a2a5a" }),
 
-  P("aurelio", "Aurelio", "Campione di una regione: gioca Marosone.", { pelle: PELLE[1], capelli: "#d0c090", maglia: "#e8c84a", pantaloni: "#3a3020" }),
-  P("selene", "Selene", "Campionessa di una regione: gioca Selvarbo.", { pelle: PELLE[4], capelli: "#b0b8e8", maglia: "#c8d0f0", pantaloni: "#4a4a70", lunghi: true }),
+  // Le creature delle descrizioni sono forme che il loro mazzo prende davvero, nella via del loro
+  // piano (`avversari.ts`): Marosone e Selvarbo, che c'erano prima, sono sparite con la fase 2 del
+  // brief del gameplay nuovo (`carte/forme-sparite.ts`).
+  P("aurelio", "Aurelio", "Campione di una regione: gioca Medusalta.", { pelle: PELLE[1], capelli: "#d0c090", maglia: "#e8c84a", pantaloni: "#3a3020" }),
+  P("selene", "Selene", "Campionessa di una regione: gioca Quercione.", { pelle: PELLE[4], capelli: "#b0b8e8", maglia: "#c8d0f0", pantaloni: "#4a4a70", lunghi: true }),
   P("gaspare", "Gaspare", "Campione di una regione: gioca Fiammagno.", { pelle: PELLE[3], capelli: "#6a6a6a", maglia: "#8a2a2a", pantaloni: "#2a2a2a", cappello: "#2a2a2a" }),
 ];
 

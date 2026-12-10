@@ -18,9 +18,9 @@ vi.mock("../src/schermi/stato.ts", async (originale) => ({
 import { readFileSync } from "node:fs";
 import { CARTELLE_DI_PRIMA, CARTELLA_MODELLI, analizza } from "../src/asset/controllo.ts";
 import { fileDelleCarte, impronta, istante, leggiImpronte, testoValori, valoriDi, type ImmagineCarta } from "../src/asset/valori.ts";
-import { ID_CARTE, carta, cartaCreatura } from "../src/carte/carte.ts";
-import { COSTO_RITIRATA } from "../src/carte/numeri.ts";
-import { FORME, ID_DI_PRIMA, ID_FORME, forma, formeDellaLinea } from "../src/carte/forme.ts";
+import { ID_CARTE, carta, cartaCreatura, nomeAbilita, nomeTipo, testoAbilita } from "../src/carte/carte.ts";
+import { COSTO_RITIRATA, RISVEGLIO } from "../src/carte/numeri.ts";
+import { FORME, ID_DI_PRIMA, ID_FORME, ID_RISVEGLIATE, RISVEGLIATE, forma, formeDellaLinea } from "../src/carte/forme.ts";
 import { CARTA, ZONA_ILLUSTRAZIONE, ZONE, stileRitaglio } from "../src/grafica/carta-vuota.ts";
 import { coloreCarta, htmlArte, htmlCarta, htmlTesseraForma, nomeInTesta, urlCarta } from "../src/schermi/carta-vista.ts";
 import { coloreDi } from "../src/grafica/icone.ts";
@@ -302,6 +302,26 @@ describe("la risvegliata e il ruolo, sulla carta", () => {
     expect(html).not.toContain('role="img" aria-label="Risveglio"');
     expect(urlCarta("tizzone-risveglio", null)).toBe("u/tizzone-risveglio.png");
   });
+
+  it("col disegno suo, la risvegliata ritaglia il suo, e la cromatica è la sua o il suo ricolorato, mai quella della bestia", () => {
+    const cromatica = { carta: "tizzone", cromatico: true } as const;
+    finte.set("carte/tizzone", "u/tizzone.png");
+    finte.set("carte/tizzone-cromatico", "u/tizzone-cromatico.png");
+    finte.set("carte/tizzone-risveglio", "u/tizzone-risveglio.png");
+    // Sul campo il ritaglio viene dal file della risvegliata: quello della bestia non serve più.
+    expect(htmlArte("tizzone-risveglio", null)).toContain('src="u/tizzone-risveglio.png"');
+    // Senza la sua cromatica, si ricolora il suo disegno: la cromatica della bestia ha i numeri della bestia.
+    const ricolorata = htmlCarta("tizzone-risveglio", { aspetto: cromatica });
+    expect(ricolorata).toContain('src="u/tizzone-risveglio.png"');
+    expect(ricolorata).toContain("carta-img ricolorata");
+    expect(ricolorata).not.toContain("u/tizzone-cromatico.png");
+    // Con la sua cromatica, quella, senza ricolorare.
+    finte.set("carte/tizzone-risveglio-cromatico", "u/tizzone-risveglio-cromatico.png");
+    const sua = htmlCarta("tizzone-risveglio", { aspetto: cromatica });
+    expect(sua).toContain('src="u/tizzone-risveglio-cromatico.png"');
+    expect(sua).not.toContain("ricolorata");
+    expect(htmlArte("tizzone-risveglio", cromatica)).toContain('src="u/tizzone-risveglio-cromatico.png"');
+  });
 });
 
 describe("la carta vuota", () => {
@@ -419,7 +439,7 @@ describe("VALORI.md", () => {
   it("il VALORI.md della cartella è allineato al codice: se si tarano i numeri, va rigenerato", () => {
     const file = readFileSync(new URL("../asset/VALORI.md", import.meta.url), "utf8");
     const prima = leggiImpronte(file);
-    expect(prima.size).toBe(ID_CARTE.length + ID_FORME.length);
+    expect(prima.size).toBe(ID_CARTE.length + ID_FORME.length + ID_RISVEGLIATE.length);
     expect(testoValori(prima, ORA, vuote).cambiate).toEqual([]);
   });
 });
@@ -430,10 +450,11 @@ describe("VALORI.md con le forme", () => {
   const ore = (n: number) => n * 3_600_000;
   const immagine = (file: string, quando: number): ImmagineCarta => ({ file, quando, cromatica: file.includes("-cromatico") });
 
-  it("elenca le 75 forme di creatura e i 20 aiuti, ogni base seguita dalle sue forme", () => {
+  it("elenca le 81 forme di creatura e i 20 aiuti, ogni base seguita dalle sue forme", () => {
     const { testo } = testoValori(new Map(), ORA, vuote);
-    expect(leggiImpronte(testo).size).toBe(ID_CARTE.length + ID_FORME.length);
-    expect(ID_CARTE.length + ID_FORME.length - 20).toBe(75);
+    expect(leggiImpronte(testo).size).toBe(ID_CARTE.length + ID_FORME.length + ID_RISVEGLIATE.length);
+    // 21 creature, 54 forme evolute e 6 risvegliate (fase 4 del brief del gameplay nuovo).
+    expect(ID_CARTE.length + ID_FORME.length + ID_RISVEGLIATE.length - 20).toBe(81);
     // Quante forme ha una base lo dice il ruolo (brief del gameplay nuovo, §4.2): la testa non fa
     // la media, che verrebbe 3.
     expect(testo).toContain("ognuna\ncon sotto le sue forme evolute (6, 3 o 0, secondo il ruolo)");
@@ -466,6 +487,57 @@ describe("VALORI.md con le forme", () => {
     expect(aggro).toContain("Resistenza: nessuna");
     // Il costo per arrivarci si dice una volta sola, in testa, coi numeri del gioco.
     expect(testo).toContain("2 mana dalla base alla fase 1, 4 dalla fase 1 alla fase 2, 6 col salto");
+  });
+
+  it("una risvegliata: sotto la sua bestia, coi PV e il danno della bestia più il Risveglio, la sua abilità e niente costo", () => {
+    const { testo } = testoValori(new Map(), ORA, vuote);
+    expect(ID_RISVEGLIATE).toHaveLength(6);
+    for (const id of ID_RISVEGLIATE) {
+      const r = RISVEGLIATE[id];
+      const base = cartaCreatura(r.linea);
+      // Subito dopo la bestia, prima della carta che viene dopo: è un titolo di quarto livello come le forme.
+      expect(testo.indexOf(`\n#### \`${id}\``), id).toBeGreaterThan(testo.indexOf(`\n### \`${r.linea}\``));
+      expect(testo, id).not.toContain(`\n### \`${id}\``);
+      const pezzo = testo.slice(testo.indexOf(`#### \`${id}\``), testo.indexOf(`<!-- valori ${id} `));
+      // I numeri si ricavano da quelli della bestia, non dalla risvegliata: se la regola cambiasse
+      // il test se ne accorgerebbe.
+      expect(r.pv, id).toBe(base.pv + RISVEGLIO.pv);
+      expect(r.attacco.danno, id).toBe(base.attacco.danno + RISVEGLIO.danno);
+      expect(r.attacco.nome, id).toBe(base.attacco.nome);
+      expect(pezzo, id).toContain(`Forma risvegliata · ${nomeTipo(base.tipo)} · **Risveglio, da ${r.linea}** · PV **${base.pv + RISVEGLIO.pv}** · ritirata ${COSTO_RITIRATA}`);
+      expect(pezzo, id).toContain(`| ${base.attacco.nome} | ${base.attacco.danno + RISVEGLIO.danno} |`);
+      expect(pezzo, id).toContain(`Abilità (una riga sotto l'attacco): **${nomeAbilita(r.abilita!)}**. ${testoAbilita(r.abilita!)}`);
+      // Debolezza e resistenza sono quelle della bestia.
+      const riga = (t: string) => /Debolezza: [^\n]*/.exec(t)?.[0];
+      const pezzoBase = testo.slice(testo.indexOf(`### \`${r.linea}\``), testo.indexOf(`<!-- valori ${r.linea} `));
+      expect(riga(pezzo), id).toBe(riga(pezzoBase));
+      expect(pezzo, id).not.toMatch(/costo \*\*|comune|rara|fase [12]/);
+      // Al primo giro parte «di partenza», come ogni voce nuova: nessun disegno risulta da rifare.
+      expect(testo, id).toMatch(new RegExp(`<!-- valori ${id} [0-9a-f]{8} mai -->\\n<sub>valori di partenza</sub>`));
+    }
+    expect(testo).toContain("Forme risvegliate con un'immagine: **0** su 6.");
+  });
+
+  it("le risvegliate non cambiano le impronte di carte e forme: quelle del VALORI.md della cartella restano, data compresa", () => {
+    // Il confronto vero con le impronte di prima della fase 4 l'ha fatto il commit che ha aggiunto
+    // le risvegliate (95 righe su 95 uguali, data compresa: si vede nel diff di `asset/VALORI.md`,
+    // dove le sole righe nuove sono le 6 risvegliate). Un test non può rifarlo da solo: il file
+    // della cartella si rigenera, e con lui le impronte. Qui restano due garanzie. Rigenerare non
+    // sposta nessuna riga di carta o di forma, quindi nessuna data. E il ramo della risvegliata
+    // non è passato a carte e forme: l'abilità era il modo di farlo (una chiave in più in
+    // `valoriDi`), e avrebbe cambiato tutte le impronte senza che cambiasse un numero, chiedendo di
+    // ridisegnare carte già giuste.
+    for (const id of [...ID_CARTE, ...ID_FORME]) expect(Object.keys(valoriDi(id)), id).not.toContain("abilita");
+    const file = readFileSync(new URL("../asset/VALORI.md", import.meta.url), "utf8");
+    const prima = leggiImpronte(file);
+    const rifatto = testoValori(prima, ORA, vuote).testo;
+    const riga = (t: string, id: string) => new RegExp(`<!-- valori ${id} [^\\n]*-->`).exec(t)?.[0];
+    for (const id of [...ID_CARTE, ...ID_FORME]) {
+      expect(prima.get(id)?.impronta, id).toBe(impronta(valoriDi(id)));
+      expect(riga(rifatto, id), id).toBe(riga(file.replace(/\r\n/g, "\n"), id));
+    }
+    // E una risvegliata non ha la stessa impronta della sua bestia: sono due carte da disegnare.
+    for (const id of ID_RISVEGLIATE) expect(impronta(valoriDi(id)), id).not.toBe(impronta(valoriDi(RISVEGLIATE[id].linea)));
   });
 
   it("le impronte delle forme: diverse fra loro, e una forma tarata dopo il suo disegno va ridisegnata", () => {

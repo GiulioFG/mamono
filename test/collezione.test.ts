@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { catalogo } from "../src/asset/catalogo.ts";
 import { BUSTE, carteDellaBusta, type SerieBusta } from "../src/carte/buste.ts";
 import { CARTE, ID_CARTE, eBase } from "../src/carte/carte.ts";
-import { ID_FORME, formeDellaLinea } from "../src/carte/forme.ts";
+import { ID_FORME, ID_RISVEGLIATE, RISVEGLIATE, formeDellaLinea, idRisveglio } from "../src/carte/forme.ts";
 import { CARTE_PER_MAZZO, MAZZI_INIZIALI } from "../src/carte/mazzi.ts";
 import {
   baseDellaVoce,
@@ -18,6 +18,7 @@ import {
   filtraCarte,
   gruppiAlbum,
   gruppiApertiDaSoli,
+  gruppoDelRisveglio,
   mancantiBusta,
   normalizza,
   passaIlFiltro,
@@ -28,8 +29,10 @@ import {
   segnaNuove,
   statoAlbum,
   stesseCarte,
+  titoloGruppo,
   tipiPresenti,
   togliUna,
+  vociDaRidisegnare,
   vociInGruppi,
 } from "../src/schermi/collezione-calcoli.ts";
 
@@ -242,6 +245,22 @@ describe("officina", () => {
     expect(sparita.suggerimento ?? "").not.toContain("tizzonante");
   });
 
+  it("un disegno di una forma sparita: l'Officina dice perché, e non propone un altro nome", () => {
+    // Prima della fase 4 «cenerino-aggro-2» diventava «cenerino-aggro-1» e «tizzonante» «tizzone»:
+    // un'altra carta, che il disegno non è.
+    for (const f of ["carte/tizzonante.png", "carte/cenerino-aggro-2.png", "carte/Grevo-Control-2-cromatico.webp", "carte/tizzone-aggro-1.png"]) {
+      const d = diagnosi(f, voci);
+      expect(d.suggerimento, f).toBeNull();
+      expect(d.problema, f).toContain("non c'è più dall'08/12/2026");
+    }
+    expect(diagnosi("carte/tizzonante.png", voci).problema).toContain("il suo nome in nomi.txt resta buono");
+    expect(diagnosi("carte/cenerino-aggro-2.png", voci).problema).not.toContain("nomi.txt");
+    // Un refuso di una forma che c'è resta un refuso, col suo suggerimento.
+    expect(diagnosi("carte/cenerino-agro-1.png", voci).suggerimento).toBe("asset/carte/cenerino-aggro-1.png");
+    // E il disegno della risvegliata è una voce: niente diagnosi, se non per il formato.
+    expect(diagnosi("carte/tizzone-risveglio.mp3", voci).suggerimento).toBe("asset/carte/tizzone-risveglio.png");
+  });
+
   it("«Da fare» lascia fuori le cromatiche, che sono facoltative; «Tutte» e «Personalizzate» no", () => {
     expect(eCromatica(voce("carte/favillo-cromatico"))).toBe(true);
     expect(eCromatica(voce("carte/fiammardo-cromatico"))).toBe(true);
@@ -255,9 +274,13 @@ describe("officina", () => {
     expect(passaIlFiltro(cromatica, false, "tutte")).toBe(true);
     expect(passaIlFiltro(cromatica, true, "personalizzate")).toBe(true);
     expect(passaIlFiltro(cromatica, false, "personalizzate")).toBe(false);
-    // Delle 170 voci delle carte, «Da fare» (senza niente di tuo) ne mostra 95: carte e forme.
+    // Delle 182 voci delle carte, «Da fare» (senza niente di tuo) ne mostra 101: carte, forme e risvegliate.
     const carte = voci.filter((a) => a.cartella === "carte");
-    expect(carte.filter((a) => passaIlFiltro(a, false, "da-fare"))).toHaveLength(ID_CARTE.length + ID_FORME.length);
+    expect(carte).toHaveLength(182);
+    expect(carte.filter((a) => passaIlFiltro(a, false, "da-fare"))).toHaveLength(ID_CARTE.length + ID_FORME.length + ID_RISVEGLIATE.length);
+    expect(ID_CARTE.length + ID_FORME.length + ID_RISVEGLIATE.length).toBe(101);
+    expect(passaIlFiltro(voce("carte/tizzone-risveglio"), false, "da-fare")).toBe(true);
+    expect(passaIlFiltro(voce("carte/tizzone-risveglio-cromatico"), false, "da-fare")).toBe(false);
   });
 
   it("proporzioni ed estensioni", () => {
@@ -290,18 +313,21 @@ describe("officina: le forme evolute raccolte sotto la loro base", () => {
     expect(baseDellaVoce(voce("regioni/verdi"))).toBeNull();
   });
 
-  it("le 170 voci delle carte diventano 62 voci (41 carte, 21 cromatiche) e 12 gruppi, da 12 o da 6, ognuno subito dopo la sua base", () => {
-    expect(carte).toHaveLength(170);
+  it("le 182 voci delle carte diventano 62 voci (41 carte, 21 cromatiche) e 18 gruppi, da 12, da 6 o da 2, ognuno subito dopo la sua base", () => {
+    expect(carte).toHaveLength(182);
     const fuori = vociInGruppi(carte);
     const gruppi = fuori.filter((x) => "linea" in x);
     expect(fuori.length - gruppi.length).toBe(62);
-    // Un gruppo per umanoide (6 forme, 12 voci) e per spirito (3 forme, 6 voci); la bestia, senza
-    // forme (brief del gameplay nuovo, §4.2), resta una voce sola come le leggendarie.
-    expect(gruppi).toHaveLength(12);
-    expect(gruppi.map((g) => ("linea" in g ? g.voci.length : 0)).sort()).toEqual([...Array(6).fill(12), ...Array(6).fill(6)].sort());
+    // Un gruppo per umanoide (6 forme, 12 voci), per spirito (3 forme, 6 voci) e, dalla fase 4, per
+    // bestia: la sua risvegliata con la cromatica, 2 voci. Le leggendarie restano voci sole.
+    expect(gruppi).toHaveLength(18);
+    expect(gruppi.map((g) => ("linea" in g ? g.voci.length : 0)).sort()).toEqual(
+      [...Array(6).fill(12), ...Array(6).fill(6), ...Array(6).fill(2)].sort(),
+    );
     fuori.forEach((x, i) => {
       if (!("linea" in x)) return;
-      expect(x.voci, x.linea).toHaveLength(formeDellaLinea(x.linea).length * 2);
+      const risveglio = RISVEGLIATE[idRisveglio(x.linea)] ? 1 : 0;
+      expect(x.voci, x.linea).toHaveLength((formeDellaLinea(x.linea).length + risveglio) * 2);
       // Prima del gruppo c'è la base, o la sua cromatica: mai la voce di un'altra creatura.
       const prima = fuori[i - 1];
       expect(prima && !("linea" in prima) && [x.linea, `${x.linea}-cromatico`].includes(prima.nome), x.linea).toBe(true);
@@ -309,7 +335,47 @@ describe("officina: le forme evolute raccolte sotto la loro base", () => {
     // Niente si perde e niente cambia ordine: aperti tutti i gruppi, è il catalogo di prima.
     expect(fuori.flatMap((x) => ("linea" in x ? x.voci : [x]))).toEqual(carte);
     const dentro = gruppi.flatMap((g) => ("linea" in g ? g.voci.map((a) => a.nome) : []));
-    expect(dentro.filter((n) => !n.endsWith("-cromatico")).sort()).toEqual([...ID_FORME].sort());
+    expect(dentro.filter((n) => !n.endsWith("-cromatico")).sort()).toEqual([...ID_FORME, ...ID_RISVEGLIATE].sort());
+  });
+
+  it("la risvegliata e la sua cromatica stanno nel gruppo della bestia, che si chiama come lei ed è d'ambra", () => {
+    expect(baseDellaVoce(voce("carte/tizzone-risveglio"))).toBe("tizzone");
+    expect(baseDellaVoce(voce("carte/tizzone-risveglio-cromatico"))).toBe("tizzone");
+    const gruppi = vociInGruppi(carte).filter((x) => "linea" in x);
+    const tizzone = gruppi.find((g) => g.linea === "tizzone")!;
+    expect(tizzone.voci.map((a) => a.nome)).toEqual(["tizzone-risveglio", "tizzone-risveglio-cromatico"]);
+    expect(titoloGruppo(tizzone, "<b>Tizzone</b>")).toBe("La forma risvegliata di <b>Tizzone</b>, con la sua cromatica");
+    expect(gruppoDelRisveglio(tizzone)).toBe(true);
+    // Gli altri gruppi contano le forme che hanno dentro, e non sono d'ambra.
+    const favillo = gruppi.find((g) => g.linea === "favillo")!;
+    expect(titoloGruppo(favillo, "favillo")).toBe("Le 6 forme evolute di favillo, con le loro cromatiche");
+    expect(titoloGruppo(gruppi.find((g) => g.linea === "cenerino")!, "cenerino")).toBe("Le 3 forme evolute di cenerino, con le loro cromatiche");
+    expect(gruppoDelRisveglio(favillo)).toBe(false);
+    expect(gruppi.filter(gruppoDelRisveglio).map((g) => g.linea)).toEqual(ID_RISVEGLIATE.map((id) => RISVEGLIATE[id].linea));
+    // Se un giorno una base avesse forme e risvegliata insieme, il titolo le direbbe tutte e due.
+    const misto = { linea: "favillo", voci: [...favillo.voci, ...tizzone.voci] };
+    expect(titoloGruppo(misto, "favillo")).toBe("Le 6 forme evolute e la forma risvegliata di favillo, con le loro cromatiche");
+    // La ricerca la trova per «risveglio» e per la bestia, come le forme per via e per base.
+    expect(corrisponde(voce("carte/tizzone-risveglio"), "risveglio")).toBe(true);
+    expect(corrisponde(voce("carte/tizzone-risveglio-cromatico"), "tizzone risveglio")).toBe(true);
+    expect(carte.filter((a) => corrisponde(a, "risveglio")).map((a) => a.nome).filter((n) => !n.endsWith("-cromatico"))).toEqual(ID_RISVEGLIATE);
+  });
+
+  it("una prova sulla bestia ridisegna anche la risvegliata, che ne ritaglia il disegno; le altre voci solo sé e la cromatica", () => {
+    const perId = new Map(catalogo().map((a) => [a.id, a]));
+    const da = (id: string) => vociDaRidisegnare(perId.get(id)!, perId);
+    const risveglio = ["carte/tizzone-risveglio", "carte/tizzone-risveglio-cromatico"];
+    expect(da("carte/tizzone")).toEqual(["carte/tizzone", "carte/tizzone-cromatico", ...risveglio]);
+    expect(da("carte/tizzone-cromatico")).toEqual(["carte/tizzone-cromatico", ...risveglio]);
+    expect(da("carte/tizzone-risveglio")).toEqual(risveglio);
+    expect(da("carte/tizzone-risveglio-cromatico")).toEqual(["carte/tizzone-risveglio-cromatico"]);
+    // Una base con le vie, un aiuto e una voce fuori dalle carte: come prima della fase 4.
+    expect(da("carte/favillo")).toEqual(["carte/favillo", "carte/favillo-cromatico"]);
+    expect(da("carte/favillo-control-1")).toEqual(["carte/favillo-control-1", "carte/favillo-control-1-cromatico"]);
+    expect(da("carte/lente")).toEqual(["carte/lente"]);
+    expect(da("ritratti/rocco")).toEqual(["ritratti/rocco"]);
+    // Tutte e sei le bestie.
+    for (const id of ID_RISVEGLIATE) expect(da(`carte/${RISVEGLIATE[id].linea}`), id).toContain(`carte/${id}`);
   });
 
   it("nelle altre cartelle non c'è nessun gruppo", () => {
