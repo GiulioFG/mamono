@@ -5,12 +5,12 @@ import { carta, CARTE, eBase, ID_CARTE } from "../carte/carte.ts";
 import { forma } from "../carte/forme.ts";
 import type { StatoDuello } from "../duello/regole.ts";
 import type { PaginaDiario } from "../scalata/diario.ts";
-import { livelloMaestria, premiDelLivello, type PremioMaestria } from "../scalata/maestria.ts";
+import { LIVELLO_MASSIMO, livelloMaestria, premiDelLivello, type PremioMaestria } from "../scalata/maestria.ts";
 import type { TipoTappa } from "../scalata/mappa.ts";
 import { problemaSostituzione } from "../scalata/mazzo.ts";
 import { testoPotenziamento } from "../scalata/modifiche.ts";
 import { ninnolo } from "../scalata/ninnoli.ts";
-import { CONCHIGLIE_MAESTRIA, ISOLE, PERLE, QUOTA_MASSIMA, RIGHE_PER_ISOLA, RINFORZO_PER_ISOLA, STELLE_MASSIME } from "../scalata/numeri.ts";
+import { CONCHIGLIE_MAESTRIA, ISOLE, PERLE, QUOTA_MASSIMA, RIGHE_PER_ISOLA, RINFORZO_PER_ISOLA, SOGLIE_MAESTRIA, STELLE_MASSIME } from "../scalata/numeri.ts";
 import { QUOTE, quotaApertaDopo } from "../scalata/quote.ts";
 import { aggiornaDuello, chiudiDuello, conchiglieDellaRun, prossimeTappe, tipoDellaTappa, type Merce, type Offerta, type Run, type Sorpresa } from "../scalata/run.ts";
 import { abbandonaScalata, salvaScalata, scalataAperta, type Riscossa, type Salita } from "../scalata/scalata.ts";
@@ -539,6 +539,54 @@ export function abbandonaConRiepilogo(p: Partita): { partita: Partita; riepilogo
   if (!run) throw new Error("Non c'è una Scalata da abbandonare.");
   const esito = abbandonaScalata(p);
   return { partita: esito.partita, riepilogo: { run, conchiglie: esito.conchiglie, busta: esito.busta, abbandonata: true, novita: novitaDellaRiscossa(p, esito) } };
+}
+
+// ── La Maestria nell'album ─────────────────────────────────────────────────────────────────────
+
+/** La Maestria di una base come la mostra l'album: il livello, i premi che ha e quello che manca al prossimo. */
+export interface MaestriaVista {
+  livello: number;
+  punti: number;
+  /** La cornice più alta presa (si sostituiscono: si vede quella), null sotto il livello 1. */
+  cornice: "bronzo" | "argento" | "oro" | null;
+  /** Il titolo del livello 2, null prima. */
+  titolo: string | null;
+  /** Il dorso del livello 4. */
+  dorso: boolean;
+  /** I premi che la base ha, in parole: la cornice più alta, il titolo, il dorso, la cromatica. */
+  premi: string[];
+  /** Quanto del livello di adesso è fatto verso il prossimo, da 0 a 1 (1 al livello più alto). */
+  avanzamento: number;
+  /** Il livello dopo: la sua soglia, i punti che mancano e i suoi premi; null al livello più alto. */
+  prossimo: { livello: number; soglia: number; mancano: number; premi: string[] } | null;
+}
+
+/**
+ * La Maestria della base `base` con `punti` punti (`Partita.maestria`), per l'album: il livello
+ * (`livelloMaestria`), i premi presi fin lì (`premiDelLivello`) e il prossimo livello. La cromatica
+ * del livello 5 si scrive con l'alternativa delle Conchiglie: dai punti non si sa se ce l'avevi già
+ * quando è arrivata (lo sa solo il riepilogo di quella run).
+ */
+export function maestriaDellaBase(base: string, punti: number): MaestriaVista {
+  const livello = livelloMaestria(punti);
+  const parole = (pr: PremioMaestria) => (pr.p === "cromatica" ? `${premioInParole(base, pr)}, o ${CONCHIGLIE_MAESTRIA} Conchiglie se l'avevi già` : premioInParole(base, pr));
+  let cornice: MaestriaVista["cornice"] = null;
+  let titolo: string | null = null;
+  const altri: string[] = [];
+  for (let l = 1; l <= livello; l++) {
+    for (const pr of premiDelLivello(base, l)) {
+      if (pr.p === "cornice") cornice = pr.metallo;
+      else if (pr.p === "titolo") titolo = pr.titolo;
+      else altri.push(parole(pr));
+    }
+  }
+  const premi = [...(cornice ? [premioInParole(base, { p: "cornice", metallo: cornice })] : []), ...(titolo ? [premioInParole(base, { p: "titolo", titolo })] : []), ...altri];
+  const prossimo =
+    livello < LIVELLO_MASSIMO
+      ? { livello: livello + 1, soglia: SOGLIE_MAESTRIA[livello + 1], mancano: SOGLIE_MAESTRIA[livello + 1] - punti, premi: premiDelLivello(base, livello + 1).map(parole) }
+      : null;
+  const avanzamento = prossimo ? (punti - SOGLIE_MAESTRIA[livello]) / (prossimo.soglia - SOGLIE_MAESTRIA[livello]) : 1;
+  return { livello, punti, cornice, titolo, dorso: livello >= 4, premi, avanzamento, prossimo };
 }
 
 /** Toglie una busta `serie` da quelle da aprire: per aprirla subito, dopo `riscuotiScalata`. */

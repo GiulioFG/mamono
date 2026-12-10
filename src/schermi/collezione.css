@@ -1531,3 +1531,125 @@
     --w: 100px;
   }
 }
+
+/* ── La Maestria della Scalata nell'album ──────────────────────────────────────────────────
+   La cornice del metallo attorno alla carta della base (al posto dell'ombra), il livello e la
+   barretta sotto, e nel foglio delle forme il riquadro con premi e punti. Solo CSS: le cornici e
+   il dorso disegnati arriveranno con gli asset. */
+
+.album-carta--bronzo .carta {
+  --carta-ombra: 0 0 0 3px #b87333, 0 0.25em 0 3px rgba(0, 0, 0, 0.45);
+}
+.album-carta--argento .carta {
+  --carta-ombra: 0 0 0 3px #c9d3df, 0 0.25em 0 3px rgba(0, 0, 0, 0.45);
+}
+.album-carta--oro .carta {
+  --carta-ombra: 0 0 0 3px var(--oro), 0 0 14px 5px rgba(232, 200, 74, 0.55);
+}
+.album-maestria {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: var(--oro);
+}
+.album-maestria-barra,
+.maestria-barra {
+  display: block;
+  width: 64px;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--notte-3);
+  overflow: hidden;
+}
+.album-maestria-barra span,
+.maestria-barra span {
+  display: block;
+  height: 100%;
+  background: var(--oro);
+}
+.maestria-scheda {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border: 3px solid var(--inchiostro);
+  border-radius: 8px;
+  display: grid;
+  gap: 6px;
+  font-size: 0.82rem;
+  line-height: 1.4;
+}
+.maestria-scheda--bronzo {
+  border-color: #b87333;
+}
+.maestria-scheda--argento {
+  border-color: #9aa6b5;
+}
+.maestria-scheda--oro {
+  border-color: var(--oro-scuro);
+  background: #fff4c2;
+}
+.maestria-scheda h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+.maestria-scheda h3 small {
+  font-weight: 400;
+  color: var(--inchiostro-2);
+  margin-left: 0.3em;
+}
+.maestria-scheda p {
+  margin: 0;
+}
+.maestria-scheda .maestria-barra {
+  width: 100%;
+  height: 8px;
+  background: rgba(29, 27, 38, 0.15);
+}
+.maestria-scheda .maestria-barra span {
+  background: var(--oro-scuro);
+}
+.maestria-premi {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
+.maestria-premi > div {
+  display: grid;
+  gap: 4px;
+}
+.maestria-titolo {
+  font-weight: 800;
+  color: var(--oro-scuro);
+}
+.maestria-nota {
+  font-size: 0.75rem;
+  color: var(--inchiostro-2);
+}
+/* Il dorso del livello 4, disegnato col CSS finché non c'è il suo: un rombo d'oro sul blu della
+   notte, col nome della base sotto. */
+.maestria-dorso {
+  flex: none;
+  width: 54px;
+  aspect-ratio: 5 / 7;
+  border: 3px solid var(--oro);
+  border-radius: 6px;
+  background:
+    linear-gradient(45deg, transparent 46%, rgba(232, 200, 74, 0.5) 47% 53%, transparent 54%),
+    linear-gradient(-45deg, transparent 46%, rgba(232, 200, 74, 0.5) 47% 53%, transparent 54%),
+    var(--notte-2);
+  display: grid;
+  align-items: end;
+  justify-items: center;
+  padding: 3px;
+  box-shadow: 0 3px 0 #0a0b16;
+}
+.maestria-dorso span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.55rem;
+  font-weight: 700;
+  color: var(--oro);
+}

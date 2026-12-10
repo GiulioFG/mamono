@@ -10,6 +10,7 @@ import {
   abbandonaConRiepilogo,
   comeSiApreLaProssima,
   duelloDellaRun,
+  maestriaDellaBase,
   novitaDellaRiscossa,
   pagineDelDiario,
   premioInParole,
@@ -224,5 +225,45 @@ describe("l'entrata della Scalata e il diario", () => {
     expect(pg.righe[0].valore).toBe("Quota 1");
     expect(pg.righe[2].valore).toBe("70 danni");
     expect(pg.righe[4].valore).toBe(`livello ${livelloMaestria(p.maestria.favillo)}`);
+  });
+});
+
+describe("la Maestria nell'album", () => {
+  const nome = carta("favillo").nome;
+  const [, s1, s2, s3, s4, s5] = SOGLIE_MAESTRIA;
+
+  it("a 0 punti: livello 0, nessun premio, e il prossimo è la cornice di bronzo", () => {
+    expect(maestriaDellaBase("favillo", 0)).toEqual({
+      livello: 0,
+      punti: 0,
+      cornice: null,
+      titolo: null,
+      dorso: false,
+      premi: [],
+      avanzamento: 0,
+      prossimo: { livello: 1, soglia: s1, mancano: s1, premi: ["Cornice di bronzo"] },
+    });
+  });
+
+  it("i premi si sommano: la cornice più alta, il titolo, poi il dorso", () => {
+    const m1 = maestriaDellaBase("favillo", s1);
+    expect(m1).toMatchObject({ livello: 1, cornice: "bronzo", titolo: null, premi: ["Cornice di bronzo"], avanzamento: 0 });
+    expect(m1.prossimo).toEqual({ livello: 2, soglia: s2, mancano: s2 - s1, premi: [`Il titolo «Amico di ${nome}»`] });
+    const m3 = maestriaDellaBase("favillo", s3 + 1);
+    expect(m3).toMatchObject({ livello: 3, cornice: "argento", titolo: `Amico di ${nome}`, dorso: false });
+    expect(m3.premi).toEqual(["Cornice d'argento", `Il titolo «Amico di ${nome}»`]);
+    expect(m3.prossimo).toMatchObject({ livello: 4, mancano: s4 - s3 - 1, premi: [`Il dorso di ${nome}`] });
+    expect(m3.avanzamento).toBeCloseTo(1 / (s4 - s3));
+    const m4 = maestriaDellaBase("favillo", s4);
+    expect(m4.dorso).toBe(true);
+    expect(m4.premi).toEqual(["Cornice d'argento", `Il titolo «Amico di ${nome}»`, `Il dorso di ${nome}`]);
+    expect(m4.prossimo!.premi).toEqual(["Cornice d'oro", `La cromatica di ${nome}, o ${CONCHIGLIE_MAESTRIA} Conchiglie se l'avevi già`]);
+  });
+
+  it("al livello 5 la cornice d'oro e la cromatica (o le Conchiglie), e nessun livello dopo", () => {
+    const m5 = maestriaDellaBase("favillo", s5 + 40);
+    expect(m5).toMatchObject({ livello: 5, cornice: "oro", dorso: true, avanzamento: 1, prossimo: null });
+    expect(m5.premi).toEqual(["Cornice d'oro", `Il titolo «Amico di ${nome}»`, `Il dorso di ${nome}`, `La cromatica di ${nome}, o ${CONCHIGLIE_MAESTRIA} Conchiglie se l'avevi già`]);
+    expect(maestriaDellaBase("favillo", s5 - 1).livello).toBe(4);
   });
 });

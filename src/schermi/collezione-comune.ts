@@ -179,6 +179,8 @@ export interface OpzioniForme {
   tua: boolean;
   /** Le cromatiche fra cui scegliere, come in `cartaGrande`: qui la fila sta sotto la base. */
   aspetti?: SceltaAspetto;
+  /** Un riquadro in più (HTML) fra la nota e le forme: la Maestria della base, nell'album. */
+  extra?: string;
 }
 
 /**
@@ -281,6 +283,7 @@ export function formeDellaBase(id: string, o: OpzioniForme): Promise<void> {
             <button type="button" class="bottone piccolo col-forme-chiudi">Chiudi</button>
           </header>
           <p class="col-forme-nota">${o.nota ? `${o.nota} · ` : ""}${arrivano}</p>
+          ${o.extra ?? ""}
           <div class="col-forme-griglia">${disegna()}</div>
         </div>
       </div>`,

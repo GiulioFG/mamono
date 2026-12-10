@@ -3,11 +3,13 @@ import { aspettiPosseduti, aspettoMostrato, completezza, scegliAspetto } from ".
 import { CORNICI, corniciDellaCarta, traversataAperta } from "../avventura/traversata.ts";
 import { aspettiDi, eBase, type Aspetto } from "../carte/aspetti.ts";
 import { ID_CARTE, carta, eBase as eCartaBase } from "../carte/carte.ts";
+import { scalataAperta } from "../scalata/scalata.ts";
 import { esc, html, torna, vai, type Dopo, type Schermata } from "./app.ts";
 import { htmlCarta } from "./carta-vista.ts";
 import { gruppiAlbum, statoAlbum } from "./collezione-calcoli.ts";
 import { ascoltaIndietro, cartaGrande, formeDellaBase, spostaInGriglia, testata } from "./collezione-comune.ts";
 import { avviso } from "./menu.ts";
+import { maestriaDellaBase, type MaestriaVista } from "./scalata-calcoli.ts";
 import { aggiorna, haPartita, partita } from "./stato.ts";
 import "./traversata.css";
 
@@ -24,7 +26,40 @@ import "./traversata.css";
  * sulle tue carte che le portano: per ora un bordo di madreperla disegnato dal CSS
  * (`.album-cornice`, con `data-cornice` = gli id), e il nome nella carta in grande. Le immagini
  * vere arriveranno con la grafica finale.
+ *
+ * La MAESTRIA della Scalata (brief §8.3) sta sulla carta della base: la cornice del suo metallo,
+ * e sotto il livello con una barretta verso il prossimo, solo per le basi che hanno dei punti. Il
+ * foglio delle forme di una base ha in cima il riquadro della Maestria: livello, premi (cornice,
+ * titolo, dorso, cromatica) e quanti punti mancano al livello dopo.
  */
+
+/** La cornice e il livello di Maestria sotto la carta della griglia (la barretta verso il prossimo livello). */
+function htmlMaestriaGriglia(m: MaestriaVista): string {
+  return `<span class="album-maestria" title="Maestria: livello ${m.livello}, ${m.punti} punti">Maestria ${m.livello}<span class="album-maestria-barra"><span style="width:${Math.round(m.avanzamento * 100)}%"></span></span></span>`;
+}
+
+/**
+ * Il riquadro della Maestria nel foglio delle forme: il livello e i punti, la barra, il titolo, i
+ * premi presi, il dorso disegnato (dal livello 4: solo CSS, l'immagine vera non c'è ancora) e cosa
+ * dà il livello dopo, coi punti che mancano.
+ */
+function htmlMaestriaScheda(id: string, m: MaestriaVista): string {
+  const nome = esc(carta(id).nome);
+  const prossimo = m.prossimo
+    ? `<p>Mancano <b>${m.prossimo.mancano} punti</b> al livello ${m.prossimo.livello}: ${m.prossimo.premi.map(esc).join(" · ")}.</p>`
+    : "<p><b>Livello massimo.</b> La Maestria di questa base è completa.</p>";
+  const dorso = m.dorso ? `<span class="maestria-dorso" aria-hidden="true"><span>${nome}</span></span>` : "";
+  return `<section class="maestria-scheda${m.cornice ? ` maestria-scheda--${m.cornice}` : ""}" aria-label="Maestria">
+      <h3>Maestria · livello ${m.livello} <small>${m.punti} punti</small></h3>
+      <div class="maestria-barra" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(m.avanzamento * 100)}"><span style="width:${Math.round(m.avanzamento * 100)}%"></span></div>
+      <div class="maestria-premi">${dorso}<div>
+        ${m.titolo ? `<p class="maestria-titolo">«${esc(m.titolo)}»</p>` : ""}
+        <p>${m.premi.length ? `Hai: ${m.premi.map(esc).join(" · ")}.` : "Nessun premio, per ora."}</p>
+        ${prossimo}
+      </div></div>
+      <p class="maestria-nota">Sale con le run della Scalata in cui porti ${nome}, anche perse.</p>
+    </section>`;
+}
 
 const album: Schermata = (sezione, dati) => {
   if (!haPartita()) {
@@ -65,9 +100,12 @@ const album: Schermata = (sezione, dati) => {
                 const nome = stato === "ignota" ? "Carta mai vista" : esc(carta(id).nome);
                 const cornici = stato === "posseduta" ? corniciDellaCarta(p, id) : [];
                 const conCornice = cornici.length ? ` data-cornice="${cornici.map((x) => x.id).join(" ")}"` : "";
-                return `<button type="button" class="album-carta ${stato}${cornici.length ? " album-cornice" : ""}" data-id="${id}"${conCornice} aria-label="${nome}">
+                // La Maestria solo dove ci sono punti: una base mai portata in una run resta com'era.
+                const m = stato !== "ignota" && (p.maestria[id] ?? 0) > 0 ? maestriaDellaBase(id, p.maestria[id]) : null;
+                return `<button type="button" class="album-carta ${stato}${cornici.length ? " album-cornice" : ""}${m?.cornice ? ` album-carta--${m.cornice}` : ""}" data-id="${id}"${conCornice} aria-label="${nome}${m ? `, Maestria ${m.livello}` : ""}">
                   ${htmlCarta(id, { piccola: true, pigra: true, ignota: stato === "ignota" })}
                   <span class="album-numero">${String(numero.get(id)).padStart(2, "0")}</span>
+                  ${m ? htmlMaestriaGriglia(m) : ""}
                 </button>`;
               })
               .join("")}</div>
@@ -97,8 +135,12 @@ const album: Schermata = (sezione, dati) => {
     // Una base apre le sue forme (con la scelta della cromatica sotto la base); una leggendaria
     // lo dice, perché è l'unica creatura che non ne ha; gli aiuti restano la carta in grande.
     const c = carta(id);
+    // La Maestria di una base: se ha dei punti, o se è tua e la Scalata è aperta (livello 0, e
+    // come si sale). Prima della Scalata un riquadro «livello 0» non direbbe niente.
+    const punti = ora.maestria[id] ?? 0;
+    const extra = eCartaBase(id) && (punti > 0 || (stato === "posseduta" && scalataAperta(ora).si)) ? htmlMaestriaScheda(id, maestriaDellaBase(id, punti)) : undefined;
     const vista = eCartaBase(id)
-      ? formeDellaBase(id, { nota, tua: stato === "posseduta", aspetti })
+      ? formeDellaBase(id, { nota, tua: stato === "posseduta", aspetti, extra })
       : cartaGrande(id, c.genere === "creatura" && c.leggendaria ? `${nota}<br>Leggendaria: non si evolve e non si risveglia, entra già a piena forza.` : nota, aspetti);
     void vista.then(() => {
       // La griglia mostra l'aspetto scelto: si ridisegna la carta appena chiusa.
