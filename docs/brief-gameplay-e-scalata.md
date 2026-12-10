@@ -392,6 +392,8 @@ lucchetto e una frase che dice come aprirla.
 I ninnoli sono quello che rende diversa ogni run, perché le combinazioni cambiano sempre. Dopo un
 duello normale si sceglie fra carte e potenziamenti, senza ninnoli: i ninnoli arrivano soprattutto
 da miniboss, boss e mercante, così il mazzo cresce più piano (decisione E3 del 10/12/2026, §16).
+Anche due sorprese li toccano: il patto ne dà uno, e il baratto cambia uno dei tuoi, comune o raro,
+con un raro che non hai, uno per uno (decisione dell'utente dopo la revisione del passo B, §16).
 Dopo il miniboss scegli fra tre carte o ninnoli migliori; il boss dà un ninnolo raro. Come le Quote,
 nessun ninnolo tocca le tue regole fisse: per questo non ce n'è uno che fa costare meno le
 evoluzioni.
@@ -2530,7 +2532,10 @@ dalla seconda isola (E1), e adesso tiene; gli sfidanti che crescono di più (E2)
 alle altre soglie, e la scelta è di nuovo tua. Il dettaglio è in «Le decisioni dell'utente dopo
 il passo B». Poi E3, meno ninnoli strada facendo: è applicata, e i tre obiettivi non stanno insieme
 nemmeno così (in «La decisione E3»). L'utente ha scelto di tenere E3 da sola: la curva degli
-sfidanti passa alla fase 6, con le Quote, e alla prova a mano del passo C.*
+sfidanti passa alla fase 6, con le Quote, e alla prova a mano del passo C. Poi la revisione del
+passo B ha trovato che lo stesso seme non dava sempre la stessa run (A1), e l'utente ha deciso che
+il baratto accetta un ninnolo qualunque (M1): le misure di E3 rifatte dopo le correzioni sono in
+«Correzioni della revisione del passo B», e quello che teneva tiene ancora.*
 
 ### Passo A: il motore della Scalata
 
@@ -2701,7 +2706,9 @@ come un'offerta.
 prezzo scritto:
 - il patto: un ninnolo subito (raro, se ne restano), ma il prossimo duello normale è col miniboss,
   che dà anche le sue perle;
-- il baratto: lasci un tuo ninnolo comune e ne prendi uno raro;
+- il baratto: lasci un tuo ninnolo, comune o raro, e ne prendi uno raro che non hai. Fino alla
+  revisione del passo B il ninnolo da lasciare doveva essere comune (sotto, «Correzioni della
+  revisione del passo B»);
 - l'azzardo: 40 perle subito (`PERLE_AZZARDO`), ma il prossimo sfidante ha il rinforzo di
   un'isola in più.
 
@@ -2933,17 +2940,29 @@ dei duelli normali non si raggiunge con le leve permesse, e i miniboss ci stanno
 sono fermato lì, come per il livello 3 nella fase 3: cosa ho provato e cosa servirebbe è in «Le
 soglie che non tengono». Decidi tu.*
 
-**Lo script.** `node scripts/misure-scalata.ts [sezione] [run] [veloce] [pieno]` gioca run intere,
-dalla scelta del compagno alla fine, e conta ogni duello per ruolo (membro, miniboss, boss) e per
+*Nota della revisione del passo B: le misure di qui fino a «La decisione E3» compresa sono di prima
+della correzione A1. Ogni run cambiava il primo miniboss di quelle dopo nello stesso processo,
+quindi sono letture vere di run vere, ma non si riproducono identiche dai loro semi, e nel
+`confronto` i due giocatori non giocavano sempre le stesse run. Le tabelle restano com'erano; le
+misure rifatte dopo la correzione sono in «Correzioni della revisione del passo B».*
+
+**Lo script.** `node scripts/misure-scalata.ts [sezione] [run] [veloce] [pieno] [semi=<n>]` gioca
+run intere, dalla scelta del compagno alla fine, e conta ogni duello per ruolo (membro, miniboss, boss) e per
 isola. Come `misure-vie.ts`: cinque gruppi di semi (0–4), una riga per gruppo, poi la lettura dei
 cinque insieme col margine al 95% accanto, e FUORI dove una soglia letta insieme non tiene. Riporta
 anche le run vinte, il mazzo vuoto, il turno più lungo, la durata media, i pareggi, il duello dove
 finiscono le run perse e quanto dura un duello per ruolo.
 - `sezione`: `semplice` (il default), `bravo`, o `confronto`, che gioca tutti e due sugli stessi
-  semi e stampa la differenza.
+  semi e stampa la differenza. Sugli stessi semi, ma fino alla revisione del passo B (A1) non
+  sulle stesse run: ogni run cambiava il primo miniboss di quelle dopo, quindi il secondo
+  giocatore non incontrava sempre gli stessi miniboss del primo.
 - `run`: le run per gruppo, 240 di default (1200 insieme).
 - `veloce`: il livello 3 dei boss coi 100 nodi dei test invece dei 6000 del gioco.
 - `pieno`: l'album con tutte le carte, invece di quello dei tre mazzi iniziali.
+- `semi=<n>` (dalla revisione del passo B, B9): sposta i semi, per una seconda lettura
+  indipendente. Con `semi=1` i gruppi sono 5–9, con `semi=2` 10–14; `run` va scritto prima:
+  `node scripts/misure-scalata.ts semplice 240 semi=1`. Le seconde letture di prima venivano da
+  una copia dello script cambiata a mano, fuori dal repo.
 
 **Il tempo, e perché di default c'è il boss vero.** 1200 run sono 4000–4400 duelli: 111 s su
 questa macchina col livello 3 del gioco, il doppio con `confronto`. Un duello col boss costa 63
@@ -2980,7 +2999,9 @@ duelli, ma le scelte pesate con una tabella fissa (`valore`). Prima i ninnoli ch
 duello (Stendardo, Scorza, Corteccia, Alba, Cuore e Artiglio del compagno), poi il potenziamento
 del compagno, poi Tamburo ed Esca; dal mercante solo quello che vale almeno 3. Sulla mappa
 preferisce il mercante, se ha le perle, poi la sorpresa, poi il duello. Accetta il patto solo per
-un ninnolo che vale almeno 8, il baratto sempre, l'azzardo mai.
+un ninnolo che vale almeno 8, il baratto sempre, l'azzardo mai. Dalla revisione del passo B il
+baratto può chiedere un ninnolo raro, e lo accetta solo se quello che prende vale più di quello
+che lascia.
 
 **Le misure di main** (1200 run, livello 3 del gioco, album dei mazzi iniziali, Quota 0):
 
@@ -3071,7 +3092,10 @@ con un'offerta a duello, il premio del miniboss e il ninnolo raro del boss. Alza
 sono già sotto. Per questo l'ho lasciato a 2: è una decisione sulla forma della run più che un
 numero, e la lascio a te insieme a quella sui normali.
 
-**Chi sceglie bene non fa di più.** Sugli stessi semi il giocatore che sceglie bene vince quanto il
+**Chi sceglie bene non fa di più.** Sugli stessi semi (ma non sulle stesse run: fino alla
+correzione A1 della revisione del passo B ogni run cambiava il primo miniboss di quelle dopo, e il
+secondo giocatore non incontrava sempre gli stessi miniboss del primo; la misura rifatta è in
+«Correzioni della revisione del passo B») il giocatore che sceglie bene vince quanto il
 semplice: su main +0,5, +0,8 e +1,4 punti, dopo la taratura −0,3, −2,5 e −1,6 (1200 run, dentro
 il margine). Ho provato anche a fargli preferire il duello alla sorpresa, perché un duello in meno è
 un'offerta in meno: 83,8, 70,5 e 71,3%, lo stesso. Fra un duello e l'altro due regole ragionevoli
@@ -3157,9 +3181,11 @@ sembravano utili le ho rimisurate a 1200.
   com'è (`ancoraInVendita`: niente potenziamenti di carte fuori dal mazzo, carte già nel mazzo,
   ninnoli che hai già); patto e baratto vogliono un ninnolo che non hai; il duello vuole pile di
   carte che esistono (`Object.hasOwn` su `CARTE`, così «toString» non passa) e attiva e panchina
-  fatte di creature vere (`inGiocoValido`). Un test per caso, tredici in tutto: falliscono tutti sul
-  codice di prima. Le 600 run dello script del ricontrollo restano valide a ogni passo, prima e dopo
-  la taratura, e le cinque rovine si scartano.
+  fatte di creature vere (`inGiocoValido`). Un test per caso, tredici in tutto: dodici falliscono
+  sul codice di prima; il primo, «le run di partenza sono valide», passa anche lì, perché controlla
+  che le run da rovinare siano buone, cioè che gli altri dodici falliscano per la rovina e non per
+  altro (correzione della revisione del passo B, B11). Le 600 run dello script del ricontrollo
+  restano valide a ogni passo, prima e dopo la taratura, e le cinque rovine si scartano.
 - **N2, l'impronta nel repo.** 20 duelli fra le IA (mazzi iniziali e sfidanti, tutti i livelli e gli
   eventi) e lo SHA-256 dei loro registri (`3d17c441…`), fissato in `scalata-duello.test.ts`; mezzo
   secondo. Il commento sopra dice quando si aggiorna: solo cambiando di proposito il duello (le
@@ -3212,11 +3238,16 @@ La soglia dei normali adesso tiene in tutte e due le letture. Resta FUORI, nella
 il miniboss di 0,7 punti: è il bordo già detto nel passo B.
 
 **E2, gli sfidanti crescono di più.** Gli obiettivi, in ordine: (1) miniboss e boss non diventano
-più facili di isola in isola, cioè la 2ª e la 3ª isola non superano la 1ª oltre il rumore (2–3
-punti); (2) le run vinte fra l'8 e il 12%; (3) le bande: normali delle isole 2–3 almeno 90%,
-miniboss 70–85% e boss 55–75% su tutte le isole, mazzo vuoto al più 10%. Le leve: solo la run,
-cioè il rinforzo (quanto, per ruolo, con quali liste), una leva propria per il boss sulle copie dei
-mazzi, e l'ordine con cui si pescano boss e maestri; la prima isola com'è.
+più facili di isola in isola, cioè la 2ª e la 3ª isola non superano la 1ª oltre il rumore; (2)
+le run vinte fra l'8 e il 12%; (3) le bande: normali delle isole 2–3 almeno 90%, miniboss 70–85%
+e boss 55–75% su tutte le isole, mazzo vuoto al più 10%. Le leve: solo la run, cioè il rinforzo
+(quanto, per ruolo, con quali liste), una leva propria per il boss sulle copie dei mazzi, e
+l'ordine con cui si pescano boss e maestri; la prima isola com'è.
+
+Il rumore di (1) è il margine al 95% della **differenza** fra le due isole, quello che lo script
+stampa accanto alla curva da E3 in poi: con 1200 run 5–7 punti, perché alla 2ª e alla 3ª isola
+arrivano meno run. Fino alla revisione del passo B (B11) qui c'era scritto «2–3 punti», che è il
+margine di una quota sola letta su tutte le isole: per la curva è troppo stretto.
 
 *(1) e (3) non stanno insieme, e lo dice l'aritmetica prima delle misure.* La prima isola non si
 tocca: lì il giocatore vince il 61–65% dei miniboss e il 58–63% dei boss, a seconda della lettura,
@@ -3308,15 +3339,18 @@ crescere più piano, e la difficoltà resta tutta nelle regole della run. E3 è 
 obiettivi sono quelli di E2, nello stesso ordine, e nemmeno così stanno insieme: mi sono fermato, e
 qui sotto ci sono le misure, la configurazione che si avvicina di più a ognuno e quanto cede il
 resto. Tutte le misure sono di 1200 run col giocatore semplice e il boss del gioco; la prima
-lettura usa i semi del passo B, la seconda semi diversi.*
+lettura usa i semi del passo B, la seconda semi diversi. Sono di prima della correzione A1 (la nota
+in testa al passo B): rifatte, sono in «Correzioni della revisione del passo B».*
 
 **Cosa è cambiato.** Dopo un duello normale le tre offerte sono una carta, un potenziamento e la
 terza a caso fra le due, e nessun ninnolo (`offerteDopo` in `run.ts`). Il ripiego salta i ninnoli:
 se l'album non ha carte da offrire la carta diventa un potenziamento, e se non resta nemmeno un
 potenziamento si prendono le perle del ripiego (`PERLE_RIPIEGO`), una volta sola, anche se di
 ninnoli ce ne sarebbero. Miniboss, boss, mercante e sorprese restano come prima: sono loro a dare i
-ninnoli. Il §8.1 e il racconto del passo A sono aggiornati. Lo script stampa due righe in più: cosa
-porta il giocatore a miniboss e boss, isola per isola (la sonda di E2, che adesso si rifà con la
+ninnoli. Le sorprese però sono cambiate dopo, con la revisione del passo B: il baratto voleva un
+ninnolo comune, che con E3 non arrivava quasi più, e adesso accetta un ninnolo qualunque (M1, in
+«Correzioni della revisione del passo B»). Il §8.1 e il racconto del passo A sono aggiornati. Lo
+script stampa due righe in più: cosa porta il giocatore a miniboss e boss, isola per isola (la sonda di E2, che adesso si rifà con la
 misura), e la curva di miniboss e boss contro la prima isola, col margine al 95% della differenza,
 che è il rumore con cui si legge l'obiettivo (1).
 
@@ -3417,18 +3451,199 @@ tre potenziamenti invece di due). `tsc` è pulito, e anche la build. `git diff m
 `src/motore`, il duello, `src/carte/numeri.ts` e `src/avventura/avversari.ts` è vuoto. Le tre
 impronte senza modifiche danno gli stessi hash di main, quelli elencati sopra dopo E1.
 
+### Correzioni della revisione del passo B
+
+*Una revisione indipendente del passo B, fatta dopo E3, ha trovato un difetto alto (A1) e dodici
+rilievi bassi (B1–B12), corretti qui; in più l'utente ha deciso una regola nuova per il baratto
+(M1). Le regole e i numeri del duello non cambiano, la Spedizione nemmeno, e nemmeno E3. A1 e M1
+cambiano però le run che escono dai semi, quindi le misure di E3 non si riproducono più identiche:
+le ho rifatte, e qui sotto ci sono prima e dopo. Il testo sopra è aggiornato dove racconta le
+regole (il §8.1, il racconto del passo A, i giocatori automatici); le tabelle restano com'erano,
+con la nota in testa al passo B.*
+
+**A1, lo stesso seme dava un'altra run.** `ordiniDellaRun` pescava il primo miniboss con
+`mescola(caso, MAESTRI_DELLA_PRIMA_ISOLA)`, e `mescola` mescola sul posto: la costante del modulo
+restava permutata, e la run dopo partiva da un altro ordine. Così, nello stesso processo, lo stesso
+seme non dava più la stessa run: sul codice di prima, chiedendo due volte di fila le run dei semi da
+1 a 20, 14 su 20 cambiano il primo miniboss. Le run salvate non ne soffrivano, perché gli ordini
+stanno dentro la run; le misure sì: ogni run dello script dipendeva da quelle giocate prima, e nel
+`confronto` il secondo giocatore non incontrava gli stessi miniboss del primo.
+- `mescola` riceve una copia (`[...MAESTRI_DELLA_PRIMA_ISOLA]`), e gli elenchi del modulo che le
+  run condividono sono `readonly`: `MEMBRI`, `BOSS`, i maestri della prima isola, `DA_TOGLIERE`,
+  `DA_METTERE` e `LEGGENDARIE` in `sfidanti.ts`, `AIUTI_DEL_MAZZO` in `numeri.ts`. `tsc` rifiuta di
+  passarli a `mescola` (provato: errore TS4104). Le altre chiamate a `mescola` e a `sort` in
+  `src/scalata/`, nello script e nei giocatori ricevono già un array nuovo.
+- Il test «tutta la run viene dal suo seme» passava per fortuna: col seme 9 i due mescolamenti
+  cadevano sullo stesso maestro. Ora chiede due volte di fila le run dei semi da 1 a 20 e le vuole
+  identiche, ordini compresi, e gioca fino in fondo la run del seme 9 prima e dopo altre dieci run.
+  Sul codice di prima fallisce (seme 1, un altro primo miniboss), dopo passa.
+
+**M1, il baratto accetta un ninnolo qualunque** (decisione dell'utente). Il baratto voleva un
+ninnolo comune, e con E3 i comuni non arrivano più dopo i duelli normali: il baratto quasi
+spariva. Ora lasci un ninnolo qualunque dei tuoi, comune o raro, per un raro che non hai, e resta
+uno per uno: i ninnoli in mano non aumentano. Si offre se hai almeno un ninnolo e resta almeno un
+raro che non hai. La forma è quella di prima: il caso della run sceglie cosa lasci e cosa prendi,
+la sorpresa li scrive, e tu accetti o lasci stare. Il raro che prendi non è mai uno che hai, quindi
+nemmeno quello che lasci. Lasciare il Sonaglio non tocca la base cercata: è una scelta del mazzo,
+resta nella run, non vale finché il Sonaglio manca e torna a valere se torna. Il giocatore che
+sceglie bene accetta il baratto solo se quello che prende vale più di quello che lascia (`valore`);
+il semplice accetta sempre, come ogni sorpresa.
+- Tre test, sulle tappe con una sorpresa dei semi da 1 a 60: il baratto col solo Stendardo in mano
+  (lo lasci e prendi un altro raro) e con tre ninnoli, comuni e rari (restano tre, senza doppioni),
+  rifatto dai semi con altre run nel mezzo; il baratto che non esce senza ninnoli né con tutti i
+  rari, ed esce col solo Sandali; il Sonaglio lasciato, col duello dopo che non cerca la base e la
+  cerca di nuovo quando il Sonaglio torna. Il primo fallisce sul codice di prima: col solo
+  Stendardo il baratto non c'era.
+- **Quanto spesso il baratto è possibile.** La misura della revisione (`baratto.mts`), rifatta su
+  1200 run col livello 3 coi 100 nodi: i passi di mappa in cui hai un ninnolo da lasciare e resta
+  un raro da prendere. «Prima» è la regola di prima sul codice di prima, «dopo» è M1.
+
+  | 1200 run, passi di mappa | prima, isola 1 / 2 / 3 | prima, in tutto | dopo, isola 1 / 2 / 3 | dopo, in tutto |
+  |---|---|---|---|---|
+  | semplice | 9 / 71 / 23% | 22% | 32 / 95 / 20% | 44% |
+  | sceglie bene | 2 / 16 / 2% | 5% | 32 / 88 / 6% | 41% |
+
+  Il baratto torna possibile in quasi metà dei passi, e alla seconda isola quasi sempre. Sulla
+  terza non cambia: lì manca il raro da prendere, non il ninnolo da lasciare. Le sorprese però
+  restano poche: in 1200 run il semplice ne incontra 40, e i baratti passano da 4 a 10 (accettati
+  tutti, 8 lasciando un raro); chi sceglie bene ne incontra 45–47, e i baratti passano da 2 a 11,
+  di cui ne accetta 3. Quindi M1 sposta poco le letture.
+
+**I rilievi bassi.**
+- **B1.** In `offerta` il ramo dei ninnoli comuni con `meglio` falso non si raggiungeva più (dopo
+  un duello normale E3 non offre ninnoli), e un test delle offerte controllava «ninnolo comune»
+  dove i ninnoli sono vietati. Tolti tutti e due.
+- **B2.** Il test del ripiego sulle perle era diventato uguale a quello prima, perché dopo un duello
+  normale i ninnoli non contano. Ora è dopo il boss, dove contano: con l'album finito, tutto
+  potenziato e i rari tutti presi, le tre offerte sono tre ninnoli comuni diversi; con tutti i
+  ninnoli presi, le perle, una volta sola.
+- **B3.** Il salvataggio a metà duello usa il seme 4 invece del 7 e torna a fermarsi dopo tre
+  azioni: col mazzo del passo B, col 7 lo sfidante vinceva al secondo turno; col 4 il duello dura
+  13 turni.
+- **B4.** Il test dei giocatori automatici diceva «valide a ogni passo» ma vedeva il duello solo
+  all'inizio, perché `giocaRun` lo gioca in un colpo solo. Ora ogni duello si rigioca fino a metà
+  dei suoi turni, e la run con quello stato, salvata, deve passare `runValida`, anche dopo JSON:
+  più di 20 duelli a metà in sei run.
+- **B5.** I commenti coi numeri vecchi (`MAESTRI_DELLA_PRIMA_ISOLA`, `RUN_PER_GRUPPO`,
+  `differenza`, `RINFORZO_PER_ISOLA`) hanno i numeri delle letture qui sotto, e `PERLE_RIPIEGO` e
+  il tipo `Offerta` dicono che dopo un duello normale i ninnoli non contano.
+- **B6.** Con una quota allo 0 o al 100%, o con pochi duelli, lo script stampava «± 0,0», cioè
+  «sicuro» dove si sa di meno. Ora il «± m» resta dove regge (almeno 5 vinti e 5 persi), se no
+  stampa l'intervallo di Wilson al 95% («al 95% fra 69,2% e 100,0%») o «nessun duello»; sulla
+  curva, se una delle due isole ha troppo pochi duelli, lo scrive al posto del margine. Il FUORI
+  guarda la quota come prima.
+- **B7.** «fra il 55 e l'75%» è diventato «fra il 55 e il 75%»: l'articolo si sceglie dal numero
+  (`articolo`), e «l'85%» resta.
+- **B8.** Dopo un pareggio il duello si rigioca. Le quote contavano solo quello che decide, ma
+  millisecondi e sonda contavano anche le ripetizioni, e i millisecondi si dividevano per i duelli
+  delle quote. Ora millisecondi e sonda guardano solo il duello che decide; i pareggi restano nel
+  loro conto, nel mazzo vuoto, nei turni e nei giri. Con 0–2 pareggi su 4000 duelli i numeri non
+  si muovono.
+- **B9.** `semi=<n>` sposta i semi per una seconda lettura (gruppi 5n…5n+4), scritto
+  nell'intestazione dello script e sopra, in «Lo script»: le seconde letture del brief venivano da
+  una copia dello script cambiata a mano. `NORMALI_CON_SOGLIA`, le letture per isola, la curva e
+  la sonda scorrono le isole di `ISOLE`, non più tre isole scritte a mano.
+- **B10.** `AIUTI_DEBOLI` dei giocatori era una copia di `DA_TOGLIERE`: ora `sfidanti.ts` esporta
+  l'originale, e i giocatori usano quello.
+- **B11.** Nel passo B, «tredici test, falliscono tutti sul codice di prima»: ne falliscono dodici,
+  perché il primo controlla le run da rovinare. E l'obiettivo (1) di E2 parlava di un rumore di 2–3
+  punti, mentre per la curva vale il margine della differenza, 5–7 punti con 1200 run. Tutti e due
+  corretti sopra.
+- **B12.** La varianza fra i gruppi, sotto, con le letture.
+
+**Le misure rifatte.** E3 com'è nel codice, con A1 e M1: 1200 run a lettura, il giocatore semplice
+e il boss del gioco. La lettura 1 ha i semi di sempre (`semi=0`, gruppi 0–4), la lettura 2
+`semi=1` (gruppi 5–9). Accanto, le letture di E3 di prima (sopra, «La decisione E3»).
+
+| 1200 run, il boss del gioco | E3 prima, lettura 1 | E3 prima, lettura 2 | dopo, lettura 1 | dopo, lettura 2 |
+|---|---|---|---|---|
+| normali, isola 1 (si riporta) | 79,9% | 80,8% | 80,0% | 81,9% |
+| normali, isole 2–3 (almeno 90%) | 95,7% ± 2,1 | 94,5% ± 2,4 | 95,3% ± 2,2 | 92,6% ± 2,7 |
+| miniboss, tutte le isole (70–85%) | 65,8% ± 2,5, FUORI | 64,8% ± 2,5, FUORI | 67,3% ± 2,5, FUORI | 66,2% ± 2,5, FUORI |
+| boss, tutte le isole (55–75%) | 66,7% ± 3,1 | 68,4% ± 3,1 | 66,0% ± 3,1 | 66,7% ± 3,1 |
+| normali per isola (1ª / 2ª / 3ª) | non riportati | non riportati | 80,0 / 95,3 / 95,2 | 81,9 / 91,3 / 94,6 |
+| miniboss per isola | 58,8 / 76,3 / 83,9 | 56,9 / 75,3 / 88,6 | 60,8 / 76,0 / 86,4 | 59,4 / 75,2 / 87,1 |
+| boss per isola | 57,1 / 75,8 / 90,0 | 58,4 / 77,6 / 91,3 | 56,6 / 74,3 / 89,7 | 57,6 / 77,1 / 85,7 |
+| curva dei miniboss (2ª e 3ª meno 1ª) | +17,6 ± 5,7, +25,1 ± 6,3 | +18,4 ± 5,8, +31,7 ± 5,8 | +15,2 ± 5,7, +25,7 ± 6,0 | +15,8 ± 5,7, +27,7 ± 5,9 |
+| curva dei boss | +18,7 ± 7,0, +32,9 ± 6,6 | +19,2 ± 7,0, +32,9 ± 6,3 | +17,7 ± 7,0, +33,1 ± 6,5 | +19,4 ± 6,9, +28,1 ± 7,1 |
+| run vinte | 10,5% (126) | 11,3% (136) | 10,8% (130) | 10,5% (126) |
+| mazzo vuoto | 3 su 4013 | 0 su 4004 | 2 su 4049 | 4 su 4076 |
+
+| La sonda, a miniboss e boss (1ª / 2ª / 3ª isola) | ninnoli | carte potenziate | stelle |
+|---|---|---|---|
+| E3 prima, lettura 1 | 0,5 / 3,6 / 6,5 | 1,1 / 2,1 / 3,7 | 3,8 / 8,7 / 12,5 |
+| E3 prima, lettura 2 | 0,5 / 3,5 / 6,5 | 1,1 / 2,1 / 3,8 | 3,7 / 8,7 / 12,5 |
+| dopo, lettura 1 | 0,5 / 3,6 / 6,5 | 1,1 / 2,1 / 3,7 | 3,8 / 8,7 / 12,3 |
+| dopo, lettura 2 | 0,5 / 3,5 / 6,4 | 1,1 / 2,1 / 3,8 | 3,8 / 8,6 / 12,6 |
+
+- **Nessuna soglia che teneva esce.** Le run vinte sono al 10,8% e al 10,5% (8–12%), i normali
+  delle isole 2–3 al 95,3% e al 92,6% (almeno 90; la seconda lettura sta 2,6 punti sopra il 90, col
+  margine di 2,7: tiene, ma senza larghezza), i boss al 66,0% e al 66,7% (55–75%), il mazzo vuoto in
+  2 e 4 duelli su più di 4000 (al più il 10%). I miniboss restano FUORI, come prima: 67,3% e 66,2%,
+  cioè 3–4 punti sotto il 70 invece di 4–5. È lo stesso bordo: fra prima e dopo si spostano di 1,5
+  punti, meno del margine.
+- **La curva resta al contrario**, come prima: la seconda isola 15–19 punti sopra la prima, la
+  terza 26–33, sempre oltre il rumore.
+- Il resto: delle 1070 e 1074 run perse, l'81–82% finisce sulla prima isola (miniboss 372 e 396,
+  normali 252 e 228, boss 250 e 244); il duello più lungo al 21° e al 22° turno; la durata media
+  5,5 giri; 0 e 2 pareggi. Ci vogliono 140–144 s a lettura (le letture giravano insieme ad altre
+  misure, quindi i tempi sono un po' gonfiati): 18 ms a duello normale, 17 a miniboss, 86–92 a
+  boss.
+- Le differenze fra prima e dopo sono quelle fra due letture su run diverse: A1 cambia le run di
+  ogni seme tranne la prima di ogni processo, e M1 tocca meno di una run su cento.
+
+**Chi sceglie bene, sugli stessi semi davvero.** La sezione `confronto` (`semi=0`): il semplice rifà
+identica la lettura 1, conto per conto, e adesso il secondo giocatore parte dalle stesse run, con le
+stesse mappe e gli stessi sfidanti; poi le scelte li separano.
+
+| `confronto`, 1200 run | semplice | sceglie bene | differenza |
+|---|---|---|---|
+| normali, isola 1 | 80,0% | 80,0% | 0,0 |
+| normali, isole 2–3 | 95,3% | 94,8% | −0,5 |
+| miniboss | 67,3% | 68,2% | +0,9 |
+| boss | 66,0% | 68,6% | +2,6 |
+| run vinte | 10,8% | 12,0% | +1,2 |
+
+Chi sceglie bene fa un po' di più su miniboss, boss e run vinte, ma dentro il margine (2,5 punti
+sui miniboss, 3 sui boss): come prima, il giocatore a tabella fissa non si stacca dal semplice. Porta
+meno ninnoli e più potenziamenti (sulla terza isola 5,6 ninnoli e 4,6 carte potenziate, contro 6,5 e
+3,7); da cosa venga lo scambio non l'ho misurato.
+
+**B12, la varianza.** Le soglie si leggono per duello, ma i duelli della stessa run hanno lo stesso
+mazzo: una run con un mazzo fortunato vince più duelli insieme. Il margine binomiale tratta ogni
+duello come indipendente, quindi può sottostimare un po' la varianza vera. Oggi non si vede: fra i
+cinque gruppi di una lettura le quote variano quanto vuole la binomiale (chi quadro di omogeneità,
+4 gradi di libertà). Nella lettura 2 tutte le quote hanno p fra 0,12 e 0,69. Nella lettura 1 il
+gruppo 4 è sotto in tutto (run vinte 5,0%, 12 su 240; boss 56,3%), e run vinte e boss hanno p 0,01
+e 0,05, le altre fra 0,22 e 0,84. Con i dieci gruppi delle due letture insieme (9 gradi di
+libertà) il chi quadro diviso per i gradi di libertà sta fra 0,9 e 1,7, e nessuno è sotto il 5%
+(normali dell'isola 1 p 0,38, delle isole 2–3 0,19, miniboss 0,53, boss 0,15, run vinte 0,07). Se
+un giorno i gruppi si separassero più del dovuto, il margine andrebbe allargato di conseguenza.
+
+**Le verifiche.** I test sono 685, in 30,0 s (erano 683): tre nuovi per M1 al posto del vecchio
+test del baratto, e cambiati quelli di A1, B1, B2, B3 e B4. `tsc` è pulito, e anche la build. `git diff
+main` su `src/dati`, `src/motore`, `src/duello`, `src/carte` e `src/avventura` è vuoto. La guardia
+del registro (`scalata-duello.test.ts`) è verde con lo stesso hash, e le impronte senza modifiche
+danno gli hash di main: `impronta.mjs` (200 duelli `9d1dad2c…`/`dfee2064…`, 1000
+`aa1a04fc…`/`3e7ca38f…`) e `impronta-rev3.mjs` (300 duelli seme 424242 `6be1dbd3…`/`14100352…`,
+1000 seme 31337 `ae531d4c…`/`b54f8952…`, 40 al livello 3 pieno seme 99 `ef270eeb…`/`a631b7a9…`;
+le sonde `a1d95f51…`, `0f69186a…`, `9737fe10…`).
+
 ### Cosa resta aperto
 
-- **La curva degli sfidanti, alla fase 6.** L'utente ha tenuto E3 da sola: le run vinte sono al
-  10,5% e all'11,3%, i normali delle isole 2–3 tengono, i miniboss stanno 4–5 punti sotto la banda
-  (65,8% e 64,8%), e la curva resta al contrario: sulla terza isola miniboss e boss si vincono
-  25–33 punti più che sulla prima. Le Quote della fase 6 devono raddrizzarla senza far scendere le
-  run vinte sotto l'8%; le leve già provate sono in «La decisione E3». Resta da decidere
-  anche se tenere i quattro rari nel mazzo modesto, che il §8.1 voleva «fra i più semplici». Lo
-  script rifà ogni misura in due minuti: `node scripts/misure-scalata.ts`, e `confronto` per i due
+- **La curva degli sfidanti, alla fase 6.** L'utente ha tenuto E3 da sola. Nelle letture rifatte
+  dopo la revisione del passo B le run vinte sono al 10,8% e al 10,5%, i normali delle isole 2–3
+  tengono, i miniboss stanno 3–4 punti sotto la banda (67,3% e 66,2%), e la curva resta al
+  contrario: sulla terza isola miniboss e boss si vincono 26–33 punti più che sulla prima. Le Quote
+  della fase 6 devono raddrizzarla senza far scendere le run vinte sotto l'8%; le leve già provate
+  sono in «La decisione E3». Resta da decidere anche se tenere i quattro rari nel mazzo modesto,
+  che il §8.1 voleva «fra i più semplici». Lo script rifà ogni misura in due minuti:
+  `node scripts/misure-scalata.ts`, con `semi=1` per una seconda lettura e `confronto` per i due
   giocatori.
-- **Chi sceglie bene.** Il giocatore a tabella fissa non fa meglio di quello semplice. Se il «chi
-  sceglie bene fa di più» del §9 va misurato, serve un giocatore che impara cosa fa vincere l'IA.
+- **Chi sceglie bene.** Il giocatore a tabella fissa non si stacca da quello semplice: sugli stessi
+  semi fa +0,9 punti sui miniboss, +2,6 sui boss e +1,2 sulle run vinte, dentro il margine. Se il
+  «chi sceglie bene fa di più» del §9 va misurato, serve un giocatore che impara cosa fa vincere
+  l'IA.
 - **Il passo C, a video.**
   - Il lucchetto con la sua frase e la scelta del compagno.
   - La mappa, le offerte, il mercante e le sorprese col prezzo scritto.
