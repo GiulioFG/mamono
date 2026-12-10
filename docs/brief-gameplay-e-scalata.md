@@ -2523,7 +2523,10 @@ in «Le scelte fatte al posto tuo». La taratura, con lo script del §9, è il p
 passo C. Dopo la revisione l'utente ha deciso quattro di quelle scelte, e il testo qui sotto è già
 aggiornato: il dettaglio è in «Correzioni della revisione del passo A». Il passo B, sotto, ha
 misurato la Scalata con lo script del §9 e cambiato due leve, gli aiuti del mazzo modesto e il
-primo miniboss; i duelli normali restano sotto la soglia, e la decisione è tua.*
+primo miniboss. Poi l'utente ha deciso le due cose aperte: la soglia dei duelli normali vale
+dalla seconda isola (E1), e adesso tiene; gli sfidanti che crescono di più (E2) non stanno insieme
+alle altre soglie, e la scelta è di nuovo tua. Il dettaglio è in «Le decisioni dell'utente dopo
+il passo B».*
 
 ### Passo A: il motore della Scalata
 
@@ -3172,14 +3175,135 @@ sembravano utili le ho rimisurate a 1200.
   `6be1dbd3…`, 1000 seme 31337 `ae531d4c…`, 40 al livello 3 pieno seme 99 `ef270eeb…`; le sonde
   `56613671…`, `c79c6893…`, `d1e5f17c…` e `a1d95f51…`, `0f69186a…`, `9737fe10…`).
 
+### Le decisioni dell'utente dopo il passo B (E1 ed E2)
+
+*Il 10/12/2026, letto il passo B, l'utente ha deciso le due cose aperte. E1 è applicata. E2 no: i
+tre obiettivi non stanno insieme, e nemmeno il primo da solo si raggiunge con le leve che E2
+permette. Mi sono fermato lì, e qui sotto ci sono le misure: la scelta è di nuovo tua. Tutte le
+misure sono di 1200 run col giocatore semplice e il boss del gioco; la prima lettura usa i semi del
+passo B, la seconda semi diversi.*
+
+**E1, la soglia dei duelli normali vale dalla seconda isola.** La prima isola resta come
+nell'avventura: è il rodaggio del mazzo modesto, e il suo valore si riporta senza soglia. Lo
+script stampa i normali su due righe, «isola 1» (riportata) e «isole 2–3» (la soglia del 90%, con
+FUORI solo lì), e così anche le righe per gruppo e il confronto fra i due giocatori
+(`NORMALI_CON_SOGLIA`). Miniboss e boss restano letti su tutte le isole insieme. Il §9 è
+aggiornato. E1 cambia la lettura, non il gioco: la taratura del passo B, letta così, dà
+
+| La taratura del passo B, letta con E1 | prima lettura | seconda lettura |
+|---|---|---|
+| normali, isola 1 (si riporta) | 79,7% | 81,1% |
+| normali, isole 2–3 (almeno 90%) | 95,5% ± 1,9 | 93,7% ± 2,4 |
+| miniboss, tutte le isole (70–85%) | 71,7% ± 2,3 | 69,3% ± 2,4, FUORI |
+| boss, tutte le isole (55–75%) | 72,8% ± 2,7 | 70,1% ± 2,9 |
+| normali per isola (1ª / 2ª / 3ª) | 79,7 / 93,8 / 97,9 | 81,1 / 90,7 / 98,2 |
+| miniboss per isola | 64,8 / 77,6 / 90,3 | 61,0 / 80,1 / 90,4 |
+| boss per isola | 63,1 / 79,9 / 92,5 | 58,4 / 81,7 / 91,3 |
+| run vinte | 15,4% (185) | 13,9% (167) |
+| mazzo vuoto | 4 su 4378 | 0 su 4208 |
+
+La soglia dei normali adesso tiene in tutte e due le letture. Resta FUORI, nella seconda lettura,
+il miniboss di 0,7 punti: è il bordo già detto nel passo B.
+
+**E2, gli sfidanti crescono di più.** Gli obiettivi, in ordine: (1) miniboss e boss non diventano
+più facili di isola in isola, cioè la 2ª e la 3ª isola non superano la 1ª oltre il rumore (2–3
+punti); (2) le run vinte fra l'8 e il 12%; (3) le bande: normali delle isole 2–3 almeno 90%,
+miniboss 70–85% e boss 55–75% su tutte le isole, mazzo vuoto al più 10%. Le leve: solo la run,
+cioè il rinforzo (quanto, per ruolo, con quali liste), una leva propria per il boss sulle copie dei
+mazzi, e l'ordine con cui si pescano boss e maestri; la prima isola com'è.
+
+*(1) e (3) non stanno insieme, e lo dice l'aritmetica prima delle misure.* La prima isola non si
+tocca: lì il giocatore vince il 61–65% dei miniboss e il 58–63% dei boss, a seconda della lettura,
+e la prima isola fa sei duelli coi miniboss su dieci (950 su 1561 nella prima lettura del passo
+B), perché ci arrivano tutte le run.
+- Con (1), cioè con la 2ª e la 3ª isola al più tre punti sopra la prima, i miniboss letti su tutte
+  le isole restano fra il 61 e il 66%: **(3) cede di 4–9 punti sui miniboss**, sotto il 70.
+- Con (1), la prima isola la passa il 27–32% delle run, e la 2ª e la 3ª, coi normali al 94% e
+  miniboss e boss ai valori della prima, fra il 33 e il 42%: le run vinte sarebbero fra il 3 e il
+  6%. **(2) cede di 2–5 punti** sotto l'8%.
+
+*E nemmeno (1) da solo si raggiunge con queste leve.* Ho costruito le leve più forti che stanno
+nelle copie dei mazzi e nella scelta di chi si pesca, e le ho misurate:
+- **l'ordine, i più duri più avanti**: il boss della prima isola resta pescato fra tutti e quattro;
+  quelli della 2ª e della 3ª sono i due più duri che restano, nell'ordine Nico, Gaspare, Selene,
+  Aurelio; i miniboss della 2ª e della 3ª isola sono due fra Brunilde, Folco e Silvano, i maestri
+  che il mazzo modesto batte meno;
+- **il rinforzo per ruolo, fino al massimo**: maestri e campioni con sei carte cambiate, o tutte
+  quelle che le loro liste permettono, già dalla seconda isola (oggi due, e quattro sulla terza),
+  le leggendarie prima dei rari;
+- **una leva propria, i tipi contro di te**: sulla 2ª e 3ª isola miniboss e boss cambiano fino a
+  sei loro basi con basi del tipo che batte i due tipi più presenti nel tuo mazzo, il compagno per
+  primo. Quel tipo colpisce le tue creature una volta e mezza e ne subisce la metà.
+
+| 1200 run, il boss del gioco | passo B, com'è | ordine + 3 basi contro | tutto al massimo | tutto al massimo, seconda lettura |
+|---|---|---|---|---|
+| miniboss per isola (1ª / 2ª / 3ª) | 64,8 / 77,6 / 90,3 | 60,5 / 74,7 / 84,5 | 60,5 / 72,8 / 82,5 | 60,5 / 71,6 / 85,7 |
+| boss per isola | 63,1 / 79,9 / 92,5 | 59,7 / 72,2 / 87,8 | 59,7 / 73,8 / 83,5 | 57,4 / 65,8 / 82,0 |
+| miniboss, tutte le isole (70–85%) | 71,7% | 66,6%, FUORI | 65,9%, FUORI | 65,7%, FUORI |
+| boss, tutte le isole (55–75%) | 72,8% | 67,0% | 66,6% | 62,7% |
+| normali, isole 2–3 (almeno 90%) | 95,5% | 94,9% | 94,3% | 95,8% |
+| normali, isola 1 | 79,7% | 78,1% | 78,1% | 78,3% |
+| run vinte | 15,4% | 10,2% | 9,3% | 8,3% |
+| mazzo vuoto | 4 su 4378 | 0 su 3985 | 0 su 3969 | 1 su 3906 |
+
+«Ordine + 3 basi contro» sono i più duri più avanti e tre basi contro il tipo del compagno; «tutto
+al massimo» sono i più duri più avanti, sei basi contro i due tipi, il rinforzo di sei carte e le
+leggendarie prima. La prima isola non cambia con nessuna leva: fra le colonne va da 64,8 a 60,5
+perché l'ordine nuovo consuma i numeri casuali in un altro modo, e fra le due letture del passo B
+va da 64,8 a 61,0. È il caso, non la leva.
+
+- **Quale cede, con la leva più forte.** (2) tiene: 9,3% e 8,3%. (3) cede sui miniboss di circa
+  quattro punti (65,9% e 65,7% contro il 70, oltre il margine di 2,5); normali, boss e mazzo vuoto
+  tengono. (1) cede di 8–14 punti sulla seconda isola e di 22–25 sulla terza: i miniboss da 60,5
+  a 72,8 e 82,5 (seconda lettura 71,6 e 85,7), i boss da 59,7 a 73,8 e 83,5 (57,4, 65,8 e 82,0).
+- **Il rinforzo, anche al massimo, sposta poco.** A 450 run, con sei carte dalla seconda isola e
+  le leggendarie prima, miniboss e boss della terza isola restavano fra il 90 e il 94%: i mazzi
+  dei campioni hanno già Tamburo, Esca e tre o quattro dei sei rari, e le liste finiscono presto.
+  L'ordine da solo sposta meno del margine (450 run: miniboss 61,1 / 75,2 / 89,6, boss 64,4 /
+  79,0 / 91,0, run vinte 13,6%).
+- **I tipi contro di te sono la leva che sposta di più**: con l'ordine dei più duri riportano le
+  run vinte al 10%. Ma la seconda isola resta sopra la prima, e la terza è sempre la più facile.
+- **Il perché, misurato.** Una sonda fuori dal repo (300 run del giocatore semplice) conta cosa
+  porta il giocatore quando arriva a un miniboss o a un boss: sulla prima isola 1,3 ninnoli, 0,3
+  carte potenziate e 3,8 stelle; sulla seconda 4,9, 0,8 e 8,8; sulla terza 8,3, 2,0 e 11,9. Sono
+  PV e danni in più su molte creature in ogni duello. Uno sfidante può solo cambiare carte del suo
+  mazzo, e molte delle carte forti del gioco sono già nei mazzi dei campioni. In più, alla
+  terza isola arrivano solo le run che hanno vinto le prime due.
+
+**Cosa servirebbe per (1)**, e tocca a te:
+- *una leva sullo sfidante che non sia una carta*: PV o danni in più per gli sfidanti della 2ª e
+  della 3ª isola, cioè modifiche dal loro lato come quelle del giocatore. È il meccanismo delle
+  Quote (fase 6), e cambia i numeri del duello per lo sfidante, quindi non stava dentro E2;
+- *un giocatore che cresce meno*: ninnoli e offerte meno generosi dopo la prima isola (per esempio
+  meno ninnoli fra i premi). Sono numeri della run, ma non erano fra le leve di E2;
+- *oppure scegliere quale cede*: con la taratura del passo B cedono (1), di 13–23 punti sulla
+  seconda isola e di 25–33 sulla terza, e (2), di 2–3,5 punti sopra il 12%; (3) tiene, coi
+  miniboss sul bordo. Con «tutto al massimo» tiene (2), (3) cede di quattro punti sui miniboss e
+  (1) di 8–14 punti sulla seconda isola e di 22–25 sulla terza.
+
+Nel codice non c'è niente di E2: le prove sono girate su copie della cartella, fuori dal repo. Se
+scegli una strada, l'ordine dei più duri e i tipi contro di te sono pronti da scrivere per
+davvero, con i loro test.
+
+**Le verifiche dopo E1.** I test sono 682, in 29,8 s (E1 cambia la lettura dello script, non il
+gioco, e non tocca i test). `tsc` è pulito, e anche la build. `git diff main -- src/dati src/motore` è
+vuoto, e così quello sul duello, su `src/carte/numeri.ts` e su `src/avventura/avversari.ts`. Le
+tre impronte senza modifiche danno gli stessi hash di main, gli stessi del passo B: `impronta.mjs`
+(200 duelli `9d1dad2c…`/`dfee2064…`, 1000 `aa1a04fc…`/`3e7ca38f…`), `impronta-rev2.mjs` e
+`impronta-rev3.mjs` (300 duelli `6be1dbd3…`, 1000 `ae531d4c…`, 40 al livello 3 pieno
+`ef270eeb…`; le sonde `56613671…`, `c79c6893…`, `d1e5f17c…` e `a1d95f51…`, `0f69186a…`,
+`9737fe10…`).
+
 ### Cosa resta aperto
 
-- **Le decisioni del passo B, tue.** I duelli normali al 90% non si raggiungono con le leve del
-  passo (84%), e i miniboss stanno sul bordo della banda (70,5%): le strade possibili sono in «Le
-  soglie che non tengono». Poi la curva al contrario, cioè se alzare `RINFORZO_PER_ISOLA` perché
-  la terza isola non sia la più facile; e se tenere i quattro rari nel mazzo modesto, che il §8.1
-  voleva «fra i più semplici». Lo script rifà ogni misura in due minuti: `node
-  scripts/misure-scalata.ts`, e `confronto` per i due giocatori.
+- **E2, la curva degli sfidanti, tua.** Con la soglia dei normali dalla seconda isola (E1) i
+  normali tengono; i miniboss restano sul bordo della banda (71,7% e 69,3% nelle due letture), e la
+  curva è al contrario: sulla terza isola miniboss e boss si vincono 25–33 punti più che sulla
+  prima. I tre obiettivi di E2 non stanno insieme: le misure, quale cede e di quanto, e cosa
+  servirebbe (una leva sullo sfidante che non sia una carta, o un giocatore che cresce meno) sono
+  in «Le decisioni dell'utente dopo il passo B». Resta da decidere anche se tenere i quattro rari
+  nel mazzo modesto, che il §8.1 voleva «fra i più semplici». Lo script rifà ogni misura in due
+  minuti: `node scripts/misure-scalata.ts`, e `confronto` per i due giocatori.
 - **Chi sceglie bene.** Il giocatore a tabella fissa non fa meglio di quello semplice. Se il «chi
   sceglie bene fa di più» del §9 va misurato, serve un giocatore che impara cosa fa vincere l'IA.
 - **Il passo C, a video.**
