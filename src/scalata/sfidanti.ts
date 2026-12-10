@@ -13,7 +13,7 @@ import { RINFORZO_PER_ISOLA } from "./numeri.ts";
  * mazzi, livelli e piani: i membri delle palestre nei duelli normali, i sei maestri come miniboss,
  * i tre campioni e Nico come boss. Si rimescolano a ogni run, e boss e miniboss non si ripetono
  * nella stessa run. A ogni isola dopo la prima hanno mazzi più forti (`rinforza`); le regole per
- * loro non cambiano: quelle sono le Quote (fase 6).
+ * loro le cambiano le Quote (`quote.ts`), dalla run e non da qui.
  */
 
 export type Ruolo = "membro" | "miniboss" | "boss";
@@ -31,6 +31,11 @@ export interface Sfidante {
   rinforzo: number;
   /** Il miniboss che torna una seconda volta nella stessa run, con un mazzo diverso. */
   variante?: true;
+  /**
+   * I ninnoli del boss dalla Quota 7 (`quote.ts`), che diventano le modifiche del suo lato. Assente
+   * sotto la Quota 7 e per membri e miniboss: lo sfidante della fase 5 resta quello di prima.
+   */
+  ninnoli?: string[];
 }
 
 /**

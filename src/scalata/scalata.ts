@@ -4,6 +4,7 @@ import { dai, type Partita } from "../avventura/partita.ts";
 import type { SerieBusta } from "../carte/buste.ts";
 import { casuale } from "../motore/casuale.ts";
 import { basiDellAlbum } from "./mazzo.ts";
+import { quotaApertaDopo } from "./quote.ts";
 import { conchiglieDellaRun, nuovaRun, runValida, type Run } from "./run.ts";
 import { BOSS } from "./sfidanti.ts";
 
@@ -33,21 +34,22 @@ export function compagniPossibili(p: Pick<Partita, "collezione">): string[] {
 }
 
 /**
- * Comincia una run col compagno `compagno`. Il seme della run esce dal dado della partita, come
- * quello di ogni duello: una partita salvata e ricaricata comincia la stessa run. Lancia se la
- * Scalata è chiusa, se c'è ancora una run (in corso, o finita e non riscossa: il messaggio dice
- * quale delle due, perché la cosa da fare è diversa) o se il compagno non è una base della
- * collezione.
+ * Comincia una run col compagno `compagno` alla Quota `quota` (0 se non si dice). Il seme della
+ * run esce dal dado della partita, come quello di ogni duello: una partita salvata e ricaricata
+ * comincia la stessa run. Lancia se la Scalata è chiusa, se c'è ancora una run (in corso, o finita
+ * e non riscossa: il messaggio dice quale delle due, perché la cosa da fare è diversa), se la
+ * Quota non è ancora aperta (`quotaAperta`) o se il compagno non è una base della collezione.
  */
-export function iniziaScalata(p0: Partita, compagno: string): Partita {
+export function iniziaScalata(p0: Partita, compagno: string, quota = 0): Partita {
   const aperta = scalataAperta(p0);
   if (!aperta.si) throw new Error(aperta.perche);
   if (p0.scalata?.fase.f === "fine") throw new Error("La Scalata di prima è finita: riscuotila prima di cominciarne un'altra.");
   if (p0.scalata) throw new Error("Una Scalata è già in corso.");
+  if (!Number.isInteger(quota) || quota < 0 || quota > p0.quotaAperta) throw new Error(`La Quota ${quota} non è aperta: puoi scegliere fino alla ${p0.quotaAperta}.`);
   const p = structuredClone(p0);
   const seme = Math.floor(casuale(p) * 2 ** 31);
   const album = Object.keys(p.collezione).filter((id) => p.collezione[id] > 0);
-  p.scalata = nuovaRun(album, compagno, seme);
+  p.scalata = nuovaRun(album, compagno, seme, quota);
   return p;
 }
 
@@ -72,7 +74,8 @@ export function bustaDellaVittoria(p: Pick<Partita, "sigilli" | "storia">): Seri
 /**
  * Chiude una run finita: le Conchiglie e, se l'hai vinta, la busta (`bustaDellaVittoria`), che va
  * fra quelle da aprire dalla Bottega (`dai`): `busta` lo dice a chi mostra il riepilogo, non va
- * aperta di nuovo. Poi la Scalata è libera per un'altra run. Lancia se la run non è finita.
+ * aperta di nuovo. Vinta, apre anche la Quota dopo (`quotaApertaDopo`). Poi la Scalata è libera
+ * per un'altra run. Lancia se la run non è finita.
  */
 export function riscuotiScalata(p0: Partita): { partita: Partita; conchiglie: number; busta: SerieBusta | null } {
   const r = p0.scalata;
@@ -80,6 +83,7 @@ export function riscuotiScalata(p0: Partita): { partita: Partita; conchiglie: nu
   const { conchiglie, vinta } = r.fase;
   const busta = vinta ? bustaDellaVittoria(p0) : null;
   const p = dai(p0, { conchiglie, buste: busta ? [busta] : [] });
+  p.quotaAperta = quotaApertaDopo(p0.quotaAperta, r.quota, vinta);
   p.scalata = null;
   return { partita: p, conchiglie, busta };
 }

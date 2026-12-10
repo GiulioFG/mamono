@@ -59,7 +59,8 @@ export function potenziabile(id: string): boolean {
  * Le modifiche del tuo lato in un duello della run. Le stelle valgono per la carta anche se è
  * uscita dal mazzo e ci è tornata (sono della creatura, non del posto); il potenziamento no: chi
  * sostituisce una carta potenziata lo perde, e lo toglie dalla run chi la sostituisce
- * (`run.ts`). Gli sfidanti alla Quota 0 hanno modifiche vuote.
+ * (`run.ts`). Le modifiche degli sfidanti le fanno le Quote (`modificheSfidante` in `quote.ts`):
+ * alla Quota 0 sono vuote.
  */
 export function modificheDi(e: Equipaggiamento): Modifiche {
   const m: Modifiche = {};
@@ -94,9 +95,12 @@ export function stelleDelDuello(registro: readonly Voce[], lato: Lato = 0): Reco
   return stelle;
 }
 
-/** Le stelle di prima più quelle nuove, al più `STELLE_MASSIME` per carta. Una tabella nuova. */
-export function aggiungiStelle(prima: Record<string, number>, nuove: Record<string, number>): Record<string, number> {
+/**
+ * Le stelle di prima più quelle nuove, al più `massimo` per carta: `STELLE_MASSIME`, o meno dalla
+ * Quota 9 (`quote.ts`). Una tabella nuova.
+ */
+export function aggiungiStelle(prima: Record<string, number>, nuove: Record<string, number>, massimo = STELLE_MASSIME): Record<string, number> {
   const dopo = { ...prima };
-  for (const [id, n] of Object.entries(nuove)) dopo[id] = Math.min(STELLE_MASSIME, (dopo[id] ?? 0) + n);
+  for (const [id, n] of Object.entries(nuove)) dopo[id] = Math.min(massimo, (dopo[id] ?? 0) + n);
   return dopo;
 }

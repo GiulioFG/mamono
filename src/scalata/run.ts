@@ -4,7 +4,7 @@ import { FORME, RISVEGLIATE } from "../carte/forme.ts";
 import { problemiMazzo } from "../carte/mazzi.ts";
 import { nuovoDuello, type InGioco, type StatoDuello } from "../duello/regole.ts";
 import { casuale, intero, mescola, type ConSeme } from "../motore/casuale.ts";
-import { generaMappa, problemaIsola, type Isola, type TipoTappa } from "./mappa.ts";
+import { generaMappa, minibossDellIsola, problemaIsola, type Isola, type TipoTappa } from "./mappa.ts";
 import { carteOfferibili, mazzoDelCompagno, problemaSostituzione, sostituisci } from "./mazzo.ts";
 import { aggiungiStelle, modificheDi, potenziabile, stelleDelDuello } from "./modifiche.ts";
 import { eNinnolo, NINNOLI, ninnolo } from "./ninnoli.ts";
@@ -17,9 +17,11 @@ import {
   PERLE_AZZARDO,
   PERLE_RIPIEGO,
   PREZZI_MERCANTE,
+  NINNOLI_DEI_BOSS,
+  QUOTA_MASSIMA,
   RIGHE_PER_ISOLA,
-  STELLE_MASSIME,
 } from "./numeri.ts";
+import { modificheSfidante, ninnoliDeiBoss, regoleDellaQuota } from "./quote.ts";
 import { BOSS, MEMBRI, ordiniDellaRun, sfidante, type Ordini, type Ruolo, type Sfidante } from "./sfidanti.ts";
 
 /**
@@ -113,7 +115,10 @@ export interface Duellato {
 
 export interface Run extends ConSeme {
   versione: typeof VERSIONE_RUN;
-  /** La Quota della run: 0 fino alla fase 6, che aggiunge le altre (brief §8.2). */
+  /**
+   * La Quota della run (brief §8.2, `quote.ts`), da 0 a `QUOTA_MASSIMA`, scelta all'inizio e fissa
+   * fino alla fine. La Quota 0 è la Scalata della fase 5; una run salvata allora ha già 0.
+   */
   quota: number;
   /** Le carte della tua collezione all'inizio della run: da qui vengono le offerte di carte. */
   album: string[];
@@ -138,6 +143,11 @@ export interface Run extends ConSeme {
   patto?: true;
   /** L'azzardo della sorpresa: il prossimo sfidante ha il rinforzo di un'isola in più. */
   azzardo?: true;
+  /**
+   * Dalla Quota 7: i ninnoli del boss di ogni isola, decisi all'inizio (`ninnoliDeiBoss` in
+   * `quote.ts`). Assente sotto la Quota 7, come in ogni run della fase 5.
+   */
+  ninnoliDeiBoss?: string[][];
   fase: Fase;
   diario: Duellato[];
 }
@@ -151,18 +161,24 @@ function copia(r: Run): Run {
 }
 
 /**
- * Una run nuova col compagno `compagno` (una base di `album`), dal seme `seme`. Il caso della run
- * fa nell'ordine: il mazzo del compagno, la mappa, l'ordine di boss, miniboss e membri.
+ * Una run nuova col compagno `compagno` (una base di `album`), dal seme `seme`, alla Quota `quota`
+ * (0 se non si dice: la Scalata della fase 5). Il caso della run fa nell'ordine: il mazzo del
+ * compagno, la mappa, l'ordine di boss, miniboss e membri e, dalla Quota 7, i ninnoli dei boss.
+ * Alla Quota 0 è la run di prima, dallo stesso seme; dalla Quota 4 cambia la mappa, quindi da lì
+ * in poi lo stesso seme non dà più la stessa run che dà alla Quota 0. Lancia per una Quota che non
+ * c'è (`regoleDellaQuota`).
  */
-export function nuovaRun(album: readonly string[], compagno: string, seme: number): Run {
+export function nuovaRun(album: readonly string[], compagno: string, seme: number, quota = 0): Run {
+  const regole = regoleDellaQuota(quota);
   const caso: ConSeme = { seme };
   const mazzo = mazzoDelCompagno(album, compagno, caso);
-  const isole = generaMappa(caso);
+  const isole = generaMappa(caso, { minibossPerIsola: regole.minibossPerIsola });
   const ordini = ordiniDellaRun(caso, ISOLE);
+  const deiBoss = ninnoliDeiBoss(caso, regole, ISOLE);
   return {
     versione: VERSIONE_RUN,
     seme: caso.seme,
-    quota: 0,
+    quota,
     album: [...album],
     compagno,
     baseCercata: compagno,
@@ -176,6 +192,7 @@ export function nuovaRun(album: readonly string[], compagno: string, seme: numbe
     minibossIncontrati: 0,
     membriIncontrati: 0,
     dove: { isola: 0, riga: -1, tappa: 0 },
+    ...(deiBoss ? { ninnoliDeiBoss: deiBoss } : {}),
     fase: { f: "mappa" },
     diario: [],
   };
@@ -244,32 +261,39 @@ export function scegliTappa(r0: Run, k: number): Run {
 /**
  * Lo sfidante del prossimo duello col ruolo `ruolo`, preso dagli ordini della run, col rinforzo
  * dell'isola (più uno con l'azzardo, che si consuma qui). Il miniboss oltre il sesto torna col
- * mazzo diverso, che sceglie il caso della run.
+ * mazzo diverso, che sceglie il caso della run. Poi la Quota: dalla 6 tutti al livello 3, dalla 7
+ * il boss coi suoi ninnoli.
  */
 function prossimoSfidante(r: Run, ruolo: Ruolo): Sfidante {
   const gradino = r.dove.isola + (r.azzardo ? 1 : 0);
   delete r.azzardo;
-  if (ruolo === "boss") return sfidante(r.ordini.boss[r.dove.isola], "boss", gradino);
-  if (ruolo === "miniboss") {
+  let sf: Sfidante;
+  if (ruolo === "boss") {
+    sf = sfidante(r.ordini.boss[r.dove.isola], "boss", gradino);
+    const suoi = r.ninnoliDeiBoss?.[r.dove.isola];
+    if (suoi?.length) sf.ninnoli = [...suoi];
+  } else if (ruolo === "miniboss") {
     const n = r.minibossIncontrati++;
     const id = r.ordini.miniboss[n % r.ordini.miniboss.length];
-    return sfidante(id, "miniboss", gradino, n >= r.ordini.miniboss.length ? r : undefined);
-  }
-  const id = r.ordini.membri[r.membriIncontrati++ % r.ordini.membri.length];
-  return sfidante(id, "membro", gradino);
+    sf = sfidante(id, "miniboss", gradino, n >= r.ordini.miniboss.length ? r : undefined);
+  } else sf = sfidante(r.ordini.membri[r.membriIncontrati++ % r.ordini.membri.length], "membro", gradino);
+  const livello = regoleDellaQuota(r.quota).livelloSfidanti;
+  if (livello) sf.livello = livello;
+  return sf;
 }
 
 /**
- * Il duello con `sf`: il tuo mazzo con le tue modifiche, il suo senza (alla Quota 0 le regole
- * per gli sfidanti non cambiano). Il seme esce dal caso della run. La preparazione la fanno, come
- * nell'avventura, chi gioca e l'IA dello sfidante (`preparaIA` al suo livello).
+ * Il duello con `sf`: il tuo mazzo con le tue modifiche, il suo con quelle della Quota
+ * (`modificheSfidante`: vuote alla Quota 0, come nella fase 5). Il seme esce dal caso della run.
+ * La preparazione la fanno, come nell'avventura, chi gioca e l'IA dello sfidante (`preparaIA` al
+ * suo livello).
  */
 function duelloCon(r: Run, sf: Sfidante): StatoDuello {
   return nuovoDuello({
     seme: Math.floor(casuale(r) * 2 ** 31),
     mazzi: [[...r.mazzo], [...sf.mazzo]],
     nomi: ["Tu", sf.nome],
-    modifiche: [modificheDi(r), {}],
+    modifiche: [modificheDi(r), modificheSfidante(sf, regoleDellaQuota(r.quota))],
   });
 }
 
@@ -323,7 +347,7 @@ export function chiudiDuello(r0: Run): Run {
   }
   if (esito === "perso") return finisci(r, false);
   r.perle += perle;
-  r.stelle = aggiungiStelle(r.stelle, stelle);
+  r.stelle = aggiungiStelle(r.stelle, stelle, regoleDellaQuota(r.quota).stelleMassime);
   if (sf.ruolo === "boss" && r.dove.isola === ISOLE - 1) return finisci(r, true);
   r.fase = { f: "offerte", offerte: offerteDopo(r, sf.ruolo) };
   return r;
@@ -396,19 +420,22 @@ function offerta(r: Run, g: Genere, meglio: boolean, gia: Set<string>): Offerta 
  * - dopo un duello normale una carta, un potenziamento e la terza a caso fra le due, e nessun
  *   ninnolo: decisione E3 del 10/12/2026 (brief §16). Con un ninnolo comune a ogni duello normale
  *   il giocatore automatico arrivava alla terza isola con otto ninnoli, e la terza isola era la più
- *   facile; i ninnoli adesso vengono da miniboss, boss, mercante e sorprese;
+ *   facile; i ninnoli adesso vengono da miniboss, boss, mercante e sorprese. Dalla Quota 2 le
+ *   offerte sono `offerteDopoDuello` (2: la carta e il potenziamento, senza la terza, che quindi
+ *   non consuma il caso);
  * - dopo il miniboss carte o ninnoli migliori (carte non comuni e rare, ninnoli rari);
  * - dopo il boss tre ninnoli rari: il boss dà un ninnolo raro.
  * Mai la stessa offerta due volte nella stessa scelta: quando non resta niente da offrire, le
  * perle del ripiego compaiono una volta sola, e la scelta ha meno di tre offerte.
  */
 function offerteDopo(r: Run, ruolo: Ruolo): Offerta[] {
+  const dopoUnDuello = regoleDellaQuota(r.quota).offerteDopoDuello;
   const generi: Genere[] =
     ruolo === "boss"
       ? Array.from({ length: OFFERTE_PER_SCELTA }, () => "ninnolo")
       : ruolo === "miniboss"
         ? Array.from({ length: OFFERTE_PER_SCELTA }, (_, k): Genere => (k === 0 ? "carta" : k === 1 ? "ninnolo" : casuale(r) < 0.5 ? "carta" : "ninnolo"))
-        : Array.from({ length: OFFERTE_PER_SCELTA }, (_, k): Genere => (k === 0 ? "carta" : k === 1 ? "potenziamento" : casuale(r) < 0.5 ? "carta" : "potenziamento"));
+        : Array.from({ length: dopoUnDuello }, (_, k): Genere => (k === 0 ? "carta" : k === 1 ? "potenziamento" : casuale(r) < 0.5 ? "carta" : "potenziamento"));
   const gia = new Set<string>();
   const offerte: Offerta[] = [];
   for (const g of generi) {
@@ -464,11 +491,15 @@ export function scegliOfferta(r0: Run, k: number, esce?: string): Run {
 
 // ── Il mercante ────────────────────────────────────────────────────────────────────────────────
 
-/** Il prezzo di una merce in perle (`PREZZI_MERCANTE`). */
-export function prezzo(o: Merce["offerta"]): number {
-  if (o.o === "carta") return PREZZI_MERCANTE.carta[carta(o.carta).rarita];
-  if (o.o === "potenziamento") return PREZZI_MERCANTE.potenziamento;
-  return PREZZI_MERCANTE.ninnolo[ninnolo(o.ninnolo).rarita];
+/**
+ * Il prezzo di una merce in perle (`PREZZI_MERCANTE`) alla Quota `quota`: dalla 5 la metà in più,
+ * arrotondato per eccesso a 5 perle (`RINCARO_MERCANTE`). I prezzi di `PREZZI_MERCANTE` sono già
+ * multipli di 5, quindi sotto la Quota 5 restano quelli.
+ */
+export function prezzo(o: Merce["offerta"], quota = 0): number {
+  const pieno =
+    o.o === "carta" ? PREZZI_MERCANTE.carta[carta(o.carta).rarita] : o.o === "potenziamento" ? PREZZI_MERCANTE.potenziamento : PREZZI_MERCANTE.ninnolo[ninnolo(o.ninnolo).rarita];
+  return Math.ceil((pieno * regoleDellaQuota(quota).rincaro) / 5) * 5;
 }
 
 /**
@@ -479,7 +510,7 @@ export function prezzo(o: Merce["offerta"]): number {
  */
 function bancoDelMercante(r: Run): Merce[] {
   const banco: Merce[] = [];
-  const metti = (o: Merce["offerta"]) => banco.push({ offerta: o, prezzo: prezzo(o) });
+  const metti = (o: Merce["offerta"]) => banco.push({ offerta: o, prezzo: prezzo(o, r.quota) });
   for (const id of mescola(r, carteOfferibili(r.album, r.mazzo)).slice(0, BANCO_MERCANTE.carte)) metti({ o: "carta", carta: id });
   const daPotenziare = r.mazzo.filter((id) => !r.potenziate.includes(id) && potenziabile(id));
   for (const id of mescola(r, daPotenziare).slice(0, BANCO_MERCANTE.potenziamenti)) metti({ o: "potenziamento", carta: id });
@@ -531,26 +562,28 @@ export function esciDalMercante(r0: Run): Run {
 // ── Le sorprese ────────────────────────────────────────────────────────────────────────────────
 
 /**
- * Quanti miniboss la run incontrerà ancora sulla mappa da dove sei: uno per ogni isola dopo questa,
- * e uno in questa se il miniboss è ancora davanti. Ogni percorso ne incontra uno per isola
- * (`problemaIsola`), quindi basta guardare se una tappa raggiungibile da qui lo è.
+ * Quanti miniboss la run incontrerà ancora sulla mappa da dove sei, al più: quelli delle isole dopo
+ * questa e quelli di questa ancora davanti. Ogni percorso ne incontra lo stesso numero per isola
+ * (`problemaIsola`: uno, due dalla Quota 4), quindi il più lungo dei percorsi da qui dice quanti.
+ * Fino alla fase 5 era un sì o un no per isola, perché il miniboss era uno: il conto è lo stesso.
  */
 function minibossAvanti(r: Run): number {
   const { isola, riga, tappa } = r.dove;
-  const dopo = ISOLE - 1 - isola;
+  let dopo = 0;
+  for (let i = isola + 1; i < r.isole.length; i++) dopo += minibossDellIsola(r.isole[i]).massimo;
   if (riga === RIGHE_PER_ISOLA) return dopo;
   const righe = r.isole[isola].righe;
-  const avanti = (rr: number, k: number): boolean =>
-    righe[rr][k].tipo === "miniboss" || (rr + 1 < righe.length && righe[rr][k].verso.some((j) => avanti(rr + 1, j)));
-  const qui = riga === -1 ? righe[0].some((_, k) => avanti(0, k)) : riga + 1 < righe.length && righe[riga][tappa].verso.some((j) => avanti(riga + 1, j));
-  return dopo + (qui ? 1 : 0);
+  const avanti = (rr: number, k: number): number => (righe[rr][k].tipo === "miniboss" ? 1 : 0) + (rr + 1 < righe.length ? Math.max(...righe[rr][k].verso.map((j) => avanti(rr + 1, j))) : 0);
+  const qui = riga === -1 ? Math.max(...righe[0].map((_, k) => avanti(0, k))) : riga + 1 < righe.length ? Math.max(...righe[riga][tappa].verso.map((j) => avanti(riga + 1, j))) : 0;
+  return dopo + qui;
 }
 
 /**
  * La sorpresa della tappa, fra quelle che si possono offrire adesso: il patto se c'è un ninnolo da
  * dare (un raro, se ne restano) e se un miniboss in più non costringe a ripeterne uno (i tre della
  * mappa, quelli già fatti e il patto non superano i sei maestri); il baratto se hai almeno un
- * ninnolo, comune o raro, e resta un raro che non hai; l'azzardo sempre.
+ * ninnolo, comune o raro, e resta un raro che non hai; l'azzardo sempre. Dalla Quota 4 i miniboss
+ * della mappa sono sei, quindi il patto non esce più: il settimo sarebbe una ripetizione (D1).
  *
  * Il baratto voleva un ninnolo comune: con E3 i comuni non arrivano più dopo i duelli normali, e
  * il baratto quasi spariva (revisione del passo B, M1). Decisione dell'utente: si lascia un
@@ -633,9 +666,9 @@ function naturale(n: unknown): n is number {
 /**
  * Un'isola che le mosse possono percorrere: tre righe di tappe di un tipo noto, collegamenti che
  * portano a tappe della riga dopo (mai a vuoto prima dell'ultima riga, che porta al boss), e le
- * regole della mappa (`problemaIsola`).
+ * regole della mappa (`problemaIsola`), coi miniboss per percorso della Quota della run.
  */
-function isolaValida(x: unknown): boolean {
+function isolaValida(x: unknown, minibossPerIsola: number): boolean {
   const righe = (x as Partial<Isola> | null)?.righe;
   if (!Array.isArray(righe) || righe.length !== RIGHE_PER_ISOLA) return false;
   if (!righe.every((riga) => Array.isArray(riga) && riga.length > 0)) return false;
@@ -648,7 +681,7 @@ function isolaValida(x: unknown): boolean {
       if (!t.verso.every((k) => Number.isInteger(k) && k >= 0 && k < larghezzaDopo)) return false;
     }
   }
-  return problemaIsola(x as Isola) === null;
+  return problemaIsola(x as Isola, minibossPerIsola) === null;
 }
 
 /** Gli ordini degli sfidanti: boss diversi fra quelli possibili, e tutti i maestri e i membri. */
@@ -667,7 +700,18 @@ function ordiniValidi(o: Partial<Ordini> | undefined): boolean {
   );
 }
 
-/** Uno sfidante salvato con la run: uno dell'avventura, con un mazzo che si può giocare. */
+/**
+ * Un elenco di ninnoli che esistono, senza doppioni: quelli della run, quelli dei boss, quelli di
+ * uno sfidante.
+ */
+function sonoNinnoli(v: unknown): v is string[] {
+  return Array.isArray(v) && v.every(eNinnolo) && new Set(v).size === v.length;
+}
+
+/**
+ * Uno sfidante salvato con la run: uno dell'avventura, con un mazzo che si può giocare e, se ne
+ * ha, ninnoli che esistono (quelli del boss dalla Quota 7).
+ */
 function sfidanteValido(sf: Partial<Sfidante> | undefined): boolean {
   return (
     !!sf &&
@@ -679,8 +723,22 @@ function sfidanteValido(sf: Partial<Sfidante> | undefined): boolean {
     typeof sf.piano === "string" &&
     sonoCarte(sf.mazzo) &&
     problemiMazzo(sf.mazzo).length === 0 &&
-    naturale(sf.rinforzo)
+    naturale(sf.rinforzo) &&
+    (sf.ninnoli === undefined || sonoNinnoli(sf.ninnoli))
   );
+}
+
+/**
+ * I ninnoli dei boss come li dà `ninnoliDeiBoss` alla Quota della run: assenti sotto la Quota 7, e
+ * dalla 7 uno per boss (due per l'ultimo dalla 10), presi da `NINNOLI_DEI_BOSS` senza ripeterne.
+ */
+function ninnoliDeiBossValidi(r: Run, regole: ReturnType<typeof regoleDellaQuota>): boolean {
+  const v = r.ninnoliDeiBoss as unknown;
+  if (!regole.ninnoliDelBoss && !regole.ninnoliDelBossFinale) return v === undefined;
+  if (!Array.isArray(v) || v.length !== ISOLE) return false;
+  const quanti = (i: number) => (i === ISOLE - 1 ? regole.ninnoliDelBossFinale : regole.ninnoliDelBoss);
+  if (!v.every((suoi, i) => sonoNinnoli(suoi) && suoi.length === quanti(i) && suoi.every((id) => NINNOLI_DEI_BOSS.includes(id)))) return false;
+  return sonoNinnoli(v.flat());
 }
 
 /**
@@ -842,18 +900,21 @@ function problemaRun(x: unknown): string | null {
   if (!x || typeof x !== "object") return "non è una run";
   const r = x as Run;
   if (r.versione !== VERSIONE_RUN) return "versione";
-  if (!Number.isFinite(r.seme) || !naturale(r.quota) || !naturale(r.perle)) return "numeri";
+  if (!Number.isFinite(r.seme) || !naturale(r.perle)) return "numeri";
+  if (!naturale(r.quota) || r.quota > QUOTA_MASSIMA) return "quota";
+  const regole = regoleDellaQuota(r.quota);
   if (!sonoCarte(r.album) || !sonoCarte(r.mazzo) || problemiMazzo(r.mazzo).length) return "mazzo";
   if (typeof r.compagno !== "string" || !r.mazzo.includes(r.compagno) || !eBase(r.compagno)) return "compagno";
   if (typeof r.baseCercata !== "string" || !r.mazzo.includes(r.baseCercata) || !eBase(r.baseCercata)) return "base cercata";
   if (!sonoCarte(r.potenziate) || new Set(r.potenziate).size !== r.potenziate.length) return "potenziate";
   if (!r.potenziate.every((id) => r.mazzo.includes(id) && potenziabile(id))) return "potenziate";
-  if (!Array.isArray(r.ninnoli) || !r.ninnoli.every(eNinnolo) || new Set(r.ninnoli).size !== r.ninnoli.length) return "ninnoli";
+  if (!sonoNinnoli(r.ninnoli)) return "ninnoli";
   const stelle = r.stelle as unknown;
   if (!stelle || typeof stelle !== "object" || Array.isArray(stelle)) return "stelle";
-  if (!Object.entries(stelle).every(([id, n]) => Object.hasOwn(CARTE, id) && naturale(n) && n <= STELLE_MASSIME)) return "stelle";
-  if (!Array.isArray(r.isole) || r.isole.length !== ISOLE || !r.isole.every(isolaValida)) return "isole";
+  if (!Object.entries(stelle).every(([id, n]) => Object.hasOwn(CARTE, id) && naturale(n) && n <= regole.stelleMassime)) return "stelle";
+  if (!Array.isArray(r.isole) || r.isole.length !== ISOLE || !r.isole.every((i) => isolaValida(i, regole.minibossPerIsola))) return "isole";
   if (!ordiniValidi(r.ordini)) return "ordini";
+  if (!ninnoliDeiBossValidi(r, regole)) return "ninnoli dei boss";
   if (!naturale(r.minibossIncontrati) || !naturale(r.membriIncontrati)) return "incontri";
   const dove = r.dove as Partial<Posizione> | undefined;
   if (!dove || typeof dove !== "object" || !naturale(dove.isola) || dove.isola >= ISOLE) return "posizione";

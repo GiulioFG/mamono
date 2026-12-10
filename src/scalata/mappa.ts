@@ -112,15 +112,23 @@ function sosta(caso: ConSeme, sorpresa: boolean): TipoTappa {
  * Prima i tipi si tiravano tappa per tappa, metà duelli e metà soste: la mappa si rigenerava
  * centinaia di volte prima di stare fra 8 e 10 (3,3 ms a mappa, misurato su 2000 semi). Fino al
  * 10/12 il miniboss era una tappa sola, al posto di un duello, e un percorso poteva evitarlo.
+ *
+ * Con `minibossPerIsola` 2 (Quota 4) anche la riga dei duelli è del miniboss: il miniboss in più
+ * prende il posto del duello normale, come quello del patto, e le battaglie restano fra 8 e 10
+ * (9 o 10: i duelli normali vengono solo dalle tappe fuori posto della riga di sosta). La sosta
+ * prima di quella riga può essere una sorpresa, che lì porta a un miniboss. A 1 l'isola esce dal
+ * caso come nella fase 5, tappa per tappa.
  */
-function isolaACaso(caso: ConSeme, prima: boolean): Isola {
+function isolaACaso(caso: ConSeme, prima: boolean, minibossPerIsola: number): Isola {
   const misure = Array.from({ length: RIGHE_PER_ISOLA }, () => 2 + intero(caso, 2));
   // I ruoli delle righe: nella prima isola i duelli stanno davanti, il resto a caso.
   const ruoli = prima ? ["duelli", ...mescola(caso, ["miniboss", "sosta"])] : mescola(caso, ["miniboss", "sosta", "duelli"]);
   const rigaDuelli = ruoli.indexOf("duelli");
+  // Dalla Quota 4 la riga dei duelli è una seconda riga del miniboss, senza tappe fuori posto.
+  const delMiniboss = (r: number) => ruoli[r] === "miniboss" || (minibossPerIsola > 1 && r === rigaDuelli);
   const righe: Tappa[][] = misure.map((n, r) =>
     Array.from({ length: n }, (): Tappa => {
-      if (ruoli[r] === "miniboss") return { tipo: "miniboss", verso: [] };
+      if (delMiniboss(r)) return { tipo: "miniboss", verso: [] };
       const fuori = !(prima && r === 0) && casuale(caso) < FUORI_POSTO;
       const diSosta = (ruoli[r] === "sosta") !== fuori;
       return { tipo: diSosta ? sosta(caso, r + 1 === rigaDuelli) : "duello", verso: [] };
@@ -141,17 +149,23 @@ function isolaACaso(caso: ConSeme, prima: boolean): Isola {
  * - una sorpresa non sta nell'ultima riga e porta solo a duelli normali: il suo prezzo («il
  *   prossimo duello è col miniboss», «il prossimo sfidante è più forte») cade sulla tappa dopo, e
  *   deve essere un duello che si può rendere più duro, non il boss o il mercante.
+ *
+ * Dalla Quota 4 (`minibossPerIsola` 2) i miniboss su ogni percorso sono due, e la sorpresa può
+ * portare anche a un miniboss: di duelli normali non ce ne sono quasi più, e il patto a quella
+ * Quota non esce (i sei maestri sono già tutti sulla mappa: `sorpresaACaso` in `run.ts`), quindi
+ * il prezzo che cade sulla tappa dopo è solo quello dell'azzardo, che vale anche per un miniboss.
  */
-export function problemaIsola(isola: Isola): string | null {
+export function problemaIsola(isola: Isola, minibossPerIsola = 1): string | null {
   const tappe = isola.righe.flat();
   const miniboss = minibossDellIsola(isola);
-  if (miniboss.minimo !== 1 || miniboss.massimo !== 1) return "un miniboss su ogni percorso, uno solo";
+  if (miniboss.minimo !== minibossPerIsola || miniboss.massimo !== minibossPerIsola) return `${minibossPerIsola} miniboss su ogni percorso, né più né meno`;
+  const dopoUnaSorpresa = minibossPerIsola > 1 ? eDuello : (t: TipoTappa) => t === "duello";
   if (!tappe.some((t) => t.tipo === "mercante" || t.tipo === "sorpresa")) return "niente da scegliere";
   for (let r = 0; r < isola.righe.length; r++) {
     for (const t of isola.righe[r]) {
       if (t.tipo !== "sorpresa") continue;
       if (r === isola.righe.length - 1) return "sorpresa prima del boss";
-      if (t.verso.some((k) => isola.righe[r + 1][k].tipo !== "duello")) return "sorpresa senza un duello dopo";
+      if (t.verso.some((k) => !dopoUnaSorpresa(isola.righe[r + 1][k].tipo))) return "sorpresa senza un duello dopo";
     }
   }
   return null;
@@ -162,12 +176,14 @@ export function problemaIsola(isola: Isola): string | null {
  * (`problemaIsola`) e finché ogni percorso dall'inizio alla fine fa fra `DUELLI_PER_RUN.minimo` e
  * `.massimo` duelli, boss compresi. Lo stesso caso dà la stessa mappa, quindi resta deterministica.
  * Il tetto a 10.000 tentativi c'è solo perché un ciclo senza fine non deve poter esistere: quanti
- * ne servono davvero lo dice il test della mappa.
+ * ne servono davvero lo dice il test della mappa. `minibossPerIsola` viene dalla Quota della run
+ * (`regoleDellaQuota`): 1 fino alla Quota 3, e allora la mappa è quella della fase 5.
  */
-export function generaMappa(caso: ConSeme): Isola[] {
+export function generaMappa(caso: ConSeme, o: { minibossPerIsola?: number } = {}): Isola[] {
+  const minibossPerIsola = o.minibossPerIsola ?? 1;
   for (let tentativo = 0; tentativo < 10_000; tentativo++) {
-    const isole = Array.from({ length: ISOLE }, (_, i) => isolaACaso(caso, i === 0));
-    if (isole.some((isola) => problemaIsola(isola))) continue;
+    const isole = Array.from({ length: ISOLE }, (_, i) => isolaACaso(caso, i === 0, minibossPerIsola));
+    if (isole.some((isola) => problemaIsola(isola, minibossPerIsola))) continue;
     const conti = isole.map(duelliDellIsola);
     const minimo = conti.reduce((t, c) => t + c.minimo, 0) + ISOLE;
     const massimo = conti.reduce((t, c) => t + c.massimo, 0) + ISOLE;

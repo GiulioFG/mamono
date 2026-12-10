@@ -6,6 +6,7 @@ import { mazzoIniziale, problemiMazzo } from "../carte/mazzi.ts";
 import type { Rarita, Via } from "../carte/modello.ts";
 import type { Lato, Voce } from "../duello/regole.ts";
 import { casuale, type ConSeme } from "../motore/casuale.ts";
+import { QUOTA_MASSIMA } from "../scalata/numeri.ts";
 import { runValida, type Run } from "../scalata/run.ts";
 import type { Tipo } from "../motore/tipi.ts";
 import { AVVERSARI, FINALE, SIGILLI_PER_IL_FARO, avversario, importante as eImportante } from "./avversari.ts";
@@ -80,6 +81,13 @@ export interface Partita extends ConSeme {
    * più (`runValida`) la toglie `normalizzaPartita`.
    */
   scalata: Run | null;
+
+  // ── Dal 10/12/2026 (fase 6) ──
+  /**
+   * La Quota più alta che puoi scegliere cominciando una run (brief §8.2): 0 all'inizio, e vincere
+   * alla Quota N apre la N+1, fino a `QUOTA_MASSIMA` (`riscuotiScalata`).
+   */
+  quotaAperta: number;
 }
 
 export interface Contatori {
@@ -126,7 +134,10 @@ export function nuovaPartita(seme: number): Partita {
   };
 }
 
-function campiNuovi(): Pick<Partita, "conchiglie" | "aspetti" | "aspettoScelto" | "busteDaAprire" | "obiettiviRiscossi" | "sfide" | "regione" | "contatori" | "scalata"> {
+function campiNuovi(): Pick<
+  Partita,
+  "conchiglie" | "aspetti" | "aspettoScelto" | "busteDaAprire" | "obiettiviRiscossi" | "sfide" | "regione" | "contatori" | "scalata" | "quotaAperta"
+> {
   return {
     conchiglie: 0,
     aspetti: {},
@@ -146,6 +157,7 @@ function campiNuovi(): Pick<Partita, "conchiglie" | "aspetti" | "aspettoScelto" 
       risvegli: 0,
     },
     scalata: null,
+    quotaAperta: 0,
   };
 }
 
@@ -193,6 +205,8 @@ export function leggiSalvataggio(p: Partita): { partita: Partita; conchiglie: nu
       : vuoti.sfide;
   if (!Array.isArray(q.busteDaAprire)) q.busteDaAprire = [];
   if (q.scalata !== null && !runValida(q.scalata)) q.scalata = null;
+  // Come i contatori: un valore rovinato vale 0, e oltre la Quota più alta si ferma lì.
+  q.quotaAperta = Math.min(num(p.quotaAperta), QUOTA_MASSIMA);
   if (typeof q.conchiglie !== "number" || !Number.isFinite(q.conchiglie)) q.conchiglie = 0;
   const daiForme = convertiForme(q);
   Object.assign(q, aspettiDiOggi(q));

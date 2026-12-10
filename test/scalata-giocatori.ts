@@ -2,6 +2,7 @@ import { carta, eBase } from "../src/carte/carte.ts";
 import { forma } from "../src/carte/forme.ts";
 import type { StatoDuello } from "../src/duello/regole.ts";
 import { problemaSostituzione } from "../src/scalata/mazzo.ts";
+import { regoleDellaQuota } from "../src/scalata/quote.ts";
 import {
   aggiornaDuello,
   chiudiDuello,
@@ -45,6 +46,14 @@ export interface Giocatore {
 /** Il prezzo della cosa più economica del mercante: una carta comune (`PREZZI_MERCANTE`). */
 const PERLE_PER_COMPRARE = 20;
 
+/**
+ * Le perle per la cosa più economica alla Quota della run: dalla 5 il mercante costa la metà in
+ * più (`prezzo` in `run.ts`, arrotondato a 5), e una carta comune 30. Alla Quota 0 è 20 come prima.
+ */
+function perlePerComprare(r: Run): number {
+  return Math.ceil((PERLE_PER_COMPRARE * regoleDellaQuota(r.quota).rincaro) / 5) * 5;
+}
+
 /** Un ninnolo per tipo serve solo se nel mazzo c'è una creatura di quel tipo; gli altri sempre. */
 function serve(r: Run, ninnolo: string): boolean {
   if (!ninnolo.startsWith("tipo-")) return true;
@@ -86,7 +95,7 @@ export const SEMPLICE: Giocatore = {
   tappa(r, tappe) {
     const p = prossimeTappe(r);
     const mercante = tappe.find((k) => tipoDellaTappa(r, p.riga, p.isola, k) === "mercante");
-    return mercante !== undefined && r.perle >= PERLE_PER_COMPRARE ? mercante : tappe[0];
+    return mercante !== undefined && r.perle >= perlePerComprare(r) ? mercante : tappe[0];
   },
   offerta(r, offerte) {
     const rango = (o: Offerta) => (o.o === "ninnolo" ? (serve(r, o.ninnolo) ? 0 : 3) : o.o === "potenziamento" ? 1 : o.o === "carta" ? 2 : 4);
@@ -140,7 +149,7 @@ export const BRAVO: Giocatore = {
   tappa(r, tappe) {
     const p = prossimeTappe(r);
     const tipo = (k: number) => tipoDellaTappa(r, p.riga, p.isola, k);
-    const ordine = (k: number) => (tipo(k) === "mercante" ? (r.perle >= PERLE_PER_COMPRARE ? 0 : 3) : tipo(k) === "sorpresa" ? 1 : 2);
+    const ordine = (k: number) => (tipo(k) === "mercante" ? (r.perle >= perlePerComprare(r) ? 0 : 3) : tipo(k) === "sorpresa" ? 1 : 2);
     return tappe.reduce((m, k) => (ordine(k) < ordine(m) ? k : m), tappe[0]);
   },
   offerta(r, offerte) {
@@ -165,13 +174,14 @@ export interface Osservatore {
 }
 
 /**
- * Una run intera, dalla scelta del compagno alla fine, giocata da `g`; i duelli li gioca l'IA del
- * livello 2 contro lo sfidante al suo livello e col suo piano, come nell'avventura. Lancia se un
- * duello non finisce in 400 azioni o la run in 500 mosse: sarebbe un errore del gioco, e una misura
- * che lo nasconde misura un'altra cosa.
+ * Una run intera, dalla scelta del compagno alla fine, giocata da `g` alla Quota `quota`; i duelli
+ * li gioca l'IA del livello 2 contro lo sfidante al suo livello e col suo piano, come
+ * nell'avventura (dalla Quota 6 lo sfidante è al livello 3). Lancia se un duello non finisce in 400
+ * azioni o la run in 500 mosse: sarebbe un errore del gioco, e una misura che lo nasconde misura
+ * un'altra cosa.
  */
-export function giocaRun(g: Giocatore, album: readonly string[], compagno: string, seme: number, o: Osservatore = {}): Run {
-  let r = nuovaRun(album, compagno, seme);
+export function giocaRun(g: Giocatore, album: readonly string[], compagno: string, seme: number, o: Osservatore = {}, quota = 0): Run {
+  let r = nuovaRun(album, compagno, seme, quota);
   for (let passi = 0; passi < 500 && r.fase.f !== "fine"; passi++) {
     o.passo?.(r);
     const f = r.fase;

@@ -84,7 +84,10 @@ export const PERLE_RIPIEGO = 10;
 
 // ── Le offerte e il mercante ───────────────────────────────────────────────────────────────────
 
-/** 1 fra 3 dopo ogni vittoria: il brief (§8.1). La Quota 2 lo porterà a 2 (fase 6). */
+/**
+ * 1 fra 3 dopo ogni vittoria: il brief (§8.1). Dalla Quota 2, dopo i duelli normali, 1 fra
+ * `OFFERTE_QUOTA` (`quote.ts`).
+ */
 export const OFFERTE_PER_SCELTA = 3;
 /** Cosa ha il mercante sul banco: tre carte, due potenziamenti, due ninnoli (uno comune, uno raro). */
 export const BANCO_MERCANTE = { carte: 3, potenziamenti: 2, ninnoli: 2 } as const;
@@ -178,3 +181,41 @@ export const PERLE_AZZARDO = 40;
  * momento (`bustaDellaVittoria` in `scalata.ts`), quindi la Corona solo col Faro aperto.
  */
 export const CONCHIGLIE_SCALATA = { perDuello: 15, perBoss: 40, vittoria: 100 } as const;
+
+// ── Le Quote (fase 6, brief §8.2) ──────────────────────────────────────────────────────────────
+
+/**
+ * La Quota più alta: il brief (§8.2), «fino a 10». Non si tara. La Quota 0 è la Scalata della fase
+ * 5, senza regole in più; vincere alla Quota N apre la N+1. Le regole di ogni Quota stanno in
+ * `quote.ts`, i loro numeri qui sotto: tutti valori di partenza della fase 6, presi dagli esempi
+ * del brief, da tarare col passo B (lo script delle misure ha `quota=<n>`).
+ */
+export const QUOTA_MASSIMA = 10;
+/** Quota 1: il mana degli sfidanti al loro primo turno, come l'Alba («2 mana», il brief). */
+export const MANA_SFIDANTI_QUOTA = 2;
+/** Quota 2: dopo i duelli normali si sceglie fra queste offerte, non fra `OFFERTE_PER_SCELTA`. */
+export const OFFERTE_QUOTA = 2;
+/**
+ * Quote 3 e 8: i PV in più di ogni creatura degli sfidanti, in tutte le sue forme (basi,
+ * leggendarie, evolute e risvegliate): 10, e 20 dalla Quota 8, «invece di 10» (il brief).
+ */
+export const PV_SFIDANTI_QUOTA = 10;
+export const PV_SFIDANTI_QUOTA_ALTA = 20;
+/**
+ * Quota 5: i prezzi del mercante per «la metà in più», arrotondati per eccesso a 5 perle, come
+ * tutte le perle della run: una carta rara passa da 45 a 70 (non 67,5), un ninnolo raro da 70 a 105.
+ */
+export const RINCARO_MERCANTE = 1.5;
+/** Quota 9: le stelle massime di un veterano, «al massimo 2» invece di `STELLE_MASSIME`. */
+export const STELLE_MASSIME_QUOTA = 2;
+/**
+ * Quote 7 e 10: i ninnoli fra cui si scelgono quelli dei boss. Sono quelli che valgono per un
+ * mazzo qualunque e aggiungono qualcosa a uno sfidante con le Quote di prima:
+ * - non l'Alba, perché dalla Quota 1 gli sfidanti hanno già 2 mana al primo turno;
+ * - non il Sonaglio né i due del compagno: lo sfidante non ha un compagno, e la base cercata è
+ *   un segreto che l'IA dell'avversario non vede;
+ * - non quelli per tipo: i campioni hanno due tipi e Nico pure, e uno solo varrebbe a metà.
+ * Sono quattro, quanti ne servono alla Quota 10 (uno al primo boss, uno al secondo, due al
+ * terzo) senza ripeterne uno nella stessa run. L'ordine non conta: li mescola il seme della run.
+ */
+export const NINNOLI_DEI_BOSS: readonly string[] = ["stendardo", "scorza", "corteccia", "sandali"];
