@@ -88,3 +88,13 @@
     0 0 10px 4px rgba(160, 220, 235, 0.55),
     var(--carta-ombra);
 }
+/* Con la Maestria (fase 6) il metallo va FUORI dalla madreperla: il suo anello è largo 3px e il
+   filo lilla 4px, quindi sotto ne resterebbe coperto (bronzo e argento sparivano del tutto). */
+.album-cornice:is(.album-carta--bronzo, .album-carta--argento, .album-carta--oro) .carta {
+  box-shadow:
+    0 0 0 2px #fbf7ef,
+    0 0 0 4px #b9a7dd,
+    0 0 0 7px var(--maestria-metallo),
+    0 0 12px 7px rgba(160, 220, 235, 0.55),
+    var(--carta-ombra);
+}

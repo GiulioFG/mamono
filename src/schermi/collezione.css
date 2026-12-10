@@ -1538,12 +1538,15 @@
    il dorso disegnati arriveranno con gli asset. */
 
 .album-carta--bronzo .carta {
+  --maestria-metallo: #b87333;
   --carta-ombra: 0 0 0 3px #b87333, 0 0.25em 0 3px rgba(0, 0, 0, 0.45);
 }
 .album-carta--argento .carta {
+  --maestria-metallo: #c9d3df;
   --carta-ombra: 0 0 0 3px #c9d3df, 0 0.25em 0 3px rgba(0, 0, 0, 0.45);
 }
 .album-carta--oro .carta {
+  --maestria-metallo: var(--oro);
   --carta-ombra: 0 0 0 3px var(--oro), 0 0 14px 5px rgba(232, 200, 74, 0.55);
 }
 .album-maestria {

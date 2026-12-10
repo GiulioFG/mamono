@@ -4507,12 +4507,13 @@ scrivo dove succede.
   `SFIDANTE`, `DISTACCO`).
 - **Le immagini.** Oggi il sigillo d'argento è il disegno di quello d'oro con altri colori, e le
   cornici sono un bordo di madreperla del CSS. Le immagini vere arriveranno con la grafica finale.
-- **Le cornici della Maestria nell'album** sono ancora da fare (§17). Quando arrivano, una base
-  può portarne due, una della Maestria e una della traversata: va deciso come stanno insieme.
+- **Le due cornici sulla stessa carta.** Dopo l'unione con la fase 6 una base può portare la
+  cornice della Maestria e quella della traversata: la carta prende tutte e due le classi
+  (`album-carta--<metallo>` e `album-cornice`). Così come uscivano dalle due fasi la madreperla
+  copriva il metallo (filo lilla di 4px sopra un anello di 3px: bronzo e argento sparivano). Ora
+  il metallo sta fuori, a 7px (`traversata.css`). Come stanno insieme davvero si decide con la
+  grafica finale.
 - **Battere Nico nella Seconda** dà la fine del duello con la Cornice del Faro e le buste, e niente
   titoli di coda. Una festa sua, se la vuoi, è da decidere.
 - **La prova a mano.** Le misure le fa il giocatore automatico: quanto è dura per una persona si
   sente solo giocando.
-- **Al merge con main** questo brief va in conflitto. La fase 6 ha aggiunto il §17 in fondo, e
-  questa sezione sta in fondo anche lei. Si tengono tutte e due, la 17 prima della 18. Il codice si
-  unisce da solo (`git merge-tree` con main non trova altri conflitti).
