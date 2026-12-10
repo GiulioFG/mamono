@@ -4,6 +4,7 @@ import { dai, type Partita } from "../avventura/partita.ts";
 import type { SerieBusta } from "../carte/buste.ts";
 import { casuale } from "../motore/casuale.ts";
 import { basiDellAlbum } from "./mazzo.ts";
+import { aggiornaPagina } from "./diario.ts";
 import { quotaApertaDopo } from "./quote.ts";
 import { conchiglieDellaRun, nuovaRun, runValida, type Run } from "./run.ts";
 import { BOSS } from "./sfidanti.ts";
@@ -74,8 +75,9 @@ export function bustaDellaVittoria(p: Pick<Partita, "sigilli" | "storia">): Seri
 /**
  * Chiude una run finita: le Conchiglie e, se l'hai vinta, la busta (`bustaDellaVittoria`), che va
  * fra quelle da aprire dalla Bottega (`dai`): `busta` lo dice a chi mostra il riepilogo, non va
- * aperta di nuovo. Vinta, apre anche la Quota dopo (`quotaApertaDopo`). Poi la Scalata è libera
- * per un'altra run. Lancia se la run non è finita.
+ * aperta di nuovo. Vinta, apre anche la Quota dopo (`quotaApertaDopo`). La pagina del compagno
+ * nel diario si aggiorna in ogni caso (`aggiornaPagina`: colpo e KO sempre, Quota e run più veloce
+ * se vinta). Poi la Scalata è libera per un'altra run. Lancia se la run non è finita.
  */
 export function riscuotiScalata(p0: Partita): { partita: Partita; conchiglie: number; busta: SerieBusta | null } {
   const r = p0.scalata;
@@ -84,6 +86,7 @@ export function riscuotiScalata(p0: Partita): { partita: Partita; conchiglie: nu
   const busta = vinta ? bustaDellaVittoria(p0) : null;
   const p = dai(p0, { conchiglie, buste: busta ? [busta] : [] });
   p.quotaAperta = quotaApertaDopo(p0.quotaAperta, r.quota, vinta);
+  p.diario = { ...p0.diario, [r.compagno]: aggiornaPagina(p0.diario?.[r.compagno], r, vinta) };
   p.scalata = null;
   return { partita: p, conchiglie, busta };
 }

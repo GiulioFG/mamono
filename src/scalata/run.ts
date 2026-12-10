@@ -4,6 +4,7 @@ import { FORME, RISVEGLIATE } from "../carte/forme.ts";
 import { problemiMazzo } from "../carte/mazzi.ts";
 import { nuovoDuello, type InGioco, type StatoDuello } from "../duello/regole.ts";
 import { casuale, intero, mescola, type ConSeme } from "../motore/casuale.ts";
+import { impreseDelDuello, sommaImprese, type Imprese } from "./diario.ts";
 import { generaMappa, minibossDellIsola, problemaIsola, type Isola, type TipoTappa } from "./mappa.ts";
 import { carteOfferibili, mazzoDelCompagno, problemaSostituzione, sostituisci } from "./mazzo.ts";
 import { aggiungiStelle, modificheDi, potenziabile, stelleDelDuello } from "./modifiche.ts";
@@ -99,7 +100,8 @@ export interface Posizione {
 
 /**
  * Una riga del diario della run: ogni duello giocato, pareggi compresi. Serve alla fine della run
- * (le Conchiglie si contano da qui) e servirà al diario e alla Maestria della fase 6.
+ * (le Conchiglie si contano da qui), alla run più veloce del diario del compagno (`turni`) e alla
+ * Maestria. Non cambia con la fase 6: colpo e KO del compagno stanno in `Run.imprese`.
  */
 export interface Duellato {
   isola: number;
@@ -150,6 +152,12 @@ export interface Run extends ConSeme {
   ninnoliDeiBoss?: string[][];
   fase: Fase;
   diario: Duellato[];
+  /**
+   * Dalla fase 6: il colpo più forte e i KO del compagno nei duelli chiusi fin qui, letti dal
+   * registro di ognuno (`impreseDelDuello`), per il diario del compagno (`diario.ts`). Assente
+   * prima del primo duello chiuso, e in una run salvata nella fase 5: vale niente colpi e niente KO.
+   */
+  imprese?: Imprese;
 }
 
 /**
@@ -331,6 +339,8 @@ export function aggiornaDuello(r0: Run, stato: StatoDuello): Run {
  * - Perso: la run è finita.
  * - Pari: si rigioca con lo stesso sfidante e un seme nuovo, senza perle né stelle (brief §8.1: un
  *   duello non si rigioca da capo, un pareggio sì). Il diario lo ricorda.
+ * In tutti e tre i casi colpo e KO del compagno vanno nelle imprese della run: il diario del
+ * compagno conta anche i duelli persi.
  */
 export function chiudiDuello(r0: Run): Run {
   const fase = controllaFase(r0, "duello");
@@ -341,6 +351,7 @@ export function chiudiDuello(r0: Run): Run {
   const perle = esito === "vinto" ? PERLE[sf.ruolo === "membro" ? "duello" : sf.ruolo] : 0;
   const stelle = esito === "vinto" ? stelleDelDuello(stato.registro, 0) : {};
   r.diario.push({ isola: r.dove.isola, sfidante: sf.id, ruolo: sf.ruolo, esito, turni: stato.turno, perle, stelle });
+  r.imprese = sommaImprese(r.imprese, impreseDelDuello(stato.registro, r.compagno));
   if (esito === "pareggio") {
     r.fase = { f: "duello", sfidante: sf, stato: duelloCon(r, sf), pareggi: fase.pareggi + 1 };
     return r;
@@ -923,6 +934,8 @@ function problemaRun(x: unknown): string | null {
   if (inMezzo ? dove.tappa >= r.isole[dove.isola].righe[dove.riga!].length : dove.tappa !== 0) return "posizione";
   if ((r.patto !== undefined && r.patto !== true) || (r.azzardo !== undefined && r.azzardo !== true)) return "sorprese";
   if (!Array.isArray(r.diario) || !r.diario.every(duellatoValido)) return "diario";
+  const imprese = r.imprese as Partial<Imprese> | undefined;
+  if (imprese !== undefined && (!imprese || typeof imprese !== "object" || !naturale(imprese.colpo) || !naturale(imprese.ko))) return "imprese";
   return problemaFase(r);
 }
 

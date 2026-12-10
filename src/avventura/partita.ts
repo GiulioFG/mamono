@@ -6,6 +6,7 @@ import { mazzoIniziale, problemiMazzo } from "../carte/mazzi.ts";
 import type { Rarita, Via } from "../carte/modello.ts";
 import type { Lato, Voce } from "../duello/regole.ts";
 import { casuale, type ConSeme } from "../motore/casuale.ts";
+import { leggiDiario, type PaginaDiario } from "../scalata/diario.ts";
 import { QUOTA_MASSIMA } from "../scalata/numeri.ts";
 import { runValida, type Run } from "../scalata/run.ts";
 import type { Tipo } from "../motore/tipi.ts";
@@ -88,6 +89,11 @@ export interface Partita extends ConSeme {
    * alla Quota N apre la N+1, fino a `QUOTA_MASSIMA` (`riscuotiScalata`).
    */
   quotaAperta: number;
+  /**
+   * Il diario della Scalata, per id del compagno (`scalata/diario.ts`): Quota più alta, run più
+   * veloce, colpo più forte e KO. Si aggiorna quando una run si riscuote.
+   */
+  diario: Record<string, PaginaDiario>;
 }
 
 export interface Contatori {
@@ -136,7 +142,7 @@ export function nuovaPartita(seme: number): Partita {
 
 function campiNuovi(): Pick<
   Partita,
-  "conchiglie" | "aspetti" | "aspettoScelto" | "busteDaAprire" | "obiettiviRiscossi" | "sfide" | "regione" | "contatori" | "scalata" | "quotaAperta"
+  "conchiglie" | "aspetti" | "aspettoScelto" | "busteDaAprire" | "obiettiviRiscossi" | "sfide" | "regione" | "contatori" | "scalata" | "quotaAperta" | "diario"
 > {
   return {
     conchiglie: 0,
@@ -158,6 +164,7 @@ function campiNuovi(): Pick<
     },
     scalata: null,
     quotaAperta: 0,
+    diario: {},
   };
 }
 
@@ -207,6 +214,7 @@ export function leggiSalvataggio(p: Partita): { partita: Partita; conchiglie: nu
   if (q.scalata !== null && !runValida(q.scalata)) q.scalata = null;
   // Come i contatori: un valore rovinato vale 0, e oltre la Quota più alta si ferma lì.
   q.quotaAperta = Math.min(num(p.quotaAperta), QUOTA_MASSIMA);
+  q.diario = leggiDiario(p.diario);
   if (typeof q.conchiglie !== "number" || !Number.isFinite(q.conchiglie)) q.conchiglie = 0;
   const daiForme = convertiForme(q);
   Object.assign(q, aspettiDiOggi(q));
