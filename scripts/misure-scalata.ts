@@ -82,10 +82,25 @@ interface Misura {
   perse: Record<string, number>;
   /** I millisecondi dei duelli, per ruolo. */
   ms: Record<string, number>;
+  /** Cosa porta il giocatore ai duelli con miniboss e boss, per isola (`0`…): la sonda di E3. */
+  porta: Record<string, Porta>;
+}
+
+/**
+ * Le somme di quello che il giocatore ha quando comincia un duello con un miniboss o un boss: i
+ * ninnoli, le carte potenziate e le stelle (tutte, anche di carte uscite dal mazzo). Divise per i
+ * duelli dicono quanto è cresciuto il mazzo isola per isola, che è quello che fa la curva (brief
+ * §16, decisioni E2 ed E3): alla terza isola arrivano solo le run che hanno vinto le prime due.
+ */
+interface Porta {
+  duelli: number;
+  ninnoli: number;
+  potenziate: number;
+  stelle: number;
 }
 
 function nuovaMisura(): Misura {
-  return { run: 0, vinte: 0, duelli: {}, fine: nuovaFine(), pareggi: 0, perse: {}, ms: {} };
+  return { run: 0, vinte: 0, duelli: {}, fine: nuovaFine(), pareggi: 0, perse: {}, ms: {}, porta: {} };
 }
 
 function segna(m: Misura, chiave: string, vinto: boolean): void {
@@ -107,6 +122,10 @@ function somma(a: Misura, da: Misura): void {
   for (const k of Object.keys(da.fine) as Array<keyof Fine>) a.fine[k] = k === "turnoMassimo" ? Math.max(a.fine[k], da.fine[k]) : a.fine[k] + da.fine[k];
   for (const [k, v] of Object.entries(da.perse)) a.perse[k] = (a.perse[k] ?? 0) + v;
   for (const [k, v] of Object.entries(da.ms)) a.ms[k] = (a.ms[k] ?? 0) + v;
+  for (const [k, p] of Object.entries(da.porta)) {
+    const x = (a.porta[k] ??= { duelli: 0, ninnoli: 0, potenziate: 0, stelle: 0 });
+    for (const c of Object.keys(p) as Array<keyof Porta>) x[c] += p[c];
+  }
 }
 
 /**
@@ -119,6 +138,13 @@ function contaRun(m: Misura, g: Giocatore, seme: number, compagno: string): void
       const ruolo = r.fase.f === "duello" ? r.fase.sfidante.ruolo : "membro";
       const dove = `${ruolo}:${r.dove.isola}`;
       m.ms[ruolo] = (m.ms[ruolo] ?? 0) + ms;
+      if (ruolo !== "membro") {
+        const p = (m.porta[r.dove.isola] ??= { duelli: 0, ninnoli: 0, potenziate: 0, stelle: 0 });
+        p.duelli++;
+        p.ninnoli += r.ninnoli.length;
+        p.potenziate += r.potenziate.length;
+        p.stelle += Object.values(r.stelle).reduce((a, b) => a + b, 0);
+      }
       conta(m.fine, s);
       if (s.vincitore === "pareggio") m.pareggi++;
       else {
@@ -189,6 +215,8 @@ function lettura(m: Misura, tempo: number): boolean {
       `durata media ${(m.fine.giri / m.fine.duelli).toFixed(2)} giri (${(m.fine.turni / m.fine.duelli).toFixed(1)} turni); pareggi ${m.pareggi}`,
   );
   const perse = Object.entries(m.perse).sort((a, b) => b[1] - a[1]);
+  const media = (c: keyof Porta) => [0, 1, 2].map((i) => (m.porta[i]?.duelli ? (m.porta[i][c] / m.porta[i].duelli).toFixed(1) : "-")).join(" / ");
+  console.log(`    cosa porta il giocatore a miniboss e boss, per isola: ninnoli ${media("ninnoli")}; carte potenziate ${media("potenziate")}; stelle ${media("stelle")}`);
   console.log(`    dove finiscono le run perse: ${perse.map(([k, v]) => `${NOME_RUOLO[k.split(":")[0] as Ruolo]} dell'isola ${Number(k.split(":")[1]) + 1} ${v}`).join(", ")}`);
   const ms = RUOLI.map((r) => `${NOME_RUOLO[r]} ${((m.ms[r] ?? 0) / (m.duelli[r]?.giocati || 1)).toFixed(0)} ms`).join(", ");
   console.log(`    tempo ${(tempo / 1000).toFixed(0)} s; un duello, in media: ${ms}`);
