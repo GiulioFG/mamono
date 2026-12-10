@@ -250,6 +250,18 @@
 .cr--attiva .cr-via {
   font-size: 1.6em;
 }
+/* I segni della Scalata sulle tue creature (stelle e potenziamento): nell'angolo del disegno che
+   resta libero, in basso a sinistra. */
+.cr-segni {
+  position: absolute;
+  left: 0.12em;
+  bottom: 0.1em;
+  z-index: 1;
+  font-size: 0.8em;
+}
+.cr--attiva .cr-segni {
+  font-size: 1em;
+}
 .cr-testa {
   display: flex;
   align-items: baseline;
@@ -1652,6 +1664,51 @@
 .du-continua {
   margin-top: 8px;
   min-width: 10em;
+}
+
+/* ── La Scalata nel duello: ninnoli, segni, pareggio, esito, guasto ─────────────────── */
+
+.du-ninnoli-bottone {
+  font-variant-numeric: tabular-nums;
+}
+.du-ninnoli {
+  margin: 8px 0 12px;
+  padding-left: 1.2em;
+  display: grid;
+  gap: 6px;
+  font-size: 0.85rem;
+  line-height: 1.4;
+}
+.du-dettaglio-scalata {
+  color: var(--oro-scuro);
+  font-weight: 700;
+}
+.du-intro-scalata {
+  margin: 0;
+  max-width: 30em;
+  display: grid;
+  gap: 4px;
+  font-size: 0.8rem;
+  line-height: 1.4;
+  color: var(--carta-2);
+}
+.du-intro-scalata b {
+  color: var(--risveglio);
+}
+.du-esito-perle {
+  font-size: 1.2rem;
+  font-weight: 800;
+}
+.du-esito-stelle {
+  font-size: 0.85rem;
+}
+.du-esito-stella {
+  vertical-align: middle;
+}
+.du-guasto h2 {
+  margin: 0 0 6px;
+  font-size: 1.1rem;
+  color: #7a2a2a;
 }
 
 .du-nonsipuo {

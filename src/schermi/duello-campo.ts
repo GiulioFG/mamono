@@ -5,7 +5,7 @@ import type { Evento, Lato, Posto, StatoDuello, InGioco, Voce } from "../duello/
 import { POSTI_PANCHINA, PREMI, debolezzaIn, nomeEvento, pvMassimi, pvRimasti } from "../duello/regole.ts";
 import { coloreDi } from "../grafica/icone.ts";
 import { esc } from "./app.ts";
-import { aspettoDelLato, aspettoVisibile, htmlArte, htmlCarta, htmlDorso, htmlSegnoRisveglio, htmlSegnoVia, nomeInTesta } from "./carta-vista.ts";
+import { aspettoDelLato, aspettoVisibile, htmlArte, htmlCarta, htmlDorso, htmlSegniScalata, htmlSegnoRisveglio, htmlSegnoVia, nomeInTesta, type SegniCarta } from "./carta-vista.ts";
 import {
   condizioni,
   difese as difeseDi,
@@ -194,7 +194,7 @@ function fasciaPV(frazione: number): string {
  * `dataset`): riscrivere le icone a ogni voce del registro farebbe ripartire le loro animazioni.
  * `contro` = l'attiva dall'altra parte, per il segno di debolezza o resistenza.
  */
-function aggiornaCreatura(el: HTMLElement, ig: InGioco, s: StatoDuello, lato: Lato, posto: Posto, contro: InGioco | null): void {
+function aggiornaCreatura(el: HTMLElement, ig: InGioco, s: StatoDuello, lato: Lato, posto: Posto, contro: InGioco | null, segni?: SegniCarta): void {
   const c = forma(ig.carta);
   el.dataset.lato = String(lato);
   el.dataset.posto = String(posto);
@@ -209,7 +209,9 @@ function aggiornaCreatura(el: HTMLElement, ig: InGioco, s: StatoDuello, lato: La
     // La risvegliata, che una via non ce l'ha, porta il suo (col nome dell'abilità nel suggerimento)
     // e la cornice dell'alba (`cr--risvegliata` in duello.css): si vede da lontano che ha un'abilità.
     const segno = c.via ? htmlSegnoVia(c.via, c.fase, "cr-via") : c.abilita ? htmlSegnoRisveglio("cr-via", `Risvegliata: ${nomeAbilita(c.abilita)}`) : "";
-    el.querySelector(".cr-arte")!.innerHTML = htmlArte(ig.carta, aspettoDelLato(lato)) + segno;
+    // I segni della Scalata (stelle, potenziamento) non cambiano durante il duello: si scrivono
+    // insieme al disegno.
+    el.querySelector(".cr-arte")!.innerHTML = htmlArte(ig.carta, aspettoDelLato(lato)) + segno + htmlSegniScalata(segni, "cr-segni");
     el.classList.toggle("cr--cromatica", !!aspettoVisibile(ig.carta, aspettoDelLato(lato))?.cromatico);
     el.classList.toggle("cr--risvegliata", !!c.abilita);
     // Una forma senza nome si chiama col suo id, che qui diventava «tizzone-co…»: si scrive la
@@ -283,6 +285,8 @@ export interface OpzioniDisegno {
    * Luna smette di essere tratteggiata (vedi `gemmeMana`).
    */
   eventoArrivato?: boolean;
+  /** I segni della Scalata delle TUE carte (vedi `SegniCarta`): solo il duello della Scalata li passa. */
+  segni?: (id: string) => SegniCarta | undefined;
 }
 
 const OCCHIO_CHIUSO =
@@ -330,7 +334,7 @@ export function disegnaCampo(t: Tavolo, s: StatoDuello, o: OpzioniDisegno = {}):
         nuove.push(el);
       }
       usati.add(k);
-      aggiornaCreatura(el, ig, s, lato, posto, contro);
+      aggiornaCreatura(el, ig, s, lato, posto, contro, lato === 0 ? o.segni?.(ig.carta) : undefined);
       copri(el, lato === 0 && !!o.posate, !!o.coperte?.includes(lato));
       if (contenitore.children[indice] !== el) contenitore.insertBefore(el, contenitore.children[indice] ?? null);
     };
@@ -490,6 +494,8 @@ export interface OpzioniMano {
   nascoste?: Set<number>;
   /** Le carte da questo indice in poi sono appena arrivate (entrano con un'animazione). */
   nuoveDa?: number;
+  /** I segni della Scalata delle carte in mano (vedi `OpzioniDisegno.segni`). */
+  segni?: (id: string) => SegniCarta | undefined;
 }
 
 export function disegnaMano(t: Tavolo, mano: string[], o: OpzioniMano = {}): void {
@@ -502,7 +508,7 @@ export function disegnaMano(t: Tavolo, mano: string[], o: OpzioniMano = {}): voi
       const classi = ["du-carta-mano"];
       if (o.giocabili) classi.push(o.giocabili.has(i) ? "giocabile" : "ferma");
       if (o.nuoveDa !== undefined && i >= o.nuoveDa) classi.push("arrivata");
-      return `<button type="button" class="${classi.join(" ")}" data-i="${i}" data-zona="mano" aria-label="${esc(carta(id).nome)}">${htmlCarta(id, { piccola: true })}</button>`;
+      return `<button type="button" class="${classi.join(" ")}" data-i="${i}" data-zona="mano" aria-label="${esc(carta(id).nome)}">${htmlCarta(id, { piccola: true, segni: o.segni?.(id) })}</button>`;
     })
     .join("");
   t.mano.innerHTML = carte || `<p class="du-mano-vuota">Nessuna carta in mano.</p>`;

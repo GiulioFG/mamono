@@ -26,7 +26,7 @@ import {
 } from "../duello/regole.ts";
 import { htmlRitrattoPersonaggio } from "../grafica/ritratto-personaggio.ts";
 import { esc, vai, type Dopo, type Schermata } from "./app.ts";
-import { aspettoDelLato, htmlBusta, htmlCarta, htmlDorso, htmlSigillo, urlCarta } from "./carta-vista.ts";
+import { aspettoDelLato, htmlBusta, htmlCarta, htmlDorso, htmlSegniScalata, htmlSigillo, urlCarta, type SegniCarta } from "./carta-vista.ts";
 import {
   ZONE,
   creaTavolo,
@@ -40,7 +40,7 @@ import {
   type Tavolo,
   type Zona,
 } from "./duello-campo.ts";
-import { FogliDuello, type Modo } from "./duello-fogli.ts";
+import { FogliDuello, type Modo, type ScalataNelDuello } from "./duello-fogli.ts";
 import { Trascinamento, type Meta, type Presa } from "./duello-trascina.ts";
 import { DURATE, annuncio, bagliore, cartaInMostra, entra, gira, moneta, numero, pop, scossa, slancio, striscione, svanisci, vola } from "./duello-effetti.ts";
 import {
@@ -81,7 +81,21 @@ import {
   type Rilascio,
 } from "./duello-vista.ts";
 import { ascolta, tastoDi, type Tasto } from "./input.ts";
-import { avviso } from "./menu.ts";
+import { avviso, menu } from "./menu.ts";
+import { conferma } from "./collezione-comune.ts";
+import {
+  anteprimaAbbandono,
+  chiudiDuelloDellaRun,
+  conDuelloSalvato,
+  duelloDellaRun,
+  messaggioGuasto,
+  segniCarta,
+  spiegaSegni,
+  type DuelloDellaRun,
+  type EsitoDellaRun,
+} from "./scalata-calcoli.ts";
+import { abbandonaScalata } from "../scalata/scalata.ts";
+import { ninnolo } from "../scalata/ninnoli.ts";
 import { htmlConchiglie, htmlPremio } from "./premi-vista.ts";
 import { aggiorna, haPartita, partita, ritardoMosse } from "./stato.ts";
 
@@ -99,7 +113,16 @@ import { aggiorna, haPartita, partita, ritardoMosse } from "./stato.ts";
  * Le regole non stanno qui: ogni scelta offerta viene da `possibili` (attraverso i menu di
  * `duello-vista.ts`) e ogni mossa passa da `esegui`. Quello che `esegui` restituisce si MOSTRA
  * una voce del registro alla volta (`riproduci`), con testo, suono e animazione; solo alla fine il
- * tavolo si riallinea allo stato vero. Il duello non si salva a metà: uscire non registra niente.
+ * tavolo si riallinea allo stato vero. Il duello dell'avventura non si salva a metà: uscire non
+ * registra niente.
+ *
+ * Con `{ scalata: true }` è il duello della run della Scalata (`partita().scalata`): lo sfidante e
+ * lo stato vengono dalla run (`duelloDellaRun`), e lo stato si salva nella partita dopo ogni azione
+ * (`conDuelloSalvato`), tua o dello sfidante. Riaprendo si riparte dallo stesso punto, senza
+ * presentazione; alla fine `chiudiDuelloDellaRun` e di nuovo la Scalata. Le tue carte portano i
+ * segni della run (stelle e potenziamenti), la pausa mostra i ninnoli e al posto della resa ha
+ * «Esci» e «Abbandona la run», e un guasto (una mossa o un salvataggio che lancia) lo dice e offre
+ * di riprovare o di abbandonare.
  *
  * Gli altri pezzi: `duello-campo.ts` disegna il tavolo, `duello-effetti.ts` le animazioni,
  * `duello-fogli.ts` i menu e i riquadri che si aprono sopra, `duello-vista.ts` i calcoli puri
@@ -120,6 +143,8 @@ interface DatiDuello {
   avversario?: string;
   dopo?: Dopo;
   sfida?: Sfida;
+  /** Il duello in corso della run della Scalata (gli altri campi non servono). */
+  scalata?: boolean;
 }
 
 /** Come finisce l'attesa di una tua scelta: una mossa, la resa, o la schermata che se ne va. */
@@ -205,6 +230,8 @@ class SchermoDuello {
   private readonly pronte: Promise<void>;
   /** Smette di aspettare `pronte`: chi si arrende o esce non deve restare lì fino a 2,5 s. */
   private smettiDiAspettare: (() => void) | null = null;
+  /** I segni della Scalata delle tue carte (stelle, potenziamenti): solo nel duello della run. */
+  private readonly segni: ((id: string) => SegniCarta | undefined) | undefined;
 
   constructor(
     sezione: HTMLElement,
@@ -213,17 +240,26 @@ class SchermoDuello {
     /** Il mazzo con cui giochi. */
     mazzo: string[],
     private readonly sfida: Sfida | undefined,
+    /** Il duello della run della Scalata, già cominciato o a metà: lo stato è suo, il seme pure. */
+    private readonly run?: DuelloDellaRun,
   ) {
-    this.a = cercaAvversario(id);
-    let seme = 0;
-    aggiorna((p0) => {
-      const r = semeDuello(p0);
-      seme = r.seme;
-      return r.partita;
-    });
-    // Chi gioca non ha un nome (non si scrive più): i messaggi gli parlano in seconda persona, e
-    // «Tu» si legge solo nella presentazione.
-    this.s = nuovoDuello({ seme, mazzi: [mazzo, this.a.mazzo], nomi: ["Tu", this.a.nome] });
+    if (run) {
+      this.a = run.avversario;
+      this.s = run.stato;
+      const r = partita().scalata!;
+      this.segni = (c) => segniCarta(r, c);
+    } else {
+      this.a = cercaAvversario(id);
+      let seme = 0;
+      aggiorna((p0) => {
+        const r = semeDuello(p0);
+        seme = r.seme;
+        return r.partita;
+      });
+      // Chi gioca non ha un nome (non si scrive più): i messaggi gli parlano in seconda persona, e
+      // «Tu» si legge solo nella presentazione.
+      this.s = nuovoDuello({ seme, mazzi: [mazzo, this.a.mazzo], nomi: ["Tu", this.a.nome] });
+    }
     this.vista = structuredClone(this.s);
     const urls = [...mazzo.map((c) => urlCarta(c, aspettoDelLato(0))), ...this.a.mazzo.map((c) => urlCarta(c, aspettoDelLato(1)))];
     this.pronte = precaricaImmagini(urls.filter((u): u is string => !!u));
@@ -251,6 +287,7 @@ class SchermoDuello {
         this.finePreparazione?.();
         this.smettiDiAspettare?.();
       },
+      scalata: run ? this.contestoScalata() : undefined,
     });
     this.collegaComandi();
     musica(importante(this.a) ? "duello-maestro" : "duello");
@@ -272,9 +309,14 @@ class SchermoDuello {
   // ───────────────────────────────────────────────────────────────────────────────────────────
 
   private async gioca(): Promise<void> {
-    await this.intro();
-    if (!this.vivo) return;
-    if (!this.resa) await this.preparazione();
+    // Un duello della Scalata riaperto dopo la preparazione riparte da dove era: la presentazione
+    // e la moneta ci sono già state. Riaperto prima, ricomincia uguale (stesso stato, stesso seme).
+    if (this.run && this.s.fase !== "preparazione") await this.riprendi();
+    else {
+      await this.intro();
+      if (!this.vivo) return;
+      if (!this.resa) await this.preparazione();
+    }
     while (this.vivo && !this.resa && this.s.fase !== "fine") {
       const s = this.s;
       if (s.fase === "promozione") {
@@ -297,8 +339,153 @@ class SchermoDuello {
     console.error(e);
     if (!this.vivo) return;
     this.modo = "fine";
+    if (this.run) {
+      this.guastoScalata(e);
+      return;
+    }
     this.t.sopra.innerHTML = `<div class="du-modale"><div class="du-velo"></div><div class="du-modale-box riquadro"><p>Qualcosa si è inceppato nel duello: questo duello non conta.</p><button type="button" class="bottone primario">Torna indietro</button></div></div>`;
     this.t.sopra.querySelector("button")!.addEventListener("click", () => vai(this.dopo?.schermo ?? "regione", this.dopo?.dati));
+  }
+
+  // ── La Scalata ──
+
+  /** Quello che i fogli sanno della run: i segni, i ninnoli, le due uscite della pausa. */
+  private contestoScalata(): ScalataNelDuello {
+    const r = partita().scalata!;
+    return {
+      segni: (id) => segniCarta(r, id),
+      spiegaSegni: (id) => spiegaSegni(r, id),
+      ninnoli: r.ninnoli.map((id) => ninnolo(id)),
+      abbandono: anteprimaAbbandono(r).testo,
+      esci: () => vai("regioni"),
+      abbandona: () => this.abbandonaRun(),
+    };
+  }
+
+  /** Salva lo stato del duello nella run e la run nella partita (nella Scalata; fuori non fa niente). Lancia `SalvataggioRotto`. */
+  private salvaRun(): void {
+    if (this.run) aggiorna((p) => conDuelloSalvato(p, this.s));
+  }
+
+  /**
+   * Il duello della Scalata riaperto a metà: il registro rifatto dalle voci salvate, il tavolo
+   * com'era, e una frase che lo dice. Il segno dell'evento è già arrivato se il registro lo dice.
+   */
+  private async riprendi(): Promise<void> {
+    this.modo = "riproduzione";
+    for (const v of this.s.registro) this.registra(v);
+    this.arrivoMostrato = this.s.registro.some((v) => v.v === "evento" && v.momento === "arrivo");
+    this.vista = structuredClone(this.s);
+    this.disegna();
+    this.disegnaComandi();
+    this.mostraTesto(`Il duello con ${this.a.nome} riprende da dove l'avevi lasciato.`, null);
+    await Promise.race([this.pronte, new Promise<void>((r) => (this.smettiDiAspettare = r))]);
+    this.smettiDiAspettare = null;
+    this.saltato = false;
+    await this.aspetta(ritardoMosse() * 1.6);
+  }
+
+  /** Le righe in più della presentazione nella Scalata: il pareggio da rigiocare e i tuoi ninnoli. */
+  private introScalata(): string {
+    const r = partita().scalata;
+    const pari = this.run?.pareggi ? "<b>Pareggio: il duello si rigioca, con un seme nuovo.</b>" : "";
+    const ninnoli = r?.ninnoli.length ? `I tuoi ninnoli: ${r.ninnoli.map((id) => esc(ninnolo(id).nome)).join(", ")}.` : "Nessun ninnolo, per ora.";
+    return `<p class="du-intro-scalata">${pari}<span>${esc(this.a.titolo)}. ${ninnoli}</span></p>`;
+  }
+
+  /**
+   * La fine del duello della Scalata: la run lo chiude (`chiudiDuelloDellaRun`) e si salva SUBITO,
+   * come l'esito dell'avventura. Poi il riquadro: le perle e le stelle della vittoria, il pareggio
+   * che si rigioca, la sconfitta che chiude la run. «Continua» torna alla Scalata, che sa dove.
+   */
+  private async fineScalata(): Promise<void> {
+    this.modo = "fine";
+    this.fogli.chiudiFoglio();
+    this.disegnaComandi();
+    this.t.radice.dataset.modo = this.modo;
+    let e: EsitoDellaRun;
+    try {
+      e = chiudiDuelloDellaRun(partita());
+      aggiorna(() => e.partita);
+    } catch (err) {
+      this.guasto(err);
+      return;
+    }
+    suona(e.esito === "vinto" ? "vittoria" : "sconfitta");
+    musica(e.esito === "vinto" ? "vittoria" : "sconfitta");
+    const titolo = e.esito === "vinto" ? "Vittoria!" : e.esito === "perso" ? "Sconfitta" : "Pareggio";
+    let righe: string;
+    if (e.esito === "vinto") {
+      const stelle = e.stelle.length
+        ? `<p class="du-esito-stelle">${e.stelle.map((x) => `${htmlSegniScalata({ stelle: x.n, potenziata: false }, "du-esito-stella")} ${esc(carta(x.id).nome)}`).join(" · ")}</p>`
+        : "";
+      righe = `<p class="du-esito-perle">+${e.perle} perle</p>${stelle}<p>${e.finita ? "Hai battuto il terzo boss!" : "Adesso scegli un premio."}</p>`;
+    } else if (e.esito === "pareggio") righe = "<p>Pari: il duello si rigioca con lo stesso sfidante e un seme nuovo.</p>";
+    else righe = "<p>La run finisce qui.</p>";
+    const box = document.createElement("div");
+    box.className = `du-esito du-esito--${e.esito}`;
+    box.innerHTML = `<div class="du-velo"></div><div class="du-esito-box riquadro" role="dialog" aria-label="${titolo}">
+        <h2>${titolo}</h2><p>${esc(this.s.motivo ?? "")}</p>${righe}
+        <button type="button" class="bottone primario du-continua">Continua</button></div>`;
+    this.t.sopra.append(box);
+    const pulsante = box.querySelector<HTMLButtonElement>(".du-continua")!;
+    this.fuoco?.classList.remove("fuoco");
+    pulsante.focus({ preventScroll: true });
+    await new Promise<void>((r) => {
+      const smetti = ascolta((t) => {
+        if (t === "a" || t === "start") via();
+      });
+      const via = () => {
+        smetti();
+        r();
+      };
+      this.pulizie.push(smetti);
+      pulsante.addEventListener("click", via);
+    });
+    if (this.vivo) vai("scalata");
+  }
+
+  /**
+   * Un guasto nel duello della Scalata: mai una schermata bianca. Il messaggio dice cosa è successo
+   * (`messaggioGuasto`) e le tre strade: riprovare dall'ultima mossa salvata, abbandonare la run
+   * (con la conferma, che dice cosa prendi), o tornare alla scelta della regione.
+   */
+  private guastoScalata(e: unknown): void {
+    this.fogli.chiudiFoglio();
+    this.t.sopra.innerHTML = `<div class="du-modale du-guasto"><div class="du-velo"></div><div class="du-modale-box riquadro du-pausa" role="alertdialog" aria-labelledby="du-guasto-titolo">
+        <h2 id="du-guasto-titolo">Il duello si è inceppato</h2><p>${esc(messaggioGuasto(e))}</p><div class="du-pausa-menu"></div></div></div>`;
+    const smetti = menu(this.t.sopra.querySelector<HTMLElement>(".du-pausa-menu")!, [
+      { testo: "Riprova", nota: "riapre il duello dall'ultima mossa salvata", azione: () => vai("scalata") },
+      {
+        testo: "Abbandona la run",
+        azione: () => {
+          const r = partita().scalata;
+          if (!r) return vai("scalata");
+          void conferma(esc(anteprimaAbbandono(r).testo), { si: "Abbandona la run", no: "No", pericolo: true }).then((si) => {
+            if (si) this.abbandonaRun();
+          });
+        },
+      },
+      { testo: "Torna alla scelta della regione", azione: () => vai("regioni") },
+    ]);
+    this.pulizie.push(smetti);
+  }
+
+  /** Abbandona la run (`abbandonaScalata`: le Conchiglie dei duelli vinti, niente busta) e mostra il riepilogo. */
+  private abbandonaRun(): void {
+    const prima = partita().scalata;
+    if (!prima) {
+      vai("scalata");
+      return;
+    }
+    try {
+      const r = abbandonaScalata(partita());
+      aggiorna(() => r.partita);
+      vai("scalata", { riepilogo: { run: prima, conchiglie: r.conchiglie, busta: r.busta, abbandonata: true } });
+    } catch (e) {
+      console.error(e);
+      avviso("La run non si è potuta abbandonare: riprova dalla Scalata.");
+    }
   }
 
   private async intro(): Promise<void> {
@@ -314,6 +501,7 @@ class SchermoDuello {
         <div class="du-vs-lato du-vs-loro">${htmlRitrattoPersonaggio(spriteDi(this.id), "du-vs-ritratto")}<b>${esc(this.a.nome)}</b><small>${esc(this.a.titolo)}</small></div>
       </div>
       <div class="du-vs-premi"><span class="du-premi-carte">${premi}</span><span>${PREMI} premi a testa: uno per ogni KO</span></div>
+      ${this.run ? this.introScalata() : ""}
       <p class="du-intro-testo">${esc(this.a.nome)} accetta la sfida!</p>
       <div class="du-intro-moneta"></div>
       <p class="du-intro-tocca">tocca per andare avanti</p>`;
@@ -378,9 +566,9 @@ class SchermoDuello {
     vista.giocatori[0].attiva = this.prep.attiva === null ? null : finta(this.prep.attiva);
     vista.giocatori[0].panchina = this.prep.panchina.map(finta);
     this.vista = vista;
-    const d = disegnaCampo(this.t, vista, { vuotaAttiva: ["Attiva", "tocca una base"], posate: true });
+    const d = disegnaCampo(this.t, vista, { vuotaAttiva: ["Attiva", "tocca una base"], posate: true, segni: this.segni });
     const basi = basiInMano(g);
-    disegnaMano(this.t, g.mano, { giocabili: new Set(basi), nascoste: new Set(indiciPosati(this.prep)) });
+    disegnaMano(this.t, g.mano, { giocabili: new Set(basi), nascoste: new Set(indiciPosati(this.prep)), segni: this.segni });
     this.disegnaComandi();
     this.t.radice.dataset.modo = this.modo;
     this.invito(invitoPreparazione(this.prep, basi, this.a.nome));
@@ -482,6 +670,12 @@ class SchermoDuello {
     for (const v of this.t.strato.querySelectorAll<HTMLElement>(".du-volo-carta")) for (const a of v.getAnimations()) a.finish();
 
     this.s = s;
+    try {
+      this.salvaRun();
+    } catch (e) {
+      this.guasto(e);
+      return;
+    }
     this.modo = "riproduzione";
     this.disegnaComandi();
     const R = ritardoMosse() / 700;
@@ -613,6 +807,9 @@ class SchermoDuello {
       s1 = esegui(s0, 1, possibili(s0, 1).find((m) => m.a === "passa" || m.a === "promuovi")!);
     }
     this.s = s1;
+    // Nella Scalata la mossa si salva prima di mostrarla: chi chiude a metà animazione la ritrova
+    // fatta. Se il salvataggio lancia, il filo del duello si ferma sul guasto (`gioca`).
+    this.salvaRun();
     try {
       await this.riproduci(s1.registro.slice(s0.registro.length), { lato, az }, s1);
     } finally {
@@ -621,6 +818,7 @@ class SchermoDuello {
   }
 
   private async fine(): Promise<void> {
+    if (this.run) return this.fineScalata();
     this.modo = "fine";
     this.fogli.chiudiFoglio();
     this.disegnaComandi();
@@ -1011,12 +1209,13 @@ class SchermoDuello {
       ...(promozione ? { vuotaAttiva: ["Chi entra?", "scegli dalla panchina"] as [string, string] } : { coperte: this.coperte }),
       registro: this.s.registro,
       eventoArrivato: this.arrivoMostrato,
+      segni: this.segni,
     });
     const mano = this.vista.giocatori[0].mano;
     if (this.modo === "scelta") {
       const giocabili = new Set(mano.map((_, i) => i).filter((i) => motivoBloccata(this.s, 0, i) === null));
-      disegnaMano(this.t, mano, { giocabili, nuoveDa });
-    } else disegnaMano(this.t, mano, { nuoveDa });
+      disegnaMano(this.t, mano, { giocabili, nuoveDa, segni: this.segni });
+    } else disegnaMano(this.t, mano, { nuoveDa, segni: this.segni });
     const attiva = elementoCreatura(this.t, 0, "attiva");
     attiva?.classList.toggle("pronta", this.modo === "scelta" && possibili(this.s, 0).some((m) => m.a === "attacca"));
     // Solo le creature che adesso si possono portare all'attiva prendono il dito (`touch-action`
@@ -1111,7 +1310,10 @@ class SchermoDuello {
     else if (m === "scelta") principale = b("fine-turno", "Fine turno", "primario");
     else if (m === "riproduzione" || m === "intro") principale = b("avanti", "Avanti ▸▸", "du-avanti-bottone");
     else principale = b("fine-turno", "Fine turno", "primario", true);
-    this.t.comandi.innerHTML = `${b("menu", "☰", "du-menu-bottone", m === "fine", "Menu")}${b("registro", "Registro", "du-solo-stretto", m === "fine")}${principale}`;
+    // Nella Scalata i ninnoli restano a portata di dito: il loro numero, e un tocco li elenca.
+    const n = this.run ? (partita().scalata?.ninnoli.length ?? 0) : 0;
+    const ninnoli = this.run ? b("ninnoli", `◆ ${n}`, "du-ninnoli-bottone", m === "fine", `I tuoi ninnoli: ${n}`) : "";
+    this.t.comandi.innerHTML = `${b("menu", "☰", "du-menu-bottone", m === "fine", "Menu")}${ninnoli}${b("registro", "Registro", "du-solo-stretto", m === "fine")}${principale}`;
     this.ripristinaFuoco();
   }
 
@@ -1269,6 +1471,7 @@ class SchermoDuello {
       // Il segno dell'evento si legge anche mentre l'avversario gioca: come il registro, apre un
       // riquadro che ferma la riproduzione.
       if (comando === "menu") this.fogli.menuPausa();
+      else if (comando === "ninnoli") this.fogli.elencoNinnoli();
       else if (comando === "registro") this.fogli.apriRegistro();
       else if (comando === "evento") this.fogli.spiegaEvento();
       else this.saltaAttesa();
@@ -1299,6 +1502,7 @@ class SchermoDuello {
    */
   private comando(c: string): void {
     if (c === "menu") this.fogli.menuPausa();
+    else if (c === "ninnoli") this.fogli.elencoNinnoli();
     else if (c === "registro") this.fogli.apriRegistro();
     else if (c === "evento") this.fogli.spiegaEvento();
     else if (c === "pronto") void this.confermaPreparazione().catch((e: unknown) => this.guasto(e));
@@ -1519,6 +1723,16 @@ const duello: Schermata = (sezione, dati: DatiDuello | undefined) => {
   const id = dati?.avversario ?? "";
   const dopo = dati?.dopo;
   if (!haPartita()) return nonSiPuo(sezione, "Non c'è una partita in corso.", dopo);
+  if (dati?.scalata) {
+    const d = duelloDellaRun(partita());
+    // La run non è (più) in un duello: la Scalata sa dove mandarti. Mai `vai` dentro il montaggio.
+    if (!d) {
+      setTimeout(() => vai("scalata"));
+      return;
+    }
+    const sd = new SchermoDuello(sezione, d.sfidante.id, { schermo: "scalata" }, [...partita().scalata!.mazzo], undefined, d);
+    return () => sd.smonta();
+  }
   try {
     cercaAvversario(id);
   } catch {

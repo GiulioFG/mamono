@@ -54,6 +54,7 @@ import {
   nomeInTesta,
   type OpzioniCarta,
   type QualeAspetto,
+  type SegniCarta,
 } from "./carta-vista.ts";
 import { elementoCreatura, htmlCondizione, htmlSegnoEvento, type Tavolo } from "./duello-campo.ts";
 import {
@@ -113,6 +114,25 @@ export interface ContestoFogli {
   /** La tua mossa: chiude il foglio e la passa al filo del duello. */
   decidi(az: Azione): void;
   arrenditi(): void;
+  /** Solo nel duello della Scalata (vedi `ScalataNelDuello`): senza, i fogli sono quelli dell'avventura. */
+  readonly scalata?: ScalataNelDuello;
+}
+
+/**
+ * Quello che i fogli sanno della run della Scalata: i segni delle tue carte, i ninnoli da poter
+ * rileggere durante il duello, e le due uscite della pausa al posto della resa (nella Scalata
+ * arrendersi è perdere la run: si dice col suo nome, «Abbandona la run», e si dice cosa si prende).
+ */
+export interface ScalataNelDuello {
+  segni(id: string): SegniCarta | undefined;
+  /** Una riga che spiega i segni di una tua carta, sotto la carta in grande ("" se non ne ha). */
+  spiegaSegni(id: string): string;
+  ninnoli: ReadonlyArray<{ nome: string; testo: string }>;
+  /** La frase della conferma dell'abbandono: cosa prendi, cosa perdi. */
+  abbandono: string;
+  /** Esce dal duello: resta salvato com'è, e si riprende dalla Scalata. */
+  esci(): void;
+  abbandona(): void;
 }
 
 const REGOLE = `
@@ -181,7 +201,13 @@ export class FogliDuello {
    * essere gratis per uno solo dei due; se non si sa, la tua (i fogli sono quasi sempre le tue carte).
    */
   private carta(id: string, o: OpzioniCarta = {}, lato: Lato = 0): string {
-    return htmlCarta(id, { ritirata: costoRitirata(this.c.vista(), lato), ...o });
+    return htmlCarta(id, { ritirata: costoRitirata(this.c.vista(), lato), segni: lato === 0 ? this.c.scalata?.segni(id) : undefined, ...o });
+  }
+
+  /** La riga coi segni della Scalata di una tua carta, sotto la carta in grande ("" altrimenti). */
+  private rigaSegni(id: string, lato: Lato): string {
+    const testo = lato === 0 ? this.c.scalata?.spiegaSegni(id) : "";
+    return testo ? `<p class="du-dettaglio-scalata">${esc(testo)}</p>` : "";
   }
 
   /**
@@ -602,7 +628,11 @@ export class FogliDuello {
 
   dettaglioCarta(id: string | undefined, aspetto?: QualeAspetto, lato: Lato = 0): void {
     if (!id) return;
-    const { box, chiudi } = this.modale(`<div class="du-dettaglio">${this.carta(id, { aspetto }, lato)}</div>`, { classe: "du-modale--carta", nome: carta(id).nome });
+    const segni = this.rigaSegni(id, lato);
+    const { box, chiudi } = this.modale(`<div class="du-dettaglio">${this.carta(id, { aspetto }, lato)}${segni ? `<div class="du-dettaglio-stato riquadro">${segni}</div>` : ""}</div>`, {
+      classe: "du-modale--carta",
+      nome: carta(id).nome,
+    });
     box.querySelector(".du-dettaglio")!.addEventListener("click", chiudi);
   }
 
@@ -614,6 +644,7 @@ export class FogliDuello {
     const conds = condizioni(ig);
     const righe = [
       `<p><b>PV ${pvRimasti(ig)}/${pvMassimi(ig)}</b>${ig.danni ? ` · ${ig.danni} danni addosso` : ""}</p>`,
+      this.rigaSegni(ig.carta, lato),
       ...conds.map((k) => `<p>${htmlCondizione(k)} ${esc(spiegaCondizione(k))}</p>`),
       ...difese(ig, this.c.vista().turno).map(([nome, spiega]) => `<p><span class="cr-stato cr-stato--protetta">${nome}</span> ${esc(spiega)}, fino al prossimo turno.</p>`),
       c.via ? `<p>${htmlSegnoVia(c.via, c.fase)} <b>${NOMI_VIA[c.via]}, fase ${c.fase}</b>: si è evoluta da ${esc(carta(c.linea).nome)}.</p>` : "",
@@ -673,16 +704,47 @@ export class FogliDuello {
   menuPausa(): void {
     if (this.c.modo() === "fine" || this.c.t.sopra.querySelector(".du-pausa")) return;
     this.chiudiFoglio();
+    const sc = this.c.scalata;
+    const regole: VoceMenu = {
+      testo: "Regole in breve",
+      azione: () => {
+        const r = this.modale(`<div class="riquadro du-elenco">${REGOLE}<button type="button" class="bottone">Ho capito</button></div>`, { classe: "du-modale--elenco" });
+        r.box.querySelector("button")!.addEventListener("click", r.chiudi);
+      },
+    };
+    if (!sc) {
+      this.modaleConMenu("Pausa", "", (chiudi) => [
+        { testo: "Riprendi", azione: chiudi },
+        regole,
+        { testo: "Arrenditi", nota: "conta come una sconfitta", azione: () => this.confermaResa(chiudi) },
+      ]);
+      return;
+    }
     this.modaleConMenu("Pausa", "", (chiudi) => [
       { testo: "Riprendi", azione: chiudi },
-      {
-        testo: "Regole in breve",
-        azione: () => {
-          const r = this.modale(`<div class="riquadro du-elenco">${REGOLE}<button type="button" class="bottone">Ho capito</button></div>`, { classe: "du-modale--elenco" });
-          r.box.querySelector("button")!.addEventListener("click", r.chiudi);
-        },
-      },
-      { testo: "Arrenditi", nota: "conta come una sconfitta", azione: () => this.confermaResa(chiudi) },
+      { testo: "I tuoi ninnoli", nota: sc.ninnoli.length ? `${sc.ninnoli.length} in questa run` : "non ne hai ancora", azione: () => this.elencoNinnoli() },
+      regole,
+      { testo: "Esci", nota: "il duello resta salvato: lo riprendi dalla Scalata", azione: () => sc.esci() },
+      { testo: "Abbandona la run", nota: "finisce qui, con le Conchiglie dei duelli vinti", azione: () => this.confermaAbbandono(sc) },
+    ]);
+  }
+
+  /** I ninnoli della run, ognuno col suo testo: si rileggono durante il duello. */
+  elencoNinnoli(): void {
+    const ninnoli = this.c.scalata?.ninnoli ?? [];
+    const righe = ninnoli.length
+      ? `<ul class="du-ninnoli">${ninnoli.map((n) => `<li><b>${esc(n.nome)}</b> ${esc(n.testo)}</li>`).join("")}</ul>`
+      : "<p>Non hai ancora ninnoli: arrivano dal miniboss, dal boss, dal mercante e dalle sorprese.</p>";
+    const r = this.modale(`<div class="riquadro du-elenco"><h2>I tuoi ninnoli</h2>${righe}<button type="button" class="bottone">Ho capito</button></div>`, { classe: "du-modale--elenco" });
+    const b = r.box.querySelector<HTMLButtonElement>("button")!;
+    b.addEventListener("click", r.chiudi);
+    b.focus({ preventScroll: true });
+  }
+
+  private confermaAbbandono(sc: ScalataNelDuello): void {
+    this.modaleConMenu("Abbandonare la run?", esc(sc.abbandono), (chiudi) => [
+      { testo: "No, continuo il duello", azione: chiudi },
+      { testo: "Sì, abbandono la run", azione: () => sc.abbandona() },
     ]);
   }
 
