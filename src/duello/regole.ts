@@ -203,6 +203,13 @@ export interface InGioco {
    */
   dormitaAlTurno?: number;
   regreditaAlTurno?: number;
+  /**
+   * I PV in più che la Scalata dà a questa creatura nella forma che ha adesso (`pvInPiuDi`). Si
+   * riscrivono quando entra in campo e quando cambia forma, perché un ninnolo può valere per le
+   * evolute e non per le basi. Fuori dalla Scalata (e quando valgono 0) il campo non c'è, così lo
+   * stato del duello normale resta quello di prima, campo per campo.
+   */
+  pvInPiu?: number;
 }
 
 export interface Giocatore {
@@ -311,7 +318,12 @@ type DatiVoce =
   | { v: "scambio"; panchina: number; promozione?: true }
   /** `lato` scarta questa carta dalla mano (Nebbia, Furto). */
   | { v: "scarta"; carta: string }
-  | { v: "ko"; carta: string; posto: Posto }
+  /**
+   * `causa` e `da` (la forma che ha attaccato, quando la causa è un attacco) ci sono solo nei duelli
+   * della Scalata, dove servono alle stelle dei veterani: fuori il registro resta quello di prima,
+   * voce per voce.
+   */
+  | { v: "ko"; carta: string; posto: Posto; causa?: CausaKO; da?: string }
   /**
    * `lato` prende un premio (la prima carta dei suoi premi va in fondo alla mano): è chi ha davanti
    * la creatura caduta. `restano` quanti premi gli restano dopo questo.
@@ -337,6 +349,14 @@ type DatiVoce =
    */
   | { v: "scoperta"; campi: [string[], string[]] }
   | { v: "fine"; vincitore: Lato | "pareggio" };
+
+/**
+ * Perché una creatura è andata KO, nei duelli della Scalata (brief §8.1: le stelle dei veterani
+ * vanno solo ai KO fatti con un attacco). «attacco» comprende il colpo alla panchina dell'attacco;
+ * «contraccolpo» è chi attacca e cade nel suo stesso attacco (il colpo che gli torna indietro);
+ * «fionda» la Fionda; «fine-turno» il veleno, la Burrasca e Piove su di te.
+ */
+export type CausaKO = "attacco" | "contraccolpo" | "fionda" | "fine-turno";
 
 /** Una cosa successa nel duello. `lato` = di chi è (vedi i commenti sui singoli casi). */
 export type Voce = DatiVoce & { lato: Lato | null; testo: string };
@@ -372,6 +392,14 @@ export interface StatoDuello extends ConSeme {
    * lo legge, perché decide su `vistaIA` (in `ia.ts`), che lo toglie insieme al seme.
    */
   eventoCoperto?: Evento;
+  /**
+   * Le modifiche della Scalata, una per lato (brief §8.1): ninnoli, potenziamenti e stelle dei
+   * veterani già tradotti in numeri (`Modifiche`). Ci sono solo nei duelli della Scalata: senza,
+   * lo stato è quello di prima campo per campo, e il duello dell'avventura resta identico, stesso
+   * registro a parità di seme. Sono pubbliche come l'evento annunciato (i ninnoli e le stelle si
+   * vedono sul tavolo): `vistaIA` non le toglie, e l'IA le legge con le stesse funzioni delle regole.
+   */
+  modifiche?: [Modifiche, Modifiche];
 }
 
 /**
@@ -420,8 +448,53 @@ export function posti(g: Giocatore): Posto[] {
   return [...(g.attiva ? (["attiva"] as Posto[]) : []), ...g.panchina.map((_, i) => i)];
 }
 
+/**
+ * I PV pieni di una creatura in campo: quelli della sua forma più quelli che le dà la Scalata
+ * (`pvInPiu`). Fuori dalla Scalata sono i PV della forma. Chi vuole sapere i PV di una creatura sul
+ * tavolo chiede questa, non `forma(id).pv`, che è il numero stampato sulla carta.
+ */
+export function pvMassimi(ig: Pick<InGioco, "carta" | "pvInPiu">): number {
+  return forma(ig.carta).pv + (ig.pvInPiu ?? 0);
+}
+
 export function pvRimasti(ig: InGioco): number {
-  return Math.max(0, forma(ig.carta).pv - ig.danni);
+  return Math.max(0, pvMassimi(ig) - ig.danni);
+}
+
+/**
+ * I PV in più che le modifiche di `lato` danno alla forma `id`: quelli per le forme non evolute
+ * (basi e leggendarie) o per le evolute, risvegliate comprese, più quelli della sua linea (la carta
+ * da cui viene), che valgono in tutte le sue forme. 0 fuori dalla Scalata.
+ */
+export function pvInPiuDi(s: StatoDuello, lato: Lato, id: string): number {
+  const m = s.modifiche?.[lato];
+  if (!m) return 0;
+  const f = forma(id);
+  return (f.fase === 0 ? (m.pvBasi ?? 0) : (m.pvEvolute ?? 0)) + (m.pvCarta?.[f.linea] ?? 0);
+}
+
+/** Riscrive `pvInPiu` per la forma che `ig` ha adesso: il campo c'è solo se non vale 0. */
+function segnaPvInPiu(s: StatoDuello, lato: Lato, ig: InGioco): void {
+  const n = pvInPiuDi(s, lato, ig.carta);
+  if (n) ig.pvInPiu = n;
+  else delete ig.pvInPiu;
+}
+
+/**
+ * Il costo in mana della carta `id` per `lato`: quello stampato, meno lo sconto di un aiuto
+ * potenziato della Scalata, mai sotto 0. Lo usano le mosse legali, il pagamento e l'IA.
+ */
+export function costoCarta(s: StatoDuello, lato: Lato, id: string): number {
+  return Math.max(0, carta(id).costo - (s.modifiche?.[lato].aiuti?.[id]?.sconto ?? 0));
+}
+
+/**
+ * Il numero dell'aiuto `id` per `lato`: `normale` (quello di `numeri.ts`), o quello del
+ * potenziamento della Scalata se ce n'è uno (Taccuino+ pesca 3, Borraccia+ toglie 60 danni…).
+ * Quale numero sia, lo dice chi chiede: è sempre quello che la carta scrive nel suo testo.
+ */
+export function numeroAiuto(s: StatoDuello, lato: Lato, id: string, normale: number): number {
+  return s.modifiche?.[lato].aiuti?.[id]?.numero ?? normale;
 }
 
 /** Una cosa che vale «fino al turno `fino`» vale ancora nel turno `turno`? */
@@ -458,8 +531,10 @@ function pesca(s: StatoDuello, lato: Lato, quante: number): number {
   return n;
 }
 
-function nuovaInGioco(s: StatoDuello, id: string): InGioco {
-  return { id: s.prossimoId++, carta: id, danni: 0, veleno: false, stato: null, entrataAlTurno: s.turno };
+function nuovaInGioco(s: StatoDuello, lato: Lato, id: string): InGioco {
+  const ig: InGioco = { id: s.prossimoId++, carta: id, danni: 0, veleno: false, stato: null, entrataAlTurno: s.turno };
+  segnaPvInPiu(s, lato, ig);
+  return ig;
 }
 
 /**
@@ -606,7 +681,8 @@ function regredisci(s: StatoDuello, lato: Lato): void {
   }
   const vecchia = chi(s, lato, ig);
   ig.carta = prima;
-  ig.danni = Math.min(ig.danni, forma(prima).pv - 10);
+  segnaPvInPiu(s, lato, ig);
+  ig.danni = Math.min(ig.danni, pvMassimi(ig) - 10);
   ig.regreditaAlTurno = s.turno;
   registra(s, { v: "regressione", lato, carta: prima, posto: "attiva", danni: ig.danni, testo: `${vecchia} torna ${forma(prima).nome}!` });
 }
@@ -654,6 +730,52 @@ export interface OpzioniDuello {
    * gioco non lo passa mai (brief §5: niente eventi fissi), e l'evento viene dal seme.
    */
   evento?: Evento | null;
+  /**
+   * Le modifiche della Scalata, [le tue, quelle dell'avversario]: solo i duelli della Scalata le
+   * passano (anche vuote, `{}`). Senza, il duello è quello dell'avventura, identico.
+   */
+  modifiche?: [Modifiche, Modifiche];
+}
+
+/**
+ * Un aiuto potenziato della Scalata (brief §8.1): `sconto` mana in meno (mai sotto 0), o `numero`
+ * al posto del numero della carta (quante carte pesca il Taccuino, quanti danni toglie la
+ * Borraccia: vedi `numeroAiuto`).
+ */
+export interface AiutoPotenziato {
+  sconto?: number;
+  numero?: number;
+}
+
+/**
+ * Le modifiche di un lato in un duello della Scalata: ninnoli, potenziamenti e stelle dei veterani,
+ * tradotti in numeri dalla run (`scalata/modifiche.ts`). Il duello non sa cosa sia un ninnolo:
+ * sa solo questi numeri, e li leggono le regole e l'IA con le stesse funzioni. Nessuno tocca le
+ * regole fisse (20 carte, 3 premi, i costi delle evoluzioni), come vuole il brief.
+ */
+export interface Modifiche {
+  /** Al tuo primo turno di ogni duello hai almeno questo mana (chi gioca per secondo ne ha già 2). */
+  manaPrimoTurno?: number;
+  /** PV in più alle forme non evolute: basi e leggendarie. */
+  pvBasi?: number;
+  /** PV in più alle forme evolute, risvegliate comprese. */
+  pvEvolute?: number;
+  /** PV in più per linea (l'id della carta), in tutte le sue forme: la base potenziata. */
+  pvCarta?: Record<string, number>;
+  /** Danni in più agli attacchi delle tue creature di quel tipo: dentro `TETTO_BONUS`. */
+  dannoTipo?: Partial<Record<Tipo, number>>;
+  /** Danni in più per linea, in tutte le sue forme (le stelle dei veterani): dentro `TETTO_BONUS`. */
+  dannoCarta?: Record<string, number>;
+  /** La ritirata non costa mana (resta una per turno, e Radici e Sonno la bloccano ancora). */
+  ritirataGratis?: true;
+  /**
+   * Questa base è una delle 5 carte della mano iniziale: si mette in cima al mazzo mescolato
+   * prima della mano, quindi niente rimescolamenti e il mazzo non si accorcia. Se nel mazzo non
+   * c'è, la prima base del mazzo mescolato.
+   */
+  cercaBase?: string;
+  /** Gli aiuti potenziati, per id della carta. */
+  aiuti?: Record<string, AiutoPotenziato>;
 }
 
 /**
@@ -709,6 +831,8 @@ export function nuovoDuello(o: OpzioniDuello): StatoDuello {
   const semeEvento: ConSeme = { seme: o.seme ^ SALE_EVENTO };
   const evento = o.evento === undefined ? EVENTI[intero(semeEvento, EVENTI.length)] : o.evento;
   if (evento) s.eventoCoperto = evento;
+  // Una copia: lo stato è di chi lo tiene, e la run che le ha passate le cambia dopo il duello.
+  if (o.modifiche) s.modifiche = structuredClone(o.modifiche);
 
   const testa = casuale(s) < 0.5;
   s.primo = testa ? 0 : 1;
@@ -729,6 +853,11 @@ export function nuovoDuello(o: OpzioniDuello): StatoDuello {
       throw new Error(`Il mazzo di ${g.nome} ha ${o.mazzi[l].length} carte: ne servono almeno ${servono} (${MANO_INIZIALE} in mano e ${PREMI} premi).`);
     }
     g.mazzo = mescola(s, [...o.mazzi[l]]);
+    const cercata = o.modifiche?.[l].cercaBase;
+    if (cercata !== undefined) {
+      const k = eBase(cercata) && g.mazzo.includes(cercata) ? g.mazzo.indexOf(cercata) : g.mazzo.findIndex(eBase);
+      g.mazzo.unshift(...g.mazzo.splice(k, 1));
+    }
     g.mano = g.mazzo.splice(0, MANO_INIZIALE);
     while (!g.mano.some(eBase)) {
       rimescolamenti[l]++;
@@ -805,10 +934,11 @@ function elencoNomi(ids: string[]): string {
  */
 function scopri(s: StatoDuello): void {
   const campi: [string[], string[]] = [[...s.giocatori[0].coperte], [...s.giocatori[1].coperte]];
-  for (const g of s.giocatori) {
+  for (const l of [0, 1] as Lato[]) {
+    const g = s.giocatori[l];
     const [attiva, ...panchina] = g.coperte;
-    g.attiva = nuovaInGioco(s, attiva);
-    g.panchina = panchina.map((id) => nuovaInGioco(s, id));
+    g.attiva = nuovaInGioco(s, l, attiva);
+    g.panchina = panchina.map((id) => nuovaInGioco(s, l, id));
     g.coperte = [];
   }
   const campo = (l: Lato) => {
@@ -848,6 +978,18 @@ export function bonusTramonto(turno: number): number {
  */
 function manaDiBase(curva: number, primoTurnoDelSecondo: boolean): number {
   return primoTurnoDelSecondo ? Math.max(curva, MANA_PRIMO_TURNO_SECONDO) : curva;
+}
+
+/**
+ * `manaDiBase` più il ninnolo della Scalata che dà mana al primo turno (`manaPrimoTurno`): al tuo
+ * primo turno di ogni duello, quando la curva è a 1, la base vale almeno quello. Chi gioca per
+ * secondo lì ne ha già 2, quindi per lui il ninnolo non cambia niente. Senza modifiche è
+ * `manaDiBase`.
+ */
+function manaDiBaseDi(s: StatoDuello, lato: Lato, curva: number, primoTurnoDelSecondo: boolean): number {
+  const base = manaDiBase(curva, primoTurnoDelSecondo);
+  const primo = curva === 1 ? (s.modifiche?.[lato].manaPrimoTurno ?? 0) : 0;
+  return Math.max(base, primo);
 }
 
 /**
@@ -894,7 +1036,7 @@ function iniziaTurno(s: StatoDuello, lato: Lato): void {
   const g = s.giocatori[lato];
   g.manaMassimo = Math.min(MANA_MASSIMO, g.manaMassimo + 1);
   // Il turno 2 è sempre il primo di chi gioca per secondo.
-  const base = manaDiBase(g.manaMassimo, s.turno === 2);
+  const base = manaDiBaseDi(s, lato, g.manaMassimo, s.turno === 2);
   const dopoPenalita = Math.max(0, base - g.menoMana);
   g.mana = conEventi(dopoPenalita, manaDegliEventi(s, g, s.turno));
   delete g.stelle;
@@ -940,12 +1082,12 @@ export function danniAFineTurno(
   s: StatoDuello,
   giocato: Lato,
   lato: Lato,
-  c: Pick<InGioco, "carta" | "danni" | "veleno">,
+  c: Pick<InGioco, "carta" | "danni" | "veleno" | "pvInPiu">,
   attiva: boolean,
   piove = abilitaInCampo(s, giocato, "piove-su-di-te"),
 ): number {
   const turno = turnoDi(s, giocato);
-  const pv = forma(c.carta).pv;
+  const pv = pvMassimi(c);
   let danni = c.danni;
   if (lato === giocato && forma(c.carta).tipo === "germoglio" && abilitaInCampo(s, giocato, "fotosintesi") && !eventoInVigore(s, "arsura", turno)) {
     danni = Math.max(0, danni - FOTOSINTESI);
@@ -1017,8 +1159,8 @@ function fineTurno(s: StatoDuello): void {
     mia.dormitaAlTurno = s.turno;
     registra(s, { v: "condizione", lato: giocato, condizione: "guarita", testo: `${chi(s, giocato, mia)} si sveglia.` });
   }
-  // 6. I KO e i premi.
-  controllaKO(s);
+  // 6. I KO e i premi: veleno, Burrasca e pioggia non danno stelle ai veterani.
+  controllaKO(s, "fine-turno");
   if (s.fase === "fine") return;
   // 7. Le Stelle cadenti: chi ha subìto un KO in questo turno (segnato da `controllaKO`, anche
   // quelli dell'attacco e della Fionda) avrà un mana in più nel suo prossimo turno, uno solo anche
@@ -1056,14 +1198,20 @@ function fineTurno(s: StatoDuello): void {
  * carte), dà i premi, decide se qualcuno ha vinto e chi deve scegliere una nuova attiva. Ogni
  * creatura KO fa prendere un premio a chi l'aveva davanti, anche se è caduta per il veleno, per un
  * colpo alla panchina o per un contraccolpo.
+ *
+ * `causa` (e `attacco`, chi ha attaccato, quando la causa è un attacco) finisce nel registro solo
+ * nei duelli della Scalata: lì le stelle dei veterani si contano dalle voci dei KO. Un KO del lato
+ * che attacca, dentro un attacco, è un contraccolpo.
  */
-function controllaKO(s: StatoDuello): void {
+function controllaKO(s: StatoDuello, causa: CausaKO, attacco?: { lato: Lato; carta: string }): void {
   for (const l of [altro(s.diTurno), s.diTurno]) {
     const g = s.giocatori[l];
     const avversario = s.giocatori[altro(l)];
+    const perche = !s.modifiche ? null : !attacco ? { causa } : attacco.lato === l ? { causa: "contraccolpo" as const } : { causa, da: attacco.carta };
     const via = (ig: InGioco, posto: Posto) => {
       g.scarti.push(forma(ig.carta).linea);
-      registra(s, { v: "ko", lato: l, carta: ig.carta, posto, testo: `${chi(s, l, ig)} è KO!` });
+      const testo = `${chi(s, l, ig)} è KO!`;
+      registra(s, perche ? { v: "ko", lato: l, carta: ig.carta, posto, testo, ...perche } : { v: "ko", lato: l, carta: ig.carta, posto, testo });
       if (eventoInVigore(s, "stelle-cadenti")) g.koSubito = true;
       // Due KO nello stesso colpo con un premio solo: il secondo non dà niente, ha già vinto.
       if (!avversario.premi.length) return;
@@ -1104,13 +1252,14 @@ function controllaKO(s: StatoDuello): void {
   else s.daPromuovere = ([0, 1] as Lato[]).filter((l) => !s.giocatori[l].attiva);
 }
 
-function dopoAttacco(s: StatoDuello): void {
+/** `attacco`: chi ha attaccato e con quale forma, per la causa dei KO (`controllaKO`). */
+function dopoAttacco(s: StatoDuello, attacco: { lato: Lato; carta: string }): void {
   // L'attacco chiude il turno: il mana avanzato si perde adesso, non dopo la promozione, se no
   // durante la scelta della nuova attiva le gemme restano accese.
   const g = s.giocatori[s.diTurno];
   g.mana = 0;
   g.manaRete = 0;
-  controllaKO(s);
+  controllaKO(s, "attacco", attacco);
   if (s.fase === "fine") return;
   if (s.daPromuovere.length) {
     s.fase = "promozione";
@@ -1193,15 +1342,18 @@ export function calcolaColpo(
   const suo = altro(lato);
   let d = ca.attacco.danno;
   if (e?.e === "furia" && att.danni > 0) d += e.danno;
-  if (e?.e === "grazia" && pvRimasti(dif) * 2 <= cd.pv) d += e.danno;
+  if (e?.e === "grazia" && pvRimasti(dif) * 2 <= pvMassimi(dif)) d += e.danno;
   if (e?.e === "sovraccarico") d += e.danno;
   let fuoriMossa = 0;
   if (e?.e === "carica" && att.entrataAlTurno === turno) fuoriMossa += e.danno;
   if (ca.tipo === "brace" && abilitaInCampo(s, lato, "focolare")) fuoriMossa += FOCOLARE;
   if (e?.e === "branco") fuoriMossa += Math.min(e.tetto, e.danno * compagniDiTipo(s, lato, att));
+  // La Scalata: i ninnoli per tipo e le stelle dei veterani (per linea), dentro lo stesso tetto.
+  const m = s.modifiche?.[lato];
+  if (m) fuoriMossa += (m.dannoTipo?.[ca.tipo] ?? 0) + (m.dannoCarta?.[ca.linea] ?? 0);
   d += Math.min(TETTO_BONUS, fuoriMossa);
   d += bonusTramonto(turno);
-  if (s.giocatori[lato].tamburoAlTurno === turno) d += BONUS_TAMBURO;
+  if (s.giocatori[lato].tamburoAlTurno === turno) d += numeroAiuto(s, lato, "tamburo", BONUS_TAMBURO);
   let effetto: "debolezza" | "resistenza" | null = null;
   if (debolezzaIn(s, suo, cd) === ca.tipo) {
     d *= MOLTIPLICATORE_DEBOLEZZA;
@@ -1270,6 +1422,7 @@ function risolviAttacco(s: StatoDuello, lato: Lato, bersaglio: number | undefine
   const att = g.attiva!;
   const a = forma(att.carta).attacco;
   const e = a.effetto;
+  const chiAttacca = { lato, carta: att.carta };
   registra(s, { v: "attacco", lato, carta: att.carta, attacco: a.nome, testo: `${chi(s, lato, att)} usa ${a.nome}!` });
 
   // Il Richiamo sposta l'attiva PRIMA del colpo: colpisce chi hai scelto.
@@ -1301,7 +1454,7 @@ function risolviAttacco(s: StatoDuello, lato: Lato, bersaglio: number | undefine
       const k = g.mazzo.findIndex(eBase);
       if (k >= 0 && g.panchina.length < POSTI_PANCHINA) {
         const id = g.mazzo.splice(k, 1)[0];
-        g.panchina.push(nuovaInGioco(s, id));
+        g.panchina.push(nuovaInGioco(s, lato, id));
         mescola(s, g.mazzo);
         registra(s, { v: "in-campo", lato, carta: id, posto: g.panchina.length - 1, testo: `${chi(s, lato, id)} arriva in panchina.` });
       } else messaggio(s, "Non arriva nessuno.", lato);
@@ -1370,7 +1523,7 @@ function risolviAttacco(s: StatoDuello, lato: Lato, bersaglio: number | undefine
     default:
       break;
   }
-  dopoAttacco(s);
+  dopoAttacco(s, chiAttacca);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────────────────────
@@ -1418,7 +1571,7 @@ export function bersagliAiuto(s: StatoDuello, lato: Lato, c: CartaAiuto): Array<
     case "mana-2":
       return [undefined];
     case "lente": {
-      const n = Math.min(CARTE_LENTE, g.mazzo.length);
+      const n = Math.min(numeroAiuto(s, lato, c.id, CARTE_LENTE), g.mazzo.length);
       return n < 2 ? [] : permutazioni(n).map((ordine) => ({ ordine }));
     }
     case "ancora":
@@ -1444,7 +1597,7 @@ export function bersagliAiuto(s: StatoDuello, lato: Lato, c: CartaAiuto): Array<
       return colpira && g.tamburoAlTurno !== s.turno ? [undefined] : [];
     }
     case "zaino":
-      return g.mazzo.length && g.mano.length - 1 < MANO_ZAINO ? [undefined] : [];
+      return g.mazzo.length && g.mano.length - 1 < numeroAiuto(s, lato, c.id, MANO_ZAINO) ? [undefined] : [];
     case "nebbia":
       return av.mano.length ? [undefined] : [];
     case "richiama":
@@ -1462,16 +1615,16 @@ function giocaAiuto(s: StatoDuello, lato: Lato, mano: number, b: Bersaglio | und
   g.scarti.push(id);
   switch (c.effetto) {
     case "pesca-2":
-      pesca(s, lato, PESCA_TACCUINO);
+      pesca(s, lato, numeroAiuto(s, lato, id, PESCA_TACCUINO));
       break;
     case "cura":
-      cura(s, lato, b!.posto!, CURA_BORRACCIA);
+      cura(s, lato, b!.posto!, numeroAiuto(s, lato, id, CURA_BORRACCIA));
       s.curaFatta = true;
       break;
     case "cura-tutto": {
       const ig = prendi(g, b!.posto!)!;
       cura(s, lato, b!.posto!, ig.danni);
-      menoMana(s, lato, SOVRACCARICO_FONTE, c.nome);
+      menoMana(s, lato, numeroAiuto(s, lato, id, SOVRACCARICO_FONTE), c.nome);
       s.curaFatta = true;
       break;
     }
@@ -1494,11 +1647,13 @@ function giocaAiuto(s: StatoDuello, lato: Lato, mano: number, b: Bersaglio | und
       messaggio(s, frase(s, lato, `Prendi ${carta(trovata).nome} dal mazzo.`, `prende ${carta(trovata).nome} dal mazzo.`), lato);
       break;
     }
-    case "mana-2":
-      g.mana += MANA_RETE;
-      g.manaRete += MANA_RETE;
-      registra(s, { v: "mana", lato, mana: g.mana, meno: g.menoMana, testo: frase(s, lato, `Hai ${MANA_RETE} mana in più (non per evolvere).`, `ha ${MANA_RETE} mana in più.`) });
+    case "mana-2": {
+      const n = numeroAiuto(s, lato, id, MANA_RETE);
+      g.mana += n;
+      g.manaRete += n;
+      registra(s, { v: "mana", lato, mana: g.mana, meno: g.menoMana, testo: frase(s, lato, `Hai ${n} mana in più (non per evolvere).`, `ha ${n} mana in più.`) });
       break;
+    }
     case "lente": {
       const ordine = b!.ordine!;
       const prime = g.mazzo.splice(0, ordine.length);
@@ -1518,8 +1673,8 @@ function giocaAiuto(s: StatoDuello, lato: Lato, mano: number, b: Bersaglio | und
       // È l'unico danno che arriva a metà turno, fuori da un attacco: il KO (e il premio) si
       // controlla subito, se no una creatura a 0 PV resterebbe in panchina fino a fine turno, e
       // un Fischietto potrebbe perfino mandarla in campo.
-      colpisci(s, altro(lato), b!.avversario!, DANNO_FIONDA);
-      controllaKO(s);
+      colpisci(s, altro(lato), b!.avversario!, numeroAiuto(s, lato, id, DANNO_FIONDA));
+      controllaKO(s, "fionda");
       break;
     case "recupera-creatura": {
       const presa = g.scarti.splice(b!.indice!, 1)[0];
@@ -1528,7 +1683,7 @@ function giocaAiuto(s: StatoDuello, lato: Lato, mano: number, b: Bersaglio | und
       break;
     }
     case "togli-mana":
-      rallenta(s, altro(lato), () => menoMana(s, altro(lato), MANA_TOLTO_SABBIA, c.nome));
+      rallenta(s, altro(lato), () => menoMana(s, altro(lato), numeroAiuto(s, lato, id, MANA_TOLTO_SABBIA), c.nome));
       break;
     case "rimescola": {
       // Tante quante ne rimetti: il mazzo non si allunga (brief §7).
@@ -1545,17 +1700,19 @@ function giocaAiuto(s: StatoDuello, lato: Lato, mano: number, b: Bersaglio | und
       break;
     case "seme": {
       const nuova = g.mazzo.splice(b!.indice!, 1)[0];
-      g.panchina.push(nuovaInGioco(s, nuova));
+      g.panchina.push(nuovaInGioco(s, lato, nuova));
       mescola(s, g.mazzo);
       registra(s, { v: "in-campo", lato, carta: nuova, posto: g.panchina.length - 1, testo: `${chi(s, lato, nuova)} spunta in panchina.` });
       break;
     }
-    case "tamburo":
+    case "tamburo": {
+      const n = numeroAiuto(s, lato, id, BONUS_TAMBURO);
       g.tamburoAlTurno = s.turno;
-      messaggio(s, frase(s, lato, `Il tamburo rulla: in questo turno il tuo attacco fa ${BONUS_TAMBURO} danni in più.`, `rulla il tamburo: il suo attacco fa ${BONUS_TAMBURO} danni in più.`), lato);
+      messaggio(s, frase(s, lato, `Il tamburo rulla: in questo turno il tuo attacco fa ${n} danni in più.`, `rulla il tamburo: il suo attacco fa ${n} danni in più.`), lato);
       break;
+    }
     case "zaino":
-      pesca(s, lato, MANO_ZAINO - g.mano.length);
+      pesca(s, lato, numeroAiuto(s, lato, id, MANO_ZAINO) - g.mano.length);
       break;
     case "nebbia": {
       const quante = Math.min(SCARTI_NEBBIA, av.mano.length);
@@ -1588,8 +1745,11 @@ function giocaAiuto(s: StatoDuello, lato: Lato, mano: number, b: Bersaglio | und
  * Quanto costa la ritirata nel turno `turno`: `COSTO_RITIRATA`, niente con la Burrasca (brief §5).
  * Il resto non cambia: sempre una per turno, e Radici e Sonno la bloccano ancora (`possibili`).
  * Esportata per lo schermo, che scrive il costo nei menu e lo toglie dal mana mentre rigioca.
+ * `lato` è chi si ritira: nella Scalata un ninnolo la rende gratis (`ritirataGratis`). Visto che
+ * la ritirata è una per turno, «la prima ritirata di ogni turno gratis» del brief è questa.
  */
-export function costoRitirata(s: StatoDuello, turno = s.turno): number {
+export function costoRitirata(s: StatoDuello, turno = s.turno, lato: Lato = s.diTurno): number {
+  if (s.modifiche?.[lato].ritirataGratis) return 0;
   return eventoInVigore(s, "burrasca", turno) ? 0 : COSTO_RITIRATA;
 }
 
@@ -1599,11 +1759,11 @@ export function costoMossa(s: StatoDuello, lato: Lato, az: Azione): number {
   switch (az.a) {
     case "panchina":
     case "aiuto":
-      return carta(g.mano[az.mano]).costo;
+      return costoCarta(s, lato, g.mano[az.mano]);
     case "evolvi":
       return costoEvolvere(s, lato, prendi(g, az.posto)!.carta, az.forma);
     case "ritirata":
-      return costoRitirata(s);
+      return costoRitirata(s, s.turno, lato);
     case "attacca":
     case "passa":
     case "promuovi":
@@ -1645,7 +1805,7 @@ export function possibili(s: StatoDuello, lato: Lato): Azione[] {
   const fuori: Azione[] = [];
   g.mano.forEach((id, mano) => {
     const c = carta(id);
-    if (c.costo > g.mana) return;
+    if (costoCarta(s, lato, id) > g.mana) return;
     if (c.genere === "creatura") {
       if (g.panchina.length < POSTI_PANCHINA) fuori.push({ a: "panchina", mano });
     } else {
@@ -1662,7 +1822,7 @@ export function possibili(s: StatoDuello, lato: Lato): Azione[] {
   }
 
   const att = g.attiva;
-  if (att && puoRitirarsi(s, att) && !s.ritirataFatta && g.panchina.length && g.mana >= costoRitirata(s)) {
+  if (att && puoRitirarsi(s, att) && !s.ritirataFatta && g.panchina.length && g.mana >= costoRitirata(s, s.turno, lato)) {
     g.panchina.forEach((_, panchina) => fuori.push({ a: "ritirata", panchina }));
   }
   if (att && puoMuoversi(att) && puoAttaccareOra(s) && s.giocatori[altro(lato)].attiva) {
@@ -1693,7 +1853,7 @@ export function esegui(s0: StatoDuello, lato: Lato, az: Azione): StatoDuello {
   switch (az.a) {
     case "panchina": {
       const id = g.mano.splice(az.mano, 1)[0];
-      g.panchina.push(nuovaInGioco(s, id));
+      g.panchina.push(nuovaInGioco(s, lato, id));
       registra(s, {
         v: "in-campo",
         lato,
@@ -1708,6 +1868,7 @@ export function esegui(s0: StatoDuello, lato: Lato, az: Azione): StatoDuello {
       const prima = chi(s, lato, ig);
       const da = ig.carta;
       ig.carta = az.forma;
+      segnaPvInPiu(s, lato, ig);
       ig.entrataAlTurno = s.turno;
       ig.veleno = false;
       ig.stato = null;
@@ -1781,7 +1942,7 @@ export function manaPrevisto(s: StatoDuello, lato: Lato, menoInPiu = 0): number 
   const g = s.giocatori[lato];
   if (s.fase === "turno" && s.diTurno === lato) return g.mana;
   // Prima del turno 2 chi gioca per secondo non ha ancora giocato: il suo prossimo è il primo.
-  const base = manaDiBase(Math.min(MANA_MASSIMO, g.manaMassimo + 1), lato !== s.primo && s.turno < 2);
+  const base = manaDiBaseDi(s, lato, Math.min(MANA_MASSIMO, g.manaMassimo + 1), lato !== s.primo && s.turno < 2);
   return conEventi(Math.max(0, base - g.menoMana - menoInPiu), manaDegliEventi(s, g, turnoDi(s, lato)));
 }
 

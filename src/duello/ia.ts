@@ -19,6 +19,7 @@ import {
   altro,
   basiInMano,
   bersagliAttacco,
+  costoCarta,
   DANNO_VELENO,
   danniAFineTurno,
   dannoAtteso,
@@ -28,6 +29,7 @@ import {
   immuneAlleCondizioni,
   MANA_RETE,
   manaPrevisto,
+  numeroAiuto,
   possibili,
   POSTI_PANCHINA,
   PREMI,
@@ -35,6 +37,8 @@ import {
   prepara,
   puoAttaccareOra,
   puoMuoversi,
+  pvInPiuDi,
+  pvMassimi,
   pvRimasti,
   rallentamentoBloccato,
   risveglioAperto,
@@ -361,6 +365,9 @@ const PUNTI_MANA = 8;
  */
 function conForma(s: StatoDuello, lato: Lato, ig: InGioco, id: string): { s: StatoDuello; ig: InGioco } {
   const ipotetica: InGioco = { ...ig, carta: id, veleno: false, stato: null };
+  const inPiu = pvInPiuDi(s, lato, id);
+  if (inPiu) ipotetica.pvInPiu = inPiu;
+  else delete ipotetica.pvInPiu;
   const g = s.giocatori[lato];
   const nuovo: Giocatore = {
     ...g,
@@ -453,7 +460,7 @@ function valoreForma(s0: StatoDuello, lato: Lato, ig: InGioco, id: string, attiv
       if (!ipotetica.danni) colpo += e.danno / 2;
       break;
     case "grazia":
-      if (pvRimasti(dif) * 2 > forma(dif.carta).pv) colpo += e.danno / 2;
+      if (pvRimasti(dif) * 2 > pvMassimi(dif)) colpo += e.danno / 2;
       break;
     case "contraccolpo":
       colpo += e.quanto;
@@ -560,21 +567,21 @@ function valutaAttacco(s: StatoDuello, lato: Lato, bersaglio: number | undefined
   // L'attaccante dopo il colpo: il contraccolpo del difensore lo può mandare KO durante l'attacco.
   const contro = dif.contraccolpo && dif.contraccolpo.fino >= s.turno && !richiamata ? dif.contraccolpo.quanto : 0;
   const cura = e?.e === "rigenera" && !eventoInVigore(s, "arsura") ? e.quanto : 0;
-  const pvAtt = forma(att.carta).pv;
+  const pvAtt = pvMassimi(att);
   const pvDopo = Math.min(pvAtt, pvRimasti(att) - contro + cura);
   // Il difensore in piedi a fine turno: il veleno che aveva o che il colpo gli dà, e la pioggia.
   // Se è l'attaccante a portare la pioggia e il contraccolpo lo manda KO, alla fine del turno non
   // c'è più: senza questo l'IA attaccava contando un KO che non arriva, e regalava la partita.
   const avvelena = e?.e === "condizione" && e.condizione === "avvelenato" && !amuleto && !immune;
   const piove = abilitaInCampo(s, lato, "piove-su-di-te") && (pvDopo > 0 || g.panchina.some((ig) => forma(ig.carta).abilita === "piove-su-di-te"));
-  const danniDif = danniAFineTurno(s, lato, altro(lato), { carta: dif.carta, danni: dif.danni + danno, veleno: dif.veleno || avvelena }, true, piove);
-  const cadeAFine = !ko && !vinceSubito && danniDif >= forma(dif.carta).pv ? 1 : 0;
+  const danniDif = danniAFineTurno(s, lato, altro(lato), { carta: dif.carta, danni: dif.danni + danno, veleno: dif.veleno || avvelena, pvInPiu: dif.pvInPiu }, true, piove);
+  const cadeAFine = !ko && !vinceSubito && danniDif >= pvMassimi(dif) ? 1 : 0;
   const presi = presiSubito + cadeAFine;
   const vince = presi > 0 && (presi >= PREMI - g.premiPresi || 1 + av.panchina.length - presi <= 0);
   // I premi che l'attacco regala: il contraccolpo del difensore, e la fine del turno (che non
   // arriva se l'attacco fa vincere subito; il veleno no, se l'attaccante torna in panchina).
   const torna = e?.e === "colpisci-e-torna" && bersaglio !== undefined;
-  const danniAtt = danniAFineTurno(s, lato, lato, { carta: att.carta, danni: pvAtt - pvDopo, veleno: att.veleno && !torna }, !torna);
+  const danniAtt = danniAFineTurno(s, lato, lato, { carta: att.carta, danni: pvAtt - pvDopo, veleno: att.veleno && !torna, pvInPiu: att.pvInPiu }, !torna);
   const cadeAttaccante = !vinceSubito && pvDopo > 0 && danniAtt >= pvAtt;
   const regalati = pvDopo <= 0 || cadeAttaccante ? 1 : 0;
   const perde = regalati > 0 && (regalati >= PREMI - av.premiPresi || g.panchina.length === 0);
@@ -678,10 +685,10 @@ function valutaAiuto(s: StatoDuello, lato: Lato, mossa: Extract<Azione, { a: "ai
     case "pesca-2": {
       // Con la mano vuota si pesca volentieri, ma mai oltre la scorta del mazzo (vedi `scorta`).
       const voglia = g.mano.length <= 2 ? 15 : g.mano.length <= 4 ? 12 : 0;
-      return voglia ? valorePesca(s, lato, PESCA_TACCUINO, voglia) : -1;
+      return voglia ? valorePesca(s, lato, numeroAiuto(s, lato, c.id, PESCA_TACCUINO), voglia) : -1;
     }
     case "zaino": {
-      const quante = MANO_ZAINO - (g.mano.length - 1);
+      const quante = numeroAiuto(s, lato, c.id, MANO_ZAINO) - (g.mano.length - 1);
       return quante >= 2 ? valorePesca(s, lato, quante, 12) : -1;
     }
     case "rimescola": {
@@ -697,7 +704,7 @@ function valutaAiuto(s: StatoDuello, lato: Lato, mossa: Extract<Azione, { a: "ai
     case "cura-tutto":
       // Costa anche mana nel turno dopo: solo quando c'è tanto da curare. Con l'Arsura annunciata
       // basta un terzo: dopo non si gioca più.
-      return mio && mio.danni >= forma(mio.carta).pv / (arsura(s) ? 3 : 2) ? 35 : -1;
+      return mio && mio.danni >= pvMassimi(mio) / (arsura(s) ? 3 : 2) ? 35 : -1;
     case "guarisci":
       if (!att) return -1;
       if (att.stato === "addormentato") return 55;
@@ -718,9 +725,9 @@ function valutaAiuto(s: StatoDuello, lato: Lato, mossa: Extract<Azione, { a: "ai
     case "mana-2": {
       // Conviene se col mana in più si gioca qualcosa che adesso non si può pagare (non
       // un'evoluzione: la Rete non le paga; e non l'attacco, che è gratis).
-      const prima = g.mana - c.costo;
-      const dopo = prima + MANA_RETE;
-      const sblocca = g.mano.some((id, i) => i !== mossa.mano && carta(id).costo > prima && carta(id).costo <= dopo);
+      const prima = g.mana - costoCarta(s, lato, c.id);
+      const dopo = prima + numeroAiuto(s, lato, c.id, MANA_RETE);
+      const sblocca = g.mano.some((id, i) => i !== mossa.mano && costoCarta(s, lato, id) > prima && costoCarta(s, lato, id) <= dopo);
       return sblocca ? 30 : -1;
     }
     case "lente": {
@@ -741,7 +748,7 @@ function valutaAiuto(s: StatoDuello, lato: Lato, mossa: Extract<Azione, { a: "ai
       // `esegui`), ma il punteggio lo dice lo stesso: prima valeva 60 anche allora, e un'evoluzione
       // o un attacco le passavano davanti (revisione della fase 1).
       const ig = prendi(av, b!.avversario!)!;
-      if (pvRimasti(ig) > DANNO_FIONDA) return 10 + bersaglioConAbilita(ig, false);
+      if (pvRimasti(ig) > numeroAiuto(s, lato, c.id, DANNO_FIONDA)) return 10 + bersaglioConAbilita(ig, false);
       return g.premiPresi + 1 >= PREMI ? 300 : 60 - scontoStelle(s) + bersaglioConAbilita(ig, true);
     }
     case "seme":
@@ -759,7 +766,7 @@ function valutaAiuto(s: StatoDuello, lato: Lato, mossa: Extract<Azione, { a: "ai
       // giocata apposta che costa quanto toglie: vale di più a mana (15 invece di `PUNTI_MANA`),
       // e quando non morde resta in mano.
       if (livello === 1) return -1;
-      const persi = manaPerso(s, altro(lato), MANA_TOLTO_SABBIA);
+      const persi = manaPerso(s, altro(lato), numeroAiuto(s, lato, c.id, MANA_TOLTO_SABBIA));
       return persi > 0 ? 15 * persi : -1;
     }
     case "nebbia":
@@ -810,8 +817,8 @@ function valutaRitirata(s: StatoDuello, lato: Lato, mossa: Extract<Azione, { a: 
   // Con la Burrasca la fine del turno (`danniAFineTurno`) finisce un'attiva a 10 PV, e non chi
   // entra al suo posto: col KO se ne andrebbe un premio, e la ritirata è gratis. Solo con la
   // Burrasca, perché senza eventi l'IA resta quella delle misure di prima.
-  const sferzata = eventoInVigore(s, "burrasca") && danniAFineTurno(s, lato, lato, att, true) >= forma(att.carta).pv;
-  if (sferzata && danniAFineTurno(s, lato, lato, nuova, true) < forma(nuova.carta).pv) {
+  const sferzata = eventoInVigore(s, "burrasca") && danniAFineTurno(s, lato, lato, att, true) >= pvMassimi(att);
+  if (sferzata && danniAFineTurno(s, lato, lato, nuova, true) < pvMassimi(nuova)) {
     punti = Math.max(punti, 40 - scontoStelle(s));
   }
   if (att.stato === "confuso") punti = Math.max(punti, 30);
@@ -821,7 +828,7 @@ function valutaRitirata(s: StatoDuello, lato: Lato, mossa: Extract<Azione, { a: 
   // all'avversario manca un premio solo: restare è perdere, e ritirarsi toglie il veleno. Vale
   // molto purché chi entra regga il colpo che l'avversario potrà darle nel suo turno: se no la
   // sconfitta arriva solo un turno dopo.
-  if (att.veleno && danniAFineTurno(s, lato, lato, att, true) >= forma(att.carta).pv && PREMI - av.premiPresi === 1) {
+  if (att.veleno && danniAFineTurno(s, lato, lato, att, true) >= pvMassimi(att) && PREMI - av.premiPresi === 1) {
     const dopo = esegui(s, lato, mossa);
     const colpo = dannoAtteso(dopo, altro(lato));
     punti = Math.max(punti, colpo < pvRimasti(nuova) ? 100 : 10);

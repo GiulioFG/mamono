@@ -1,0 +1,95 @@
+import { carta } from "../carte/carte.ts";
+import { forma } from "../carte/forme.ts";
+import type { Lato, Modifiche, Voce } from "../duello/regole.ts";
+import { ninnolo } from "./ninnoli.ts";
+import { AIUTI_POTENZIATI, DANNO_PER_STELLA, PV_POTENZIAMENTO, STELLE_MASSIME } from "./numeri.ts";
+
+/**
+ * Dalla run al duello: ninnoli, potenziamenti e stelle diventano le `Modifiche` del tuo lato, che
+ * le regole e l'IA leggono (`duello/regole.ts`). E dal duello alla run: le stelle dei veterani si
+ * contano dal registro.
+ */
+
+/** La parte della run che conta per le modifiche: così le funzioni si provano senza una run intera. */
+export interface Equipaggiamento {
+  compagno: string;
+  baseCercata: string;
+  ninnoli: string[];
+  /** Le carte del mazzo potenziate (una volta sola ciascuna). */
+  potenziate: string[];
+  /** Le stelle dei veterani, per carta (la linea). */
+  stelle: Record<string, number>;
+}
+
+/**
+ * Cosa fa il potenziamento di `id`, in una frase: per le creature (basi e leggendarie) i PV in più
+ * in tutte le forme, per gli aiuti il numero nuovo o il mana in meno (`AIUTI_POTENZIATI`).
+ */
+export function testoPotenziamento(id: string): string {
+  const c = carta(id);
+  if (c.genere === "creatura") return `${c.nome}+ ha ${PV_POTENZIAMENTO} PV in più, in tutte le sue forme.`;
+  const p = AIUTI_POTENZIATI[id];
+  if (p.sconto) return `${c.nome}+ costa ${Math.max(0, c.costo - p.sconto)} mana invece di ${c.costo}.`;
+  const frasi: Record<string, string> = {
+    taccuino: `Taccuino+ pesca ${p.numero} carte.`,
+    borraccia: `Borraccia+ toglie ${p.numero} danni.`,
+    rete: `Rete da pesca+ dà ${p.numero} mana in più.`,
+    lente: `Lente+ guarda le prime ${p.numero} carte.`,
+    fionda: `Fionda+ fa ${p.numero} danni.`,
+    zaino: `Zaino+ pesca finché hai ${p.numero} carte in mano.`,
+    tamburo: `Tamburo+ dà ${p.numero} danni in più all'attacco.`,
+    fonte: `Acqua di fonte+ toglie solo ${p.numero} mana nel turno dopo.`,
+  };
+  return frasi[id] ?? `${c.nome}+.`;
+}
+
+/** Ogni carta si potenzia: c'è un potenziamento per ogni creatura e per ogni aiuto. */
+export function potenziabile(id: string): boolean {
+  return carta(id).genere === "creatura" || Object.hasOwn(AIUTI_POTENZIATI, id);
+}
+
+/**
+ * Le modifiche del tuo lato in un duello della run. Le stelle valgono per la carta anche se è
+ * uscita dal mazzo e ci è tornata (sono della creatura, non del posto); il potenziamento no: chi
+ * sostituisce una carta potenziata lo perde, e lo toglie dalla run chi la sostituisce
+ * (`run.ts`). Gli sfidanti alla Quota 0 hanno modifiche vuote.
+ */
+export function modificheDi(e: Equipaggiamento): Modifiche {
+  const m: Modifiche = {};
+  for (const id of e.ninnoli) ninnolo(id).applica(m, e);
+  for (const id of e.potenziate) {
+    if (carta(id).genere === "creatura") {
+      const pv = (m.pvCarta ??= {});
+      pv[id] = (pv[id] ?? 0) + PV_POTENZIAMENTO;
+    } else (m.aiuti ??= {})[id] = { ...AIUTI_POTENZIATI[id] };
+  }
+  for (const [id, n] of Object.entries(e.stelle)) {
+    if (n <= 0) continue;
+    const d = (m.dannoCarta ??= {});
+    d[id] = (d[id] ?? 0) + Math.min(n, STELLE_MASSIME) * DANNO_PER_STELLA;
+  }
+  return m;
+}
+
+/**
+ * Le stelle che il duello ha dato alle carte di `lato`: una per ogni KO avversario fatto con un
+ * attacco (brief §8.1), alla carta (la linea) della forma che ha attaccato. Veleno, Burrasca,
+ * Piove su di te, Fionda e contraccolpo non ne danno: lo dice la causa nella voce del KO, che le
+ * regole scrivono solo nei duelli della Scalata. Il tetto lo mette `aggiungiStelle`.
+ */
+export function stelleDelDuello(registro: readonly Voce[], lato: Lato = 0): Record<string, number> {
+  const stelle: Record<string, number> = {};
+  for (const v of registro) {
+    if (v.v !== "ko" || v.lato === lato || v.causa !== "attacco" || !v.da) continue;
+    const linea = forma(v.da).linea;
+    stelle[linea] = (stelle[linea] ?? 0) + 1;
+  }
+  return stelle;
+}
+
+/** Le stelle di prima più quelle nuove, al più `STELLE_MASSIME` per carta. Una tabella nuova. */
+export function aggiungiStelle(prima: Record<string, number>, nuove: Record<string, number>): Record<string, number> {
+  const dopo = { ...prima };
+  for (const [id, n] of Object.entries(nuove)) dopo[id] = Math.min(STELLE_MASSIME, (dopo[id] ?? 0) + n);
+  return dopo;
+}

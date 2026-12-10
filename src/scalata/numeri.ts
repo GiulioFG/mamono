@@ -1,0 +1,152 @@
+import type { SerieBusta } from "../carte/buste.ts";
+import type { AiutoPotenziato } from "../duello/regole.ts";
+
+/**
+ * I numeri della Scalata (brief del gameplay nuovo, §8.1), tutti qui. Stanno in un file loro e non
+ * in `carte/numeri.ts` perché quello è il file del tavolo: lo leggono le regole del duello e i testi
+ * delle carte, e chi lo apre per tarare un duello dell'avventura non deve trovarci le perle. Questi
+ * invece li legge solo la Scalata, e chi tara una run (il passo B della fase 5, con lo script delle
+ * misure) cambia questo file e basta.
+ *
+ * Tutti valori di partenza del 10/12/2026, da tarare: accanto a ognuno, perché si parte da lì.
+ * Restano fuori le regole fisse del brief, che non si tarano: tre isole, tre tappe per isola, 8–10
+ * duelli per run, una stella al più per KO.
+ */
+
+// ── La mappa ───────────────────────────────────────────────────────────────────────────────────
+
+/** Tre isole, ognuna col suo boss: il brief (§8.1). Non si tara. */
+export const ISOLE = 3;
+/** Le tappe di un percorso dentro un'isola, prima del boss: il brief (§8.1). Non si tara. */
+export const RIGHE_PER_ISOLA = 3;
+/**
+ * I duelli di una run, boss compresi, su qualunque percorso: il brief (§8.1), circa tre quarti
+ * d'ora a 4–5 minuti per duello. La mappa si genera finché ogni percorso sta qui dentro.
+ */
+export const DUELLI_PER_RUN = { minimo: 8, massimo: 10 } as const;
+
+// ── Gli sfidanti ───────────────────────────────────────────────────────────────────────────────
+
+/**
+ * Quanti aiuti deboli lo sfidante cambia con aiuti forti a ogni isola dopo la prima: 0 sulla
+ * prima (come nell'avventura), 2 sulla seconda, 4 sulla terza. Da tarare nel passo B con le
+ * soglie del brief §9 (alla Quota 0 il giocatore automatico vince 9 duelli normali su 10, i
+ * miniboss fra il 70 e l'85%, i boss fra il 55 e il 75%). Si parte da 2 perché Tamburo ed Esca,
+ * i primi due della lista, sono quelli misurati il 06/12 a 6–7 punti di vittorie l'uno: due carte
+ * a isola dovrebbero spostare un duello di una decina di punti, cioè quanto separa un membro da
+ * un maestro.
+ */
+export const RINFORZO_PER_ISOLA = 2;
+
+// ── Le perle ───────────────────────────────────────────────────────────────────────────────────
+
+/**
+ * Le perle di un duello vinto (un pareggio, che si rigioca, non ne dà). Da tarare col mercante:
+ * si parte da circa due duelli normali per una carta comune e tre per un ninnolo comune, così un
+ * mercante a metà isola compra una cosa e mezza, e il miniboss e il boss valgono di più perché
+ * costano di più.
+ */
+export const PERLE: Record<"duello" | "miniboss" | "boss", number> = { duello: 15, miniboss: 25, boss: 40 };
+/**
+ * Le perle che si prendono quando un'offerta non trova niente da offrire (album finito, tutto
+ * potenziato, tutti i ninnoli presi). Mezza carta comune: un ripiego, non un premio.
+ */
+export const PERLE_RIPIEGO = 10;
+
+// ── Le offerte e il mercante ───────────────────────────────────────────────────────────────────
+
+/** 1 fra 3 dopo ogni vittoria: il brief (§8.1). La Quota 2 lo porterà a 2 (fase 6). */
+export const OFFERTE_PER_SCELTA = 3;
+/** Cosa ha il mercante sul banco: tre carte, due potenziamenti, due ninnoli (uno comune, uno raro). */
+export const BANCO_MERCANTE = { carte: 3, potenziamenti: 2, ninnoli: 2 } as const;
+/**
+ * I prezzi del mercante, in perle. Una carta costa secondo la rarità (le basi sono tutte comuni,
+ * le leggendarie rare); il potenziamento come una non comune; un ninnolo più di una carta, perché
+ * vale in ogni duello e non occupa un posto nel mazzo. Da tarare con `PERLE`.
+ */
+export const PREZZI_MERCANTE = {
+  carta: { comune: 20, noncomune: 30, rara: 45 },
+  potenziamento: 30,
+  ninnolo: { comune: 40, raro: 70 },
+} as const;
+
+// ── I potenziamenti ────────────────────────────────────────────────────────────────────────────
+
+/**
+ * I PV in più di una creatura potenziata (base o leggendaria), in tutte le sue forme: l'esempio
+ * del brief (§8.1). 20 è una decina di PV meno del Tramonto di un giro: tiene in piedi una creatura
+ * per un colpo di poco, non per un turno in più.
+ */
+export const PV_POTENZIAMENTO = 20;
+/**
+ * Gli aiuti potenziati, uno per aiuto. Dove l'aiuto ha un numero che fa il suo lavoro, il
+ * potenziamento lo alza (Taccuino+ e Borraccia+ sono gli esempi del brief); dove il numero non c'è
+ * (Bussola, Fischietto, Esca…) o alzarlo non servirebbe (lo Scudo toglie già `TETTO_RIDUZIONI`), o
+ * renderebbe una carta da blocco troppo forte (Sabbia e Nebbia, che tolgono all'avversario), costa
+ * un mana in meno. Mai sotto 0, e mai una carta gratis che pesca: il Taccuino resta a 1.
+ */
+export const AIUTI_POTENZIATI: Record<string, AiutoPotenziato> = {
+  taccuino: { numero: 3 },
+  borraccia: { numero: 60 },
+  rete: { numero: 3 },
+  lente: { numero: 4 },
+  fionda: { numero: 30 },
+  zaino: { numero: 6 },
+  tamburo: { numero: 40 },
+  /** Il mana in meno nel turno dopo: 1 invece di 2. */
+  fonte: { numero: 1 },
+  bussola: { sconto: 1 },
+  fischietto: { sconto: 1 },
+  erbe: { sconto: 1 },
+  ancora: { sconto: 1 },
+  amuleto: { sconto: 1 },
+  ricordo: { sconto: 1 },
+  sabbia: { sconto: 1 },
+  "vento-nuovo": { sconto: 1 },
+  scudo: { sconto: 1 },
+  seme: { sconto: 1 },
+  nebbia: { sconto: 1 },
+  esca: { sconto: 1 },
+};
+
+// ── I ninnoli ──────────────────────────────────────────────────────────────────────────────────
+
+/** Il mana del tuo primo turno con l'Alba: il brief (§8.1), «2 mana invece di 1». */
+export const MANA_ALBA = 2;
+/** I PV in più della Corteccia (forme evolute, il brief) e della Scorza (basi e leggendarie). */
+export const PV_NINNOLO = 20;
+/** I danni in più dei sei ninnoli per tipo: il brief (§8.1), «10 danni in più». */
+export const DANNO_NINNOLO_TIPO = 10;
+/**
+ * I due ninnoli rari del compagno: i suoi PV e i suoi danni in più. Più di un potenziamento (20 PV)
+ * perché valgono per una carta sola, che però non esce mai dal mazzo.
+ */
+export const PV_CUORE = 30;
+export const DANNO_ARTIGLIO = 20;
+
+// ── I veterani ─────────────────────────────────────────────────────────────────────────────────
+
+/** Il brief (§8.1): fino a 3 stelle per carta, 10 danni l'una, dentro il tetto dei bonus. */
+export const STELLE_MASSIME = 3;
+export const DANNO_PER_STELLA = 10;
+
+// ── Le sorprese ────────────────────────────────────────────────────────────────────────────────
+
+/**
+ * Le perle dell'azzardo, in cambio di uno sfidante col rinforzo di un'isola in più: due duelli e
+ * mezzo di perle. Abbastanza da comprare un ninnolo comune, perché il prezzo è un duello più duro.
+ */
+export const PERLE_AZZARDO = 40;
+
+// ── La fine ────────────────────────────────────────────────────────────────────────────────────
+
+/**
+ * Le Conchiglie di una run: per ogni duello vinto, in più per ogni boss battuto, e in più se la
+ * vinci tutta. Da tarare col resto dell'economia (`avventura/economia.ts`): una rivincita
+ * nell'avventura dà 25 Conchiglie, e una run vinta (9 duelli, 3 boss) ne dà 355 più la busta,
+ * circa quanto 15 rivincite, per tre quarti d'ora di gioco più duro. Una run persa al secondo boss
+ * ne dà un centinaio.
+ */
+export const CONCHIGLIE_SCALATA = { perDuello: 15, perBoss: 40, vittoria: 100 } as const;
+/** La busta di una run vinta: la Corona, quella dei campioni. */
+export const BUSTA_VITTORIA: SerieBusta = "corona";

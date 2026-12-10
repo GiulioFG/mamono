@@ -17,6 +17,7 @@ import {
   PREMI,
   puoAttaccareOra,
   puoMuoversi,
+  pvMassimi,
   pvRimasti,
   type Azione,
   type Giocatore,
@@ -501,7 +502,7 @@ function valoreCreatura(s: StatoDuello, l: Lato, ig: InGioco, piano: Via | undef
   const pianoBonus = piano && f.via === piano ? 15 : 0;
   const dif = s.giocatori[altro(l)].attiva;
   const colpo = dif ? calcolaColpo(s, l, ig, dif).danno : f.attacco.danno;
-  const abilita = f.abilita ? (VALORE_ABILITA * pvRimasti(ig)) / f.pv : 0;
+  const abilita = f.abilita ? (VALORE_ABILITA * pvRimasti(ig)) / pvMassimi(ig) : 0;
   return pvRimasti(ig) + 1.5 * colpo + abilita + (evoluzioniDi(ig.carta).length ? 10 : 0) + pianoBonus;
 }
 

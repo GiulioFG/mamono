@@ -1,0 +1,362 @@
+import { describe, expect, it } from "vitest";
+import { carta, eBase, ID_AIUTI, ID_CREATURE_CARTE } from "../src/carte/carte.ts";
+import { evoluzioniDi, forma, idRisveglio } from "../src/carte/forme.ts";
+import { MAZZI_INIZIALI } from "../src/carte/mazzi.ts";
+import type { CartaAiuto } from "../src/carte/modello.ts";
+import { TETTO_BONUS, TURNO_ARRIVO_EVENTO } from "../src/carte/numeri.ts";
+import { CAMPI_NASCOSTI_ALL_IA } from "../src/duello/ia.ts";
+import {
+  basiInMano,
+  bersagliAiuto,
+  calcolaColpo,
+  costoMossa,
+  costoRitirata,
+  esegui,
+  nuovoDuello,
+  possibili,
+  prepara,
+  pvMassimi,
+  pvRimasti,
+  type Azione,
+  type Modifiche,
+  type StatoDuello,
+  type Voce,
+} from "../src/duello/regole.ts";
+import { TIPI, type Tipo } from "../src/motore/tipi.ts";
+import { aggiungiStelle, modificheDi, stelleDelDuello, type Equipaggiamento } from "../src/scalata/modifiche.ts";
+import { NINNOLI } from "../src/scalata/ninnoli.ts";
+import { AIUTI_POTENZIATI, DANNO_PER_STELLA, MANA_ALBA, PV_POTENZIAMENTO, STELLE_MASSIME } from "../src/scalata/numeri.ts";
+import { giocaDuello, inGioco, tavolo } from "./scalata-aiuto.ts";
+
+/**
+ * Le modifiche della Scalata dentro il duello (brief §8.1, fase 5 passo A): ogni ninnolo e ogni
+ * potenziamento in un duello vero, le stelle dei veterani dalla causa dei KO, il tetto dei bonus.
+ * Che il duello dell'avventura resti identico lo prova l'impronta del registro (vedi il brief, §16);
+ * qui c'è la guardia leggera: senza modifiche nello stato non compare niente di nuovo.
+ */
+
+/** L'equipaggiamento della run con soltanto quello che il test dice (compagno Favillo). */
+function equip(e: Partial<Equipaggiamento>): Equipaggiamento {
+  return { compagno: "favillo", baseCercata: "favillo", ninnoli: [], potenziate: [], stelle: {}, ...e };
+}
+
+/** Le modifiche [tue, sue] con l'equipaggiamento `e` per te e niente per l'avversario. */
+const mie = (e: Partial<Equipaggiamento>): [Modifiche, Modifiche] => [modificheDi(equip(e)), {}];
+
+/** Un duello appena cominciato, coi campi preparati (la prima base di ognuno, niente panchina). */
+function preparato(seme: number, modifiche?: [Modifiche, Modifiche], mazzi: [string[], string[]] = [MAZZI_INIZIALI[0].carte, MAZZI_INIZIALI[1].carte]): StatoDuello {
+  let s = nuovoDuello({ seme, mazzi, nomi: ["Tu", "Rino"], modifiche });
+  s = prepara(s, 0, basiInMano(s.giocatori[0])[0], basiInMano(s.giocatori[0]).slice(1, 3));
+  return prepara(s, 1, basiInMano(s.giocatori[1])[0]);
+}
+
+/** Il primo seme da `da` in su con cui comincia `lato`. */
+function semeCheComincia(lato: 0 | 1, da = 1): number {
+  for (let seme = da; ; seme++) if (nuovoDuello({ seme, mazzi: [MAZZI_INIZIALI[0].carte, MAZZI_INIZIALI[1].carte], nomi: ["A", "B"] }).primo === lato) return seme;
+}
+
+/** Il colpo della tua attiva sulla sua. */
+const colpo = (s: StatoDuello) => calcolaColpo(s, 0, s.giocatori[0].attiva!, s.giocatori[1].attiva!).danno;
+
+/** Una base del tipo `t`, e una creatura che non ha né debolezza né resistenza verso `t`. */
+function baseDi(t: Tipo): string {
+  return ID_CREATURE_CARTE.find((id) => eBase(id) && forma(id).tipo === t)!;
+}
+function neutraPer(t: Tipo): string {
+  return ID_CREATURE_CARTE.find((id) => eBase(id) && forma(id).debolezza !== t && forma(id).resistenza !== t && forma(id).tipo !== t && forma(id).pv >= 100)!;
+}
+
+const ko = (s: StatoDuello) => s.registro.filter((v): v is Extract<Voce, { v: "ko" }> => v.v === "ko");
+
+describe("i ninnoli nel duello", () => {
+  it("l'Alba: al tuo primo turno hai 2 mana invece di 1, e l'avversario no", () => {
+    const seme = semeCheComincia(0);
+    expect(preparato(seme).giocatori[0].mana).toBe(1);
+    const s = preparato(seme, mie({ ninnoli: ["alba"] }));
+    expect(s.turno).toBe(1);
+    expect(s.giocatori[0].mana).toBe(MANA_ALBA);
+    // Quando comincia l'altro, il suo primo turno resta a 1 mana: le sue modifiche sono vuote.
+    const t = preparato(semeCheComincia(1), mie({ ninnoli: ["alba"] }));
+    expect(t.diTurno).toBe(1);
+    expect(t.giocatori[1].mana).toBe(1);
+  });
+
+  it("i Sandali: la ritirata non costa mana, solo a te", () => {
+    const opzioni = { mio: inGioco("favillo"), suo: inGioco("tizzone"), panchinaMia: [inGioco("scattino")], mana: 0 };
+    const senza = tavolo(opzioni);
+    expect(possibili(senza, 0).some((m) => m.a === "ritirata")).toBe(false);
+    const s = tavolo({ ...opzioni, mio: inGioco("favillo"), panchinaMia: [inGioco("scattino")], modifiche: mie({ ninnoli: ["sandali"] }) });
+    expect(costoRitirata(s, s.turno, 0)).toBe(0);
+    expect(costoRitirata(s, s.turno, 1)).toBe(1);
+    const dopo = esegui(s, 0, { a: "ritirata", panchina: 0 });
+    expect(dopo.giocatori[0].attiva!.carta).toBe("scattino");
+    expect(dopo.giocatori[0].mana).toBe(0);
+  });
+
+  it("il Fischio: la base cercata è sempre nella mano iniziale, e il mazzo non si accorcia", () => {
+    const mazzo = MAZZI_INIZIALI[1].carte;
+    let senzaInMano = 0;
+    for (let seme = 1; seme <= 40; seme++) {
+      const opzioni = { seme, mazzi: [mazzo, MAZZI_INIZIALI[0].carte] as [string[], string[]], nomi: ["Tu", "Rino"] as [string, string] };
+      if (!nuovoDuello(opzioni).giocatori[0].mano.includes("felcina")) senzaInMano++;
+      const s = nuovoDuello({ ...opzioni, modifiche: [{ cercaBase: "felcina" }, {}] });
+      const g = s.giocatori[0];
+      expect(g.mano).toContain("felcina");
+      expect(g.mano.length + g.mazzo.length + g.premi.length).toBe(mazzo.length);
+      expect(s.registro.some((v) => v.lato === 0 && /rimescolato/.test(v.testo))).toBe(false);
+    }
+    // Senza il Fischio la stessa carta manca spesso: il ninnolo cambia davvero qualcosa.
+    expect(senzaInMano).toBeGreaterThan(20);
+    // Una base che non è nel mazzo: si prende la prima base del mazzo mescolato.
+    const s = nuovoDuello({ seme: 3, mazzi: [mazzo, mazzo], nomi: ["Tu", "Rino"], modifiche: [{ cercaBase: "favillo" }, {}] });
+    expect(s.giocatori[0].mano.some(eBase)).toBe(true);
+  });
+
+  it("i sei ninnoli per tipo: 10 danni in più alle creature di quel tipo, e alle altre no", () => {
+    for (const t of TIPI) {
+      const mio = baseDi(t);
+      const suo = neutraPer(t);
+      const base = colpo(tavolo({ mio: inGioco(mio), suo: inGioco(suo) }));
+      const s = tavolo({ mio: inGioco(mio), suo: inGioco(suo), modifiche: mie({ ninnoli: [`tipo-${t}`] }) });
+      expect(colpo(s), t).toBe(base + 10);
+      // Dentro un attacco vero il danno è quello del conto.
+      const dopo = esegui(s, 0, { a: "attacca" });
+      expect(dopo.registro.find((v) => v.v === "danno" && v.lato === 1)).toMatchObject({ quanto: base + 10 });
+      const altro = TIPI.find((x) => x !== t)!;
+      const a = baseDi(altro);
+      const d = neutraPer(altro);
+      const conAltro = tavolo({ mio: inGioco(a), suo: inGioco(d), modifiche: mie({ ninnoli: [`tipo-${t}`] }) });
+      expect(colpo(conAltro)).toBe(colpo(tavolo({ mio: inGioco(a), suo: inGioco(d) })));
+    }
+  });
+
+  it("lo Stendardo: 10 danni in più a tutte le tue creature", () => {
+    for (const t of TIPI) {
+      const base = colpo(tavolo({ mio: inGioco(baseDi(t)), suo: inGioco(neutraPer(t)) }));
+      expect(colpo(tavolo({ mio: inGioco(baseDi(t)), suo: inGioco(neutraPer(t)), modifiche: mie({ ninnoli: ["stendardo"] }) }))).toBe(base + 10);
+    }
+  });
+
+  it("la Scorza: le tue basi entrano in campo con 20 PV in più, quelle dell'avversario no", () => {
+    const s = preparato(5, mie({ ninnoli: ["scorza"] }));
+    const [g, a] = s.giocatori;
+    for (const ig of [g.attiva!, ...g.panchina]) {
+      expect(ig.pvInPiu).toBe(20);
+      expect(pvRimasti(ig)).toBe(forma(ig.carta).pv + 20);
+    }
+    expect(a.attiva!.pvInPiu).toBeUndefined();
+  });
+
+  it("la Corteccia: le forme evolute hanno 20 PV in più, le basi no; la Regressione li toglie", () => {
+    const s = tavolo({ mio: inGioco("favillo"), suo: inGioco("tizzone"), modifiche: mie({ ninnoli: ["corteccia"] }) });
+    const forma1 = evoluzioniDi("favillo")[0];
+    expect(s.giocatori[0].attiva!.pvInPiu).toBeUndefined();
+    const dopo = esegui(s, 0, { a: "evolvi", posto: "attiva", forma: forma1 });
+    expect(dopo.giocatori[0].attiva!.pvInPiu).toBe(20);
+    expect(pvMassimi(dopo.giocatori[0].attiva!)).toBe(forma(forma1).pv + 20);
+  });
+
+  it("il Cuore e l'Artiglio del compagno: PV e danni in più al compagno, in tutte le sue forme", () => {
+    const e = { compagno: "favillo", ninnoli: ["cuore-compagno", "artiglio-compagno"] };
+    const s = tavolo({ mio: inGioco("favillo", 0, 30), suo: inGioco("tizzone"), panchinaMia: [inGioco("scattino")], manoMia: ["cenerino"], modifiche: mie(e) });
+    const base = colpo(tavolo({ mio: inGioco("favillo"), suo: inGioco("tizzone") }));
+    expect(colpo(s)).toBe(base + 20);
+    const evoluta = esegui(s, 0, { a: "evolvi", posto: "attiva", forma: evoluzioniDi("favillo")[0] });
+    expect(evoluta.giocatori[0].attiva!.pvInPiu).toBe(30);
+    // Le altre carte niente.
+    const evocata = esegui(s, 0, { a: "panchina", mano: 0 });
+    expect(evocata.giocatori[0].panchina[1].pvInPiu).toBeUndefined();
+  });
+
+  it("i bonus della Scalata stanno dentro il tetto dei bonus, insieme alle stelle", () => {
+    const tutto = mie({ ninnoli: ["tipo-brace", "stendardo", "artiglio-compagno"], stelle: { favillo: 3 } });
+    expect(tutto[0].dannoTipo!.brace! + tutto[0].dannoCarta!.favillo).toBe(10 + 10 + 20 + 3 * DANNO_PER_STELLA);
+    const base = colpo(tavolo({ mio: inGioco("favillo"), suo: inGioco("tizzone") }));
+    expect(colpo(tavolo({ mio: inGioco("favillo"), suo: inGioco("tizzone"), modifiche: tutto }))).toBe(base + TETTO_BONUS);
+  });
+
+  it("ogni ninnolo del catalogo cambia qualcosa nelle modifiche", () => {
+    for (const n of NINNOLI) expect(modificheDi(equip({ ninnoli: [n.id] })), n.id).not.toEqual({});
+  });
+});
+
+describe("i potenziamenti nel duello", () => {
+  it("una creatura potenziata ha 20 PV in più in tutte le sue forme", () => {
+    const s = tavolo({ mio: inGioco("scattino"), suo: inGioco("tizzone"), manoMia: ["favillo"], modifiche: mie({ potenziate: ["favillo"] }) });
+    const evocata = esegui(s, 0, { a: "panchina", mano: 0 });
+    const favillo = evocata.giocatori[0].panchina[0];
+    expect(favillo.pvInPiu).toBe(PV_POTENZIAMENTO);
+    const evoluta = esegui(evocata, 0, { a: "evolvi", posto: 0, forma: evoluzioniDi("favillo")[0] });
+    expect(evoluta.giocatori[0].panchina[0].pvInPiu).toBe(PV_POTENZIAMENTO);
+  });
+
+  /** Gioca `id` dalla mano (prima carta) col primo bersaglio, con o senza il potenziamento. */
+  function giocato(id: string, potenziato: boolean, o: Partial<Parameters<typeof tavolo>[0]> = {}): StatoDuello {
+    const s = tavolo({ mio: inGioco("tizzone"), suo: inGioco("grevo"), manoMia: [id], ...o, modifiche: potenziato ? mie({ potenziate: [id] }) : [{}, {}] });
+    const mossa = possibili(s, 0).find((m) => m.a === "aiuto" && m.mano === 0)!;
+    expect(mossa, id).toBeDefined();
+    return esegui(s, 0, mossa);
+  }
+
+  it("Taccuino+ pesca 3, Zaino+ fino a 6", () => {
+    expect(giocato("taccuino", false).giocatori[0].mano).toHaveLength(2);
+    expect(giocato("taccuino", true).giocatori[0].mano).toHaveLength(AIUTI_POTENZIATI.taccuino.numero!);
+    expect(giocato("zaino", false).giocatori[0].mano).toHaveLength(5);
+    expect(giocato("zaino", true).giocatori[0].mano).toHaveLength(AIUTI_POTENZIATI.zaino.numero!);
+  });
+
+  it("Borraccia+ toglie 60 danni, Acqua di fonte+ toglie un mana solo", () => {
+    const ferito = { mio: inGioco("tizzone", 100) };
+    expect(giocato("borraccia", false, ferito).giocatori[0].attiva!.danni).toBe(60);
+    expect(giocato("borraccia", true, ferito).giocatori[0].attiva!.danni).toBe(100 - AIUTI_POTENZIATI.borraccia.numero!);
+    expect(giocato("fonte", false, ferito).giocatori[0].menoMana).toBe(2);
+    expect(giocato("fonte", true, ferito).giocatori[0].menoMana).toBe(AIUTI_POTENZIATI.fonte.numero);
+  });
+
+  it("Rete da pesca+ dà 3 mana, e il registro dice il numero vero", () => {
+    const s = giocato("rete", true, { mana: 1 });
+    expect(s.giocatori[0].mana).toBe(3);
+    expect(s.giocatori[0].manaRete).toBe(3);
+    expect(s.registro.some((v) => v.v === "mana" && /Hai 3 mana in più/.test(v.testo))).toBe(true);
+  });
+
+  it("Lente+ guarda 4 carte: 24 ordini invece di 6", () => {
+    const con = (p: boolean) => {
+      const s = tavolo({ mio: inGioco("tizzone"), suo: inGioco("grevo"), manoMia: ["lente"], modifiche: p ? mie({ potenziate: ["lente"] }) : [{}, {}] });
+      return bersagliAiuto(s, 0, carta("lente") as CartaAiuto).length;
+    };
+    expect(con(false)).toBe(6);
+    expect(con(true)).toBe(24);
+  });
+
+  it("Fionda+ fa 30 danni in panchina", () => {
+    const panchina = { panchinaSua: [inGioco("tizzone")] };
+    expect(giocato("fionda", false, panchina).giocatori[1].panchina[0].danni).toBe(20);
+    expect(giocato("fionda", true, panchina).giocatori[1].panchina[0].danni).toBe(AIUTI_POTENZIATI.fionda.numero);
+  });
+
+  it("Tamburo+ dà 40 danni in più all'attacco", () => {
+    const senza = giocato("tamburo", false);
+    const con = giocato("tamburo", true);
+    expect(colpo(con) - colpo(senza)).toBe(AIUTI_POTENZIATI.tamburo.numero! - 30);
+    expect(con.registro.some((v) => /fa 40 danni in più/.test(v.testo))).toBe(true);
+  });
+
+  it("gli aiuti con lo sconto costano un mana in meno, e si giocano con quel mana", () => {
+    const scontati = Object.entries(AIUTI_POTENZIATI).filter(([, p]) => p.sconto);
+    expect(scontati.length).toBeGreaterThan(0);
+    for (const [id, p] of scontati) {
+      const c = carta(id) as CartaAiuto;
+      const ridotto = Math.max(0, c.costo - p.sconto!);
+      // Un tavolo dove ogni aiuto ha un bersaglio: attiva avvelenata, panchine piene a metà,
+      // una creatura negli scarti, un'altra carta in mano, e la mano dell'avversario.
+      const opzioni = (potenziato: boolean) => {
+        const s = tavolo({
+          mio: { ...inGioco("tizzone", 30), veleno: true },
+          suo: inGioco("grevo"),
+          panchinaMia: [inGioco("scattino")],
+          panchinaSua: [inGioco("ciottolo")],
+          manoMia: [id, "taccuino"],
+          mana: ridotto,
+          modifiche: potenziato ? mie({ potenziate: [id] }) : [{}, {}],
+        });
+        s.giocatori[0].scarti = ["nembino"];
+        return s;
+      };
+      const mosse = (s: StatoDuello) => possibili(s, 0).filter((m): m is Extract<Azione, { a: "aiuto" }> => m.a === "aiuto" && m.mano === 0);
+      expect(mosse(opzioni(false)), id).toHaveLength(0);
+      const s = opzioni(true);
+      const giocabili = mosse(s);
+      expect(giocabili.length, id).toBeGreaterThan(0);
+      expect(costoMossa(s, 0, giocabili[0])).toBe(ridotto);
+      expect(esegui(s, 0, giocabili[0]).giocatori[0].mana, id).toBeGreaterThanOrEqual(0);
+    }
+  });
+
+  it("c'è un potenziamento per ognuno degli aiuti, e nessuno per altro", () => {
+    expect(Object.keys(AIUTI_POTENZIATI).sort()).toEqual([...ID_AIUTI].sort());
+  });
+});
+
+describe("le stelle dei veterani", () => {
+  it("un KO d'attacco dà una stella alla carta che ha attaccato, anche in panchina", () => {
+    const s = tavolo({ mio: inGioco("cenerino"), suo: inGioco("favillo", 40), panchinaSua: [inGioco("scattino", 45)] });
+    const dopo = esegui(s, 0, { a: "attacca", bersaglio: 0 });
+    expect(ko(dopo).map((v) => [v.carta, v.causa, v.da])).toEqual([
+      ["favillo", "attacco", "cenerino"],
+      ["scattino", "attacco", "cenerino"],
+    ]);
+    expect(stelleDelDuello(dopo.registro)).toEqual({ cenerino: 2 });
+  });
+
+  it("la stella va alla carta, anche quando attacca una sua forma evoluta", () => {
+    const forma1 = evoluzioniDi("favillo")[0];
+    const s = tavolo({ mio: inGioco(forma1), suo: inGioco("scattino", 45) });
+    expect(stelleDelDuello(esegui(s, 0, { a: "attacca" }).registro)).toEqual({ favillo: 1 });
+  });
+
+  it("veleno, Burrasca e Piove su di te non danno stelle", () => {
+    const veleno = tavolo({ mio: inGioco("tizzone"), suo: { ...inGioco("favillo", 50), veleno: true } });
+    const dopoVeleno = esegui(veleno, 0, { a: "passa" });
+    expect(ko(dopoVeleno).map((v) => v.causa)).toEqual(["fine-turno"]);
+    expect(stelleDelDuello(dopoVeleno.registro)).toEqual({});
+
+    const burrasca = tavolo({ mio: inGioco("scattino", 40), suo: inGioco("tizzone"), panchinaMia: [inGioco("favillo")], turno: TURNO_ARRIVO_EVENTO + 1 });
+    burrasca.evento = "burrasca";
+    const dopoBurrasca = esegui(burrasca, 0, { a: "passa" });
+    expect(ko(dopoBurrasca).map((v) => [v.lato, v.causa])).toEqual([[0, "fine-turno"]]);
+    expect(stelleDelDuello(dopoBurrasca.registro, 1)).toEqual({});
+
+    const pioggia = tavolo({ mio: inGioco(idRisveglio("nembino")), suo: inGioco("favillo", 50) });
+    const dopoPioggia = esegui(pioggia, 0, { a: "passa" });
+    expect(ko(dopoPioggia).map((v) => v.causa)).toEqual(["fine-turno"]);
+    expect(stelleDelDuello(dopoPioggia.registro)).toEqual({});
+  });
+
+  it("nemmeno la Fionda e il contraccolpo", () => {
+    const fionda = tavolo({ mio: inGioco("tizzone"), suo: inGioco("grevo"), manoMia: ["fionda"], panchinaSua: [inGioco("favillo", 40)] });
+    const dopoFionda = esegui(fionda, 0, { a: "aiuto", mano: 0, bersaglio: { avversario: 0 } });
+    expect(ko(dopoFionda).map((v) => v.causa)).toEqual(["fionda"]);
+    expect(stelleDelDuello(dopoFionda.registro)).toEqual({});
+
+    const suo = inGioco("tizzone");
+    suo.contraccolpo = { quanto: 20, fino: 3 };
+    const contro = tavolo({ mio: inGioco("favillo", 50), suo, panchinaMia: [inGioco("scattino")] });
+    const dopo = esegui(contro, 0, { a: "attacca" });
+    expect(ko(dopo).map((v) => [v.lato, v.causa])).toEqual([[0, "contraccolpo"]]);
+    expect(stelleDelDuello(dopo.registro, 1)).toEqual({});
+  });
+
+  it("al più 3 stelle per carta, 10 danni l'una", () => {
+    const stelle = aggiungiStelle(aggiungiStelle({ favillo: 2 }, { favillo: 2, scattino: 1 }), { favillo: 1 });
+    expect(stelle).toEqual({ favillo: STELLE_MASSIME, scattino: 1 });
+    expect(modificheDi(equip({ stelle: { favillo: 5 } })).dannoCarta).toEqual({ favillo: STELLE_MASSIME * DANNO_PER_STELLA });
+  });
+});
+
+describe("il duello dell'avventura non cambia", () => {
+  it("senza modifiche nello stato non c'è niente della Scalata: né le modifiche, né i PV in più, né la causa dei KO", () => {
+    const s = tavolo({ mio: inGioco("scattino"), suo: inGioco("favillo", 50), modifiche: null });
+    const dopo = esegui(s, 0, { a: "attacca" });
+    expect(Object.keys(ko(dopo)[0])).toEqual(["v", "lato", "carta", "posto", "testo"]);
+    const intero = giocaDuello(nuovoDuello({ seme: 11, mazzi: [MAZZI_INIZIALI[0].carte, MAZZI_INIZIALI[2].carte], nomi: ["A", "B"] }), { livello: 2, piano: "aggro" });
+    const testo = JSON.stringify(intero);
+    expect(intero.fase).toBe("fine");
+    for (const campo of ['"modifiche"', '"pvInPiu"', '"causa"']) expect(testo).not.toContain(campo);
+  });
+
+  it("le modifiche sono pubbliche: l'IA le legge, la vista non le toglie", () => {
+    expect(CAMPI_NASCOSTI_ALL_IA.has("modifiche")).toBe(false);
+  });
+
+  it("l'IA gioca duelli interi con le modifiche da tutte e due le parti, ai livelli 2 e 3", () => {
+    const ricche = modificheDi(
+      equip({ ninnoli: NINNOLI.map((n) => n.id), potenziate: [...MAZZI_INIZIALI[0].carte], stelle: { favillo: 2, scattino: 1 } }),
+    );
+    for (const [seme, livello] of [[3, 2], [4, 2], [5, 3]] as const) {
+      const s = nuovoDuello({ seme, mazzi: [MAZZI_INIZIALI[0].carte, MAZZI_INIZIALI[0].carte], nomi: ["A", "B"], modifiche: [ricche, ricche] });
+      const fine = giocaDuello(s, { livello, piano: "control" }, livello);
+      expect(fine.fase).toBe("fine");
+    }
+  });
+});

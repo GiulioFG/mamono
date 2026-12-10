@@ -1,0 +1,122 @@
+import { carta, eBase, ID_CARTE } from "../carte/carte.ts";
+import { forma } from "../carte/forme.ts";
+import type { Via } from "../carte/modello.ts";
+import { AVVERSARI, MAESTRI, avversario } from "../avventura/avversari.ts";
+import { REGIONI } from "../avventura/regioni.ts";
+import type { Livello } from "../duello/ia.ts";
+import { mescola, type ConSeme } from "../motore/casuale.ts";
+import { TIPI, type Tipo } from "../motore/tipi.ts";
+import { RINFORZO_PER_ISOLA } from "./numeri.ts";
+
+/**
+ * Chi si incontra nella Scalata (brief §8.1). Gli sfidanti sono quelli dell'avventura, con i loro
+ * mazzi, livelli e piani: i membri delle palestre nei duelli normali, i sei maestri come miniboss,
+ * i tre campioni e Nico come boss. Si rimescolano a ogni run, e boss e miniboss non si ripetono
+ * nella stessa run. A ogni isola dopo la prima hanno mazzi più forti (`rinforza`); le regole per
+ * loro non cambiano: quelle sono le Quote (fase 6).
+ */
+
+export type Ruolo = "membro" | "miniboss" | "boss";
+
+/** Uno sfidante pronto per il duello: tutto quello che serve, così la run salvata basta a sé. */
+export interface Sfidante {
+  /** L'id in `avventura/avversari.ts`. */
+  id: string;
+  nome: string;
+  ruolo: Ruolo;
+  livello: Livello;
+  piano: Via;
+  mazzo: string[];
+  /** Quante carte del suo mazzo sono cambiate col rinforzo (0 sulla prima isola). */
+  rinforzo: number;
+  /** Il miniboss che torna una seconda volta nella stessa run, con un mazzo diverso. */
+  variante?: true;
+}
+
+/** I membri delle palestre: livello 1, gli sfidanti dei duelli normali. */
+export const MEMBRI = AVVERSARI.filter((a) => a.livello === 1).map((a) => a.id);
+/** I boss possibili: i tre campioni e Nico, i campioni delle quattro regioni. */
+export const BOSS = REGIONI.map((r) => r.campione);
+
+/** L'ordine in cui la run incontrerà gli sfidanti, deciso all'inizio col caso della run. */
+export interface Ordini {
+  /** `ISOLE` boss diversi, uno per isola. */
+  boss: string[];
+  /** I sei maestri in un ordine a caso: si prendono in fila, e oltre il sesto si ricomincia. */
+  miniboss: string[];
+  /** I dodici membri in un ordine a caso, presi in fila e in giro. */
+  membri: string[];
+}
+
+export function ordiniDellaRun(caso: ConSeme, isole: number): Ordini {
+  return {
+    boss: mescola(caso, [...BOSS]).slice(0, isole),
+    miniboss: mescola(caso, MAESTRI.map((a) => a.id)),
+    membri: mescola(caso, [...MEMBRI]),
+  };
+}
+
+/**
+ * Gli aiuti che il rinforzo toglie, dal primo al più utile: i comuni e i non comuni che servono di
+ * meno a chi gioca automatico. L'ordine è fisso, quindi il rinforzo non dipende dal caso.
+ */
+const DA_TOGLIERE = ["ancora", "lente", "erbe", "amuleto", "ricordo", "fischietto", "bussola", "taccuino", "rete", "fionda", "seme", "borraccia", "scudo", "fonte"];
+/**
+ * Gli aiuti che il rinforzo mette, dal più forte: Tamburo ed Esca sono quelli misurati il 06/12 a
+ * 6–7 punti di vittorie (`avventura/avversari.ts`), poi i rari che rallentano e pescano. Dopo gli
+ * aiuti, la leggendaria del tipo principale (che non conta come base: il mazzo non perde basi).
+ */
+const DA_METTERE = ["tamburo", "esca", "sabbia", "zaino", "nebbia", "vento-nuovo"];
+
+/** Le leggendarie, per tipo. */
+const LEGGENDARIE = ID_CARTE.filter((id) => carta(id).genere === "creatura" && !eBase(id));
+
+/**
+ * Il mazzo rinforzato: `quante` carte deboli prese da `DA_TOGLIERE` (fra quelle che il mazzo ha)
+ * cambiate con carte forti prese da `DA_METTERE` (fra quelle che non ha), nell'ordine; poi le
+ * leggendarie. Le basi non cambiano, quindi il mazzo resta valido (20 carte, una copia, le stesse
+ * basi). Se finiscono le carte da togliere o da mettere, il rinforzo si ferma lì: un campione ha
+ * già quasi tutto, e il suo rinforzo è piccolo.
+ */
+export function rinforza(mazzo: readonly string[], quante: number): { mazzo: string[]; cambiate: number } {
+  const v = [...mazzo];
+  const tipoPrincipale = forma(v.find(eBase)!).tipo;
+  const forti = [...DA_METTERE, ...[...LEGGENDARIE].sort((a, b) => Number(forma(b).tipo === tipoPrincipale) - Number(forma(a).tipo === tipoPrincipale))];
+  let cambiate = 0;
+  for (const esce of DA_TOGLIERE) {
+    if (cambiate >= quante) break;
+    const k = v.indexOf(esce);
+    if (k < 0) continue;
+    const entra = forti.find((id) => !v.includes(id));
+    if (!entra) break;
+    v[k] = entra;
+    cambiate++;
+  }
+  return { mazzo: v, cambiate };
+}
+
+/**
+ * Il mazzo diverso del miniboss che torna (oltre il sesto, brief §8.1): le basi del tipo della sua
+ * palestra restano, le altre sei diventano le basi di due tipi che il suo mazzo non ha, scelti col
+ * caso della run. Gli aiuti restano i suoi. Il mazzo resta di 20, con 9 basi.
+ */
+export function mazzoDiverso(mazzo: readonly string[], sigillo: Tipo, caso: ConSeme): string[] {
+  const tipiNelMazzo = new Set(mazzo.filter(eBase).map((id) => forma(id).tipo));
+  const [t1, t2] = mescola(caso, TIPI.filter((t) => !tipiNelMazzo.has(t)));
+  const basiDi = (t: Tipo) => ID_CARTE.filter((id) => eBase(id) && forma(id).tipo === t);
+  const nuove = [...basiDi(t1), ...basiDi(t2)];
+  const fuori = mazzo.filter((id) => eBase(id) && forma(id).tipo !== sigillo);
+  return mazzo.map((id) => (fuori.includes(id) ? nuove[fuori.indexOf(id)] : id));
+}
+
+/**
+ * Lo sfidante di un duello: `id` dell'avventura, col rinforzo dell'isola `isola` (0 la prima:
+ * nessuno). `variante` è il caso per il mazzo diverso del miniboss che torna, assente le altre
+ * volte. Livello e piano restano quelli dell'avventura: i membri al 1, i maestri al 2, i boss al 3.
+ */
+export function sfidante(id: string, ruolo: Ruolo, isola: number, variante?: ConSeme): Sfidante {
+  const a = avversario(id);
+  const base = variante && a.sigillo ? mazzoDiverso(a.mazzo, a.sigillo, variante) : [...a.mazzo];
+  const { mazzo, cambiate } = rinforza(base, isola * RINFORZO_PER_ISOLA);
+  return { id, nome: a.nome, ruolo, livello: a.livello, piano: a.piano, mazzo, rinforzo: cambiate, ...(variante ? { variante: true as const } : {}) };
+}

@@ -64,9 +64,9 @@ export interface MazzoIniziale {
 
 /**
  * Gli aiuti dei mazzi iniziali: tutti i comuni e tutti i non comuni, 14 (brief delle vie, §11). I
- * rari si trovano nelle buste.
+ * rari si trovano nelle buste. Esportati per la Scalata, che li dà al mazzo del compagno.
  */
-const AIUTI_INIZIALI = [
+export const AIUTI_INIZIALI = [
   "taccuino", "erbe", "borraccia", "lente", "ancora",
   "bussola", "fischietto", "rete", "amuleto", "fionda", "ricordo", "scudo", "seme", "fonte",
 ];

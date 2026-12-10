@@ -6,6 +6,7 @@ import { mazzoIniziale, problemiMazzo } from "../carte/mazzi.ts";
 import type { Rarita, Via } from "../carte/modello.ts";
 import type { Lato, Voce } from "../duello/regole.ts";
 import { casuale, type ConSeme } from "../motore/casuale.ts";
+import { runValida, type Run } from "../scalata/run.ts";
 import type { Tipo } from "../motore/tipi.ts";
 import { AVVERSARI, FINALE, SIGILLI_PER_IL_FARO, avversario, importante as eImportante } from "./avversari.ts";
 import { GARANZIA_CROMATICO, PREZZI, VALORE_DOPPIONE, conchiglie, conchiglieDuello, inVendita, tiraAspetti, type Premio } from "./economia.ts";
@@ -70,6 +71,15 @@ export interface Partita extends ConSeme {
    */
   sfide: { giorno: string; avversari: string[]; vinte: string[] };
   contatori: Contatori;
+
+  // ── Dal 10/12/2026 (fase 5 del brief del gameplay nuovo) ──
+  /**
+   * La run della Scalata in corso o finita da riscuotere, duello in corso compreso; null quando
+   * non ce n'è una (`scalata/scalata.ts`). Sta qui perché si salvi con tutto il resto: riaprendo
+   * il gioco sei nello stesso punto della run, e dello stesso duello. Una run che non si legge
+   * più (`runValida`) la toglie `normalizzaPartita`.
+   */
+  scalata: Run | null;
 }
 
 export interface Contatori {
@@ -116,7 +126,7 @@ export function nuovaPartita(seme: number): Partita {
   };
 }
 
-function campiNuovi(): Pick<Partita, "conchiglie" | "aspetti" | "aspettoScelto" | "busteDaAprire" | "obiettiviRiscossi" | "sfide" | "regione" | "contatori"> {
+function campiNuovi(): Pick<Partita, "conchiglie" | "aspetti" | "aspettoScelto" | "busteDaAprire" | "obiettiviRiscossi" | "sfide" | "regione" | "contatori" | "scalata"> {
   return {
     conchiglie: 0,
     aspetti: {},
@@ -135,6 +145,7 @@ function campiNuovi(): Pick<Partita, "conchiglie" | "aspetti" | "aspettoScelto" 
       vittorieTreVie: 0,
       risvegli: 0,
     },
+    scalata: null,
   };
 }
 
@@ -181,6 +192,7 @@ export function leggiSalvataggio(p: Partita): { partita: Partita; conchiglie: nu
       ? { ...p.sfide, avversari: sfidantiAncoraVeri(p.sfide.avversari) }
       : vuoti.sfide;
   if (!Array.isArray(q.busteDaAprire)) q.busteDaAprire = [];
+  if (q.scalata !== null && !runValida(q.scalata)) q.scalata = null;
   if (typeof q.conchiglie !== "number" || !Number.isFinite(q.conchiglie)) q.conchiglie = 0;
   const daiForme = convertiForme(q);
   Object.assign(q, aspettiDiOggi(q));
