@@ -4124,3 +4124,248 @@ Maestria del compagno a run, e quante run con lo stesso compagno servono per ogn
   - L'entrata della Scalata del giorno, col compagno del giorno e il record (`scalataDiOggi`).
   - Il riepilogo, con `quotaNuova`, `saliti` e il record del giorno.
   - Le immagini da fare: tre cornici e i diciotto dorsi `maestria-<base>`.
+
+## 18. Cosa è cambiato strada facendo (fase 7)
+
+*La fase 7, del 10/12/2026: la Seconda traversata del §8.5, tutta in un giro: regole, schermo e
+misure. Dopo Nico l'avventura si rifà con gli stessi sfidanti al loro posto, tutti al livello 3 e
+con mazzi nuovi; si vincono sigilli d'argento, più Conchiglie e dieci cornici per l'album. La prima
+traversata non cambia: `AVVERSARI` è identico (un test ne fissa l'impronta), e il duello senza
+modifiche dà lo stesso registro di main (le impronte, in «Le misure»). `src/dati`, `src/motore` e
+`src/scalata` non sono toccati. Dove il §8.5 lasciava una scelta l'ho fatta io: le trovi in «Le
+scelte fatte al posto tuo».*
+
+### Cosa c'è
+
+- **Dove sta.** Le regole in un file nuovo, `src/avventura/traversata.ts`, puro come il resto
+  dell'avventura; lo stato nella partita (`partita.ts`: un campo, due righe e un blocco delimitato); lo schermo in
+  `schermi/regioni.ts`, `duello.ts`, `buste.ts` e `album.ts`, con un foglio di stile suo,
+  `schermi/traversata.css`. Le misure in `scripts/misure-traversata.ts`.
+- **Quando si apre.** Nella scelta della regione c'è un riquadro nuovo, «Seconda traversata», dopo
+  il Faro e prima della Scalata. Finché Nico non è battuto ha il lucchetto e dice «Si apre quando
+  batti Nico in cima al Faro.», come la Scalata. Aperto, porta a una scelta della regione tutta sua:
+  le stesse tre isole e il Faro, coi sigilli d'argento al posto di quelli d'oro.
+- **Com'è.** Gli sfidanti sono gli stessi 22 di `AVVERSARI`, nello stesso ordine, con gli stessi
+  id, nomi, posti, piani, sigilli e richieste (`SFIDANTI_TRAVERSATA`, copie fatte da `AVVERSARI`).
+  Cambiano il livello, il 3 per tutti, e il mazzo, scritto in `MAZZI` nello stesso file: come sono
+  fatti è in «Le scelte fatte al posto tuo», le misure più sotto. Le regole d'accesso sono quelle
+  della prima, coi sigilli d'argento: un maestro vuole i suoi due membri, un campione i due sigilli
+  d'argento della sua regione, Nico tutti e sei. Le isole invece sono aperte tutte da subito.
+- **I premi.**
+  - **I sigilli d'argento**, uno per maestro, sei in tutto. Sono il disegno dei sigilli d'oro in
+    grigio-argento (`svgSigillo(tipo, "argento")`): li vedi nella scelta della regione, sulla mappa,
+    alla fine del duello e nella cerimonia, che dice «Hai ottenuto il Sigillo d'argento Brace!» e
+    quanti te ne mancano.
+  - **Le Conchiglie** (`GUADAGNI_TRAVERSATA`): 150 per la prima vittoria su un membro, 300 su un
+    maestro, un campione o Nico, 50 per una rivincita vinta, 20 per un pareggio, 10 per una
+    sconfitta. Nella prima sono 60, 120, 25, 10 e 5. Le buste sono quelle della prima traversata,
+    sfidante per sfidante.
+  - **Le cornici della traversata** (`CORNICI`), dieci, di madreperla. Le dà alla prima vittoria
+    chi le ha: ogni maestro la sua («Cornice della Fucina»…), che va sulle tre basi del tipo della
+    palestra; ogni campione la sua («Cornice di Gaspare»…), sulla leggendaria che aveva nella prima
+    traversata; Nico la «Cornice del Faro», su tutti gli aiuti. Le dieci insieme vestono tutto
+    l'album, e ogni carta una volta sola (lo controlla un test). Sono diverse da quelle della
+    Maestria della fase 6, che sono di bronzo, d'argento e d'oro e stanno su una base sola.
+  - **Il segno a video**, semplice come chiedeva il brief: nell'album una riga «◈ Cornici della
+    Seconda traversata: n su 10» e un bordo di madreperla sulle carte che ne portano una; nella
+    carta in grande il nome della cornice. La scheda della palestra dice cosa si vince, cornice
+    compresa, e la fine del duello dice chi la porterà.
+- **Niente eventi fissi.** I duelli della traversata pescano l'evento dal seme, come tutti gli altri.
+- **Il salvataggio.** `Partita` ha un campo nuovo, `traversata`: i sigilli d'argento, le vittorie
+  e le sconfitte per sfidante, le cornici riscosse. Un salvataggio vecchio, senza il campo, si
+  legge con la traversata vuota (`leggiTraversata` in `leggiSalvataggio`, quindi anche da file).
+  Uno rovinato perde solo le parti rovinate: si tengono i sigilli che un maestro dà davvero, i
+  conti interi e positivi di sfidanti che esistono e le cornici scritte come testo, senza doppioni.
+- **Lo schermo.** La voce nella scelta della regione; la scelta della regione della traversata; la
+  regione con la scritta «Seconda traversata» sotto il nome e la mappa più fredda e d'argento; la
+  scheda della palestra con le Conchiglie, le buste e la cornice in palio; il duello, che lo dice
+  nell'intestazione e nella presentazione («Seconda traversata: Rocco gioca al massimo, con un
+  mazzo nuovo.»); la fine del duello col sigillo d'argento e la cornice; la cerimonia d'argento;
+  l'album. Tastiera, mouse e dito come nel resto dell'avventura: frecce, A o Invio per entrare, B
+  o Esc per tornare, e tornando il cursore riparte da dove eri.
+
+### Le scelte fatte al posto tuo
+
+- **La voce sta dopo il Faro e prima della Scalata**, col lucchetto finché Nico non è battuto,
+  come la Scalata finché non batti un campione.
+- **Le isole della traversata sono aperte tutte da subito.** Chi ci arriva le ha già fatte tutte
+  una volta; il Faro resta chiuso finché non hai i sei sigilli d'argento.
+- **Gli stessi id e una copia a livello 3.** La Seconda traversata non è una lista nuova: ogni
+  sfidante è quello della prima con un altro mazzo e il livello 3. Così ogni cosa che dipende
+  dall'id (la palestra, i sigilli, le richieste, i disegni) resta giusta da sé. Le vittorie della
+  Seconda stanno nello stato suo, e non aprono niente nella prima.
+- **I mazzi.** Tutti da 20 carte, una copia, almeno 6 basi, coi tipi della palestra e i ruoli in
+  parti uguali (tre tipi interi: tre bestie, tre spiriti, tre umanoidi). Lo controlla un test.
+  - **I membri** tengono i loro tre tipi, nello stesso ordine; prendono la leggendaria del primo
+    dei loro tipi che ne ha una; tolgono i due aiuti più deboli (Ancora e Lente) e prendono un
+    raro leggero del loro piano: il Pugno di sabbia l'Aggro, lo Zaino il Control, il Vento nuovo
+    l'Utility.
+  - **I maestri** tengono i loro tre tipi e prendono due leggendarie: quella del primo dei loro
+    tipi che ne ha una e una seconda, scelta perché ognuna delle tre stia in quattro maestri su
+    sei. Gli aiuti sono quattro rari, con Tamburo ed Esca sempre dentro, e cinque fra i più utili.
+  - **I campioni** tengono i due tipi della loro regione e ne aggiungono un terzo, quello che batte
+    la debolezza del primo: Gaspare la Marea, Selene l'Ombra, Aurelio la Pietra. Due leggendarie,
+    la loro e una seconda diversa per ognuno; Tamburo, Esca e Pugno di sabbia, e sei aiuti fra
+    quelli che avevano.
+  - **Nico** tiene Tuono e Ombra e aggiunge il Germoglio, che batte la Pietra, la debolezza del
+    Tuono. Ha le tre leggendarie, Tamburo, Esca, Pugno di sabbia e cinque aiuti dei suoi.
+- **Le Conchiglie**: due volte e mezzo quelle della prima per una prima vittoria, il doppio per il
+  resto. Così niente vale meno che nella prima: la traversata è più dura, e paga di più.
+- **Le cornici** le danno maestri, campioni e Nico, alla prima vittoria; i membri danno Conchiglie
+  e buste. Le dieci coprono l'album intero, così la traversata finita si vede su ogni carta. Per ora sono un bordo di madreperla disegnato dal
+  CSS: le immagini arriveranno con la grafica finale.
+- **Il sigillo d'argento** è il disegno di quello d'oro con altri due colori (`METALLO` in
+  `grafica/icone.ts`): quello d'oro esce identico a prima.
+- **Musica e Conchiglie da maestro le decide lo sfidante della prima.** Nella traversata giocano
+  tutti al livello 3, e per `importante` vorrebbe dire tutti maestri: un membro resta un membro.
+- **«Continua» riporta alla prima traversata.** La regione della Seconda non si ricorda nella
+  partita: si entra dalla voce.
+- **Battere Nico nella Seconda non fa partire i titoli di coda**: quelli sono della prima. C'è la
+  fine del duello con la Cornice del Faro, e le buste.
+- **Gli obiettivi contano anche le vittorie della traversata** («Dieci vittorie», «Veterano»):
+  sono duelli vinti nell'avventura. «Giro dell'arcipelago» resta della prima.
+- **Il mazzo «da fine avventura» delle misure.** Per ogni mazzo iniziale: le sue sei basi, una
+  leggendaria (la Fornace a Favillo, che è di Brace; agli altri due, che non ne hanno una del loro
+  tipo, le due che restano), i sei aiuti rari e i sette aiuti dei mazzi iniziali che pesano di
+  più. Chi arriva lì ha aperto cinque buste Corona, una leggendaria attesa in tutto, e almeno una
+  ventina di rare: tutti i rari sono quasi sicuri. Lo gioca il livello 2, con la via libera.
+- **La banda** (è una proposta: si cambia in testa allo script):
+  - più dura della prima: in ogni gruppo almeno 10 punti sotto lo stesso gruppo della prima;
+  - vincibile: nessuno sfidante sotto il 20% per il giocatore automatico, che sceglie peggio di
+    una persona (la prima vuole il campione più duro sopra il 15%, §9), e nessuno sopra il 60%;
+  - per gruppo: membri 35–50%, maestri 25–40%, campioni e Nico 20–35%.
+
+### Provato e scartato
+
+Le varianti le ho misurate con script di prova fuori dal repo, sugli stessi mazzi da fine avventura
+dello script. Durante la taratura sui gruppi di semi 1 e 2; per scrivere questa sezione le ho
+rifatte sul gruppo 0, e i numeri fra parentesi sono quelli. Fra varianti vicine la differenza sta
+spesso dentro il caso di un gruppo solo (4–7 punti), e il gruppo 0 a volte rovescia l'ordine: lo
+scrivo dove succede.
+
+- **La prima stesura** (gruppo 0, 24 duelli per mazzo):
+  - i membri con la leggendaria, e Tamburo ed Esca al posto di tre comuni;
+  - i maestri come oggi, o quasi;
+  - i campioni e Nico coi due tipi della prima (sei basi), due leggendarie (Nico tre) e tutti e
+    sei i rari.
+
+  Membri 29%, maestri 30%, campioni e Nico 38%, e Nico il più facile dei quattro, al 46%: più
+  facile dei membri. Da lì due correzioni: i membri senza Tamburo né Esca, e ai campioni un terzo
+  tipo, perché al livello 3 nove basi pesano più di tutti i rari.
+- **I membri** (12 duelli per mazzo):
+  - con la leggendaria e senza l'Ancora: 37,3% (40,7%);
+  - **con la leggendaria, senza Ancora e Lente e con un raro leggero del piano, quella tenuta**:
+    38,4% (40,5%);
+  - come la precedente ma col Tamburo al posto del raro leggero: 31,3% (37,5%). Sul gruppo 1 i
+    membri si battevano come i maestri (30%), quindi scartata.
+
+  Fra le prime due la differenza è caso. Ho tenuto la seconda perché dà a ogni membro un aiuto
+  migliore, come chiede il §8.5.
+- **I maestri** (24 duelli per mazzo; 12 sul gruppo 0):
+  - **due leggendarie, quella tenuta**: 29,6% (32,4%);
+  - una leggendaria e un aiuto in più: 29,6% (37,0%).
+
+  Uguali sul gruppo 1, e sul gruppo 0 la prima è più dura. Ho tenuto la prima per il «più
+  leggendarie» del §8.5. Sul gruppo 1 Brunilde era al 19%; sui cinque gruppi sta al 23%.
+- **I campioni e Nico**, tutti col terzo tipo (36 duelli per mazzo sui gruppi 1 e 2; 12 sul 0):
+  - due leggendarie (Nico tre) e tutti e sei i rari: 35,2% (28,5%);
+  - una leggendaria in meno e tutti i rari: 32,4% (33,3%);
+  - due leggendarie, Tamburo ed Esca: 30,8% e 27,3% (32,6%);
+  - una leggendaria in meno, Tamburo, Esca e Pugno di sabbia: 29,4% e 31,0% (30,6%);
+  - **due leggendarie, Tamburo, Esca e Pugno di sabbia, quella tenuta**: 28,5% e 28,2% (35,4%).
+
+  Sui gruppi 1 e 2 era la più dura e la più ferma; sul gruppo 0 è la più facile. Sono differenze
+  dentro il caso, e la lettura vera è quella dei cinque gruppi insieme, sotto: 29%.
+
+### Le misure
+
+- **Lo script**: `node scripts/misure-traversata.ts`. Di default fa la prima e la Seconda sui cinque
+  gruppi di semi del §9 (180 duelli per sfidante, 7.920 in tutto, 12 minuti), stampa una riga per
+  sfidante con i tre mazzi da fine avventura, le medie dei gruppi di sfidanti, anche gruppo di
+  semi per gruppo, e scrive FUORI dove la Seconda esce dalla banda. `livello3` rigioca i mazzi
+  della prima con tutti al livello 3, per separare il livello dai mazzi.
+- **I numeri** (percentuale di duelli vinti dal giocatore automatico; fra parentesi lo sfidante
+  più duro):
+
+  | | Prima, ognuno al suo livello | Prima, tutti al livello 3 | Seconda |
+  |---|---|---|---|
+  | membri | 76% (Lia, 72%) | 45% (Dante, 38%) | 38% (Zeno, 29%) |
+  | maestri | 52% (Folco, 45%) | 36% (Folco, 28%) | 30% (Brunilde, 23%) |
+  | campioni e Nico | 41% (Gaspare, 38%) | 41% (Gaspare, 38%) | 29% (Nico, 22%) |
+  | tutti e 22 | 64% | 42% | 34% |
+
+  - **Nella banda, senza nessun FUORI.** Ogni sfidante della Seconda sta fra il 22% (Nico) e il
+    47% (Nadia), e ogni gruppo sta nella sua fascia. Rispetto alla prima, i membri sono 38,2 punti
+    sotto, i maestri 23,0 e i campioni con Nico 12,2. I mazzi non li ho dovuti cambiare dopo la
+    taratura.
+  - **Gruppo di semi per gruppo** la Seconda dà: membri 41, 38, 36, 38 e 38%; maestri 32, 30, 31,
+    32 e 22%; campioni e Nico 35, 24, 29, 34 e 24%. Presi uno per uno, i maestri del gruppo 4
+    sarebbero sotto la loro fascia: per questo la banda si legge sui cinque insieme, come le
+    soglie del §9.
+  - **Il resto del §9 tiene**: un duello su 3.960 finito a mazzo vuoto, il più lungo al 23° turno,
+    e chi comincia vince il 42% (nella prima 4 su 3.960, il 22° turno e il 46%).
+  - **Le celle più basse sono le debolezze dei tipi.** Col mazzo di Ondina si batte Folco il 13%
+    delle volte (Tuono e Germoglio contro Marea e Pietra; nella prima era il 27%); col mazzo di
+    Favillo, Nives il 15% e Olga e Ardesio il 17%. Con gli altri due mazzi gli stessi sfidanti si
+    battono fra il 25 e il 60%.
+  - **Quanto pesa il livello e quanto i mazzi.** Coi mazzi di prima e tutti al livello 3 i membri
+    scendono da 76 a 45 e i maestri da 52 a 36; i campioni restano a 41, perché al 3 c'erano già. I
+    mazzi nuovi tolgono poi 7, 6 e 12 punti. Per membri e maestri la differenza la fa soprattutto
+    il livello, per i campioni il mazzo.
+- **I test**: 728 in 35,4 s (su 80177cb erano 710). Sono nuovi i 18 di `test/traversata.test.ts`:
+  - l'impronta di `AVVERSARI`, con gli sfidanti della Seconda uguali tranne livello e mazzo;
+  - i mazzi validi, coi tipi della palestra e i ruoli pari, e più forti di quelli della prima;
+  - l'apertura, i permessi e le regioni;
+  - l'esito coi premi, e la prima traversata che non si muove;
+  - le Conchiglie, i contatori come quelli di `esitoDuello` e gli obiettivi;
+  - le dieci cornici sull'album intero;
+  - i salvataggi vecchi, rovinati e da file.
+
+  Nessuna soglia allentata, nessun `.skip` né `.only`. `tsc` è pulito, e anche la build.
+- **Le impronte** danno gli hash di main, e la guardia del registro (`scalata-duello.test.ts`,
+  `3d17c441…`) è verde:
+  - `impronta.mjs`: 200 duelli `9d1dad2c…`/`dfee2064…`, 1000 `aa1a04fc…`/`3e7ca38f…`;
+  - `impronta-rev3.mjs`: 300 duelli seme 424242 `6be1dbd3…`/`14100352…`; 1000 seme 31337
+    `ae531d4c…`/`b54f8952…`; 40 al livello 3 pieno seme 99 `ef270eeb…`/`a631b7a9…`.
+- **Cosa non è cambiato.** `git diff` da 80177cb, dove parte questo ramo, è vuoto su `src/dati`,
+  `src/motore`, `src/scalata`, `src/schermi/scalata*` e `src/avventura/avversari.ts`.
+- **A video**, con Playwright a 1280 e a 390 (Vite sulla 5192) e salvataggi preparati con le
+  funzioni del gioco:
+  - la voce col lucchetto e il suo avviso, poi aperta;
+  - la scelta della regione della traversata, una regione, e col tasto Esc il cursore che torna
+    dove eri;
+  - la scheda della palestra, il duello (presentazione e campo), la fine col sigillo d'argento e
+    la cornice, la cerimonia;
+  - l'album con le cornici e una carta in grande, i sei sigilli d'argento e il Faro.
+
+  La console è pulita.
+- **La prima traversata, prima e dopo.** Ho fatto le foto dello stesso punto su 80177cb e sul
+  ramo:
+  - la regione e la scheda della palestra sono uguali pixel per pixel, a 1280 e a 390;
+  - la presentazione del duello è uguale a 390. A 1280 cambiano solo il bagliore della scritta VS
+    e la moneta, di 22 livelli su 255 al più: è l'animazione, presa in un altro istante;
+  - la scelta della regione è diversa di proposito, per il riquadro nuovo.
+
+### Cosa resta aperto
+
+- **Fra maestri e campioni la Seconda non sale.** I maestri stanno al 30% e i campioni con Nico al
+  29%. Brunilde (23%) e Folco (25%) sono più duri di Gaspare (34%) e Aurelio (33%); Nico è il più
+  duro di tutti. Non viene dai mazzi nuovi ma dal livello: coi mazzi della prima, tutti al livello
+  3, i maestri (36%) sono già più duri dei campioni (41%). Nella prima l'ordine lo dava il livello 2
+  dei maestri, e nella Seconda il §8.5 li vuole tutti al 3. La banda non chiede un ordine, quindi
+  non l'ho forzato. Se lo vuoi, le leve sono due:
+  - rinforzare Gaspare, Selene e Aurelio, ma Nico è già a due punti dal pavimento del 20%;
+  - alleggerire Brunilde e Folco, che stanno 7–9 punti sotto la media degli altri quattro maestri.
+- **La banda è una proposta.** Confermala o cambiala: sta in testa allo script (`BANDA`,
+  `SFIDANTE`, `DISTACCO`).
+- **Le immagini.** Oggi il sigillo d'argento è il disegno di quello d'oro con altri colori, e le
+  cornici sono un bordo di madreperla del CSS. Le immagini vere arriveranno con la grafica finale.
+- **Le cornici della Maestria nell'album** sono ancora da fare (§17). Quando arrivano, una base
+  può portarne due, una della Maestria e una della traversata: va deciso come stanno insieme.
+- **Battere Nico nella Seconda** dà la fine del duello con la Cornice del Faro e le buste, e niente
+  titoli di coda. Una festa sua, se la vuoi, è da decidere.
+- **La prova a mano.** Le misure le fa il giocatore automatico: quanto è dura per una persona si
+  sente solo giocando.
+- **Al merge con main** questo brief va in conflitto. La fase 6 ha aggiunto il §17 in fondo, e
+  questa sezione sta in fondo anche lei. Si tengono tutte e due, la 17 prima della 18. Il codice si
+  unisce da solo (`git merge-tree` con main non trova altri conflitti).
