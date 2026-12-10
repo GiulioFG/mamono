@@ -1,15 +1,22 @@
 /**
- * `node scripts/misure-scalata.ts [sezione] [run] [veloce] [pieno]`: le soglie della Scalata (brief
- * del gameplay nuovo, §9, l'ultima voce), misurate giocando run intere dall'inizio alla fine.
+ * `node scripts/misure-scalata.ts [sezione] [run] [veloce] [pieno] [semi=<n>]`: le soglie della
+ * Scalata (brief del gameplay nuovo, §9, l'ultima voce), misurate giocando run intere dall'inizio
+ * alla fine.
  *
  * - `sezione`: `semplice` (il default) gioca col giocatore automatico delle soglie, `bravo` con
- *   quello che sceglie bene, `confronto` con tutti e due sugli stessi semi, uno dopo l'altro;
+ *   quello che sceglie bene, `confronto` con tutti e due sugli stessi semi, uno dopo l'altro (sugli
+ *   stessi semi davvero solo dalla revisione del passo B, A1: prima ogni run cambiava il primo
+ *   miniboss di quelle dopo, e il secondo giocatore non incontrava gli stessi);
  * - `run`: le run per gruppo di semi (default `RUN_PER_GRUPPO`). I gruppi sono cinque, 0-4, e la
  *   lettura che conta è quella dei cinque insieme, come per il livello 3 (§9);
  * - `veloce`: il livello 3 dei boss gioca coi 100 nodi dei test invece dei 6000 del gioco (sotto,
  *   `veloce`, cosa cambia);
  * - `pieno`: l'album di chi ha già tutte le 41 carte, invece di quello di chi ha appena aperto la
- *   Scalata (`ALBUM_INIZIALE`).
+ *   Scalata (`ALBUM_INIZIALE`);
+ * - `semi=<n>`: sposta i semi, per una seconda lettura indipendente (sotto, `semi`). Col default,
+ *   0, i gruppi sono 0-4; con `semi=1` sono 5-9, con `semi=2` 10-14, e così via. Le opzioni dopo
+ *   `run` vanno in qualunque ordine, e `run` va scritto: `node scripts/misure-scalata.ts semplice
+ *   240 semi=1`.
  *
  * Le soglie, per duello e non per run (§9): il giocatore automatico vince almeno 9 duelli normali
  * su 10 dalla seconda isola in poi (quelli della prima si riportano senza soglia), i miniboss fra il
@@ -22,6 +29,7 @@
 import { ID_CARTE } from "../src/carte/carte.ts";
 import { LIMITI_GIOCO, limitaLivello3 } from "../src/duello/ia3.ts";
 import { basiDellAlbum } from "../src/scalata/mazzo.ts";
+import { ISOLE } from "../src/scalata/numeri.ts";
 import type { Ruolo } from "../src/scalata/sfidanti.ts";
 import { ALBUM_INIZIALE } from "../test/scalata-aiuto.ts";
 import { BRAVO, giocaRun, SEMPLICE, type Giocatore } from "../test/scalata-giocatori.ts";
@@ -30,11 +38,13 @@ import { conta, nuovaFine, ULTIMO_TURNO, type Fine } from "../test/vie.ts";
 const sezione = process.argv[2] ?? "semplice";
 /**
  * Le run di un gruppo di semi, cinque gruppi in tutto. Con 240 (1200 insieme) la lettura insieme ha
- * un margine al 95% di circa 1,8 punti sui duelli normali, 2,3 sui miniboss e 2,8 sui boss, che
- * sono la soglia con meno duelli (uno a run al più, perché ci arriva solo chi passa il miniboss):
- * lo script lo stampa accanto a ogni soglia. Due letture da 1200 su semi diversi si sono scostate
- * di 0,3, 2,4 e 2,7 punti (brief §16, passo B). Un gruppo da solo, invece, oscilla di 10 punti e
- * più sui boss: le righe per gruppo sono per trasparenza, la soglia si legge insieme.
+ * un margine al 95% di 2–3 punti sui duelli normali delle isole 2–3 (quelli con la soglia, dalla
+ * decisione E1: ci arrivano meno run), 2,5 sui miniboss e 3 sui boss, che sono la soglia con meno
+ * duelli (uno a run al più, perché ci arriva solo chi passa il miniboss): lo script lo stampa
+ * accanto a ogni soglia. Le due letture rifatte dopo la revisione del passo B (`semi=0` e
+ * `semi=1`) si sono scostate di 2,7, 1,1 e 0,7 punti (brief §16). Un gruppo da solo, invece,
+ * oscilla di 10 punti e più sui boss: le righe per gruppo sono per trasparenza, la soglia si legge
+ * insieme.
  */
 const RUN_PER_GRUPPO = 240;
 const run = Number(process.argv[3] ?? RUN_PER_GRUPPO);
@@ -48,19 +58,31 @@ const opzioni = process.argv.slice(4);
 const veloce = opzioni.includes("veloce");
 if (veloce) limitaLivello3({ ...LIMITI_GIOCO, nodi: 100 });
 const ALBUM = opzioni.includes("pieno") ? [...ID_CARTE] : ALBUM_INIZIALE;
-const GRUPPI = [0, 1, 2, 3, 4];
+/**
+ * Lo spostamento dei semi (`semi=<n>`): i gruppi diventano 5n…5n+4. Il seme di una run è
+ * `7919 · k + 13 + gruppo · SPOSTA` (`gruppo`, sotto), e due gruppi diversi non danno mai lo stesso
+ * seme: 7919 è primo e non divide `SPOSTA`, e k resta sotto 100.000. Fino alla revisione del passo
+ * B (B9) la seconda lettura del brief si faceva cambiando il codice fuori dal repo.
+ */
+const semi = Number(opzioni.find((o) => o.startsWith("semi="))?.slice("semi=".length) ?? 0);
+if (!Number.isInteger(semi) || semi < 0) throw new Error(`semi=<n> vuole un intero da 0 in su: ${opzioni.join(" ")}`);
+const GRUPPI = [0, 1, 2, 3, 4].map((g) => g + 5 * semi);
 const SPOSTA = 100_000;
 const RUOLI: Ruolo[] = ["membro", "miniboss", "boss"];
 const NOME_RUOLO: Record<Ruolo, string> = { membro: "duelli normali", miniboss: "miniboss", boss: "boss" };
 /** Le bande del §9, per ruolo: la minima e la massima quota di duelli vinti. */
 const BANDE: Record<Ruolo, [number, number]> = { membro: [0.9, 1], miniboss: [0.7, 0.85], boss: [0.55, 0.75] };
+/** Le isole della run, dalla prima (0): le letture per isola e la curva le scorrono tutte. */
+const ISOLE_DELLA_RUN = Array.from({ length: ISOLE }, (_, i) => i);
 /**
- * Dove si legge la soglia dei duelli normali: le isole 2 e 3 (le chiavi `membro:1` e `membro:2`).
- * Decisione dell'utente del 10/12/2026 (brief §9): la prima isola gioca come nell'avventura ed è
- * il rodaggio del mazzo modesto, che lì vince l'80% circa; il suo valore si stampa, senza FUORI.
- * Miniboss e boss restano letti su tutte le isole insieme.
+ * Dove si legge la soglia dei duelli normali: dalla seconda isola in poi (le chiavi `membro:1`,
+ * `membro:2`…). Decisione dell'utente del 10/12/2026 (brief §9): la prima isola gioca come
+ * nell'avventura ed è il rodaggio del mazzo modesto, che lì vince l'80% circa; il suo valore si
+ * stampa, senza FUORI. Miniboss e boss restano letti su tutte le isole insieme.
  */
-const NORMALI_CON_SOGLIA = ["membro:1", "membro:2"];
+const NORMALI_CON_SOGLIA = ISOLE_DELLA_RUN.slice(1).map((i) => `membro:${i}`);
+/** Come si chiamano a video le isole di `NORMALI_CON_SOGLIA`: «isole 2–3» con le tre isole di oggi. */
+const DOPO_LA_PRIMA = ISOLE > 2 ? `isole 2–${ISOLE}` : "isola 2";
 
 // ── La misura ────────────────────────────────────────────────────────────────────────────────────
 
@@ -80,7 +102,7 @@ interface Misura {
   pareggi: number;
   /** Dove finiscono le run perse: il ruolo e l'isola del duello perso. */
   perse: Record<string, number>;
-  /** I millisecondi dei duelli, per ruolo. */
+  /** I millisecondi dei duelli che decidono, per ruolo: i pareggi no, come nelle quote (`contaRun`). */
   ms: Record<string, number>;
   /** Cosa porta il giocatore ai duelli con miniboss e boss, per isola (`0`…): la sonda di E3. */
   porta: Record<string, Porta>;
@@ -130,13 +152,22 @@ function somma(a: Misura, da: Misura): void {
 
 /**
  * Una run giocata da `g` (`giocaRun` in `test/scalata-giocatori.ts`), contata in `m`: ogni duello
- * per ruolo e per isola, come è finito, quanto è durato, e dove si è persa la run.
+ * per ruolo e per isola, come è finito, quanto è durato, e dove si è persa la run. Un pareggio si
+ * rigioca: conta nei pareggi e nella fine (mazzo vuoto, turni, giri), ma non nelle quote, nei
+ * millisecondi e nella sonda, che guardano solo il duello che decide, uno per incontro. Fino alla
+ * revisione del passo B (B8) millisecondi e sonda contavano anche le ripetizioni e le quote no, e
+ * i millisecondi si dividevano per i duelli delle quote.
  */
 function contaRun(m: Misura, g: Giocatore, seme: number, compagno: string): void {
   const r = giocaRun(g, ALBUM, compagno, seme, {
     duello(r, s, ms) {
       const ruolo = r.fase.f === "duello" ? r.fase.sfidante.ruolo : "membro";
       const dove = `${ruolo}:${r.dove.isola}`;
+      conta(m.fine, s);
+      if (s.vincitore === "pareggio") {
+        m.pareggi++;
+        return;
+      }
       m.ms[ruolo] = (m.ms[ruolo] ?? 0) + ms;
       if (ruolo !== "membro") {
         const p = (m.porta[r.dove.isola] ??= { duelli: 0, ninnoli: 0, potenziate: 0, stelle: 0 });
@@ -145,13 +176,9 @@ function contaRun(m: Misura, g: Giocatore, seme: number, compagno: string): void
         p.potenziate += r.potenziate.length;
         p.stelle += Object.values(r.stelle).reduce((a, b) => a + b, 0);
       }
-      conta(m.fine, s);
-      if (s.vincitore === "pareggio") m.pareggi++;
-      else {
-        segna(m, ruolo, s.vincitore === 0);
-        segna(m, dove, s.vincitore === 0);
-        if (s.vincitore === 1) m.perse[dove] = (m.perse[dove] ?? 0) + 1;
-      }
+      segna(m, ruolo, s.vincitore === 0);
+      segna(m, dove, s.vincitore === 0);
+      if (s.vincitore === 1) m.perse[dove] = (m.perse[dove] ?? 0) + 1;
     },
   });
   m.run++;
@@ -173,24 +200,51 @@ function gruppo(g: Giocatore, n: number, gruppo: number): Misura {
 
 const pct = (x: number) => `${(100 * x).toFixed(1)}%`;
 const quota = (c: Conto | undefined) => (c && c.giocati ? c.vinti / c.giocati : NaN);
-/** Il margine al 95% di una quota letta su `n` duelli, in punti: due deviazioni della binomiale. */
-const margine = (p: number, n: number) => (n ? 200 * Math.sqrt((p * (1 - p)) / n) : NaN);
+/**
+ * Il margine «± m» (due deviazioni della binomiale) regge quando vinti e persi sono almeno 5 l'uno.
+ * Con una quota allo 0 o al 100%, o con pochi duelli, dà «± 0,0» o quasi: dice «sicuro» proprio
+ * dove si sa di meno (revisione del passo B, B6).
+ */
+const approssima = (p: number, n: number) => n * p >= 5 && n * (1 - p) >= 5;
+/**
+ * Il margine al 95% di una quota letta sui duelli di `c`, da scrivere dopo la quota: « ± m» in
+ * punti, due deviazioni della binomiale, quando regge (`approssima`); se no l'intervallo di Wilson
+ * con lo stesso z = 2, che non è simmetrico e non esce mai da 0–100%. Cambia solo cosa si scrive:
+ * il FUORI guarda la quota, come prima.
+ */
+function margine(c: Conto | undefined): string {
+  const n = c?.giocati ?? 0;
+  if (!n) return ", nessun duello";
+  const p = c!.vinti / n;
+  if (approssima(p, n)) return ` ± ${(200 * Math.sqrt((p * (1 - p)) / n)).toFixed(1)}`;
+  const z2 = 4;
+  const centro = (p + z2 / (2 * n)) / (1 + z2 / n);
+  const mezzo = (2 / (1 + z2 / n)) * Math.sqrt((p * (1 - p)) / n + z2 / (4 * n * n));
+  return `, al 95% fra ${pct(Math.max(0, centro - mezzo))} e ${pct(Math.min(1, centro + mezzo))}`;
+}
 /**
  * Il margine al 95% della differenza fra due quote lette su duelli diversi, in punti: la curva
  * delle isole (decisioni E2 ed E3, brief §16) vuole che la 2ª e la 3ª isola non superino la 1ª di
- * più di questo. È largo (6–8 punti sulla terza isola) perché alla terza arrivano poche run.
+ * più di questo. È largo (5–7 punti con 1200 run, sulla seconda e sulla terza isola) perché lì
+ * arrivano poche run. Come `margine`, regge solo se le due quote lo reggono (`approssima`).
  */
 const differenza = (p: number, n: number, q: number, k: number) => 200 * Math.sqrt((p * (1 - p)) / n + (q * (1 - q)) / k);
 const breve = (c: Conto | undefined) => (c?.giocati ? `${pct(quota(c))} (${c.vinti}/${c.giocati})` : "-");
+/**
+ * L'articolo davanti a un numero detto a voce: «l'» davanti a quelli che si leggono con una vocale
+ * all'inizio (1, 8, 11, 80–89, 800…), «il» davanti agli altri. Per le bande: «fra il 70 e l'85%»,
+ * «fra il 55 e il 75%». Fino alla revisione del passo B (B7) l'«l'» era fisso, e usciva «l'75%».
+ */
+const articolo = (n: number) => (/^(1|11|8\d*)$/.test(String(n)) ? "l'" : "il ");
 
 /** Le righe di un gruppo: le tre quote, le run vinte, il mazzo vuoto. */
 function rigaDelGruppo(n: number, m: Misura): string {
-  const normali = `normali isola 1 ${breve(m.duelli["membro:0"])}, isole 2–3 ${breve(insieme(m, NORMALI_CON_SOGLIA))}`;
+  const normali = `normali isola 1 ${breve(m.duelli["membro:0"])}, ${DOPO_LA_PRIMA} ${breve(insieme(m, NORMALI_CON_SOGLIA))}`;
   const altri = (["miniboss", "boss"] as Ruolo[]).map((r) => `${NOME_RUOLO[r]} ${breve(m.duelli[r])}`).join(", ");
   return `  gruppo ${n}: ${normali}, ${altri}; run vinte ${m.vinte}/${m.run}; mazzo vuoto ${m.fine.mazzoVuoto}/${m.fine.duelli}`;
 }
 
-/** I conti di più chiavi sommati: le isole 2 e 3 dei duelli normali. */
+/** I conti di più chiavi sommati: i duelli normali delle isole dopo la prima. */
 function insieme(m: Misura, chiavi: string[]): Conto {
   return chiavi.reduce((t, k) => ({ vinti: t.vinti + (m.duelli[k]?.vinti ?? 0), giocati: t.giocati + (m.duelli[k]?.giocati ?? 0) }), { vinti: 0, giocati: 0 });
 }
@@ -200,26 +254,28 @@ function lettura(m: Misura, tempo: number): boolean {
   let tengono = true;
   console.log(`  insieme (${m.run} run, ${m.fine.duelli} duelli):`);
   for (const r of RUOLI) {
-    const perIsola = [0, 1, 2].map((i) => breve(m.duelli[`${r}:${i}`])).join(" / ");
-    // I normali: la prima isola si riporta, la soglia si legge sulle isole 2 e 3 (`NORMALI_CON_SOGLIA`).
+    const perIsola = ISOLE_DELLA_RUN.map((i) => breve(m.duelli[`${r}:${i}`])).join(" / ");
+    // I normali: la prima isola si riporta, la soglia si legge dalla seconda in poi (`NORMALI_CON_SOGLIA`).
     if (r === "membro") console.log(`    duelli normali, isola 1: ${breve(m.duelli["membro:0"])} (si riporta, senza soglia); tutte le isole ${breve(m.duelli[r])}`);
     const c = r === "membro" ? insieme(m, NORMALI_CON_SOGLIA) : m.duelli[r];
     const q = quota(c);
-    const [min, max] = BANDE[r];
-    const fuori = !(q >= min && q <= max);
+    const [min, max] = BANDE[r].map((x) => Math.round(x * 100));
+    const fuori = !(q >= BANDE[r][0] && q <= BANDE[r][1]);
     if (fuori) tengono = false;
-    const banda = max === 1 ? `almeno il ${Math.round(min * 100)}%` : `fra il ${Math.round(min * 100)} e l'${Math.round(max * 100)}%`;
-    const nome = r === "membro" ? "duelli normali, isole 2–3" : NOME_RUOLO[r];
-    console.log(`    ${nome}: ${breve(c)} ± ${margine(q, c?.giocati ?? 0).toFixed(1)}, il §9 vuole ${banda}${fuori ? " (FUORI)" : ""}; per isola ${perIsola}`);
+    const banda = max === 100 ? `almeno ${articolo(min)}${min}%` : `fra ${articolo(min)}${min} e ${articolo(max)}${max}%`;
+    const nome = r === "membro" ? `duelli normali, ${DOPO_LA_PRIMA}` : NOME_RUOLO[r];
+    console.log(`    ${nome}: ${breve(c)}${margine(c)}, il §9 vuole ${banda}${fuori ? " (FUORI)" : ""}; per isola ${perIsola}`);
   }
   for (const r of ["miniboss", "boss"] as Ruolo[]) {
     const uno = m.duelli[`${r}:0`];
-    const salti = [1, 2].map((i) => {
+    const salti = ISOLE_DELLA_RUN.slice(1).map((i) => {
       const c = m.duelli[`${r}:${i}`];
       if (!uno?.giocati || !c?.giocati) return `isola ${i + 1} -`;
       const d = 100 * (quota(c) - quota(uno));
+      const scarto = `isola ${i + 1} ${d >= 0 ? "+" : ""}${d.toFixed(1)}`;
+      if (!approssima(quota(uno), uno.giocati) || !approssima(quota(c), c.giocati)) return `${scarto} (troppo pochi duelli per il margine)`;
       const mm = differenza(quota(uno), uno.giocati, quota(c), c.giocati);
-      return `isola ${i + 1} ${d >= 0 ? "+" : ""}${d.toFixed(1)} ± ${mm.toFixed(1)}${d > mm ? " (più facile oltre il rumore)" : ""}`;
+      return `${scarto} ± ${mm.toFixed(1)}${d > mm ? " (più facile oltre il rumore)" : ""}`;
     });
     console.log(`    la curva dei ${NOME_RUOLO[r]}, contro la prima isola: ${salti.join(", ")}`);
   }
@@ -232,7 +288,7 @@ function lettura(m: Misura, tempo: number): boolean {
       `durata media ${(m.fine.giri / m.fine.duelli).toFixed(2)} giri (${(m.fine.turni / m.fine.duelli).toFixed(1)} turni); pareggi ${m.pareggi}`,
   );
   const perse = Object.entries(m.perse).sort((a, b) => b[1] - a[1]);
-  const media = (c: keyof Porta) => [0, 1, 2].map((i) => (m.porta[i]?.duelli ? (m.porta[i][c] / m.porta[i].duelli).toFixed(1) : "-")).join(" / ");
+  const media = (c: keyof Porta) => ISOLE_DELLA_RUN.map((i) => (m.porta[i]?.duelli ? (m.porta[i][c] / m.porta[i].duelli).toFixed(1) : "-")).join(" / ");
   console.log(`    cosa porta il giocatore a miniboss e boss, per isola: ninnoli ${media("ninnoli")}; carte potenziate ${media("potenziate")}; stelle ${media("stelle")}`);
   console.log(`    dove finiscono le run perse: ${perse.map(([k, v]) => `${NOME_RUOLO[k.split(":")[0] as Ruolo]} dell'isola ${Number(k.split(":")[1]) + 1} ${v}`).join(", ")}`);
   const ms = RUOLI.map((r) => `${NOME_RUOLO[r]} ${((m.ms[r] ?? 0) / (m.duelli[r]?.giocati || 1)).toFixed(0)} ms`).join(", ");
@@ -243,7 +299,10 @@ function lettura(m: Misura, tempo: number): boolean {
 /** Il giocatore `g` sui cinque gruppi: le righe per gruppo, poi la lettura insieme. */
 function misura(g: Giocatore): Misura {
   const t0 = performance.now();
-  console.log(`== La Scalata alla Quota 0, giocatore ${g.nome}: ${run} run per gruppo, livello 3 dei boss ${veloce ? "coi 100 nodi dei test (veloce: i boss non valgono per le soglie)" : "del gioco"}, album ${ALBUM === ALBUM_INIZIALE ? "dei tre mazzi iniziali" : "pieno"} ==`);
+  console.log(
+    `== La Scalata alla Quota 0, giocatore ${g.nome}: ${run} run per gruppo (gruppi ${GRUPPI[0]}–${GRUPPI.at(-1)}), ` +
+      `livello 3 dei boss ${veloce ? "coi 100 nodi dei test (veloce: i boss non valgono per le soglie)" : "del gioco"}, album ${ALBUM === ALBUM_INIZIALE ? "dei tre mazzi iniziali" : "pieno"} ==`,
+  );
   const tutti = nuovaMisura();
   for (const n of GRUPPI) {
     const m = gruppo(g, run, n);
@@ -261,7 +320,7 @@ if (misure.length === 2) {
   const [a, b] = misure;
   console.log(`== Quanto fa in più chi sceglie bene, sugli stessi semi ==`);
   console.log(`  duelli normali, isola 1: ${pct(quota(a.duelli["membro:0"]))} → ${pct(quota(b.duelli["membro:0"]))}`);
-  console.log(`  duelli normali, isole 2–3: ${pct(quota(insieme(a, NORMALI_CON_SOGLIA)))} → ${pct(quota(insieme(b, NORMALI_CON_SOGLIA)))}`);
+  console.log(`  duelli normali, ${DOPO_LA_PRIMA}: ${pct(quota(insieme(a, NORMALI_CON_SOGLIA)))} → ${pct(quota(insieme(b, NORMALI_CON_SOGLIA)))}`);
   for (const r of ["miniboss", "boss"] as Ruolo[]) console.log(`  ${NOME_RUOLO[r]}: ${pct(quota(a.duelli[r]))} → ${pct(quota(b.duelli[r]))}`);
   console.log(`  run vinte: ${pct(a.vinte / a.run)} → ${pct(b.vinte / b.run)}`);
 }
