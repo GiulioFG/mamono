@@ -2535,7 +2535,10 @@ nemmeno così (in «La decisione E3»). L'utente ha scelto di tenere E3 da sola:
 sfidanti passa alla fase 6, con le Quote, e alla prova a mano del passo C. Poi la revisione del
 passo B ha trovato che lo stesso seme non dava sempre la stessa run (A1), e l'utente ha deciso che
 il baratto accetta un ninnolo qualunque (M1): le misure di E3 rifatte dopo le correzioni sono in
-«Correzioni della revisione del passo B», e quello che teneva tiene ancora.*
+«Correzioni della revisione del passo B», e quello che teneva tiene ancora. Poi il passo C ha
+messo la Scalata a video, dall'entrata col lucchetto al riepilogo, senza cambiare né le regole
+né i numeri: è in «Passo C: la Scalata a video», e le scelte che ho fatto io sono in «Le scelte
+fatte al posto tuo (passo C)».*
 
 ### Passo A: il motore della Scalata
 
@@ -3629,6 +3632,169 @@ danno gli hash di main: `impronta.mjs` (200 duelli `9d1dad2c…`/`dfee2064…`, 
 1000 seme 31337 `ae531d4c…`/`b54f8952…`, 40 al livello 3 pieno seme 99 `ef270eeb…`/`a631b7a9…`;
 le sonde `a1d95f51…`, `0f69186a…`, `9737fe10…`).
 
+### Passo C: la Scalata a video
+
+*Il passo C della fase 5, del 10/12/2026: lo schermo della Scalata. Il motore dei passi A e B non
+cambia: `git diff main` su `src/dati`, `src/motore`, `src/duello`, `src/carte`, `src/avventura` e
+`src/scalata` è vuoto. Lo schermo legge la run e chiama le funzioni del motore, nient'altro.*
+
+**Dove sta.**
+
+- `src/schermi/scalata.ts`: la schermata `scalata`. Guarda la fase della run e mostra la sua
+  vista. Ogni mossa salva la partita e finisce con un `vai("scalata")`, quindi chi riapre il gioco
+  ritrova la run dov'era.
+- `src/schermi/scalata-calcoli.ts`: i conti dello schermo, senza DOM. Ci sono la voce nella scelta
+  della regione, la mappa, le offerte, la merce, le sorprese, chi può lasciare il posto, i segni
+  delle carte, l'anteprima dell'abbandono, il riepilogo e il duello salvato a metà. I test li
+  provano senza browser.
+- `src/schermi/scalata.css`: la veste.
+- Il duello della run usa lo schermo del duello di sempre, aperto con `vai("duello", { scalata:
+  true })`. I file sono `duello.ts`, `duello-fogli.ts`, `duello-campo.ts` e `duello-vista.ts`, e
+  ogni ramo nuovo si accende solo con la run.
+- `regioni.ts` ha il riquadro dell'entrata, `carta-vista.ts` i segni sulla carta e `stato.ts` la
+  run scartata alla lettura.
+
+**Cosa si vede.**
+
+- **L'entrata.** Un riquadro in fondo alla scelta della regione, dopo il Faro. Finché è chiusa ha
+  il lucchetto e la frase di `scalataAperta`, e toccarla la ripete. Aperta, dice cosa c'è da fare:
+  cominciare, riprendere la run in corso (con dove sei) o ritirare i premi.
+- **Il compagno.** Si sceglie fra le basi della collezione (`compagniPossibili`). La carta si vede
+  in grande, si conferma, e subito dopo si vede il mazzo di 20 che ne esce.
+- **La mappa.** In alto le tre isole. Le righe salgono dal basso, i bivi sono disegnati, e ogni
+  tappa ha il suo tipo (duello, miniboss, mercante, sorpresa, e in cima il boss col suo nome). Si
+  vede dove sei, e le tappe dove puoi andare (`prossimeTappe`) sono illuminate. Il pannello
+  accanto ha:
+  - le perle;
+  - il patto e l'azzardo, quando sono in corso;
+  - «Il tuo mazzo», con le stelle e il «+» su ogni carta e una riga che dice cosa valgono;
+  - il Sonaglio;
+  - i ninnoli, ognuno col suo testo;
+  - una legenda delle tappe;
+  - «Abbandona la run».
+- **Il duello della run.** È lo schermo del duello di sempre, con lo sfidante, lo stato e il seme
+  della run.
+  - Dopo ogni azione, tua o dello sfidante, lo stato va nella run e la run nella partita. La
+    mossa si salva prima dell'animazione, quindi chi chiude a metà la ritrova fatta.
+  - Riaprendo si riparte dallo stesso punto, e una frase lo dice.
+  - Le tue carte hanno stelle e «+» in mano e sul tavolo, e costi e PV sono quelli delle regole.
+  - I ninnoli si vedono sempre: c'è un tasto «◆ N» nella barra, e l'elenco coi testi si apre
+    anche dalla pausa.
+  - Nella pausa, al posto della resa, ci sono «Esci» (il duello resta salvato) e «Abbandona la
+    run», con la conferma.
+  - Alla fine c'è `chiudiDuello`. La vittoria dà le perle e le stelle. Il pareggio si rigioca con
+    un seme nuovo, e lo dicono sia la fine sia la presentazione del duello rigiocato. La
+    sconfitta porta al riepilogo.
+  - Un guasto (una mossa o un salvataggio che lancia) non lascia lo schermo bianco. Il messaggio
+    dice cosa è successo e offre Riprova, «Abbandona la run» e la scelta della regione.
+- **Le offerte**, dopo una vittoria. Una carta nuova entra al posto di una che scegli tu dal mazzo
+  della run.
+  - Le carte che non possono uscire sono spente, col perché (`problemaSostituzione`: il compagno
+    resta, e servono almeno 4 basi).
+  - Sotto una carta potenziata c'è scritto che perde il potenziamento.
+  - Prima di farla uscire, la conferma ripete la frase intera.
+- **Il mercante.** I prezzi sono in perle. La merce che non ti puoi permettere è spenta, col
+  perché. Una carta passa dalla stessa scelta di chi esce, il resto da una conferma col prezzo.
+  Poi «Riparti».
+- **Le sorprese.** Patto, baratto e azzardo, con scritto quello che prendi e quello che paghi.
+  Accetti o lasci stare.
+- **Il Sonaglio.** Un tasto sulla mappa, solo se ce l'hai: le basi del mazzo, con segnate quella
+  cercata adesso e il compagno.
+- **Il riepilogo.**
+  - Run vinta o persa: fin dove sei arrivato, le Conchiglie e la busta. «Ritira» chiama
+    `riscuotiScalata`. La busta si apre subito, oppure resta da aprire nella Bottega.
+  - Run abbandonata: la conferma dice prima quante Conchiglie prendi (lo stesso conto di
+    `abbandonaScalata`), poi arriva il riepilogo.
+  - In nessuno dei due casi c'è una frase sulla Quota.
+- **I comandi** sono quelli degli altri menu. Le frecce muovono. A (Invio) sceglie. B (Backspace,
+  X, K, ed Esc vale B) torna indietro. Funzionano anche mouse e dito. A 390 px c'è una colonna
+  sola; a 1280 la mappa e il pannello stanno affiancati.
+
+**La run scartata.** Una run che non passa `runValida` viene scartata da `leggiSalvataggio`, e
+prima spariva in silenzio. Adesso `stato.ts` lo dice una volta, con un messaggio nella scelta
+della regione, e riscrive subito il salvataggio, come per le copie in più.
+
+**Il tavolo legge le regole.** Adesso leggono `costoCarta`, `pvMassimi` e `numeroAiuto` tutti i
+punti elencati in «Per il passo C», sopra:
+- la spesa rigiocata e la Rete;
+- i PV in più, «Costa N mana» e i costi nei menu;
+- Zaino e Lente;
+- i PV dei bersagli e la barra dei PV;
+- il dettaglio della creatura e la promozione.
+
+Il menu di un aiuto potenziato dice il testo nuovo. Senza modifiche ogni funzione dà il numero
+stampato, quindi l'avventura resta identica (sotto, «Le misure del passo C»).
+
+**I commit** sono sei, sul ramo `fase5-scalata-c`. Sono divisi per zona e non per schermata,
+perché le schermate stanno tutte in `scalata.ts`:
+- `e77d423`: il tavolo legge le regole;
+- `233c2a4`: i segni sulle carte;
+- `275d831`: i conti e la run scartata;
+- `ee0748b`: il duello della run;
+- `41ba997`: le schermate;
+- `1f862df`: l'entrata.
+
+### Le scelte fatte al posto tuo (passo C)
+
+- **L'entrata è un riquadro a sé dopo il Faro.** La Scalata non è una regione: è quello che si
+  apre dopo un campione.
+- **Il boss ha il suo nome sulla mappa**, in cima. Lo sfidante del boss è già deciso dalla run,
+  quindi tanto vale dire chi aspetta.
+- **Nelle offerte non c'è un «salta».** Il motore non ce l'ha: `scegliOfferta` vuole una scelta.
+  Se lo vuoi, va prima messo nel motore.
+- **Gli acquisti del mercante chiedono conferma**, col prezzo. Le carte no: passano dalla scelta
+  di chi esce, che ha già la sua conferma.
+- **Il tasto del Sonaglio c'è solo se hai il Sonaglio.**
+- **«Indietro», B ed «Esci» del duello portano alla scelta della regione**, da qualunque punto
+  della Scalata. La run resta salvata e si riprende dal riquadro.
+- **Abbandonare riscuote subito** e poi mostra il riepilogo. Così non esiste un momento in cui la
+  run è abbandonata ma non ancora riscossa.
+- **La busta di una run vinta si apre subito o dopo**, come le buste vinte altrove: «la apro
+  dopo» la lascia fra quelle da aprire nella Bottega.
+- **I duelli della Scalata non contano per gli obiettivi e i contatori dell'avventura.** La fine
+  passa da `chiudiDuello` e non da `esitoDuello`. Il §8.1 non lo dice, e questo è il modo di non
+  toccare `src/avventura`. Se vuoi che contino, è una funzione nuova da aggiungere lì.
+- **Dove stanno i segni.** Sulla carta, le stelle e il «+» stanno in una pillola scura in alto al
+  centro, dove non c'è nessun'altra pillola. Sul tavolo stanno in basso a sinistra della
+  creatura. Il lettore di schermo legge per esempio «veterana, 2 stelle, potenziata».
+- **I ninnoli nel duello** stanno in un tasto «◆ N» nella barra, sempre visibile, con l'elenco
+  dei testi.
+- **Il messaggio della run scartata** compare nella scelta della regione, una volta.
+- **Il pareggio** si dice due volte. Alla fine: «si rigioca con lo stesso sfidante e un seme
+  nuovo». Poi nella presentazione del duello rigiocato.
+- **«Arrenditi» diventa «Abbandona la run»** nel duello della Scalata. Lì arrendersi vuol dire
+  perdere la run, quindi si chiama col suo nome, e la conferma dice cosa prendi.
+- **La mappa è disegnata in CSS e SVG**: le tappe sono pulsanti, i bivi sono linee. Nessuna
+  immagine nuova.
+- **La musica.** Il compagno ha quella del mondo. Mappa, offerte, mercante e sorprese hanno
+  quella del Faro. La fine ha vittoria o sconfitta. Il duello ha la sua, come sempre.
+
+### Le misure del passo C
+
+- **I test.** Sono 703, in 24,6 s (erano 685): 18 nuovi in `test/scalata-schermo.test.ts`.
+  - La vista del duello confrontata con lo stato vero in 40 duelli con tutte le modifiche, PV in
+    più compresi; più costi, PV, Zaino e testo del potenziamento, con e senza modifiche.
+  - I conti di ogni schermata.
+  - Il duello salvato a metà come lo salva lo schermo, riaperto da `stato.ts` con un localStorage
+    finto: stesso stato, e da lì va avanti uguale.
+  - La chiusura del duello, il salvataggio rotto e la run scartata alla lettura.
+  - Nessuna soglia allentata, nessun `.skip`. `tsc` è pulito, e anche la build.
+- **Le impronte** danno gli hash di main, e la guardia del registro (`scalata-duello.test.ts`) è
+  verde con lo stesso hash.
+  - `impronta.mjs`: 200 duelli `9d1dad2c…`/`dfee2064…`, 1000 `aa1a04fc…`/`3e7ca38f…`.
+  - `impronta-rev3.mjs`: 300 duelli seme 424242 `6be1dbd3…`/`14100352…`; 1000 seme 31337
+    `ae531d4c…`/`b54f8952…`; 40 al livello 3 pieno seme 99 `ef270eeb…`/`a631b7a9…`.
+- **Il duello dell'avventura, prima e dopo.** Le foto a 1280 e a 390 di main e del ramo sono
+  uguali pixel per pixel. Sono uguali anche i numeri letti dalla pagina (le carte in mano coi loro
+  costi e PV, la mano e il mana dello stato).
+- **A video**, con Playwright a 1280 e a 390, il giro intero: entrata chiusa e aperta, compagno,
+  mazzo, mappa (anche con la tastiera), duello ripreso con le stelle, ninnoli, pausa, salvataggio
+  rotto, offerte, chi esce, mercante, sorpresa, Sonaglio, abbandono, i tre riepiloghi, la busta.
+  - Il salvataggio a metà duello l'ho provato sullo schermo vero. Dopo una mossa fatta con
+    l'interfaccia, lo stato mostrato è quello della partita (il registro passa da 57 a 68 voci).
+    È ancora lo stesso dopo aver ricaricato la pagina, e di nuovo dopo la promozione.
+  - L'unico errore in console è quello voluto: il salvataggio rotto provocato dallo script.
+
 ### Cosa resta aperto
 
 - **La curva degli sfidanti, alla fase 6.** L'utente ha tenuto E3 da sola. Nelle letture rifatte
@@ -3644,14 +3810,17 @@ le sonde `a1d95f51…`, `0f69186a…`, `9737fe10…`).
   semi fa +0,9 punti sui miniboss, +2,6 sui boss e +1,2 sulle run vinte, dentro il margine. Se il
   «chi sceglie bene fa di più» del §9 va misurato, serve un giocatore che impara cosa fa vincere
   l'IA.
-- **Il passo C, a video.**
-  - Il lucchetto con la sua frase e la scelta del compagno.
-  - La mappa, le offerte, il mercante e le sorprese col prezzo scritto.
-  - Le stelle sulla carta, perché il §8.1 le vuole visibili.
-  - La scelta della base del Sonaglio.
-  - Il riepilogo con le Conchiglie, e il tasto per abbandonare la run (`abbandonaScalata`).
-  - I costi e i PV delle carte letti dalle regole, non da quelli stampati (sopra, «Per il passo
-    C»).
+- **La prova a mano.** Adesso la Scalata si gioca a video, quindi la curva degli sfidanti si può
+  sentire oltre che misurare. Le run giocate per le foto le ha fatte uno script, e uno script non
+  dice se una run è divertente.
+- **Quello che il passo C ha lasciato fuori.**
+  - Una musica sua: la Scalata usa quelle del mondo e del Faro.
+  - Il «salta» nelle offerte: andrebbe prima messo nel motore (in «Le scelte fatte al posto tuo
+    (passo C)»).
+  - I duelli della Scalata non contano per gli obiettivi dell'avventura (stessa sezione). Se
+    devono contare, serve una funzione nuova in `src/avventura`.
+  - Una run rovinata dentro un file importato (`leggiPartitaDaFile`) si scarta in silenzio. Il
+    messaggio della run scartata vale solo per il salvataggio del browser.
 - **La fase 6.** «Si apre la Quota dopo» non c'è ancora. La run ha già `quota: 0` e il diario,
   quello che leggeranno le Quote, la Maestria e il diario. Le Quote si prendono anche la curva
   degli sfidanti (sopra).
