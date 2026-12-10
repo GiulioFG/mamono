@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
+import { AVVERSARI } from "../src/avventura/avversari.ts";
 import { carta, eBase, ID_AIUTI, ID_CREATURE_CARTE } from "../src/carte/carte.ts";
 import { evoluzioniDi, forma, idRisveglio } from "../src/carte/forme.ts";
 import { MAZZI_INIZIALI } from "../src/carte/mazzi.ts";
 import type { CartaAiuto } from "../src/carte/modello.ts";
 import { TETTO_BONUS, TURNO_ARRIVO_EVENTO } from "../src/carte/numeri.ts";
-import { CAMPI_NASCOSTI_ALL_IA, modificheViste, mossaIA, preparaIA } from "../src/duello/ia.ts";
+import { CAMPI_NASCOSTI_ALL_IA, modificheViste, mossaIA, preparaIA, turnoIA, type Livello } from "../src/duello/ia.ts";
 import {
   basiInMano,
   bersagliAiuto,
@@ -14,12 +15,14 @@ import {
   costoRitirata,
   dannoAtteso,
   esegui,
+  EVENTI,
   nuovoDuello,
   possibili,
   prepara,
   pvMassimi,
   pvRimasti,
   type Azione,
+  type Evento,
   type Lato,
   type Modifiche,
   type StatoDuello,
@@ -395,6 +398,51 @@ describe("il duello dell'avventura non cambia", () => {
     const testo = JSON.stringify(intero);
     expect(intero.fase).toBe("fine");
     for (const campo of ['"modifiche"', '"pvInPiu"', '"causa"']) expect(testo).not.toContain(campo);
+  });
+
+  /**
+   * L'impronta del duello senza modifiche: 20 duelli fra le IA, coi mazzi iniziali e quelli degli
+   * sfidanti, tutti i livelli e tutti gli eventi, e lo SHA-256 dei loro registri. È la guardia nel
+   * repo di quello che il passo A della fase 5 aveva provato con uno script fuori (brief §16,
+   * «L'impronta»): la Scalata cambia il duello solo attraverso le modifiche, quindi un duello senza
+   * modifiche deve dare lo stesso registro di prima, voce per voce, a parità di seme. Circa mezzo
+   * secondo. Il livello 3 gioca col limite di nodi dei test (`limiti-ia.ts`).
+   *
+   * QUANDO SI AGGIORNA `IMPRONTA`: solo quando cambi DI PROPOSITO il duello, cioè le sue regole
+   * (`src/duello/regole.ts`), i numeri del tavolo (`src/carte/numeri.ts`), le carte, l'IA, i mazzi
+   * degli sfidanti dell'avventura o il limite di nodi dei test. Allora il registro cambia per forza.
+   * COME: copi qui l'hash nuovo che il messaggio del test stampa, e nello stesso commit scrivi nel
+   * brief (la sezione della fase in corso) cosa è cambiato nel duello e che l'impronta è cambiata
+   * con lui. Mai per far tornare verde un lavoro che il duello non doveva toccarlo (la Scalata, lo
+   * schermo, l'avventura): lì un'impronta diversa è un errore da cercare, non un numero da ricopiare.
+   */
+  const IMPRONTA = "3d17c44167b42f85d949c49170d779006334aee3b3d49d34e1bd7eb75a911f26";
+
+  it("senza modifiche il registro di 20 duelli fra le IA è quello di sempre (l'impronta)", async () => {
+    const mazzi = [...MAZZI_INIZIALI.map((m) => ({ carte: m.carte, piano: undefined })), ...AVVERSARI.map((a) => ({ carte: a.mazzo, piano: a.piano }))];
+    const livelli: Array<[Livello, Livello]> = [[1, 1], [2, 2], [3, 3], [1, 2], [2, 3], [3, 1], [2, 1], [3, 2]];
+    // `undefined`: l'evento lo sceglie il seme, come nell'avventura; `null`: nessun evento.
+    const eventi: Array<Evento | null | undefined> = [undefined, null, ...EVENTI];
+    const registri: string[] = [];
+    for (let i = 0; i < 20; i++) {
+      const a = mazzi[(i * 5 + 1) % mazzi.length];
+      const b = mazzi[(i * 11 + 4) % mazzi.length];
+      const [la, lb] = livelli[i % livelli.length];
+      const evento = eventi[(i * 3) % eventi.length];
+      let s = nuovoDuello({ seme: 1000 + i * 7919, mazzi: [a.carte, b.carte], nomi: ["A", "B"], ...(evento === undefined ? {} : { evento }) });
+      s = preparaIA(preparaIA(s, 0, la), 1, lb);
+      const lato = (l: Lato) => (l === 0 ? { livello: la, piano: a.piano } : { livello: lb, piano: b.piano });
+      for (let passi = 0; passi < 400 && s.fase !== "fine"; passi++) {
+        const l = chiTocca(s);
+        const { livello, piano } = lato(l);
+        s = s.fase === "turno" ? turnoIA(s, l, livello, piano) : esegui(s, l, mossaIA(s, l, livello, piano));
+      }
+      expect(s.fase, `duello ${i}`).toBe("fine");
+      registri.push(JSON.stringify(s.registro));
+    }
+    const byte = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(registri.join("|")));
+    const hash = [...new Uint8Array(byte)].map((x) => x.toString(16).padStart(2, "0")).join("");
+    expect(hash, `l'impronta del duello senza modifiche è cambiata: ${hash} (leggi il commento sopra prima di aggiornarla)`).toBe(IMPRONTA);
   });
 
   it("delle modifiche dell'avversario l'IA vede solo quello che è sul tavolo", () => {

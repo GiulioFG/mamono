@@ -1,7 +1,8 @@
 import { AVVERSARI, MAESTRI } from "../avventura/avversari.ts";
 import { carta, CARTE, eBase } from "../carte/carte.ts";
+import { FORME, RISVEGLIATE } from "../carte/forme.ts";
 import { problemiMazzo } from "../carte/mazzi.ts";
-import { nuovoDuello, type StatoDuello } from "../duello/regole.ts";
+import { nuovoDuello, type InGioco, type StatoDuello } from "../duello/regole.ts";
 import { casuale, intero, mescola, type ConSeme } from "../motore/casuale.ts";
 import { generaMappa, problemaIsola, type Isola, type TipoTappa } from "./mappa.ts";
 import { carteOfferibili, mazzoDelCompagno, problemaSostituzione, sostituisci } from "./mazzo.ts";
@@ -592,12 +593,24 @@ export function scegliBaseCercata(r0: Run, id: string): Run {
 
 // ── Il salvataggio: una run letta da fuori ─────────────────────────────────────────────────────
 
-/** Un elenco di id di carte che esistono. */
+/**
+ * Le mosse e le regole leggono ogni id con `carta(id)`, che lancia se la carta non c'è: un id
+ * sconosciuto in un salvataggio non si vedrebbe al caricamento ma alla prima offerta o al primo
+ * colpo, con la run ormai aperta. `Object.hasOwn` e non `id in CARTE` né `CARTE[id]`: `CARTE` è un
+ * oggetto normale, e «toString» o «constructor» passerebbero tutti e due i controlli, perché
+ * stanno nel suo prototipo.
+ */
 function sonoCarte(v: unknown): v is string[] {
   return Array.isArray(v) && v.every((id) => typeof id === "string" && Object.hasOwn(CARTE, id));
 }
 
-/** Un intero da 0 in su: perle, contatori, prezzi, turni. */
+/**
+ * Perle, contatori, prezzi e turni sono interi da 0 in su, e un salvataggio scritto a mano può
+ * portare altro: «15» in una stringa, 1.5, -1, null (JSON scrive così NaN e Infinity). Non è
+ * pignoleria: `minibossIncontrati` e `membriIncontrati` fanno da indice negli ordini, e con 1.5 o
+ * -1 l'indice dà `undefined`, cioè uno sfidante che non esiste al duello dopo; e le perle in
+ * stringa si attaccherebbero come testo invece di sommarsi.
+ */
 function naturale(n: unknown): n is number {
   return Number.isInteger(n) && (n as number) >= 0;
 }
@@ -656,13 +669,36 @@ function sfidanteValido(sf: Partial<Sfidante> | undefined): boolean {
 }
 
 /**
+ * Una creatura in campo come la scrivono le regole: un id numerico, una forma che esiste (una
+ * carta creatura, una forma evoluta o una risvegliata: `forma` le cerca in quest'ordine) e i
+ * numeri che il duello legge a ogni colpo. Le regole leggono `forma(ig.carta)` senza controllare,
+ * quindi una forma sconosciuta in un salvataggio lancerebbe alla prima azione del duello ripreso,
+ * e un oggetto vuoto al posto dell'attiva passerebbe per una creatura senza danni (revisione del
+ * passo A). I campi facoltativi (corazza, scudo, i turni dei segni) restano alle regole.
+ */
+function inGiocoValido(ig: unknown): boolean {
+  if (!ig || typeof ig !== "object") return false;
+  const c = ig as Partial<InGioco>;
+  const nota = typeof c.carta === "string" && (Object.hasOwn(FORME, c.carta) || Object.hasOwn(RISVEGLIATE, c.carta) || (Object.hasOwn(CARTE, c.carta) && CARTE[c.carta].genere === "creatura"));
+  return (
+    nota &&
+    Number.isInteger(c.id) &&
+    naturale(c.danni) &&
+    typeof c.veleno === "boolean" &&
+    [null, "addormentato", "confuso"].includes(c.stato as string | null) &&
+    Number.isInteger(c.entrataAlTurno)
+  );
+}
+
+/**
  * Lo stato di un duello in corso, per quello che serve a riprenderlo: la fase, il registro, il
- * seme, e due giocatori con le loro pile. Il resto lo scrivono le regole, che non si fidano meno
- * di un salvataggio dell'avventura.
+ * seme, e due giocatori con le loro pile di carte che esistono, l'attiva (o nessuna, in
+ * preparazione e dopo un KO) e la panchina fatte di creature vere (`inGiocoValido`). Il resto lo
+ * scrivono le regole, che non si fidano meno di un salvataggio dell'avventura.
  */
 function statoValido(s: Partial<StatoDuello> | undefined): boolean {
   if (!s || typeof s !== "object") return false;
-  const pile = ["mazzo", "mano", "scarti", "premi"] as const;
+  const pile = ["mazzo", "mano", "scarti", "premi", "coperte"] as const;
   return (
     ["preparazione", "turno", "promozione", "scarto", "fine"].includes(s.fase as string) &&
     Array.isArray(s.registro) &&
@@ -670,7 +706,15 @@ function statoValido(s: Partial<StatoDuello> | undefined): boolean {
     Number.isInteger(s.turno) &&
     Array.isArray(s.giocatori) &&
     s.giocatori.length === 2 &&
-    s.giocatori.every((g) => !!g && typeof g === "object" && pile.every((k) => Array.isArray(g[k]) && g[k].every((id) => typeof id === "string")) && Array.isArray(g.panchina))
+    s.giocatori.every(
+      (g) =>
+        !!g &&
+        typeof g === "object" &&
+        pile.every((k) => sonoCarte(g[k])) &&
+        (g.attiva === null || inGiocoValido(g.attiva)) &&
+        Array.isArray(g.panchina) &&
+        g.panchina.every(inGiocoValido),
+    )
   );
 }
 
@@ -695,14 +739,19 @@ function offertaValida(o: Partial<Offerta> | undefined): boolean {
   }
 }
 
-/** Una sorpresa che si può accettare: il baratto chiede un ninnolo che hai. */
+/**
+ * Una sorpresa che si può accettare: il baratto chiede un ninnolo che hai, e il ninnolo che si
+ * prende (col patto o col baratto) deve essere uno che non hai. `rispondiSorpresa` non controlla:
+ * accettando, il doppione finirebbe fra i ninnoli e la run non passerebbe più `runValida`, cioè la
+ * mossa giusta di chi gioca darebbe una run che non si salva (revisione del passo A).
+ */
 function sorpresaValida(r: Run, so: Partial<Sorpresa> | undefined): boolean {
   if (!so || typeof so !== "object") return false;
   switch (so.s) {
     case "patto":
-      return eNinnolo(so.ninnolo);
+      return eNinnolo(so.ninnolo) && !r.ninnoli.includes(so.ninnolo);
     case "baratto":
-      return eNinnolo(so.lasci) && eNinnolo(so.prendi) && r.ninnoli.includes(so.lasci);
+      return eNinnolo(so.lasci) && eNinnolo(so.prendi) && r.ninnoli.includes(so.lasci) && !r.ninnoli.includes(so.prendi);
     case "azzardo":
       return naturale(so.perle);
     default:
@@ -738,13 +787,19 @@ function problemaFase(r: Run): string | null {
       const d = f as Partial<Extract<Fase, { f: "duello" }>>;
       return sfidanteValido(d.sfidante) && statoValido(d.stato) && naturale(d.pareggi) ? null : "duello";
     }
+    // Offerte e banco: ognuna deve potersi prendere con la run com'è (`ancoraInVendita`), come le
+    // fanno `offerteDopo` e `bancoDelMercante`. Senza, una carta già nel mazzo o il potenziamento
+    // di una carta che non c'è passavano, e sceglierli lanciava (revisione del passo A).
     case "offerte": {
       const o = (f as Partial<Extract<Fase, { f: "offerte" }>>).offerte;
-      return Array.isArray(o) && o.length >= 1 && o.length <= OFFERTE_PER_SCELTA && o.every(offertaValida) ? null : "offerte";
+      const buone = Array.isArray(o) && o.every((x) => offertaValida(x) && (x.o === "perle" || ancoraInVendita(r, x)));
+      return buone && o.length >= 1 && o.length <= OFFERTE_PER_SCELTA ? null : "offerte";
     }
     case "mercante": {
       const banco = (f as Partial<Extract<Fase, { f: "mercante" }>>).banco;
-      const merci = Array.isArray(banco) && banco.every((m) => !!m && naturale(m.prezzo) && offertaValida(m.offerta) && (m.offerta as Offerta).o !== "perle");
+      const merci =
+        Array.isArray(banco) &&
+        banco.every((m) => !!m && naturale(m.prezzo) && offertaValida(m.offerta) && (m.offerta as Offerta).o !== "perle" && ancoraInVendita(r, m.offerta));
       return merci ? null : "banco";
     }
     case "sorpresa":

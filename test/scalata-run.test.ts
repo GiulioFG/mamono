@@ -859,3 +859,89 @@ describe("il caso e il salvataggio", () => {
     else expect(r.stelle).toEqual({});
   });
 });
+
+describe("le rovine del ricontrollo del passo A: runValida guarda anche dentro offerte, sorprese e duello", () => {
+  /**
+   * Le rovine di `rovinata2.mts`, lo script del ricontrollo: run che passavano `runValida` e poi
+   * lanciavano alla prima mossa, o davano una run che non si salvava più. Ognuna si scarta al
+   * caricamento, e la stessa run senza la rovina resta valida (così il test non passa per un'altra
+   * ragione). `rovina` riceve una copia della run in duello o alle offerte, già valida.
+   */
+  const p0 = { ...scegliMazzoIniziale(nuovaPartita(4), "favillo"), vittorie: { selene: 1 } };
+  const inDuello = finoA(iniziaScalata(p0, "favillo").scalata!, "duello");
+  const alleOfferte = esitoImposto(inDuello, 0);
+  /** A metà del duello: quattro azioni, così l'attiva e la panchina ci sono. */
+  const aMeta = aggiornaDuello(inDuello, giocaDuello(fase(inDuello, "duello").stato, fase(inDuello, "duello").sfidante, 2, 4));
+  const fuori = ID_AIUTI.filter((id) => !inDuello.mazzo.includes(id) && potenziabile(id));
+  const dentro = inDuello.mazzo.find((id) => !eBase(id))!;
+
+  function siScarta(r: Run, nome: string): void {
+    expect(runValida(r), nome).toBe(false);
+    const letta = normalizzaPartita(JSON.parse(JSON.stringify({ ...p0, scalata: r })) as Partita);
+    expect(letta.scalata, nome).toBeNull();
+  }
+  /** La run `base` con la fase `f` al posto della sua: la fase rovinata, il resto com'era. */
+  const conFase = (base: Run, f: unknown): Run => ({ ...structuredClone(base), fase: f as Fase });
+  /** Il duello a metà con lo stato cambiato da `cambia`. */
+  function duelloRovinato(cambia: (s: StatoDuello) => void): Run {
+    const r = structuredClone(aMeta);
+    cambia(fase(r, "duello").stato);
+    return r;
+  }
+
+  it("le run di partenza sono valide, e nel duello a metà l'attiva c'è", () => {
+    for (const r of [inDuello, alleOfferte, aMeta]) expect(runValida(r)).toBe(true);
+    expect(fase(aMeta, "duello").stato.giocatori[0].attiva).not.toBeNull();
+  });
+
+  it("offerte col potenziamento di una carta fuori dal mazzo", () => {
+    siScarta(conFase(alleOfferte, { f: "offerte", offerte: [{ o: "potenziamento", carta: fuori[0] }] }), fuori[0]);
+  });
+
+  it("offerte con una carta che è già nel mazzo", () => {
+    siScarta(conFase(alleOfferte, { f: "offerte", offerte: [{ o: "carta", carta: dentro }] }), dentro);
+  });
+
+  it("offerte con un ninnolo che hai già", () => {
+    siScarta(conFase({ ...alleOfferte, ninnoli: ["alba"] }, { f: "offerte", offerte: [{ o: "ninnolo", ninnolo: "alba" }] }), "alba");
+  });
+
+  it("un banco col potenziamento di una carta fuori dal mazzo", () => {
+    const merce = { offerta: { o: "potenziamento", carta: fuori[0] }, prezzo: PREZZI_MERCANTE.potenziamento };
+    siScarta(conFase(inDuello, { f: "mercante", banco: [merce] }), fuori[0]);
+  });
+
+  it("un banco con una carta che è già nel mazzo", () => {
+    const merce = { offerta: { o: "carta", carta: dentro }, prezzo: PREZZI_MERCANTE.carta.comune };
+    siScarta(conFase(inDuello, { f: "mercante", banco: [merce] }), dentro);
+  });
+
+  it("un patto per un ninnolo che hai già", () => {
+    siScarta(conFase({ ...inDuello, ninnoli: ["alba"] }, { f: "sorpresa", sorpresa: { s: "patto", ninnolo: "alba" } }), "patto");
+  });
+
+  it("un baratto per un ninnolo che hai già", () => {
+    siScarta(conFase({ ...inDuello, ninnoli: ["alba", "corteccia"] }, { f: "sorpresa", sorpresa: { s: "baratto", lasci: "alba", prendi: "corteccia" } }), "baratto");
+  });
+
+  it("un duello con in mano una carta che non esiste", () => {
+    siScarta(duelloRovinato((s) => void s.giocatori[0].mano.push("nessuna")), "mano");
+  });
+
+  it("un duello con nel mazzo «toString», che sta nel prototipo di CARTE", () => {
+    siScarta(duelloRovinato((s) => void s.giocatori[1].mazzo.push("toString")), "mazzo");
+  });
+
+  it("un duello con un oggetto vuoto al posto dell'attiva", () => {
+    siScarta(duelloRovinato((s) => void ((s.giocatori[0] as { attiva: unknown }).attiva = {})), "attiva");
+  });
+
+  it("un duello con l'attiva in una forma che non esiste", () => {
+    siScarta(duelloRovinato((s) => void (s.giocatori[0].attiva!.carta = "nessuna")), "forma");
+  });
+
+  it("un duello con la panchina che non è un elenco di creature", () => {
+    siScarta(duelloRovinato((s) => void ((s.giocatori[0] as { panchina: unknown }).panchina = [null])), "panchina nulla");
+    siScarta(duelloRovinato((s) => void ((s.giocatori[1] as { panchina: unknown }).panchina = [{ carta: "favillo" }])), "panchina a metà");
+  });
+});
