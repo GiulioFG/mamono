@@ -247,7 +247,7 @@ export interface Cornice {
   da: string;
   /** Le carte che la portano nell'album. */
   carte: string[];
-  /** Chi la porta, in parole: «le tue creature Brace». */
+  /** Chi la porta, in parole: «le basi di Brace», «Fornace», «tutti gli aiuti». */
   chiLaPorta: string;
 }
 
