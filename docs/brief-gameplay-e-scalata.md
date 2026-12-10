@@ -2529,7 +2529,8 @@ primo miniboss. Poi l'utente ha deciso le due cose aperte: la soglia dei duelli 
 dalla seconda isola (E1), e adesso tiene; gli sfidanti che crescono di più (E2) non stanno insieme
 alle altre soglie, e la scelta è di nuovo tua. Il dettaglio è in «Le decisioni dell'utente dopo
 il passo B». Poi E3, meno ninnoli strada facendo: è applicata, e i tre obiettivi non stanno insieme
-nemmeno così (in «La decisione E3»).*
+nemmeno così (in «La decisione E3»). L'utente ha scelto di tenere E3 da sola: la curva degli
+sfidanti passa alla fase 6, con le Quote, e alla prova a mano del passo C.*
 
 ### Passo A: il motore della Scalata
 
@@ -3403,6 +3404,13 @@ tutti i ninnoli, le carte potenziate salgono a 7,6.
 
 Nel codice c'è E3 e basta: le altre leve sono girate su copie della cartella, fuori dal repo.
 
+**La scelta dell'utente (10/12/2026): tenere E3 da sola.** Le run vinte stanno nel bersaglio, i
+normali delle isole 2–3 e i boss tengono. I miniboss restano 4–5 punti sotto la banda del §9 e la
+terza isola resta la più facile: lo script continua a scriverlo (FUORI sui miniboss, «più facile
+oltre il rumore» sulla curva), e le soglie del §9 non cambiano. La curva la riprendono le Quote
+della fase 6, che sono la leva sullo sfidante che non è una carta, e la prova a mano del passo C,
+che dice più dei giocatori simulati.
+
 **Le verifiche dopo E3.** I test sono 683, in 29,8 s: uno nuovo (dopo un duello normale il ripiego salta
 i ninnoli) e due cambiati (le offerte dopo un duello normale, e quelle quando l'album non ha carte:
 tre potenziamenti invece di due). `tsc` è pulito, e anche la build. `git diff main` su `src/dati`,
@@ -3411,11 +3419,11 @@ impronte senza modifiche danno gli stessi hash di main, quelli elencati sopra do
 
 ### Cosa resta aperto
 
-- **La curva degli sfidanti (E2 ed E3), tua.** E3 è nel codice: dopo un duello normale niente
-  ninnoli. Con E3 le run vinte tornano al 10,5% e all'11,3%, i normali delle isole 2–3 tengono, i
-  miniboss stanno 4–5 punti sotto la banda (65,8% e 64,8%), e la curva resta al contrario: sulla
-  terza isola miniboss e boss si vincono 25–33 punti più che sulla prima. Le leve provate sopra E3,
-  quale obiettivo cede e di quanto, e cosa servirebbe sono in «La decisione E3». Resta da decidere
+- **La curva degli sfidanti, alla fase 6.** L'utente ha tenuto E3 da sola: le run vinte sono al
+  10,5% e all'11,3%, i normali delle isole 2–3 tengono, i miniboss stanno 4–5 punti sotto la banda
+  (65,8% e 64,8%), e la curva resta al contrario: sulla terza isola miniboss e boss si vincono
+  25–33 punti più che sulla prima. Le Quote della fase 6 devono raddrizzarla senza far scendere le
+  run vinte sotto l'8%; le leve già provate sono in «La decisione E3». Resta da decidere
   anche se tenere i quattro rari nel mazzo modesto, che il §8.1 voleva «fra i più semplici». Lo
   script rifà ogni misura in due minuti: `node scripts/misure-scalata.ts`, e `confronto` per i due
   giocatori.
@@ -3430,4 +3438,5 @@ impronte senza modifiche danno gli stessi hash di main, quelli elencati sopra do
   - I costi e i PV delle carte letti dalle regole, non da quelli stampati (sopra, «Per il passo
     C»).
 - **La fase 6.** «Si apre la Quota dopo» non c'è ancora. La run ha già `quota: 0` e il diario,
-  quello che leggeranno le Quote, la Maestria e il diario.
+  quello che leggeranno le Quote, la Maestria e il diario. Le Quote si prendono anche la curva
+  degli sfidanti (sopra).
