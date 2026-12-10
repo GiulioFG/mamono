@@ -346,7 +346,8 @@ lucchetto e una frase che dice come aprirla.
   20 modesto, costruito intorno a lui:
   - il compagno;
   - altre 5 basi del tuo album, almeno una del suo tipo se ce l'hai;
-  - 14 aiuti fra i più semplici.
+  - 14 aiuti fra i più semplici (dal passo B della fase 5, dieci dei più semplici e quattro rari:
+    §16).
 - **Il mazzo resta di 20**, perché è l'orologio del duello. Un mazzo da 12 che cresce, come in
   altri giochi a run, perderebbe a mazzo vuoto al 4°–5° turno. Ogni carta nuova **prende il
   posto** di una che scegli tu: la run è il tuo mazzo che migliora pezzo per pezzo.
@@ -518,7 +519,7 @@ caso, quindi nei test i margini sono larghi e la misura vera la fa uno script in
 | tre ruoli | script; nei test un caso solo, con margini larghi | fase 2 |
 | eventi | script; nei test un duello per evento | fase 3 |
 | livello 3 | script; nei test il limite di nodi e la prova che non bara (§7) | fase 3 |
-| Scalata | script | fase 5 |
+| Scalata | script (`node scripts/misure-scalata.ts`); nei test sei run dei giocatori automatici, valide a ogni passo, e l'impronta del duello senza modifiche | fase 5 |
 
 ## 10. Ordine dei lavori
 
@@ -2516,7 +2517,9 @@ duelli è identico a quello di main (sotto, «L'impronta»). La Spedizione nemme
 `src/dati` e `src/motore` vuoto). Dove il §8.1 lasciava una scelta l'ho fatta io, e le trovi tutte
 in «Le scelte fatte al posto tuo». La taratura, con lo script del §9, è il passo B; lo schermo è il
 passo C. Dopo la revisione l'utente ha deciso quattro di quelle scelte, e il testo qui sotto è già
-aggiornato: il dettaglio è in «Correzioni della revisione del passo A».*
+aggiornato: il dettaglio è in «Correzioni della revisione del passo A». Il passo B, sotto, ha
+misurato la Scalata con lo script del §9 e cambiato due leve, gli aiuti del mazzo modesto e il
+primo miniboss; i duelli normali restano sotto la soglia, e la decisione è tua.*
 
 ### Passo A: il motore della Scalata
 
@@ -2730,7 +2733,7 @@ i numeri della Scalata fra quelli che le misure dei duelli devono rispettare.
 ### Le scelte fatte al posto tuo
 
 - **I 14 aiuti li dà il gioco**, e sono quelli dei mazzi iniziali: «fra i più semplici», e uguali
-  per tutti. Così la run comincia modesta anche con un album pieno; le carte dell'album arrivano
+  per tutti (dal passo B, dieci di quelli e quattro rari: sotto). Così la run comincia modesta anche con un album pieno; le carte dell'album arrivano
   con le offerte.
 - **Le 5 basi le sceglie il caso della run**, fra quelle dell'album: due run con lo stesso
   compagno non cominciano uguali. Dopo la revisione l'utente l'ha confermato (D4).
@@ -2907,14 +2910,274 @@ e perché.*
   isola è il muro: 13 vinti su 30, e 17 run delle 37 perse finiscono lì. Sono numeri per il passo
   B.
 
+### Passo B: le misure e la taratura
+
+*Il passo B della fase 5, del 10/12/2026: lo script delle soglie della Scalata (§9, l'ultima voce),
+la taratura con le leve che il passo permetteva, e i tre rilievi bassi della revisione del passo A
+(N1–N3). Le regole e i numeri del duello non cambiano: le tre impronte danno gli stessi hash di
+main, e da adesso un test controlla l'impronta da solo (N2). La Spedizione nemmeno. **La soglia
+dei duelli normali non si raggiunge con le leve permesse, e i miniboss ci stanno al limite.** Mi
+sono fermato lì, come per il livello 3 nella fase 3: cosa ho provato e cosa servirebbe è in «Le
+soglie che non tengono». Decidi tu.*
+
+**Lo script.** `node scripts/misure-scalata.ts [sezione] [run] [veloce] [pieno]` gioca run intere,
+dalla scelta del compagno alla fine, e conta ogni duello per ruolo (membro, miniboss, boss) e per
+isola. Come `misure-vie.ts`: cinque gruppi di semi (0–4), una riga per gruppo, poi la lettura dei
+cinque insieme col margine al 95% accanto, e FUORI dove una soglia letta insieme non tiene. Riporta
+anche le run vinte, il mazzo vuoto, il turno più lungo, la durata media, i pareggi, il duello dove
+finiscono le run perse e quanto dura un duello per ruolo.
+- `sezione`: `semplice` (il default), `bravo`, o `confronto`, che gioca tutti e due sugli stessi
+  semi e stampa la differenza.
+- `run`: le run per gruppo, 240 di default (1200 insieme).
+- `veloce`: il livello 3 dei boss coi 100 nodi dei test invece dei 6000 del gioco.
+- `pieno`: l'album con tutte le carte, invece di quello dei tre mazzi iniziali.
+
+**Il tempo, e perché di default c'è il boss vero.** 1200 run sono 4000–4400 duelli: 111 s su
+questa macchina col livello 3 del gioco, il doppio con `confronto`. Un duello col boss costa 63
+ms, gli altri 12: il limite di nodi del gioco costa poco, quindi lo script lo usa. Con `veloce` la
+misura scende a 74 s e il boss a 26 ms a duello, ma è un altro boss (le giocate e la risposta nel
+primo mondo soltanto): vince il 22,8% dei duelli invece del 27,2%, e porta più run alle isole
+facili, quindi sposta anche le altre letture (miniboss 72,1%, run vinte 18,1%). Serve per provare
+una leva in fretta, non per leggere le soglie, e lo script lo scrive in testa.
+
+**Quante run.** Le soglie sono per duello, ma la run finisce alla prima sconfitta: i duelli della
+prima isola sono tre quarti di quelli contati, e i boss sono la soglia con meno duelli. Un gruppo
+da 240 run oscilla di 10 punti e più sui boss (su main, dal 51 al 65%). Con 1200 il margine al 95%
+è di 1,8 punti sui normali, 2,3 sui miniboss e 2,8 sui boss, e due letture da 1200 su semi diversi
+(gli stessi cinque gruppi, coi semi spostati) si sono scostate di 0,3, 2,4 e 2,7 punti: dentro i
+2–3 punti. Per scendere a ±2 anche sui boss servirebbero circa 2400 run.
+
+**Il giocatore automatico delle soglie** (`SEMPLICE` in `test/scalata-giocatori.ts`, che usano lo
+script e un test). I duelli li gioca l'IA del livello 2, come vuole il §9; fra un duello e l'altro
+sceglie con una regola fissa per ogni scelta, senza conti:
+- **la strada**: va dal mercante se lo vede e ha almeno 20 perle (una carta comune), se no prende
+  la prima tappa da sinistra. Il miniboss è su ogni percorso, quindi non lo sceglie né lo evita;
+- **le offerte**: un ninnolo che serve (uno per tipo solo se nel mazzo c'è una creatura di quel
+  tipo), se no un potenziamento, se no la carta; fra due dello stesso genere il primo;
+- **il mercante**: compra con la stessa preferenza finché le perle bastano, e un ninnolo che non
+  serve mai;
+- **le sorprese**: le accetta tutte;
+- **le sostituzioni**: una carta nuova prende il posto dell'aiuto più debole che il mazzo ha,
+  nell'ordine in cui il rinforzo li toglie agli sfidanti (`DA_TOGLIERE`); una base prende il posto
+  di una base che non è il compagno, prima quelle di un altro tipo;
+- **il Sonaglio** cerca il compagno: la base cercata non la cambia mai.
+
+**Il giocatore che sceglie bene** (`BRAVO`), per il «chi sceglie bene fa di più» del §9: gli stessi
+duelli, ma le scelte pesate con una tabella fissa (`valore`). Prima i ninnoli che valgono in ogni
+duello (Stendardo, Scorza, Corteccia, Alba, Cuore e Artiglio del compagno), poi il potenziamento
+del compagno, poi Tamburo ed Esca; dal mercante solo quello che vale almeno 3. Sulla mappa
+preferisce il mercante, se ha le perle, poi la sorpresa, poi il duello. Accetta il patto solo per
+un ninnolo che vale almeno 8, il baratto sempre, l'azzardo mai.
+
+**Le misure di main** (1200 run, livello 3 del gioco, album dei mazzi iniziali, Quota 0):
+
+| | normali | miniboss | boss | run vinte |
+|---|---|---|---|---|
+| il §9 | almeno 90% | 70–85% | 55–75% | circa una su dieci |
+| semplice | 76,8% ± 2,2 | 58,3% ± 2,9 | 57,7% ± 3,8 | 6,0% |
+| sceglie bene | 77,3% | 59,1% | 59,1% | 6,6% |
+
+Per isola, il semplice vinceva il 73,6 / 92,9 / 94,2% dei normali, il 51,7 / 70,0 / 90,4% dei
+miniboss e il 48,0 / 74,5 / 80,0% dei boss. Delle 1128 run perse, 985 (l'87%) finivano sulla prima
+isola: 421 al miniboss, 331 ai duelli normali, 233 al boss. Mazzo vuoto in 4 duelli su 3358
+(0,1%); il più lungo al 23° turno (il limite è il 24°, il 12° di chi gioca per secondo); la durata
+media 6,2 giri. Nessun pareggio.
+
+**La taratura: due leve.**
+1. **Il mazzo modesto** (`AIUTI_DEL_MAZZO`, nuovo in `scalata/numeri.ts`). Prima: i 14 aiuti dei
+   mazzi iniziali (`AIUTI_INIZIALI`). Dopo: Ancora, Lente, Erbe e Amuleto, i quattro che servono di
+   meno all'IA (i primi di `DA_TOGLIERE`), lasciano il posto a Tamburo, Esca, Zaino e Sabbia. Da
+   sola sposta i normali da 76,8 a 83,5%, i miniboss da 58,3 a 66,8%, i boss da 57,7 a 70,9%, le
+   run vinte da 6,0 a 13,3% (1200 run). I quattro usciti restano nell'album e tornano con le
+   offerte; Nebbia e Vento nuovo restano soltanto premi della run.
+2. **Il primo miniboss** (`MAESTRI_DELLA_PRIMA_ISOLA` in `sfidanti.ts`). Prima: il primo dei sei
+   maestri mescolati. Dopo: uno fra Marina, Corvina e Ardesio, gli altri cinque mescolati dietro.
+   Sono i tre che il mazzo modesto batte più spesso: 56–58% contro il 37–49% di Brunilde, Folco e
+   Silvano (200 duelli per maestro, coi loro mazzi e il loro livello 2). La prima isola resta
+   come nell'avventura: stessi mazzi, stessi livelli, cambia solo quale maestro esce per primo. I
+   miniboss della prima isola passano dal 57 al 61–65%.
+
+Non ho toccato nient'altro: perle, prezzi, offerte, banco e premio del miniboss, ninnoli,
+potenziamenti, `RINFORZO_PER_ISOLA` (2) e le sue liste restano quelli del passo A. Perché, sotto
+in «Le soglie che non tengono» e in «Provato e scartato».
+
+**Le misure dopo** (1200 run a lettura; «altri semi» sono gli stessi cinque gruppi coi semi
+spostati):
+
+| | normali | miniboss | boss | run vinte |
+|---|---|---|---|---|
+| semplice | 84,0% ± 1,8 | 71,7% ± 2,3 | 72,8% ± 2,7 | 15,4% |
+| semplice, altri semi | 84,3% | 69,3% (FUORI) | 70,1% | 13,9% |
+| le due insieme (2400 run) | 84,2% | 70,5% | 71,5% | 14,7% |
+| sceglie bene | 83,7% | 69,2% | 71,2% | 13,8% |
+| semplice, album pieno | 83,6% | 72,5% | 70,1% | 13,6% |
+
+Per isola, il semplice vince il 79,7 / 93,8 / 97,9% dei normali, il 64,8 / 77,6 / 90,3% dei
+miniboss e il 63,1 / 79,9 / 92,5% dei boss. Delle 1015 run perse, 814 (l'80%) finiscono sulla
+prima isola: 334 al miniboss, 254 ai duelli normali, 226 al boss. Mazzo vuoto in 4 duelli su 4378
+(0,1%), il più lungo al 21° turno, nessun pareggio: queste due soglie tengono, prima e dopo. La
+durata media scende da 6,2 a 5,5 giri: Tamburo ed Esca accorciano i duelli. Il §9 vuole 6–10 giri
+per i duelli fra mazzi iniziali, non per la Scalata, ma lo segno.
+
+**Le soglie che non tengono.**
+- **I duelli normali: 84%, contro almeno il 90%.** Con nessuna combinazione delle leve permesse ci
+  si arriva: il massimo visto è l'88,0% (1200 run), coi quattro rari, le 5 basi fra le sei senza
+  evoluzioni e i maestri facili. Il muro è il primo duello della run: i membri della prima isola
+  giocano come nell'avventura, e il mazzo modesto appena dato li batte il 74,6% delle volte con
+  gli aiuti di main, il 79,9% coi quattro rari, l'84,4% al massimo (cinque basi senza evoluzioni e
+  quattro rari; 720 duelli contro i dodici membri, senza run intorno). Ed è un muro aritmetico.
+  Il primo duello normale lo gioca ogni run, prima di qualunque offerta: dei 1254 normali della
+  prima isola (su 1200 run) è quasi tutti, e si vincono il 79,7% delle volte, cioè 254 sconfitte.
+  Per il 90% su 1722 normali se ne possono perdere 172 in tutto. Nessuna leva che agisce dopo il primo
+  duello (perle, prezzi, offerte, ninnoli, potenziamenti, rinforzo) può arrivarci: conta solo il
+  mazzo appena dato contro i membri, e servirebbe che li battesse quasi nove volte su dieci. Sulle
+  isole dopo, i normali si vincono già il 94–98% delle volte.
+- **I miniboss: 70,5%, sul bordo della banda.** Le due letture da 1200 danno 71,7 e 69,3%: dentro
+  la banda di mezzo punto, cioè dentro il margine. Non lo do per raggiunto con sicurezza.
+- **Cosa servirebbe**, e tocca a te scegliere:
+  - *Leggere i normali da dopo la prima isola*, o per isola: sulle isole 2 e 3 sono il 94–98%, e la
+    soglia lì tiene. La prima isola resta il tratto difficile della run.
+  - *Abbassare la soglia dei normali all'80–85%* sulla prima isola, che gioca come nell'avventura:
+    lì il mazzo modesto è un mazzo appena fatto contro i membri di una palestra.
+  - *Un dono all'inizio della run*: non è una leva di questo passo, è una regola nuova. Con lo
+    Stendardo dall'inizio (450 run) normali 88,0%, miniboss 76,8%, boss 76,7% (FUORI), run vinte
+    21%; con l'Alba 88,7, 71,8 e 73,3%, 17%. I normali restano sotto il 90 anche così.
+  - *Sfidanti della prima isola più deboli che nell'avventura*: rompe «come nell'avventura».
+  - *Per centrare i miniboss* (77%) servono ninnoli più forti, che alzano anche i boss: escono
+    dalla banda (75,8%) quando i miniboss sono al 74,7%. Il boss non si separa col rinforzo: con
+    due carte in più su ogni isola, anche la prima, resta al 72,4%, perché un campione ha già
+    Tamburo ed Esca e il rinforzo gli dà rari che all'IA servono poco; coi ninnoli più forti va al
+    75,5%. Servirebbe una leva sua per il boss, una regola come quelle delle Quote, che non è di
+    questo passo.
+
+**La curva al contrario.** Le letture per isola salgono: la prima isola è la più dura e la terza la
+più facile (miniboss e boss vinti il 90–93% delle volte, contro il 58–65% della prima). Il mazzo
+della run cresce più in fretta degli sfidanti: due carte di rinforzo a isola non tengono il passo
+con un'offerta a duello, il premio del miniboss e il ninnolo raro del boss. Alzare
+`RINFORZO_PER_ISOLA` raddrizzerebbe la curva, ma abbasserebbe le letture insieme, che per i normali
+sono già sotto. Per questo l'ho lasciato a 2: è una decisione sulla forma della run più che un
+numero, e la lascio a te insieme a quella sui normali.
+
+**Chi sceglie bene non fa di più.** Sugli stessi semi il giocatore che sceglie bene vince quanto il
+semplice: su main +0,5, +0,8 e +1,4 punti, dopo la taratura −0,3, −2,5 e −1,6 (1200 run, dentro
+il margine). Ho provato anche a fargli preferire il duello alla sorpresa, perché un duello in meno è
+un'offerta in meno: 83,8, 70,5 e 71,3%, lo stesso. Fra un duello e l'altro due regole ragionevoli
+si equivalgono, e quello che decide è il duello. Il «chi sceglie bene fa di più» del §9 vale per
+una persona che sceglie guardando la run, non per una tabella fissa; per misurarlo servirebbe un
+giocatore che impara quali scelte fanno vincere l'IA, e non l'ho fatto. Per le soglie vuol dire
+che il giocatore semplice non è un giocatore debole: le bande descrivono quello che ottiene chi
+sceglie in modo ragionevole.
+
+### Provato e scartato
+
+Le misure sono del giocatore semplice; 450 run (90 a gruppo) dove non è scritto 1200. Con 450 run
+il margine è di 3–5 punti, quindi una differenza sotto i 5 punti non dice niente: le leve che
+sembravano utili le ho rimisurate a 1200.
+
+| Leva | normali | miniboss | boss | run vinte |
+|---|---|---|---|---|
+| main (1200) | 76,8 | 58,3 | 57,7 | 6,0 |
+| Tamburo ed Esca al posto di Ancora e Lente | 83,1 | 63,7 | 65,2 | 10,2 |
+| quattro rari: + Zaino e Sabbia al posto di Erbe e Amuleto (1200) | 83,5 | 66,8 | 70,9 | 13,3 |
+| sei rari: + Nebbia e Vento nuovo al posto di Ricordo e Fischietto | 83,2 | 65,1 | 71,0 | 12,4 |
+| le 5 basi fra le sei senza evoluzioni | 80,6 | 63,1 | 62,5 | 8,2 |
+| quattro rari e le basi senza evoluzioni (1200) | 86,0 | 65,4 | 71,7 | 13,0 |
+| + i maestri facili (1200) | 88,0 | 69,1 | 70,1 | 14,1 |
+| quattro rari, 3 basi senza evoluzioni e 2 a caso (1200) | 83,8 | 67,2 | 69,6 | 11,5 |
+| + i maestri facili (1200) | 82,8 | 67,7 | 67,9 | 11,6 |
+| i sei membri «facili» dell'avventura per primi | 80,8 | 60,9 | 65,9 | 8,9 |
+| perle 25, 40 e 60 invece di 15, 25 e 40 | 74,7 | 57,9 | 61,5 | 6,2 |
+| ninnoli più forti: Corteccia e Scorza +30 PV, per tipo +20 danni | 76,5 | 61,0 | 64,4 | 7,8 |
+| **la scelta: quattro rari e maestri facili (1200)** | **84,0** | **71,7** | **72,8** | **15,4** |
+| la scelta + perle 25, 40 e 60 (1200) | 84,0 | 71,8 | 73,5 | 15,8 |
+| la scelta + ninnoli più forti (1200) | 84,6 | 74,7 | 75,8 (FUORI) | 18,3 |
+| la scelta + tutti e due (1200) | 84,9 | 74,7 | 78,8 (FUORI) | 20,8 |
+| tutte le leve insieme, coi sei rari | 87,6 | 71,4 | 75,9 (FUORI) | 18,9 |
+| la scelta + due carte di rinforzo in più al boss, su ogni isola (1200) | 83,9 | 70,8 | 72,4 | 14,8 |
+| la scelta + quel rinforzo e i ninnoli più forti (1200) | 84,6 | 74,4 | 75,5 (FUORI) | 18,3 |
+| il giocatore che sceglie bene, col duello prima della sorpresa (1200) | 83,8 | 70,5 | 71,3 | 13,4 |
+
+- **Le basi senza evoluzioni** danno 2–4 punti sui normali, ma le ho scartate: con un compagno
+  senza evoluzioni le altre cinque sono sempre le stesse (le sei meno lui), quindi il caso delle
+  basi che hai confermato (D4) sparisce, e nel mazzo modesto evolve soltanto il compagno.
+- **I membri «facili»** venivano dalle misure dell'avventura, che per membro sono rumorose: contro
+  il mazzo modesto i dodici membri stanno tutti fra il 74 e l'85% (200 duelli a membro), e metterne
+  sei davanti non sposta niente.
+- **Perle e ninnoli**, da soli sul mazzo di main, spostano meno del margine; sopra la scelta, le
+  perle quasi niente e i ninnoli alzano insieme miniboss e boss, e i boss escono dalla banda prima
+  che i miniboss arrivino al centro.
+- **Il rinforzo del boss** non lo rende più duro: i quattro campioni hanno già Tamburo ed Esca e
+  tre o quattro dei sei rari, quindi le prime carte che il rinforzo gli dà sono Nebbia, Vento nuovo,
+  Zaino o Sabbia, quelle che all'IA servono meno.
+- **Sei rari invece di quattro** non fanno meglio di quattro: Nebbia e Vento nuovo all'IA del
+  livello 2 servono poco.
+- **Prezzi, quante offerte, il premio del miniboss e i potenziamenti** non li ho misurati uno per
+  uno. Agiscono dopo il primo duello, quindi non toccano la soglia dei normali; per i miniboss, le
+  perle in più (che valgono come prezzi più bassi) quasi non spostano, e il giocatore che sceglie
+  bene, che usa meglio offerte e mercante, vince quanto quello semplice: l'economia fra un duello
+  e l'altro sposta meno del margine. Restano leve da provare se cambi le soglie.
+
+### Le scelte fatte al posto tuo (passo B)
+
+- **Quattro rari nel mazzo modesto.** Il §8.1 dice «14 aiuti fra i più semplici»: adesso sono dieci
+  dei più semplici e quattro rari. È la leva che sposta di più: con gli aiuti di main i miniboss
+  erano al 58%. Se preferisci i 14 di prima, basta rimettere `AIUTI_INIZIALI` in `AIUTI_DEL_MAZZO`,
+  e le letture tornano a quelle di main.
+- **Il primo miniboss fra i tre più facili.** La prima isola gioca come nell'avventura: cambia
+  quale maestro esce per primo, non come gioca.
+- **Le soglie si leggono per duello, su tutte le isole insieme**, come dice il §9; lo script stampa
+  anche le letture per isola, che raccontano un'altra storia (la curva, sopra).
+- **Il giocatore delle soglie va dal mercante con 20 perle e accetta tutte le sorprese.** Il §9 dice
+  «scelte semplici» e basta; queste sono le più semplici che spendono le perle.
+- **Lo script usa il boss del gioco**, non quello dei test: costa poco, e l'altro è un boss diverso.
+- **I giocatori stanno in `test/scalata-giocatori.ts`**, come `vie.ts`: li usano lo script e un
+  test, e il test non deve importare uno script che misura appena lo si carica.
+- **Due test cambiati per il mazzo nuovo, nessuna soglia allentata.** Quello del salvataggio a metà
+  duello si ferma dopo il primo passo invece che dopo tre, perché col mazzo nuovo quel seme perde
+  al secondo turno; quello della decisione D3 guarda Bussola e Fischietto, i due aiuti da 1 mana
+  rimasti nel mazzo modesto, invece di tutti e cinque.
+
+### I rilievi bassi della revisione del passo A
+
+- **N1, `runValida` guarda dentro.** Lasciava passare run incoerenti che poi lanciavano alla prima
+  mossa o non si salvavano più. Ora offerte e banco vogliono merce che si può prendere con la run
+  com'è (`ancoraInVendita`: niente potenziamenti di carte fuori dal mazzo, carte già nel mazzo,
+  ninnoli che hai già); patto e baratto vogliono un ninnolo che non hai; il duello vuole pile di
+  carte che esistono (`Object.hasOwn` su `CARTE`, così «toString» non passa) e attiva e panchina
+  fatte di creature vere (`inGiocoValido`). Un test per caso, tredici in tutto: falliscono tutti sul
+  codice di prima. Le 600 run dello script del ricontrollo restano valide a ogni passo, prima e dopo
+  la taratura, e le cinque rovine si scartano.
+- **N2, l'impronta nel repo.** 20 duelli fra le IA (mazzi iniziali e sfidanti, tutti i livelli e gli
+  eventi) e lo SHA-256 dei loro registri (`3d17c441…`), fissato in `scalata-duello.test.ts`; mezzo
+  secondo. Il commento sopra dice quando si aggiorna: solo cambiando di proposito il duello (le
+  regole, i numeri del tavolo, le carte, l'IA, i mazzi dell'avventura), e scrivendolo nel brief
+  nello stesso commit. Provato: col Tramonto a 50 il test diventa rosso.
+- **N3, i commenti di `sonoCarte` e `naturale`** dicono perché: cosa si romperebbe più avanti se
+  passasse una carta che non esiste o un numero che non è un intero da zero in su.
+
+### Le misure del passo B
+
+- **I test.** Su main erano 666, in 29,8 s; dopo N1–N3 680, in 30,3 s; adesso 682, in 30,2 s. Sono
+  nuovi i 13 test di N1 e quello dell'impronta (N2), uno sui 14 aiuti del mazzo modesto e uno che
+  fa giocare sei run intere ai due giocatori automatici e controlla a ogni passo che la run resti
+  valida.
+  `tsc` è pulito, e anche la build. `git diff main -- src/dati src/motore` è vuoto.
+- **Le tre impronte senza modifiche** danno gli stessi hash prima e dopo, uguali a quelli di main:
+  `impronta.mjs` (200 duelli `9d1dad2c…`/`dfee2064…`, 1000 `aa1a04fc…`/`3e7ca38f…`), e quelle del
+  revisore con le sonde, `impronta-rev2.mjs` e `impronta-rev3.mjs` (300 duelli seme 424242
+  `6be1dbd3…`, 1000 seme 31337 `ae531d4c…`, 40 al livello 3 pieno seme 99 `ef270eeb…`; le sonde
+  `56613671…`, `c79c6893…`, `d1e5f17c…` e `a1d95f51…`, `0f69186a…`, `9737fe10…`).
+
 ### Cosa resta aperto
 
-- **Il passo B, la taratura.** Lo script del §9, in `scripts/`, che misura la Scalata duello per
-  duello: membri, miniboss, boss e mazzo vuoto. Dal primo sguardo il compagno perde già troppo coi
-  membri della prima isola, dove il rinforzo è zero, e col miniboss obbligatorio soprattutto col
-  primo miniboss (13 vinti su 30). Quindi la prima leva è il suo mazzo (gli
-  aiuti, i ninnoli, le offerte), prima di `RINFORZO_PER_ISOLA`. E un campione con quasi tutte le
-  carte forti cresce poco col rinforzo: se servisse, ci vorrà un'altra leva.
+- **Le decisioni del passo B, tue.** I duelli normali al 90% non si raggiungono con le leve del
+  passo (84%), e i miniboss stanno sul bordo della banda (70,5%): le strade possibili sono in «Le
+  soglie che non tengono». Poi la curva al contrario, cioè se alzare `RINFORZO_PER_ISOLA` perché
+  la terza isola non sia la più facile; e se tenere i quattro rari nel mazzo modesto, che il §8.1
+  voleva «fra i più semplici». Lo script rifà ogni misura in due minuti: `node
+  scripts/misure-scalata.ts`, e `confronto` per i due giocatori.
+- **Chi sceglie bene.** Il giocatore a tabella fissa non fa meglio di quello semplice. Se il «chi
+  sceglie bene fa di più» del §9 va misurato, serve un giocatore che impara cosa fa vincere l'IA.
 - **Il passo C, a video.**
   - Il lucchetto con la sua frase e la scelta del compagno.
   - La mappa, le offerte, il mercante e le sorprese col prezzo scritto.
