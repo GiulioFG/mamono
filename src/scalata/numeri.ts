@@ -229,11 +229,12 @@ export const NINNOLI_DEI_BOSS: readonly string[] = ["stendardo", "scorza", "cort
  */
 export const PUNTI_MAESTRIA = { compagnoVinto: 3, compagnoPerso: 1, altraBaseVinto: 1 } as const;
 /**
- * I punti che servono per ogni livello di Maestria, dal livello 0 al 5. Valori di partenza scelti
- * sulle misure dei giocatori automatici (`scripts/misure-scalata.ts`, la riga della Maestria): il
- * compagno prende circa 13 punti a run, quindi il livello 1 arriva alla prima run, il 3 verso la
- * quinta, e il 5, la cromatica, dopo una ventina di run con lo stesso compagno: settimane, non una
- * sera (il brief). Da rivedere col passo B, insieme al resto.
+ * I punti che servono per ogni livello di Maestria, dal livello 0 al 5: valori di partenza, da
+ * rivedere col passo B insieme al resto. Misurati dopo (`scripts/misure-scalata.ts`, la riga della
+ * Maestria, 1200 run alla Quota 0): il compagno del giocatore automatico prende 8,3 punti a run,
+ * quindi il livello 1 arriva alla seconda run, il 3 alla nona e il 5, la cromatica, alla
+ * trentaseiesima con lo stesso compagno: settimane, non una sera (il brief). Alla Quota 3, dove si
+ * vince meno, i punti scendono a 6,3 a run.
  */
 export const SOGLIE_MAESTRIA: readonly number[] = [0, 10, 30, 70, 150, 300];
 /**

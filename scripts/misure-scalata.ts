@@ -1,7 +1,7 @@
 /**
- * `node scripts/misure-scalata.ts [sezione] [run] [veloce] [pieno] [semi=<n>]`: le soglie della
- * Scalata (brief del gameplay nuovo, §9, l'ultima voce), misurate giocando run intere dall'inizio
- * alla fine.
+ * `node scripts/misure-scalata.ts [sezione] [run] [veloce] [pieno] [semi=<n>] [quota=<n>]`: le
+ * soglie della Scalata (brief del gameplay nuovo, §9, l'ultima voce), misurate giocando run intere
+ * dall'inizio alla fine.
  *
  * - `sezione`: `semplice` (il default) gioca col giocatore automatico delle soglie, `bravo` con
  *   quello che sceglie bene, `confronto` con tutti e due sugli stessi semi, uno dopo l'altro (sugli
@@ -16,20 +16,23 @@
  * - `semi=<n>`: sposta i semi, per una seconda lettura indipendente (sotto, `semi`). Col default,
  *   0, i gruppi sono 0-4; con `semi=1` sono 5-9, con `semi=2` 10-14, e così via. Le opzioni dopo
  *   `run` vanno in qualunque ordine, e `run` va scritto: `node scripts/misure-scalata.ts semplice
- *   240 semi=1`.
+ *   240 semi=1`;
+ * - `quota=<n>` (fase 6): le run alla Quota n, da 0 (il default, la Scalata della fase 5) a 10
+ *   (sotto, `QUOTA_RUN`, cosa si legge a ogni Quota).
  *
  * Le soglie, per duello e non per run (§9): il giocatore automatico vince almeno 9 duelli normali
  * su 10 dalla seconda isola in poi (quelli della prima si riportano senza soglia), i miniboss fra il
  * 70 e l'85% e i boss fra il 55 e il 75% su tutte le isole insieme; al più un duello su dieci finisce
  * a mazzo vuoto e nessuno va oltre il 12° turno di chi gioca per secondo. Ne viene circa una run su
- * dieci, che si riporta e non è una soglia. Lo script scrive FUORI accanto a una soglia letta
- * insieme che non tiene, come `misure-vie.ts`. Gira con Node 24 senza compilare niente, e non
- * scrive niente.
+ * dieci, che si riporta e non è una soglia; alla Quota 10 meno di una run su 50, e quella è una
+ * soglia. Riporta anche i punti di Maestria del compagno a run. Lo script scrive FUORI accanto a
+ * una soglia letta insieme che non tiene, come `misure-vie.ts`. Gira con Node 24 senza compilare
+ * niente, e non scrive niente.
  */
 import { ID_CARTE } from "../src/carte/carte.ts";
 import { LIMITI_GIOCO, limitaLivello3 } from "../src/duello/ia3.ts";
 import { basiDellAlbum } from "../src/scalata/mazzo.ts";
-import { ISOLE } from "../src/scalata/numeri.ts";
+import { ISOLE, QUOTA_MASSIMA, SOGLIE_MAESTRIA } from "../src/scalata/numeri.ts";
 import type { Ruolo } from "../src/scalata/sfidanti.ts";
 import { ALBUM_INIZIALE } from "../test/scalata-aiuto.ts";
 import { BRAVO, giocaRun, SEMPLICE, type Giocatore } from "../test/scalata-giocatori.ts";
@@ -67,6 +70,18 @@ const ALBUM = opzioni.includes("pieno") ? [...ID_CARTE] : ALBUM_INIZIALE;
 const semi = Number(opzioni.find((o) => o.startsWith("semi="))?.slice("semi=".length) ?? 0);
 if (!Number.isInteger(semi) || semi < 0) throw new Error(`semi=<n> vuole un intero da 0 in su: ${opzioni.join(" ")}`);
 const GRUPPI = [0, 1, 2, 3, 4].map((g) => g + 5 * semi);
+/**
+ * La Quota delle run (`quota=<n>`, fase 6, brief §8.2). Le bande del §9 per ruolo sono della Quota
+ * 0, e solo lì danno FUORI: alle altre si stampano accanto, per confronto. Alla Quota 10 la soglia
+ * è un'altra, «meno di una run su 50» (`VINTE_IN_CIMA`); alle Quote in mezzo non ce n'è, le letture
+ * si riportano. Mazzo vuoto e duello più lungo valgono a ogni Quota: sono regole del duello, e le
+ * Quote 3 e 8 allungano i duelli coi PV in più degli sfidanti. Dalla Quota 4 la mappa è un'altra,
+ * quindi gli stessi semi non danno le stesse run della Quota 0.
+ */
+const QUOTA_RUN = Number(opzioni.find((o) => o.startsWith("quota="))?.slice("quota=".length) ?? 0);
+if (!Number.isInteger(QUOTA_RUN) || QUOTA_RUN < 0 || QUOTA_RUN > QUOTA_MASSIMA) throw new Error(`quota=<n> vuole un intero da 0 a ${QUOTA_MASSIMA}: ${opzioni.join(" ")}`);
+/** Alla Quota 10 il giocatore automatico vince meno di una run su 50 (brief §9). */
+const VINTE_IN_CIMA = 1 / 50;
 const SPOSTA = 100_000;
 const RUOLI: Ruolo[] = ["membro", "miniboss", "boss"];
 const NOME_RUOLO: Record<Ruolo, string> = { membro: "duelli normali", miniboss: "miniboss", boss: "boss" };
@@ -106,6 +121,8 @@ interface Misura {
   ms: Record<string, number>;
   /** Cosa porta il giocatore ai duelli con miniboss e boss, per isola (`0`…): la sonda di E3. */
   porta: Record<string, Porta>;
+  /** I punti di Maestria del compagno, sommati su tutte le run (`Run.puntiMaestria`). */
+  maestria: number;
 }
 
 /**
@@ -122,7 +139,7 @@ interface Porta {
 }
 
 function nuovaMisura(): Misura {
-  return { run: 0, vinte: 0, duelli: {}, fine: nuovaFine(), pareggi: 0, perse: {}, ms: {}, porta: {} };
+  return { run: 0, vinte: 0, duelli: {}, fine: nuovaFine(), pareggi: 0, perse: {}, ms: {}, porta: {}, maestria: 0 };
 }
 
 function segna(m: Misura, chiave: string, vinto: boolean): void {
@@ -136,6 +153,7 @@ function somma(a: Misura, da: Misura): void {
   a.run += da.run;
   a.vinte += da.vinte;
   a.pareggi += da.pareggi;
+  a.maestria += da.maestria;
   for (const [k, c] of Object.entries(da.duelli)) {
     const x = (a.duelli[k] ??= { vinti: 0, giocati: 0 });
     x.vinti += c.vinti;
@@ -151,8 +169,9 @@ function somma(a: Misura, da: Misura): void {
 }
 
 /**
- * Una run giocata da `g` (`giocaRun` in `test/scalata-giocatori.ts`), contata in `m`: ogni duello
- * per ruolo e per isola, come è finito, quanto è durato, e dove si è persa la run. Un pareggio si
+ * Una run giocata da `g` (`giocaRun` in `test/scalata-giocatori.ts`) alla Quota `QUOTA_RUN`, contata
+ * in `m`: ogni duello per ruolo e per isola, come è finito, quanto è durato, dove si è persa la
+ * run, e i punti di Maestria che ha dato al compagno. Un pareggio si
  * rigioca: conta nei pareggi e nella fine (mazzo vuoto, turni, giri), ma non nelle quote, nei
  * millisecondi e nella sonda, che guardano solo il duello che decide, uno per incontro. Fino alla
  * revisione del passo B (B8) millisecondi e sonda contavano anche le ripetizioni e le quote no, e
@@ -180,8 +199,9 @@ function contaRun(m: Misura, g: Giocatore, seme: number, compagno: string): void
       segna(m, dove, s.vincitore === 0);
       if (s.vincitore === 1) m.perse[dove] = (m.perse[dove] ?? 0) + 1;
     },
-  });
+  }, QUOTA_RUN);
   m.run++;
+  m.maestria += r.puntiMaestria?.[compagno] ?? 0;
   if (r.fase.f === "fine" && r.fase.vinta) m.vinte++;
 }
 
@@ -260,11 +280,12 @@ function lettura(m: Misura, tempo: number): boolean {
     const c = r === "membro" ? insieme(m, NORMALI_CON_SOGLIA) : m.duelli[r];
     const q = quota(c);
     const [min, max] = BANDE[r].map((x) => Math.round(x * 100));
-    const fuori = !(q >= BANDE[r][0] && q <= BANDE[r][1]);
+    const fuori = QUOTA_RUN === 0 && !(q >= BANDE[r][0] && q <= BANDE[r][1]);
     if (fuori) tengono = false;
     const banda = max === 100 ? `almeno ${articolo(min)}${min}%` : `fra ${articolo(min)}${min} e ${articolo(max)}${max}%`;
     const nome = r === "membro" ? `duelli normali, ${DOPO_LA_PRIMA}` : NOME_RUOLO[r];
-    console.log(`    ${nome}: ${breve(c)}${margine(c)}, il §9 vuole ${banda}${fuori ? " (FUORI)" : ""}; per isola ${perIsola}`);
+    const soglia = QUOTA_RUN === 0 ? `il §9 vuole ${banda}` : `alla Quota 0 il §9 vuole ${banda}`;
+    console.log(`    ${nome}: ${breve(c)}${margine(c)}, ${soglia}${fuori ? " (FUORI)" : ""}; per isola ${perIsola}`);
   }
   for (const r of ["miniboss", "boss"] as Ruolo[]) {
     const uno = m.duelli[`${r}:0`];
@@ -281,7 +302,16 @@ function lettura(m: Misura, tempo: number): boolean {
   }
   const vuoto = m.fine.mazzoVuoto / m.fine.duelli;
   if (vuoto > 0.1 || m.fine.turnoMassimo > ULTIMO_TURNO) tengono = false;
-  console.log(`    run vinte: ${m.vinte} su ${m.run} (${pct(m.vinte / m.run)}; il §9 dice «circa una su dieci», e non è una soglia)`);
+  const vinte = m.vinte / m.run;
+  const troppe = QUOTA_RUN === QUOTA_MASSIMA && vinte >= VINTE_IN_CIMA;
+  if (troppe) tengono = false;
+  const nota =
+    QUOTA_RUN === 0
+      ? "il §9 dice «circa una su dieci», e non è una soglia"
+      : QUOTA_RUN === QUOTA_MASSIMA
+        ? `alla Quota ${QUOTA_MASSIMA} il §9 vuole meno di una su 50${troppe ? ", FUORI" : ""}`
+        : "nessuna soglia a questa Quota";
+  console.log(`    run vinte: ${m.vinte} su ${m.run} (${pct(vinte)}; ${nota})`);
   console.log(
     `    mazzo vuoto ${m.fine.mazzoVuoto} su ${m.fine.duelli} (${pct(vuoto)})${vuoto > 0.1 ? " (FUORI: più di uno su dieci)" : ""}; ` +
       `il duello più lungo al ${m.fine.turnoMassimo}° turno${m.fine.turnoMassimo > ULTIMO_TURNO ? ` (FUORI: oltre il ${ULTIMO_TURNO}°)` : ""}; ` +
@@ -292,6 +322,11 @@ function lettura(m: Misura, tempo: number): boolean {
   console.log(`    cosa porta il giocatore a miniboss e boss, per isola: ninnoli ${media("ninnoli")}; carte potenziate ${media("potenziate")}; stelle ${media("stelle")}`);
   console.log(`    dove finiscono le run perse: ${perse.map(([k, v]) => `${NOME_RUOLO[k.split(":")[0] as Ruolo]} dell'isola ${Number(k.split(":")[1]) + 1} ${v}`).join(", ")}`);
   const ms = RUOLI.map((r) => `${NOME_RUOLO[r]} ${((m.ms[r] ?? 0) / (m.duelli[r]?.giocati || 1)).toFixed(0)} ms`).join(", ");
+  // Quante run con lo stesso compagno servono per ogni livello, a questa media: per le soglie di
+  // `SOGLIE_MAESTRIA`, che vogliono la cromatica in settimane e non in una sera (brief §8.3).
+  const punti = m.maestria / m.run;
+  const livelli = SOGLIE_MAESTRIA.slice(1).map((soglia, l) => `${l + 1} alla ${Math.ceil(soglia / punti)}ª`).join(", ");
+  console.log(`    punti di Maestria del compagno: ${punti.toFixed(1)} a run; con lo stesso compagno, il livello ${livelli} run`);
   console.log(`    tempo ${(tempo / 1000).toFixed(0)} s; un duello, in media: ${ms}`);
   return tengono;
 }
@@ -300,7 +335,7 @@ function lettura(m: Misura, tempo: number): boolean {
 function misura(g: Giocatore): Misura {
   const t0 = performance.now();
   console.log(
-    `== La Scalata alla Quota 0, giocatore ${g.nome}: ${run} run per gruppo (gruppi ${GRUPPI[0]}–${GRUPPI.at(-1)}), ` +
+    `== La Scalata alla Quota ${QUOTA_RUN}, giocatore ${g.nome}: ${run} run per gruppo (gruppi ${GRUPPI[0]}–${GRUPPI.at(-1)}), ` +
       `livello 3 dei boss ${veloce ? "coi 100 nodi dei test (veloce: i boss non valgono per le soglie)" : "del gioco"}, album ${ALBUM === ALBUM_INIZIALE ? "dei tre mazzi iniziali" : "pieno"} ==`,
   );
   const tutti = nuovaMisura();
