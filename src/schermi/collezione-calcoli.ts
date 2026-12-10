@@ -1,5 +1,6 @@
-import { ESTENSIONI, idDaPercorso, piuVicino, type Asset, type Formato } from "../asset/catalogo.ts";
+import { CARTELLE, ESTENSIONI, idDaPercorso, piuVicino, type Asset, type Formato } from "../asset/catalogo.ts";
 import { conchiglie } from "../avventura/economia.ts";
+import type { Aspetto } from "../carte/aspetti.ts";
 import { BUSTE, carteDellaBusta, type SerieBusta } from "../carte/buste.ts";
 import { CARTE, ID_CARTE, carta, eBase } from "../carte/carte.ts";
 import { FORME, RISVEGLIATE, idRisveglio } from "../carte/forme.ts";
@@ -257,15 +258,16 @@ export function normalizza(s: string): string {
  * l'id appena la base ha un nome in `nomi.txt`; quella della cromatica non dice nemmeno quello
  * («— cromatica»); e le evolute di prima («muschione-cromatico») non dicono né base né via. Così
  * «favillo», o il nome che gli hai dato, trova sempre tutte e quattordici le sue voci: la base, le
- * sei forme e le loro sette cromatiche. La forma risvegliata si trova dalla sua bestia e da
- * «risveglio», anche la cromatica.
+ * sei forme e le loro sette cromatiche. La forma risvegliata si trova dalla sua bestia, da
+ * «risveglio» e da «forma risvegliata», come la chiama il titolo del suo gruppo: anche la
+ * cromatica, e anche quando ha un nome suo, che nell'etichetta non lascia «risvegliata».
  */
 export function corrisponde(a: Asset, ricerca: string): boolean {
   const parole = normalizza(ricerca).split(/\s+/).filter(Boolean);
   if (!parole.length) return true;
   const id = a.nome.replace(/-cromatico$/, "");
   const f = a.cartella === "carte" ? (FORME[id] ?? RISVEGLIATE[id]) : undefined;
-  const forma = f ? ` ${f.linea} ${carta(f.linea).nome} ${f.via ? `${f.via} ${f.fase}` : "risveglio"}` : "";
+  const forma = f ? ` ${f.linea} ${carta(f.linea).nome} ${f.via ? `${f.via} ${f.fase}` : "risveglio forma risvegliata"}` : "";
   const dove = normalizza(`${a.etichetta} ${a.nome} ${a.cartella} ${a.id}${forma}`);
   return parole.every((p) => dove.includes(p));
 }
@@ -279,6 +281,24 @@ export function baseDellaVoce(a: Asset): string | null {
   if (a.cartella !== "carte") return null;
   const id = a.nome.replace(/-cromatico$/, "");
   return (FORME[id] ?? RISVEGLIATE[id])?.linea ?? null;
+}
+
+/**
+ * L'anteprima dell'Officina per una voce di `carte/` (il nome, «favillo-cromatico»): di quale carta
+ * è e con che aspetto disegnarla. Nessun id di carta finisce in «-cromatico», quindi il nome non è
+ * mai ambiguo.
+ *
+ * L'aspetto di una forma è quello della sua BASE, come nel gioco (l'aspetto lo sceglie chi gioca
+ * per la carta, e la forma lo eredita): conta per la risvegliata senza disegno suo, che ritaglia
+ * quello della bestia e quindi ne cerca la cromatica (`carte/tizzone-cromatico`). Con l'id della
+ * forma cercava `tizzone-risveglio-cromatico`, che non c'è, e mostrava la bestia ricolorata
+ * anche quando la sua cromatica disegnata c'era. Sta qui e non in officina.ts perché lì si vedeva
+ * solo a video: qui la prova un test.
+ */
+export function cartaDiVoce(nome: string): { id: string; aspetto: Aspetto | null } {
+  const id = nome.replace(/-cromatico$/, "");
+  const base = (FORME[id] ?? RISVEGLIATE[id])?.linea ?? id;
+  return { id, aspetto: id !== nome ? { carta: base, cromatico: true } : null };
 }
 
 /** Le forme di una base, nell'Officina: un gruppo che si apre e si chiude. */
@@ -411,8 +431,14 @@ export function diagnosi(percorso: string, voci: Asset[]): Diagnosi {
     return { percorso, problema: `questa forma ha tenuto il nome di prima: il file si chiama «${prima}»`, suggerimento: `asset/${diPrima.id}.${estensione}` };
   }
   // Una forma sparita con la fase 2: il perché e nessun suggerimento, come in `npm run asset`.
-  const sparita = cartella === "carte" ? percheSparita(nome.toLowerCase()) : null;
-  if (sparita) return { percorso, problema: sparita, suggerimento: null };
+  // Anche in una cartella che voleva dire carte/ («carta», «Carte»): il più vicino fra tutti gli
+  // id manderebbe il file a un'altra forma (`carta/cenerino-aggro-2` → `carte/cenerino-aggro-1`).
+  const inCarte = piuVicino(cartella.toLowerCase(), CARTELLE.map((c) => c.id)) === "carte";
+  const sparita = inCarte ? percheSparita(nome.toLowerCase()) : null;
+  if (sparita) {
+    const problema = cartella === "carte" ? sparita : `la cartella «${cartella}» non esiste, ma spostarlo in carte/ non serve: ${sparita}`;
+    return { percorso, problema, suggerimento: null };
+  }
   const vicino = piuVicino(trovato.id, [...per.keys()]);
   if (!vicino) return { percorso, problema: "nessuna voce del catalogo ha questo nome", suggerimento: null };
   const voce = per.get(vicino)!;

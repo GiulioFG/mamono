@@ -2347,7 +2347,8 @@ la Spedizione nemmeno (`git diff` su `src/dati` e `src/motore` vuoto), e nessun 
 `asset/` è stato toccato: il lavoro è stato fatto in una copia con i soli file di git, e lì
 `nomi.txt` è rimasto com'era. La fase è stata fatta in due sessioni: la prima si è chiusa prima
 del commit; la seconda ha riletto tutto contro il §10.4, ha corretto quello che non andava (sotto,
-«Le correzioni della ripresa») e ha chiuso.*
+«Le correzioni della ripresa») e ha chiuso. Poi una revisione indipendente ha chiesto sette
+correzioni minori («Correzioni della revisione»).*
 
 ### Gli asset delle risvegliate e delle forme sparite
 
@@ -2418,9 +2419,60 @@ del commit; la seconda ha riletto tutto contro il §10.4, ha corretto quello che
 - Le date nei commenti sono quella del commit (10/12), e la sezione dei nomi del LEGGIMI dice «una
   per forma, evoluta o risvegliata».
 
+### Correzioni della revisione
+
+*Una revisione indipendente del commit della fase 4 (08a6e76) l'ha approvato con correzioni minori:
+una media, le forme sparite in una cartella sbagliata, e sei basse. Sono in un commit a parte.*
+
+- **Una forma sparita in una cartella che voleva dire `carte/`.** Il messaggio delle forme sparite
+  valeva solo dentro `carte/`. Con `asset/carta/cenerino-aggro-2.png` l'Officina proponeva
+  `carte/cenerino-aggro-1.png`, con `asset/Carte/tizzonante.png` proponeva `carte/tizzone.png`:
+  di nuovo un'altra forma. `npm run asset` proponeva di spostare il file in `carte/`, dove al giro
+  dopo avrebbe detto che non serve. Ora, se la cartella più vicina è `carte/`, tutti e due dicono
+  «la cartella «carta» non esiste, ma spostarlo in carte/ non serve: questa forma di cenerino non
+  c'è più…», senza un nome da provare. Una forma che c'è, nella cartella sbagliata, riceve ancora
+  il suo posto. Un test per l'Officina (`diagnosi`) e uno per `npm run asset` (`analizza`).
+- **«Da ridisegnare» senza l'elenco diceva che era tutto a posto.** Quando l'elenco mancava
+  `leggimi` usava `[]`, e con un disegno nella cartella scriveva «Nessuno: ogni tuo disegno è stato
+  salvato dopo l'ultimo cambio…» senza aver guardato niente. Il test fissava proprio questo. Ora
+  senza elenco la sezione dice «non controllato», e `[]` vuol dire controllato e vuoto.
+  `npm run asset` passa sempre l'elenco, quindi il LEGGIMI generato non cambia.
+- **La ricerca «risvegliata» trova le risvegliate.** Prima trovava solo le loro cromatiche («tizzone
+  risvegliata — cromatica»). Con «Da fare», che le cromatiche le lascia fuori, diceva «Nessuna voce
+  corrisponde» con sei disegni da fare. Ora «risvegliata» e «forma risvegliata», come dice il
+  titolo del gruppo, trovano le 6 e le loro cromatiche, anche quando la risvegliata ha un nome suo.
+- **Le etichette della risvegliata.** Senza un nome suo diceva «tizzone — Risveglio, da tizzone»; ora
+  dice «tizzone risvegliata — Risveglio, da tizzone», e la cromatica «tizzone risvegliata —
+  cromatica». Col nome suo in `nomi.txt` dice quello e basta: «Rogo — Risveglio, da tizzone» e
+  «Rogo — cromatica». Prima l'etichetta della cromatica era «Rogo risvegliata — cromatica». Il test
+  usa un nome finto. Senza un tuo nome resta l'id in minuscolo, come nelle forme con una via
+  («favillo-control-1 — Control 1, da favillo»), e non «Tizzone» col maiuscolo.
+- **L'aspetto dell'anteprima di una cromatica.** È quello della base, anche per la risvegliata, e
+  si vedeva solo a video. `cartaDiVoce` è passata da `officina.ts` a `collezione-calcoli.ts`, con un
+  test su tutte le cromatiche delle carte.
+- **Testi.**
+  - Il LEGGIMI rimanda a «Da sistemare» sotto «A che punto sei». Prima rimandava a «i file che il
+    gioco non userà», che non è una sezione.
+  - «Il gioco non le legge» è diventato «non le usa», nel LEGGIMI e nella console: `nomi.txt` il
+    gioco lo legge, e quelle righe le salta.
+  - Per le 8 col nome di prima il messaggio dice «la sua riga in nomi.txt resta buona», perché
+    selvarbo e marosone un tuo nome non ce l'hanno.
+  - Il test delle impronte ha un titolo che dice quello che controlla.
+
+**I test.** Erano 589, adesso sono 595, in 29 s: sei nuovi e sei ritoccati, uno solo nel titolo.
+Fra i ritoccati, quello del LEGGIMI vuoto adesso cerca la sezione «Da sistemare», non la parola,
+che ora il testo delle forme sparite cita.
+
+**La prova a video** (Vite sulla 5191, a 1280×800 e a 390×844, nessun file in prova): «risvegliata»
+e «forma risvegliata» trovano 12 voci con «Tutte» e le 6 risvegliate con «Da fare», e «Nessuna voce
+corrisponde» resta nascosto. Le etichette a video sono «tizzone risvegliata — Risveglio, da tizzone»
+e «tizzone risvegliata — cromatica». L'anteprima della cromatica ha ancora il bordo arcobaleno e il
+segno ✦. Nessun errore in console.
+
 ### Le misure
 
-- **I test**: 571 su main, 589 adesso, in 29–33 s. `tsc` pulito, la build pulita.
+- **I test**: 571 su main, 589 al commit della fase 4, 595 dopo la revisione, in 29–33 s. `tsc`
+  pulito, la build pulita.
 - **`node scripts/asset.ts`**, lanciato nella copia senza i tuoi disegni, dice «Asset sostituiti: 0
   su 252» (su main 0 su 240), con le carte a 0/182. Dice «Nomi scritti in asset/nomi.txt: 0 su 41
   carte, 0 su 54 forme evolute e 0 su 6 risvegliate» e «Righe da aggiungere: 56» (su main 50: le 6

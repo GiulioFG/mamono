@@ -2,10 +2,8 @@ import { CARTELLE, ESTENSIONI, misuraDi, type Asset } from "../asset/catalogo.ts
 import { annullaProva, conteggioPersonalizzati, fileSconosciuti, origine, provaFile, quandoCambia, tuttoIlCatalogo, urlAsset } from "../asset/risorse.ts";
 import { musica, suona } from "../audio/audio.ts";
 import type { IdMusica, IdSuono } from "../audio/elenco.ts";
-import type { Aspetto } from "../carte/aspetti.ts";
 import { BUSTE, type SerieBusta } from "../carte/buste.ts";
 import { carta } from "../carte/carte.ts";
-import { FORME, RISVEGLIATE } from "../carte/forme.ts";
 import { avversario, palestra } from "../avventura/avversari.ts";
 import { MISURA_MAPPA, POSTI, regione, type Regione } from "../avventura/regioni.ts";
 import { CARTA, disegnaCartaVuota } from "../grafica/carta-vuota.ts";
@@ -16,6 +14,7 @@ import type { Tipo } from "../motore/tipi.ts";
 import { esc, torna, type Dopo, type Schermata } from "./app.ts";
 import { htmlBusta, htmlCarta, htmlDorso, htmlLogo, htmlSigillo } from "./carta-vista.ts";
 import {
+  cartaDiVoce,
   corrisponde,
   diagnosi,
   eCromatica,
@@ -145,22 +144,6 @@ function cornice(ctx: CanvasRenderingContext2D, w: number, h: number): void {
   ctx.beginPath();
   ctx.roundRect(6, 6, w - 12, h - 12, 18);
   ctx.stroke();
-}
-
-/**
- * Una voce di `carte/`: di quale carta è e se è la cromatica («favillo-cromatico» → favillo,
- * cromatica). Nessun id di carta finisce in «-cromatico», quindi il nome non è mai ambiguo.
- *
- * L'aspetto di una forma è quello della sua BASE, come nel gioco (l'aspetto lo sceglie chi gioca
- * per la carta, e la forma lo eredita): conta per la risvegliata senza disegno suo, che ritaglia
- * quello della bestia e quindi ne cerca la cromatica (`carte/tizzone-cromatico`). Con l'id della
- * forma cercava `tizzone-risveglio-cromatico`, che non c'è, e mostrava la bestia ricolorata
- * anche quando la sua cromatica disegnata c'era.
- */
-function cartaDiVoce(nome: string): { id: string; aspetto: Aspetto | null } {
-  const id = nome.replace(/-cromatico$/, "");
-  const base = (FORME[id] ?? RISVEGLIATE[id])?.linea ?? id;
-  return { id, aspetto: id !== nome ? { carta: base, cromatico: true } : null };
 }
 
 /** Il retro delle carte come lo disegna il CSS di `gioco.css`. */

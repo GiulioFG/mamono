@@ -69,6 +69,7 @@ export function percheSparita(id: string): string | null {
   if (!linea) return null;
   const senza = id.replace(/-cromatico$/, "");
   const vero = CON_UN_NOME.has(senza) ? senza : (idDiPrima(senza) ?? senza);
-  const nome = CON_UN_NOME.has(vero) ? ` (il suo nome in nomi.txt resta buono: lo usa la Spedizione)` : "";
+  // «la riga» e non «il nome»: selvarbo e marosone un tuo nome non ce l'hanno (§4.5).
+  const nome = CON_UN_NOME.has(vero) ? ` (la sua riga in nomi.txt resta buona: la usa la Spedizione)` : "";
   return `questa forma di ${linea} non c'è più dall'08/12/2026, quando ogni base ha cominciato a crescere secondo il suo ruolo: il gioco non usa il disegno, e non c'è un nome giusto da dargli${nome}`;
 }

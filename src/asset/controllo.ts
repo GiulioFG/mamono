@@ -99,10 +99,14 @@ export function analizza(percorsi: string[]): Esito {
     }
     if (!cartelle.includes(parti[0])) {
       const vicina = piuVicino(parti[0].toLowerCase(), cartelle);
+      // Una forma sparita in una cartella che voleva dire carte/ («carta/», «Carte/»): spostarla
+      // lì la farebbe solo segnalare di nuovo al giro dopo, con il perché vero. Lo si dice subito,
+      // e niente `prova`.
+      const sparita = vicina === "carte" ? percheSparita(base.toLowerCase()) : null;
       problemi.push({
         percorso,
-        perche: `la cartella «${parti[0]}» non esiste`,
-        prova: vicina ? `${vicina}/${nomeFile}` : undefined,
+        perche: sparita ? `la cartella «${parti[0]}» non esiste, ma spostarlo in carte/ non serve: ${sparita}` : `la cartella «${parti[0]}» non esiste`,
+        prova: vicina && !sparita ? `${vicina}/${nomeFile}` : undefined,
       });
       continue;
     }
@@ -257,7 +261,7 @@ function formeCheRestano(): string[] {
     "",
     "Queste **non disegnarle**: il gioco non le usa. Sono tutte le forme con una via delle bestie e",
     "le fasi 2 degli spiriti. Se ne hai già un file in `asset/carte/`, resta tuo, ma il gioco non lo",
-    "legge, e `npm run asset` te lo segnala qui sotto, fra i file che il gioco non userà, senza",
+    "usa, e `npm run asset` te lo segnala più giù, in «Da sistemare» sotto «A che punto sei», senza",
     "proporti un altro nome: non ce n'è uno giusto.",
     "",
     // «col nome di prima» come le 13 della sezione dei nomi: «che hanno un nome» si leggeva come
@@ -280,10 +284,12 @@ function formeCheRestano(): string[] {
  * Vuota non vuol dire sempre la stessa cosa, e la frase lo dice: se nella cartella non c'è nessuna
  * carta disegnata (è il caso del LEGGIMI che sta in git, rigenerato in una copia senza i tuoi
  * file), l'elenco non ha guardato niente, e lo si dice invece di promettere che è tutto a posto.
+ * Senza elenco (`undefined`) le date non le ha confrontate nessuno: «Nessuno» lì sarebbe una
+ * promessa falsa anche con dei disegni nella cartella, quindi si dice che non è controllato.
  */
-function daRidisegnare(esito: Esito, elenco: EsitoValori["daRidisegnare"]): string[] {
+function daRidisegnare(esito: Esito, elenco: EsitoValori["daRidisegnare"] | undefined): string[] {
   const r = [
-    `## Da ridisegnare: ${elenco.length}`,
+    elenco ? `## Da ridisegnare: ${elenco.length}` : "## Da ridisegnare: non controllato",
     "",
     "I numeri sulle carte cambiano quando il gioco si tara, e un disegno salvato prima del cambio ha",
     "quelli vecchi. Dall'08/12/2026 è cambiato quasi tutto: l'attacco non ha più un costo (va tolto",
@@ -291,7 +297,13 @@ function daRidisegnare(esito: Esito, elenco: EsitoValori["daRidisegnare"]): stri
     `forme. Il giorno e l'ora dell'ultimo cambio di ogni voce stanno in \`asset/${FILE_VALORI}\`.`,
     "",
   ];
-  if (elenco.length) {
+  if (!elenco) {
+    r.push(
+      "Non controllato: questo LEGGIMI è stato scritto senza confrontare le date dei disegni con",
+      "quelle dei numeri, quindi non dice se è tutto a posto. Lo fa `npm run asset`: lancialo dove",
+      "tieni i tuoi disegni, e qui compaiono quelli coi numeri vecchi, con le date.",
+    );
+  } else if (elenco.length) {
     for (const d of elenco) r.push(`- \`${d.file}\`: i valori sono cambiati il ${leggibile(d.valori)}, l'immagine è del ${leggibile(d.immagine)}.`);
   } else if ([...esito.usati.keys()].some((id) => id.startsWith("carte/"))) {
     r.push("Nessuno: ogni tuo disegno è stato salvato dopo l'ultimo cambio dei numeri della sua carta.");
@@ -339,10 +351,11 @@ export function gruppiDeiNomi(): GruppoNomi[] {
  * perché chi le cancellasse toglierebbe il nome a una creatura che si gioca ancora. Le righe delle
  * altre forme sparite si nominano a parte anche loro, ma per dire che si possono cancellare.
  *
- * `ridisegnare`: i disegni coi numeri vecchi, da `testoValori` (vedi `daRidisegnare`). Senza, la
- * sezione dice che non ha guardato niente, come quando la cartella non ha disegni.
+ * `ridisegnare`: i disegni coi numeri vecchi, da `testoValori` (vedi `daRidisegnare`). `[]` vuol
+ * dire controllato e vuoto; senza, la sezione dice «non controllato», anche se la cartella ha dei
+ * disegni: con un `[]` di ripiego avrebbe detto che erano tutti a posto senza averli guardati.
  */
-export function leggimi(esito: Esito, nomi: StatoNomi = { scritti: new Map(), problemi: [] }, ridisegnare: EsitoValori["daRidisegnare"] = []): string {
+export function leggimi(esito: Esito, nomi: StatoNomi = { scritti: new Map(), problemi: [] }, ridisegnare?: EsitoValori["daRidisegnare"]): string {
   const voci = catalogo();
   const conti = riepilogo(esito);
   const tuoi = conti.reduce((n, c) => n + c.tuoi, 0);
@@ -430,7 +443,7 @@ export function leggimi(esito: Esito, nomi: StatoNomi = { scritti: new Map(), pr
   if (sparite.length) {
     r.push(
       "Queste righe sono di forme che non ci sono più (vedi «Le forme che restano e quelle che",
-      "spariscono»): il gioco non le legge e il nome scritto lì non va a nessuno. Puoi cancellarle, o",
+      "spariscono»): il gioco non le usa e il nome scritto lì non va a nessuno. Puoi cancellarle, o",
       `lasciarle: non danno fastidio. ${sparite.map((id) => `\`${id}\``).join(", ")}.`,
       "",
     );

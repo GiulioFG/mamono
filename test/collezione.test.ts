@@ -7,6 +7,7 @@ import { CARTE_PER_MAZZO, MAZZI_INIZIALI } from "../src/carte/mazzi.ts";
 import {
   baseDellaVoce,
   basiPerTipo,
+  cartaDiVoce,
   carteDellaCollezione,
   copertinaMazzo,
   copieLibere,
@@ -253,12 +254,28 @@ describe("officina", () => {
       expect(d.suggerimento, f).toBeNull();
       expect(d.problema, f).toContain("non c'è più dall'08/12/2026");
     }
-    expect(diagnosi("carte/tizzonante.png", voci).problema).toContain("il suo nome in nomi.txt resta buono");
+    expect(diagnosi("carte/tizzonante.png", voci).problema).toContain("la sua riga in nomi.txt resta buona");
     expect(diagnosi("carte/cenerino-aggro-2.png", voci).problema).not.toContain("nomi.txt");
     // Un refuso di una forma che c'è resta un refuso, col suo suggerimento.
     expect(diagnosi("carte/cenerino-agro-1.png", voci).suggerimento).toBe("asset/carte/cenerino-aggro-1.png");
     // E il disegno della risvegliata è una voce: niente diagnosi, se non per il formato.
     expect(diagnosi("carte/tizzone-risveglio.mp3", voci).suggerimento).toBe("asset/carte/tizzone-risveglio.png");
+  });
+
+  it("una forma sparita in una cartella che voleva dire carte/: il perché anche lì, e nessun altro nome", () => {
+    // Prima di questa correzione il controllo valeva solo in «carte»: «carta/cenerino-aggro-2»
+    // diventava «carte/cenerino-aggro-1» e «Carte/tizzonante» «carte/tizzone».
+    for (const f of ["asset/carta/cenerino-aggro-2.png", "asset/Carte/tizzonante.png", "cartee/Grevo-Control-2-cromatico.webp"]) {
+      const d = diagnosi(f, voci);
+      expect(d.suggerimento, f).toBeNull();
+      expect(d.problema, f).toContain("non esiste, ma spostarlo in carte/ non serve");
+      expect(d.problema, f).toContain("non c'è più dall'08/12/2026");
+    }
+    expect(diagnosi("asset/carta/cenerino-aggro-2.png", voci).problema).toMatch(/^la cartella «carta» non esiste/);
+    // Una forma che c'è, nella cartella sbagliata, riceve ancora il suo posto; e fuori dalle
+    // cartelle vicine a carte/ una forma sparita non vuol dire niente.
+    expect(diagnosi("asset/carta/cenerino-aggro-1.png", voci).suggerimento).toBe("asset/carte/cenerino-aggro-1.png");
+    expect(diagnosi("ritratti/tizzonante.png", voci).problema).not.toContain("non c'è più");
   });
 
   it("«Da fare» lascia fuori le cromatiche, che sono facoltative; «Tutte» e «Personalizzate» no", () => {
@@ -359,6 +376,37 @@ describe("officina: le forme evolute raccolte sotto la loro base", () => {
     expect(corrisponde(voce("carte/tizzone-risveglio"), "risveglio")).toBe(true);
     expect(corrisponde(voce("carte/tizzone-risveglio-cromatico"), "tizzone risveglio")).toBe(true);
     expect(carte.filter((a) => corrisponde(a, "risveglio")).map((a) => a.nome).filter((n) => !n.endsWith("-cromatico"))).toEqual(ID_RISVEGLIATE);
+  });
+
+  it("«risvegliata» e «forma risvegliata» trovano le 6 risvegliate, anche con «Da fare»", () => {
+    // Prima trovavano solo le cromatiche («tizzone risvegliata — cromatica»), che «Da fare» lascia
+    // fuori: «Nessuna voce corrisponde», con sei disegni da fare.
+    const tutte = ID_RISVEGLIATE.flatMap((id) => [id, `${id}-cromatico`]);
+    for (const cerca of ["risvegliata", "forma risvegliata", "RISVEGLIATA"]) {
+      expect(carte.filter((a) => corrisponde(a, cerca)).map((a) => a.nome), cerca).toEqual(tutte);
+      expect(carte.filter((a) => corrisponde(a, cerca) && passaIlFiltro(a, false, "da-fare")).map((a) => a.nome), cerca).toEqual(ID_RISVEGLIATE);
+    }
+    expect(carte.filter((a) => corrisponde(a, "tizzone risvegliata")).map((a) => a.nome)).toEqual(["tizzone-risveglio", "tizzone-risveglio-cromatico"]);
+    // Le forme con una via non sono risvegliate.
+    expect(corrisponde(voce("carte/favillo-control-1"), "risvegliata")).toBe(false);
+  });
+
+  it("l'anteprima di una cromatica usa l'aspetto della base: della bestia per la risvegliata, della base per le forme", () => {
+    // Prima si vedeva solo a video: con l'id della forma l'anteprima cercava
+    // `tizzone-risveglio-cromatico` come aspetto, e ricolorava la bestia anche con la cromatica disegnata.
+    expect(cartaDiVoce("tizzone-risveglio-cromatico")).toEqual({ id: "tizzone-risveglio", aspetto: { carta: "tizzone", cromatico: true } });
+    expect(cartaDiVoce("favillo-control-1-cromatico")).toEqual({ id: "favillo-control-1", aspetto: { carta: "favillo", cromatico: true } });
+    expect(cartaDiVoce("fiammardo-cromatico")).toEqual({ id: "fiammardo", aspetto: { carta: "favillo", cromatico: true } });
+    expect(cartaDiVoce("favillo-cromatico")).toEqual({ id: "favillo", aspetto: { carta: "favillo", cromatico: true } });
+    // Una voce che non è una cromatica si disegna com'è, senza aspetto.
+    expect(cartaDiVoce("tizzone-risveglio")).toEqual({ id: "tizzone-risveglio", aspetto: null });
+    expect(cartaDiVoce("lente")).toEqual({ id: "lente", aspetto: null });
+    // Ogni cromatica delle carte, nel catalogo: l'aspetto è sempre quello di una carta, mai di una forma.
+    for (const a of carte.filter(eCromatica)) {
+      const v = cartaDiVoce(a.nome);
+      expect(v.aspetto?.carta, a.nome).toBe(baseDellaVoce(a) ?? v.id);
+      expect(ID_CARTE, a.nome).toContain(v.aspetto!.carta);
+    }
   });
 
   it("una prova sulla bestia ridisegna anche la risvegliata, che ne ritaglia il disegno; le altre voci solo sé e la cromatica", () => {

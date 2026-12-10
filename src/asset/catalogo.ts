@@ -145,13 +145,19 @@ function etichettaForma(id: string): string {
 }
 
 /**
- * La stessa cosa per una forma risvegliata: al posto di via e fase, «Risveglio». La base serve
- * ancora di più: finché la sua riga di `nomi.txt` è vuota la risvegliata si chiama come la base
- * (brief del gameplay nuovo, §4.5), e «tizzone» da solo non direbbe quale delle due voci è.
+ * Come si chiama una forma risvegliata nell'Officina e nel LEGGIMI. Finché la sua riga di
+ * `nomi.txt` è vuota si chiama come la bestia (brief del gameplay nuovo, §4.5), e «tizzone» da
+ * solo direbbe la bestia: allora «tizzone risvegliata». Col nome suo, quello e basta. Il confronto
+ * è sul nome e non sulla riga, così vale anche per chi le dà lo stesso nome della bestia.
  */
-function etichettaRisveglio(id: string): string {
+function nomeRisveglio(id: string): string {
   const r = RISVEGLIATE[id];
-  return `${r.nome} — Risveglio, da ${carta(r.linea).nome}`;
+  return r.nome === carta(r.linea).nome ? `${r.nome} risvegliata` : r.nome;
+}
+
+/** La stessa cosa di `etichettaForma` per una forma risvegliata: al posto di via e fase, «Risveglio». */
+function etichettaRisveglio(id: string): string {
+  return `${nomeRisveglio(id)} — Risveglio, da ${carta(RISVEGLIATE[id].linea).nome}`;
 }
 
 /** Cosa dice di una carta la colonna «Cosa»: il nome (o l'id) e che carta è. */
@@ -191,9 +197,9 @@ export function catalogo(): Asset[] {
       return [
         ...conCromatica(id, etichettaCarta(id), carta(id).nome),
         ...formeDellaLinea(id).flatMap((f) => conCromatica(f, etichettaForma(f), FORME[f].nome)),
-        // «tizzone — cromatica» sarebbe la stessa scritta della cromatica della bestia: finché la
-        // risvegliata non ha un nome suo, si chiamano uguali.
-        ...(RISVEGLIATE[risveglio] ? conCromatica(risveglio, etichettaRisveglio(risveglio), `${RISVEGLIATE[risveglio].nome} risvegliata`) : []),
+        // Col nome della bestia da solo, «tizzone — cromatica» sarebbe la stessa scritta della
+        // cromatica della bestia: `nomeRisveglio` ci aggiunge «risvegliata» finché serve.
+        ...(RISVEGLIATE[risveglio] ? conCromatica(risveglio, etichettaRisveglio(risveglio), nomeRisveglio(risveglio)) : []),
       ];
     }),
     ...PERSONAGGI.map((p) => voce("ritratti", p.id, p.nome)),

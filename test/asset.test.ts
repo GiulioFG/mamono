@@ -151,7 +151,9 @@ describe("controllo della cartella", () => {
     expect(riepilogo(esito).find((c) => c.cartella === "carte")?.tuoi).toBe(1);
     expect(testo).toContain("| `carte/favillo.png` | favillo — ");
     expect(testo).toMatch(/\| `carte\/tizzone\.png` \| .* \| · provvisoria \|/);
-    expect(testo).not.toContain("Da sistemare");
+    // Né la sezione né la riga dei nomi; il nome «Da sistemare» citato nel testo delle forme
+    // sparite (dove te le segnala `npm run asset`) non è una sezione.
+    expect(testo).not.toMatch(/^(### )?Da sistemare/m);
   });
 });
 

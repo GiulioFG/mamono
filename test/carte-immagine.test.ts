@@ -518,7 +518,7 @@ describe("VALORI.md con le forme", () => {
     expect(testo).toContain("Forme risvegliate con un'immagine: **0** su 6.");
   });
 
-  it("le risvegliate non cambiano le impronte di carte e forme: quelle del VALORI.md della cartella restano, data compresa", () => {
+  it("rigenerare VALORI.md non sposta le righe di carte e forme, l'abilità non entra nei loro valori, e la risvegliata non ha l'impronta della bestia", () => {
     // Il confronto vero con le impronte di prima della fase 4 l'ha fatto il commit che ha aggiunto
     // le risvegliate (95 righe su 95 uguali, data compresa: si vede nel diff di `asset/VALORI.md`,
     // dove le sole righe nuove sono le 6 risvegliate). Un test non può rifarlo da solo: il file

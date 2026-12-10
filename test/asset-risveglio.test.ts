@@ -36,7 +36,9 @@ describe("le risvegliate nel catalogo e nella cartella", () => {
       expect(ordine[qui - 1], id).toBe(`carte/${r.linea}-cromatico`);
       expect(ordine[qui + 1], id).toBe(`carte/${id}-cromatico`);
       expect(ordine[qui + 2], id).toBe(`carte/${ID_CARTE[ID_CARTE.indexOf(r.linea) + 1]}`);
-      expect(voci[qui].etichetta, id).toBe(`${r.nome} — Risveglio, da ${carta(r.linea).nome}`);
+      // Senza un nome suo («tizzone risvegliata — Risveglio, da tizzone»), non la bestia due volte.
+      expect(r.nome, id).toBe(carta(r.linea).nome);
+      expect(voci[qui].etichetta, id).toBe(`${r.nome} risvegliata — Risveglio, da ${carta(r.linea).nome}`);
       // La cromatica non si chiama come quella della bestia: nell'Officina sarebbero due righe uguali.
       expect(voci[qui + 1].etichetta, id).toBe(`${r.nome} risvegliata — cromatica`);
       expect(voci[qui + 1].etichetta, id).not.toBe(voci[qui - 1].etichetta);
@@ -94,7 +96,7 @@ describe("le forme sparite con la fase 2", () => {
     }
     // Quelle con un nome lo dicono: la riga di nomi.txt serve ancora alla Spedizione.
     const per = Object.fromEntries(esito.problemi.map((p) => [p.percorso, p.perche]));
-    expect(per["carte/tizzonante.png"]).toContain("il suo nome in nomi.txt resta buono");
+    expect(per["carte/tizzonante.png"]).toContain("la sua riga in nomi.txt resta buona");
     expect(per["carte/cenerino-aggro-2.png"]).not.toContain("nomi.txt");
   });
 
@@ -108,6 +110,21 @@ describe("le forme sparite con la fase 2", () => {
     expect(per["carte/cenerino-agro-1.png"].prova).toBe("carte/cenerino-aggro-1.png");
     // Fuori da carte/ non c'è nessuna forma, sparita o no.
     expect(analizza(["regioni/cenerino-aggro-2.png"]).problemi[0].perche).not.toContain("non c'è più");
+  });
+
+  it("anche in una cartella che voleva dire carte/: il perché subito, e nessuna `prova` da spostare", () => {
+    // Prima la `prova` era «carte/cenerino-aggro-2.png»: spostato lì, il file sarebbe stato
+    // segnalato di nuovo al giro dopo, con il perché vero.
+    const esito = analizza(["carta/cenerino-aggro-2.png", "Carte/tizzonante.png", "carta/cenerino-aggro-1.png", "ritrati/tizzonante.png"]);
+    const per = Object.fromEntries(esito.problemi.map((p) => [p.percorso, p]));
+    for (const f of ["carta/cenerino-aggro-2.png", "Carte/tizzonante.png"]) {
+      expect(per[f].prova, f).toBeUndefined();
+      expect(per[f].perche, f).toContain("non esiste, ma spostarlo in carte/ non serve: questa forma di ");
+    }
+    expect(per["Carte/tizzonante.png"].perche).toMatch(/^la cartella «Carte» non esiste/);
+    // Una forma che c'è va ancora in carte/; e una cartella vicina a un'altra non c'entra.
+    expect(per["carta/cenerino-aggro-1.png"]).toEqual({ percorso: "carta/cenerino-aggro-1.png", perche: "la cartella «carta» non esiste", prova: "carte/cenerino-aggro-1.png" });
+    expect(per["ritrati/tizzonante.png"]).toEqual({ percorso: "ritrati/tizzonante.png", perche: "la cartella «ritrati» non esiste", prova: "ritratti/tizzonante.png" });
   });
 });
 
@@ -190,16 +207,28 @@ describe("il LEGGIMI della fase 4", () => {
     expect(dove("## A che punto sei")).toBeLessThan(dove("### Da sistemare"));
     expect(dove("### Da sistemare")).toBeLessThan(dove("## Da ridisegnare: 2"));
     expect(dove("## Da ridisegnare: 2")).toBeLessThan(dove("## Tutte le voci"));
-    // Vuoto con dei disegni tuoi: è una buona notizia.
-    const tutti = leggimi(analizza(["carte/favillo.png"]));
+    // Controllato e vuoto, con dei disegni tuoi: è una buona notizia.
+    const tutti = leggimi(analizza(["carte/favillo.png"]), undefined, []);
     expect(tutti).toContain("## Da ridisegnare: 0");
     expect(tutti).toContain("Nessuno: ogni tuo disegno è stato salvato dopo l'ultimo cambio dei numeri della sua carta.");
-    // Vuoto senza disegni (la copia del codice): dice dove lanciare `npm run asset`.
-    const vuoto = leggimi(analizza([]));
+    // Controllato e vuoto senza disegni (la copia del codice): dice dove lanciare `npm run asset`.
+    const vuoto = leggimi(analizza([]), undefined, []);
     expect(vuoto).toContain("Nessuno, perché in questa cartella non c'è ancora una carta disegnata da te.");
     expect(vuoto).toContain("`npm run asset` guardando i file di `asset/carte/`");
     // Fuori da carte/ un file tuo non conta: lì non c'è niente da ridisegnare.
-    expect(leggimi(analizza(["regioni/verdi.png"]))).toContain("Nessuno, perché in questa cartella non c'è ancora una carta");
+    expect(leggimi(analizza(["regioni/verdi.png"]), undefined, [])).toContain("Nessuno, perché in questa cartella non c'è ancora una carta");
+  });
+
+  it("senza l'elenco dei disegni dice «non controllato», non che è tutto a posto", () => {
+    // Fino a questa correzione l'elenco mancante valeva `[]`, e con un disegno nella cartella il
+    // LEGGIMI diceva «ogni tuo disegno è stato salvato dopo l'ultimo cambio» senza averlo guardato.
+    for (const percorsi of [["carte/favillo.png"], []]) {
+      const testo = leggimi(analizza(percorsi));
+      const sezione = testo.slice(testo.indexOf("## Da ridisegnare"), testo.indexOf("## Tutte le voci"));
+      expect(sezione, percorsi.join()).toMatch(/^## Da ridisegnare: non controllato\n/);
+      expect(sezione, percorsi.join()).toContain("Non controllato: questo LEGGIMI è stato scritto senza confrontare le date");
+      expect(sezione, percorsi.join()).not.toContain("Nessuno");
+    }
   });
 });
 

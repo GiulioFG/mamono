@@ -73,7 +73,7 @@ Dall'08/12/2026 ogni base cresce secondo il suo **ruolo**: l'umanoide ha 3 vie c
 
 Queste **non disegnarle**: il gioco non le usa. Sono tutte le forme con una via delle bestie e
 le fasi 2 degli spiriti. Se ne hai già un file in `asset/carte/`, resta tuo, ma il gioco non lo
-legge, e `npm run asset` te lo segnala qui sotto, fra i file che il gioco non userà, senza
+usa, e `npm run asset` te lo segnala più giù, in «Da sistemare» sotto «A che punto sei», senza
 proporti un altro nome: non ce n'è uno giusto.
 
 Le 8 col nome di prima (`tizzonante`, `muschione`, `selvarbo`, `grevone`, `nembone`, `marosone`, `scogliera`, `foscuro`) sono ancora creature della
@@ -305,7 +305,7 @@ Ogni carta è un'immagine intera disegnata da te: illustrazione, nome, costo, PV
 | `carte/favillo-utility-2-cromatico.png` | favillo-utility-2 — cromatica | · provvisoria |
 | `carte/tizzone.png` | tizzone — brace, base | · provvisoria |
 | `carte/tizzone-cromatico.png` | tizzone — cromatica | · provvisoria |
-| `carte/tizzone-risveglio.png` | tizzone — Risveglio, da tizzone | · provvisoria |
+| `carte/tizzone-risveglio.png` | tizzone risvegliata — Risveglio, da tizzone | · provvisoria |
 | `carte/tizzone-risveglio-cromatico.png` | tizzone risvegliata — cromatica | · provvisoria |
 | `carte/cenerino.png` | cenerino — brace, base | · provvisoria |
 | `carte/cenerino-cromatico.png` | cenerino — cromatica | · provvisoria |
@@ -317,7 +317,7 @@ Ogni carta è un'immagine intera disegnata da te: illustrazione, nome, costo, PV
 | `carte/ceneraccio-cromatico.png` | ceneraccio — cromatica | · provvisoria |
 | `carte/muschietto.png` | muschietto — germoglio, base | · provvisoria |
 | `carte/muschietto-cromatico.png` | muschietto — cromatica | · provvisoria |
-| `carte/muschietto-risveglio.png` | muschietto — Risveglio, da muschietto | · provvisoria |
+| `carte/muschietto-risveglio.png` | muschietto risvegliata — Risveglio, da muschietto | · provvisoria |
 | `carte/muschietto-risveglio-cromatico.png` | muschietto risvegliata — cromatica | · provvisoria |
 | `carte/felcina.png` | felcina — germoglio, base | · provvisoria |
 | `carte/felcina-cromatico.png` | felcina — cromatica | · provvisoria |
@@ -343,7 +343,7 @@ Ogni carta è un'immagine intera disegnata da te: illustrazione, nome, costo, PV
 | `carte/ghiandino-utility-1-cromatico.png` | ghiandino-utility-1 — cromatica | · provvisoria |
 | `carte/grevo.png` | grevo — pietra, base | · provvisoria |
 | `carte/grevo-cromatico.png` | grevo — cromatica | · provvisoria |
-| `carte/grevo-risveglio.png` | grevo — Risveglio, da grevo | · provvisoria |
+| `carte/grevo-risveglio.png` | grevo risvegliata — Risveglio, da grevo | · provvisoria |
 | `carte/grevo-risveglio-cromatico.png` | grevo risvegliata — cromatica | · provvisoria |
 | `carte/basaltino.png` | basaltino — pietra, base | · provvisoria |
 | `carte/basaltino-cromatico.png` | basaltino — cromatica | · provvisoria |
@@ -391,7 +391,7 @@ Ogni carta è un'immagine intera disegnata da te: illustrazione, nome, costo, PV
 | `carte/anellampo-cromatico.png` | anellampo — cromatica | · provvisoria |
 | `carte/nembino.png` | nembino — tuono, base | · provvisoria |
 | `carte/nembino-cromatico.png` | nembino — cromatica | · provvisoria |
-| `carte/nembino-risveglio.png` | nembino — Risveglio, da nembino | · provvisoria |
+| `carte/nembino-risveglio.png` | nembino risvegliata — Risveglio, da nembino | · provvisoria |
 | `carte/nembino-risveglio-cromatico.png` | nembino risvegliata — cromatica | · provvisoria |
 | `carte/ondina.png` | ondina — marea, base | · provvisoria |
 | `carte/ondina-cromatico.png` | ondina — cromatica | · provvisoria |
@@ -403,7 +403,7 @@ Ogni carta è un'immagine intera disegnata da te: illustrazione, nome, costo, PV
 | `carte/ondina-utility-1-cromatico.png` | ondina-utility-1 — cromatica | · provvisoria |
 | `carte/corallina.png` | corallina — marea, base | · provvisoria |
 | `carte/corallina-cromatico.png` | corallina — cromatica | · provvisoria |
-| `carte/corallina-risveglio.png` | corallina — Risveglio, da corallina | · provvisoria |
+| `carte/corallina-risveglio.png` | corallina risvegliata — Risveglio, da corallina | · provvisoria |
 | `carte/corallina-risveglio-cromatico.png` | corallina risvegliata — cromatica | · provvisoria |
 | `carte/medusella.png` | medusella — marea, base | · provvisoria |
 | `carte/medusella-cromatico.png` | medusella — cromatica | · provvisoria |
@@ -421,7 +421,7 @@ Ogni carta è un'immagine intera disegnata da te: illustrazione, nome, costo, PV
 | `carte/medusella-utility-2-cromatico.png` | medusella-utility-2 — cromatica | · provvisoria |
 | `carte/fosco.png` | fosco — ombra, base | · provvisoria |
 | `carte/fosco-cromatico.png` | fosco — cromatica | · provvisoria |
-| `carte/fosco-risveglio.png` | fosco — Risveglio, da fosco | · provvisoria |
+| `carte/fosco-risveglio.png` | fosco risvegliata — Risveglio, da fosco | · provvisoria |
 | `carte/fosco-risveglio-cromatico.png` | fosco risvegliata — cromatica | · provvisoria |
 | `carte/nebbiolo.png` | nebbiolo — ombra, base | · provvisoria |
 | `carte/nebbiolo-cromatico.png` | nebbiolo — cromatica | · provvisoria |

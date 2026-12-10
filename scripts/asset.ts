@@ -110,7 +110,7 @@ console.log(
 );
 for (const p of letti.problemi) console.log(`  ✗ ${FILE_NOMI}, riga ${p.riga}: ${p.perche}.`);
 if (daAggiungere) console.log(`  Righe da aggiungere: ${daAggiungere}. Il file non lo tocco: le trovi in asset/LEGGIMI.md, pronte da copiare.`);
-if (letti.sparite.size) console.log(`  Righe di forme che non ci sono più: ${letti.sparite.size}. Il gioco non le legge: puoi cancellarle (sono elencate in asset/LEGGIMI.md).`);
+if (letti.sparite.size) console.log(`  Righe di forme che non ci sono più: ${letti.sparite.size}. Il gioco non le usa: puoi cancellarle (sono elencate in asset/LEGGIMI.md).`);
 
 // I valori delle carte, e quali immagini sono state salvate prima che i loro numeri cambiassero.
 // Solo i file che il gioco usa davvero (`esito.usati`): uno che ignora non si ridisegna.
