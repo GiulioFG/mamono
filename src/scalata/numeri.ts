@@ -64,6 +64,26 @@ export const AIUTI_DEL_MAZZO: readonly string[] = ["taccuino", "borraccia", "bus
  * nel brief (§16, decisioni E2 ed E3).
  */
 export const RINFORZO_PER_ISOLA = 2;
+/**
+ * La crescita degli sfidanti che non è una carta (fase 6, passo B): i PV in più di ogni creatura
+ * di miniboss e boss, in tutte le sue forme, isola per isola. `PV_PER_ISOLA[i]` vale sull'isola i
+ * (da 0) e a ogni Quota, anche alla 0; l'azzardo lo sposta di un'isola come il rinforzo, e oltre
+ * l'ultima isola vale l'ultimo numero. I membri non ne hanno: i duelli normali delle isole 2–3 si
+ * vincono il 92–95% delle volte, poco sopra la soglia del 90% (§9), e PV in più lì toglierebbero
+ * run vinte senza raddrizzare niente.
+ *
+ * Perché c'è: il mazzo della run cresce più in fretta degli sfidanti (ninnoli, potenziamenti e
+ * stelle sono PV e danni in più su tutte le tue creature), e con le sole carte del rinforzo la
+ * terza isola era la più facile: miniboss e boss vinti l'86–90% delle volte, contro il 57–61%
+ * della prima (brief §16). Perché solo sulla terza, e 30: con le run vinte fra l'8 e il 12% (§9)
+ * le isole dopo la prima non possono tornare al livello della prima, che lascia passare poco più
+ * di una run su quattro (con le altre due al suo livello le run vinte sarebbero il 2%). Il meglio
+ * che si può è che la seconda e la terza siano dure uguali: 30 PV portano la terza dove sta la
+ * seconda, e le run vinte restano all'8,4–8,9%. 10 PV anche sulla seconda, 40 sulla terza o 10
+ * danni in più invece dei PV le portano sotto l'8, o lasciano la terza più facile (brief §17,
+ * passo B).
+ */
+export const PV_PER_ISOLA: readonly number[] = [0, 0, 30];
 
 // ── Le perle ───────────────────────────────────────────────────────────────────────────────────
 
@@ -85,7 +105,7 @@ export const PERLE_RIPIEGO = 10;
 // ── Le offerte e il mercante ───────────────────────────────────────────────────────────────────
 
 /**
- * 1 fra 3 dopo ogni vittoria: il brief (§8.1). Dalla Quota 2, dopo i duelli normali, 1 fra
+ * 1 fra 3 dopo ogni vittoria: il brief (§8.1). Dalla Quota 3, dopo i duelli normali, 1 fra
  * `OFFERTE_QUOTA` (`quote.ts`).
  */
 export const OFFERTE_PER_SCELTA = 3;
@@ -187,35 +207,40 @@ export const CONCHIGLIE_SCALATA = { perDuello: 15, perBoss: 40, vittoria: 100 } 
 /**
  * La Quota più alta: il brief (§8.2), «fino a 10». Non si tara. La Quota 0 è la Scalata della fase
  * 5, senza regole in più; vincere alla Quota N apre la N+1. Le regole di ogni Quota stanno in
- * `quote.ts`, i loro numeri qui sotto: tutti valori di partenza della fase 6, presi dagli esempi
- * del brief, da tarare col passo B (lo script delle misure ha `quota=<n>`).
+ * `quote.ts`, i loro numeri qui sotto: presi dagli esempi del brief, e rimessi in fila col passo B
+ * della fase 6 (brief §17), che li ha misurati Quota per Quota (lo script ha `quota=<n>`).
  */
 export const QUOTA_MASSIMA = 10;
-/** Quota 1: il mana degli sfidanti al loro primo turno, come l'Alba («2 mana», il brief). */
+/** Quote 2 e 9: il mana di miniboss e membri al loro primo turno, come l'Alba («2 mana», il brief). */
 export const MANA_SFIDANTI_QUOTA = 2;
-/** Quota 2: dopo i duelli normali si sceglie fra queste offerte, non fra `OFFERTE_PER_SCELTA`. */
+/** Quota 3: dopo i duelli normali si sceglie fra queste offerte, non fra `OFFERTE_PER_SCELTA`. */
 export const OFFERTE_QUOTA = 2;
 /**
- * Quote 3 e 8: i PV in più di ogni creatura degli sfidanti, in tutte le sue forme (basi,
- * leggendarie, evolute e risvegliate): 10, e 20 dalla Quota 8, «invece di 10» (il brief).
+ * Quote 6 e 8: i PV in più di ogni creatura di miniboss e boss, in tutte le sue forme (basi,
+ * leggendarie, evolute e risvegliate), oltre a quelli dell'isola (`PV_PER_ISOLA`). Il passo A ne
+ * dava 10 a tutti dalla Quota 3 e 20 dalla 8: col passo B restano 10, prima ai miniboss e poi ai
+ * boss, e i membri non ne hanno mai (brief §17).
  */
 export const PV_SFIDANTI_QUOTA = 10;
+/** I PV in più della Quota 8 del passo A, «20 invece di 10»: solo per le run nate allora (`quote.ts`). */
 export const PV_SFIDANTI_QUOTA_ALTA = 20;
 /**
  * Quota 5: i prezzi del mercante per «la metà in più», arrotondati per eccesso a 5 perle, come
  * tutte le perle della run: una carta rara passa da 45 a 70 (non 67,5), un ninnolo raro da 70 a 105.
  */
 export const RINCARO_MERCANTE = 1.5;
-/** Quota 9: le stelle massime di un veterano, «al massimo 2» invece di `STELLE_MASSIME`. */
+/** Quota 1: le stelle massime di un veterano, «al massimo 2» invece di `STELLE_MASSIME`. */
 export const STELLE_MASSIME_QUOTA = 2;
 /**
- * Quote 7 e 10: i ninnoli fra cui si scelgono quelli dei boss. Sono quelli che valgono per un
+ * Quote 4 e 7: i ninnoli fra cui si scelgono quelli dei boss. Sono quelli che valgono per un
  * mazzo qualunque e aggiungono qualcosa a uno sfidante con le Quote di prima:
- * - non l'Alba, perché dalla Quota 1 gli sfidanti hanno già 2 mana al primo turno;
+ * - non l'Alba: i 2 mana al primo turno sono una regola delle Quote (dei miniboss dalla 2, dei
+ *   membri dalla 9), non un ninnolo. Nel passo A valevano per tutti dalla Quota 1, e l'Alba non
+ *   avrebbe aggiunto niente; col passo B i boss non li hanno, e la lista è rimasta questa;
  * - non il Sonaglio né i due del compagno: lo sfidante non ha un compagno, e la base cercata è
  *   un segreto che l'IA dell'avversario non vede;
  * - non quelli per tipo: i campioni hanno due tipi e Nico pure, e uno solo varrebbe a metà.
- * Sono quattro, quanti ne servono alla Quota 10 (uno al primo boss, uno al secondo, due al
+ * Sono quattro, quanti ne servono dalla Quota 7 (uno al primo boss, uno al secondo, due al
  * terzo) senza ripeterne uno nella stessa run. L'ordine non conta: li mescola il seme della run.
  */
 export const NINNOLI_DEI_BOSS: readonly string[] = ["stendardo", "scorza", "corteccia", "sandali"];
@@ -229,12 +254,12 @@ export const NINNOLI_DEI_BOSS: readonly string[] = ["stendardo", "scorza", "cort
  */
 export const PUNTI_MAESTRIA = { compagnoVinto: 3, compagnoPerso: 1, altraBaseVinto: 1 } as const;
 /**
- * I punti che servono per ogni livello di Maestria, dal livello 0 al 5: valori di partenza, da
- * rivedere col passo B insieme al resto. Misurati dopo (`scripts/misure-scalata.ts`, la riga della
- * Maestria, 1200 run alla Quota 0): il compagno del giocatore automatico prende 8,3 punti a run,
- * quindi il livello 1 arriva alla seconda run, il 3 alla nona e il 5, la cromatica, alla
- * trentaseiesima con lo stesso compagno: settimane, non una sera (il brief). Alla Quota 3, dove si
- * vince meno, i punti scendono a 6,3 a run.
+ * I punti che servono per ogni livello di Maestria, dal livello 0 al 5: valori di partenza, non
+ * ancora tarati. Misurati dopo (`scripts/misure-scalata.ts`, la riga della Maestria, 1200 run alla
+ * Quota 0): il compagno del giocatore automatico prende 8,2–8,3 punti a run (passo B, con la curva
+ * degli sfidanti), quindi il livello 1 arriva alla seconda run, il 3 alla nona e il 5, la
+ * cromatica, alla trentasettesima con lo stesso compagno: settimane, non una sera (il brief). Alle
+ * Quote alte, dove si vince meno, i punti scendono: 7,8–8,0 a run alla 3, 3,9–4,3 alla 10.
  */
 export const SOGLIE_MAESTRIA: readonly number[] = [0, 10, 30, 70, 150, 300];
 /**

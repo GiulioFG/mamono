@@ -113,7 +113,7 @@ function sosta(caso: ConSeme, sorpresa: boolean): TipoTappa {
  * centinaia di volte prima di stare fra 8 e 10 (3,3 ms a mappa, misurato su 2000 semi). Fino al
  * 10/12 il miniboss era una tappa sola, al posto di un duello, e un percorso poteva evitarlo.
  *
- * Con `minibossPerIsola` 2 (Quota 4) anche la riga dei duelli è del miniboss: il miniboss in più
+ * Con `minibossPerIsola` 2 (Quota 10) anche la riga dei duelli è del miniboss: il miniboss in più
  * prende il posto del duello normale, come quello del patto, e le battaglie restano fra 8 e 10
  * (9 o 10: i duelli normali vengono solo dalle tappe fuori posto della riga di sosta). La sosta
  * prima di quella riga può essere una sorpresa, che lì porta a un miniboss. A 1 l'isola esce dal
@@ -124,7 +124,7 @@ function isolaACaso(caso: ConSeme, prima: boolean, minibossPerIsola: number): Is
   // I ruoli delle righe: nella prima isola i duelli stanno davanti, il resto a caso.
   const ruoli = prima ? ["duelli", ...mescola(caso, ["miniboss", "sosta"])] : mescola(caso, ["miniboss", "sosta", "duelli"]);
   const rigaDuelli = ruoli.indexOf("duelli");
-  // Dalla Quota 4 la riga dei duelli è una seconda riga del miniboss, senza tappe fuori posto.
+  // Alla Quota 10 la riga dei duelli è una seconda riga del miniboss, senza tappe fuori posto.
   const delMiniboss = (r: number) => ruoli[r] === "miniboss" || (minibossPerIsola > 1 && r === rigaDuelli);
   const righe: Tappa[][] = misure.map((n, r) =>
     Array.from({ length: n }, (): Tappa => {
@@ -150,7 +150,7 @@ function isolaACaso(caso: ConSeme, prima: boolean, minibossPerIsola: number): Is
  *   prossimo duello è col miniboss», «il prossimo sfidante è più forte») cade sulla tappa dopo, e
  *   deve essere un duello che si può rendere più duro, non il boss o il mercante.
  *
- * Dalla Quota 4 (`minibossPerIsola` 2) i miniboss su ogni percorso sono due, e la sorpresa può
+ * Alla Quota 10 (`minibossPerIsola` 2) i miniboss su ogni percorso sono due, e la sorpresa può
  * portare anche a un miniboss: di duelli normali non ce ne sono quasi più, e il patto a quella
  * Quota non esce (i sei maestri sono già tutti sulla mappa: `sorpresaACaso` in `run.ts`), quindi
  * il prezzo che cade sulla tappa dopo è solo quello dell'azzardo, che vale anche per un miniboss.
@@ -177,7 +177,7 @@ export function problemaIsola(isola: Isola, minibossPerIsola = 1): string | null
  * `.massimo` duelli, boss compresi. Lo stesso caso dà la stessa mappa, quindi resta deterministica.
  * Il tetto a 10.000 tentativi c'è solo perché un ciclo senza fine non deve poter esistere: quanti
  * ne servono davvero lo dice il test della mappa. `minibossPerIsola` viene dalla Quota della run
- * (`regoleDellaQuota`): 1 fino alla Quota 3, e allora la mappa è quella della fase 5.
+ * (`regoleDellaQuota`): 1 fino alla Quota 9, e allora la mappa è quella della fase 5.
  *
  * La Scalata del giorno chiede `isole: 1` e i suoi limiti (`DUELLI_DEL_GIORNO`): un'isola sola,
  * fatta come la prima. Senza le due opzioni il caso si consuma come prima, tentativo per tentativo.

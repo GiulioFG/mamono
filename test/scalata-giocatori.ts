@@ -176,9 +176,8 @@ export interface Osservatore {
 /**
  * Una run intera, dalla scelta del compagno alla fine, giocata da `g` alla Quota `quota`; i duelli
  * li gioca l'IA del livello 2 contro lo sfidante al suo livello e col suo piano, come
- * nell'avventura (dalla Quota 6 lo sfidante è al livello 3). Lancia se un duello non finisce in 400
- * azioni o la run in 500 mosse: sarebbe un errore del gioco, e una misura che lo nasconde misura
- * un'altra cosa.
+ * nell'avventura, a ogni Quota. Lancia se un duello non finisce in 400 azioni o la run in 500
+ * mosse: sarebbe un errore del gioco, e una misura che lo nasconde misura un'altra cosa.
  */
 export function giocaRun(g: Giocatore, album: readonly string[], compagno: string, seme: number, o: Osservatore = {}, quota = 0): Run {
   let r = nuovaRun(album, compagno, seme, quota);

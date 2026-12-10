@@ -75,8 +75,9 @@ const GRUPPI = [0, 1, 2, 3, 4].map((g) => g + 5 * semi);
  * 0, e solo lì danno FUORI: alle altre si stampano accanto, per confronto. Alla Quota 10 la soglia
  * è un'altra, «meno di una run su 50» (`VINTE_IN_CIMA`); alle Quote in mezzo non ce n'è, le letture
  * si riportano. Mazzo vuoto e duello più lungo valgono a ogni Quota: sono regole del duello, e le
- * Quote 3 e 8 allungano i duelli coi PV in più degli sfidanti. Dalla Quota 4 la mappa è un'altra,
- * quindi gli stessi semi non danno le stesse run della Quota 0.
+ * Quote 6 e 8 allungano i duelli coi PV in più di miniboss e boss. Dalla Quota 4 i ninnoli dei
+ * boss consumano il caso della run, e alla 10 la mappa è un'altra, quindi gli stessi semi non
+ * danno le stesse run della Quota 0.
  */
 const QUOTA_RUN = Number(opzioni.find((o) => o.startsWith("quota="))?.slice("quota=".length) ?? 0);
 if (!Number.isInteger(QUOTA_RUN) || QUOTA_RUN < 0 || QUOTA_RUN > QUOTA_MASSIMA) throw new Error(`quota=<n> vuole un intero da 0 a ${QUOTA_MASSIMA}: ${opzioni.join(" ")}`);

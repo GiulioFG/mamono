@@ -6,14 +6,15 @@ import { REGIONI } from "../avventura/regioni.ts";
 import type { Livello } from "../duello/ia.ts";
 import { mescola, type ConSeme } from "../motore/casuale.ts";
 import { TIPI, type Tipo } from "../motore/tipi.ts";
-import { RINFORZO_PER_ISOLA } from "./numeri.ts";
+import { PV_PER_ISOLA, RINFORZO_PER_ISOLA } from "./numeri.ts";
 
 /**
  * Chi si incontra nella Scalata (brief §8.1). Gli sfidanti sono quelli dell'avventura, con i loro
  * mazzi, livelli e piani: i membri delle palestre nei duelli normali, i sei maestri come miniboss,
  * i tre campioni e Nico come boss. Si rimescolano a ogni run, e boss e miniboss non si ripetono
- * nella stessa run. A ogni isola dopo la prima hanno mazzi più forti (`rinforza`); le regole per
- * loro le cambiano le Quote (`quote.ts`), dalla run e non da qui.
+ * nella stessa run. A ogni isola dopo la prima hanno mazzi più forti (`rinforza`), e sulla terza
+ * miniboss e boss hanno anche PV in più (`PV_PER_ISOLA`); le altre regole per loro le cambiano le
+ * Quote (`quote.ts`), dalla run e non da qui.
  */
 
 export type Ruolo = "membro" | "miniboss" | "boss";
@@ -32,10 +33,16 @@ export interface Sfidante {
   /** Il miniboss che torna una seconda volta nella stessa run, con un mazzo diverso. */
   variante?: true;
   /**
-   * I ninnoli del boss dalla Quota 7 (`quote.ts`), che diventano le modifiche del suo lato. Assente
-   * sotto la Quota 7 e per membri e miniboss: lo sfidante della fase 5 resta quello di prima.
+   * I ninnoli del boss dalla Quota 4 (`quote.ts`), che diventano le modifiche del suo lato. Assente
+   * sotto la Quota 4 e per membri e miniboss: lo sfidante della fase 5 resta quello di prima.
    */
   ninnoli?: string[];
+  /**
+   * I PV in più di ogni sua creatura, in tutte le forme, per l'isola (`PV_PER_ISOLA`): solo miniboss
+   * e boss, dalla fase 6 (passo B). Assente dove è 0, come in ogni sfidante della fase 5, e allora
+   * le modifiche del suo lato restano quelle di prima.
+   */
+  pv?: number;
 }
 
 /**
@@ -146,10 +153,14 @@ export function mazzoDiverso(mazzo: readonly string[], sigillo: Tipo, caso: ConS
  * Lo sfidante di un duello: `id` dell'avventura, col rinforzo dell'isola `isola` (0 la prima:
  * nessuno). `variante` è il caso per il mazzo diverso del miniboss che torna, assente le altre
  * volte. Livello e piano restano quelli dell'avventura: i membri al 1, i maestri al 2, i boss al 3.
+ * Miniboss e boss hanno in più i PV dell'isola (`PV_PER_ISOLA`), che il duello legge dalle
+ * modifiche del loro lato (`modificheSfidante` in `quote.ts`).
  */
 export function sfidante(id: string, ruolo: Ruolo, isola: number, variante?: ConSeme): Sfidante {
   const a = avversario(id);
   const base = variante && a.sigillo ? mazzoDiverso(a.mazzo, a.sigillo, variante) : [...a.mazzo];
   const { mazzo, cambiate } = rinforza(base, isola * RINFORZO_PER_ISOLA);
-  return { id, nome: a.nome, ruolo, livello: a.livello, piano: a.piano, mazzo, rinforzo: cambiate, ...(variante ? { variante: true as const } : {}) };
+  // I PV dell'isola: solo miniboss e boss, e oltre l'ultima isola (l'azzardo) quelli dell'ultima.
+  const pv = ruolo === "membro" ? 0 : PV_PER_ISOLA[Math.min(isola, PV_PER_ISOLA.length - 1)];
+  return { id, nome: a.nome, ruolo, livello: a.livello, piano: a.piano, mazzo, rinforzo: cambiate, ...(variante ? { variante: true as const } : {}), ...(pv ? { pv } : {}) };
 }

@@ -363,11 +363,12 @@ lucchetto e una frase che dice come aprirla.
   non all'inizio. Un duello non si rigioca da capo; un pareggio sì, con un seme nuovo.
 - **Boss e miniboss si rimescolano a ogni run**, senza ripetersi nella stessa run:
   - i boss si pescano a caso fra i tre campioni e Nico;
-  - i miniboss fra i sei maestri; se una run ne chiede più di sei (Quota 4), si ripetono con un
-    mazzo diverso;
+  - i miniboss fra i sei maestri (alla Quota 10 sono tutti e sei sulla mappa); se una run ne chiede
+    più di sei, si ripetono con un mazzo diverso;
   - i duelli normali sono con i membri delle palestre.
 - **Gli sfidanti crescono a ogni isola.** Sulla prima giocano come nell'avventura: i membri al
-  livello 1, i maestri al 2. Poi a ogni isola hanno mazzi più forti. I boss giocano al livello 3.
+  livello 1, i maestri al 2. Poi a ogni isola hanno mazzi più forti, e sulla terza miniboss e boss
+  hanno anche 30 PV in più su ogni creatura (fase 6, passo B: §17). I boss giocano al livello 3.
   Di quanto crescono, lo dicono le soglie della Scalata (§9).
 - **Le regole dei duelli** sono quelle di sempre, eventi casuali compresi.
 - **Il mazzo della run.**
@@ -414,17 +415,18 @@ duelli della run e finiscono con lei.
 
 - Vincere una Scalata alla Quota N apre la Quota N+1, fino a 10.
 - All'inizio della run scegli la Quota, fino alla più alta che hai aperto.
-- Ogni Quota aggiunge una regola a quelle di prima. Per esempio:
-  1. gli sfidanti partono con 2 mana al primo turno;
-  2. dopo i duelli normali scegli 1 fra 2, non fra 3;
-  3. gli sfidanti hanno 10 PV in più su ogni creatura;
-  4. c'è un miniboss in più su ogni isola;
+- Ogni Quota aggiunge una regola a quelle di prima (in quest'ordine dal passo B della fase 6, che
+  l'ha misurato: §17):
+  1. i veterani arrivano al massimo a 2 stelle;
+  2. i miniboss partono con 2 mana al primo turno;
+  3. dopo i duelli normali scegli 1 fra 2, non fra 3;
+  4. i boss hanno un ninnolo;
   5. il mercante costa la metà in più;
-  6. tutti gli sfidanti giocano al livello 3;
-  7. i boss hanno un ninnolo;
-  8. gli sfidanti hanno 20 PV in più invece di 10;
-  9. i veterani arrivano al massimo a 2 stelle;
-  10. il boss finale ha due ninnoli.
+  6. i miniboss hanno 10 PV in più su ogni creatura;
+  7. il boss finale ha due ninnoli;
+  8. anche i boss hanno 10 PV in più su ogni creatura;
+  9. anche i membri delle palestre partono con 2 mana al primo turno;
+  10. c'è un miniboss in più su ogni isola, al posto dei duelli normali.
 - Nessuna Quota tocca le tue regole fisse: 20 carte, 3 premi, evoluzione 2 / 4 / 6 e le altre.
 
 ### 8.3 La Maestria
@@ -4092,23 +4094,282 @@ Maestria del compagno a run, e quante run con lo stesso compagno servono per ogn
   52,2%, 2,4 duelli a run. Il compagno ha preso 5,6 punti di Maestria a run. È un giro a mano dei
   giocatori automatici, non una misura dello script: il §9 non ha soglie per la Scalata del giorno.
 
+### Passo B: la taratura delle Quote
+
+*Il passo B della fase 6, dell'11/12/2026: la curva degli sfidanti alla Quota 0 e la scala delle
+Quote. **La curva non si raddrizza, e mi sono fermato come chiedeva il passo**: con la prima isola
+com'è, la seconda e la terza non possono essere dure come lei senza portare le run vinte sotto
+l'8% (il conto è sotto). Ho messo la leva che tiene tutte le soglie di oggi e rende la terza isola
+dura come la seconda, non come la prima. La scala delle Quote invece entra: scende a ogni Quota,
+fino all'1,1–1,2% della 10, e il livello 3 per tutti non c'è più, quindi nessuna Quota è lenta. Il
+duello senza modifiche non cambia (le impronte danno gli hash di main), `src/dati`, `src/motore`,
+`src/schermi` e `src/avventura` nemmeno. Le run salvate restano valide.*
+
+**In breve.**
+
+- **La curva, alla Quota 0: cede.** La leva è di 30 PV in più su ogni creatura di miniboss e boss
+  della terza isola (`PV_PER_ISOLA` in `numeri.ts`). La terza isola non è più la più facile, ma la
+  seconda e la terza restano più facili della prima di 15–25 punti, oltre il rumore.
+- **La scala delle Quote: entra.** Le dieci regole sono riordinate, mana e PV divisi per ruolo, il
+  livello 3 tolto (il nuovo elenco è nel §8.2). Le run vinte vanno dall'8,4–8,9% della Quota 0
+  all'1,1–1,2% della 10, e il riferimento (Quota 3 al 6–7%, Quota 6 al 3–4%, Quota 10 sotto il
+  2%) tiene in tutte e due le letture.
+- **Il tempo: niente più duelli lenti.** Un duello normale costa 19–26 ms a ogni Quota; col passo
+  A, dalla 6, 150–180 ms. Gli unici sfidanti al livello 3 sono i boss, come nella fase 5.
+- **Le run salvate.** Restano tutte valide. Quelle nate col passo A dalla Quota 1 in su finiscono
+  con le regole di allora; quelle della Quota 0, da qui in avanti, trovano i PV della terza isola.
+
+### La curva degli sfidanti alla Quota 0 (passo B)
+
+**Perché non entra.** Il giocatore automatico passa la prima isola in poco più di una run su
+quattro: 27,2% e 27,7% nelle due letture (874 e 868 run su 1200 finiscono lì). Se la seconda e la
+terza isola fossero dure come la prima, vincerebbe una run su cinquanta (0,27³ = 2%). Per stare
+all'8% con questa prima isola, le altre due insieme vanno passate in tre run su dieci (8 / 27),
+cioè ciascuna in più di metà delle run: il doppio della prima. Oggi le passa al 54% e al 57%.
+«Seconda e terza isola non più facili della prima» e «run vinte dall'8%» non stanno insieme finché
+la prima isola resta questa, e la prima isola è anche la Scalata del giorno.
+
+**Le leve provate.** Una per volta, 1200 run (`semi=0`). La curva è quanto si vince in più che
+sulla prima isola, in punti; il margine della differenza è di 6–8 punti. I membri non hanno mai
+avuto PV o danni in più: i loro duelli sono la soglia del 90% sulle isole 2–3, che ha 2–5 punti di
+spazio.
+
+| Leva su miniboss e boss | Run vinte | Miniboss: isola 2 / 3 | Boss: isola 2 / 3 |
+|---|---|---|---|
+| nessuna (main) | 10,8% | +15,2 / +25,7 | +17,7 / +33,1 |
+| 10 PV per isola dopo la prima (10, poi 20) | 8,9% | +9,7 / +21,5 | +16,2 / +30,4 |
+| 20 PV per isola (20, poi 40) | 6,6% | +8,4 / +14,4 | +13,6 / +17,2 |
+| 10 danni a ogni attacco per isola (10, poi 20) | 5,9% | +3,6 / +13,2 | +10,6 / +18,1 |
+| 10 PV sulla seconda, 30 sulla terza | 8,3% | +9,7 / +20,3 | +16,2 / +25,2 |
+| 40 PV sulla terza | 7,7% | +15,2 / +10,4 | +17,7 / +20,7 |
+| 10 danni sulla terza | 8,8% | +15,2 / +14,4 | +17,7 / +27,5 |
+| **30 PV sulla terza (la scelta)** | **8,4%** | **+15,2 / +15,5** | **+17,7 / +22,9** |
+
+- Le leve che crescono a ogni isola costano troppo: la seconda isola ha molti più duelli della
+  terza, e ogni punto tolto lì toglie run vinte. Con 20 PV per isola la curva quasi si dimezza, ma
+  le run vinte scendono al 6,6%; coi danni al 5,9%.
+- Sulla terza isola sola, 40 PV la rendono più dura della seconda sui miniboss, ma le run vinte
+  vanno al 7,7%. 10 danni lasciano i boss della terza 27 punti sopra la prima.
+- 10 PV anche sulla seconda e 30 sulla terza danno la seconda più dura, ma la terza resta 10 punti
+  più facile della seconda, e le run vinte sono all'8,3%, a un passo dalla soglia.
+- **30 PV sulla terza** tiene le run vinte sopra l'8 in tutte e due le letture (8,4% e 8,9%) e
+  rende la terza isola dura come la seconda: sui miniboss +15,5 contro +15,2, sui boss +22,9
+  contro +17,7, dentro il margine. Le altre due che restano sopra l'8 (10 PV per isola, 10 danni
+  sulla terza) lasciano i boss della terza isola 10–14 punti più facili di quelli della seconda.
+
+**La Quota 0, prima e dopo.** Due letture per parte, sugli stessi semi (`semi=0` e `semi=1`). Le
+prime due isole sono duello per duello quelle di main: la leva tocca solo la terza.
+
+| | main, semi=0 | main, semi=1 | passo B, semi=0 | passo B, semi=1 |
+|---|---|---|---|---|
+| Run vinte | 10,8% (130) | 10,5% (126) | 8,4% (101) | 8,9% (107) |
+| Normali, isole 2–3 (almeno 90%) | 95,3% | 92,6% | 95,1% | 92,4% |
+| Miniboss (70–85%) | 67,3%, FUORI | 66,2%, FUORI | 66,1%, FUORI | 65,0%, FUORI |
+| Miniboss, isola 1 / 2 / 3 | 60,8 / 76,0 / 86,4 | 59,4 / 75,2 / 87,1 | 60,8 / 76,0 / 76,3 | 59,4 / 75,2 / 77,3 |
+| Boss (55–75%) | 66,0% | 66,7% | 64,1% | 65,8% |
+| Boss, isola 1 / 2 / 3 | 56,6 / 74,3 / 89,7 | 57,6 / 77,1 / 85,7 | 56,6 / 74,3 / 79,5 | 57,6 / 77,1 / 82,3 |
+| Curva dei miniboss, isola 2 / 3 | +15,2 / +25,7 | +15,8 / +27,7 | +15,2 / +15,5 | +15,8 / +17,9 |
+| Curva dei boss, isola 2 / 3 | +17,7 / +33,1 | +19,4 / +28,1 | +17,7 / +22,9 | +19,4 / +24,7 |
+| Mazzo vuoto (al più 10%) | 2 su 4049 | 4 su 4076 | 3 su 4016 | 4 su 4048 |
+| Maestria del compagno | 8,3 a run | 8,4 | 8,2 | 8,3 |
+| Un duello: normale / miniboss / boss | 20 / 19 / 92 ms | 19 / 18 / 98 ms | 21 / 21 / 108 ms | 20 / 20 / 107 ms |
+
+**Cosa cede, e di quanto.**
+
+- **L'obiettivo della curva.** Sulla seconda isola i miniboss si vincono 15–16 punti più che sulla
+  prima e i boss 18–19; sulla terza 15–18 e 23–25. Sono tutti oltre il margine, di 8–17 punti.
+  Rispetto a main la terza isola perde 10 punti di vantaggio sui miniboss e 3–10 sui boss.
+- **La banda dei miniboss resta FUORI**, 66,1% e 65,0%: un punto sotto main, 4–5 sotto il 70%. La
+  leva non può correggerla: due duelli coi miniboss su tre sono sulla prima isola (948 su 1450), e
+  lì si vincono al 60%.
+- **Le run vinte scendono di 1,6–2,4 punti**, all'8,4% e all'8,9%: dentro 8–12, con mezzo punto
+  di margine sulla lettura più bassa.
+- Le altre soglie tengono: normali delle isole 2–3 al 95,1% e al 92,4%, boss al 64,1% e al 65,8%,
+  mazzo vuoto allo 0,1%.
+
+**Dove sta.** `PV_PER_ISOLA` (`[0, 0, 30]`) in `numeri.ts`. `sfidante()` in `sfidanti.ts` dà a
+miniboss e boss il campo `pv` (assente dove è 0: sulle prime due isole lo sfidante è quello di
+prima, campo per campo), l'azzardo lo sposta di un'isola come il rinforzo, e `modificheSfidante` lo
+somma ai PV della Quota. Il duello lo legge come i PV delle Quote (`pvBasi`, `pvEvolute`), senza
+codice nuovo in `src/duello`. `runValida` vuole un intero positivo.
+
+### La scala delle Quote (passo B)
+
+| Quota | La regola (passo B) | Run vinte col passo A | Passo B, `semi=0` | Passo B, `semi=1` |
+|---|---|---|---|---|
+| 0 | — | 10,8% | 8,4% | 8,9% |
+| 1 | i veterani a 2 stelle | 6,6% | 7,4% | 8,3% |
+| 2 | i miniboss con 2 mana | 6,9% | 6,8% | 8,1% |
+| 3 | 1 fra 2 dopo i duelli normali | 4,4% | 6,2% | 6,9% |
+| 4 | un ninnolo a ogni boss | 2,4% | 4,8% | 5,3% |
+| 5 | il mercante costa la metà in più | 2,8% | 3,8% | 3,8% |
+| 6 | 10 PV ai miniboss | 0,5% | 3,0% | 3,2% |
+| 7 | due ninnoli al boss finale | 0,3% | 3,2% | 3,1% |
+| 8 | 10 PV anche ai boss | 0,3% | 2,1% | 2,1% |
+| 9 | 2 mana anche ai membri | 0,2% | 1,7% | 2,0% |
+| 10 | un miniboss in più su ogni isola | 0,2% | 1,2% | 1,1% |
+
+La colonna del passo A è main, con le sue regole e senza la curva: le Quote 0, 3–6 e 10 sono
+quelle del passo A (la 0 l'ho rimisurata, e dà gli stessi numeri), la 1, la 2 e le 7–9 le ho
+misurate adesso, una lettura. Il passo B è il codice di questo commit, 1200 run del giocatore
+semplice per Quota e per lettura.
+
+- **Scende a ogni Quota, e non sale mai oltre il rumore.** Sommando le due letture, 2400 run per
+  Quota, le run vinte sono 208, 188, 178, 157, 122, 90, 74, 75, 50, 44 e 27: ogni Quota vince meno
+  di quella prima, tranne la 7, che vale la 6 (una run in più). I passi vanno da 0,1 a 1,6 punti,
+  e quelli sotto il mezzo punto (la 2 e la 9 in una lettura, la 7 in tutte e due) sono dentro il
+  rumore, che fra due Quote vicine è di 1–2 punti. I due ninnoli del boss finale cambiano solo il
+  duello col boss della terza isola, che arriva in una run su venti: per il giocatore automatico
+  la 7 vale la 6.
+- **Nessun salto svuota le Quote dopo.** I passi più grandi sono dalla 3 alla 4 e dalla 4 alla 5
+  (1,3–1,6 punti), e alla 10 si vincono ancora 13–14 run su 1200.
+- **Il riferimento tiene** in tutte e due le letture: Quota 3 al 6,2 e al 6,9%, Quota 6 al 3,0 e
+  al 3,2%, Quota 10 all'1,2 e all'1,1% (il §9 vuole meno di una su 50, cioè sotto il 2%).
+- **Il resto, Quota per Quota** (`semi=0`): i miniboss scendono dal 66 al 52%, i boss dal 64 al
+  45% (alla 8 e alla 9). I normali delle isole 2–3 restano dal 90% in su fino alla 8, in tutte e
+  due le letture (alla 9 89,8% in una, alla 10 sono 40–50 duelli in tutto). Il mazzo vuoto resta
+  sotto lo 0,2%, il duello più lungo al 21°–23° turno (alla Quota 0 al 21°–22°). La Maestria del
+  compagno va da 8,2 punti a run alla Quota 0 a 6,2 alla 9 e 4,3 alla 10, dove le run finiscono
+  prima.
+
+**Come ci sono arrivato.** Prima ogni regola da sola sopra la Quota 0 (8,4%), poi cinque scale
+intere.
+
+| La regola da sola, sopra la Quota 0 | Run vinte |
+|---|---|
+| 2 mana a tutti gli sfidanti (la Quota 1 del passo A) | 5,3% |
+| 2 mana ai miniboss / ai boss / a miniboss e boss | 8,2% / 5,6% / 6,0% |
+| 10 PV a tutti (la 3 del passo A) | 5,2% |
+| 10 PV ai miniboss / ai boss / a miniboss e boss | 6,8% / 7,1% / 5,4% |
+| un miniboss in più su ogni isola (la 4 del passo A) | 5,8% |
+| i maestri al livello 3 | 4,3% |
+| i membri al livello 2 | 4,8% |
+| i veterani a 2 stelle / 1 fra 2 / il mercante | 7,4% / 8,5% / 7,3% |
+| un ninnolo a ogni boss / solo al boss finale | 8,1% / 9,0% |
+
+- La Quota 1 del passo A, da sola, toglieva un terzo delle run vinte: per questo la scala partiva
+  ripida. Il mana ai boss pesa quanto quello a tutti, quello ai miniboss quasi niente.
+- Le regole non si moltiplicano, si aggravano: il ninnolo dei boss da solo toglie il 4% delle run
+  vinte, dopo stelle, mana dei miniboss e offerte il 23%.
+
+| Scala (`semi=0`) | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| A: offerte, stelle, mercante, ninnolo, mana a tutti, due ninnoli, 10 PV a tutti, 20 PV, miniboss in più, maestri al 3 | 8,5 | 7,5 | 7,8 | 5,5 | 2,3 | 2,0 | 1,1 | 0,8 | 0,7 | 0,2 |
+| B: stelle, offerte, mercante, mana ai miniboss, ninnolo, PV ai miniboss, due ninnoli, mana ai boss, PV ai boss, maestri al 3 | 7,4 | 7,5 | 7,8 | 6,3 | 3,8 | 3,0 | 3,2 | 1,7 | 1,3 | 0,4 |
+| C: come la scelta fino alla 9; alla 10 il mana ai boss | 7,4 | 6,8 | 6,2 | 4,8 | 3,8 | 3,0 | 3,2 | 2,1 | 1,7 | 1,2 |
+| D: come la scelta fino alla 8; poi miniboss in più e maestri al 3 | | | | | | | | 2,1 | 1,2 | 0,2 |
+| F: come la scelta fino alla 8; poi miniboss in più e mana ai boss | | | | | | | | 2,1 | 1,2 | 0,8 |
+| **La scelta** | 7,4 | 6,8 | 6,2 | 4,8 | 3,8 | 3,0 | 3,2 | 2,1 | 1,7 | 1,2 |
+
+- **A** è l'ordine del passo A con le regole forti in fondo: crolla dalla 5 (mana a tutti).
+- **B** divide mana e PV per ruolo, ma le prime tre Quote non scendono e la 10, coi maestri al
+  livello 3, è allo 0,4%.
+- **C** e **la scelta** danno gli stessi numeri. Ho preso quella col miniboss in più alla 10
+  invece del mana ai boss: tiene una regola del §8.2 che C perdeva, e con lei la mappa a due
+  miniboss del passo A, che altrimenti resterebbe codice senza uso.
+- **D** e **F** mettono il miniboss in più alla 9: da solo lì toglie il 43% delle run vinte (dal
+  2,1 all'1,2%), e dopo i maestri al livello 3 la 10 va allo 0,2%, come nel passo A.
+
+**Il tempo.** Un duello, in media, a ogni Quota del passo B (`semi=0`, cinque misure insieme): i
+normali 19–26 ms, i miniboss 19–28 ms, i boss 98–141 ms. I boss sono al livello 3 a ogni Quota,
+come nella fase 5, e coi PV e i ninnoli delle Quote alte i loro duelli durano di più. Col passo A,
+dalla Quota 6, un duello normale costava 150–180 ms (223–247 ms nelle mie misure della 7–9, anche
+quelle cinque insieme) e la misura passava da 2 a 3,5 minuti; adesso ogni Quota si misura in
+1,5–3 minuti. A video conta quanto aspetti la mossa dello sfidante: una sonda del livello 3, fuori
+dal repo (sfidanti della prima isola contro il mazzo con cui comincia la run, 60 duelli per ruolo),
+dà 11–16 ms a mossa in media, 52–73 ms al 95° percentile e al più 171 ms, cioè 69–117 ms di
+pensiero in tutto il duello. **Nessuna Quota rende il gioco lento a video**, nemmeno nelle run del
+passo A, che dalla Quota 6 hanno tutti gli sfidanti al livello 3.
+
+### Le scelte fatte al posto tuo (passo B)
+
+- **La leva della curva sono i PV, non i danni**: a parità di run vinte i PV lasciano la curva dei
+  boss più bassa (sopra). Valgono per miniboss e boss, mai per i membri, e su tutte le forme delle
+  creature, come i PV delle Quote.
+- **Il nuovo ordine delle Quote** (§8.2): prima le regole che toccano la run (stelle, offerte,
+  mercante) e il mana dei miniboss, che pesano poco; poi ninnoli e PV, prima ai miniboss e poi ai
+  boss; il mana dei membri alla 9 e il miniboss in più alla 10. Ogni Quota aggiunge una regola agli
+  sfidanti o alla run, e nessuna tocca le tue regole fisse.
+- **Il livello 3 non c'è più**, né per tutti né per i soli maestri. I maestri al livello 3 da soli
+  tolgono metà delle run vinte, e messi alla 10 la portano allo 0,2–0,4% (scale B e D); tutti al
+  livello 3 ancora di più, e costano 150–180 ms a duello. Se lo vuoi in fondo, i maestri al
+  livello 3 alla 10 sono già misurati: 0,4% dopo la scala B, 0,2% dopo il miniboss in più (D).
+- **Tolti i 20 PV della Quota 8**: i PV in più sono 10, per ruolo.
+- **Il boss non ha mai 2 mana in più.** Al loro posto, alla 10, c'è il miniboss in più (sopra).
+  Per lo stesso motivo l'Alba resta fuori dai ninnoli dei boss: la lista è quella del passo A, e
+  i ninnoli si tirano come prima.
+- **Alla 10 il mana dei membri conta poco**: i duelli normali quasi spariscono (43 e 48 in 1200
+  run), e la 10 vince quanto la scala F alla 9 (1,2%). Lo lascio: la regola resta vera, e la 9 ne
+  ha bisogno.
+- **Le run del passo A tengono le loro regole.** Una run nata dalla Quota 1 in su porta con sé
+  l'ordine delle Quote (`ordineQuote: 2`, `ORDINE_QUOTE` in `quote.ts`); una run senza, nata col
+  passo A, si legge e si finisce con le regole di allora (`regoleDellaQuota(q, 1)`), livello 3
+  compreso. Alla Quota 0 i due ordini sono uguali e il campo non c'è. Una sonda fuori dal repo ha
+  preso run nuove e run a metà (giocate dal giocatore automatico di main, ferme a ogni passo) dalla
+  Quota 0 alla 10, salvate da main: valide tutte, 220 run nuove e 293 a metà. Senza l'ordine nella
+  run se ne scartavano molte: tutte quelle dalla Quota 4 alla 9, nuove e a metà, e 60 su 113 a metà
+  dalla 1 alla 3.
+- **Una run della Quota 0 salvata prima** resta valida e non cambia fino alla terza isola. Il duello
+  in corso tiene le modifiche con cui è cominciato; i miniboss e i boss della terza isola che
+  incontra dopo hanno i 30 PV. Non tiene i suoi numeri di nascita, quindi.
+- **Le frasi delle Quote** (`QUOTE`) sono quelle del nuovo ordine: una run del passo A che lo
+  schermo mostra con la frase della sua Quota leggerà la regola nuova, non la sua.
+
+### Le misure del passo B
+
+- **I test.** Su main erano 782; adesso 786, in 27 s. Cambiano `scalata-quote.test.ts` (da 18 a
+  21: le dieci regole Quota per Quota nel nuovo ordine, i PV della terza isola alla Quota 0, le run
+  nate col passo A) e `scalata-run.test.ts` (uno in più, i PV dell'isola sugli sfidanti). Nessuna
+  soglia allentata, nessun `.skip`. `tsc` è pulito, e anche la build.
+- **L'impronta della Quota 0 in `scalata-quote.test.ts` è cambiata, apposta.** Fissa quattro run
+  della Quota 0 giocate per intero, e i PV della terza isola cambiano la Scalata della Quota 0: le
+  prime due isole restano duello per duello quelle di main, dalla terza no. L'hash passa da
+  `ddf85330…` a `d0e21ac4…`, e la run 24, che vinceva, adesso perde al primo duello della terza
+  isola, col miniboss. Il commento del test lo dice.
+- **I test mordono.** Ho tolto o cambiato a turno, a mano, 11 comportamenti del passo B: il mana ai
+  boss, i PV ai membri, i PV dell'isola ignorati, i PV dell'isola anche ai membri, il controllo dei
+  PV dell'isola nel salvataggio, il miniboss in più alla 9, le run senza ordine lette col nuovo,
+  l'ordine non scritto nella run nuova, il livello del passo A non applicato, il passo A senza
+  livello 3, l'ordine non controllato nel salvataggio. Ogni volta almeno un test è diventato rosso,
+  e il codice è tornato com'era; il giro di controllo, senza cambiare niente, è verde.
+- **Le impronte** danno gli hash di main, e la guardia del registro (`scalata-duello.test.ts`) è
+  verde con lo stesso hash: il duello senza modifiche non cambia, e `src/duello` nemmeno.
+  - `impronta.mjs`: 200 duelli `9d1dad2c…`/`dfee2064…`, 1000 `aa1a04fc…`/`3e7ca38f…`.
+  - `impronta-rev3.mjs`: 300 duelli seme 424242 `6be1dbd3…`/`14100352…`; 1000 seme 31337
+    `ae531d4c…`/`b54f8952…`; 40 al livello 3 pieno seme 99 `ef270eeb…`/`a631b7a9…`.
+- **`git diff`.** Contro il punto da cui è partito il ramo (cfdb0ac), `src/dati`, `src/motore`,
+  `src/duello`, `src/schermi` e `src/avventura` sono vuoti. Contro main di adesso `src/dati`,
+  `src/motore` e `src/duello` sono vuoti; `src/schermi` e `src/avventura` no, ma solo perché main è
+  andato avanti col passo C e con la fase 7, che questo ramo non ha. Lo schermo legge le frasi
+  delle Quote da `QUOTE`, che resta un elenco di frasi: il nuovo ordine arriva a video da solo.
+- **La Quota 0 del codice finale** stampa, sulle due letture, le stesse righe della prova con la
+  leva scelta (sopra), numero per numero; cambiano solo i tempi.
+- **Le Quote** sono 1200 run del giocatore semplice per Quota e per lettura (`semplice 240
+  quota=<n> semi=<0|1>`), cinque misure insieme, quindi i tempi sono un po' più alti di quelli da
+  sole (la Quota 0 da sola, due insieme: 13 ms un duello normale, 67–69 ms uno col boss).
+
 ### Cosa resta aperto
 
-- **La taratura delle Quote, col passo B.** La Quota 10 tiene, ma la scala è ripida: 10,8% di run
-  vinte alla 0, 4,4% alla 3, 2,4% alla 4, 0,5% alla 6. Le due leve più forti sono la 4 (la prima
-  isola comincia col miniboss, e ne ha due) e la 6 (il livello 3 anche per i maestri). Per
-  esempio, il secondo miniboss solo dalla seconda isola, o il livello 3 solo per i membri. Non le
-  ho toccate: il passo chiedeva di misurare, non di tarare.
-- **La curva degli sfidanti**, dalla fase 5. Le Quote non la raddrizzano, perché valgono uguali
-  su tutte le isole. Servirebbe una regola per isola, che il §8.2 non ha.
-- **Il miniboss oltre il sesto** (`mazzoDiverso`) resta senza uso: dalla Quota 4 i sei maestri
+- **Le Quote, dopo il passo B.** La scala scende dall'8,4–8,9% della Quota 0 all'1,1–1,2% della
+  10 (passo B, sopra). Restano due regole deboli per il giocatore automatico: la 7 (due ninnoli al
+  boss finale) vale la 6, e alla 10 il mana dei membri della 9 conta poco, perché i duelli normali
+  quasi spariscono. Il livello 3 è fuori; se lo vuoi in fondo, le misure sono in «Le scelte fatte
+  al posto tuo (passo B)».
+- **La curva degli sfidanti**, dalla fase 5. Col passo B la terza isola è dura come la seconda,
+  non come la prima: tutte e due restano 15–25 punti più facili della prima, e i miniboss restano
+  4–5 punti sotto la banda. Raddrizzarla davvero con le run vinte dall'8% chiede una prima isola
+  più facile: passata in quattro run su dieci (0,43³ = 8%) invece che in meno di tre. Porterebbe
+  anche i miniboss nella banda, perché due su tre sono lì. Ma la prima isola è anche la Scalata del
+  giorno, e il §8.1 vuole che lì gli sfidanti giochino come nell'avventura: è una decisione tua.
+  Servirebbe anche una leva nuova nel duello, perché i PV delle Quote si aggiungono soltanto.
+- **Il miniboss oltre il sesto** (`mazzoDiverso`) resta senza uso: alla Quota 10 i sei maestri
   sono già tutti sulla mappa, quindi il patto non esce. Se vuoi il patto anche lì, con un maestro
   che torna col mazzo diverso, è una condizione sola in `sorpresaACaso`.
-- **Le soglie della Maestria.** Alla Quota 0 il compagno prende 8,3 punti a run: la cromatica
-  arriva alla 36ª run con lo stesso compagno. Alle Quote alte ne prende meno (2,1 alla 10), perché
-  le run finiscono prima. Il messaggio del commit della Maestria dice ancora «una ventina» di run:
-  il numero misurato è questo, e il commento di `SOGLIE_MAESTRIA` lo dice. Se 36 run sono troppe,
-  si abbassano le soglie.
+- **Le soglie della Maestria.** Alla Quota 0 il compagno prende 8,2–8,3 punti a run: la cromatica
+  arriva alla 37ª run con lo stesso compagno. Alle Quote alte ne prende meno (3,9–4,3 alla 10),
+  perché le run finiscono prima. Il messaggio del commit della Maestria dice ancora «una ventina»
+  di run: il numero misurato è questo, e il commento di `SOGLIE_MAESTRIA` lo dice. Se 37 run sono
+  troppe, si abbassano le soglie.
 - **La Scalata del giorno.**
   - Il premio della prima vittoria (50 Conchiglie) è da tarare con il resto dell'economia.
   - Il giorno viene dall'orologio di chi gioca, come per le sfide del giorno: chi lo sposta in

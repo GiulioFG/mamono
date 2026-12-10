@@ -25,7 +25,7 @@ import {
   QUOTA_MASSIMA,
   RIGHE_PER_ISOLA,
 } from "./numeri.ts";
-import { modificheSfidante, ninnoliDeiBoss, regoleDellaQuota } from "./quote.ts";
+import { modificheSfidante, ninnoliDeiBoss, ORDINE_QUOTE, regoleDellaQuota, type RegoleQuota } from "./quote.ts";
 import { BOSS, MEMBRI, ordiniDellaRun, sfidante, type Ordini, type Ruolo, type Sfidante } from "./sfidanti.ts";
 
 /**
@@ -129,6 +129,12 @@ export interface Run extends ConSeme {
    * fino alla fine. La Quota 0 è la Scalata della fase 5; una run salvata allora ha già 0.
    */
   quota: number;
+  /**
+   * L'ordine delle Quote con cui è nata la run (`ORDINE_QUOTE`, passo B della fase 6), dalla Quota
+   * 1 in su. Assente alla Quota 0, dove gli ordini sono uguali, e nelle run nate col passo A, che
+   * finiscono con le regole di allora (`regoleDi`).
+   */
+  ordineQuote?: number;
   /** Le carte della tua collezione all'inizio della run: da qui vengono le offerte di carte. */
   album: string[];
   compagno: string;
@@ -153,8 +159,8 @@ export interface Run extends ConSeme {
   /** L'azzardo della sorpresa: il prossimo sfidante ha il rinforzo di un'isola in più. */
   azzardo?: true;
   /**
-   * Dalla Quota 7: i ninnoli del boss di ogni isola, decisi all'inizio (`ninnoliDeiBoss` in
-   * `quote.ts`). Assente sotto la Quota 7, come in ogni run della fase 5.
+   * Dalla Quota 4 (dalla 7 per una run nata col passo A): i ninnoli del boss di ogni isola, decisi
+   * all'inizio (`ninnoliDeiBoss` in `quote.ts`). Assente sotto, come in ogni run della fase 5.
    */
   ninnoliDeiBoss?: string[][];
   fase: Fase;
@@ -201,10 +207,11 @@ function copia(r: Run): Run {
 /**
  * Una run nuova col compagno `compagno` (una base di `album`), dal seme `seme`, alla Quota `quota`
  * (0 se non si dice: la Scalata della fase 5). Il caso della run fa nell'ordine: il mazzo del
- * compagno, la mappa, l'ordine di boss, miniboss e membri e, dalla Quota 7, i ninnoli dei boss.
- * Alla Quota 0 è la run di prima, dallo stesso seme; dalla Quota 4 cambia la mappa, quindi da lì
- * in poi lo stesso seme non dà più la stessa run che dà alla Quota 0. Lancia per una Quota che non
- * c'è (`regoleDellaQuota`).
+ * compagno, la mappa, l'ordine di boss, miniboss e membri e, dalla Quota 4, i ninnoli dei boss.
+ * Alla Quota 0 è la run di prima, dallo stesso seme. Dalla Quota 4 i ninnoli dei boss consumano il
+ * caso e alla 10 cambia la mappa: lo stesso seme dà la stessa mappa e gli stessi ordini della
+ * Quota 0 fino alla 9, ma il caso che viene dopo (duelli, offerte, sorprese) solo fino alla 3.
+ * Lancia per una Quota che non c'è (`regoleDellaQuota`).
  */
 export function nuovaRun(album: readonly string[], compagno: string, seme: number, quota = 0): Run {
   const regole = regoleDellaQuota(quota);
@@ -217,6 +224,7 @@ export function nuovaRun(album: readonly string[], compagno: string, seme: numbe
     versione: VERSIONE_RUN,
     seme: caso.seme,
     quota,
+    ...(quota ? { ordineQuote: ORDINE_QUOTE } : {}),
     album: [...album],
     compagno,
     baseCercata: compagno,
@@ -344,8 +352,9 @@ export function scegliTappa(r0: Run, k: number): Run {
 /**
  * Lo sfidante del prossimo duello col ruolo `ruolo`, preso dagli ordini della run, col rinforzo
  * dell'isola (più uno con l'azzardo, che si consuma qui). Il miniboss oltre il sesto torna col
- * mazzo diverso, che sceglie il caso della run. Poi la Quota: dalla 6 tutti al livello 3, dalla 7
- * il boss coi suoi ninnoli.
+ * mazzo diverso, che sceglie il caso della run. Poi la Quota: dalla 4 il boss coi suoi ninnoli.
+ * Il livello è quello dell'avventura a ogni Quota: il livello 3 per tutti dalla Quota 6 era del
+ * passo A, e il passo B l'ha tolto (brief §17); resta per le run nate allora (`regoleDi`).
  */
 function prossimoSfidante(r: Run, ruolo: Ruolo): Sfidante {
   const gradino = r.dove.isola + (r.azzardo ? 1 : 0);
@@ -360,23 +369,32 @@ function prossimoSfidante(r: Run, ruolo: Ruolo): Sfidante {
     const id = r.ordini.miniboss[n % r.ordini.miniboss.length];
     sf = sfidante(id, "miniboss", gradino, n >= r.ordini.miniboss.length ? r : undefined);
   } else sf = sfidante(r.ordini.membri[r.membriIncontrati++ % r.ordini.membri.length], "membro", gradino);
-  const livello = regoleDellaQuota(r.quota).livelloSfidanti;
+  const livello = regoleDi(r).livelloSfidanti;
   if (livello) sf.livello = livello;
   return sf;
 }
 
 /**
- * Il duello con `sf`: il tuo mazzo con le tue modifiche, il suo con quelle della Quota
- * (`modificheSfidante`: vuote alla Quota 0, come nella fase 5). Il seme esce dal caso della run, o
- * da quello dei duelli nella Scalata del giorno (`dadoDuelli`). La preparazione la fanno, come
- * nell'avventura, chi gioca e l'IA dello sfidante (`preparaIA` al suo livello).
+ * Le regole della Quota di `r`, nell'ordine con cui è nata: quello di adesso, o quello del passo A
+ * per una run nata allora, che non ha `ordineQuote` (alla Quota 0 sono gli stessi).
+ */
+function regoleDi(r: Pick<Run, "quota" | "ordineQuote">): RegoleQuota {
+  return regoleDellaQuota(r.quota, r.ordineQuote ?? 1);
+}
+
+/**
+ * Il duello con `sf`: il tuo mazzo con le tue modifiche, il suo con quelle della Quota e della sua
+ * isola (`modificheSfidante`: alla Quota 0 vuote, come nella fase 5, tranne i PV di miniboss e boss
+ * della terza isola, `PV_PER_ISOLA`). Il seme esce dal caso della run, o da quello dei duelli nella
+ * Scalata del giorno (`dadoDuelli`). La preparazione la fanno, come nell'avventura, chi gioca e
+ * l'IA dello sfidante (`preparaIA` al suo livello).
  */
 function duelloCon(r: Run, sf: Sfidante): StatoDuello {
   return nuovoDuello({
     seme: Math.floor(casuale(r.dadoDuelli ?? r) * 2 ** 31),
     mazzi: [[...r.mazzo], [...sf.mazzo]],
     nomi: ["Tu", sf.nome],
-    modifiche: [modificheDi(r), modificheSfidante(sf, regoleDellaQuota(r.quota))],
+    modifiche: [modificheDi(r), modificheSfidante(sf, regoleDi(r))],
   });
 }
 
@@ -440,7 +458,7 @@ export function chiudiDuello(r0: Run): Run {
   }
   if (esito === "perso") return finisci(r, false);
   r.perle += perle;
-  r.stelle = aggiungiStelle(r.stelle, stelle, regoleDellaQuota(r.quota).stelleMassime);
+  r.stelle = aggiungiStelle(r.stelle, stelle, regoleDi(r).stelleMassime);
   if (sf.ruolo === "boss" && r.dove.isola === r.isole.length - 1) return finisci(r, true);
   r.fase = { f: "offerte", offerte: offerteDopo(r, sf.ruolo) };
   return r;
@@ -514,7 +532,7 @@ function offerta(r: Run, g: Genere, meglio: boolean, gia: Set<string>): Offerta 
  * - dopo un duello normale una carta, un potenziamento e la terza a caso fra le due, e nessun
  *   ninnolo: decisione E3 del 10/12/2026 (brief §16). Con un ninnolo comune a ogni duello normale
  *   il giocatore automatico arrivava alla terza isola con otto ninnoli, e la terza isola era la più
- *   facile; i ninnoli adesso vengono da miniboss, boss, mercante e sorprese. Dalla Quota 2 le
+ *   facile; i ninnoli adesso vengono da miniboss, boss, mercante e sorprese. Dalla Quota 3 le
  *   offerte sono `offerteDopoDuello` (2: la carta e il potenziamento, senza la terza, che quindi
  *   non consuma il caso);
  * - dopo il miniboss carte o ninnoli migliori (carte non comuni e rare, ninnoli rari);
@@ -523,7 +541,7 @@ function offerta(r: Run, g: Genere, meglio: boolean, gia: Set<string>): Offerta 
  * perle del ripiego compaiono una volta sola, e la scelta ha meno di tre offerte.
  */
 function offerteDopo(r: Run, ruolo: Ruolo): Offerta[] {
-  const dopoUnDuello = regoleDellaQuota(r.quota).offerteDopoDuello;
+  const dopoUnDuello = regoleDi(r).offerteDopoDuello;
   const generi: Genere[] =
     ruolo === "boss"
       ? Array.from({ length: OFFERTE_PER_SCELTA }, () => "ninnolo")
@@ -588,7 +606,8 @@ export function scegliOfferta(r0: Run, k: number, esce?: string): Run {
 /**
  * Il prezzo di una merce in perle (`PREZZI_MERCANTE`) alla Quota `quota`: dalla 5 la metà in più,
  * arrotondato per eccesso a 5 perle (`RINCARO_MERCANTE`). I prezzi di `PREZZI_MERCANTE` sono già
- * multipli di 5, quindi sotto la Quota 5 restano quelli.
+ * multipli di 5, quindi sotto la Quota 5 restano quelli. Il mercante è la Quota 5 in tutti e due
+ * gli ordini delle Quote (`ORDINE_QUOTE`), quindi il prezzo non chiede con quale è nata la run.
  */
 export function prezzo(o: Merce["offerta"], quota = 0): number {
   const pieno =
@@ -658,7 +677,7 @@ export function esciDalMercante(r0: Run): Run {
 /**
  * Quanti miniboss la run incontrerà ancora sulla mappa da dove sei, al più: quelli delle isole dopo
  * questa e quelli di questa ancora davanti. Ogni percorso ne incontra lo stesso numero per isola
- * (`problemaIsola`: uno, due dalla Quota 4), quindi il più lungo dei percorsi da qui dice quanti.
+ * (`problemaIsola`: uno, due alla Quota 10), quindi il più lungo dei percorsi da qui dice quanti.
  * Fino alla fase 5 era un sì o un no per isola, perché il miniboss era uno: il conto è lo stesso.
  */
 function minibossAvanti(r: Run): number {
@@ -676,7 +695,7 @@ function minibossAvanti(r: Run): number {
  * La sorpresa della tappa, fra quelle che si possono offrire adesso: il patto se c'è un ninnolo da
  * dare (un raro, se ne restano) e se un miniboss in più non costringe a ripeterne uno (i tre della
  * mappa, quelli già fatti e il patto non superano i sei maestri); il baratto se hai almeno un
- * ninnolo, comune o raro, e resta un raro che non hai; l'azzardo sempre. Dalla Quota 4 i miniboss
+ * ninnolo, comune o raro, e resta un raro che non hai; l'azzardo sempre. Alla Quota 10 i miniboss
  * della mappa sono sei, quindi il patto non esce più: il settimo sarebbe una ripetizione (D1).
  *
  * Il baratto voleva un ninnolo comune: con E3 i comuni non arrivano più dopo i duelli normali, e
@@ -807,7 +826,9 @@ function sonoNinnoli(v: unknown): v is string[] {
 
 /**
  * Uno sfidante salvato con la run: uno dell'avventura, con un mazzo che si può giocare e, se ne
- * ha, ninnoli che esistono (quelli del boss dalla Quota 7).
+ * ha, ninnoli che esistono (quelli del boss dalla Quota 4) e PV dell'isola interi e positivi
+ * (miniboss e boss della terza isola, `PV_PER_ISOLA`). Uno sfidante salvato prima del passo B della
+ * fase 6 non ha PV e resta valido.
  */
 function sfidanteValido(sf: Partial<Sfidante> | undefined): boolean {
   return (
@@ -821,15 +842,16 @@ function sfidanteValido(sf: Partial<Sfidante> | undefined): boolean {
     sonoCarte(sf.mazzo) &&
     problemiMazzo(sf.mazzo).length === 0 &&
     naturale(sf.rinforzo) &&
-    (sf.ninnoli === undefined || sonoNinnoli(sf.ninnoli))
+    (sf.ninnoli === undefined || sonoNinnoli(sf.ninnoli)) &&
+    (sf.pv === undefined || (naturale(sf.pv) && sf.pv > 0))
   );
 }
 
 /**
- * I ninnoli dei boss come li dà `ninnoliDeiBoss` alla Quota della run: assenti sotto la Quota 7, e
- * dalla 7 uno per boss (due per l'ultimo dalla 10), presi da `NINNOLI_DEI_BOSS` senza ripeterne.
+ * I ninnoli dei boss come li dà `ninnoliDeiBoss` alla Quota della run: assenti sotto la Quota 4, e
+ * dalla 4 uno per boss (due per l'ultimo dalla 7), presi da `NINNOLI_DEI_BOSS` senza ripeterne.
  */
-function ninnoliDeiBossValidi(r: Run, regole: ReturnType<typeof regoleDellaQuota>): boolean {
+function ninnoliDeiBossValidi(r: Run, regole: RegoleQuota): boolean {
   const v = r.ninnoliDeiBoss as unknown;
   if (!regole.ninnoliDelBoss && !regole.ninnoliDelBossFinale) return v === undefined;
   if (!Array.isArray(v) || v.length !== r.isole.length) return false;
@@ -1014,7 +1036,8 @@ function problemaRun(x: unknown): string | null {
   if (r.versione !== VERSIONE_RUN) return "versione";
   if (!Number.isFinite(r.seme) || !naturale(r.perle)) return "numeri";
   if (!naturale(r.quota) || r.quota > QUOTA_MASSIMA) return "quota";
-  const regole = regoleDellaQuota(r.quota);
+  if (r.ordineQuote !== undefined && (r.ordineQuote !== ORDINE_QUOTE || !r.quota)) return "quota";
+  const regole = regoleDi(r);
   if (!sonoCarte(r.album) || !sonoCarte(r.mazzo) || problemiMazzo(r.mazzo).length) return "mazzo";
   if (typeof r.compagno !== "string" || !r.mazzo.includes(r.compagno) || !eBase(r.compagno)) return "compagno";
   if (typeof r.baseCercata !== "string" || !r.mazzo.includes(r.baseCercata) || !eBase(r.baseCercata)) return "base cercata";

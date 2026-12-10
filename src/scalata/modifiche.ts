@@ -97,7 +97,7 @@ export function stelleDelDuello(registro: readonly Voce[], lato: Lato = 0): Reco
 
 /**
  * Le stelle di prima più quelle nuove, al più `massimo` per carta: `STELLE_MASSIME`, o meno dalla
- * Quota 9 (`quote.ts`). Una tabella nuova.
+ * Quota 1 (`quote.ts`). Una tabella nuova.
  */
 export function aggiungiStelle(prima: Record<string, number>, nuove: Record<string, number>, massimo = STELLE_MASSIME): Record<string, number> {
   const dopo = { ...prima };

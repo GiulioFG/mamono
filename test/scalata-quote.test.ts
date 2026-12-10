@@ -5,11 +5,11 @@ import { problemiMazzo } from "../src/carte/mazzi.ts";
 import { preparaIA } from "../src/duello/ia.ts";
 import type { StatoDuello, Voce } from "../src/duello/regole.ts";
 import { duelliDellIsola, minibossDellIsola, problemaIsola, type TipoTappa } from "../src/scalata/mappa.ts";
-import { aggiungiStelle } from "../src/scalata/modifiche.ts";
+import { aggiungiStelle, modificheDi } from "../src/scalata/modifiche.ts";
 import { basiDellAlbum } from "../src/scalata/mazzo.ts";
 import { ninnolo } from "../src/scalata/ninnoli.ts";
-import { DUELLI_PER_RUN, ISOLE, NINNOLI_DEI_BOSS, PREZZI_MERCANTE, QUOTA_MASSIMA, STELLE_MASSIME } from "../src/scalata/numeri.ts";
-import { modificheSfidante, QUOTE, quotaApertaDopo, regoleDellaQuota, type RegoleQuota } from "../src/scalata/quote.ts";
+import { DUELLI_PER_RUN, ISOLE, NINNOLI_DEI_BOSS, PREZZI_MERCANTE, PV_PER_ISOLA, QUOTA_MASSIMA, STELLE_MASSIME } from "../src/scalata/numeri.ts";
+import { modificheSfidante, ORDINE_QUOTE, QUOTE, quotaApertaDopo, regoleDellaQuota, type RegoleQuota } from "../src/scalata/quote.ts";
 import {
   aggiornaDuello,
   chiudiDuello,
@@ -26,15 +26,17 @@ import {
   type Run,
   type Sorpresa,
 } from "../src/scalata/run.ts";
+import type { Ruolo } from "../src/scalata/sfidanti.ts";
 import { iniziaScalata, riscuotiScalata } from "../src/scalata/scalata.ts";
 import { ALBUM_INIZIALE, esitoImposto } from "./scalata-aiuto.ts";
 import { BRAVO, giocaRun, SEMPLICE } from "./scalata-giocatori.ts";
 
 /**
- * Le Quote della Scalata (brief §8.2, fase 6 passo A): le dieci regole una per una, che si sommano,
- * che la Quota 0 resta la Scalata della fase 5 (anche giocata davvero, contro un'impronta presa su
- * main), come si aprono, e che una run alla Quota 10 si gioca fino in fondo. I duelli hanno quasi
- * tutti l'esito imposto (`esitoImposto`), come in `scalata-run.test.ts`.
+ * Le Quote della Scalata (brief §8.2, fase 6): le dieci regole una per una, nell'ordine del passo
+ * B, che si sommano; che la Quota 0 resta la Scalata della fase 5 con la curva degli sfidanti del
+ * passo B (anche giocata davvero, contro un'impronta); come si aprono; e che una run alla Quota 10
+ * si gioca fino in fondo. I duelli hanno quasi tutti l'esito imposto (`esitoImposto`), come in
+ * `scalata-run.test.ts`.
  */
 
 /** Una run alla Quota `q` dal seme `seme`, col compagno Favillo e l'album dei tre mazzi iniziali. */
@@ -75,46 +77,70 @@ const alDuelloCol = (r: Run, ruolo: "membro" | "miniboss" | "boss") => avanza(r,
 /** Lo stato del duello in corso. */
 const duello = (r: Run): StatoDuello => fase(r, "duello").stato;
 
+/**
+ * Le regole in fila, coi campi per ruolo aperti («manaSfidanti.miniboss») e il livello come numero
+ * (0 = quello di ogni sfidante): per confrontarle una a una.
+ */
+function inFila(r: RegoleQuota): Record<string, number> {
+  const fila: Record<string, number> = {};
+  for (const [k, v] of Object.entries(r)) {
+    if (v === null || typeof v === "number") fila[k] = v ?? 0;
+    else for (const [ruolo, x] of Object.entries(v as Record<Ruolo, number>)) fila[`${k}.${ruolo}`] = x;
+  }
+  return fila;
+}
+
+/**
+ * I PV in più del lato dello sfidante sul tavolo, a campo girato (attiva e panchina), e quelli del
+ * tuo lato: il campo si gira quando sono pronti tutti e due.
+ */
+function pvSulTavolo(r: Run): { suoi: number[]; tuoi: number[] } {
+  const s = preparaIA(preparaIA(duello(r), 0, 1), 1, 1);
+  const pv = (lato: 0 | 1) => [s.giocatori[lato].attiva!, ...s.giocatori[lato].panchina].map((ig) => ig.pvInPiu ?? 0);
+  return { suoi: pv(1), tuoi: pv(0) };
+}
+
 describe("le regole delle Quote", () => {
   it("la Quota 0 è la Scalata della fase 5, e ogni Quota tiene le regole di prima e ne aggiunge una", () => {
     expect(regoleDellaQuota(0)).toEqual({
-      manaSfidanti: 0,
-      offerteDopoDuello: 3,
-      pvSfidanti: 0,
-      minibossPerIsola: 1,
-      rincaro: 1,
-      livelloSfidanti: null,
-      ninnoliDelBoss: 0,
-      ninnoliDelBossFinale: 0,
       stelleMassime: STELLE_MASSIME,
+      manaSfidanti: { membro: 0, miniboss: 0, boss: 0 },
+      offerteDopoDuello: 3,
+      ninnoliDelBoss: 0,
+      rincaro: 1,
+      pvSfidanti: { membro: 0, miniboss: 0, boss: 0 },
+      ninnoliDelBossFinale: 0,
+      minibossPerIsola: 1,
+      livelloSfidanti: null,
     });
-    // Quello che ogni Quota cambia rispetto a quella prima: una regola sola, quella del brief.
-    const cambia: Record<number, Array<keyof RegoleQuota>> = {
-      1: ["manaSfidanti"],
-      2: ["offerteDopoDuello"],
-      3: ["pvSfidanti"],
-      4: ["minibossPerIsola"],
+    // L'ordine del passo A, per le sue run, alla Quota 0 è lo stesso.
+    expect(regoleDellaQuota(0, 1)).toEqual(regoleDellaQuota(0));
+    // Quello che ogni Quota cambia rispetto a quella prima: una regola sola, quella del §8.2 col
+    // passo B (mana e PV per ruolo: il boss non ha mai mana in più, i membri mai PV).
+    const cambia: Record<number, string[]> = {
+      1: ["stelleMassime"],
+      2: ["manaSfidanti.miniboss"],
+      3: ["offerteDopoDuello"],
+      4: ["ninnoliDelBoss", "ninnoliDelBossFinale"],
       5: ["rincaro"],
-      6: ["livelloSfidanti"],
-      7: ["ninnoliDelBoss", "ninnoliDelBossFinale"],
-      8: ["pvSfidanti"],
-      9: ["stelleMassime"],
-      10: ["ninnoliDelBossFinale"],
+      6: ["pvSfidanti.miniboss"],
+      7: ["ninnoliDelBossFinale"],
+      8: ["pvSfidanti.boss"],
+      9: ["manaSfidanti.membro"],
+      10: ["minibossPerIsola"],
     };
+    // Mai più facile: le regole si sommano. Stelle e offerte possono solo scendere, il resto salire.
+    const scendono = ["stelleMassime", "offerteDopoDuello"];
     for (let q = 1; q <= QUOTA_MASSIMA; q++) {
-      const prima = regoleDellaQuota(q - 1);
-      const dopo = regoleDellaQuota(q);
-      const diverse = (Object.keys(dopo) as Array<keyof RegoleQuota>).filter((k) => dopo[k] !== prima[k]);
+      const prima = inFila(regoleDellaQuota(q - 1));
+      const dopo = inFila(regoleDellaQuota(q));
+      expect(Object.keys(dopo)).toEqual(Object.keys(prima));
+      const diverse = Object.keys(dopo).filter((k) => dopo[k] !== prima[k]);
       expect(diverse, `Quota ${q}`).toEqual(cambia[q]);
-      // Mai più facile: le regole si sommano.
-      expect(dopo.manaSfidanti).toBeGreaterThanOrEqual(prima.manaSfidanti);
-      expect(dopo.offerteDopoDuello).toBeLessThanOrEqual(prima.offerteDopoDuello);
-      expect(dopo.pvSfidanti).toBeGreaterThanOrEqual(prima.pvSfidanti);
-      expect(dopo.minibossPerIsola).toBeGreaterThanOrEqual(prima.minibossPerIsola);
-      expect(dopo.rincaro).toBeGreaterThanOrEqual(prima.rincaro);
-      expect(dopo.livelloSfidanti ?? 0).toBeGreaterThanOrEqual(prima.livelloSfidanti ?? 0);
-      expect(dopo.ninnoliDelBossFinale).toBeGreaterThanOrEqual(prima.ninnoliDelBossFinale);
-      expect(dopo.stelleMassime).toBeLessThanOrEqual(prima.stelleMassime);
+      for (const k of diverse) {
+        if (scendono.includes(k)) expect(dopo[k], `Quota ${q}, ${k}`).toBeLessThan(prima[k]);
+        else expect(dopo[k], `Quota ${q}, ${k}`).toBeGreaterThan(prima[k]);
+      }
     }
     expect(QUOTE).toHaveLength(QUOTA_MASSIMA + 1);
     expect(new Set(QUOTE).size).toBe(QUOTE.length);
@@ -138,23 +164,27 @@ describe("le regole delle Quote", () => {
   });
 });
 
-describe("la Quota 0 è la Scalata della fase 5", () => {
+describe("la Quota 0 è la Scalata della fase 5, con la curva degli sfidanti", () => {
   /**
    * L'impronta di quattro run giocate davvero dai giocatori automatici alla Quota 0 (diario, fine,
-   * mazzo, ninnoli, stelle e perle), presa su main (80177cb, la fase 5 finita) con lo stesso codice
-   * dei giocatori: le run 15, 18, 21 e 24 delle misure, una persa all'ottavo duello e tre vinte, 36
-   * duelli in tutto, col livello 3 al limite di nodi dei test. Le Quote cambiano la run solo da
-   * `regoleDellaQuota`, e alla Quota 0 nessuna regola cambia: run e duelli devono restare quelli di
-   * prima, voce per voce. Circa mezzo secondo.
+   * mazzo, ninnoli, stelle e perle), col livello 3 al limite di nodi dei test: le run 15, 18, 21 e
+   * 24 delle misure. Le Quote cambiano la run solo da `regoleDellaQuota`, e alla Quota 0 nessuna
+   * regola cambia: run e duelli devono restare questi, voce per voce. Circa mezzo secondo.
+   *
+   * Presa la prima volta su main (80177cb, la fase 5 finita): una run persa all'ottavo duello e tre
+   * vinte, 36 duelli. Rifatta nel passo B della fase 6, che alla Quota 0 dà a miniboss e boss della
+   * terza isola i PV di `PV_PER_ISOLA`: le prime due isole di tutte e quattro le run restano duello
+   * per duello quelle di main, e dalla terza cambiano; la run 24 adesso perde al primo duello della
+   * terza isola, col miniboss (brief §17, passo B).
    *
    * QUANDO SI AGGIORNA: come l'impronta del duello in `scalata-duello.test.ts`, solo quando cambi DI
    * PROPOSITO la Scalata della Quota 0 o il duello (allora la run cambia per forza), scrivendolo nel
    * brief nello stesso commit. Mai per far tornare verde un lavoro delle Quote, del diario, della
    * Maestria o della Scalata del giorno: alla Quota 0 nessuno di loro deve cambiare una run.
    */
-  const IMPRONTA = "ddf853309aba57f89eb798dee64c92d15d2daaf60c293cf34e6456f1790b8e16";
+  const IMPRONTA = "d0e21ac44c411a897a306784a279cb0bc141534a69468fbed5c410ea163e08a2";
 
-  it("le run giocate alla Quota 0 sono quelle di main, duello per duello (l'impronta)", async () => {
+  it("le run giocate alla Quota 0 sono sempre le stesse, duello per duello (l'impronta)", async () => {
     const basi = basiDellAlbum(ALBUM_INIZIALE);
     const parti: string[] = [];
     const vinte: boolean[] = [];
@@ -164,10 +194,10 @@ describe("la Quota 0 è la Scalata della fase 5", () => {
       parti.push(JSON.stringify({ diario, fase: r.fase, mazzo, ninnoli, stelle, perle }) + "#");
       vinte.push(fase(r, "fine").vinta);
     }
-    expect(vinte).toEqual([false, true, true, true]);
+    expect(vinte).toEqual([false, true, true, false]);
     const byte = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(parti.join("")));
     const hash = [...new Uint8Array(byte)].map((x) => x.toString(16).padStart(2, "0")).join("");
-    expect(hash, `le run della Quota 0 non sono più quelle di main: ${hash} (leggi il commento sopra)`).toBe(IMPRONTA);
+    expect(hash, `le run della Quota 0 non sono più quelle di prima: ${hash} (leggi il commento sopra)`).toBe(IMPRONTA);
   });
 
   it("senza Quota la run è quella della Quota 0, senza campi nuovi", () => {
@@ -176,86 +206,121 @@ describe("la Quota 0 è la Scalata della fase 5", () => {
     expect(duello(avanza(run(0), (x) => x.fase.f === "duello")).modifiche?.[1]).toEqual({});
   });
 
-  it("le Quote fino alla 3 non cambiano la mappa né gli sfidanti: stesso seme, stessa strada", () => {
+  it("alla Quota 0 miniboss e boss della terza isola hanno 30 PV in più su ogni creatura, e sul tavolo si vedono", () => {
+    expect(PV_PER_ISOLA[2]).toBe(30);
+    const allaTerza = (ruolo: Ruolo) => avanza(run(0, 2), (x) => x.fase.f === "duello" && x.dove.isola === 2 && x.fase.sfidante.ruolo === ruolo, { tappa: "duello" });
+    for (const ruolo of ["membro", "miniboss", "boss"] as const) {
+      const r = allaTerza(ruolo);
+      const pv = ruolo === "membro" ? 0 : 30;
+      expect(fase(r, "duello").sfidante.pv ?? 0, ruolo).toBe(pv);
+      expect(duello(r).modifiche?.[1], ruolo).toEqual(pv ? { pvBasi: pv, pvEvolute: pv } : {});
+      for (const x of pvSulTavolo(r).suoi) expect(x, ruolo).toBe(pv);
+      // Il tuo lato ha le modifiche dei tuoi ninnoli e basta: i PV dell'isola sono solo degli sfidanti.
+      expect(duello(r).modifiche?.[0]).toEqual(modificheDi(r));
+    }
+    // Sulle prime due isole niente, nemmeno al boss della seconda.
+    const seconda = avanza(run(0, 2), (x) => x.fase.f === "duello" && x.dove.isola === 1 && x.fase.sfidante.ruolo === "boss");
+    expect(duello(seconda).modifiche?.[1]).toEqual({});
+    // I PV salvati con lo sfidante si controllano; uno sfidante di prima del passo B non li ha, e si legge.
+    const r = allaTerza("miniboss");
+    const f = fase(r, "duello");
+    expect(runValida(r)).toBe(true);
+    for (const pv of [-1, 2.5, "30", 0, null]) {
+      expect(runValida({ ...r, fase: { ...f, sfidante: { ...f.sfidante, pv } } } as unknown as Run), String(pv)).toBe(false);
+    }
+    const diPrima = structuredClone(f.sfidante);
+    delete diPrima.pv;
+    expect(runValida({ ...r, fase: { ...f, sfidante: diPrima } })).toBe(true);
+  });
+
+  it("fino alla Quota 9 mappa, mazzo e ordini sono quelli della Quota 0, e fino alla 3 anche il caso che viene dopo", () => {
     for (const seme of [1, 2, 3]) {
       const zero = run(0, seme);
-      for (const q of [1, 2, 3]) {
+      for (let q = 1; q < QUOTA_MASSIMA; q++) {
         const r = run(q, seme);
-        expect(r.isole).toEqual(zero.isole);
-        expect(r.ordini).toEqual(zero.ordini);
-        expect(r.seme).toBe(zero.seme);
+        expect([r.mazzo, r.isole, r.ordini], `Quota ${q}`).toEqual([zero.mazzo, zero.isole, zero.ordini]);
+        // Dalla 4 i ninnoli dei boss si tirano dopo gli ordini, col caso della run.
+        if (q <= 3) expect(r.seme, `Quota ${q}`).toBe(zero.seme);
       }
     }
   });
 });
 
 describe("Quota per Quota", () => {
-  it("1: gli sfidanti partono con 2 mana al primo turno", () => {
-    expect(duello(avanza(run(0), (x) => x.fase.f === "duello")).modifiche?.[1]).toEqual({});
-    for (const q of [1, 2]) expect(duello(avanza(run(q), (x) => x.fase.f === "duello")).modifiche?.[1]).toEqual({ manaPrimoTurno: 2 });
+  it("1: i veterani arrivano al massimo a 2 stelle", () => {
+    expect(aggiungiStelle({ favillo: 1 }, { favillo: 5, tizzone: 1 }, 2)).toEqual({ favillo: 2, tizzone: 1 });
+    expect(aggiungiStelle({ favillo: 1 }, { favillo: 5 })).toEqual({ favillo: STELLE_MASSIME });
+    // Un duello vinto con tre KO d'attacco di Favillo: 3 stelle alla Quota 0, 2 dalla 1.
+    for (const [q, attese] of [[0, 3], [1, 2], [10, 2]]) {
+      const r = avanza(run(q, 4), (x) => x.fase.f === "duello");
+      const s = structuredClone(duello(r));
+      for (let i = 0; i < 3; i++) s.registro.push({ v: "ko", lato: 1, carta: "muschietto", posto: "attiva", causa: "attacco", da: "favillo", testo: "" } as Voce);
+      s.fase = "fine";
+      s.vincitore = 0;
+      const dopo = chiudiDuello(aggiornaDuello(r, s));
+      expect(dopo.stelle.favillo, `Quota ${q}`).toBe(attese);
+      expect(runValida(dopo)).toBe(true);
+    }
+    expect(runValida({ ...run(1), stelle: { favillo: 3 } })).toBe(false);
+    expect(runValida({ ...run(1), stelle: { favillo: 2 } })).toBe(true);
+    expect(runValida({ ...run(0), stelle: { favillo: 3 } })).toBe(true);
   });
 
-  it("2: dopo i duelli normali si sceglie fra 2 (una carta e un potenziamento), dopo miniboss e boss ancora fra 3", () => {
+  it("2 e 9: i miniboss partono con 2 mana al primo turno dalla Quota 2, i membri dalla 9, i boss mai", () => {
+    const mana = (q: number, ruolo: Ruolo) => duello(alDuelloCol(run(q, 3), ruolo)).modifiche?.[1].manaPrimoTurno ?? 0;
+    for (const [q, membro, miniboss] of [[0, 0, 0], [1, 0, 0], [2, 0, 2], [8, 0, 2], [9, 2, 2]]) {
+      expect(mana(q, "membro"), `Quota ${q}, membro`).toBe(membro);
+      expect(mana(q, "miniboss"), `Quota ${q}, miniboss`).toBe(miniboss);
+    }
+    // Il boss nemmeno coi suoi ninnoli: fra quelli dei boss l'Alba non c'è (`NINNOLI_DEI_BOSS`).
+    for (const q of [0, 4, 9, 10]) expect(mana(q, "boss"), `Quota ${q}, boss`).toBe(0);
+    // Il tuo lato mai.
+    expect(duello(alDuelloCol(run(10, 3), "miniboss")).modifiche?.[0]).toEqual({});
+  });
+
+  it("3: dopo i duelli normali si sceglie fra 2 (una carta e un potenziamento), dopo miniboss e boss ancora fra 3", () => {
     for (const seme of [1, 4, 9]) {
       const dopoIlDuello = (q: number) => fase(esitoImposto(alDuelloCol(run(q, seme), "membro"), 0), "offerte").offerte;
-      expect(dopoIlDuello(1)).toHaveLength(3);
-      expect(dopoIlDuello(2).map((o) => o.o)).toEqual(["carta", "potenziamento"]);
-      expect(fase(esitoImposto(alDuelloCol(run(2, seme), "miniboss"), 0), "offerte").offerte).toHaveLength(3);
-      expect(fase(esitoImposto(alDuelloCol(run(2, seme), "boss"), 0), "offerte").offerte).toHaveLength(3);
+      expect(dopoIlDuello(2)).toHaveLength(3);
+      expect(dopoIlDuello(3).map((o) => o.o)).toEqual(["carta", "potenziamento"]);
+      expect(fase(esitoImposto(alDuelloCol(run(3, seme), "miniboss"), 0), "offerte").offerte).toHaveLength(3);
+      expect(fase(esitoImposto(alDuelloCol(run(3, seme), "boss"), 0), "offerte").offerte).toHaveLength(3);
     }
   });
 
-  it("3 e 8: ogni creatura degli sfidanti ha 10 PV in più, poi 20, in tutte le forme, e sul tavolo si vedono", () => {
-    // Il primo duello: un membro fino alla Quota 3, un miniboss dalla 4, mai un boss coi suoi ninnoli.
-    for (const [q, pv] of [[2, 0], [3, 10], [7, 10], [8, 20], [10, 20]]) {
-      const r = avanza(run(q, 3), (x) => x.fase.f === "duello");
+  it("4 e 7: i boss hanno un ninnolo, il boss finale due dalla Quota 7, decisi dal seme e mai ripetuti", () => {
+    for (let seme = 1; seme <= 30; seme++) {
+      expect("ninnoliDeiBoss" in run(3, seme)).toBe(false);
+      // I ninnoli dei boss si tirano dopo tutto il resto: mazzo, mappa e ordini restano quelli della 3.
+      const tre = run(3, seme);
+      const quattro = run(4, seme);
+      expect([quattro.mazzo, quattro.isole, quattro.ordini]).toEqual([tre.mazzo, tre.isole, tre.ordini]);
+      expect(quattro.ninnoliDeiBoss!.map((v) => v.length)).toEqual([1, 1, 1]);
+      const sette = run(7, seme).ninnoliDeiBoss!;
+      expect(sette.map((v) => v.length)).toEqual([1, 1, 2]);
+      expect([...sette.flat()].sort()).toEqual([...NINNOLI_DEI_BOSS].sort());
+      // Dalla 7 il boss finale ne ha uno in più, e quelli della 4 restano.
+      expect(sette.flat().slice(0, ISOLE)).toEqual(quattro.ninnoliDeiBoss!.flat());
+      for (const v of [quattro.ninnoliDeiBoss!, sette]) expect(new Set(v.flat()).size).toBe(v.flat().length);
+    }
+    // Il boss di ogni isola li porta in duello, membri e miniboss no.
+    let r = run(10, 8);
+    for (let isola = 0; isola < ISOLE; isola++) {
+      r = avanza(r, (x) => x.fase.f === "duello" && x.fase.sfidante.ruolo !== "boss");
+      expect(fase(r, "duello").sfidante.ninnoli).toBeUndefined();
+      r = alDuelloCol(r, "boss");
+      const sf = fase(r, "duello").sfidante;
+      expect(sf.ninnoli).toEqual(r.ninnoliDeiBoss![isola]);
       const m = duello(r).modifiche![1];
-      expect(m.pvBasi ?? 0, `Quota ${q}`).toBe(pv);
-      expect(m.pvEvolute ?? 0, `Quota ${q}`).toBe(pv);
-      // Il campo si gira quando sono pronti tutti e due: allora attiva e panchina hanno i PV scritti.
-      const s = preparaIA(preparaIA(duello(r), 0, 1), 1, 1);
-      for (const ig of [s.giocatori[1].attiva!, ...s.giocatori[1].panchina]) expect(ig.pvInPiu ?? 0, `Quota ${q}`).toBe(pv);
-      for (const ig of [s.giocatori[0].attiva!, ...s.giocatori[0].panchina]) expect(ig.pvInPiu ?? 0).toBe(0);
+      expect(m).toEqual(modificheSfidante(sf, regoleDellaQuota(10)));
+      // Le modifiche sono quelle della Quota e dell'isola più quelle dei suoi ninnoli.
+      const attese = modificheSfidante({ ruolo: sf.ruolo, mazzo: sf.mazzo, pv: sf.pv }, regoleDellaQuota(10));
+      for (const id of sf.ninnoli!) ninnolo(id).applica(attese, { compagno: sf.mazzo[0], baseCercata: sf.mazzo[0] });
+      expect(m).toEqual(attese);
+      r = esitoImposto(r, 0);
+      if (r.fase.f === "offerte") r = scegliOfferta(r, 0);
     }
-  });
-
-  it("4: un miniboss in più su ogni isola, al posto dei duelli normali: sei miniboss, tutti diversi, e niente patto", () => {
-    for (let seme = 1; seme <= 100; seme++) {
-      const r = run(4, seme);
-      expect(runValida(r)).toBe(true);
-      for (const isola of r.isole) {
-        expect(minibossDellIsola(isola)).toEqual({ minimo: 2, massimo: 2 });
-        expect(problemaIsola(isola, 2)).toBeNull();
-        expect(problemaIsola(isola)).not.toBeNull();
-      }
-      // La prima isola comincia col miniboss: la riga dei duelli è diventata sua.
-      expect(r.isole[0].righe[0].every((t) => t.tipo === "miniboss")).toBe(true);
-      const conti = r.isole.map(duelliDellIsola);
-      expect(conti.reduce((t, c) => t + c.minimo, ISOLE)).toBeGreaterThanOrEqual(Math.max(DUELLI_PER_RUN.minimo, 9));
-      expect(conti.reduce((t, c) => t + c.massimo, ISOLE)).toBeLessThanOrEqual(DUELLI_PER_RUN.massimo);
-    }
-    // Una run della Quota 4 non passa per una della 3: la mappa ha i miniboss della 4.
-    expect(runValida({ ...run(4), quota: 3 })).toBe(false);
-    expect(runValida({ ...run(3), quota: 4 })).toBe(false);
-    // Giocate fino in fondo, accettando tutte le sorprese: il patto non esce mai, perché i sei
-    // maestri sono già tutti sulla mappa e il settimo sarebbe una ripetizione (D1).
-    let sorprese = 0;
-    for (let seme = 1; seme <= 40; seme++) {
-      const fine = avanza(run(4, seme), () => false, {
-        sorpresa: (so) => {
-          sorprese++;
-          expect(so.s).not.toBe("patto");
-          return true;
-        },
-      });
-      expect(fase(fine, "fine").vinta).toBe(true);
-      const miniboss = fine.diario.filter((d) => d.ruolo === "miniboss").map((d) => d.sfidante);
-      expect(miniboss).toHaveLength(6);
-      expect(new Set(miniboss).size).toBe(6);
-      expect(fine.diario.length).toBeGreaterThanOrEqual(9);
-      expect(fine.diario.length).toBeLessThanOrEqual(DUELLI_PER_RUN.massimo);
-    }
-    expect(sorprese).toBeGreaterThan(0);
+    expect(fase(r, "fine").vinta).toBe(true);
   });
 
   it("5: il mercante costa la metà in più, arrotondato a 5 perle", () => {
@@ -287,8 +352,26 @@ describe("Quota per Quota", () => {
     }
   });
 
-  it("6: tutti gli sfidanti giocano al livello 3", () => {
-    // Dalla Quota 4 i membri vengono solo dalle tappe fuori posto: si prendono i duelli dove si può.
+  it("6 e 8: i miniboss hanno 10 PV in più su ogni creatura dalla Quota 6, i boss dalla 8, i membri mai, e sul tavolo si vedono", () => {
+    // Sulla prima isola, che di suo non dà PV (`PV_PER_ISOLA`): ci sono solo quelli della Quota.
+    for (const [q, miniboss, boss] of [[5, 0, 0], [6, 10, 0], [7, 10, 0], [8, 10, 10], [9, 10, 10]]) {
+      const membro = alDuelloCol(run(q, 3), "membro");
+      expect(duello(membro).modifiche?.[1].pvBasi ?? 0, `Quota ${q}, membro`).toBe(0);
+      const mb = alDuelloCol(run(q, 3), "miniboss");
+      expect(duello(mb).modifiche?.[1].pvBasi ?? 0, `Quota ${q}, miniboss`).toBe(miniboss);
+      expect(duello(mb).modifiche?.[1].pvEvolute ?? 0, `Quota ${q}, miniboss`).toBe(miniboss);
+      const { suoi, tuoi } = pvSulTavolo(mb);
+      for (const x of suoi) expect(x, `Quota ${q}, miniboss`).toBe(miniboss);
+      for (const x of tuoi) expect(x).toBe(0);
+      // Il boss ha anche i suoi ninnoli, e due di quelli danno PV: qui si guarda la regola da sola.
+      const sf = fase(alDuelloCol(run(q, 3), "boss"), "duello").sfidante;
+      const soloQuota = modificheSfidante({ ruolo: sf.ruolo, mazzo: sf.mazzo, pv: sf.pv }, regoleDellaQuota(q));
+      expect([soloQuota.pvBasi ?? 0, soloQuota.pvEvolute ?? 0], `Quota ${q}, boss`).toEqual([boss, boss]);
+    }
+  });
+
+  it("a nessuna Quota gli sfidanti cambiano livello: i membri all'1, i maestri al 2, i boss al 3", () => {
+    // Il livello 3 per tutti della Quota 6 era del passo A: il passo B l'ha tolto (brief §17).
     const livelli = (q: number) => {
       const visti: Record<string, Set<number>> = { membro: new Set(), miniboss: new Set(), boss: new Set() };
       for (let seme = 1; seme <= 12; seme++) {
@@ -296,60 +379,48 @@ describe("Quota per Quota", () => {
       }
       return Object.fromEntries(Object.entries(visti).map(([ruolo, v]) => [ruolo, [...v]]));
     };
-    expect(livelli(5)).toEqual({ membro: [1], miniboss: [2], boss: [3] });
-    expect(livelli(6)).toEqual({ membro: [3], miniboss: [3], boss: [3] });
+    for (const q of [0, 6, 9]) expect(livelli(q), `Quota ${q}`).toEqual({ membro: [1], miniboss: [2], boss: [3] });
+    // Alla 10 i duelli normali quasi spariscono: i membri possono non esserci.
+    expect(livelli(10)).toMatchObject({ miniboss: [2], boss: [3] });
   });
 
-  it("7 e 10: i boss hanno un ninnolo, il boss finale due dalla Quota 10, decisi dal seme e mai ripetuti", () => {
-    for (let seme = 1; seme <= 30; seme++) {
-      expect("ninnoliDeiBoss" in run(6, seme)).toBe(false);
-      // I ninnoli dei boss si tirano dopo tutto il resto: mazzo, mappa e ordini restano quelli della 6.
-      const sei = run(6, seme);
-      const sette = run(7, seme);
-      expect([sette.mazzo, sette.isole, sette.ordini]).toEqual([sei.mazzo, sei.isole, sei.ordini]);
-      expect(sette.ninnoliDeiBoss!.map((v) => v.length)).toEqual([1, 1, 1]);
-      const dieci = run(10, seme).ninnoliDeiBoss!;
-      expect(dieci.map((v) => v.length)).toEqual([1, 1, 2]);
-      expect([...dieci.flat()].sort()).toEqual([...NINNOLI_DEI_BOSS].sort());
-      for (const v of [sette.ninnoliDeiBoss!, dieci]) expect(new Set(v.flat()).size).toBe(v.flat().length);
+  it("10: un miniboss in più su ogni isola, al posto dei duelli normali: sei miniboss, tutti diversi, e niente patto", () => {
+    for (let seme = 1; seme <= 100; seme++) {
+      const r = run(10, seme);
+      expect(runValida(r)).toBe(true);
+      for (const isola of r.isole) {
+        expect(minibossDellIsola(isola)).toEqual({ minimo: 2, massimo: 2 });
+        expect(problemaIsola(isola, 2)).toBeNull();
+        expect(problemaIsola(isola)).not.toBeNull();
+      }
+      // La prima isola comincia col miniboss: la riga dei duelli è diventata sua.
+      expect(r.isole[0].righe[0].every((t) => t.tipo === "miniboss")).toBe(true);
+      const conti = r.isole.map(duelliDellIsola);
+      expect(conti.reduce((t, c) => t + c.minimo, ISOLE)).toBeGreaterThanOrEqual(Math.max(DUELLI_PER_RUN.minimo, 9));
+      expect(conti.reduce((t, c) => t + c.massimo, ISOLE)).toBeLessThanOrEqual(DUELLI_PER_RUN.massimo);
     }
-    // Il boss di ogni isola li porta in duello, membri e miniboss no.
-    let r = run(10, 8);
-    for (let isola = 0; isola < ISOLE; isola++) {
-      r = avanza(r, (x) => x.fase.f === "duello" && x.fase.sfidante.ruolo !== "boss");
-      expect(fase(r, "duello").sfidante.ninnoli).toBeUndefined();
-      r = alDuelloCol(r, "boss");
-      const sf = fase(r, "duello").sfidante;
-      expect(sf.ninnoli).toEqual(r.ninnoliDeiBoss![isola]);
-      const m = duello(r).modifiche![1];
-      expect(m).toEqual(modificheSfidante(sf, regoleDellaQuota(10)));
-      // Le modifiche sono quelle della Quota più quelle dei suoi ninnoli.
-      const attese = modificheSfidante({ mazzo: sf.mazzo }, regoleDellaQuota(10));
-      for (const id of sf.ninnoli!) ninnolo(id).applica(attese, { compagno: sf.mazzo[0], baseCercata: sf.mazzo[0] });
-      expect(m).toEqual(attese);
-      r = esitoImposto(r, 0);
-      if (r.fase.f === "offerte") r = scegliOfferta(r, 0);
+    // Una run della Quota 10 non passa per una della 9, né il contrario: la mappa è un'altra.
+    expect(runValida({ ...run(10), quota: 9 })).toBe(false);
+    expect(runValida({ ...run(9), quota: 10 })).toBe(false);
+    // Giocate fino in fondo, accettando tutte le sorprese: il patto non esce mai, perché i sei
+    // maestri sono già tutti sulla mappa e il settimo sarebbe una ripetizione (D1).
+    let sorprese = 0;
+    for (let seme = 1; seme <= 40; seme++) {
+      const fine = avanza(run(10, seme), () => false, {
+        sorpresa: (so) => {
+          sorprese++;
+          expect(so.s).not.toBe("patto");
+          return true;
+        },
+      });
+      expect(fase(fine, "fine").vinta).toBe(true);
+      const miniboss = fine.diario.filter((d) => d.ruolo === "miniboss").map((d) => d.sfidante);
+      expect(miniboss).toHaveLength(6);
+      expect(new Set(miniboss).size).toBe(6);
+      expect(fine.diario.length).toBeGreaterThanOrEqual(9);
+      expect(fine.diario.length).toBeLessThanOrEqual(DUELLI_PER_RUN.massimo);
     }
-    expect(fase(r, "fine").vinta).toBe(true);
-  });
-
-  it("9: i veterani arrivano al massimo a 2 stelle", () => {
-    expect(aggiungiStelle({ favillo: 1 }, { favillo: 5, tizzone: 1 }, 2)).toEqual({ favillo: 2, tizzone: 1 });
-    expect(aggiungiStelle({ favillo: 1 }, { favillo: 5 })).toEqual({ favillo: STELLE_MASSIME });
-    // Un duello vinto con tre KO d'attacco di Favillo: 3 stelle alla Quota 8, 2 alla 9.
-    for (const [q, attese] of [[8, 3], [9, 2]]) {
-      const r = avanza(run(q, 4), (x) => x.fase.f === "duello");
-      const s = structuredClone(duello(r));
-      for (let i = 0; i < 3; i++) s.registro.push({ v: "ko", lato: 1, carta: "muschietto", posto: "attiva", causa: "attacco", da: "favillo", testo: "" } as Voce);
-      s.fase = "fine";
-      s.vincitore = 0;
-      const dopo = chiudiDuello(aggiornaDuello(r, s));
-      expect(dopo.stelle.favillo, `Quota ${q}`).toBe(attese);
-      expect(runValida(dopo)).toBe(true);
-    }
-    expect(runValida({ ...run(9), stelle: { favillo: 3 } })).toBe(false);
-    expect(runValida({ ...run(9), stelle: { favillo: 2 } })).toBe(true);
-    expect(runValida({ ...run(8), stelle: { favillo: 3 } })).toBe(true);
+    expect(sorprese).toBeGreaterThan(0);
   });
 });
 
@@ -406,12 +477,48 @@ describe("aprire le Quote", () => {
       { ninnoliDeiBoss: [["stendardo"], ["scorza"], ["corteccia", "non-esiste"]] },
     ];
     for (const rovina of rovine) expect(runValida({ ...dieci, ...rovina }), JSON.stringify(rovina)).toBe(false);
-    expect(runValida({ ...run(6), ninnoliDeiBoss: [["stendardo"], ["scorza"], ["corteccia"]] })).toBe(false);
+    expect(runValida({ ...run(3), ninnoliDeiBoss: [["stendardo"], ["scorza"], ["corteccia"]] })).toBe(false);
     // Uno sfidante con un ninnolo che non esiste.
     const r = alDuelloCol(run(10, 3), "boss");
     const f = fase(r, "duello");
     expect(runValida({ ...r, fase: { ...f, sfidante: { ...f.sfidante, ninnoli: ["boh"] } } })).toBe(false);
     expect(runValida(r)).toBe(true);
+  });
+});
+
+describe("le run nate col passo A", () => {
+  it("una run nuova dalla Quota 1 porta l'ordine delle Quote, alla Quota 0 no; un ordine che non c'è non si legge", () => {
+    expect("ordineQuote" in run(0)).toBe(false);
+    for (const q of [1, 5, 10]) expect(run(q).ordineQuote, `Quota ${q}`).toBe(ORDINE_QUOTE);
+    expect(runValida({ ...run(0), ordineQuote: ORDINE_QUOTE })).toBe(false);
+    for (const ordine of [1, 3, "2", null]) expect(runValida({ ...run(3), ordineQuote: ordine } as unknown as Run), String(ordine)).toBe(false);
+  });
+
+  it("una run del passo A, senza ordine, si legge e finisce con le regole con cui è nata", () => {
+    // Alla Quota 1 del passo A gli sfidanti partono tutti con 2 mana, e le stelle arrivano a 3.
+    const uno: Run = { ...run(0, 3), quota: 1 };
+    expect(runValida(uno)).toBe(true);
+    expect(runValida({ ...uno, stelle: { favillo: 3 } })).toBe(true);
+    expect(duello(alDuelloCol(uno, "membro")).modifiche?.[1]).toEqual({ manaPrimoTurno: 2 });
+    expect(duello(alDuelloCol(uno, "boss")).modifiche?.[1]).toEqual({ manaPrimoTurno: 2 });
+    // Dopo il duello normale si sceglie ancora fra 3: la Quota 2 del passo A non c'è.
+    expect(fase(esitoImposto(alDuelloCol(uno, "membro"), 0), "offerte").offerte).toHaveLength(3);
+    // Alla Quota 7 del passo A: due miniboss per isola (dalla 4), un ninnolo per boss, tutti al
+    // livello 3 (dalla 6), 10 PV e 2 mana per tutti. La si costruisce da una run della Quota 10 di
+    // adesso, che ha la stessa mappa.
+    const dieci = run(10, 5);
+    const sette: Run = { ...dieci, quota: 7, ninnoliDeiBoss: dieci.ninnoliDeiBoss!.flat().slice(0, ISOLE).map((id) => [id]) };
+    delete sette.ordineQuote;
+    expect(runValida(sette)).toBe(true);
+    expect(runValida({ ...sette, ordineQuote: ORDINE_QUOTE })).toBe(false);
+    const r = alDuelloCol(sette, "miniboss");
+    expect(fase(r, "duello").sfidante.livello).toBe(3);
+    expect(duello(r).modifiche?.[1]).toEqual({ manaPrimoTurno: 2, pvBasi: 10, pvEvolute: 10 });
+    expect(runValida(r)).toBe(true);
+    // Fino in fondo, valida a ogni passo.
+    const fine = avanza(r, (x) => (expect(runValida(x)).toBe(true), false));
+    expect(fase(fine, "fine").vinta).toBe(true);
+    expect(fine.diario.filter((d) => d.ruolo === "miniboss")).toHaveLength(6);
   });
 });
 

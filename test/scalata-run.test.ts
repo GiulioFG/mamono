@@ -18,6 +18,7 @@ import {
   PERLE_AZZARDO,
   PERLE_RIPIEGO,
   PREZZI_MERCANTE,
+  PV_PER_ISOLA,
   DANNO_PER_STELLA,
   RIGHE_PER_ISOLA,
   RINFORZO_PER_ISOLA,
@@ -328,6 +329,19 @@ describe("gli sfidanti", () => {
       expect(sfidante(id, ruolo, 2).mazzo).toEqual(i2.mazzo);
     }
     expect(rinforza(avversario(MEMBRI[0]).mazzo, 0).mazzo).toEqual(avversario(MEMBRI[0]).mazzo);
+  });
+
+  it("sulla terza isola miniboss e boss hanno PV in più su ogni creatura, i membri no (fase 6, passo B)", () => {
+    expect(PV_PER_ISOLA.slice(0, 2)).toEqual([0, 0]);
+    expect(PV_PER_ISOLA[2]).toBeGreaterThan(0);
+    for (const id of [...MEMBRI, ...MAESTRI.map((a) => a.id), ...BOSS]) {
+      const ruolo = BOSS.includes(id) ? "boss" : avversario(id).sigillo ? "miniboss" : "membro";
+      // Le isole 0-2, e la 3 che c'è solo con l'azzardo sulla terza: vale quella dell'ultima.
+      const pv = [0, 1, 2, 3].map((isola) => sfidante(id, ruolo, isola).pv);
+      // Assente dove è 0: lo sfidante delle prime due isole è quello della fase 5, campo per campo.
+      expect(pv, id).toEqual(ruolo === "membro" ? [undefined, undefined, undefined, undefined] : [undefined, undefined, PV_PER_ISOLA[2], PV_PER_ISOLA[2]]);
+      expect(Object.keys(sfidante(id, ruolo, 1))).not.toContain("pv");
+    }
   });
 
   it("oltre il sesto, un maestro torna con un mazzo diverso: le basi del suo tipo restano, le altre cambiano", () => {

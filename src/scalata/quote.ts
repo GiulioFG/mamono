@@ -15,7 +15,7 @@ import {
   STELLE_MASSIME,
   STELLE_MASSIME_QUOTA,
 } from "./numeri.ts";
-import type { Sfidante } from "./sfidanti.ts";
+import type { Ruolo, Sfidante } from "./sfidanti.ts";
 
 /**
  * Le Quote della Scalata (brief §8.2): dieci regole in più, una per Quota, che si sommano (la Quota
@@ -23,46 +23,88 @@ import type { Sfidante } from "./sfidanti.ts";
  * Quota 0, restituisce i valori di prima: niente modifiche per gli sfidanti, 3 offerte, i prezzi e
  * le stelle di sempre, un miniboss per isola. Nessuna Quota tocca le tue regole fisse (20 carte, 3
  * premi, l'evoluzione a 2 / 4 / 6): cambiano gli sfidanti, le offerte, il mercante e le stelle.
+ *
+ * L'ordine è quello del passo B della fase 6, misurato Quota per Quota (brief §17): le regole
+ * leggere prima, mana e PV divisi per ruolo (prima i miniboss, poi i boss, poi i membri), e il
+ * miniboss in più, la più forte, in cima. Il livello 3 per tutti del passo A non c'è più. Le run
+ * nate col passo A tengono le regole di allora (`ORDINE_QUOTE`).
  */
+
+/**
+ * L'ordine delle Quote di adesso, quello del passo B, che una run nata dalla Quota 1 in su porta
+ * con sé (`Run.ordineQuote`). Il passo A aveva l'ordine 1: le sue run non hanno il campo, e
+ * `regoleDellaQuota(q, 1)` dà loro le regole con cui sono nate, così un salvataggio di allora si
+ * legge e si finisce com'era cominciato. Alla Quota 0 i due ordini sono uguali.
+ */
+export const ORDINE_QUOTE = 2;
 
 /** Le regole di una Quota, già sommate: quello che la run legge, invece di confrontare numeri. */
 export interface RegoleQuota {
-  /** Quota 1: il mana degli sfidanti al loro primo turno; 0 = come sempre. */
-  manaSfidanti: number;
-  /** Quota 2: fra quante offerte si sceglie dopo un duello normale (miniboss e boss restano a 3). */
+  /** Quota 1: le stelle massime di un veterano. */
+  stelleMassime: number;
+  /** Quote 2 e 9: il mana di uno sfidante al suo primo turno, per ruolo; 0 = come sempre. */
+  manaSfidanti: Readonly<Record<Ruolo, number>>;
+  /** Quota 3: fra quante offerte si sceglie dopo un duello normale (miniboss e boss restano a 3). */
   offerteDopoDuello: number;
-  /** Quote 3 e 8: i PV in più di ogni creatura degli sfidanti, in tutte le sue forme. */
-  pvSfidanti: number;
-  /** Quota 4: quanti miniboss incontra ogni percorso di un'isola (`problemaIsola`). */
-  minibossPerIsola: number;
+  /** Quota 4: i ninnoli di ogni boss (`NINNOLI_DEI_BOSS`). */
+  ninnoliDelBoss: number;
   /** Quota 5: per quanto si moltiplicano i prezzi del mercante (`prezzo` in `run.ts`). */
   rincaro: number;
-  /** Quota 6: il livello di tutti gli sfidanti; null = il loro, come nell'avventura. */
-  livelloSfidanti: Livello | null;
-  /** Quota 7: i ninnoli di ogni boss (`NINNOLI_DEI_BOSS`). */
-  ninnoliDelBoss: number;
-  /** Quota 10: i ninnoli del boss dell'ultima isola, che dalla Quota 10 ne ha due. */
+  /**
+   * Quote 6 e 8: i PV in più di ogni creatura di uno sfidante, in tutte le sue forme, per ruolo.
+   * Si sommano a quelli dell'isola (`Sfidante.pv`), che valgono a ogni Quota.
+   */
+  pvSfidanti: Readonly<Record<Ruolo, number>>;
+  /** Quote 4 e 7: i ninnoli del boss dell'ultima isola, uno dalla Quota 4 e due dalla 7. */
   ninnoliDelBossFinale: number;
-  /** Quota 9: le stelle massime di un veterano. */
-  stelleMassime: number;
+  /** Quota 10: quanti miniboss incontra ogni percorso di un'isola (`problemaIsola`). */
+  minibossPerIsola: number;
+  /**
+   * Il livello di tutti gli sfidanti; null = il loro, come nell'avventura. Nell'ordine di adesso
+   * è sempre null: il livello 3 per tutti c'era nelle Quote del passo A (dalla 6), per le sue run.
+   */
+  livelloSfidanti: Livello | null;
 }
 
 /**
- * Le regole della Quota `q`. Lancia per una Quota che non c'è: è un errore di chi chiama, e la
- * Quota di una run letta da fuori la controlla `runValida` prima di arrivare qui.
+ * Le regole della Quota `q`, nell'ordine `ordine` (`ORDINE_QUOTE` se non si dice). Lancia per una
+ * Quota che non c'è: è un errore di chi chiama, e la Quota di una run letta da fuori la controlla
+ * `runValida` prima di arrivare qui.
  */
-export function regoleDellaQuota(q: number): RegoleQuota {
+export function regoleDellaQuota(q: number, ordine = ORDINE_QUOTE): RegoleQuota {
   if (!Number.isInteger(q) || q < 0 || q > QUOTA_MASSIMA) throw new Error(`La Quota ${q} non c'è: vanno da 0 a ${QUOTA_MASSIMA}.`);
+  if (ordine === 1) return regoleDelPassoA(q);
   return {
-    manaSfidanti: q >= 1 ? MANA_SFIDANTI_QUOTA : 0,
-    offerteDopoDuello: q >= 2 ? OFFERTE_QUOTA : OFFERTE_PER_SCELTA,
-    pvSfidanti: q >= 8 ? PV_SFIDANTI_QUOTA_ALTA : q >= 3 ? PV_SFIDANTI_QUOTA : 0,
-    minibossPerIsola: q >= 4 ? 2 : 1,
+    stelleMassime: q >= 1 ? STELLE_MASSIME_QUOTA : STELLE_MASSIME,
+    manaSfidanti: { membro: q >= 9 ? MANA_SFIDANTI_QUOTA : 0, miniboss: q >= 2 ? MANA_SFIDANTI_QUOTA : 0, boss: 0 },
+    offerteDopoDuello: q >= 3 ? OFFERTE_QUOTA : OFFERTE_PER_SCELTA,
+    ninnoliDelBoss: q >= 4 ? 1 : 0,
     rincaro: q >= 5 ? RINCARO_MERCANTE : 1,
-    livelloSfidanti: q >= 6 ? 3 : null,
-    ninnoliDelBoss: q >= 7 ? 1 : 0,
-    ninnoliDelBossFinale: q >= 10 ? 2 : q >= 7 ? 1 : 0,
+    pvSfidanti: { membro: 0, miniboss: q >= 6 ? PV_SFIDANTI_QUOTA : 0, boss: q >= 8 ? PV_SFIDANTI_QUOTA : 0 },
+    ninnoliDelBossFinale: q >= 7 ? 2 : q >= 4 ? 1 : 0,
+    minibossPerIsola: q >= 10 ? 2 : 1,
+    livelloSfidanti: null,
+  };
+}
+
+/**
+ * Le Quote del passo A, l'ordine 1, solo per le run nate allora (brief §17, passo B): 1 il mana di
+ * tutti, 2 le offerte, 3 i PV di tutti, 4 il miniboss in più, 5 il mercante, 6 il livello 3 per
+ * tutti, 7 i ninnoli dei boss, 8 i PV a 20, 9 le stelle, 10 i due ninnoli del boss finale.
+ */
+function regoleDelPassoA(q: number): RegoleQuota {
+  const mana = q >= 1 ? MANA_SFIDANTI_QUOTA : 0;
+  const pv = q >= 8 ? PV_SFIDANTI_QUOTA_ALTA : q >= 3 ? PV_SFIDANTI_QUOTA : 0;
+  return {
     stelleMassime: q >= 9 ? STELLE_MASSIME_QUOTA : STELLE_MASSIME,
+    manaSfidanti: { membro: mana, miniboss: mana, boss: mana },
+    offerteDopoDuello: q >= 2 ? OFFERTE_QUOTA : OFFERTE_PER_SCELTA,
+    ninnoliDelBoss: q >= 7 ? 1 : 0,
+    rincaro: q >= 5 ? RINCARO_MERCANTE : 1,
+    pvSfidanti: { membro: pv, miniboss: pv, boss: pv },
+    ninnoliDelBossFinale: q >= 10 ? 2 : q >= 7 ? 1 : 0,
+    minibossPerIsola: q >= 4 ? 2 : 1,
+    livelloSfidanti: q >= 6 ? 3 : null,
   };
 }
 
@@ -73,33 +115,37 @@ export function regoleDellaQuota(q: number): RegoleQuota {
  */
 export const QUOTE: readonly string[] = [
   "La Scalata com'è, senza regole in più.",
-  `Gli sfidanti partono con ${MANA_SFIDANTI_QUOTA} mana al primo turno.`,
-  `Dopo i duelli normali scegli 1 fra ${OFFERTE_QUOTA}, non fra ${OFFERTE_PER_SCELTA}.`,
-  `Gli sfidanti hanno ${PV_SFIDANTI_QUOTA} PV in più su ogni creatura.`,
-  "C'è un miniboss in più su ogni isola, al posto dei duelli normali.",
-  "Il mercante costa la metà in più.",
-  "Tutti gli sfidanti giocano al livello 3.",
-  "I boss hanno un ninnolo.",
-  `Gli sfidanti hanno ${PV_SFIDANTI_QUOTA_ALTA} PV in più invece di ${PV_SFIDANTI_QUOTA}.`,
   `I veterani arrivano al massimo a ${STELLE_MASSIME_QUOTA} stelle.`,
+  `I miniboss partono con ${MANA_SFIDANTI_QUOTA} mana al primo turno.`,
+  `Dopo i duelli normali scegli 1 fra ${OFFERTE_QUOTA}, non fra ${OFFERTE_PER_SCELTA}.`,
+  "I boss hanno un ninnolo.",
+  "Il mercante costa la metà in più.",
+  `I miniboss hanno ${PV_SFIDANTI_QUOTA} PV in più su ogni creatura.`,
   "Il boss finale ha due ninnoli.",
+  `Anche i boss hanno ${PV_SFIDANTI_QUOTA} PV in più su ogni creatura.`,
+  `Anche i membri delle palestre partono con ${MANA_SFIDANTI_QUOTA} mana al primo turno.`,
+  "C'è un miniboss in più su ogni isola, al posto dei duelli normali.",
 ];
 
 /**
- * Le modifiche del lato dello sfidante alla Quota delle `regole`: il mana del primo turno, i PV in
- * più su basi, leggendarie ed evolute (risvegliate comprese: per le regole sono evolute), e i
- * ninnoli del boss. A Quota 0 un oggetto vuoto, esattamente quello che il duello riceveva nella
- * fase 5: il duello senza Quote resta lo stesso, registro compreso.
+ * Le modifiche del lato dello sfidante alla Quota delle `regole`: il mana del primo turno e i PV
+ * in più del suo ruolo, su basi, leggendarie ed evolute (risvegliate comprese: per le regole sono
+ * evolute), e i ninnoli del boss. I PV in più sono quelli della Quota più quelli dell'isola
+ * (`Sfidante.pv`, miniboss e boss della terza isola: `PV_PER_ISOLA`), che valgono anche alla Quota
+ * 0. Alla Quota 0, fuori da lì, un oggetto vuoto, esattamente quello che il duello riceveva nella
+ * fase 5: il duello senza modifiche resta lo stesso, registro compreso.
  *
  * I ninnoli dei boss chiedono a `applica` un compagno e una base cercata, che uno sfidante non ha:
  * si passa la prima base del suo mazzo, ma quelli di `NINNOLI_DEI_BOSS` non li leggono.
  */
-export function modificheSfidante(sf: Pick<Sfidante, "mazzo" | "ninnoli">, regole: RegoleQuota): Modifiche {
+export function modificheSfidante(sf: Pick<Sfidante, "ruolo" | "mazzo" | "ninnoli" | "pv">, regole: RegoleQuota): Modifiche {
   const m: Modifiche = {};
-  if (regole.manaSfidanti) m.manaPrimoTurno = regole.manaSfidanti;
-  if (regole.pvSfidanti) {
-    m.pvBasi = regole.pvSfidanti;
-    m.pvEvolute = regole.pvSfidanti;
+  const mana = regole.manaSfidanti[sf.ruolo];
+  if (mana) m.manaPrimoTurno = mana;
+  const pv = regole.pvSfidanti[sf.ruolo] + (sf.pv ?? 0);
+  if (pv) {
+    m.pvBasi = pv;
+    m.pvEvolute = pv;
   }
   if (sf.ninnoli?.length) {
     const base = sf.mazzo.find(eBase) ?? sf.mazzo[0];
@@ -110,9 +156,9 @@ export function modificheSfidante(sf: Pick<Sfidante, "mazzo" | "ninnoli">, regol
 
 /**
  * I ninnoli dei boss di una run, isola per isola, decisi all'inizio col caso della run: si mescola
- * `NINNOLI_DEI_BOSS` e si danno in fila, quindi nessuno si ripete nella stessa run (alla Quota 10
- * servono tutti e quattro). Null sotto la Quota 7, e allora non consuma niente del caso: una run
- * alle Quote 0–6 esce dal seme come prima.
+ * `NINNOLI_DEI_BOSS` e si danno in fila, quindi nessuno si ripete nella stessa run (dalla Quota 7
+ * servono tutti e quattro). Null sotto la Quota 4, e allora non consuma niente del caso: una run
+ * alle Quote 0–3 esce dal seme come prima.
  */
 export function ninnoliDeiBoss(caso: ConSeme, regole: RegoleQuota, isole: number): string[][] | null {
   if (!regole.ninnoliDelBoss && !regole.ninnoliDelBossFinale) return null;
