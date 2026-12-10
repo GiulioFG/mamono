@@ -4534,6 +4534,17 @@ non si tocca mai. `regioni.ts` non cambia: chiama ancora `vai("scalata")`.
   vittoria col compagno in prestito, un tentativo lasciato, il tentativo di ieri. Nessun errore in
   console.
 
+### Le decisioni dell'11/12/2026 (dopo il passo B)
+
+- **La curva: la prima isola diventa più facile.** Va passata in circa quattro run su dieci
+  invece che in meno di tre, così la difficoltà sale isola dopo isola e i miniboss rientrano
+  nella loro fascia. Le run vinte restano fra l'8 e il 12%. Diventa più facile anche la Scalata
+  del giorno, che è un'isola come la prima: va bene, e va misurata. È il passo D.
+- **La Maestria resta com'è:** la cromatica di un compagno alla 37ª run circa, settimane e non
+  una sera. `SOGLIE_MAESTRIA` non cambia.
+- **Il premio della Scalata del giorno** (50 Conchiglie alla prima vittoria) resta provvisorio:
+  si tara col resto delle ricompense.
+
 ## 18. Cosa è cambiato strada facendo (fase 7)
 
 *La fase 7, del 10/12/2026: la Seconda traversata del §8.5, tutta in un giro: regole, schermo e
@@ -4779,3 +4790,11 @@ scrivo dove succede.
   titoli di coda. Una festa sua, se la vuoi, è da decidere.
 - **La prova a mano.** Le misure le fa il giocatore automatico: quanto è dura per una persona si
   sente solo giocando.
+
+### Le decisioni dell'11/12/2026
+
+- **Brunilde e Folco più leggeri nella Seconda.** I due maestri più duri tornano verso la media
+  degli altri maestri, così nella Seconda i maestri sono più facili dei campioni. I campioni e Nico
+  non cambiano: Nico è già vicino al minimo del 20%.
+- **La festa per Nico nella Seconda si fa insieme alla grafica:** una schermata finale sua, che
+  nasce già con le immagini definitive.
