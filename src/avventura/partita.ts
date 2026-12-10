@@ -107,6 +107,7 @@ export interface Partita extends ConSeme {
    * le due run vanno avanti insieme, ognuna per conto suo. null finché non ne cominci una.
    */
   scalataDelGiorno: ScalataDelGiorno | null;
+  // ── Fine dei campi della fase 6 ──
 }
 
 export interface Contatori {
@@ -150,13 +151,11 @@ export function nuovaPartita(seme: number): Partita {
     busteAperte: 0,
     viste: {},
     ...campiNuovi(),
+    ...campiDellaFase6(),
   };
 }
 
-function campiNuovi(): Pick<
-  Partita,
-  "conchiglie" | "aspetti" | "aspettoScelto" | "busteDaAprire" | "obiettiviRiscossi" | "sfide" | "regione" | "contatori" | "scalata" | "quotaAperta" | "diario" | "maestria" | "scalataDelGiorno"
-> {
+function campiNuovi(): Pick<Partita, "conchiglie" | "aspetti" | "aspettoScelto" | "busteDaAprire" | "obiettiviRiscossi" | "sfide" | "regione" | "contatori" | "scalata"> {
   return {
     conchiglie: 0,
     aspetti: {},
@@ -176,12 +175,39 @@ function campiNuovi(): Pick<
       risvegli: 0,
     },
     scalata: null,
-    quotaAperta: 0,
-    diario: {},
-    maestria: {},
-    scalataDelGiorno: null,
   };
 }
+
+// ── Fase 6 (Quote, diario, Maestria, Scalata del giorno): i campi e la loro lettura ──
+
+/**
+ * I campi della fase 6 in una partita nuova: aperta solo la Quota 0, diario e Maestria vuoti, e
+ * nessuna Scalata del giorno.
+ */
+function campiDellaFase6(): Pick<Partita, "quotaAperta" | "diario" | "maestria" | "scalataDelGiorno"> {
+  return { quotaAperta: 0, diario: {}, maestria: {}, scalataDelGiorno: null };
+}
+
+/**
+ * I campi della fase 6 di un salvataggio `p`, letti in `q` (`leggiSalvataggio`): un salvataggio di
+ * prima, che non li ha, prende quelli di una partita nuova. Come i contatori, un numero rovinato
+ * vale 0, e la Quota aperta si ferma alla più alta; diario e Maestria perdono le voci che non si
+ * leggono; la Scalata del giorno rovinata si perde tutta, e la sua run da sola se è rovinata, di un
+ * altro giorno o di un altro tentativo. Una run del giorno nel posto della Scalata normale si
+ * perde. Va chiamata dopo il controllo di `q.scalata` con `runValida`.
+ */
+function leggiCampiDellaFase6(q: Partita, p: Partial<Partita>): void {
+  if (q.scalata?.giorno !== undefined) q.scalata = null;
+  const aperta = p.quotaAperta;
+  q.quotaAperta = typeof aperta === "number" && Number.isInteger(aperta) && aperta >= 0 ? Math.min(aperta, QUOTA_MASSIMA) : 0;
+  q.diario = leggiDiario(p.diario);
+  q.maestria = leggiPunti(p.maestria) ?? {};
+  const g = leggiGiorno(p.scalataDelGiorno);
+  if (g?.run && (!runValida(g.run) || g.run.giorno !== g.giorno || g.run.tentativo !== g.tentativi)) g.run = null;
+  q.scalataDelGiorno = g;
+}
+
+// ── Fine della fase 6 ──
 
 /**
  * Completa un salvataggio di prima delle Conchiglie e degli aspetti (o a cui manca qualche campo):
@@ -226,15 +252,8 @@ export function leggiSalvataggio(p: Partita): { partita: Partita; conchiglie: nu
       ? { ...p.sfide, avversari: sfidantiAncoraVeri(p.sfide.avversari) }
       : vuoti.sfide;
   if (!Array.isArray(q.busteDaAprire)) q.busteDaAprire = [];
-  // Una run del giorno non sta in `scalata`, e una run normale non sta nel posto del giorno.
-  if (q.scalata !== null && (!runValida(q.scalata) || q.scalata.giorno !== undefined)) q.scalata = null;
-  q.scalataDelGiorno = leggiGiorno(p.scalataDelGiorno);
-  const delGiorno = q.scalataDelGiorno?.run;
-  if (delGiorno && (!runValida(delGiorno) || delGiorno.giorno !== q.scalataDelGiorno!.giorno)) q.scalataDelGiorno!.run = null;
-  // Come i contatori: un valore rovinato vale 0, e oltre la Quota più alta si ferma lì.
-  q.quotaAperta = Math.min(num(p.quotaAperta), QUOTA_MASSIMA);
-  q.diario = leggiDiario(p.diario);
-  q.maestria = leggiPunti(p.maestria) ?? {};
+  if (q.scalata !== null && !runValida(q.scalata)) q.scalata = null;
+  leggiCampiDellaFase6(q, p);
   if (typeof q.conchiglie !== "number" || !Number.isFinite(q.conchiglie)) q.conchiglie = 0;
   const daiForme = convertiForme(q);
   Object.assign(q, aspettiDiOggi(q));

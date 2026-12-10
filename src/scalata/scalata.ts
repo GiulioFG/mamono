@@ -229,11 +229,15 @@ export function iniziaScalataDelGiorno(p0: Partita, giorno: string): Partita {
   return p;
 }
 
-/** Mette nella partita la run del giorno dopo una mossa, come `salvaScalata` per quella normale. */
+/**
+ * Mette nella partita la run del giorno dopo una mossa, come `salvaScalata` per quella normale. La
+ * run deve essere quella del tentativo in corso, dello stesso giorno: una copia rimasta da un
+ * tentativo di prima, salvata al posto di quella nuova, darebbe di nuovo la Maestria del primo.
+ */
 export function salvaScalataDelGiorno(p0: Partita, run: Run): Partita {
   const g = p0.scalataDelGiorno;
   if (!g?.run) throw new Error("Non c'è una Scalata del giorno in corso.");
-  if (!runValida(run) || run.giorno !== g.giorno) throw new Error("Questa run non si può salvare.");
+  if (!runValida(run) || run.giorno !== g.giorno || run.tentativo !== g.tentativi) throw new Error("Questa run non si può salvare.");
   return { ...p0, scalataDelGiorno: { ...g, run } };
 }
 

@@ -3966,9 +3966,14 @@ riscuote nel suo posto e non tocca la run normale.
 nessuna Scalata del giorno. Una run della fase 5 resta valida e si gioca uguale: le mancano solo
 imprese e punti, quindi i duelli già fatti non contano per diario e Maestria. Un diario rovinato
 perde le pagine rovinate; una Scalata del giorno rovinata si perde tutta; una run del giorno
-rovinata, o di un altro giorno, si perde da sola e il record resta. `runValida` controlla la
-Quota, i miniboss della mappa, le stelle, i ninnoli dei boss, imprese e punti, e i campi del
-giorno: tutti assenti in una run normale, tutti a posto in una run del giorno.
+rovinata, di un altro giorno o di un altro tentativo si perde da sola e il record resta.
+L'ultimo caso conta: una copia finita del primo tentativo, rimessa al posto del secondo, darebbe
+di nuovo la sua Maestria, quindi nemmeno `salvaScalataDelGiorno` la accetta. `runValida`
+controlla la Quota, i miniboss della mappa, le stelle, i ninnoli dei boss, imprese e punti, e i
+campi del giorno: tutti assenti in una run normale, tutti a posto in una run del giorno. In
+`partita.ts` i campi nuovi e la loro lettura stanno in un blocco solo, delimitato
+(`campiDellaFase6`, `leggiCampiDellaFase6`): il resto del file è quello di main, così chi lavora
+alla fase 7 nello stesso file non incrocia queste righe.
 
 **Lo script delle misure.** `node scripts/misure-scalata.ts … quota=<n>` gioca le run alla Quota
 n. Le bande del §9 per ruolo valgono alla Quota 0, e solo lì danno FUORI; alle altre si stampano
@@ -4031,10 +4036,16 @@ Maestria del compagno a run, e quante run con lo stesso compagno servono per ogn
 
 ### Le misure
 
-- **I test.** Su main erano 710; adesso 781, in 26–32 s. Sono nuovi `scalata-quote.test.ts` (18),
-  `scalata-diario.test.ts` (10), `scalata-maestria.test.ts` (10), `scalata-giorno.test.ts` (26) e
+- **I test.** Su main erano 710; adesso 782, in 26–34 s. Sono nuovi `scalata-quote.test.ts` (18),
+  `scalata-diario.test.ts` (10), `scalata-maestria.test.ts` (10), `scalata-giorno.test.ts` (27) e
   `scalata-riscossione.test.ts` (7). Nessuna soglia allentata, nessun `.skip`. `tsc` è pulito, e
   anche la build. `git diff main -- src/dati src/motore` è vuoto.
+- **I test mordono.** Ho tolto a turno, a mano, 21 comportamenti del passo A (il compagno in
+  prestito senza Maestria, la Maestria solo al primo tentativo, le Conchiglie della run del giorno,
+  il dado dei duelli, la run svuotata dopo la riscossione, la Quota nuova, il premio e il record
+  del giorno, il tentativo e il giorno della run salvata o riletta, la lettura di Quota, diario,
+  Maestria e Scalata del giorno nei salvataggi di prima, i campi del giorno in una run normale):
+  ogni volta almeno un test è diventato rosso, e il codice è tornato com'era.
 - **Le impronte** danno gli hash di main, e la guardia del registro (`scalata-duello.test.ts`) è
   verde con lo stesso hash.
   - `impronta.mjs`: 200 duelli `9d1dad2c…`/`dfee2064…`, 1000 `aa1a04fc…`/`3e7ca38f…`.

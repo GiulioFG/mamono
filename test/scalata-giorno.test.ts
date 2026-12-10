@@ -255,6 +255,17 @@ describe("la Scalata del giorno nella partita", () => {
     expect(() => salvaScalataDelGiorno(p, p.scalata!)).toThrow(/non si può salvare/);
   });
 
+  it("la run di un tentativo di prima non prende il posto di quella nuova, né salvando né rileggendo", () => {
+    const p1 = iniziaScalataDelGiorno(partita(), GIORNO);
+    const vecchia = finoAllaFine(p1.scalataDelGiorno!.run!);
+    const p2 = iniziaScalataDelGiorno(riscuotiScalataDelGiorno(salvaScalataDelGiorno(p1, vecchia)).partita, GIORNO);
+    // Una copia del primo tentativo, finita, darebbe di nuovo la sua Maestria.
+    expect(vecchia.puntiMaestria).toBeDefined();
+    expect(() => salvaScalataDelGiorno(p2, vecchia)).toThrow(/non si può salvare/);
+    const letta = leggiSalvataggio({ ...p2, scalataDelGiorno: { ...p2.scalataDelGiorno!, run: vecchia } }).partita;
+    expect(letta.scalataDelGiorno).toMatchObject({ giorno: GIORNO, tentativi: 2, run: null });
+  });
+
   it("ogni tentativo ha duelli suoi: il dado della partita va avanti", () => {
     const p1 = iniziaScalataDelGiorno(partita(), GIORNO);
     const p2 = iniziaScalataDelGiorno(riscuotiScalataDelGiorno(giocaTentativo(p1)).partita, GIORNO);
