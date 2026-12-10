@@ -55,8 +55,10 @@ export const AIUTI_DEL_MAZZO = ["taccuino", "borraccia", "bussola", "fischietto"
  * due carte a isola dovrebbero spostare un duello di una decina di punti, cioè quanto separa un
  * membro da un maestro. Il passo B l'ha lasciato a 2, ma ha misurato che non basta: il mazzo della
  * run cresce più in fretta degli sfidanti, e la terza isola è la più facile (miniboss e boss vinti
- * il 90% delle volte, contro il 58–65% della prima). Alzarlo abbasserebbe le letture del §9, che
- * sono già sotto per i duelli normali: la scelta è nel brief (§16, passo B).
+ * il 90% delle volte, contro il 58–65% della prima). Anche dopo E3, senza ninnoli dopo i duelli
+ * normali, la terza isola li dà vinti l'84–91% delle volte contro il 57–59% della prima. Alzarlo,
+ * anche a sei carte dalla seconda isola, non abbassa la terza isola oltre il rumore: le misure sono
+ * nel brief (§16, decisioni E2 ed E3).
  */
 export const RINFORZO_PER_ISOLA = 2;
 

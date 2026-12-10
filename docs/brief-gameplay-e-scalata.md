@@ -389,8 +389,10 @@ lucchetto e una frase che dice come aprirla.
   - all'inizio del duello cerchi una base nel mazzo: è una delle 5 carte della mano iniziale,
     quindi non accorcia il mazzo.
 
-I ninnoli sono quello che rende diversa ogni run, perché le combinazioni cambiano sempre. Dopo il
-miniboss scegli fra tre carte o ninnoli migliori; il boss dà un ninnolo raro. Come le Quote,
+I ninnoli sono quello che rende diversa ogni run, perché le combinazioni cambiano sempre. Dopo un
+duello normale si sceglie fra carte e potenziamenti, senza ninnoli: i ninnoli arrivano soprattutto
+da miniboss, boss e mercante, così il mazzo cresce più piano (decisione E3 del 10/12/2026, §16).
+Dopo il miniboss scegli fra tre carte o ninnoli migliori; il boss dà un ninnolo raro. Come le Quote,
 nessun ninnolo tocca le tue regole fisse: per questo non ce n'è uno che fa costare meno le
 evoluzioni.
 
@@ -2526,7 +2528,8 @@ misurato la Scalata con lo script del §9 e cambiato due leve, gli aiuti del maz
 primo miniboss. Poi l'utente ha deciso le due cose aperte: la soglia dei duelli normali vale
 dalla seconda isola (E1), e adesso tiene; gli sfidanti che crescono di più (E2) non stanno insieme
 alle altre soglie, e la scelta è di nuovo tua. Il dettaglio è in «Le decisioni dell'utente dopo
-il passo B».*
+il passo B». Poi E3, meno ninnoli strada facendo: è applicata, e i tre obiettivi non stanno insieme
+nemmeno così (in «La decisione E3»).*
 
 ### Passo A: il motore della Scalata
 
@@ -2596,14 +2599,15 @@ ferma quando finiscono quelle da togliere o da mettere. Livelli e regole degli s
 toccano: quelle sono le Quote.
 
 **Le offerte** (`offerteDopo`). Dopo ogni vittoria se ne sceglie 1 fra 3:
-- dopo un duello normale una carta, un potenziamento e un ninnolo comune, in ordine a caso;
+- dopo un duello normale una carta, un potenziamento e la terza a caso fra le due, senza ninnoli
+  (decisione E3, sotto; fino a E3 erano una carta, un potenziamento e un ninnolo comune);
 - dopo il miniboss carte non comuni o rare e ninnoli rari: la prima è una carta, la seconda un
   ninnolo, la terza l'una o l'altro;
 - dopo il boss tre ninnoli rari.
 
 La stessa offerta non compare mai due volte. Se l'album non ha più carte da offrire, la carta
-diventa un potenziamento, poi un ninnolo; se non resta proprio niente, 10 perle (`PERLE_RIPIEGO`),
-una volta sola. Dopo il miniboss, se l'album non ha carte migliori, offre quelle che ha.
+diventa un potenziamento, poi un ninnolo (non dopo un duello normale, dove i ninnoli non ci sono);
+se non resta proprio niente, 10 perle (`PERLE_RIPIEGO`), una volta sola. Dopo il miniboss, se l'album non ha carte migliori, offre quelle che ha.
 
 **I potenziamenti** (`AIUTI_POTENZIATI`, `PV_POTENZIAMENTO`) valgono per la run, su una carta del
 mazzo:
@@ -2751,6 +2755,7 @@ i numeri della Scalata fra quelli che le misure dei duelli devono rispettare.
   perde, come dice il §8.1.
 - **Un pareggio non dà né perle né stelle**: si rigioca, e il premio va al duello vinto.
 - **Dopo un duello normale le tre offerte sono una per tipo**, così ogni scelta è fra cose diverse.
+  La decisione E3 l'ha cambiato: adesso sono carte e potenziamenti, almeno uno per genere.
 - **Il Sonaglio cerca il compagno**, o la base scelta con `scegliBaseCercata`; se quella esce dal
   mazzo, torna il compagno. La base finisce in cima al mazzo dopo il mescolamento, quindi è fra le
   5 carte della mano e il mazzo non si accorcia.
@@ -3294,16 +3299,126 @@ tre impronte senza modifiche danno gli stessi hash di main, gli stessi del passo
 `ef270eeb…`; le sonde `56613671…`, `c79c6893…`, `d1e5f17c…` e `a1d95f51…`, `0f69186a…`,
 `9737fe10…`).
 
+### La decisione E3: meno ninnoli strada facendo
+
+*Il 10/12/2026, lette le misure di E2, l'utente ha deciso E3: dopo i duelli normali si sceglie fra
+carte e potenziamenti, e i ninnoli arrivano soprattutto da miniboss, boss e mercante. Il mazzo deve
+crescere più piano, e la difficoltà resta tutta nelle regole della run. E3 è applicata. Gli
+obiettivi sono quelli di E2, nello stesso ordine, e nemmeno così stanno insieme: mi sono fermato, e
+qui sotto ci sono le misure, la configurazione che si avvicina di più a ognuno e quanto cede il
+resto. Tutte le misure sono di 1200 run col giocatore semplice e il boss del gioco; la prima
+lettura usa i semi del passo B, la seconda semi diversi.*
+
+**Cosa è cambiato.** Dopo un duello normale le tre offerte sono una carta, un potenziamento e la
+terza a caso fra le due, e nessun ninnolo (`offerteDopo` in `run.ts`). Il ripiego salta i ninnoli:
+se l'album non ha carte da offrire la carta diventa un potenziamento, e se non resta nemmeno un
+potenziamento si prendono le perle del ripiego (`PERLE_RIPIEGO`), una volta sola, anche se di
+ninnoli ce ne sarebbero. Miniboss, boss, mercante e sorprese restano come prima: sono loro a dare i
+ninnoli. Il §8.1 e il racconto del passo A sono aggiornati. Lo script stampa due righe in più: cosa
+porta il giocatore a miniboss e boss, isola per isola (la sonda di E2, che adesso si rifà con la
+misura), e la curva di miniboss e boss contro la prima isola, col margine al 95% della differenza,
+che è il rumore con cui si legge l'obiettivo (1).
+
+| 1200 run, il boss del gioco | prima, lettura 1 | prima, lettura 2 | E3, lettura 1 | E3, lettura 2 |
+|---|---|---|---|---|
+| normali, isola 1 (si riporta) | 79,7% | 81,1% | 79,9% | 80,8% |
+| normali, isole 2–3 (almeno 90%) | 95,5% ± 1,9 | 93,7% ± 2,4 | 95,7% ± 2,1 | 94,5% ± 2,4 |
+| miniboss, tutte le isole (70–85%) | 71,7% ± 2,3 | 69,3% ± 2,4, FUORI | 65,8% ± 2,5, FUORI | 64,8% ± 2,5, FUORI |
+| boss, tutte le isole (55–75%) | 72,8% ± 2,7 | 70,1% ± 2,9 | 66,7% ± 3,1 | 68,4% ± 3,1 |
+| miniboss per isola (1ª / 2ª / 3ª) | 64,8 / 77,6 / 90,3 | 61,0 / 80,1 / 90,4 | 58,8 / 76,3 / 83,9 | 56,9 / 75,3 / 88,6 |
+| boss per isola | 63,1 / 79,9 / 92,5 | 58,4 / 81,7 / 91,3 | 57,1 / 75,8 / 90,0 | 58,4 / 77,6 / 91,3 |
+| curva dei miniboss (2ª e 3ª meno 1ª) | +12,8 ± 5,3, +25,5 ± 5,0 | +19,1 ± 5,4, +29,5 ± 5,1 | +17,6 ± 5,7, +25,1 ± 6,3 | +18,4 ± 5,8, +31,7 ± 5,8 |
+| curva dei boss | +16,8 ± 6,2, +29,4 ± 5,4 | +23,3 ± 6,3, +32,8 ± 5,8 | +18,7 ± 7,0, +32,9 ± 6,6 | +19,2 ± 7,0, +32,9 ± 6,3 |
+| run vinte | 15,4% | 13,9% | 10,5% (126) | 11,3% (136) |
+| mazzo vuoto | 4 su 4378 | 0 su 4208 | 3 su 4013 | 0 su 4004 |
+
+**La sonda: cosa porta il giocatore quando arriva a un miniboss o a un boss**, in media, isola per
+isola (prima / dopo E3, le due letture):
+
+| | ninnoli | carte potenziate | stelle |
+|---|---|---|---|
+| prima, lettura 1 | 1,4 / 4,8 / 8,3 | 0,3 / 0,8 / 2,0 | 3,8 / 8,5 / 12,1 |
+| prima, lettura 2 | 1,3 / 4,7 / 8,3 | 0,3 / 0,8 / 2,1 | 3,8 / 8,6 / 12,2 |
+| E3, lettura 1 | 0,5 / 3,6 / 6,5 | 1,1 / 2,1 / 3,7 | 3,8 / 8,7 / 12,5 |
+| E3, lettura 2 | 0,5 / 3,5 / 6,5 | 1,1 / 2,1 / 3,8 | 3,7 / 8,7 / 12,5 |
+
+- **I ninnoli calano di uno sulla prima e sulla seconda isola, di quasi due sulla terza.** Al loro posto il giocatore
+  semplice prende un potenziamento, che dopo un duello normale è la prima cosa che sceglie: le carte
+  potenziate passano da 2 a 3,7 sulla terza isola. Le stelle non cambiano: vengono dai KO, cioè
+  dalle regole del duello. Il mazzo cresce un po' più piano, non molto più piano.
+- **La prima isola cambia anche lei**, dal lato del giocatore: i duelli normali prima del miniboss
+  non danno più il ninnolo comune, e miniboss e boss della prima isola scendono fino a 6 punti
+  (i miniboss da 61–65 a 57–59%, i boss da 58–63 a 57–58%). Gli sfidanti della prima isola restano quelli dell'avventura.
+- **E la curva resta com'è.** Le isole 2 e 3 scendono più o meno quanto la prima: la seconda
+  isola resta 17–19 punti sopra, la terza 25–33. (2) torna dentro, al 10,5% e all'11,3%; (3)
+  perde i miniboss di 4–5 punti in tutte e due le letture.
+
+**Le leve sopra E3.** Le ho misurate dalla più semplice alle più forti, per vedere fin dove si
+abbassa la curva e cosa costa (1200 run; la seconda lettura dove c'è):
+
+| | E3 | + mercante con un solo ninnolo raro, niente patto | + le leve di E2 (lett. 1 / 2) | + niente ninnoli da miniboss, mercante e sorprese | tutte e due insieme (lett. 1 / 2) |
+|---|---|---|---|---|---|
+| curva dei miniboss (2ª, 3ª) | +17,6, +25,1 | +17,5, +23,4 | +11,8, +22,6 / +10,7, +18,0 | +8,7, +18,5 | +8,6, +2,7 / +3,9, +16,4 |
+| curva dei boss (2ª, 3ª) | +18,7, +32,9 | +19,1, +22,2 | +13,2, +20,5 / +17,1, +26,4 | +19,7, +22,0 | +1,4, +17,0 / +6,5, +13,3 |
+| miniboss, tutte le isole | 65,8% | 66,9% | 63,1% / 65,0% | 64,1% | 60,6% / 64,1% |
+| boss, tutte le isole | 66,7% | 65,3% | 63,9% / 61,5% | 57,8% | 56,8% / 56,1% |
+| normali, isole 2–3 | 95,7% | 92,0% | 93,8% / 91,7% | 87,8%, FUORI | 91,0% / 90,4% |
+| run vinte | 10,5% | 9,3% | 7,3% / 7,0% | 5,7% | 3,7% / 4,5% |
+| ninnoli sulla 3ª isola | 6,5 | 5,2 | 6,4 / 6,5 | 2,0 | 2,0 / 2,0 |
+
+Le leve di E2 sono quelle di «tutto al massimo»: i più duri più avanti, sei basi contro i due tipi
+più presenti nel tuo mazzo, sei carte di rinforzo dalla seconda isola, le leggendarie prima. «Niente
+ninnoli da miniboss, mercante e sorprese» lascia un ninnolo raro dopo ogni boss e basta: due in
+tutta la run prima del terzo boss. Il margine della curva è di 6–9 punti sulla seconda isola e di
+6–12 sulla terza, perché più le leve sono forti meno run arrivano in fondo.
+
+**Quale cede, e di quanto.** Le tre configurazioni che contano:
+- **E3 da sola** (è quella nel codice): (2) tiene, 10,5% e 11,3%; (3) cede sui miniboss di 4–5
+  punti (65,8% e 64,8%), il resto tiene; (1) cede di 17–19 punti sulla seconda isola e di 25–33
+  sulla terza.
+- **E3 con le leve di E2**: (1) cede meno, 11–17 punti sulla seconda isola e 18–26 sulla terza;
+  (2) cede di circa un punto (7,3% e 7,0%); (3) cede sui miniboss di 5–7 punti.
+- **Tutto insieme**, la più vicina a (1): la curva quasi tiene, ma oltre il rumore restano sopra la
+  prima, di 2–8 punti, la terza isola (i boss in tutte e due le letture, +17,0 ± 12,2 e +13,3 ±
+  11,3; i miniboss nella seconda, +16,4 ± 8,6) e i miniboss della seconda isola in una lettura
+  (+8,6 ± 6,4). Intanto (2) cede di 3,5–4,3 punti (3,7% e 4,5%), e (3) cede sui miniboss di 6–9
+  punti (60,6% e 64,1%).
+
+*Perché non stanno insieme.* L'aritmetica di E2 vale ancora di più: la prima isola, dove adesso il
+giocatore vince il 57–59% dei miniboss, fa circa due terzi dei duelli coi miniboss, quindi con la
+seconda e la terza isola al livello della prima, più il rumore, i miniboss letti insieme stanno fra
+il 57 e il 61%, e (3) cede di 9–13 punti. E la curva viene da tre cose, di cui solo una è un ninnolo: le stelle (12 sulla
+terza isola, dalle regole del duello), i potenziamenti (che dopo un duello normale E3 offre sempre)
+e il fatto che alla terza isola arrivano solo le run che hanno vinto le prime due. Togliendo quasi
+tutti i ninnoli, le carte potenziate salgono a 7,6.
+
+**Cosa servirebbe**, e tocca a te:
+- *tenere E3 da sola* e accettare che la terza isola sia la più facile: (2) tiene, i miniboss stanno
+  4–5 punti sotto la banda;
+- *una leva sullo sfidante che non sia una carta* (PV o danni in più dalla seconda isola, come le
+  Quote della fase 6): è l'unica che cresce come stelle e potenziamenti, ma cambia i numeri del
+  duello per lo sfidante;
+- *meno potenziamenti*: per esempio un solo potenziamento fra le tre offerte di un duello normale e
+  due carte, o potenziamenti che costano perle dal mercante e basta. Cambierebbe la regola di E3.
+
+Nel codice c'è E3 e basta: le altre leve sono girate su copie della cartella, fuori dal repo.
+
+**Le verifiche dopo E3.** I test sono 683, in 29,8 s: uno nuovo (dopo un duello normale il ripiego salta
+i ninnoli) e due cambiati (le offerte dopo un duello normale, e quelle quando l'album non ha carte:
+tre potenziamenti invece di due). `tsc` è pulito, e anche la build. `git diff main` su `src/dati`,
+`src/motore`, il duello, `src/carte/numeri.ts` e `src/avventura/avversari.ts` è vuoto. Le tre
+impronte senza modifiche danno gli stessi hash di main, quelli elencati sopra dopo E1.
+
 ### Cosa resta aperto
 
-- **E2, la curva degli sfidanti, tua.** Con la soglia dei normali dalla seconda isola (E1) i
-  normali tengono; i miniboss restano sul bordo della banda (71,7% e 69,3% nelle due letture), e la
-  curva è al contrario: sulla terza isola miniboss e boss si vincono 25–33 punti più che sulla
-  prima. I tre obiettivi di E2 non stanno insieme: le misure, quale cede e di quanto, e cosa
-  servirebbe (una leva sullo sfidante che non sia una carta, o un giocatore che cresce meno) sono
-  in «Le decisioni dell'utente dopo il passo B». Resta da decidere anche se tenere i quattro rari
-  nel mazzo modesto, che il §8.1 voleva «fra i più semplici». Lo script rifà ogni misura in due
-  minuti: `node scripts/misure-scalata.ts`, e `confronto` per i due giocatori.
+- **La curva degli sfidanti (E2 ed E3), tua.** E3 è nel codice: dopo un duello normale niente
+  ninnoli. Con E3 le run vinte tornano al 10,5% e all'11,3%, i normali delle isole 2–3 tengono, i
+  miniboss stanno 4–5 punti sotto la banda (65,8% e 64,8%), e la curva resta al contrario: sulla
+  terza isola miniboss e boss si vincono 25–33 punti più che sulla prima. Le leve provate sopra E3,
+  quale obiettivo cede e di quanto, e cosa servirebbe sono in «La decisione E3». Resta da decidere
+  anche se tenere i quattro rari nel mazzo modesto, che il §8.1 voleva «fra i più semplici». Lo
+  script rifà ogni misura in due minuti: `node scripts/misure-scalata.ts`, e `confronto` per i due
+  giocatori.
 - **Chi sceglie bene.** Il giocatore a tabella fissa non fa meglio di quello semplice. Se il «chi
   sceglie bene fa di più» del §9 va misurato, serve un giocatore che impara cosa fa vincere l'IA.
 - **Il passo C, a video.**
