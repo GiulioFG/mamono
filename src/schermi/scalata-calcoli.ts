@@ -4,16 +4,27 @@ import type { SerieBusta } from "../carte/buste.ts";
 import { carta, CARTE, eBase, ID_CARTE } from "../carte/carte.ts";
 import { forma } from "../carte/forme.ts";
 import type { StatoDuello } from "../duello/regole.ts";
-import type { PaginaDiario } from "../scalata/diario.ts";
+import { turniDellaRun, type PaginaDiario } from "../scalata/diario.ts";
+import type { RecordGiorno } from "../scalata/giorno.ts";
 import { LIVELLO_MASSIMO, livelloMaestria, premiDelLivello, type PremioMaestria } from "../scalata/maestria.ts";
 import type { TipoTappa } from "../scalata/mappa.ts";
 import { problemaSostituzione } from "../scalata/mazzo.ts";
 import { testoPotenziamento } from "../scalata/modifiche.ts";
 import { ninnolo } from "../scalata/ninnoli.ts";
-import { CONCHIGLIE_MAESTRIA, ISOLE, PERLE, QUOTA_MASSIMA, RIGHE_PER_ISOLA, RINFORZO_PER_ISOLA, SOGLIE_MAESTRIA, STELLE_MASSIME } from "../scalata/numeri.ts";
+import { CONCHIGLIE_GIORNO, CONCHIGLIE_MAESTRIA, PERLE, QUOTA_MASSIMA, RIGHE_PER_ISOLA, RINFORZO_PER_ISOLA, SOGLIE_MAESTRIA, STELLE_MASSIME } from "../scalata/numeri.ts";
 import { QUOTE, quotaApertaDopo } from "../scalata/quote.ts";
 import { aggiornaDuello, chiudiDuello, conchiglieDellaRun, prossimeTappe, tipoDellaTappa, type Merce, type Offerta, type Run, type Sorpresa } from "../scalata/run.ts";
-import { abbandonaScalata, salvaScalata, scalataAperta, type Riscossa, type Salita } from "../scalata/scalata.ts";
+import {
+  abbandonaScalata,
+  abbandonaScalataDelGiorno,
+  salvaScalata,
+  salvaScalataDelGiorno,
+  scalataAperta,
+  scalataDiOggi,
+  type Riscossa,
+  type RiscossaDelGiorno,
+  type Salita,
+} from "../scalata/scalata.ts";
 import type { Sfidante } from "../scalata/sfidanti.ts";
 import type { SegniCarta } from "./carta-vista.ts";
 
@@ -35,10 +46,13 @@ export interface VoceScalata {
 
 /** L'isola in cui sei adesso: sulla mappa, dopo un boss, è già quella dopo. Da 0. */
 export function isolaDiAdesso(r: Run): number {
-  return r.fase.f === "mappa" ? Math.min(prossimeTappe(r).isola, ISOLE - 1) : r.dove.isola;
+  return r.fase.f === "mappa" ? Math.min(prossimeTappe(r).isola, r.isole.length - 1) : r.dove.isola;
 }
 
-/** Dove sei in una run, in poche parole: «isola 2 di 3, sulla mappa». */
+/**
+ * Dove sei in una run, in poche parole: «isola 2 di 3, sulla mappa». La Scalata del giorno ha
+ * un'isola sola, e l'isola non si dice: «sulla mappa».
+ */
 export function doveSei(r: Run): string {
   const cosa: Record<Run["fase"]["f"], string> = {
     mappa: "sulla mappa",
@@ -48,15 +62,11 @@ export function doveSei(r: Run): string {
     sorpresa: "davanti a una sorpresa",
     fine: "finita",
   };
-  return `isola ${isolaDiAdesso(r) + 1} di ${ISOLE}, ${cosa[r.fase.f]}`;
+  return r.isole.length > 1 ? `isola ${isolaDiAdesso(r) + 1} di ${r.isole.length}, ${cosa[r.fase.f]}` : cosa[r.fase.f];
 }
 
-/**
- * La voce della Scalata nella scelta della regione. Una run, in corso o finita, si riprende da lì
- * anche se la Scalata fosse chiusa: non succede (le vittorie non si perdono), ma una run salvata
- * non deve restare irraggiungibile dietro un lucchetto.
- */
-export function voceScalata(p: Pick<Partita, "vittorie" | "scalata">): VoceScalata {
+/** Lo stato della run normale, in una voce: la voce dell'entrata «La Scalata», e quella della regione se c'è. */
+function voceRunNormale(p: Pick<Partita, "vittorie" | "scalata">): VoceScalata {
   const r = p.scalata;
   if (r?.fase.f === "fine") return { stato: "finita", testo: r.fase.vinta ? "Run vinta: ritira i premi." : "Run finita: ritira le Conchiglie." };
   if (r) return { stato: "in-corso", testo: `Run in corso con ${carta(r.compagno).nome}${r.quota ? ` alla Quota ${r.quota}` : ""}: ${doveSei(r)}. Riprendila da qui.` };
@@ -64,12 +74,141 @@ export function voceScalata(p: Pick<Partita, "vittorie" | "scalata">): VoceScala
   return aperta.si ? { stato: "nuova", testo: "Scegli un compagno e comincia una run." } : { stato: "chiusa", testo: aperta.perche };
 }
 
+/**
+ * La voce della Scalata nella scelta della regione. Una run, in corso o finita, si riprende da lì
+ * anche se la Scalata fosse chiusa: non succede (le vittorie non si perdono), ma una run salvata
+ * non deve restare irraggiungibile dietro un lucchetto. Senza una run normale, dice la Scalata
+ * del giorno in corso, se c'è.
+ */
+export function voceScalata(p: Pick<Partita, "vittorie" | "scalata"> & Partial<Pick<Partita, "scalataDelGiorno">>): VoceScalata {
+  const v = voceRunNormale(p);
+  const g = p.scalataDelGiorno?.run;
+  if (v.stato !== "nuova" || !g) return v;
+  return g.fase.f === "fine"
+    ? { stato: "finita", testo: "Scalata del giorno finita: guarda com'è andata." }
+    : { stato: "in-corso", testo: `Scalata del giorno in corso con ${carta(g.compagno).nome}: ${doveSei(g)}. Riprendila da qui.` };
+}
+
+// ── La Scalata del giorno ──────────────────────────────────────────────────────────────────────
+
+/** Quale Scalata: la run normale (`Partita.scalata`) o quella del giorno (`Partita.scalataDelGiorno.run`). */
+export type Posto = "normale" | "giorno";
+
+/** Il posto di una run: una run del giorno ha la sua data. */
+export function postoDi(r: Pick<Run, "giorno">): Posto {
+  return r.giorno === undefined ? "normale" : "giorno";
+}
+
+/** La run di un posto della partita, o null. */
+export function runDelPosto(p: Pick<Partita, "scalata"> & Partial<Pick<Partita, "scalataDelGiorno">>, posto: Posto): Run | null {
+  return posto === "giorno" ? (p.scalataDelGiorno?.run ?? null) : p.scalata;
+}
+
+/** Mette la run dopo una mossa nel suo posto (`salvaScalata` o `salvaScalataDelGiorno`, che lanciano come sempre). */
+export function salvaNelPosto(p: Partita, posto: Posto, r: Run): Partita {
+  return posto === "giorno" ? salvaScalataDelGiorno(p, r) : salvaScalata(p, r);
+}
+
+const MESI = ["gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio", "agosto", "settembre", "ottobre", "novembre", "dicembre"];
+
+/**
+ * Di quando è un giorno («AAAA-MM-GG»), visto da `oggi`: «di oggi», «di ieri», o «del 9 dicembre»
+ * (con l'anno se non è quello di oggi). L'articolo si apostrofa davanti a 8 e 11 («dell'8»), e
+ * il primo del mese è «del primo».
+ */
+export function quandoInParole(giorno: string, oggi: string): string {
+  if (giorno === oggi) return "di oggi";
+  const [a, m, d] = giorno.split("-").map(Number);
+  const [ao, mo, dop] = oggi.split("-").map(Number);
+  const ieri = new Date(Date.UTC(ao, mo - 1, dop - 1));
+  if (ieri.getUTCFullYear() === a && ieri.getUTCMonth() === m - 1 && ieri.getUTCDate() === d) return "di ieri";
+  const articolo = d === 1 ? "del primo" : d === 8 || d === 11 ? `dell'${d}` : `del ${d}`;
+  return `${articolo} ${MESI[m - 1]}${a !== ao ? ` ${a}` : ""}`;
+}
+
+/** Un record del giorno in parole: «vinta in 52 turni», o «3 duelli vinti in 40 turni». */
+export function recordInParole(r: RecordGiorno): string {
+  return r.vinta ? `vinta in ${r.turni} turni` : `${r.vinti} ${r.vinti === 1 ? "duello vinto" : "duelli vinti"} in ${r.turni} turni`;
+}
+
+/** La pagina della Scalata del giorno quando non c'è un tentativo in corso. */
+export interface GiornoVista {
+  compagno: string;
+  nome: string;
+  prestato: boolean;
+  tentativi: number;
+  /** Le righe della pagina: il record, il premio della prima vittoria, la Maestria. */
+  righe: string[];
+  /** Il pulsante per cominciare: «Comincia il tentativo N». */
+  comincia: string;
+}
+
+/**
+ * La Scalata del giorno `giorno` vista dalla sua pagina (`scalataDiOggi`): il compagno del giorno e
+ * se è in prestito, i tentativi, il record, il premio della prima vittoria (`CONCHIGLIE_GIORNO`) e
+ * la Maestria, che conta solo il primo tentativo e mai il compagno in prestito.
+ */
+export function giornoVista(p: Pick<Partita, "collezione" | "scalataDelGiorno">, giorno: string): GiornoVista {
+  const g = scalataDiOggi(p, giorno);
+  const righe = [
+    g.record ? `Il record di oggi: ${recordInParole(g.record)}.` : "Nessun record, per ora: il primo tentativo lo fa di sicuro.",
+    g.premiata ? `Il premio della prima vittoria (${CONCHIGLIE_GIORNO} Conchiglie) l'hai già preso oggi.` : `La prima vittoria di oggi vale ${CONCHIGLIE_GIORNO} Conchiglie.`,
+    g.tentativi
+      ? "La Maestria l'ha già data il primo tentativo: adesso conta il record."
+      : g.prestato
+        ? "Il primo tentativo dà Maestria alle basi del mazzo, tranne il compagno in prestito."
+        : "Il primo tentativo dà Maestria alle basi del mazzo.",
+  ];
+  return { compagno: g.compagno, nome: carta(g.compagno).nome, prestato: g.prestato, tentativi: g.tentativi, righe, comincia: `Comincia il tentativo ${g.tentativi + 1}` };
+}
+
+/** La voce dell'entrata «La Scalata del giorno»: il tentativo da riprendere (anche di un giorno prima), o quello di oggi. */
+function voceDelGiorno(p: Pick<Partita, "collezione" | "scalataDelGiorno">, giorno: string): VoceEntrata {
+  const r = p.scalataDelGiorno?.run;
+  const voce = (testo: string, segno: string | null): VoceEntrata => ({ id: "giorno", titolo: "La Scalata del giorno", testo, segno });
+  if (r) {
+    const segno = r.fase.f === "fine" ? "da ritirare" : "in corso";
+    if (r.giorno !== giorno) {
+      const cosa = r.fase.f === "fine" ? "guarda com'è andato" : "finiscilo";
+      return voce(`Il tentativo ${quandoInParole(r.giorno!, giorno)} è ancora aperto: ${cosa}, poi tocca alla Scalata di oggi.`, segno);
+    }
+    return voce(r.fase.f === "fine" ? `Tentativo ${r.tentativo} finito: guarda com'è andato.` : `Tentativo ${r.tentativo} in corso con ${carta(r.compagno).nome}: ${doveSei(r)}.`, segno);
+  }
+  const g = scalataDiOggi(p, giorno);
+  const parti = [`Oggi con ${carta(g.compagno).nome}${g.prestato ? ", in prestito" : ""}: un'isola sola, quante volte vuoi.`];
+  if (g.tentativi) parti.push(`Tentativi: ${g.tentativi}${g.record ? `, record: ${recordInParole(g.record)}` : ""}.`);
+  if (!g.premiata) parti.push(`La prima vittoria vale ${CONCHIGLIE_GIORNO} Conchiglie.`);
+  return voce(parti.join(" "), null);
+}
+
+/**
+ * Le novità di una run del giorno riscossa (`riscuotiScalataDelGiorno` o
+ * `abbandonaScalataDelGiorno`) rispetto alla partita di prima, che ha ancora il tentativo: il
+ * record del giorno (nuovo o no), il premio della prima vittoria, e perché la Maestria c'è o no.
+ * Niente Quota e niente diario: la Scalata del giorno non li tocca.
+ */
+export function novitaDelGiorno(prima: Pick<Partita, "scalataDelGiorno">, riscossa: Pick<RiscossaDelGiorno, "partita" | "conchiglie" | "record" | "saliti">): Novita {
+  const g = prima.scalataDelGiorno;
+  const r = g?.run;
+  if (!g || !r) throw new Error("Non c'è una Scalata del giorno da riassumere.");
+  const vinta = r.fase.f === "fine" && r.fase.vinta;
+  const nuovo = riscossa.partita.scalataDelGiorno?.record ?? null;
+  const righe: string[] = [];
+  if (riscossa.record && nuovo) righe.push(g.record ? `Nuovo record del giorno: ${recordInParole(nuovo)} (era ${recordInParole(g.record)}).` : `Il record del giorno: ${recordInParole(nuovo)}.`);
+  else if (g.record) righe.push(`Il record del giorno resta: ${recordInParole(g.record)}.`);
+  if (riscossa.conchiglie) righe.push(`La prima vittoria del giorno: ${riscossa.conchiglie} Conchiglie.`);
+  else if (vinta) righe.push("Il premio della prima vittoria l'avevi già preso.");
+  if ((r.tentativo ?? 1) > 1) righe.push("La Maestria la dà solo il primo tentativo del giorno.");
+  else if (r.prestato) righe.push("Il compagno in prestito non prende Maestria; le altre basi del mazzo sì.");
+  return { quota: null, saliti: riscossa.saliti.map(salitaVista), diario: null, giorno: righe };
+}
+
 // ── L'entrata della Scalata e il diario ────────────────────────────────────────────────────────
 
 /** Una voce dell'entrata della Scalata: dove porta, il titolo, lo stato in poche parole. */
 export interface VoceEntrata {
-  /** Dove porta: la Scalata (la run normale) o il diario. */
-  id: "normale" | "diario";
+  /** Dove porta: la Scalata (la run normale), quella del giorno, o il diario. */
+  id: Posto | "diario";
   titolo: string;
   testo: string;
   /** Il cartellino accanto al titolo quando c'è una run da riprendere («in corso», «da ritirare»); null se non c'è. */
@@ -77,12 +216,13 @@ export interface VoceEntrata {
 }
 
 /**
- * Le voci dell'entrata della Scalata, nell'ordine in cui si mostrano: la Scalata, con lo stato
- * della run (le stesse parole della voce nella scelta della regione, `voceScalata`), e il diario,
- * con quante pagine ha.
+ * Le voci dell'entrata della Scalata `giorno` (oggi, «AAAA-MM-GG»), nell'ordine in cui si mostrano:
+ * la Scalata, con lo stato della run (le stesse parole della voce nella scelta della regione), la
+ * Scalata del giorno, col compagno del giorno o il tentativo da riprendere, e il diario, con
+ * quante pagine ha.
  */
-export function vociEntrata(p: Pick<Partita, "vittorie" | "scalata" | "quotaAperta" | "diario">): VoceEntrata[] {
-  const v = voceScalata(p);
+export function vociEntrata(p: Pick<Partita, "vittorie" | "scalata" | "quotaAperta" | "diario" | "collezione" | "scalataDelGiorno">, giorno: string): VoceEntrata[] {
+  const v = voceRunNormale(p);
   const pagine = Object.keys(p.diario).length;
   return [
     {
@@ -91,6 +231,7 @@ export function vociEntrata(p: Pick<Partita, "vittorie" | "scalata" | "quotaAper
       testo: v.stato !== "nuova" ? v.testo : p.quotaAperta ? `Sono aperte le Quote fino alla ${p.quotaAperta}: scegli la Quota e il compagno, e comincia una run.` : v.testo,
       segno: v.stato === "in-corso" ? "in corso" : v.stato === "finita" ? "da ritirare" : null,
     },
+    voceDelGiorno(p, giorno),
     {
       id: "diario",
       titolo: "Il diario",
@@ -399,10 +540,15 @@ export function basiDelSonaglio(r: Pick<Run, "mazzo" | "ninnoli" | "baseCercata"
 
 // ── La fine e l'abbandono ──────────────────────────────────────────────────────────────────────
 
-/** Quello che dà abbandonare la run adesso, in una frase (lo stesso conto di `abbandonaScalata`). */
+/**
+ * Quello che dà abbandonare la run adesso, in una frase (lo stesso conto di `abbandonaScalata`).
+ * Un tentativo della Scalata del giorno non dà Conchiglie: conta come tentativo, e per il record
+ * valgono i duelli già vinti (`abbandonaScalataDelGiorno`).
+ */
 export function anteprimaAbbandono(r: Run): { conchiglie: number; testo: string } {
-  const conchiglie = r.fase.f === "fine" ? r.fase.conchiglie : conchiglieDellaRun(r.diario, false);
   const duello = r.fase.f === "duello" ? " Il duello in corso non conta." : "";
+  if (r.giorno !== undefined) return { conchiglie: 0, testo: `Lasci il tentativo ${r.tentativo}: conta lo stesso, e per il record valgono i duelli già vinti.${duello} Non si torna indietro.` };
+  const conchiglie = r.fase.f === "fine" ? r.fase.conchiglie : conchiglieDellaRun(r.diario, false);
   return { conchiglie, testo: `Abbandoni la run: prendi ${conchiglie} Conchiglie per i duelli vinti, niente busta.${duello} Non si torna indietro.` };
 }
 
@@ -423,15 +569,30 @@ export function riepilogoRun(r: Run, conchiglie: number, busta: SerieBusta | nul
   const vinti = r.diario.filter((d) => d.esito === "vinto");
   const boss = vinti.filter((d) => d.ruolo === "boss").length;
   const vinta = r.fase.f === "fine" && r.fase.vinta;
-  const isola = `isola ${r.dove.isola + 1} di ${ISOLE}`;
+  const fermato = [...r.diario].reverse().find((d) => d.esito === "perso");
+  if (r.giorno !== undefined) {
+    // La Scalata del giorno: un'isola, un boss, e il tentativo al posto della run.
+    const prima = vinta
+      ? `Hai battuto il boss del giorno al tentativo ${r.tentativo}.`
+      : abbandonata
+        ? `Hai lasciato il tentativo ${r.tentativo}.`
+        : `Il tentativo ${r.tentativo} finisce qui.${fermato ? ` Ti ha fermato ${avversario(fermato.sfidante).nome}.` : ""}`;
+    const titolo = vinta ? "Scalata del giorno vinta!" : abbandonata ? "Tentativo abbandonato" : "Tentativo finito";
+    const turni = turniDellaRun(r.diario);
+    const duelli =
+      vinti.length === 0
+        ? "Nessun duello vinto."
+        : vinti.length === 1
+          ? `Un duello vinto, in ${turni} turni.`
+          : `Duelli vinti: ${vinti.length}, in ${turni} turni.`;
+    return { vinta, titolo, frasi: [prima, duelli], conchiglie, busta };
+  }
+  const isola = `isola ${r.dove.isola + 1} di ${r.isole.length}`;
   const frasi: string[] = [];
   if (vinta) frasi.push("Hai battuto il terzo boss: la Scalata è tua.");
   else if (abbandonata) frasi.push(`Hai lasciato la run all'${isola}.`);
-  else {
-    const fermato = [...r.diario].reverse().find((d) => d.esito === "perso");
-    frasi.push(`Sei arrivato all'${isola}.${fermato ? ` Ti ha fermato ${avversario(fermato.sfidante).nome}.` : ""}`);
-  }
-  frasi.push(`Duelli vinti: ${vinti.length}. Boss battuti: ${boss} su ${ISOLE}.`);
+  else frasi.push(`Sei arrivato all'${isola}.${fermato ? ` Ti ha fermato ${avversario(fermato.sfidante).nome}.` : ""}`);
+  frasi.push(`Duelli vinti: ${vinti.length}. Boss battuti: ${boss} su ${r.isole.length}.`);
   return { vinta, titolo: vinta ? "Scalata vinta!" : abbandonata ? "Run abbandonata" : "Run finita", frasi, conchiglie, busta };
 }
 
@@ -502,6 +663,8 @@ export interface Novita {
   saliti: SalitaVista[];
   /** I record nuovi nel diario del compagno, o null se non ce ne sono. */
   diario: { compagno: string; righe: string[] } | null;
+  /** Solo la Scalata del giorno (`novitaDelGiorno`): il record, il premio, la Maestria, in frasi. */
+  giorno?: string[];
 }
 
 /**
@@ -526,19 +689,25 @@ export interface DatiRiepilogo {
   conchiglie: number;
   busta: SerieBusta | null;
   abbandonata: boolean;
+  /** Da quale Scalata viene la run: dice dove torna il riepilogo. */
+  posto: Posto;
   novita: Novita;
 }
 
 /**
- * Abbandona la run della partita (`abbandonaScalata`: le Conchiglie dei duelli vinti, niente busta)
- * e prepara il suo riepilogo, novità comprese. Lo usano la mappa e il duello. Lancia come
- * `abbandonaScalata` se non c'è una run.
+ * Abbandona la run del posto `posto` (`abbandonaScalata`: le Conchiglie dei duelli vinti, niente
+ * busta; `abbandonaScalataDelGiorno`: un tentativo che conta, col suo record) e prepara il suo
+ * riepilogo, novità comprese. Lo usano la mappa e il duello. Lancia se non c'è una run.
  */
-export function abbandonaConRiepilogo(p: Partita): { partita: Partita; riepilogo: DatiRiepilogo } {
-  const run = p.scalata;
-  if (!run) throw new Error("Non c'è una Scalata da abbandonare.");
+export function abbandonaConRiepilogo(p: Partita, posto: Posto = "normale"): { partita: Partita; riepilogo: DatiRiepilogo } {
+  const run = runDelPosto(p, posto);
+  if (!run) throw new Error(posto === "giorno" ? "Non c'è una Scalata del giorno da abbandonare." : "Non c'è una Scalata da abbandonare.");
+  if (posto === "giorno") {
+    const esito = abbandonaScalataDelGiorno(p);
+    return { partita: esito.partita, riepilogo: { run, conchiglie: esito.conchiglie, busta: null, abbandonata: true, posto, novita: novitaDelGiorno(p, esito) } };
+  }
   const esito = abbandonaScalata(p);
-  return { partita: esito.partita, riepilogo: { run, conchiglie: esito.conchiglie, busta: esito.busta, abbandonata: true, novita: novitaDellaRiscossa(p, esito) } };
+  return { partita: esito.partita, riepilogo: { run, conchiglie: esito.conchiglie, busta: esito.busta, abbandonata: true, posto, novita: novitaDellaRiscossa(p, esito) } };
 }
 
 // ── La Maestria nell'album ─────────────────────────────────────────────────────────────────────
@@ -601,19 +770,20 @@ export function togliBusta(p: Partita, serie: SerieBusta): Partita {
 /**
  * Come si presenta uno sfidante della Scalata: il ruolo e l'isola, al posto del titolo dell'avventura,
  * e la Quota della run se non è la 0 (alla 0 non ci sono regole in più da ricordare, e il titolo
- * resta quello della fase 5).
+ * resta quello della fase 5). Nella Scalata del giorno, che ha un'isola sola, al posto dell'isola
+ * c'è «Scalata del giorno».
  */
-export function titoloSfidante(sf: Sfidante, isola: number, quota = 0): string {
+export function titoloSfidante(sf: Sfidante, isola: number, quota = 0, delGiorno = false): string {
   const ruolo = sf.ruolo === "boss" ? "Boss" : sf.ruolo === "miniboss" ? "Miniboss" : "Sfidante";
-  return `${ruolo} · isola ${isola + 1}${sf.variante ? " · di nuovo" : ""}${quota ? ` · Quota ${quota}` : ""}`;
+  return `${ruolo} · ${delGiorno ? "Scalata del giorno" : `isola ${isola + 1}`}${sf.variante ? " · di nuovo" : ""}${quota ? ` · Quota ${quota}` : ""}`;
 }
 
 /**
  * L'avversario che lo schermo del duello si aspetta, fatto dallo sfidante della run: lo stesso
  * dell'avventura (ritratto, sigillo per la musica), col mazzo, il livello e il piano della run.
  */
-export function avversarioDelloSfidante(sf: Sfidante, isola: number, quota = 0): Avversario {
-  return { ...avversario(sf.id), nome: sf.nome, titolo: titoloSfidante(sf, isola, quota), livello: sf.livello, piano: sf.piano, mazzo: [...sf.mazzo] };
+export function avversarioDelloSfidante(sf: Sfidante, isola: number, quota = 0, delGiorno = false): Avversario {
+  return { ...avversario(sf.id), nome: sf.nome, titolo: titoloSfidante(sf, isola, quota, delGiorno), livello: sf.livello, piano: sf.piano, mazzo: [...sf.mazzo] };
 }
 
 export interface DuelloDellaRun {
@@ -622,14 +792,16 @@ export interface DuelloDellaRun {
   stato: StatoDuello;
   pareggi: number;
   isola: number;
+  /** Di quale Scalata è la run: lo schermo del duello salva e chiude lì. */
+  posto: Posto;
 }
 
-/** Il duello in corso della run della partita, pronto per lo schermo; null se la run non è in un duello. */
-export function duelloDellaRun(p: Pick<Partita, "scalata">): DuelloDellaRun | null {
-  const r = p.scalata;
+/** Il duello in corso della run del posto `posto`, pronto per lo schermo; null se quella run non è in un duello. */
+export function duelloDellaRun(p: Pick<Partita, "scalata"> & Partial<Pick<Partita, "scalataDelGiorno">>, posto: Posto = "normale"): DuelloDellaRun | null {
+  const r = runDelPosto(p, posto);
   if (r?.fase.f !== "duello") return null;
   const { sfidante, stato, pareggi } = r.fase;
-  return { avversario: avversarioDelloSfidante(sfidante, r.dove.isola, r.quota), sfidante, stato: structuredClone(stato), pareggi, isola: r.dove.isola };
+  return { avversario: avversarioDelloSfidante(sfidante, r.dove.isola, r.quota, r.giorno !== undefined), sfidante, stato: structuredClone(stato), pareggi, isola: r.dove.isola, posto };
 }
 
 /** Un salvataggio della run che non è riuscito: lo schermo lo distingue da una mossa rotta. */
@@ -642,13 +814,15 @@ export class SalvataggioRotto extends Error {
 
 /**
  * Il passo di salvataggio dello schermo del duello, dopo ogni azione: lo stato dentro la run
- * (`aggiornaDuello`) e la run dentro la partita (`salvaScalata`). Lancia `SalvataggioRotto` se non
- * c'è un duello in corso o se la run che ne esce non è valida: la partita resta quella di prima.
+ * (`aggiornaDuello`) e la run dentro la partita, nel suo posto (`salvaNelPosto`). Lancia
+ * `SalvataggioRotto` se non c'è un duello in corso o se la run che ne esce non è valida: la
+ * partita resta quella di prima.
  */
-export function conDuelloSalvato(p: Partita, stato: StatoDuello): Partita {
+export function conDuelloSalvato(p: Partita, stato: StatoDuello, posto: Posto = "normale"): Partita {
   try {
-    if (!p.scalata) throw new Error("non c'è una Scalata in corso");
-    return salvaScalata(p, aggiornaDuello(p.scalata, stato));
+    const r = runDelPosto(p, posto);
+    if (!r) throw new Error(posto === "giorno" ? "non c'è una Scalata del giorno in corso" : "non c'è una Scalata in corso");
+    return salvaNelPosto(p, posto, aggiornaDuello(r, stato));
   } catch (e) {
     throw new SalvataggioRotto(e);
   }
@@ -669,15 +843,15 @@ export interface EsitoDellaRun {
  * dall'ultima riga del diario, che è quella di questo duello; le stelle dalla differenza fra prima
  * e dopo, così una carta già a tre stelle non ne mostra una in più che non ha.
  */
-export function chiudiDuelloDellaRun(p: Partita): EsitoDellaRun {
-  const prima = p.scalata;
-  if (!prima) throw new Error("Non c'è una Scalata in corso.");
+export function chiudiDuelloDellaRun(p: Partita, posto: Posto = "normale"): EsitoDellaRun {
+  const prima = runDelPosto(p, posto);
+  if (!prima) throw new Error(posto === "giorno" ? "Non c'è una Scalata del giorno in corso." : "Non c'è una Scalata in corso.");
   const r = chiudiDuello(prima);
   const d = r.diario[r.diario.length - 1];
   const stelle = Object.keys(d.stelle)
     .map((id) => ({ id, n: (r.stelle[id] ?? 0) - (prima.stelle[id] ?? 0) }))
     .filter((x) => x.n > 0);
-  return { partita: salvaScalata(p, r), esito: d.esito, perle: d.perle, stelle, finita: r.fase.f === "fine" };
+  return { partita: salvaNelPosto(p, posto, r), esito: d.esito, perle: d.perle, stelle, finita: r.fase.f === "fine" };
 }
 
 /**

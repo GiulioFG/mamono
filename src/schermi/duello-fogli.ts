@@ -132,6 +132,8 @@ export interface ScalataNelDuello {
   quota?: { numero: number; regole: readonly string[] };
   /** La frase della conferma dell'abbandono: cosa prendi, cosa perdi. */
   abbandono: string;
+  /** La run è un tentativo della Scalata del giorno: l'abbandono si chiama «Lascia il tentativo». */
+  delGiorno?: boolean;
   /** Esce dal duello: resta salvato com'è, e si riprende dalla Scalata. */
   esci(): void;
   abbandona(): void;
@@ -731,7 +733,9 @@ export class FogliDuello {
       },
       regole,
       { testo: "Esci", nota: "il duello resta salvato: lo riprendi dalla Scalata", azione: () => sc.esci() },
-      { testo: "Abbandona la run", nota: "finisce qui, con le Conchiglie dei duelli vinti", azione: () => this.confermaAbbandono(sc) },
+      sc.delGiorno
+        ? { testo: "Lascia il tentativo", nota: "conta come tentativo, col record dei duelli vinti", azione: () => this.confermaAbbandono(sc) }
+        : { testo: "Abbandona la run", nota: "finisce qui, con le Conchiglie dei duelli vinti", azione: () => this.confermaAbbandono(sc) },
     ]);
   }
 
@@ -750,9 +754,9 @@ export class FogliDuello {
   }
 
   private confermaAbbandono(sc: ScalataNelDuello): void {
-    this.modaleConMenu("Abbandonare la run?", esc(sc.abbandono), (chiudi) => [
+    this.modaleConMenu(sc.delGiorno ? "Lasciare il tentativo?" : "Abbandonare la run?", esc(sc.abbandono), (chiudi) => [
       { testo: "No, continuo il duello", azione: chiudi },
-      { testo: "Sì, abbandono la run", azione: () => sc.abbandona() },
+      { testo: sc.delGiorno ? "Sì, lascio il tentativo" : "Sì, abbandono la run", azione: () => sc.abbandona() },
     ]);
   }
 

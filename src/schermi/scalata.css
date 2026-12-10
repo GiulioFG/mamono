@@ -832,3 +832,74 @@
   line-height: 1.45;
   text-align: center;
 }
+
+/* ── La Scalata del giorno ─────────────────────────────────────────────────────────────────── */
+
+.sc-giorno {
+  max-width: 760px;
+}
+.sc-giorno-scheda {
+  display: grid;
+  gap: 16px;
+  justify-items: center;
+}
+@media (min-width: 700px) {
+  .sc-giorno-scheda {
+    grid-template-columns: auto 1fr;
+    align-items: start;
+    justify-items: start;
+  }
+}
+.sc-giorno-carta {
+  position: relative;
+  padding: 0;
+  border: 0;
+  background: none;
+  border-radius: 10px;
+  touch-action: manipulation;
+}
+.sc-giorno-carta .carta {
+  --w: 200px;
+}
+/* Il nastro del prestito, di traverso sull'angolo del disegno: più in alto
+   coprirebbe nome e punti vita. */
+.sc-prestito {
+  position: absolute;
+  top: 40px;
+  right: -10px;
+  padding: 3px 12px;
+  background: #3f7ad8;
+  color: #fff;
+  border: 2px solid #0a0b16;
+  border-radius: 4px;
+  font-size: 0.75rem;
+  font-weight: 800;
+  transform: rotate(8deg);
+  box-shadow: 0 3px 0 #0a0b16;
+}
+.sc-giorno-testo {
+  display: grid;
+  gap: 10px;
+  width: 100%;
+}
+.sc-giorno-tentativi {
+  margin: 0;
+  font-size: 0.9rem;
+}
+.sc-giorno-righe {
+  margin: 0;
+  padding-left: 1.2em;
+  display: grid;
+  gap: 4px;
+  font-size: 0.85rem;
+  line-height: 1.45;
+  color: var(--carta-2);
+}
+.sc-giorno-testo .sc-piede {
+  justify-content: flex-start;
+}
+@media (max-width: 699px) {
+  .sc-giorno-testo .sc-piede {
+    justify-content: center;
+  }
+}

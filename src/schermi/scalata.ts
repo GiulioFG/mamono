@@ -1,11 +1,12 @@
 import { musica, suona } from "../audio/audio.ts";
+import { oggi } from "../avventura/sfide.ts";
 import type { SerieBusta } from "../carte/buste.ts";
 import { BUSTE } from "../carte/buste.ts";
 import { carta } from "../carte/carte.ts";
 import { ninnolo } from "../scalata/ninnoli.ts";
-import { ISOLE, RIGHE_PER_ISOLA } from "../scalata/numeri.ts";
+import { RIGHE_PER_ISOLA } from "../scalata/numeri.ts";
 import { compra, esciDalMercante, rispondiSorpresa, scegliBaseCercata, scegliOfferta, scegliTappa, type Run } from "../scalata/run.ts";
-import { compagniPossibili, iniziaScalata, riscuotiScalata, salvaScalata, scalataAperta } from "../scalata/scalata.ts";
+import { compagniPossibili, iniziaScalata, iniziaScalataDelGiorno, riscuotiScalata, riscuotiScalataDelGiorno, scalataAperta } from "../scalata/scalata.ts";
 import { esc, html, vai, type Schermata } from "./app.ts";
 import { htmlBusta, htmlCarta } from "./carta-vista.ts";
 import { ascoltaIndietro, cartaGrande, conferma, spostaInGriglia, testata } from "./collezione-comune.ts";
@@ -18,15 +19,21 @@ import {
   comeSiApreLaProssima,
   descriviOfferta,
   fraseSostituzione,
+  giornoVista,
   mappaVista,
   mazzoInOrdine,
   merceVista,
   NOMI_TAPPA,
+  novitaDelGiorno,
   novitaDellaRiscossa,
   pagineDelDiario,
+  postoDi,
+  quandoInParole,
   quoteDaScegliere,
   regoleInParole,
   riepilogoRun,
+  runDelPosto,
+  salvaNelPosto,
   segniCarta,
   sorpresaVista,
   SPIEGA_TAPPA,
@@ -35,6 +42,7 @@ import {
   vociEntrata,
   type DatiRiepilogo,
   type Novita,
+  type Posto,
   type Proposta,
   type Riepilogo,
   type TappaVista,
@@ -45,16 +53,21 @@ import { aggiorna, haPartita, partita } from "./stato.ts";
 
 /**
  * Le schermate della SCALATA. `vai("scalata")` è l'ENTRATA: una voce per la Scalata (con lo stato
- * della run) e una per il diario. `vai("scalata", { posto: "normale" })` guarda la run della
- * partita e mostra la schermata della sua fase, così ogni mossa finisce lì e chi riapre il gioco
- * ritrova la run dov'era:
+ * della run), una per la Scalata del giorno e una per il diario. `vai("scalata", { posto })` guarda
+ * la run di quel posto (`"normale"`, o `"giorno"` per la Scalata del giorno) e mostra la schermata
+ * della sua fase, così ogni mossa finisce lì e chi riapre il gioco ritrova la run dov'era:
  *
  * - nessuna run: la scelta della QUOTA e del COMPAGNO (fra `compagniPossibili`), e poi il mazzo;
+ *   per la Scalata del giorno la sua PAGINA: il compagno del giorno (anche in prestito), il
+ *   record, i tentativi, il premio, e «Comincia il tentativo»;
  * - mappa: l'ISOLA a bivi, con la tappa in cui sei e quelle in cui puoi andare, e accanto perle,
  *   Quota, ninnoli, il mazzo della run, il Sonaglio e «Abbandona la run»;
  * - duello: il duello della run (`vai("duello", { scalata: true })`, in `duello.ts`);
  * - offerte, mercante, sorpresa: una scelta ciascuna, a carte scoperte;
- * - fine: il RIEPILOGO, e i premi da ritirare (`riscuotiScalata`).
+ * - fine: il RIEPILOGO, e i premi da ritirare (`riscuotiScalata`, `riscuotiScalataDelGiorno`).
+ *
+ * La run del giorno usa le stesse schermate, con un'isola sola e senza Quota; se è di un giorno
+ * prima lo dice, e si finisce prima di cominciare quella di oggi.
  *
  * Con `{ pagina: "diario" }` mostra il diario. Con `{ riepilogo }` il riepilogo di una run appena
  * abbandonata, già riscossa. Con `{ mazzo: true }` (la run è appena cominciata) apre subito il
@@ -67,7 +80,7 @@ import { aggiorna, haPartita, partita } from "./stato.ts";
 
 interface DatiScalata {
   /** Quale Scalata mostrare: senza, l'entrata. */
-  posto?: "normale";
+  posto?: Posto;
   /** Una pagina dell'entrata che non è una run: il diario. */
   pagina?: "diario";
   riepilogo?: DatiRiepilogo;
@@ -184,18 +197,19 @@ function scudoDiTocchi(): void {
 }
 
 /**
- * Una mossa della run: la applica alla partita (che si salva) e torna alla Scalata, che mostra la
- * fase nuova. Una mossa che il motore rifiuta non cambia niente e lo dice in un avviso.
+ * Una mossa della run del posto `posto`: la applica alla partita (che si salva) e torna alla
+ * Scalata, che mostra la fase nuova. Una mossa che il motore rifiuta non cambia niente e lo dice
+ * in un avviso.
  */
-function mossa(f: (r: Run) => Run): void {
+function mossa(posto: Posto, f: (r: Run) => Run): void {
   try {
-    aggiorna((p) => salvaScalata(p, f(p.scalata!)));
+    aggiorna((p) => salvaNelPosto(p, posto, f(runDelPosto(p, posto)!)));
   } catch (e) {
     console.error(e);
     avviso(e instanceof Error ? e.message : "Questa mossa non si può fare.");
     return;
   }
-  vai("scalata", { posto: "normale" });
+  vai("scalata", { posto });
   scudoDiTocchi();
 }
 
@@ -371,21 +385,38 @@ function htmlMappa(r: Run): string {
     </div>`;
 }
 
+/**
+ * Il pannello della run del giorno al posto della Quota: il tentativo e il compagno in prestito,
+ * e un avviso se il tentativo è di un giorno prima (si finisce, poi tocca a quella di oggi).
+ */
+function htmlGiornoRun(r: Run): string {
+  const quando = quandoInParole(r.giorno!, oggi());
+  const vecchia = quando !== "di oggi" ? `<p class="sc-avviso sc-giorno-vecchio">Questo è il tentativo ${esc(quando)}: finiscilo, poi tocca alla Scalata di oggi.</p>` : "";
+  const prestito = r.prestato ? ` ${esc(carta(r.compagno).nome)} è in prestito: non prende Maestria.` : "";
+  return `${vecchia}<p class="sc-nota sc-giorno-run">Scalata del giorno, tentativo ${r.tentativo}.${prestito}${(r.tentativo ?? 1) > 1 ? " La Maestria la dà solo il primo tentativo." : ""}</p>`;
+}
+
 function vistaMappa(sezione: HTMLElement, r: Run, mostraMazzo: boolean): () => void {
   const m = mappaVista(r);
-  sezione.append(testataScalata(`La Scalata · isola ${m.isola + 1}`, r));
-  const isole = Array.from({ length: ISOLE }, (_, i) => `<li class="${i < m.isola ? "fatta" : i === m.isola ? "qui" : ""}">Isola ${i + 1}</li>`).join("");
+  const posto = postoDi(r);
+  sezione.append(testataScalata(posto === "giorno" ? "La Scalata del giorno" : `La Scalata · isola ${m.isola + 1}`, r));
+  const isole = Array.from({ length: r.isole.length }, (_, i) => `<li class="${i < m.isola ? "fatta" : i === m.isola ? "qui" : ""}">Isola ${i + 1}</li>`).join("");
   const sonaglio = basiDelSonaglio(r);
   const avvisi = [r.patto ? "Il patto: il prossimo duello normale è col miniboss." : "", r.azzardo ? "L'azzardo: il prossimo sfidante ha il mazzo più forte." : ""].filter(Boolean);
   const ninnoli = r.ninnoli.length ? `<ul class="sc-ninnoli">${r.ninnoli.map((id) => `<li>${htmlNinnolo(id)}</li>`).join("")}</ul>` : `<p class="sc-nota">Nessuno, per ora: arrivano dal miniboss, dal boss, dal mercante e dalle sorprese.</p>`;
   const legenda = (["duello", "miniboss", "mercante", "sorpresa", "boss"] as const).map((t) => `<li>${htmlIconaTappa(t)}<span><b>${NOMI_TAPPA[t]}</b> ${esc(SPIEGA_TAPPA[t])}</span></li>`).join("");
   // La Quota della run: accanto alle isole, e nel pannello con le sue regole (alla 0 una riga sola).
-  const quota = r.quota
-    ? `<details class="sc-legenda sc-quota-run"><summary class="sc-tasto">Quota ${r.quota}: le regole in più</summary>${htmlRegoleQuota(r.quota)}</details>`
-    : `<p class="sc-nota sc-quota-run">Quota 0: ${esc(regoleInParole(0)[0])}</p>`;
+  // La run del giorno non ha né Quota né isole da contare: al loro posto il tentativo.
+  const quota =
+    posto === "giorno"
+      ? htmlGiornoRun(r)
+      : r.quota
+        ? `<details class="sc-legenda sc-quota-run"><summary class="sc-tasto">Quota ${r.quota}: le regole in più</summary>${htmlRegoleQuota(r.quota)}</details>`
+        : `<p class="sc-nota sc-quota-run">Quota 0: ${esc(regoleInParole(0)[0])}</p>`;
+  const riga = posto === "giorno" ? "" : `<div class="sc-isole-riga"><ol class="sc-isole" aria-label="Le isole">${isole}</ol><span class="sc-quota-chip">Quota ${r.quota}</span></div>`;
   const corpo = html(`<div class="sc-corpo sc-corpo--mappa">
       <section class="sc-mappa-box">
-        <div class="sc-isole-riga"><ol class="sc-isole" aria-label="Le isole">${isole}</ol><span class="sc-quota-chip">Quota ${r.quota}</span></div>
+        ${riga}
         ${htmlMappa(r)}
         <p class="sc-aiuto">Tocca una tappa illuminata: si sale riga per riga fino al boss.</p>
       </section>
@@ -398,7 +429,7 @@ function vistaMappa(sezione: HTMLElement, r: Run, mostraMazzo: boolean): () => v
         <h3>Ninnoli</h3>
         ${ninnoli}
         <details class="sc-legenda"><summary class="sc-tasto">Le tappe</summary><ul>${legenda}</ul></details>
-        <button type="button" class="bottone piccolo pericolo sc-tasto sc-abbandona">Abbandona la run</button>
+        <button type="button" class="bottone piccolo pericolo sc-tasto sc-abbandona">${posto === "giorno" ? "Lascia il tentativo" : "Abbandona la run"}</button>
       </aside>
     </div>`);
   sezione.append(corpo);
@@ -407,7 +438,7 @@ function vistaMappa(sezione: HTMLElement, r: Run, mostraMazzo: boolean): () => v
     b.addEventListener("click", () => {
       if (b.disabled) return;
       suona("conferma");
-      mossa((x) => scegliTappa(x, Number(b.dataset.k)));
+      mossa(posto, (x) => scegliTappa(x, Number(b.dataset.k)));
     }),
   );
   corpo.querySelector(".sc-apri-mazzo")!.addEventListener("click", () => {
@@ -422,16 +453,17 @@ function vistaMappa(sezione: HTMLElement, r: Run, mostraMazzo: boolean): () => v
         nota: b.scelta ? "la cerca adesso" : b.id === r.compagno ? "il compagno" : undefined,
         azione: () => {
           chiudi();
-          mossa((x) => scegliBaseCercata(x, b.id));
+          mossa(posto, (x) => scegliBaseCercata(x, b.id));
         },
       })),
     );
   });
   corpo.querySelector(".sc-abbandona")!.addEventListener("click", () => {
-    void conferma(esc(anteprimaAbbandono(r).testo), { si: "Abbandona la run", no: "Continua la run", pericolo: true }).then((si) => {
-      if (!si) return;
+    const [si, no] = posto === "giorno" ? ["Lascia il tentativo", "Continua"] : ["Abbandona la run", "Continua la run"];
+    void conferma(esc(anteprimaAbbandono(r).testo), { si, no, pericolo: true }).then((ok) => {
+      if (!ok) return;
       try {
-        const esito = abbandonaConRiepilogo(partita());
+        const esito = abbandonaConRiepilogo(partita(), posto);
         aggiorna(() => esito.partita);
         vai("scalata", { riepilogo: esito.riepilogo });
         scudoDiTocchi();
@@ -494,6 +526,7 @@ function sceltaUscita(r: Run, entra: string, fatto: (esce: string) => void): voi
 
 function vistaOfferte(sezione: HTMLElement, r: Run): () => void {
   if (r.fase.f !== "offerte") return () => {};
+  const posto = postoDi(r);
   const offerte = r.fase.offerte;
   sezione.append(testataScalata("Un premio", r));
   const corpo = html(`<div class="sc-corpo">
@@ -509,8 +542,8 @@ function vistaOfferte(sezione: HTMLElement, r: Run): () => void {
       const k = Number(b.dataset.k);
       const o = offerte[k];
       suona("conferma");
-      if (o.o === "carta") sceltaUscita(r, o.carta, (esce) => mossa((x) => scegliOfferta(x, k, esce)));
-      else mossa((x) => scegliOfferta(x, k));
+      if (o.o === "carta") sceltaUscita(r, o.carta, (esce) => mossa(posto, (x) => scegliOfferta(x, k, esce)));
+      else mossa(posto, (x) => scegliOfferta(x, k));
     }),
   );
   corpo.querySelector(".sc-apri-mazzo")!.addEventListener("click", () => apriMazzo(r));
@@ -521,6 +554,7 @@ function vistaOfferte(sezione: HTMLElement, r: Run): () => void {
 
 function vistaMercante(sezione: HTMLElement, r: Run): () => void {
   if (r.fase.f !== "mercante") return () => {};
+  const posto = postoDi(r);
   const banco = r.fase.banco;
   sezione.append(testataScalata("Il mercante", r));
   const merci = banco.map((m) => merceVista(r, m));
@@ -549,17 +583,17 @@ function vistaMercante(sezione: HTMLElement, r: Run): () => void {
       const m = banco[k];
       suona("conferma");
       if (m.offerta.o === "carta") {
-        sceltaUscita(r, m.offerta.carta, (esce) => mossa((x) => compra(x, k, esce)));
+        sceltaUscita(r, m.offerta.carta, (esce) => mossa(posto, (x) => compra(x, k, esce)));
         return;
       }
       void conferma(`Compri <b>${esc(merci[k].titolo)}</b> per ${m.prezzo} perle?`, { si: "Compra", no: "No" }).then((si) => {
-        if (si) mossa((x) => compra(x, k));
+        if (si) mossa(posto, (x) => compra(x, k));
       });
     }),
   );
   corpo.querySelector(".sc-riparti")!.addEventListener("click", () => {
     suona("conferma");
-    mossa(esciDalMercante);
+    mossa(posto, esciDalMercante);
   });
   corpo.querySelector(".sc-apri-mazzo")!.addEventListener("click", () => apriMazzo(r));
   return comandi(corpo, () => vai("scalata"), corpo.querySelector<HTMLElement>(".sc-proposta:not(:disabled)") ?? corpo.querySelector<HTMLElement>(".sc-riparti"));
@@ -569,6 +603,7 @@ function vistaMercante(sezione: HTMLElement, r: Run): () => void {
 
 function vistaSorpresa(sezione: HTMLElement, r: Run): () => void {
   if (r.fase.f !== "sorpresa") return () => {};
+  const posto = postoDi(r);
   const v = sorpresaVista(r.fase.sorpresa);
   sezione.append(testataScalata("Una sorpresa", r));
   const corpo = html(`<div class="sc-corpo">
@@ -587,11 +622,11 @@ function vistaSorpresa(sezione: HTMLElement, r: Run): () => void {
   sezione.append(corpo);
   corpo.querySelector(".sc-accetta")!.addEventListener("click", () => {
     suona("conferma");
-    mossa((x) => rispondiSorpresa(x, true));
+    mossa(posto, (x) => rispondiSorpresa(x, true));
   });
   corpo.querySelector(".sc-lascia")!.addEventListener("click", () => {
     suona("annulla");
-    mossa((x) => rispondiSorpresa(x, false));
+    mossa(posto, (x) => rispondiSorpresa(x, false));
   });
   return comandi(corpo, () => vai("scalata"), corpo.querySelector<HTMLElement>(".sc-accetta"));
 }
@@ -600,7 +635,8 @@ function vistaSorpresa(sezione: HTMLElement, r: Run): () => void {
 
 /**
  * Quello che la run ha cambiato oltre ai premi (`Novita`): la Quota che si apre, con la sua regola;
- * le basi salite di Maestria, con la carta piccola e i premi; i record nuovi del diario.
+ * per la Scalata del giorno il record, il premio e la Maestria in frasi; le basi salite di
+ * Maestria, con la carta piccola e i premi; i record nuovi del diario.
  */
 function htmlNovita(n: Novita): string {
   const quota = n.quota
@@ -617,7 +653,8 @@ function htmlNovita(n: Novita): string {
   const diario = n.diario
     ? `<div class="sc-novita"><h3>Il diario di ${esc(carta(n.diario.compagno).nome)}</h3><ul class="sc-record">${n.diario.righe.map((t) => `<li>${esc(t)}</li>`).join("")}</ul></div>`
     : "";
-  return quota + saliti + diario;
+  const giorno = n.giorno?.length ? `<div class="sc-novita"><h3>La Scalata del giorno</h3><ul class="sc-record">${n.giorno.map((t) => `<li>${esc(t)}</li>`).join("")}</ul></div>` : "";
+  return quota + giorno + saliti + diario;
 }
 
 /** Il riepilogo: com'è andata, le Conchiglie, la busta, le novità, e sotto i pulsanti (`data-k` = posizione). */
@@ -645,6 +682,7 @@ function htmlRiepilogo(rp: Riepilogo, novita: Novita, pulsanti: string[]): strin
 function vistaFine(sezione: HTMLElement, r: Run): () => void {
   if (r.fase.f !== "fine") return () => {};
   musica(r.fase.vinta ? "vittoria" : "sconfitta");
+  if (postoDi(r) === "giorno") return vistaFineDelGiorno(sezione, r);
   const anteprima = riscuotiScalata(partita());
   const rp = riepilogoRun(r, r.fase.conchiglie, anteprima.busta, false);
   sezione.append(testataScalata("La Scalata", r));
@@ -680,15 +718,51 @@ function vistaFine(sezione: HTMLElement, r: Run): () => void {
   return comandi(corpo, () => vai("scalata"), corpo.querySelector<HTMLElement>(".sc-fine"));
 }
 
-/** Il riepilogo di una run appena abbandonata: già riscossa, resta solo da tornare all'entrata. */
+/**
+ * Il tentativo del giorno finito: il riepilogo con il record, il premio della prima vittoria e la
+ * Maestria, presi da `riscuotiScalataDelGiorno` chiamata sulla partita di adesso (è pura, come
+ * `riscuotiScalata` in `vistaFine`). Il pulsante la riscuote davvero e torna alla pagina del giorno,
+ * col record nuovo e il prossimo tentativo.
+ */
+function vistaFineDelGiorno(sezione: HTMLElement, r: Run): () => void {
+  const anteprima = riscuotiScalataDelGiorno(partita());
+  const rp = riepilogoRun(r, anteprima.conchiglie, null, false);
+  sezione.append(testataScalata("La Scalata del giorno", r));
+  const corpo = html(htmlRiepilogo(rp, novitaDelGiorno(partita(), anteprima), [anteprima.conchiglie ? "Ritira le Conchiglie" : "Chiudi il tentativo"]));
+  sezione.append(corpo);
+  const pulsante = corpo.querySelector<HTMLButtonElement>(".sc-fine")!;
+  pulsante.addEventListener("click", () => {
+    if (pulsante.disabled) return;
+    pulsante.disabled = true;
+    suona("conferma");
+    try {
+      const esito = riscuotiScalataDelGiorno(partita());
+      aggiorna(() => esito.partita);
+    } catch (e) {
+      avviso(e instanceof Error ? e.message : "Il tentativo non si è potuto chiudere.");
+      pulsante.disabled = false;
+      return;
+    }
+    vai("scalata", { posto: "giorno" });
+    scudoDiTocchi();
+  });
+  return comandi(corpo, () => vai("scalata"), pulsante);
+}
+
+/**
+ * Il riepilogo di una run appena abbandonata: già riscossa, resta solo da tornare. Una run normale
+ * torna all'entrata, un tentativo del giorno alla pagina del giorno (per riprovare).
+ */
 function vistaAbbandonata(sezione: HTMLElement, d: NonNullable<DatiScalata["riepilogo"]>): () => void {
   const rp = riepilogoRun(d.run, d.conchiglie, d.busta, d.abbandonata);
-  sezione.append(testataScalata("La Scalata", null));
-  const corpo = html(htmlRiepilogo(rp, d.novita, ["Torna alla Scalata"]));
+  const giorno = d.posto === "giorno";
+  sezione.append(testataScalata(giorno ? "La Scalata del giorno" : "La Scalata", null));
+  const corpo = html(htmlRiepilogo(rp, d.novita, [giorno ? "Torna alla Scalata del giorno" : "Torna alla Scalata"]));
   sezione.append(corpo);
   corpo.querySelector(".sc-fine")!.addEventListener("click", () => {
     suona("conferma");
-    vai("scalata");
+    if (giorno) vai("scalata", { posto: "giorno" });
+    else vai("scalata");
     scudoDiTocchi();
   });
   return comandi(corpo, () => vai("scalata"), corpo.querySelector<HTMLElement>(".sc-fine"));
@@ -698,7 +772,7 @@ function vistaAbbandonata(sezione: HTMLElement, d: NonNullable<DatiScalata["riep
 
 /** L'entrata della Scalata: una voce per posto (`vociEntrata`), con lo stato scritto sotto il titolo. */
 function vistaEntrata(sezione: HTMLElement): () => void {
-  const voci = vociEntrata(partita());
+  const voci = vociEntrata(partita(), oggi());
   sezione.append(testataScalata("La Scalata", null, () => vai("regioni")));
   const corpo = html(`<div class="sc-corpo sc-entrata">
       <p class="sc-intro">Tre isole, un boss in cima a ognuna, e un mazzo che cresce duello dopo duello. Alla prima sconfitta la run finisce.</p>
@@ -763,6 +837,50 @@ function vistaDiario(sezione: HTMLElement): () => void {
   return comandi(corpo, () => vai("scalata"), corpo.querySelector<HTMLElement>(".sc-pagina") ?? corpo.querySelector<HTMLElement>(".sc-torna"));
 }
 
+// ── La Scalata del giorno ──────────────────────────────────────────────────────────────────────
+
+/**
+ * La pagina della Scalata del giorno, senza un tentativo in corso (`giornoVista`): il compagno del
+ * giorno in grande, col nastro «in prestito» se non è tuo, i tentativi, il record, il premio e la
+ * Maestria, e «Comincia il tentativo N». Toccare la carta la mostra in grande.
+ */
+function vistaGiorno(sezione: HTMLElement): () => void {
+  const giorno = oggi();
+  const g = giornoVista(partita(), giorno);
+  sezione.append(testataScalata("La Scalata del giorno", null));
+  const corpo = html(`<div class="sc-corpo sc-giorno">
+      <p class="sc-intro">Un'isola sola, la stessa per tutto il giorno: mappa, sfidanti e premi vengono dalla data. Il compagno lo sceglie il giorno, e se non ce l'hai te lo presta. Riprovala quante volte vuoi: conta il record.</p>
+      <div class="sc-giorno-scheda">
+        <button type="button" class="sc-tasto sc-giorno-carta" aria-label="${esc(`Il compagno di oggi: ${g.nome}${g.prestato ? ", in prestito" : ""}`)}">
+          ${htmlCarta(g.compagno)}${g.prestato ? '<span class="sc-prestito">in prestito</span>' : ""}
+        </button>
+        <div class="sc-giorno-testo">
+          <h2 class="sc-titoletto">Oggi con ${esc(g.nome)}</h2>
+          <p class="sc-giorno-tentativi">${g.tentativi ? `Tentativi di oggi: <b>${g.tentativi}</b>` : "Nessun tentativo, per ora."}</p>
+          <ul class="sc-giorno-righe">${g.righe.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>
+          <div class="sc-piede"><button type="button" class="bottone primario sc-tasto sc-comincia">${esc(g.comincia)}</button></div>
+        </div>
+      </div>
+    </div>`);
+  sezione.append(corpo);
+  corpo.querySelector(".sc-giorno-carta")!.addEventListener("click", () => {
+    suona("conferma");
+    void cartaGrande(g.compagno, g.prestato ? `Il compagno di oggi, in prestito: entra nel mazzo solo per questa Scalata.` : "Il compagno di oggi: è tuo.");
+  });
+  corpo.querySelector(".sc-comincia")!.addEventListener("click", () => {
+    suona("conferma");
+    try {
+      aggiorna((q) => iniziaScalataDelGiorno(q, giorno));
+    } catch (e) {
+      avviso(e instanceof Error ? e.message : "La Scalata del giorno non si può cominciare.");
+      return;
+    }
+    vai("scalata", { posto: "giorno", mazzo: true });
+    scudoDiTocchi();
+  });
+  return comandi(corpo, () => vai("scalata"), corpo.querySelector<HTMLElement>(".sc-comincia"));
+}
+
 // ── La schermata ───────────────────────────────────────────────────────────────────────────────
 
 const schermataScalata: Schermata = (sezione, dati: DatiScalata | undefined) => {
@@ -774,11 +892,10 @@ const schermataScalata: Schermata = (sezione, dati: DatiScalata | undefined) => 
   sezione.classList.add("sc-schermo");
   if (dati?.riepilogo) return vistaAbbandonata(sezione, dati.riepilogo);
   const p = partita();
-  const r = p.scalata;
   const aperta = scalataAperta(p);
   // La Scalata chiusa, e nessuna run da riprendere: si torna alla scelta della regione. Una run
   // salvata resta raggiungibile anche dietro il lucchetto (vedi `voceScalata`).
-  if (!aperta.si && !r) {
+  if (!aperta.si && !p.scalata && !p.scalataDelGiorno?.run) {
     setTimeout(() => {
       avviso(aperta.perche);
       vai("regioni");
@@ -793,13 +910,15 @@ const schermataScalata: Schermata = (sezione, dati: DatiScalata | undefined) => 
     musica("mondo");
     return vistaEntrata(sezione);
   }
+  const posto = dati.posto;
+  const r = runDelPosto(p, posto);
   if (!r) {
     musica("mondo");
-    return vistaCompagno(sezione);
+    return posto === "giorno" ? vistaGiorno(sezione) : vistaCompagno(sezione);
   }
   switch (r.fase.f) {
     case "duello":
-      setTimeout(() => vai("duello", { scalata: true }));
+      setTimeout(() => vai("duello", { scalata: true, posto }));
       return;
     case "mappa":
       musica("faro");
