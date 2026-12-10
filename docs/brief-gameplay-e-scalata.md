@@ -4388,10 +4388,11 @@ passo A, che dalla Quota 6 hanno tutti gli sfidanti al livello 3.
   - Il tentativo di un giorno prima, finché è aperto, viene prima di quello di oggi: è la regola
     del passo A. Lo schermo lo dice sull'entrata e sulla mappa; per lasciarlo si passa dalla mappa,
     con «Lascia il tentativo».
-  - Un test vecchio, il trascinamento in `duello-vista.test.ts`, da solo ci mette 3,1 s, e con la
-    macchina carica supera i 5 s del tempo limite: il giro intero diventa rosso a caso (sotto,
-    «Le misure del passo C»). Il passo C non tocca né il test né il codice che prova; basterebbe
-    dargli un tempo limite suo.
+  - Il test del trascinamento in `duello-vista.test.ts` (3,1 s da solo) superava i 5 s di Vitest
+    con la macchina carica. Adesso ha un tempo limite suo, 20 s, come gli altri test lunghi del
+    file. Nello stesso giro `scalata-schermo.test.ts` non legge più i disegni della cartella
+    `asset/`: con un disegno della Borraccia lì, la carta diventava un'immagine senza testo e il
+    test falliva solo su quel computer.
 
 ### Passo C: Quote, diario, Maestria e Scalata del giorno a video
 

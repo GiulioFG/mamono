@@ -454,7 +454,8 @@ describe("il trascinamento", () => {
       );
     }
     expect(controllati).toBeGreaterThan(1000);
-  });
+    // 50 duelli interi: da solo ci mette 3 s, e con la macchina carica superava i 5 s di Vitest.
+  }, 20_000);
 
   it("una creatura va solo in panchina (evolvere non si trascina), e il testo dice quanto costa; la ritirata pure", () => {
     const s = tavoloVista();

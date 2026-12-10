@@ -1,4 +1,14 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+
+/*
+ * Le carte qui si leggono dal testo, quindi sono sempre le provvisorie: un disegno messo nella
+ * cartella `asset/` (che non è in git) farebbe della carta un'immagine senza testo, e il test
+ * cambierebbe esito secondo il computer. Come in `carte-immagine.test.ts`, `urlAsset` non trova niente.
+ */
+vi.mock("../src/asset/risorse.ts", async (originale) => ({
+  ...(await originale<typeof import("../src/asset/risorse.ts")>()),
+  urlAsset: () => null,
+}));
 import { avversario, MAESTRI } from "../src/avventura/avversari.ts";
 import { leggiSalvataggio, nuovaPartita, partitaValida, scegliMazzoIniziale, type Partita } from "../src/avventura/partita.ts";
 import { carta, eBase, ID_AIUTI } from "../src/carte/carte.ts";
