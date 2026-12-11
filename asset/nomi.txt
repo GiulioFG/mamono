@@ -33,11 +33,11 @@ frondosa = Viren
 quercione = Quercione
 
 # ── Pietra ──
-grevo = Grevo
-basaltino = Basaltino
+grevo = Kragor
+basaltino = Doran
 ciottolo = Ciottolo
 grevone = Grevone
-basaltone = Basaltone
+basaltone = Doran
 macigno = Macigno
 
 # ── Tuono ──
@@ -111,6 +111,7 @@ ghiandino-utility-1 =
 ghiandino-utility-2 =
 
 # ── grevo (Pietra) e le sue forme ──
+grevo-risveglio = Kragor
 grevo-aggro-1 =
 grevo-aggro-2 =
 grevo-control-2 =
@@ -118,9 +119,9 @@ grevo-utility-1 =
 grevo-utility-2 =
 
 # ── basaltino (Pietra) e le sue forme ──
-basaltino-aggro-1 =
+basaltino-aggro-1 = Doran
 basaltino-aggro-2 =
-basaltino-control-1 =
+basaltino-control-1 = Doran
 basaltino-control-2 =
 basaltino-utility-2 =
 
