@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { leggiSalvataggio, nuovaPartita, scegliMazzoIniziale, type Partita } from "../src/avventura/partita.ts";
 import { eBase } from "../src/carte/carte.ts";
+import { forma } from "../src/carte/forme.ts";
 import { problemiMazzo } from "../src/carte/mazzi.ts";
 import { preparaIA } from "../src/duello/ia.ts";
-import type { StatoDuello, Voce } from "../src/duello/regole.ts";
+import { pvMassimi, pvRimasti, type StatoDuello, type Voce } from "../src/duello/regole.ts";
 import { duelliDellIsola, minibossDellIsola, problemaIsola, type TipoTappa } from "../src/scalata/mappa.ts";
 import { aggiungiStelle, modificheDi } from "../src/scalata/modifiche.ts";
 import { basiDellAlbum } from "../src/scalata/mazzo.ts";
@@ -175,14 +176,18 @@ describe("la Quota 0 è la Scalata della fase 5, con la curva degli sfidanti", (
    * vinte, 36 duelli. Rifatta nel passo B della fase 6, che alla Quota 0 dà a miniboss e boss della
    * terza isola i PV di `PV_PER_ISOLA`: le prime due isole di tutte e quattro le run restano duello
    * per duello quelle di main, e dalla terza cambiano; la run 24 adesso perde al primo duello della
-   * terza isola, col miniboss (brief §17, passo B).
+   * terza isola, col miniboss (brief §17, passo B). Rifatta nel passo D, che toglie PV a miniboss e
+   * boss della prima isola e ne dà di più sulla seconda e sulla terza (`PV_PER_ISOLA`): le quattro
+   * run vincono e perdono gli stessi duelli di prima, ma nove duelli con miniboss e boss, sparsi
+   * sulle tre isole, finiscono in altri turni (brief §17, passo D). L'hash passa da `d0e21ac4…` a
+   * `108bec69…`.
    *
    * QUANDO SI AGGIORNA: come l'impronta del duello in `scalata-duello.test.ts`, solo quando cambi DI
    * PROPOSITO la Scalata della Quota 0 o il duello (allora la run cambia per forza), scrivendolo nel
    * brief nello stesso commit. Mai per far tornare verde un lavoro delle Quote, del diario, della
    * Maestria o della Scalata del giorno: alla Quota 0 nessuno di loro deve cambiare una run.
    */
-  const IMPRONTA = "d0e21ac44c411a897a306784a279cb0bc141534a69468fbed5c410ea163e08a2";
+  const IMPRONTA = "108bec695e947492e3b92584d562e65e64eb049488a2d307f6bf42aa64eb3709";
 
   it("le run giocate alla Quota 0 sono sempre le stesse, duello per duello (l'impronta)", async () => {
     const basi = basiDellAlbum(ALBUM_INIZIALE);
@@ -206,31 +211,43 @@ describe("la Quota 0 è la Scalata della fase 5, con la curva degli sfidanti", (
     expect(duello(avanza(run(0), (x) => x.fase.f === "duello")).modifiche?.[1]).toEqual({});
   });
 
-  it("alla Quota 0 miniboss e boss della terza isola hanno 30 PV in più su ogni creatura, e sul tavolo si vedono", () => {
-    expect(PV_PER_ISOLA[2]).toBe(30);
-    const allaTerza = (ruolo: Ruolo) => avanza(run(0, 2), (x) => x.fase.f === "duello" && x.dove.isola === 2 && x.fase.sfidante.ruolo === ruolo, { tappa: "duello" });
-    for (const ruolo of ["membro", "miniboss", "boss"] as const) {
-      const r = allaTerza(ruolo);
-      const pv = ruolo === "membro" ? 0 : 30;
-      expect(fase(r, "duello").sfidante.pv ?? 0, ruolo).toBe(pv);
-      expect(duello(r).modifiche?.[1], ruolo).toEqual(pv ? { pvBasi: pv, pvEvolute: pv } : {});
-      for (const x of pvSulTavolo(r).suoi) expect(x, ruolo).toBe(pv);
-      // Il tuo lato ha le modifiche dei tuoi ninnoli e basta: i PV dell'isola sono solo degli sfidanti.
-      expect(duello(r).modifiche?.[0]).toEqual(modificheDi(r));
+  it("alla Quota 0 miniboss e boss hanno i PV della loro isola su ogni creatura, in meno sulla prima e in più dopo, e sul tavolo si vedono", () => {
+    expect(PV_PER_ISOLA.miniboss[0]).toBeLessThan(0);
+    expect(PV_PER_ISOLA.boss[0]).toBeLessThan(0);
+    for (let isola = 0; isola < ISOLE; isola++) {
+      for (const ruolo of ["membro", "miniboss", "boss"] as const) {
+        const r = avanza(run(0, 2), (x) => x.fase.f === "duello" && x.dove.isola === isola && x.fase.sfidante.ruolo === ruolo, { tappa: "duello" });
+        const pv = PV_PER_ISOLA[ruolo][isola];
+        const dove = `isola ${isola + 1}, ${ruolo}`;
+        expect(fase(r, "duello").sfidante.pv ?? 0, dove).toBe(pv);
+        expect(duello(r).modifiche?.[1], dove).toEqual(pv ? { pvBasi: pv, pvEvolute: pv } : {});
+        for (const x of pvSulTavolo(r).suoi) expect(x, dove).toBe(pv);
+        // Il tuo lato ha le modifiche dei tuoi ninnoli e basta: i PV dell'isola sono solo degli sfidanti.
+        expect(duello(r).modifiche?.[0]).toEqual(modificheDi(r));
+      }
     }
-    // Sulle prime due isole niente, nemmeno al boss della seconda.
-    const seconda = avanza(run(0, 2), (x) => x.fase.f === "duello" && x.dove.isola === 1 && x.fase.sfidante.ruolo === "boss");
-    expect(duello(seconda).modifiche?.[1]).toEqual({});
-    // I PV salvati con lo sfidante si controllano; uno sfidante di prima del passo B non li ha, e si legge.
-    const r = allaTerza("miniboss");
+    // E il duello li gioca davvero: i PV pieni di ogni sua creatura in campo sono quelli stampati più
+    // quelli dell'isola, anche quando sono in meno (la prima isola).
+    const primo = avanza(run(0, 2), (x) => x.fase.f === "duello" && x.fase.sfidante.ruolo === "miniboss");
+    expect(primo.dove.isola).toBe(0);
+    const s = preparaIA(preparaIA(duello(primo), 0, 1), 1, 1);
+    for (const ig of [s.giocatori[1].attiva!, ...s.giocatori[1].panchina]) {
+      expect(pvMassimi(ig), ig.carta).toBe(forma(ig.carta).pv + PV_PER_ISOLA.miniboss[0]);
+      expect(pvRimasti(ig), ig.carta).toBe(forma(ig.carta).pv + PV_PER_ISOLA.miniboss[0]);
+    }
+    // I PV salvati con lo sfidante si controllano (`pvDellIsolaValidi`); uno sfidante di prima del
+    // passo B non li ha, uno del passo B ha i 30 della terza isola: si leggono tutti e due.
+    const r = avanza(run(0, 2), (x) => x.fase.f === "duello" && x.dove.isola === 2 && x.fase.sfidante.ruolo === "miniboss", { tappa: "duello" });
     const f = fase(r, "duello");
     expect(runValida(r)).toBe(true);
-    for (const pv of [-1, 2.5, "30", 0, null]) {
+    for (const pv of [-40, -100, 2.5, "30", 0, null]) {
       expect(runValida({ ...r, fase: { ...f, sfidante: { ...f.sfidante, pv } } } as unknown as Run), String(pv)).toBe(false);
     }
     const diPrima = structuredClone(f.sfidante);
     delete diPrima.pv;
     expect(runValida({ ...r, fase: { ...f, sfidante: diPrima } })).toBe(true);
+    expect(runValida({ ...r, fase: { ...f, sfidante: { ...f.sfidante, pv: 30 } } })).toBe(true);
+    expect(runValida({ ...primo, fase: { ...fase(primo, "duello") } })).toBe(true);
   });
 
   it("fino alla Quota 9 mappa, mazzo e ordini sono quelli della Quota 0, e fino alla 3 anche il caso che viene dopo", () => {
@@ -353,18 +370,24 @@ describe("Quota per Quota", () => {
   });
 
   it("6 e 8: i miniboss hanno 10 PV in più su ogni creatura dalla Quota 6, i boss dalla 8, i membri mai, e sul tavolo si vedono", () => {
-    // Sulla prima isola, che di suo non dà PV (`PV_PER_ISOLA`): ci sono solo quelli della Quota.
-    for (const [q, miniboss, boss] of [[5, 0, 0], [6, 10, 0], [7, 10, 0], [8, 10, 10], [9, 10, 10]]) {
+    // Sulla prima isola, che di suo ne toglie (`PV_PER_ISOLA`, passo D): quelli della Quota si
+    // sommano ai suoi, quindi alla 6 il miniboss ha 10 PV più che alla 5, non 10 PV in più e basta.
+    for (const [q, quotaMiniboss, quotaBoss] of [[5, 0, 0], [6, 10, 0], [7, 10, 0], [8, 10, 10], [9, 10, 10]]) {
+      const miniboss = quotaMiniboss + PV_PER_ISOLA.miniboss[0];
+      const boss = quotaBoss + PV_PER_ISOLA.boss[0];
       const membro = alDuelloCol(run(q, 3), "membro");
       expect(duello(membro).modifiche?.[1].pvBasi ?? 0, `Quota ${q}, membro`).toBe(0);
       const mb = alDuelloCol(run(q, 3), "miniboss");
+      expect(mb.dove.isola).toBe(0);
       expect(duello(mb).modifiche?.[1].pvBasi ?? 0, `Quota ${q}, miniboss`).toBe(miniboss);
       expect(duello(mb).modifiche?.[1].pvEvolute ?? 0, `Quota ${q}, miniboss`).toBe(miniboss);
       const { suoi, tuoi } = pvSulTavolo(mb);
       for (const x of suoi) expect(x, `Quota ${q}, miniboss`).toBe(miniboss);
       for (const x of tuoi) expect(x).toBe(0);
       // Il boss ha anche i suoi ninnoli, e due di quelli danno PV: qui si guarda la regola da sola.
-      const sf = fase(alDuelloCol(run(q, 3), "boss"), "duello").sfidante;
+      const alBoss = alDuelloCol(run(q, 3), "boss");
+      expect(alBoss.dove.isola).toBe(0);
+      const sf = fase(alBoss, "duello").sfidante;
       const soloQuota = modificheSfidante({ ruolo: sf.ruolo, mazzo: sf.mazzo, pv: sf.pv }, regoleDellaQuota(q));
       expect([soloQuota.pvBasi ?? 0, soloQuota.pvEvolute ?? 0], `Quota ${q}, boss`).toEqual([boss, boss]);
     }
@@ -500,12 +523,15 @@ describe("le run nate col passo A", () => {
     expect(runValida(uno)).toBe(true);
     expect(runValida({ ...uno, stelle: { favillo: 3 } })).toBe(true);
     expect(duello(alDuelloCol(uno, "membro")).modifiche?.[1]).toEqual({ manaPrimoTurno: 2 });
-    expect(duello(alDuelloCol(uno, "boss")).modifiche?.[1]).toEqual({ manaPrimoTurno: 2 });
+    // I PV dell'isola valgono anche per loro: sono la curva degli sfidanti, non una regola delle
+    // Quote (come i 30 della terza isola del passo B, quelli in meno sulla prima dal passo D).
+    const pvBoss = PV_PER_ISOLA.boss[0];
+    expect(duello(alDuelloCol(uno, "boss")).modifiche?.[1]).toEqual({ manaPrimoTurno: 2, pvBasi: pvBoss, pvEvolute: pvBoss });
     // Dopo il duello normale si sceglie ancora fra 3: la Quota 2 del passo A non c'è.
     expect(fase(esitoImposto(alDuelloCol(uno, "membro"), 0), "offerte").offerte).toHaveLength(3);
     // Alla Quota 7 del passo A: due miniboss per isola (dalla 4), un ninnolo per boss, tutti al
-    // livello 3 (dalla 6), 10 PV e 2 mana per tutti. La si costruisce da una run della Quota 10 di
-    // adesso, che ha la stessa mappa.
+    // livello 3 (dalla 6), 10 PV (più quelli dell'isola) e 2 mana per tutti. La si costruisce da
+    // una run della Quota 10 di adesso, che ha la stessa mappa.
     const dieci = run(10, 5);
     const sette: Run = { ...dieci, quota: 7, ninnoliDeiBoss: dieci.ninnoliDeiBoss!.flat().slice(0, ISOLE).map((id) => [id]) };
     delete sette.ordineQuote;
@@ -513,7 +539,8 @@ describe("le run nate col passo A", () => {
     expect(runValida({ ...sette, ordineQuote: ORDINE_QUOTE })).toBe(false);
     const r = alDuelloCol(sette, "miniboss");
     expect(fase(r, "duello").sfidante.livello).toBe(3);
-    expect(duello(r).modifiche?.[1]).toEqual({ manaPrimoTurno: 2, pvBasi: 10, pvEvolute: 10 });
+    const pv = 10 + PV_PER_ISOLA.miniboss[0];
+    expect(duello(r).modifiche?.[1]).toEqual({ manaPrimoTurno: 2, pvBasi: pv, pvEvolute: pv });
     expect(runValida(r)).toBe(true);
     // Fino in fondo, valida a ogni passo.
     const fine = avanza(r, (x) => (expect(runValida(x)).toBe(true), false));

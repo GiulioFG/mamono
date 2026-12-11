@@ -26,7 +26,7 @@ import {
   RIGHE_PER_ISOLA,
 } from "./numeri.ts";
 import { modificheSfidante, ninnoliDeiBoss, ORDINE_QUOTE, regoleDellaQuota, type RegoleQuota } from "./quote.ts";
-import { BOSS, MEMBRI, ordiniDellaRun, sfidante, type Ordini, type Ruolo, type Sfidante } from "./sfidanti.ts";
+import { BOSS, MEMBRI, ordiniDellaRun, pvDellIsolaValidi, sfidante, type Ordini, type Ruolo, type Sfidante } from "./sfidanti.ts";
 
 /**
  * Una run della Scalata (brief §8.1), senza schermo: lo stato e le funzioni che lo fanno avanzare.
@@ -384,10 +384,10 @@ function regoleDi(r: Pick<Run, "quota" | "ordineQuote">): RegoleQuota {
 
 /**
  * Il duello con `sf`: il tuo mazzo con le tue modifiche, il suo con quelle della Quota e della sua
- * isola (`modificheSfidante`: alla Quota 0 vuote, come nella fase 5, tranne i PV di miniboss e boss
- * della terza isola, `PV_PER_ISOLA`). Il seme esce dal caso della run, o da quello dei duelli nella
- * Scalata del giorno (`dadoDuelli`). La preparazione la fanno, come nell'avventura, chi gioca e
- * l'IA dello sfidante (`preparaIA` al suo livello).
+ * isola (`modificheSfidante`: alla Quota 0 vuote, come nella fase 5, tranne i PV dell'isola di
+ * miniboss e boss, `PV_PER_ISOLA`, in meno sulla prima e in più dopo). Il seme esce dal caso della
+ * run, o da quello dei duelli nella Scalata del giorno (`dadoDuelli`). La preparazione la fanno,
+ * come nell'avventura, chi gioca e l'IA dello sfidante (`preparaIA` al suo livello).
  */
 function duelloCon(r: Run, sf: Sfidante): StatoDuello {
   return nuovoDuello({
@@ -826,9 +826,10 @@ function sonoNinnoli(v: unknown): v is string[] {
 
 /**
  * Uno sfidante salvato con la run: uno dell'avventura, con un mazzo che si può giocare e, se ne
- * ha, ninnoli che esistono (quelli del boss dalla Quota 4) e PV dell'isola interi e positivi
- * (miniboss e boss della terza isola, `PV_PER_ISOLA`). Uno sfidante salvato prima del passo B della
- * fase 6 non ha PV e resta valido.
+ * ha, ninnoli che esistono (quelli del boss dalla Quota 4) e PV dell'isola che si possono giocare
+ * (`pvDellIsolaValidi`: miniboss e boss, in meno sulla prima isola e in più dopo, `PV_PER_ISOLA`).
+ * Uno sfidante salvato prima del passo B della fase 6 non ha PV e resta valido; uno del passo B ha
+ * i 30 PV della terza isola, e resta valido anche lui.
  */
 function sfidanteValido(sf: Partial<Sfidante> | undefined): boolean {
   return (
@@ -843,7 +844,7 @@ function sfidanteValido(sf: Partial<Sfidante> | undefined): boolean {
     problemiMazzo(sf.mazzo).length === 0 &&
     naturale(sf.rinforzo) &&
     (sf.ninnoli === undefined || sonoNinnoli(sf.ninnoli)) &&
-    (sf.pv === undefined || (naturale(sf.pv) && sf.pv > 0))
+    (sf.pv === undefined || pvDellIsolaValidi(sf.pv))
   );
 }
 

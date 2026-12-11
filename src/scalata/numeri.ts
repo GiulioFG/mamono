@@ -65,25 +65,42 @@ export const AIUTI_DEL_MAZZO: readonly string[] = ["taccuino", "borraccia", "bus
  */
 export const RINFORZO_PER_ISOLA = 2;
 /**
- * La crescita degli sfidanti che non è una carta (fase 6, passo B): i PV in più di ogni creatura
- * di miniboss e boss, in tutte le sue forme, isola per isola. `PV_PER_ISOLA[i]` vale sull'isola i
- * (da 0) e a ogni Quota, anche alla 0; l'azzardo lo sposta di un'isola come il rinforzo, e oltre
- * l'ultima isola vale l'ultimo numero. I membri non ne hanno: i duelli normali delle isole 2–3 si
- * vincono il 92–95% delle volte, poco sopra la soglia del 90% (§9), e PV in più lì toglierebbero
- * run vinte senza raddrizzare niente.
+ * La crescita degli sfidanti che non è una carta (fase 6, passi B e D): i PV in più, o in meno se
+ * negativi, di ogni creatura dello sfidante, in tutte le sue forme, per ruolo e isola.
+ * `PV_PER_ISOLA[ruolo][i]` vale sull'isola i (da 0) a ogni Quota, anche alla 0, e si somma ai PV
+ * delle Quote (`modificheSfidante` in `quote.ts`); l'azzardo lo sposta di un'isola come il rinforzo,
+ * e oltre l'ultima isola vale l'ultimo numero. Vale anche nella Scalata del giorno, che è la prima
+ * isola.
  *
- * Perché c'è: il mazzo della run cresce più in fretta degli sfidanti (ninnoli, potenziamenti e
- * stelle sono PV e danni in più su tutte le tue creature), e con le sole carte del rinforzo la
- * terza isola era la più facile: miniboss e boss vinti l'86–90% delle volte, contro il 57–61%
- * della prima (brief §16). Perché solo sulla terza, e 30: con le run vinte fra l'8 e il 12% (§9)
- * le isole dopo la prima non possono tornare al livello della prima, che lascia passare poco più
- * di una run su quattro (con le altre due al suo livello le run vinte sarebbero il 2%). Il meglio
- * che si può è che la seconda e la terza siano dure uguali: 30 PV portano la terza dove sta la
- * seconda, e le run vinte restano all'8,4–8,9%. 10 PV anche sulla seconda, 40 sulla terza o 10
- * danni in più invece dei PV le portano sotto l'8, o lasciano la terza più facile (brief §17,
- * passo B).
+ * Perché c'è. Il mazzo della run cresce più in fretta degli sfidanti (ninnoli, potenziamenti e
+ * stelle sono PV e danni in più su tutte le tue creature), e con le sole carte del rinforzo la terza
+ * isola era la più facile: miniboss e boss vinti l'86–90% delle volte, contro il 57–61% della prima
+ * (brief §16). Il passo B ha dato 30 PV a miniboss e boss della terza isola e si è fermato lì: con
+ * la prima isola passata in poco più di una run su quattro, le altre due non potevano essere dure
+ * come lei senza portare le run vinte sotto l'8% (§9).
+ *
+ * Il passo D (decisione dell'utente dell'11/12/2026) rende più facile la prima isola, coi mazzi e
+ * il livello dell'avventura ma con meno PV: 30 in meno ai miniboss e 20 ai boss. Il giocatore
+ * automatico la passa nel 42–43% delle run invece del 27–28%, e i miniboss tornano nella banda del
+ * 70–85% (§9), perché più di metà dei loro duelli è lì. Dopo, i PV salgono (20 e 50 ai miniboss, 10
+ * e 40 ai boss) finché nessuna isola è più facile della prima oltre il rumore: i miniboss si
+ * vincono 6–7 punti meno che sulla prima dalla seconda isola e 2–4 meno sulla terza, i boss quanto
+ * sulla prima, e le run vinte restano al 9,3–9,6%. Miniboss e boss hanno numeri diversi perché le
+ * bande sono due: con 30 in meno anche ai boss la prima isola passava nel 45–48% delle run e i boss
+ * arrivavano al 73–76%, fuori dalla banda del 55–75% in due misure su quattro; con 20 in meno
+ * anche ai miniboss, i miniboss restavano al 69% in una lettura su due. Tutte le misure, e le leve
+ * scartate, nel brief (§17, passo D).
+ *
+ * I membri non ne hanno: i duelli normali delle isole 2–3 si vincono il 92–94% delle volte, poco
+ * sopra la soglia del 90%, e sulla prima isola PV in meno ai membri alzavano le run vinte senza
+ * raddrizzare la curva. Mai tanti in meno da lasciare a una creatura 10 PV o meno
+ * (`pvDellIsolaValidi` in `sfidanti.ts`): coi 30 in meno la più debole del gioco ne ha 20.
  */
-export const PV_PER_ISOLA: readonly number[] = [0, 0, 30];
+export const PV_PER_ISOLA: Readonly<Record<"membro" | "miniboss" | "boss", readonly number[]>> = {
+  membro: [0, 0, 0],
+  miniboss: [-30, 20, 50],
+  boss: [-20, 10, 40],
+};
 
 // ── Le perle ───────────────────────────────────────────────────────────────────────────────────
 
@@ -256,10 +273,12 @@ export const PUNTI_MAESTRIA = { compagnoVinto: 3, compagnoPerso: 1, altraBaseVin
 /**
  * I punti che servono per ogni livello di Maestria, dal livello 0 al 5: valori di partenza, non
  * ancora tarati. Misurati dopo (`scripts/misure-scalata.ts`, la riga della Maestria, 1200 run alla
- * Quota 0): il compagno del giocatore automatico prende 8,2–8,3 punti a run (passo B, con la curva
- * degli sfidanti), quindi il livello 1 arriva alla seconda run, il 3 alla nona e il 5, la
- * cromatica, alla trentasettesima con lo stesso compagno: settimane, non una sera (il brief). Alle
- * Quote alte, dove si vince meno, i punti scendono: 7,8–8,0 a run alla 3, 3,9–4,3 alla 10.
+ * Quota 0): il compagno del giocatore automatico prende 9,8–10,0 punti a run (passo D, con la
+ * prima isola più facile; col passo B erano 8,2–8,3), quindi il livello 1 arriva dopo una o due
+ * run, il 3 alla settima o all'ottava e il 5, la cromatica, alla trentesima o alla trentunesima con
+ * lo stesso compagno: settimane, non una sera (il brief). Col passo B era la trentasettesima, e la
+ * decisione dell'utente dell'11/12/2026 tiene le soglie come sono (brief §17). Alle Quote alte,
+ * dove si vince meno, i punti scendono: 9,4–9,6 a run alla 3, 5,8 alla 10.
  */
 export const SOGLIE_MAESTRIA: readonly number[] = [0, 10, 30, 70, 150, 300];
 /**

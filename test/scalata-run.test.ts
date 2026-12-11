@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { MAESTRI, avversario } from "../src/avventura/avversari.ts";
 import { normalizzaPartita, nuovaPartita, partitaValida, scegliMazzoIniziale, type Partita } from "../src/avventura/partita.ts";
-import { ID_AIUTI, carta, eBase } from "../src/carte/carte.ts";
-import { forma } from "../src/carte/forme.ts";
+import { ID_AIUTI, ID_CARTE, carta, eBase } from "../src/carte/carte.ts";
+import { forma, formeDellaLinea, ID_FORME, ID_RISVEGLIATE } from "../src/carte/forme.ts";
 import { AIUTI_INIZIALI, BASI_MINIME, CARTE_PER_MAZZO, problemiMazzo } from "../src/carte/mazzi.ts";
 import type { StatoDuello } from "../src/duello/regole.ts";
 import { duelliDellIsola, eDuello, generaMappa, minibossDellIsola, problemaIsola, type Isola, type TipoTappa } from "../src/scalata/mappa.ts";
@@ -42,7 +42,7 @@ import {
   type Sorpresa,
 } from "../src/scalata/run.ts";
 import { abbandonaScalata, bustaDellaVittoria, iniziaScalata, riscuotiScalata, salvaScalata, scalataAperta } from "../src/scalata/scalata.ts";
-import { BOSS, MEMBRI, mazzoDiverso, rinforza, sfidante } from "../src/scalata/sfidanti.ts";
+import { BOSS, MEMBRI, mazzoDiverso, pvDellIsolaValidi, rinforza, sfidante } from "../src/scalata/sfidanti.ts";
 import { TIPI } from "../src/motore/tipi.ts";
 import { ALBUM_INIZIALE, esitoImposto, giocaDuello } from "./scalata-aiuto.ts";
 import { BRAVO, giocaRun, SEMPLICE } from "./scalata-giocatori.ts";
@@ -303,7 +303,7 @@ describe("gli sfidanti", () => {
     expect(fine.diario.filter((d) => d.ruolo === "membro").every((d) => MEMBRI.includes(d.sfidante))).toBe(true);
   });
 
-  it("sulla prima isola giocano come nell'avventura, poi a ogni isola hanno mazzi più forti; i boss al livello 3", () => {
+  it("sulla prima isola hanno il mazzo e il livello dell'avventura (i PV li guarda il test qui sotto), poi a ogni isola mazzi più forti; i boss al livello 3", () => {
     for (const id of [...MEMBRI, ...MAESTRI.map((a) => a.id), ...BOSS]) {
       const a = avversario(id);
       const ruolo = BOSS.includes(id) ? "boss" : a.sigillo ? "miniboss" : "membro";
@@ -331,16 +331,45 @@ describe("gli sfidanti", () => {
     expect(rinforza(avversario(MEMBRI[0]).mazzo, 0).mazzo).toEqual(avversario(MEMBRI[0]).mazzo);
   });
 
-  it("sulla terza isola miniboss e boss hanno PV in più su ogni creatura, i membri no (fase 6, passo B)", () => {
-    expect(PV_PER_ISOLA.slice(0, 2)).toEqual([0, 0]);
-    expect(PV_PER_ISOLA[2]).toBeGreaterThan(0);
+  it("miniboss e boss hanno PV in meno sulla prima isola e in più sulle altre, i membri mai (fase 6, passi B e D)", () => {
+    // La tabella: i membri a 0 ovunque; miniboss e boss in meno sulla prima isola, in più dopo, e
+    // mai meno di un'isola prima (gli sfidanti crescono), con numeri che il duello può giocare.
+    expect(PV_PER_ISOLA.membro).toEqual(Array(ISOLE).fill(0));
+    for (const ruolo of ["miniboss", "boss"] as const) {
+      const v = PV_PER_ISOLA[ruolo];
+      expect(v, ruolo).toHaveLength(ISOLE);
+      expect(v[0], ruolo).toBeLessThan(0);
+      for (let i = 1; i < ISOLE; i++) {
+        expect(v[i], `${ruolo}, isola ${i + 1}`).toBeGreaterThan(0);
+        expect(v[i], `${ruolo}, isola ${i + 1}`).toBeGreaterThanOrEqual(v[i - 1]);
+      }
+      for (const pv of v) expect(pvDellIsolaValidi(pv), `${ruolo}: ${pv}`).toBe(true);
+    }
     for (const id of [...MEMBRI, ...MAESTRI.map((a) => a.id), ...BOSS]) {
       const ruolo = BOSS.includes(id) ? "boss" : avversario(id).sigillo ? "miniboss" : "membro";
+      const v = PV_PER_ISOLA[ruolo];
       // Le isole 0-2, e la 3 che c'è solo con l'azzardo sulla terza: vale quella dell'ultima.
       const pv = [0, 1, 2, 3].map((isola) => sfidante(id, ruolo, isola).pv);
-      // Assente dove è 0: lo sfidante delle prime due isole è quello della fase 5, campo per campo.
-      expect(pv, id).toEqual(ruolo === "membro" ? [undefined, undefined, undefined, undefined] : [undefined, undefined, PV_PER_ISOLA[2], PV_PER_ISOLA[2]]);
-      expect(Object.keys(sfidante(id, ruolo, 1))).not.toContain("pv");
+      // Assente dove è 0: un membro è lo sfidante della fase 5, campo per campo.
+      expect(pv, id).toEqual([v[0], v[1], v[2], v[2]].map((n) => n || undefined));
+      if (ruolo === "membro") expect(Object.keys(sfidante(id, ruolo, 0))).not.toContain("pv");
+    }
+  });
+
+  it("i PV in meno non lasciano mai a una creatura 10 PV o meno, e una run salvata lo controlla (fase 6, passo D)", () => {
+    // La creatura più debole del gioco ne ha 50 (il commento di `pvDellIsolaValidi`): se ne
+    // possono togliere fino a 39, non 40.
+    const tutte = [...ID_CARTE.filter((id) => carta(id).genere === "creatura"), ...ID_FORME, ...ID_RISVEGLIATE];
+    expect(Math.min(...tutte.map((id) => forma(id).pv))).toBe(50);
+    for (const pv of [-39, -30, -1, 1, 30, 200]) expect(pvDellIsolaValidi(pv), String(pv)).toBe(true);
+    for (const pv of [-40, -100, 0, 2.5, "30", null, undefined, Number.NaN]) expect(pvDellIsolaValidi(pv), String(pv)).toBe(false);
+    // Sulla prima isola ogni creatura di ogni miniboss e boss, in ogni sua forma, resta sopra i 10.
+    for (const id of [...MAESTRI.map((a) => a.id), ...BOSS]) {
+      const sf = sfidante(id, BOSS.includes(id) ? "boss" : "miniboss", 0);
+      expect(sf.pv, id).toBeLessThan(0);
+      for (const c of sf.mazzo.filter((x) => carta(x).genere === "creatura")) {
+        for (const f of [c, ...formeDellaLinea(c), ...ID_RISVEGLIATE.filter((r) => forma(r).linea === c)]) expect(forma(f).pv + sf.pv!, `${id}: ${f}`).toBeGreaterThan(10);
+      }
     }
   });
 

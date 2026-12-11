@@ -25,7 +25,9 @@
  * 70 e l'85% e i boss fra il 55 e il 75% su tutte le isole insieme; al più un duello su dieci finisce
  * a mazzo vuoto e nessuno va oltre il 12° turno di chi gioca per secondo. Ne viene circa una run su
  * dieci, che si riporta e non è una soglia; alla Quota 10 meno di una run su 50, e quella è una
- * soglia. Riporta anche i punti di Maestria del compagno a run. Lo script scrive FUORI accanto a
+ * soglia. Riporta anche i punti di Maestria del compagno a run, e le isole passate, ognuna sulle
+ * run che ci arrivano: la prima nel 38–45% delle run è l'obiettivo del passo D della fase 6 (brief
+ * §9 e §17), che si legge lì senza FUORI. Lo script scrive FUORI accanto a
  * una soglia letta insieme che non tiene, come `misure-vie.ts`. Gira con Node 24 senza compilare
  * niente, e non scrive niente.
  */
@@ -322,6 +324,18 @@ function lettura(m: Misura, tempo: number): boolean {
   const media = (c: keyof Porta) => ISOLE_DELLA_RUN.map((i) => (m.porta[i]?.duelli ? (m.porta[i][c] / m.porta[i].duelli).toFixed(1) : "-")).join(" / ");
   console.log(`    cosa porta il giocatore a miniboss e boss, per isola: ninnoli ${media("ninnoli")}; carte potenziate ${media("potenziate")}; stelle ${media("stelle")}`);
   console.log(`    dove finiscono le run perse: ${perse.map(([k, v]) => `${NOME_RUOLO[k.split(":")[0] as Ruolo]} dell'isola ${Number(k.split(":")[1]) + 1} ${v}`).join(", ")}`);
+  // Le isole passate, ognuna sulle run che ci arrivano: la prima è l'obiettivo del passo D della
+  // fase 6 (circa quattro run su dieci, brief §17), e l'ultima dà le run vinte. Si riporta, senza
+  // FUORI: una run finisce solo perdendo un duello o battendo l'ultimo boss, quindi le perse
+  // isola per isola bastano a contarle.
+  let arrivate = m.run;
+  const passate = ISOLE_DELLA_RUN.map((i) => {
+    const passano = arrivate - RUOLI.reduce((t, r) => t + (m.perse[`${r}:${i}`] ?? 0), 0);
+    const riga = `${i + 1}ª ${arrivate ? pct(passano / arrivate) : "-"} (${passano}/${arrivate})`;
+    arrivate = passano;
+    return riga;
+  });
+  console.log(`    le isole passate, sulle run che ci arrivano: ${passate.join(", ")}`);
   const ms = RUOLI.map((r) => `${NOME_RUOLO[r]} ${((m.ms[r] ?? 0) / (m.duelli[r]?.giocati || 1)).toFixed(0)} ms`).join(", ");
   // Quante run con lo stesso compagno servono per ogni livello, a questa media: per le soglie di
   // `SOGLIE_MAESTRIA`, che vogliono la cromatica in settimane e non in una sera (brief §8.3).

@@ -1,5 +1,5 @@
 import { carta, eBase, ID_CARTE } from "../carte/carte.ts";
-import { forma } from "../carte/forme.ts";
+import { forma, ID_FORME, ID_RISVEGLIATE } from "../carte/forme.ts";
 import type { Via } from "../carte/modello.ts";
 import { AVVERSARI, MAESTRI, avversario } from "../avventura/avversari.ts";
 import { REGIONI } from "../avventura/regioni.ts";
@@ -12,9 +12,9 @@ import { PV_PER_ISOLA, RINFORZO_PER_ISOLA } from "./numeri.ts";
  * Chi si incontra nella Scalata (brief §8.1). Gli sfidanti sono quelli dell'avventura, con i loro
  * mazzi, livelli e piani: i membri delle palestre nei duelli normali, i sei maestri come miniboss,
  * i tre campioni e Nico come boss. Si rimescolano a ogni run, e boss e miniboss non si ripetono
- * nella stessa run. A ogni isola dopo la prima hanno mazzi più forti (`rinforza`), e sulla terza
- * miniboss e boss hanno anche PV in più (`PV_PER_ISOLA`); le altre regole per loro le cambiano le
- * Quote (`quote.ts`), dalla run e non da qui.
+ * nella stessa run. A ogni isola dopo la prima hanno mazzi più forti (`rinforza`), e miniboss e boss
+ * hanno PV in meno sulla prima isola e in più sulle altre (`PV_PER_ISOLA`); le altre regole per
+ * loro le cambiano le Quote (`quote.ts`), dalla run e non da qui.
  */
 
 export type Ruolo = "membro" | "miniboss" | "boss";
@@ -38,9 +38,11 @@ export interface Sfidante {
    */
   ninnoli?: string[];
   /**
-   * I PV in più di ogni sua creatura, in tutte le forme, per l'isola (`PV_PER_ISOLA`): solo miniboss
-   * e boss, dalla fase 6 (passo B). Assente dove è 0, come in ogni sfidante della fase 5, e allora
-   * le modifiche del suo lato restano quelle di prima.
+   * I PV in più (o in meno, se negativi) di ogni sua creatura, in tutte le forme, per l'isola
+   * (`PV_PER_ISOLA`): solo miniboss e boss, dalla fase 6 (passo B; negativi sulla prima isola dal
+   * passo D). Assente dove è 0, come in ogni sfidante della fase 5, e allora le modifiche del suo
+   * lato restano quelle di prima. Mai tanti in meno da lasciare a una creatura 10 PV o meno
+   * (`pvDellIsolaValidi`).
    */
   pv?: number;
 }
@@ -75,7 +77,9 @@ export interface Ordini {
  * sei in fila il giocatore automatico ne vinceva il 57% e ci finivano 406 run su 1200, con questi
  * tre il 61–65% e 334–377 run. Con E3, che dopo i duelli normali non dà più ninnoli, ne vince il
  * 59–61% e ci finiscono 372–396 run (due letture da 1200 su semi diversi, rifatte dopo la
- * revisione del passo B; brief §16). Gli altri tre restano, dalla seconda isola in poi.
+ * revisione del passo B; brief §16). Col passo D, che sulla prima isola toglie 30 PV a ogni
+ * creatura del miniboss (`PV_PER_ISOLA`), ne vince il 75% e ci finiscono 238–243 run (brief §17).
+ * Gli altri tre restano, dalla seconda isola in poi.
  */
 const MAESTRI_DELLA_PRIMA_ISOLA: readonly string[] = ["marina", "corvina", "ardesio"];
 
@@ -152,15 +156,39 @@ export function mazzoDiverso(mazzo: readonly string[], sigillo: Tipo, caso: ConS
 /**
  * Lo sfidante di un duello: `id` dell'avventura, col rinforzo dell'isola `isola` (0 la prima:
  * nessuno). `variante` è il caso per il mazzo diverso del miniboss che torna, assente le altre
- * volte. Livello e piano restano quelli dell'avventura: i membri al 1, i maestri al 2, i boss al 3.
- * Miniboss e boss hanno in più i PV dell'isola (`PV_PER_ISOLA`), che il duello legge dalle
- * modifiche del loro lato (`modificheSfidante` in `quote.ts`).
+ * volte. Livello e piano restano quelli dell'avventura a ogni isola: i membri al 1, i maestri al 2,
+ * i boss al 3 (il §8.1). Miniboss e boss hanno in più, o in meno, i PV dell'isola (`PV_PER_ISOLA`),
+ * che il duello legge dalle modifiche del loro lato (`modificheSfidante` in `quote.ts`): sulla prima
+ * isola giocano come nell'avventura, con le carte e la testa di sempre, ma con meno PV.
  */
 export function sfidante(id: string, ruolo: Ruolo, isola: number, variante?: ConSeme): Sfidante {
   const a = avversario(id);
   const base = variante && a.sigillo ? mazzoDiverso(a.mazzo, a.sigillo, variante) : [...a.mazzo];
   const { mazzo, cambiate } = rinforza(base, isola * RINFORZO_PER_ISOLA);
-  // I PV dell'isola: solo miniboss e boss, e oltre l'ultima isola (l'azzardo) quelli dell'ultima.
-  const pv = ruolo === "membro" ? 0 : PV_PER_ISOLA[Math.min(isola, PV_PER_ISOLA.length - 1)];
+  // I PV dell'isola, per ruolo (i membri non ne hanno), e oltre l'ultima isola (l'azzardo) quelli
+  // dell'ultima.
+  const perIsola = PV_PER_ISOLA[ruolo];
+  const pv = perIsola[Math.min(isola, perIsola.length - 1)];
   return { id, nome: a.nome, ruolo, livello: a.livello, piano: a.piano, mazzo, rinforzo: cambiate, ...(variante ? { variante: true as const } : {}), ...(pv ? { pv } : {}) };
+}
+
+/**
+ * I PV della creatura più debole del gioco, in qualunque forma: oggi 50, quelli delle basi più
+ * piccole. Le forme evolute e risvegliate ne hanno di più della loro base, quindi il minimo è
+ * sempre una base o una leggendaria.
+ */
+const PV_DELLA_PIU_DEBOLE = Math.min(...[...ID_CARTE.filter((id) => carta(id).genere === "creatura"), ...ID_FORME, ...ID_RISVEGLIATE].map((id) => forma(id).pv));
+
+/**
+ * I PV dell'isola di uno sfidante salvato con la run (`Sfidante.pv`) si possono giocare? Un intero
+ * diverso da 0 (lo 0 non si scrive), e se toglie PV, mai tanti da lasciare alla creatura più debole
+ * del gioco 10 PV o meno. Non basta che resti viva: evolvendo o regredendo il duello le lascia
+ * addosso al più i suoi PV meno 10 («mai KO cambiando forma», `duello/regole.ts`), che sotto i 10
+ * PV sarebbero danni negativi; il limite tiene un margine sopra quel bordo. Coi 30 in meno dei
+ * miniboss della prima isola la più debole ne ha 20.
+ * Il limite guarda il gioco intero e non il mazzo dello sfidante: i PV dell'isola sono gli stessi
+ * per tutti, e una creatura che entra in un mazzo dopo non deve rendere invalida una run salvata.
+ */
+export function pvDellIsolaValidi(pv: unknown): pv is number {
+  return Number.isInteger(pv) && pv !== 0 && (pv as number) > 10 - PV_DELLA_PIU_DEBOLE;
 }

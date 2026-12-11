@@ -52,7 +52,8 @@ export interface RegoleQuota {
   rincaro: number;
   /**
    * Quote 6 e 8: i PV in più di ogni creatura di uno sfidante, in tutte le sue forme, per ruolo.
-   * Si sommano a quelli dell'isola (`Sfidante.pv`), che valgono a ogni Quota.
+   * Si sommano a quelli dell'isola (`Sfidante.pv`), che valgono a ogni Quota e sulla prima isola
+   * sono in meno.
    */
   pvSfidanti: Readonly<Record<Ruolo, number>>;
   /** Quote 4 e 7: i ninnoli del boss dell'ultima isola, uno dalla Quota 4 e due dalla 7. */
@@ -131,9 +132,12 @@ export const QUOTE: readonly string[] = [
  * Le modifiche del lato dello sfidante alla Quota delle `regole`: il mana del primo turno e i PV
  * in più del suo ruolo, su basi, leggendarie ed evolute (risvegliate comprese: per le regole sono
  * evolute), e i ninnoli del boss. I PV in più sono quelli della Quota più quelli dell'isola
- * (`Sfidante.pv`, miniboss e boss della terza isola: `PV_PER_ISOLA`), che valgono anche alla Quota
- * 0. Alla Quota 0, fuori da lì, un oggetto vuoto, esattamente quello che il duello riceveva nella
- * fase 5: il duello senza modifiche resta lo stesso, registro compreso.
+ * (`Sfidante.pv`, miniboss e boss: `PV_PER_ISOLA`), che valgono anche alla Quota 0 e sulla prima
+ * isola sono in meno: alla Quota 6 il miniboss della prima isola ha i 10 PV della Quota e i -30
+ * dell'isola, cioè 20 in meno. Il duello li legge con lo stesso numero, positivo o negativo
+ * (`pvInPiuDi` in `duello/regole.ts`). Alla Quota 0, fuori da lì, un oggetto vuoto, esattamente
+ * quello che il duello riceveva nella fase 5: il duello senza modifiche resta lo stesso, registro
+ * compreso.
  *
  * I ninnoli dei boss chiedono a `applica` un compagno e una base cercata, che uno sfidante non ha:
  * si passa la prima base del suo mazzo, ma quelli di `NINNOLI_DEI_BOSS` non li leggono.
