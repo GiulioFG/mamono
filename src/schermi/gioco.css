@@ -7,6 +7,29 @@
  * a spaziatura fissa. Il carattere si cambia mettendo un file in asset/font/testo.* (vedi
  * asset/risorse.ts): si chiama «GiocoTesto» ed è il primo della lista.
  */
+
+/*
+ * I caratteri del titolo di Mamono, serviti dal gioco e non da Google: si apre anche senza rete.
+ * Licenza OFL, il testo accanto ai file. DotGothic16 intero pesa qualche MB (è giapponese):
+ * questo è un SOTTOINSIEME con i soli caratteri che il gioco gli fa scrivere, quindi una lettera
+ * nuova scritta in DotGothic16 cade sul carattere di ripiego finché non si rifà il file.
+ * Pixelify Sans è il blocco «latin» (accentate comprese), peso 700.
+ */
+@font-face {
+  font-family: "Pixelify Sans";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("./caratteri/pixelify-sans-700.woff2") format("woff2");
+}
+@font-face {
+  font-family: "DotGothic16";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("./caratteri/dotgothic16-mamono.woff2") format("woff2");
+}
+
 :root {
   --notte: #121428;
   --notte-2: #1c2040;
@@ -1067,7 +1090,11 @@ canvas.pixel {
   object-fit: contain;
 }
 
-/* Il logo, scritto quando non c'è un'immagine. */
+/*
+ * Il logo, scritto quando non c'è un'immagine: il blocco del titolo del file di design «Mamono
+ * Home», con le sue misure in pixel (chi lo mostra più piccolo, come l'Officina, lo rimpicciolisce
+ * tutto insieme).
+ */
 .logo {
   margin: 0;
   text-align: center;
@@ -1075,21 +1102,40 @@ canvas.pixel {
 .logo img {
   max-width: min(90vw, 480px);
 }
-.logo-testo span {
-  display: block;
-  font-size: clamp(2.2rem, 9vw, 4rem);
-  letter-spacing: 0.12em;
-  color: var(--oro);
-  text-shadow:
-    0 4px 0 var(--oro-scuro),
-    0 8px 0 #0a0b16;
+.logo-mamono {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  font-weight: 400;
+  font-size: 16px;
+  line-height: normal;
 }
-.logo-testo small {
-  display: block;
-  margin-top: 0.8em;
-  font-size: 0.9rem;
+.logo-kanji {
+  font-family: "DotGothic16", sans-serif;
+  font-size: 28px;
+  /* Lo spazio dopo l'ultima lettera sposterebbe i due caratteri a sinistra: lo stesso a sinistra li rimette al centro. */
+  letter-spacing: 0.4em;
+  padding-left: 0.4em;
+  color: #ffd1e0;
+  text-shadow: 3px 3px 0 #3a1f5c;
+}
+.logo-nome {
+  font-family: "Pixelify Sans", sans-serif;
+  font-weight: 700;
+  font-size: 96px;
+  line-height: 1;
   letter-spacing: 0.08em;
-  color: var(--carta-2);
+  color: #ffe4ee;
+  text-shadow:
+    6px 6px 0 #3a1f5c,
+    0 0 32px rgba(255, 140, 180, 0.55);
+}
+.logo-motto {
+  font-family: "DotGothic16", sans-serif;
+  font-size: 22px;
+  color: #f2e6ff;
+  text-shadow: 2px 2px 0 #2a1648;
 }
 
 /* Le creature della Spedizione respirano e sbattono le palpebre anche qui. */

@@ -1,16 +1,21 @@
 /*
- * Titolo, nome e opzioni: lo sfondo (cielo animato o immagine della cartella) sta sotto a tutto,
- * il contenuto sopra, centrato. Le tre schermate condividono lo sfondo così passare dall'una
- * all'altra non «stacca».
+ * Titolo e opzioni: lo sfondo (scena animata o immagine della cartella) sta sotto a tutto, il
+ * contenuto sopra. Le due schermate condividono lo sfondo così passare dall'una all'altra non
+ * «stacca».
+ *
+ * La schermata iniziale ricalca il file di design «Mamono Home» a 1280×720: misure, colori e
+ * caratteri sono i suoi, in pixel del palco. Dove il file non dice il carattere (il ◆, le righe
+ * sotto le voci, il piede) vale quello del gioco, `--carattere`.
  */
 .schermo-titolo,
 .schermo-nome,
 .schermo-opzioni {
   position: relative;
   overflow: hidden;
-  background: #05061a;
+  background: #120d2e;
 }
 
+/* L'immagine messa nella cartella: copre lo schermo e si taglia ai lati. */
 .titolo-sfondo {
   position: absolute;
   inset: 0;
@@ -21,6 +26,137 @@
   display: block;
 }
 
+/* La scena disegnata: un palco 1280×720 centrato e ingrandito a coprire (`--copri`), come nel file. */
+.titolo-fondale {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.titolo-fondale canvas {
+  flex: none;
+  width: 1280px;
+  height: 720px;
+  transform: scale(var(--copri, 1));
+  image-rendering: pixelated;
+}
+
+/* Titolo e menu: un secondo palco, alla scala di `scalaContenuto` (`--scala`). */
+.titolo-strato {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.titolo-palco {
+  flex: none;
+  position: relative;
+  width: 1280px;
+  height: 720px;
+  transform: scale(var(--scala, 1));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: 72px;
+  gap: 28px;
+}
+.titolo-palco .logo img {
+  display: block;
+  max-width: 480px;
+  max-height: 220px;
+}
+
+/* Il riquadro del menu. Nel file la larghezza è quella del contenuto (400px), bordo e margini fuori. */
+.titolo-menu {
+  box-sizing: content-box;
+  width: 400px;
+  background: rgba(18, 13, 46, 0.9);
+  border: 4px solid #f4a3c0;
+  box-shadow:
+    inset 0 0 0 4px #2a1d58,
+    8px 8px 0 rgba(10, 6, 30, 0.6);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.titolo-voci .voce-menu {
+  align-items: stretch;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 0;
+  font-size: 16px;
+  line-height: normal;
+}
+/* Il ◆ c'è su ogni voce, trasparente: così le etichette restano allineate quando si sposta. */
+.titolo-voci .voce-menu::before {
+  content: "◆";
+  position: static;
+  flex: none;
+  opacity: 1;
+  font-size: 16px;
+  line-height: 26px;
+  color: transparent;
+}
+.titolo-voci .voce-menu.scelta {
+  background: #3a2a6e;
+}
+.titolo-voci .voce-menu.scelta::before {
+  color: #f4a3c0;
+}
+.titolo-voci .voce-menu:not(.scelta):not(:disabled):hover {
+  background: #251a52;
+}
+.titolo-voci .voce-menu > span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-family: "Pixelify Sans", sans-serif;
+  font-weight: 700;
+  font-size: 22px;
+  color: #e6dcf6;
+}
+.titolo-voci .voce-menu.scelta > span {
+  color: #fff0f5;
+}
+.titolo-voci .voce-nota {
+  display: block;
+  margin: 0;
+  opacity: 1;
+  font-family: var(--carattere);
+  font-weight: 400;
+  font-size: 14px;
+  color: #c4b4e0;
+}
+/* Le finestre di conferma (anche quella di «Nuovo patto») usano il menu del gioco su carta chiara. */
+.col-finestra .voce-nota {
+  display: block;
+  font-size: 0.7em;
+  font-weight: 400;
+  color: var(--inchiostro-2);
+  margin-top: 0.15em;
+}
+
+.titolo-piede {
+  margin: 0;
+  font-size: 15px;
+  color: #f2e6ff;
+  text-shadow: 2px 2px 0 #120d2e;
+}
+/* Sui telefoni non c'è una tastiera da spiegare. */
+@media (pointer: coarse) {
+  .titolo-piede {
+    display: none;
+  }
+}
+
+/* Il contenitore delle opzioni, sopra lo stesso sfondo. */
 .titolo-contenuto {
   position: relative;
   z-index: 1;
@@ -35,56 +171,6 @@
 }
 .titolo-contenuto--centro {
   justify-content: center;
-}
-
-.titolo-logo {
-  animation: titolo-galleggia 5s ease-in-out infinite;
-  filter: drop-shadow(0 6px 0 rgba(5, 6, 26, 0.6));
-}
-@keyframes titolo-galleggia {
-  50% {
-    transform: translateY(-6px);
-  }
-}
-
-.titolo-menu {
-  width: min(92vw, 380px);
-  padding: 10px 8px;
-  font-size: 1.05rem;
-}
-.titolo-voci .voce-menu {
-  padding-top: 0.55em;
-  padding-bottom: 0.55em;
-}
-.titolo-voci .voce-nota,
-.col-finestra .voce-nota {
-  display: block;
-  font-size: 0.7em;
-  font-weight: 400;
-  color: var(--inchiostro-2);
-  margin-top: 0.15em;
-}
-.titolo-voci .voce-menu span {
-  font-weight: 700;
-}
-
-.titolo-piede {
-  margin: 0;
-  font-size: 0.72rem;
-  color: rgba(244, 236, 214, 0.7);
-  text-align: center;
-  text-shadow: 0 1px 0 #05061a;
-}
-.titolo-piede kbd {
-  font: inherit;
-  border: 1px solid rgba(244, 236, 214, 0.5);
-  border-radius: 3px;
-  padding: 0 0.3em;
-}
-@media (pointer: coarse) {
-  .titolo-piede {
-    display: none;
-  }
 }
 
 .opz-box h2 {

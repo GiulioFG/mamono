@@ -1,7 +1,8 @@
 import { musica, suona } from "../audio/audio.ts";
 import { urlAsset } from "../asset/risorse.ts";
 import { conchiglie } from "../avventura/economia.ts";
-import { completezza, nuovaPartita } from "../avventura/partita.ts";
+import { nuovaPartita } from "../avventura/partita.ts";
+import { fondale, disegnaFotogramma, ISTANTE_FERMO, LARGHEZZA, ALTEZZA } from "../grafica/sfondo-titolo.ts";
 import { html, torna, vai, type Dopo, type Schermata } from "./app.ts";
 import { htmlLogo } from "./carta-vista.ts";
 import { ascoltaIndietro, conferma, messaggio } from "./collezione-comune.ts";
@@ -19,236 +20,23 @@ import {
   salvataggioVecchio,
   type Impostazioni,
 } from "./stato.ts";
+import { copertura, DESTINAZIONI, notaRiprendi, scalaContenuto, vociTitolo, type Ingombro } from "./titolo-calcoli.ts";
 import "./titolo.css";
 
 /**
- * La schermata iniziale e le opzioni. Niente nome da scrivere (dal 06/12/2026): «Nuova partita»
- * porta dritta alla scelta del mazzo.
+ * La schermata iniziale (dall'11/12/2026 quella di «Mamono», rifatta sul file di design «Mamono
+ * Home») e le opzioni. Niente nome da scrivere (dal 06/12/2026): «Nuovo patto» porta dritto alla
+ * scelta del mazzo.
  *
- * Lo sfondo è `asset/interfaccia/sfondo-titolo` se c'è; altrimenti un cielo notturno sul mare con
- * un faro, disegnato qui su un canvas a BASSA risoluzione (un terzo dello schermo, ingrandito
- * senza sfumare): costa poco e ha l'aria dei giochi portatili di una volta. Lo stesso disegno, a
- * piena misura, è il «modello» che l'Officina fa scaricare per quello sfondo.
+ * Lo sfondo è `asset/interfaccia/sfondo-titolo` se c'è; altrimenti il tramonto sulle maree col
+ * drago (`grafica/sfondo-titolo.ts`), un canvas 320×180 ingrandito senza sfumare. Come nel file,
+ * tutto è pensato per un palco di 1280×720 che si ingrandisce a coprire lo schermo; titolo e menu
+ * stanno su un palco loro, che segue lo sfondo finché ci stanno interi (vedi `scalaContenuto`).
  */
 
-/** Un dado col seme, per avere le stesse stelle a ogni fotogramma. */
-function dado(seme: number): () => number {
-  let s = seme >>> 0 || 1;
-  return () => {
-    s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
-    return s / 4294967296;
-  };
-}
-
 /**
- * Un fotogramma del cielo: `w`×`h` sono pixel del canvas, `t` i secondi dall'inizio. Il faro sta
- * a sinistra e la luna a destra, così logo e menu al centro non li coprono su uno schermo largo.
- *
- * Su un telefono in verticale il menu prende quasi tutta la larghezza: lì l'orizzonte scende in
- * fondo e il faro si misura sulla larghezza (`s`), così resta sotto il menu invece di finire dietro
- * al logo.
- */
-export function disegnaCielo(ctx: CanvasRenderingContext2D, w: number, h: number, t: number): void {
-  const verticale = h > w * 1.2;
-  const oriz = Math.round(h * (verticale ? 0.88 : 0.64));
-  const s = verticale ? Math.min(h, w * 0.9) : h;
-  const cielo = ctx.createLinearGradient(0, 0, 0, oriz);
-  cielo.addColorStop(0, "#05061a");
-  cielo.addColorStop(0.6, "#151b42");
-  cielo.addColorStop(1, "#3a3468");
-  ctx.fillStyle = cielo;
-  ctx.fillRect(0, 0, w, oriz);
-
-  // Stelle: ognuna col suo ritmo, più fioche vicino all'orizzonte.
-  const r = dado(7);
-  const quante = Math.round((w * oriz) / 260);
-  for (let i = 0; i < quante; i++) {
-    const x = Math.floor(r() * w);
-    const y = Math.floor(r() * oriz * 0.92);
-    const fase = r() * Math.PI * 2;
-    const vel = 0.6 + r() * 2.2;
-    const grande = r() < 0.07;
-    const alfa = (0.25 + 0.75 * (0.5 + 0.5 * Math.sin(t * vel + fase))) * (1 - (y / oriz) * 0.6);
-    ctx.fillStyle = `rgba(255,248,225,${alfa.toFixed(3)})`;
-    ctx.fillRect(x, y, 1, 1);
-    if (grande) {
-      ctx.fillStyle = `rgba(255,248,225,${(alfa * 0.45).toFixed(3)})`;
-      ctx.fillRect(x - 1, y, 1, 1);
-      ctx.fillRect(x + 1, y, 1, 1);
-      ctx.fillRect(x, y - 1, 1, 1);
-      ctx.fillRect(x, y + 1, 1, 1);
-    }
-  }
-
-  // Una stella cadente ogni nove secondi, per meno di uno.
-  const ciclo = (t % 9) / 9;
-  if (ciclo < 0.08) {
-    const k = ciclo / 0.08;
-    const sx = w * 0.55 + k * w * 0.22;
-    const sy = h * 0.06 + k * h * 0.1;
-    const coda = ctx.createLinearGradient(sx - w * 0.06, sy - h * 0.027, sx, sy);
-    coda.addColorStop(0, "rgba(255,248,225,0)");
-    coda.addColorStop(1, `rgba(255,248,225,${(0.9 * (1 - k)).toFixed(3)})`);
-    ctx.strokeStyle = coda;
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(sx - w * 0.06, sy - h * 0.027);
-    ctx.lineTo(sx, sy);
-    ctx.stroke();
-  }
-
-  // La luna piena, con l'alone.
-  const lx = Math.round(w * 0.8);
-  const ly = Math.round(h * 0.17);
-  const lr = Math.max(4, Math.round(Math.min(w, h) * 0.055));
-  const alone = ctx.createRadialGradient(lx, ly, lr, lx, ly, lr * 4);
-  alone.addColorStop(0, "rgba(255,240,200,0.22)");
-  alone.addColorStop(1, "rgba(255,240,200,0)");
-  ctx.fillStyle = alone;
-  ctx.fillRect(lx - lr * 4, ly - lr * 4, lr * 8, lr * 8);
-  ctx.fillStyle = "#f6edd0";
-  ctx.beginPath();
-  ctx.arc(lx, ly, lr, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = "rgba(190,175,140,0.55)";
-  for (const [cx, cy, cr] of [
-    [-0.35, -0.2, 0.22],
-    [0.25, 0.3, 0.18],
-    [0.3, -0.35, 0.12],
-  ]) {
-    ctx.beginPath();
-    ctx.arc(lx + cx * lr, ly + cy * lr, Math.max(1, cr * lr), 0, Math.PI * 2);
-    ctx.fill();
-  }
-
-  // Isole lontane sull'orizzonte.
-  ctx.fillStyle = "#1c1d40";
-  for (const [centro, larghezza, altezza] of [
-    [0.56, 0.16, 0.035],
-    [0.93, 0.13, 0.025],
-    [0.42, 0.05, 0.012],
-  ]) {
-    const x0 = Math.round(w * (centro - larghezza / 2));
-    const x1 = Math.round(w * (centro + larghezza / 2));
-    for (let x = x0; x < x1; x++) {
-      const k = (x - x0) / (x1 - x0);
-      const alto = Math.round(s * altezza * Math.sin(k * Math.PI) * (0.85 + 0.15 * Math.sin(k * 17)));
-      ctx.fillRect(x, oriz - alto, 1, alto);
-    }
-  }
-
-  // Il mare.
-  const mare = ctx.createLinearGradient(0, oriz, 0, h);
-  mare.addColorStop(0, "#1d2350");
-  mare.addColorStop(1, "#080a1c");
-  ctx.fillStyle = mare;
-  ctx.fillRect(0, oriz, w, h - oriz);
-  // Il riflesso della luna: trattini che tremano, più larghi verso chi guarda.
-  for (let y = oriz + 1; y < h; y += 2) {
-    const prof = (y - oriz) / (h - oriz);
-    const larg = Math.max(1, Math.round(lr * (0.6 + prof * 2.4) * (0.6 + 0.4 * Math.sin(t * 2 + y * 0.7))));
-    const scarto = Math.round(Math.sin(t * 1.3 + y * 0.35) * 2);
-    ctx.fillStyle = `rgba(246,237,208,${(0.5 * (1 - prof * 0.75)).toFixed(3)})`;
-    ctx.fillRect(Math.round(lx - larg / 2 + scarto), y, larg, 1);
-  }
-  // Le onde: trattini chiari che scorrono, più veloci e lunghi vicino a chi guarda.
-  const ro = dado(99);
-  for (let y = oriz + 2; y < h; y += 3) {
-    const prof = (y - oriz) / (h - oriz);
-    const n = Math.max(2, Math.round(w / 36));
-    const vel = 2 + prof * 9;
-    ctx.fillStyle = `rgba(120,150,230,${(0.1 + prof * 0.22).toFixed(3)})`;
-    for (let i = 0; i < n; i++) {
-      const base = ro() * (w + 20);
-      const lung = 2 + Math.round(ro() * (3 + prof * 8));
-      const x = Math.round((base + t * vel) % (w + 20)) - 10;
-      ctx.fillRect(x, y, lung, 1);
-    }
-  }
-
-  // La scogliera, con un filo di luce lunare sul bordo.
-  const scoglio: Array<[number, number]> = [
-    [0, h],
-    [0, oriz - s * 0.06],
-    [w * 0.05, oriz - s * 0.085],
-    [w * 0.19, oriz - s * 0.1],
-    [w * 0.26, oriz - s * 0.075],
-    [w * 0.3, oriz + s * 0.02],
-    [w * 0.34, h],
-  ];
-  ctx.fillStyle = "#0b0d20";
-  ctx.beginPath();
-  scoglio.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
-  ctx.closePath();
-  ctx.fill();
-  ctx.strokeStyle = "rgba(140,150,220,0.35)";
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  scoglio.slice(1, 6).forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
-  ctx.stroke();
-
-  // Il faro: torre a fasce (lato destro in ombra), ballatoio, lanterna, tetto.
-  const fx = Math.round(w * 0.15);
-  const base = Math.round(oriz - s * 0.095);
-  const alto = Math.max(12, Math.round(s * 0.2));
-  const largBase = Math.max(4, Math.round(s * 0.036));
-  const largCima = Math.max(3, Math.round(largBase * 0.68));
-  for (let y = base; y > base - alto; y--) {
-    const k = (base - y) / alto;
-    const larg = Math.round(largBase + (largCima - largBase) * k);
-    ctx.fillStyle = Math.floor(k * 5) % 2 === 0 ? "#d9d2bf" : "#b23a34";
-    ctx.fillRect(fx - Math.floor(larg / 2), y, larg, 1);
-    ctx.fillStyle = "rgba(5,6,26,0.45)";
-    ctx.fillRect(fx + Math.ceil(larg / 6), y, Math.floor(larg / 2) - Math.ceil(larg / 6) + 1, 1);
-  }
-  const cima = base - alto;
-  ctx.fillStyle = "#24203a";
-  ctx.fillRect(fx - Math.floor(largCima / 2) - 2, cima - 1, largCima + 4, 2);
-  const altoLanterna = Math.max(3, Math.round(s * 0.028));
-  const lanternaY = cima - 1 - Math.ceil(altoLanterna / 2);
-  ctx.fillStyle = "#ffe9a0";
-  ctx.fillRect(fx - Math.floor(largCima / 2), cima - 1 - altoLanterna, largCima, altoLanterna);
-  ctx.fillStyle = "#6a1c1c";
-  ctx.beginPath();
-  ctx.moveTo(fx - Math.floor(largCima / 2) - 1, cima - 1 - altoLanterna);
-  ctx.lineTo(fx + 0.5, cima - 1 - altoLanterna - Math.max(2, Math.round(altoLanterna * 0.9)));
-  ctx.lineTo(fx + Math.ceil(largCima / 2) + 1, cima - 1 - altoLanterna);
-  ctx.closePath();
-  ctx.fill();
-
-  // Il fascio gira: visto di lato è lungo, quando punta verso di noi diventa un lampo.
-  const angolo = t * 0.75;
-  const dx = Math.cos(angolo);
-  const verso = Math.sin(angolo);
-  const forza = 0.25 + 0.75 * Math.max(0, verso);
-  const lungh = w * 1.1 * Math.abs(dx) + 4;
-  const apertura = s * 0.012 + s * 0.05 * Math.abs(dx);
-  ctx.save();
-  ctx.globalCompositeOperation = "lighter";
-  const fascio = ctx.createLinearGradient(fx, lanternaY, fx + dx * lungh, lanternaY);
-  fascio.addColorStop(0, `rgba(255,236,170,${(0.5 * forza).toFixed(3)})`);
-  fascio.addColorStop(1, "rgba(255,236,170,0)");
-  ctx.fillStyle = fascio;
-  ctx.beginPath();
-  ctx.moveTo(fx, lanternaY - 1);
-  ctx.lineTo(fx + dx * lungh, lanternaY - apertura);
-  ctx.lineTo(fx + dx * lungh, lanternaY + apertura * 0.7);
-  ctx.lineTo(fx, lanternaY + 1);
-  ctx.closePath();
-  ctx.fill();
-  const lampo = Math.pow(Math.max(0, verso), 6);
-  const raggio = 3 + s * 0.012 + s * 0.06 * lampo;
-  const luce = ctx.createRadialGradient(fx, lanternaY, 0, fx, lanternaY, raggio);
-  luce.addColorStop(0, `rgba(255,240,190,${(0.55 + 0.4 * lampo).toFixed(3)})`);
-  luce.addColorStop(1, "rgba(255,240,190,0)");
-  ctx.fillStyle = luce;
-  ctx.fillRect(fx - raggio, lanternaY - raggio, raggio * 2, raggio * 2);
-  ctx.restore();
-}
-
-/**
- * Mette lo sfondo del titolo in fondo a `sezione` (immagine della cartella o cielo animato).
- * Restituisce come fermarlo. Con «riduci movimento» il cielo è un'immagine ferma.
+ * Mette lo sfondo del titolo in fondo a `sezione` (immagine della cartella o scena animata) e
+ * restituisce come fermarlo. Con «riduci movimento» la scena è ferma.
  */
 function montaSfondo(sezione: HTMLElement): () => void {
   const url = urlAsset("interfaccia/sfondo-titolo");
@@ -256,45 +44,60 @@ function montaSfondo(sezione: HTMLElement): () => void {
     sezione.prepend(html(`<img class="titolo-sfondo" src="${url}" alt="" draggable="false">`));
     return () => {};
   }
-  const canvas = html<HTMLCanvasElement>(`<canvas class="titolo-sfondo pixel" aria-hidden="true"></canvas>`);
-  sezione.prepend(canvas);
-  const ctx = canvas.getContext("2d");
-  if (!ctx) return () => {};
-  const fermo = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const strato = html(`<div class="titolo-fondale" aria-hidden="true"><canvas width="${LARGHEZZA}" height="${ALTEZZA}"></canvas></div>`);
+  sezione.prepend(strato);
+  const copri = () => strato.style.setProperty("--copri", String(copertura(sezione.clientWidth, sezione.clientHeight)));
+  copri();
+  const osserva = new ResizeObserver(copri);
+  osserva.observe(sezione);
+  const ctx = strato.querySelector("canvas")!.getContext("2d");
+  if (!ctx) return () => osserva.disconnect();
+  ctx.imageSmoothingEnabled = false;
+  const { tela, scena } = fondale();
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    disegnaFotogramma(ctx, tela, scena, ISTANTE_FERMO);
+    return () => osserva.disconnect();
+  }
+  // Il primo fotogramma subito, non al prossimo giro: sennò per un attimo si vede il fondo vuoto.
+  disegnaFotogramma(ctx, tela, scena, 0);
   const inizio = performance.now();
   let raf = 0;
   const giro = (ora: number) => {
-    // Un pixel del canvas = 3 pixel dello schermo (2 sui telefoni, dove lo schermo è piccolo).
-    const scala = innerWidth < 700 ? 2 : 3;
-    const w = Math.max(80, Math.ceil(canvas.clientWidth / scala));
-    const h = Math.max(60, Math.ceil(canvas.clientHeight / scala));
-    if (canvas.width !== w || canvas.height !== h) {
-      canvas.width = w;
-      canvas.height = h;
-    }
-    disegnaCielo(ctx, w, h, fermo ? 2.1 : (ora - inizio) / 1000);
-    if (!fermo) raf = requestAnimationFrame(giro);
+    disegnaFotogramma(ctx, tela, scena, Math.max(0, ora - inizio) / 1000);
+    raf = requestAnimationFrame(giro);
   };
   raf = requestAnimationFrame(giro);
-  const ridisegna = () => {
-    if (fermo) raf = requestAnimationFrame(giro);
-  };
-  addEventListener("resize", ridisegna);
   return () => {
     cancelAnimationFrame(raf);
-    removeEventListener("resize", ridisegna);
+    osserva.disconnect();
   };
+}
+
+/**
+ * Tiene `palco` (titolo, menu, piede) alla scala giusta per lo schermo. Le misure del contenuto
+ * si leggono dal DOM, non si scrivono qui: cambiano quando arrivano i caratteri, quando il piede
+ * sparisce sui telefoni e quando il menu si riapre. `offsetTop`/`offsetWidth` non sentono la
+ * trasformazione, quindi sono già in pixel del palco.
+ */
+function adattaPalco(sezione: HTMLElement, palco: HTMLElement): () => void {
+  const adatta = () => {
+    const figli = [...palco.children].filter((f): f is HTMLElement => f instanceof HTMLElement && f.offsetParent !== null);
+    if (!figli.length) return;
+    const ingombro: Ingombro = {
+      larghezza: Math.max(...figli.map((f) => f.offsetWidth)),
+      alto: Math.min(...figli.map((f) => f.offsetTop)),
+      basso: Math.max(...figli.map((f) => f.offsetTop + f.offsetHeight)),
+    };
+    palco.style.setProperty("--scala", String(scalaContenuto(sezione.clientWidth, sezione.clientHeight, ingombro)));
+  };
+  adatta();
+  const osserva = new ResizeObserver(adatta);
+  osserva.observe(sezione);
+  for (const f of palco.children) osserva.observe(f);
+  return () => osserva.disconnect();
 }
 
 // ── Titolo ─────────────────────────────────────────────────────────────────────────────────
-
-/** Dove si riprende: la scelta del mazzo se manca, la regione in cui eri, o la scelta della regione. */
-function continua(): void {
-  const p = partita();
-  if (!p.storia["mazzo-scelto"]) vai("scelta-mazzo");
-  else if (p.regione) vai("regione", { id: p.regione });
-  else vai("regioni");
-}
 
 /** Un seme a 31 bit: lo stesso dado per buste e duelli per tutta la partita. */
 function semeNuovo(): number {
@@ -306,25 +109,24 @@ function semeNuovo(): number {
 const titolo: Schermata = (sezione) => {
   musica("titolo");
   const ferma = montaSfondo(sezione);
-  const contenuto = html(`<div class="titolo-contenuto">
-      <div class="titolo-logo">${htmlLogo()}</div>
-      <nav class="titolo-menu riquadro" aria-label="Menu principale"></nav>
-      <p class="titolo-piede">frecce per muoversi · <kbd>Z</kbd>/<kbd>Invio</kbd> conferma · <kbd>X</kbd> indietro</p>
+  const strato = html(`<div class="titolo-strato">
+      <div class="titolo-palco">
+        <div class="titolo-logo">${htmlLogo()}</div>
+        <nav class="titolo-menu" aria-label="Menu principale"></nav>
+        <p class="titolo-piede">frecce per muoversi · [Z]/[Invio] conferma · [X] indietro</p>
+      </div>
     </div>`);
-  sezione.append(contenuto);
+  sezione.append(strato);
+  const palco = strato.querySelector<HTMLElement>(".titolo-palco")!;
+  const smettiDiAdattare = adattaPalco(sezione, palco);
 
-  let notaContinua = "nessuna partita salvata";
-  if (haPartita()) {
-    const p = partita();
-    const c = completezza(p);
-    notaContinua = `${p.sigilli.length} sigilli · ${c.avute}/${c.totale} carte`;
-  }
+  const riprendi = haPartita() ? notaRiprendi(partita()) : null;
   let chiudiMenu: () => void = () => {};
-  const nuova = async () => {
+  const nuovo = async () => {
     if (haPartita()) {
       chiudiMenu();
       const si = await conferma(
-        `C'è già una partita salvata. Una nuova la cancella: collezione, mazzi e sigilli spariscono.<br><small>Per tenerla, prima esportala dalle Opzioni.</small>`,
+        `C'è già una partita salvata. Una nuova la cancella: collezione, mazzi e sigilli spariscono.<br><small>Per tenerla, prima esportala dalle Impostazioni.</small>`,
         { si: "Ricomincia da capo", no: "No, tienila", pericolo: true },
       );
       if (!si) {
@@ -337,30 +139,18 @@ const titolo: Schermata = (sezione) => {
     vai("scelta-mazzo");
   };
   const apriMenu = (scelta: number) => {
-    chiudiMenu = menu(
-      contenuto.querySelector<HTMLElement>(".titolo-menu")!,
-      [
-        { testo: "Continua", nota: notaContinua, azione: continua, spenta: !haPartita() },
-        { testo: "Nuova partita", azione: () => void nuova() },
-        { testo: "Officina degli asset", nota: "immagini e suoni tuoi al posto di quelli del gioco", azione: () => vai("officina", { dopo: { schermo: "titolo" } }) },
-        { testo: "Opzioni", azione: () => vai("opzioni", { dopo: { schermo: "titolo" } }) },
-        {
-          testo: "La Spedizione",
-          nota: "il gioco di prima",
-          azione: () => {
-            location.href = "?modo=spedizione";
-          },
-        },
-      ],
-      { scelta, classe: "titolo-voci" },
-    );
+    chiudiMenu = menu(palco.querySelector<HTMLElement>(".titolo-menu")!, vociTitolo(riprendi, { ...DESTINAZIONI, nuovo: () => void nuovo() }), {
+      scelta,
+      classe: "titolo-voci",
+    });
   };
-  apriMenu(haPartita() ? 0 : 1);
+  apriMenu(riprendi === null ? 1 : 0);
   if (salvataggioVecchio()) avviso("La partita salvata era delle regole di prima (energie, mazzi da 40): non si può continuare. Si ricomincia da capo.");
   const cambiate = doppioniCambiati();
   if (cambiate) avviso(`Le tue copie in più, e le evolute di prima (adesso si prendono in partita, evolvendo), sono diventate ${conchiglie(cambiate)}.`);
   return () => {
     chiudiMenu();
+    smettiDiAdattare();
     ferma();
   };
 };

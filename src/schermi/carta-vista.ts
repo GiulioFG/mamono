@@ -543,10 +543,14 @@ export function htmlSigilloArgento(t: Tipo, classe = ""): string {
   return `<span class="sigillo sigillo--argento ${classe}" title="Sigillo d'argento ${nomeTipo(t)}">${svgSigillo(t, "argento")}</span>`;
 }
 
-/** Il logo del gioco: l'immagine se c'è, altrimenti il titolo scritto. */
+/**
+ * Il logo del gioco: l'immagine se c'è, altrimenti il titolo scritto di Mamono (kanji, nome e
+ * motto, come nel file di design). Il nome per chi legge con la voce sta in `aria-label`: i
+ * kanji letti da soli non direbbero niente.
+ */
 export function htmlLogo(): string {
   const url = urlAsset("interfaccia/titolo");
   return url
-    ? `<h1 class="logo">${img(url, "Creature")}</h1>`
-    : `<h1 class="logo logo-testo"><span>CREATURE</span><small>il gioco di carte dell'arcipelago</small></h1>`;
+    ? `<h1 class="logo">${img(url, "Mamono")}</h1>`
+    : `<h1 class="logo logo-mamono" aria-label="Mamono, spiriti delle maree"><span class="logo-kanji" lang="ja">魔物</span><span class="logo-nome">MAMONO</span><span class="logo-motto">spiriti delle maree</span></h1>`;
 }

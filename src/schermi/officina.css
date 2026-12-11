@@ -367,12 +367,9 @@
   width: 100%;
   padding: 4px;
 }
-.off-logo .logo-testo span {
-  font-size: 1.05rem;
-  letter-spacing: 0.06em;
-}
-.off-logo .logo-testo small {
-  display: none;
+/* Il titolo scritto ha le misure della schermata iniziale (MAMONO a 96px): qui si rimpicciolisce tutto insieme. */
+.off-logo .logo-mamono {
+  zoom: 0.3;
 }
 .off-logo .logo img {
   max-width: 100%;

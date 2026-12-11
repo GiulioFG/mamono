@@ -1,4 +1,4 @@
-# Creature · il gioco di carte dell'arcipelago
+# Mamono · spiriti delle maree
 
 Un'avventura con un gioco di carte collezionabili, per browser: funziona sul telefono e sul
 computer. Progetto personale. Creature, personaggi, luoghi, grafica e musica sono **originali**.

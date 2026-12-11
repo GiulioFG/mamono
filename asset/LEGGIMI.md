@@ -234,10 +234,10 @@ nebbia =
 
 Per **tornare** alla versione del codice basta cancellare il file.
 
-Per **provare** un file prima di copiarlo: nel gioco, dal titolo, apri **Officina degli
-asset**, scegli la voce e «Prova un file». Vale finché non chiudi la pagina. Dall'Officina puoi
-anche **scaricare il modello** di una voce (la carta vuota, un ritratto, una mappa) e
-ridisegnarci sopra.
+Per **provare** un file prima di copiarlo: nel gioco, dal titolo, apri **Bottega
+dell'alchimista** (l'Officina degli asset), scegli la voce e «Prova un file». Vale finché
+non chiudi la pagina. Dall'Officina puoi anche **scaricare il modello** di una voce (la carta
+vuota, un ritratto, una mappa) e ridisegnarci sopra.
 
 ### Le regole dei nomi
 

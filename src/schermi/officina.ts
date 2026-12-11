@@ -10,6 +10,7 @@ import { CARTA, disegnaCartaVuota } from "../grafica/carta-vuota.ts";
 import { svgSigillo } from "../grafica/icone.ts";
 import { canvasVolto, htmlRitrattoPersonaggio } from "../grafica/ritratto-personaggio.ts";
 import { disegnaSfondoRegione, urlSfondoRegione } from "../grafica/sfondo-regione.ts";
+import { ALTEZZA, LARGHEZZA, disegnaScena } from "../grafica/sfondo-titolo.ts";
 import type { Tipo } from "../motore/tipi.ts";
 import { esc, torna, type Dopo, type Schermata } from "./app.ts";
 import { htmlBusta, htmlCarta, htmlDorso, htmlLogo, htmlSigillo } from "./carta-vista.ts";
@@ -32,7 +33,6 @@ import {
 import { ascoltaIndietro, copiaTesto } from "./collezione-comune.ts";
 import { avviso } from "./menu.ts";
 import { impostazioni } from "./stato.ts";
-import { disegnaCielo } from "./titolo.ts";
 import "./officina.css";
 
 /**
@@ -43,7 +43,7 @@ import "./officina.css";
  * nella cartella.
  *
  * Ogni anteprima e ogni modello passa da un `try`: le figure di ripiego le disegnano altri moduli
- * (ritratti, sfondi delle regioni, cielo), e un errore in una di quelle deve rompere una voce, non l'Officina.
+ * (ritratti, sfondi delle regioni, scena del titolo), e un errore in una di quelle deve rompere una voce, non l'Officina.
  */
 
 // ── Disegnare i modelli ─────────────────────────────────────────────────────────────────────
@@ -84,36 +84,61 @@ async function svgInCanvas(svg: string, w: number, h: number): Promise<HTMLCanva
   }
 }
 
-/** Il logo scritto, come lo mostra il gioco senza immagine, su fondo trasparente. */
-function modelloLogo(): HTMLCanvasElement {
+/**
+ * Il logo scritto, come lo mostra il gioco senza immagine (kanji, MAMONO, motto, coi colori e le
+ * ombre del titolo), su fondo trasparente. Il blocco del titolo è alto 180 pixel e il modello 160:
+ * si disegna tutto a `k` della misura vera. I caratteri si aspettano, sennò il modello verrebbe
+ * scritto nel carattere di ripiego.
+ */
+async function modelloLogo(): Promise<HTMLCanvasElement> {
+  await Promise.all([document.fonts.load('700 96px "Pixelify Sans"'), document.fonts.load('28px "DotGothic16"', "魔物spiriti delle maree")]);
   const c = tela(480, 160);
   const ctx = c.getContext("2d")!;
-  ctx.textAlign = "center";
-  ctx.textBaseline = "alphabetic";
-  ctx.font = 'bold 74px ui-monospace, "Cascadia Mono", Consolas, monospace';
-  const scritta = "CREATURE";
-  for (const [dy, colore] of [
-    [8, "#0a0b16"],
-    [4, "#8a6a1a"],
-    [0, "#e8c84a"],
-  ] as const) {
-    ctx.fillStyle = colore;
-    ctx.fillText(scritta, 240, 96 + dy);
-  }
-  ctx.font = '18px ui-monospace, "Cascadia Mono", Consolas, monospace';
-  ctx.fillStyle = "#e6dbbd";
-  ctx.fillText("il gioco di carte dell'arcipelago", 240, 140);
+  const k = 0.8;
+  /**
+   * Una riga centrata, lettera per lettera per avere la spaziatura del titolo. `ombre` sono
+   * [dx, dy, sfocatura, colore], dalla più bassa: ogni ombra è una passata su tutta la riga,
+   * così come nel CSS stanno tutte sotto le lettere e non sopra quella accanto.
+   */
+  const riga = (testo: string, font: string, px: number, spazio: number, y: number, colore: string, ombre: Array<[number, number, number, string]>) => {
+    ctx.font = font.replace("PX", String(px * k));
+    ctx.textBaseline = "alphabetic";
+    const lettere = [...testo];
+    const passo = lettere.map((l) => ctx.measureText(l).width + spazio * px * k);
+    // Lo spazio dopo l'ultima lettera non conta, come nel titolo (dove lo compensa un margine a sinistra).
+    const inizio = 240 - (passo.reduce((a, b) => a + b, 0) - spazio * px * k) / 2;
+    for (const [dx, dy, sfocatura, tinta] of [...ombre, [0, 0, 0, "transparent"] as [number, number, number, string]]) {
+      ctx.save();
+      ctx.shadowColor = tinta;
+      ctx.shadowBlur = sfocatura * k;
+      ctx.shadowOffsetX = dx * k;
+      ctx.shadowOffsetY = dy * k;
+      ctx.fillStyle = colore;
+      let x = inizio;
+      for (const [i, l] of lettere.entries()) {
+        ctx.fillText(l, x, y);
+        x += passo[i];
+      }
+      ctx.restore();
+    }
+  };
+  riga("魔物", 'PXpx "DotGothic16", sans-serif', 28, 0.4, 30, "#ffd1e0", [[3, 3, 0, "#3a1f5c"]]);
+  riga("MAMONO", '700 PXpx "Pixelify Sans", sans-serif', 96, 0.08, 112, "#ffe4ee", [
+    [0, 0, 32, "rgba(255,140,180,0.55)"],
+    [6, 6, 0, "#3a1f5c"],
+  ]);
+  riga("spiriti delle maree", 'PXpx "DotGothic16", sans-serif', 22, 0, 148, "#f2e6ff", [[2, 2, 0, "#2a1648"]]);
   return c;
 }
 
-/** Lo sfondo del titolo: il cielo col faro, disegnato a un terzo e ingrandito come nel gioco. */
+/** Lo sfondo del titolo: la scena delle maree, ferma, disegnata a 320×180 e ingrandita 4 volte come nel gioco. */
 function modelloSfondoTitolo(): HTMLCanvasElement {
-  const piccola = tela(427, 240);
-  disegnaCielo(piccola.getContext("2d")!, 427, 240, 2.1);
+  const piccola = tela(LARGHEZZA, ALTEZZA);
+  disegnaScena(piccola.getContext("2d")!);
   const c = tela(1280, 720);
   const ctx = c.getContext("2d")!;
   ctx.imageSmoothingEnabled = false;
-  ctx.drawImage(piccola, 0, 0, 1281, 720);
+  ctx.drawImage(piccola, 0, 0, 1280, 720);
   return c;
 }
 
@@ -383,8 +408,8 @@ function anteprima(box: HTMLElement, a: Asset): void {
       else if (n === "sfondo-titolo" || n === "sfondo-duello") {
         if (url) box.innerHTML = immagineFile(url, "off-sfondo");
         else if (n === "sfondo-titolo") {
-          const c = tela(160, 90);
-          disegnaCielo(c.getContext("2d")!, 160, 90, 2.1);
+          const c = tela(LARGHEZZA, ALTEZZA);
+          disegnaScena(c.getContext("2d")!);
           box.append(pixel(c, "off-sfondo"));
         } else box.innerHTML = `<div class="off-sfondo off-tela">il tavolo disegnato dal gioco</div>`;
       } else if (n === "dorso") box.innerHTML = htmlDorso("off-dorso");
