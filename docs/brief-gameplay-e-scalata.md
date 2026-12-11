@@ -5228,3 +5228,10 @@ Due letture in più, con lo script di prova (gli altri otto misurati con lo stes
 - **Cosa non è cambiato.** `git diff main` è vuoto su `src/dati`, `src/motore`, `src/duello`,
   `src/scalata`, `src/schermi` e `src/avventura/avversari.ts`. L'impronta di `AVVERSARI` è quella
   di prima, e nella Seconda cambiano solo i mazzi di Brunilde e Folco.
+
+### La decisione dopo Brunilde e Folco (11/12/2026)
+
+- **Basta così.** L'ordine membri, maestri, campioni tiene su ogni lettura, anche se il distacco
+  fra maestri e campioni non è di 3 punti fermi: le letture oscillano di più (Nico al 22% su una
+  e al 36% sull'altra), e chi gioca non sentirebbe la differenza. Ardesio resta com'è. Con questo
+  le fasi 6 e 7 sono chiuse; il prossimo lavoro è la grafica.
