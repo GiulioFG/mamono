@@ -3,7 +3,7 @@ import { urlAsset } from "../asset/risorse.ts";
 import { avversario, palestra, sfidantiDellaRegione, sfidantiDi, type Avversario } from "../avventura/avversari.ts";
 import { daRiscuotere } from "../avventura/obiettivi.ts";
 import { battuto, puoSfidare, scegliRegione, type Partita, type Permesso } from "../avventura/partita.ts";
-import { POSTI, REGIONI, regioneAperta, type Regione } from "../avventura/regioni.ts";
+import { REGIONI, regioneAperta, type Regione } from "../avventura/regioni.ts";
 import { oggi, sfideDelGiorno, vinta } from "../avventura/sfide.ts";
 import {
   NOME_TRAVERSATA,
@@ -15,12 +15,30 @@ import {
   traversataAperta,
 } from "../avventura/traversata.ts";
 import { coloreDi } from "../grafica/icone.ts";
+import { ISTANTE_FERMO, PIXEL, disegnaFotogramma, disegnaMare, nuovaScena, type Tela } from "../grafica/isole.ts";
 import { htmlRitrattoPersonaggio } from "../grafica/ritratto-personaggio.ts";
-import { urlSfondoRegione } from "../grafica/sfondo-regione.ts";
 import { TIPI, type Tipo } from "../motore/tipi.ts";
 import { esc, html, vai, type Dopo, type Schermata } from "./app.ts";
 import { htmlSigillo, htmlSigilloArgento, htmlTipo } from "./carta-vista.ts";
 import { ascoltaIndietro, messaggio, spostaInGriglia, testata } from "./collezione-comune.ts";
+import {
+  CAMPIONE,
+  FONDO_KANJI,
+  INGOMBRO_STIMATO,
+  KANJI,
+  KANJI_CHIUSO,
+  SUGGERIMENTO,
+  disposizione,
+  scalaIsole,
+  scegliVerso,
+  statoCampione,
+  statoPalestra,
+  telaPer,
+  type Cosa,
+  type Disposizione,
+  type Riquadro,
+  type Verso,
+} from "./isole-calcoli.ts";
 import { avviso, menu, type Voce } from "./menu.ts";
 import { htmlConchiglie, htmlPremio } from "./premi-vista.ts";
 import "./regioni.css";
@@ -38,27 +56,28 @@ import { aggiorna, haPartita, partita, scalataScartata, scalataScartataVista } f
  *   campione). La Scalata, se c'è una run, la riprende dov'era. `da` è il riquadro da cui si torna.
  * - `vai("traversata", { da? })`: la scelta della regione della SECONDA TRAVERSATA, uguale alla
  *   prima coi sigilli d'argento; `da` è la regione da cui si torna.
- * - `vai("regione", { id, aperta?, traversata? })`: la REGIONE, con la mappa (un'immagine ferma) e sopra le due
- *   palestre e il campione come pulsanti. Una palestra apre la sua scheda con gli sfidanti in fila:
- *   nome, titolo, ritratto, premio; toccarne uno è sfidarlo. Cosa serve per vincere non c'è: sono
- *   tre carte premio a testa con tutti (`PREMI` in `duello/regole.ts`). In alto le voci fisse:
- *   Mazzi, Album, Bottega, Sfide del giorno, Obiettivi, Opzioni.
+ * - `vai("regione", { id, aperta?, traversata? })`: la REGIONE, dal 11/12/2026 come il file di
+ *   design «Mamono Isole»: il mare di notte con un'isola per palestra e quella del campione in alto
+ *   (`grafica/isole.ts`), un'etichetta sotto ognuna col kanji del tipo, la freccia rosa sull'isola
+ *   scelta, la riga «◆ nome · Invio per salpare» in basso. Un'isola (o la sua etichetta) apre la
+ *   scheda con gli sfidanti in fila: nome, titolo, ritratto, premio; toccarne uno è sfidarlo. Cosa
+ *   serve per vincere non c'è: sono tre carte premio a testa con tutti (`PREMI` in
+ *   `duello/regole.ts`). In alto le voci fisse: Mazzi, Album, Bottega, Sfide del giorno, Obiettivi,
+ *   Opzioni, e a sinistra il ritorno alla scelta della regione. Dove stanno le cose lo calcola
+ *   `isole-calcoli.ts`, che sui telefoni in piedi mette le isole una sotto l'altra.
  *
  * Il duello torna qui con la scheda della palestra di nuovo aperta (`aperta`), col cursore sul
  * prossimo da battere: un duello dopo l'altro senza passaggi in mezzo. La regione in cui sei si
  * salva nella partita, così «Continua» riparte da lì: solo quella della prima traversata.
  *
  * Con `traversata` la regione è quella della Seconda traversata (`avventura/traversata.ts`): stessa
- * mappa, gli stessi pulsanti e le stesse schede, ma vittorie, permessi e sigilli sono quelli della
+ * mappa (al chiaro di luna), le stesse etichette e le stesse schede, ma vittorie, permessi e sigilli sono quelli della
  * traversata, i sigilli sono d'argento, il premio dice Conchiglie e cornice, e il duello è con lo
  * sfidante della traversata. Le differenze stanno tutte in un `Giro`.
  *
  * Comandi: frecce per spostarsi fra i pulsanti (in griglia, come sono sullo schermo), A per
  * scegliere, B per tornare indietro (scheda → regione → scelta della regione → titolo).
  */
-
-/** Da cosa si capisce che la scheda aperta è quella del campione e non di una palestra. */
-const CAMPIONE = "campione";
 
 /** Il colore dei riquadri del Faro: oro e il blu della notte (ha tutti i tipi, nessuno in particolare). */
 const COLORI_FARO: [string, string] = ["#e8c84a", "#3f7ad8"];
@@ -353,14 +372,13 @@ const schermataRegione: Schermata = (sezione, dati: DatiRegione | undefined) => 
   const datiQui = (aperta?: string): DatiRegione => ({ id: r.id, ...(aperta ? { aperta } : {}), ...(giro.seconda ? { traversata: true } : {}) });
   const esci = () => (giro.seconda ? vai("traversata", { da: r.id }) : vai("regioni"));
   const qui: Dopo = { schermo: "regione", dati: datiQui() };
-  const [t1, t2] = coloriDi(r);
 
-  // ── In alto: la testata e le voci fisse, con quello che c'è da fare accanto ──
+  // ── In alto: il ritorno e le voci fisse, con quello che c'è da fare accanto ──
   const sfide = sfideDelGiorno(p, oggi());
   const sfideAperte = sfide.filter((s) => !vinta(p, s)).length;
   const premi = daRiscuotere(p);
   const buste = p.busteDaAprire.length;
-  const badge = (n: number) => (n ? `<span class="reg-badge">${n}</span>` : "");
+  const badge = (n: number) => (n ? `<span class="isole-badge">${n}</span>` : "");
   const VOCI: Array<[string, string, string]> = [
     ["mazzi", "Mazzi", ""],
     ["album", "Album", ""],
@@ -369,48 +387,59 @@ const schermataRegione: Schermata = (sezione, dati: DatiRegione | undefined) => 
     ["obiettivi", "Obiettivi", badge(premi)],
     ["opzioni", "Opzioni", ""],
   ];
-  const titolo = giro.seconda ? `${esc(r.nome)}<small class="reg-giro">${esc(NOME_TRAVERSATA)}</small>` : esc(r.nome);
-  sezione.append(testata(titolo, esci, `${htmlSigilliDi(r, "reg-sigilli reg-sigilli--testata", giro)}${htmlConchiglie(p.conchiglie, "bot-saldo")}`));
-  const barra = html(`<nav class="reg-barra" aria-label="Menu">${VOCI.map(
-    ([schermo, testo, extra]) => `<button type="button" class="bottone piccolo reg-voce" data-schermo="${schermo}">${testo}${extra}</button>`,
-  ).join("")}</nav>`);
-  sezione.append(barra);
 
-  // ── La mappa, coi pulsanti sopra ──
-  const url = urlAsset(`regioni/${r.id}`) ?? urlSfondoRegione(r);
-  const pulsantePalestra = (id: string, i: number) => {
+  // ── Le etichette sotto le isole ──
+  const c = avversario(r.campione);
+  const permessoCampione = giro.puoSfidare(p, c.id);
+  const faro = !r.palestre.length;
+  const etichetta = (chi: string, i: number, kanji: string, fondo: string, inchiostro: string, nome: string, stato: string, chiusa: boolean) =>
+    `<button type="button" class="isole-etichetta${chiusa ? " isole-etichetta--chiusa" : ""}" data-scheda="${chi}" data-isola="${i}" data-nome="${esc(nome)}" data-cosa="${chiusa ? "chiuso" : "salpa"}">
+        <span class="isole-kanji" lang="ja" style="background:${fondo};color:${inchiostro}">${kanji}</span>
+        <span class="isole-testo"><span class="isole-nome">${esc(nome)}</span><span class="isole-stato">${stato}</span></span>
+      </button>`;
+  const etichettaPalestra = (id: string, i: number) => {
     const pa = palestra(id);
     const sfidanti = sfidantiDi(id);
     const fatti = sfidanti.filter((a) => giro.battuto(p, a.id)).length;
     const preso = giro.sigilli(p).includes(pa.tipo);
-    const posto = POSTI.palestre[i];
-    return `<button type="button" class="reg-posto" data-scheda="${id}" style="left:${posto.x}%;top:${posto.y}%;--tipo:${coloreDi(pa.tipo)}">
-        ${htmlTipo(pa.tipo, "reg-posto-tipo")}
-        <span class="reg-posto-testo"><b>${esc(pa.nome)}</b><small>${preso ? `${giro.sigillo(pa.tipo, "reg-posto-sigillo")} sigillo preso` : `${fatti}/${sfidanti.length} battuti`}</small></span>
-      </button>`;
+    const stato = `${preso ? giro.sigillo(pa.tipo, "isole-sigillo") : ""}${statoPalestra(fatti, sfidanti.length, preso)}`;
+    return etichetta(id, i, KANJI[pa.tipo], FONDO_KANJI[pa.tipo], "#120d2e", pa.nome, stato, false);
   };
-  const c = avversario(r.campione);
-  const permessoCampione = giro.puoSfidare(p, c.id);
-  const mappa = html(`<div class="reg-mappa-box">
-      <div class="reg-mappa${giro.seconda ? " reg-mappa--traversata" : ""}" style="--t1:${t1};--t2:${t2}">
-        <img class="reg-mappa-img" src="${url}" alt="" draggable="false">
-        <!-- Il campione PRIMA delle palestre: sta in alto, e le frecce su/giù seguono l'ordine qui. -->
-        <button type="button" class="reg-posto reg-posto--campione${permessoCampione.si ? "" : " reg-posto--chiuso"}" data-scheda="${CAMPIONE}" style="left:${POSTI.campione.x}%;top:${POSTI.campione.y}%">
-          <span class="reg-posto-volto">${htmlRitrattoPersonaggio(c.id, "reg-posto-ritratto")}</span>
-          <span class="reg-posto-testo"><b>${r.palestre.length ? "Campione" : esc(c.nome)}</b><small>${giro.battuto(p, c.id) ? "battuto ✓" : permessoCampione.si ? esc(c.nome) : "🔒 servono i sigilli"}</small></span>
-        </button>
-        ${r.palestre.map(pulsantePalestra).join("")}
+  const decoroCampione = faro ? "faro" : "campione";
+  const chiuso = !permessoCampione.si;
+  const etichettaCampione = etichetta(
+    CAMPIONE,
+    r.palestre.length,
+    KANJI[decoroCampione],
+    chiuso ? KANJI_CHIUSO.fondo : FONDO_KANJI[decoroCampione],
+    chiuso ? KANJI_CHIUSO.inchiostro : "#120d2e",
+    faro ? c.nome : "Campione",
+    esc(statoCampione(c, faro, giro.battuto(p, c.id), permessoCampione.si)),
+    chiuso,
+  );
+  const tutte = [CAMPIONE, ...r.palestre];
+  const immagine = urlAsset(`regioni/${r.id}`);
+  const schermo = html(`<div class="isole${giro.seconda ? " isole--traversata" : ""}">
+      <div class="isole-palco">
+        ${immagine ? `<img class="isole-mappa" src="${immagine}" alt="" draggable="false">` : '<canvas class="isole-mare" aria-hidden="true"></canvas>'}
+        <div class="isole-testa">
+          <button type="button" class="isole-indietro" aria-label="Indietro (B)" data-nome="Indietro" data-cosa="torna"><span>◀ ${esc(r.nome)}</span>${giro.seconda ? `<small>${esc(NOME_TRAVERSATA)}</small>` : ""}</button>
+          <nav class="isole-barra" aria-label="Menu">${VOCI.map(
+            ([schermo, testo, extra]) => `<button type="button" class="isole-voce" data-schermo="${schermo}" data-nome="${testo}" data-cosa="apri">${testo}${extra}</button>`,
+          ).join("")}</nav>
+        </div>
+        ${tutte.map((chi) => `<div class="isole-area" data-scheda="${chi}" aria-hidden="true"></div>`).join("")}
+        ${etichettaCampione}
+        ${r.palestre.map(etichettaPalestra).join("")}
+        <p class="isole-riga"><span class="isole-rombo">◆</span><span class="isole-riga-nome"></span><span class="isole-punto">·</span><span class="isole-riga-cosa"></span></p>
       </div>
     </div>`);
-  sezione.append(mappa);
-  const aiuto = giro.seconda
-    ? r.palestre.length
-      ? "Tocca una palestra per vedere chi si sfida. Il campione aspetta i due sigilli d'argento della regione."
-      : "Nico ti aspetta di nuovo in cima."
-    : r.palestre.length
-      ? "Tocca una palestra per vedere chi si sfida. Il campione aspetta i due sigilli della regione."
-      : "Nico ti aspetta in cima.";
-  sezione.append(html(`<p class="reg-aiuto">${aiuto}</p>`));
+  sezione.append(schermo);
+  const palco = schermo.querySelector<HTMLElement>(".isole-palco")!;
+  const canvas = schermo.querySelector<HTMLCanvasElement>(".isole-mare");
+  const ctx = canvas?.getContext("2d") ?? null;
+  if (ctx) ctx.imageSmoothingEnabled = false;
+  const riga = schermo.querySelector<HTMLElement>(".isole-riga")!;
 
   // ── La scheda di una palestra (o del campione) ──
   let chiudiScheda: (() => void) | null = null;
@@ -457,9 +486,12 @@ const schermataRegione: Schermata = (sezione, dati: DatiRegione | undefined) => 
   };
 
   // ── Comandi: i pulsanti in griglia, come stanno sullo schermo ──
-  const elementi = [...sezione.querySelectorAll<HTMLButtonElement>(".reg-voce, .reg-posto")];
+  const elementi = [...palco.querySelectorAll<HTMLButtonElement>(".isole-indietro, .isole-voce, .isole-etichetta")];
   const premiPulsante = (el: HTMLButtonElement) => {
-    if (el.dataset.schermo) {
+    if (el.classList.contains("isole-indietro")) {
+      suona("annulla");
+      esci();
+    } else if (el.dataset.schermo) {
       suona("conferma");
       vai(el.dataset.schermo, { dopo: qui });
     } else if (el.dataset.scheda) {
@@ -467,33 +499,150 @@ const schermataRegione: Schermata = (sezione, dati: DatiRegione | undefined) => 
       apriScheda(el.dataset.scheda);
     }
   };
-  elementi.forEach((el) => el.addEventListener("click", () => premiPulsante(el)));
-  // Il cursore parte dalla prima palestra (al Faro, dove non ce ne sono, da Nico).
-  let scelta = elementi.findIndex((el) => el.classList.contains("reg-posto") && !el.classList.contains("reg-posto--campione"));
-  if (scelta < 0) scelta = elementi.findIndex((el) => el.classList.contains("reg-posto"));
-  const mostra = () => elementi.forEach((el, i) => el.classList.toggle("scelta", i === scelta));
-  const smetti = ascoltaIndietro(
-    esci,
-    (t, ripetuto) => {
-      if (t === "a") {
-        if (!ripetuto && elementi[scelta]) premiPulsante(elementi[scelta]);
-        return;
-      }
-      const nuova = spostaInGriglia(elementi, scelta, t);
-      if (nuova < 0 || nuova === scelta) return;
-      scelta = nuova;
-      suona("cursore");
-      mostra();
-    },
+  const diIsola = (chi: string) => elementi.findIndex((el) => el.dataset.scheda === chi);
+  // Il cursore parte dalla scheda da riaprire, o dalla prima palestra (al Faro, da Nico).
+  const riapri = dati?.aperta && (dati.aperta === CAMPIONE || r.palestre.includes(dati.aperta)) ? dati.aperta : null;
+  let scelta = diIsola(riapri ?? r.palestre[0] ?? CAMPIONE);
+  const fermo = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const mostra = () => {
+    elementi.forEach((el, i) => el.classList.toggle("scelta", i === scelta));
+    const el = elementi[scelta];
+    riga.querySelector(".isole-riga-nome")!.textContent = el?.dataset.nome ?? "";
+    riga.querySelector(".isole-riga-cosa")!.textContent = SUGGERIMENTO[(el?.dataset.cosa as Cosa) ?? "salpa"];
+    if (fermo) disegna();
+  };
+  // Toccare un'isola, o la sua etichetta, la sceglie e apre la sua scheda, come prima i pulsanti.
+  const tocca = (chi: string) => {
+    scelta = diIsola(chi);
+    mostra();
+    suona("conferma");
+    apriScheda(chi);
+  };
+  elementi.forEach((el) =>
+    el.addEventListener("click", () => {
+      if (el.dataset.scheda) tocca(el.dataset.scheda);
+      else premiPulsante(el);
+    }),
   );
+  for (const area of palco.querySelectorAll<HTMLElement>(".isole-area")) area.addEventListener("click", () => tocca(area.dataset.scheda!));
+
+  // ── La disposizione, la scala e il mare ──
+  let disp: Disposizione | null = null;
+  let tela: Tela = { larghezza: 0, altezza: 0, ox: 0, oy: 0 };
+  let fondo: HTMLCanvasElement | null = null;
+  const scena = nuovaScena();
+  const isolaScelta = () => {
+    const chi = elementi[scelta]?.dataset.scheda;
+    return chi && disp ? disp.posti.findIndex((po) => po.chi === chi) : -1;
+  };
+  const inizio = performance.now();
+  const disegna = () => {
+    if (ctx && fondo && disp) disegnaFotogramma(ctx, fondo, scena, disp.mappa, tela, fermo ? ISTANTE_FERMO : (performance.now() - inizio) / 1000, isolaScelta());
+  };
+  const disponi = (verso: Verso): Disposizione => {
+    const d = disposizione(r, verso, chiuso);
+    disp = d;
+    palco.classList.toggle("isole-palco--verticale", verso === "verticale");
+    const metti = (el: HTMLElement, x: number, y: number) => {
+      el.style.left = `${x}px`;
+      el.style.top = `${y}px`;
+    };
+    for (const el of palco.querySelectorAll<HTMLElement>(".isole-etichetta")) {
+      const po = d.posti.find((q) => q.chi === el.dataset.scheda)!;
+      metti(el, po.etichetta.x, po.etichetta.y);
+    }
+    for (const el of palco.querySelectorAll<HTMLElement>(".isole-area")) {
+      const po = d.posti.find((q) => q.chi === el.dataset.scheda)!;
+      metti(el, po.area.x, po.area.y);
+      el.style.width = `${po.area.larghezza}px`;
+      el.style.height = `${po.area.altezza}px`;
+    }
+    return d;
+  };
+  const adatta = () => {
+    const w = sezione.clientWidth;
+    const h = sezione.clientHeight;
+    if (!w || !h) return;
+    const verso = scegliVerso(w, h, !!immagine);
+    const d = disp && disp.verso === verso ? disp : disponi(verso);
+    const s = scalaIsole(w, h, d.palco, ingombro(palco));
+    palco.style.setProperty("--scala", String(s));
+    if (!canvas || !ctx) return;
+    const nuova = telaPer(w, h, s, d.palco);
+    if (fondo && nuova.larghezza === tela.larghezza && nuova.altezza === tela.altezza && nuova.ox === tela.ox && nuova.oy === tela.oy && fondo.dataset.verso === d.verso) return;
+    tela = nuova;
+    canvas.width = tela.larghezza;
+    canvas.height = tela.altezza;
+    canvas.style.left = `${-tela.ox * PIXEL}px`;
+    canvas.style.top = `${-tela.oy * PIXEL}px`;
+    canvas.style.width = `${tela.larghezza * PIXEL}px`;
+    canvas.style.height = `${tela.altezza * PIXEL}px`;
+    ctx.imageSmoothingEnabled = false;
+    fondo = document.createElement("canvas");
+    fondo.width = tela.larghezza;
+    fondo.height = tela.altezza;
+    fondo.dataset.verso = d.verso;
+    disegnaMare(fondo.getContext("2d")!, tela, d.palco.larghezza / PIXEL);
+    disegna();
+  };
+  const osserva = new ResizeObserver(adatta);
+  osserva.observe(sezione);
+  for (const el of palco.querySelectorAll(".isole-etichetta, .isole-testa, .isole-barra, .isole-riga")) osserva.observe(el);
+  adatta();
+  let raf = 0;
+  if (ctx && !fermo) {
+    const ciclo = () => {
+      disegna();
+      raf = requestAnimationFrame(ciclo);
+    };
+    raf = requestAnimationFrame(ciclo);
+  }
+
+  const smetti = ascoltaIndietro(esci, (t, ripetuto) => {
+    if (t === "a") {
+      if (!ripetuto && elementi[scelta]) premiPulsante(elementi[scelta]);
+      return;
+    }
+    const nuova = spostaInGriglia(elementi, scelta, t);
+    if (nuova < 0 || nuova === scelta) return;
+    scelta = nuova;
+    suona("cursore");
+    mostra();
+  });
   mostra();
   // Di ritorno da un duello: la stessa scheda, col cursore sul prossimo.
-  if (dati?.aperta && (dati.aperta === CAMPIONE || r.palestre.includes(dati.aperta))) apriScheda(dati.aperta);
+  if (riapri) apriScheda(riapri);
   return () => {
+    cancelAnimationFrame(raf);
+    osserva.disconnect();
     chiudiScheda?.();
     smetti();
   };
 };
+
+/**
+ * Dove sta il contenuto del palco, in pixel del palco: le voci in alto, le etichette, le zone
+ * delle isole e la riga in basso, se si vede. `offsetLeft`/`offsetTop` non sentono la scala del
+ * palco, quindi sono già nella misura giusta; le etichette sono centrate con una traslazione, che
+ * `offsetLeft` non vede: la metà della larghezza si toglie a mano.
+ */
+function ingombro(palco: HTMLElement): Riquadro {
+  const r: Riquadro = { sinistra: Infinity, destra: -Infinity, alto: Infinity, basso: -Infinity };
+  for (const el of palco.querySelectorAll<HTMLElement>(".isole-indietro, .isole-voce, .isole-etichetta, .isole-area, .isole-riga")) {
+    if (el.offsetParent === null) continue;
+    let x = el.classList.contains("isole-etichetta") ? -el.offsetWidth / 2 : 0;
+    let y = 0;
+    for (let e: HTMLElement | null = el; e && e !== palco; e = e.offsetParent as HTMLElement | null) {
+      x += e.offsetLeft;
+      y += e.offsetTop;
+    }
+    r.sinistra = Math.min(r.sinistra, x);
+    r.destra = Math.max(r.destra, x + el.offsetWidth);
+    r.alto = Math.min(r.alto, y);
+    r.basso = Math.max(r.basso, y + el.offsetHeight);
+  }
+  return Number.isFinite(r.sinistra) ? r : INGOMBRO_STIMATO.orizzontale;
+}
 
 export const SCHERMATE: Record<string, Schermata> = {
   regioni: sceltaRegione,

@@ -458,7 +458,7 @@ export function diagnosi(percorso: string, voci: Asset[]): Diagnosi {
  */
 export function proporzioneAttesa(a: Asset): number | null {
   if (a.formato !== "immagine") return null;
-  if (a.cartella === "regioni") return 4 / 3;
+  if (a.cartella === "regioni") return 16 / 9;
   if (a.cartella === "carte") return 5 / 7;
   if (a.cartella === "interfaccia") {
     if (a.nome === "dorso" || a.nome.startsWith("busta-")) return 5 / 7;

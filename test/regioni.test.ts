@@ -60,8 +60,8 @@ describe("le regioni dell'arcipelago", () => {
     expect(regioneAperta({ sigilli: [...TIPI] }, regione("faro")).si).toBe(true);
   });
 
-  it("i pulsanti della mappa stanno dentro l'immagine, e ce n'è uno per palestra", () => {
-    const tutte = [...POSTI.palestre, POSTI.campione];
+  it("le isole della mappa stanno dentro l'immagine, e ce n'è una per palestra", () => {
+    const tutte = [...POSTI.palestre, POSTI.campione, POSTI.faro];
     for (const { x, y } of tutte) {
       expect(x).toBeGreaterThan(0);
       expect(x).toBeLessThan(100);
@@ -69,7 +69,8 @@ describe("le regioni dell'arcipelago", () => {
       expect(y).toBeLessThan(100);
     }
     expect(POSTI.palestre.length).toBeGreaterThanOrEqual(Math.max(...REGIONI.map((r) => r.palestre.length)));
-    expect(MISURA_MAPPA.larghezza / MISURA_MAPPA.altezza).toBeCloseTo(4 / 3);
+    // 16:9 come il file di design «Mamono Isole» e come lo schermo.
+    expect(MISURA_MAPPA.larghezza / MISURA_MAPPA.altezza).toBeCloseTo(16 / 9);
   });
 
   it("ogni regione ha il suo posto nell'Officina, alla misura della mappa", () => {

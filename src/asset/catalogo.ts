@@ -79,11 +79,11 @@ export const CARTELLE: Cartella[] = [
   {
     id: "regioni",
     titolo: "Mappe delle regioni",
-    descrizione: "Lo sfondo di ogni regione, con sopra i pulsanti delle palestre e del campione. Senza mappa il gioco mette il mare e un'isola col colore di ogni palestra.",
+    descrizione: "La mappa di ogni regione, con sopra le etichette delle palestre e del campione. Senza mappa il gioco disegna il mare di notte e un'isola per palestra, col colore e l'edificio del suo tipo.",
     formato: "immagine",
-    misura: `${MISURA_MAPPA.larghezza}×${MISURA_MAPPA.altezza} (4:3)`,
+    misura: `${MISURA_MAPPA.larghezza}×${MISURA_MAPPA.altezza} (16:9)`,
     consiglio:
-      "I pulsanti stanno sempre negli stessi punti: le due palestre in basso a sinistra e a destra, il campione in alto al centro (dall'Officina scarichi il modello con i punti segnati). Lascia lì qualcosa di riconoscibile, un'isola o un edificio.",
+      "Le etichette stanno sempre negli stessi punti, sotto le isole: le due palestre in basso a sinistra e a destra, il campione in alto al centro, al Faro una sola isola al centro (dall'Officina scarichi il modello con le etichette segnate). Disegna le isole appena sopra le etichette. Con la tua mappa la regione resta orizzontale anche sul telefono in piedi.",
   },
   {
     id: "interfaccia",

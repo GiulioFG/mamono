@@ -13,9 +13,10 @@ import { TIPI, type Tipo } from "../motore/tipi.ts";
  * primo è rimasto, quindi chi ha scelto Favillo trova ancora il suo fuoco nelle Isole Ardenti.
  * Ogni campione gioca la leggendaria di uno dei due tipi della sua regione (`avversari.ts`).
  *
- * La mappa di una regione è un'immagine ferma (`asset/regioni/<id>.png`, 4:3) con i pulsanti sopra,
- * sempre negli stessi punti (`POSTI`): chi disegna una mappa sa dove lasciare spazio. Senza
- * immagine il gioco mette uno sfondo coi colori dei tipi.
+ * La mappa di una regione è il mare con un'isola per palestra e quella del campione, disegnati dal
+ * gioco (`grafica/isole.ts`), o un'immagine ferma (`asset/regioni/<id>.png`, 16:9) con le isole
+ * negli stessi punti (`POSTI`): le etichette ci vanno sotto, quindi chi disegna una mappa sa dove
+ * mettere le isole.
  *
  * Solo dati: chi sfida chi lo dice `avversari.ts`, che importa questo file (e non il contrario).
  */
@@ -75,20 +76,27 @@ export function regione(id: string): Regione {
 }
 
 /**
- * Dove stanno i pulsanti sulla mappa, in percentuale della larghezza (x) e dell'altezza (y)
- * dell'immagine, misurati sul centro del pulsante. Uguali per tutte le regioni; il campione del
- * Faro (Nico) sta dove stanno gli altri campioni, in alto al centro.
+ * Dove stanno le isole sulla mappa, in percentuale della larghezza (x) e dell'altezza (y), misurate
+ * sul centro dell'isola: le etichette stanno subito sotto. Sono quelle del file di design «Mamono
+ * Isole», scritte come frazioni della sua tela (320×180) perché tornino al pixel: le due palestre
+ * in basso a sinistra e a destra, il campione in alto al centro. Il Faro ha un'isola sola, quella
+ * di Nico, al centro.
  */
-export const POSTI: { palestre: Array<{ x: number; y: number }>; campione: { x: number; y: number } } = {
+export const POSTI: {
+  palestre: Array<{ x: number; y: number }>;
+  campione: { x: number; y: number };
+  faro: { x: number; y: number };
+} = {
   palestre: [
-    { x: 27, y: 66 },
-    { x: 73, y: 66 },
+    { x: (78 / 320) * 100, y: (112 / 180) * 100 },
+    { x: (242 / 320) * 100, y: (112 / 180) * 100 },
   ],
-  campione: { x: 50, y: 26 },
+  campione: { x: 50, y: (50 / 180) * 100 },
+  faro: { x: 50, y: (100 / 180) * 100 },
 };
 
-/** La mappa è in 4:3: la misura consigliata per chi la disegna. */
-export const MISURA_MAPPA = { larghezza: 1200, altezza: 900 } as const;
+/** La mappa è in 16:9 come lo schermo del file: la misura consigliata per chi la disegna. */
+export const MISURA_MAPPA = { larghezza: 1280, altezza: 720 } as const;
 
 /** I sigilli che servono per sfidare il campione di una regione (per il Faro: tutti). */
 export function sigilliDelCampione(r: Regione): Tipo[] {

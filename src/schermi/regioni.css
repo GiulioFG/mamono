@@ -1,7 +1,7 @@
 /*
- * La scelta della regione (riquadri) e la regione (mappa coi pulsanti, scheda della palestra).
- * Classi col prefisso reg-. I colori dei tipi arrivano dalla schermata come --t1/--t2 (regione) e
- * --tipo (palestra).
+ * La scelta della regione (riquadri) e la regione (le isole, la scheda della palestra). Classi col
+ * prefisso reg- per la scelta e la scheda, isole- per la regione. I colori dei tipi della scelta
+ * arrivano dalla schermata come --t1/--t2.
  */
 
 /* ── La scelta della regione ─────────────────────────────────────────────────────────────── */
@@ -110,73 +110,53 @@
   filter: grayscale(1) brightness(0.6);
   opacity: 0.35;
 }
-.reg-sigilli--testata .sigillo {
-  width: 1.4em;
-  height: 1.4em;
-}
 .reg-sigilli--scheda {
   vertical-align: middle;
   margin-left: 4px;
 }
-@media (max-width: 480px) {
-  .reg-sigilli--testata {
-    display: none;
-  }
-}
 
-/* ── La regione: le voci fisse ───────────────────────────────────────────────────────────── */
+/* ── La regione: le isole ────────────────────────────────────────────────────────────────── */
 
-.reg-barra {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  justify-content: center;
-  padding: 10px 10px 4px;
-}
-.reg-voce {
+/*
+ * Ricalca il file di design «Mamono Isole» a 1280×720: misure, colori e caratteri sono i suoi, in
+ * pixel del palco. Il palco si scala intero (`--scala`, da `scalaIsole` in `isole-calcoli.ts`), il
+ * mare della tela continua oltre i suoi bordi quando lo schermo non è 16:9. Il pulsante «◀ regione»
+ * in alto a sinistra nel file non c'è: senza, da un telefono non si tornerebbe indietro.
+ */
+.schermo-regione {
   position: relative;
-}
-.reg-voce.scelta {
-  outline: 3px solid var(--oro);
-  outline-offset: 2px;
-}
-.reg-badge {
-  display: inline-grid;
-  place-items: center;
-  min-width: 1.5em;
-  height: 1.5em;
-  padding: 0 0.35em;
-  border-radius: 999px;
-  background: var(--rosso);
-  color: #fff;
-  font-size: 0.75em;
-}
-
-/* ── La mappa ────────────────────────────────────────────────────────────────────────────── */
-
-/* La mappa sta in alto, sotto le voci, e la riga d'aiuto subito sotto: centrata nello spazio
-   libero, sul telefono lasciava un vuoto sopra e uno sotto. */
-.reg-mappa-box {
-  flex: none;
-  display: grid;
-  align-content: start;
-  justify-items: center;
-  padding: 8px 10px;
-  min-height: 0;
-}
-/* 4:3 come l'immagine: i pulsanti sono in percentuale, quindi la mappa non si deforma mai. */
-.reg-mappa {
-  position: relative;
-  aspect-ratio: 4 / 3;
-  width: min(100%, calc((100dvh - 210px) * 4 / 3));
-  min-width: min(100%, 300px);
-  border: var(--bordo) solid #0a0b16;
-  border-radius: 10px;
   overflow: hidden;
-  background: linear-gradient(#1d2556, #080a1c);
-  box-shadow: 0 4px 0 #0a0b16;
+  height: 100dvh;
+  background: #120d2e;
 }
-.reg-mappa-img {
+.isole {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #120d2e;
+  font-family: "DotGothic16", sans-serif;
+  color: #f3ead6;
+}
+.isole-palco {
+  flex: none;
+  position: relative;
+  width: 1280px;
+  height: 720px;
+  transform: scale(var(--scala, 1));
+}
+.isole-palco--verticale {
+  width: 600px;
+  height: 1280px;
+}
+/* Posizione e misura le mette la schermata: la tela è più grande del palco quanto serve a coprire lo schermo. */
+.isole-mare {
+  position: absolute;
+  image-rendering: pixelated;
+}
+.isole-mappa {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -184,93 +164,197 @@
   object-fit: cover;
   user-select: none;
 }
+/* La Seconda traversata: le stesse isole al chiaro di luna, come prima la mappa. */
+.isole--traversata .isole-mare,
+.isole--traversata .isole-mappa {
+  filter: saturate(0.6) brightness(0.88);
+}
 
-/* `width: max-content`: un elemento assoluto si allarga solo fino al bordo della mappa a partire
-   da `left`, quindi il pulsante a destra (left 73%) si stringeva e il nome finiva tagliato. */
-.reg-posto {
+/* In orizzontale il ritorno e la barra stanno ognuno al suo posto, come se il contenitore non ci fosse. */
+.isole-testa {
+  display: contents;
+}
+.isole-barra {
   position: absolute;
-  transform: translate(-50%, -50%);
+  top: 20px;
+  left: 0;
+  right: 0;
+  width: max-content;
+  max-width: calc(100% - 40px);
+  margin: 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+.isole-voce,
+.isole-indietro {
+  margin: 0;
+  font-family: "Pixelify Sans", sans-serif;
+  font-weight: 700;
+  font-size: 18px;
+  line-height: normal;
+  padding: 6px 14px;
+  background: #1e1640;
+  border: 3px solid #6a5a9a;
+  border-radius: 0;
+  box-shadow: 4px 4px 0 rgba(10, 6, 30, 0.6);
+  color: inherit;
+}
+/*
+ * Senza legature: Pixelify Sans unisce «fi» in un segno che si legge «A», e «Sfide» diventava
+ * «SAde» (anche nel file). È l'unico punto in cui la barra si scosta dal file.
+ */
+.isole-voce {
   display: flex;
   align-items: center;
   gap: 8px;
-  width: max-content;
-  max-width: 46%;
-  padding: 6px 12px 6px 8px;
-  border: var(--bordo) solid var(--inchiostro);
-  border-radius: 999px;
-  background: var(--carta);
-  color: var(--inchiostro);
-  box-shadow: var(--gradino);
+  font-variant-ligatures: none;
+}
+.isole-indietro {
+  position: absolute;
+  top: 20px;
+  left: 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
   text-align: left;
-  font-size: clamp(0.7rem, 1.6vw, 0.95rem);
 }
-.reg-posto.scelta {
-  outline: 3px solid var(--oro);
-  outline-offset: 2px;
+.isole-indietro small {
+  font-family: "DotGothic16", sans-serif;
+  font-weight: 400;
+  font-size: 14px;
+  color: #c9d2dc;
 }
+.isole-voce.scelta,
+.isole-indietro.scelta {
+  border-color: #f4a3c0;
+}
+/* Il bordo rosa al passaggio del mouse solo dove c'è un mouse: su un telefono resterebbe attaccato. */
 @media (hover: hover) {
-  .reg-posto:hover {
-    outline: 3px solid var(--oro);
-    outline-offset: 2px;
+  .isole-voce:hover,
+  .isole-indietro:hover {
+    border-color: #f4a3c0;
   }
 }
-.reg-posto:active {
-  transform: translate(-50%, calc(-50% + 3px));
-  box-shadow: 0 1px 0 var(--inchiostro);
-}
-.reg-posto-tipo {
-  width: 1.8em;
-  height: 1.8em;
-  flex: none;
-}
-.reg-posto-testo {
-  display: grid;
-  min-width: 0;
-}
-.reg-posto-testo b {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.reg-posto-testo small {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 0.78em;
-  color: var(--inchiostro-2);
-}
-.reg-posto-sigillo {
-  width: 1.2em;
-  height: 1.2em;
-}
-.reg-posto--campione {
-  background: var(--oro);
-}
-.reg-posto--chiuso {
-  filter: saturate(0.4);
-  opacity: 0.85;
-}
-.reg-posto-volto {
-  width: 2.4em;
-  height: 2.4em;
-  flex: none;
-  border-radius: 50%;
-  overflow: hidden;
-  background: var(--notte-2);
-  border: 2px solid var(--inchiostro);
-}
-.reg-posto-ritratto {
-  width: 100%;
-  height: 100%;
-  display: block;
+.isole-badge {
+  font-size: 14px;
+  line-height: 1;
+  padding: 3px 6px;
+  background: #f4a3c0;
+  color: #120d2e;
 }
 
-.reg-aiuto {
-  margin: 0 auto 14px;
-  padding: 0 14px;
-  font-size: 0.78rem;
-  color: var(--carta-3);
-  text-align: center;
+/* Le zone che si toccano sopra le isole: invisibili, sono il disegno della tela. */
+.isole-area {
+  position: absolute;
+  cursor: pointer;
+}
+
+/* L'etichetta sotto un'isola: `left` è il suo centro, `top` il bordo alto (li mette la schermata). */
+.isole-etichetta {
+  position: absolute;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  padding: 8px 16px 8px 8px;
+  background: rgba(18, 13, 46, 0.92);
+  border: 3px solid #6a5a9a;
+  border-radius: 0;
+  box-shadow: 6px 6px 0 rgba(10, 6, 30, 0.6);
+  white-space: nowrap;
+  text-align: left;
+  line-height: normal;
+  color: inherit;
+}
+.isole-etichetta.scelta {
+  border-color: #f4a3c0;
+}
+.isole-kanji {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
+}
+.isole-testo {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.isole-nome {
+  font-family: "Pixelify Sans", sans-serif;
+  font-weight: 700;
+  font-size: 20px;
+  color: #fff0f5;
+}
+.isole-stato {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  color: #c4b4e0;
+}
+.isole-etichetta--chiusa .isole-nome {
+  color: #c4b4e0;
+}
+.isole-etichetta--chiusa .isole-stato {
+  color: #f4a3c0;
+}
+.isole-sigillo {
+  width: 1.3em;
+  height: 1.3em;
+}
+
+/* La riga in basso: che cosa è scelto e che cosa fa Invio. Col dito non serve: si tocca e basta. */
+.isole-riga {
+  position: absolute;
+  bottom: 18px;
+  left: 0;
+  right: 0;
+  width: max-content;
+  margin: 0 auto;
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  font-size: 15px;
+  color: #f2e6ff;
+  text-shadow: 2px 2px 0 #120d2e;
+}
+.isole-rombo {
+  color: #f4a3c0;
+}
+.isole-punto {
+  opacity: 0.5;
+}
+@media (pointer: coarse) {
+  .isole-riga {
+    display: none;
+  }
+}
+
+/* In piedi: il ritorno sopra la barra, la barra su più righe, tutti e due centrati. */
+.isole-palco--verticale .isole-testa {
+  position: absolute;
+  top: 20px;
+  left: 0;
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+.isole-palco--verticale .isole-indietro,
+.isole-palco--verticale .isole-barra {
+  position: static;
+}
+.isole-palco--verticale .isole-barra {
+  margin: 0;
+  max-width: 560px;
 }
 
 /* ── La scheda di una palestra ───────────────────────────────────────────────────────────── */

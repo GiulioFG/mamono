@@ -235,7 +235,7 @@ file tuoi, una voce alla volta, senza toccare il codice:
 ```
 asset/carte/favillo.png            → la carta favillo, 750×1050 (5:7)
 asset/carte/favillo-cromatico.png  → la sua versione cromatica (solo le creature)
-asset/regioni/verdi.png            → la mappa delle Isole Verdi (1200×900)
+asset/regioni/verdi.png            → la mappa delle Isole Verdi (1280×720)
 asset/ritratti/nico.png            → il ritratto di Nico, nelle schede e nella presentazione del duello
 asset/musica/duello.mp3            → la musica dei duelli
 asset/font/testo.woff2             → il carattere di tutto il gioco

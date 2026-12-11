@@ -508,11 +508,11 @@ Il volto degli sfidanti nelle schede delle palestre e nella presentazione dei du
 
 ### Mappe delle regioni — `asset/regioni/`
 
-Lo sfondo di ogni regione, con sopra i pulsanti delle palestre e del campione. Senza mappa il gioco mette il mare e un'isola col colore di ogni palestra.
+La mappa di ogni regione, con sopra le etichette delle palestre e del campione. Senza mappa il gioco disegna il mare di notte e un'isola per palestra, col colore e l'edificio del suo tipo.
 
-- **Misura:** 1200×900 (4:3)
+- **Misura:** 1280×720 (16:9)
 - **Formati:** .png .webp .gif .jpg .jpeg .svg .avif
-- **Consiglio:** I pulsanti stanno sempre negli stessi punti: le due palestre in basso a sinistra e a destra, il campione in alto al centro (dall'Officina scarichi il modello con i punti segnati). Lascia lì qualcosa di riconoscibile, un'isola o un edificio.
+- **Consiglio:** Le etichette stanno sempre negli stessi punti, sotto le isole: le due palestre in basso a sinistra e a destra, il campione in alto al centro, al Faro una sola isola al centro (dall'Officina scarichi il modello con le etichette segnate). Disegna le isole appena sopra le etichette. Con la tua mappa la regione resta orizzontale anche sul telefono in piedi.
 
 | File | Cosa | Stato |
 |---|---|---|

@@ -9,11 +9,12 @@
  */
 
 /*
- * I caratteri del titolo di Mamono, serviti dal gioco e non da Google: si apre anche senza rete.
- * Licenza OFL, il testo accanto ai file. DotGothic16 intero pesa qualche MB (è giapponese):
- * questo è un SOTTOINSIEME con i soli caratteri che il gioco gli fa scrivere, quindi una lettera
- * nuova scritta in DotGothic16 cade sul carattere di ripiego finché non si rifà il file.
- * Pixelify Sans è il blocco «latin» (accentate comprese), peso 700.
+ * I caratteri di Mamono (titolo e isole), serviti dal gioco e non da Google: si apre anche senza
+ * rete. Licenza OFL, il testo accanto ai file. DotGothic16 intero pesa qualche MB (è giapponese):
+ * questo è un SOTTOINSIEME, chiesto a Google Fonts con `&text=` e questi caratteri: l'ASCII
+ * stampabile, àèéìíòóùúÀÈÉÌÒÙ, ◆·«»’…–— e i kanji 魔物森風炎岩潮影王灯封. Un carattere che non
+ * c'è (✓, per dirne uno: DotGothic16 non l'ha) cade su quello di ripiego; un kanji nuovo va
+ * aggiunto qui e il file rifatto. Pixelify Sans è il blocco «latin» (accentate comprese), peso 700.
  */
 @font-face {
   font-family: "Pixelify Sans";

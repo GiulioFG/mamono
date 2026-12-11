@@ -5,11 +5,11 @@ import type { IdMusica, IdSuono } from "../audio/elenco.ts";
 import { BUSTE, type SerieBusta } from "../carte/buste.ts";
 import { carta } from "../carte/carte.ts";
 import { avversario, palestra } from "../avventura/avversari.ts";
-import { MISURA_MAPPA, POSTI, regione, type Regione } from "../avventura/regioni.ts";
+import { MISURA_MAPPA, regione, type Regione } from "../avventura/regioni.ts";
 import { CARTA, disegnaCartaVuota } from "../grafica/carta-vuota.ts";
 import { svgSigillo } from "../grafica/icone.ts";
+import { ISTANTE_FERMO as ISOLE_FERME, disegnaFotogramma as fotogrammaIsole, disegnaMare, nuovaScena } from "../grafica/isole.ts";
 import { canvasVolto, htmlRitrattoPersonaggio } from "../grafica/ritratto-personaggio.ts";
-import { disegnaSfondoRegione, urlSfondoRegione } from "../grafica/sfondo-regione.ts";
 import { ALTEZZA, LARGHEZZA, disegnaScena } from "../grafica/sfondo-titolo.ts";
 import type { Tipo } from "../motore/tipi.ts";
 import { esc, torna, type Dopo, type Schermata } from "./app.ts";
@@ -31,6 +31,7 @@ import {
   type GruppoForme,
 } from "./collezione-calcoli.ts";
 import { ascoltaIndietro, copiaTesto } from "./collezione-comune.ts";
+import { PALCHI, disposizione } from "./isole-calcoli.ts";
 import { avviso } from "./menu.ts";
 import { impostazioni } from "./stato.ts";
 import "./officina.css";
@@ -233,27 +234,57 @@ function modelloBusta(serie: SerieBusta): HTMLCanvasElement {
   return c;
 }
 
-/** Dove stanno i pulsanti sulla mappa di `r`, coi nomi che ci compaiono sopra. */
+/**
+ * Dove stanno le etichette sulla mappa di `r`, in percentuale, coi nomi che ci compaiono: il
+ * centro di ognuna, che comincia sotto la sua isola ed è alta una trentina di pixel del palco.
+ */
 function postiDi(r: Regione): Array<{ x: number; y: number; nome: string }> {
-  return [
-    ...r.palestre.map((id, i) => ({ ...POSTI.palestre[i], nome: palestra(id).nome })),
-    { ...POSTI.campione, nome: avversario(r.campione).nome },
-  ];
+  const { larghezza: w, altezza: h } = PALCHI.orizzontale;
+  return disposizione(r, "orizzontale", false).posti.map((p) => ({
+    x: (p.etichetta.x / w) * 100,
+    y: ((p.etichetta.y + 28) / h) * 100,
+    nome: p.chi === "campione" ? avversario(r.campione).nome : palestra(p.chi).nome,
+  }));
 }
 
 /**
- * La mappa di una regione alla misura consigliata: lo sfondo che il gioco disegna, e se `segnata`
- * anche il posto e la misura indicativa di ogni pulsante. È la base da ridisegnare: chi la usa sa
- * dove non mettere i dettagli, perché lì sopra ci va un pulsante.
+ * La regione come la disegna il gioco, ferma e senza freccia: 320×180, un pixel per pixel della
+ * tela, il campione aperto. La schermata la anima; qui serve l'istantanea da ridisegnare.
+ */
+function tavolaRegione(r: Regione): HTMLCanvasElement {
+  const misura = { larghezza: 320, altezza: 180, ox: 0, oy: 0 };
+  const mare = tela(misura.larghezza, misura.altezza);
+  disegnaMare(mare.getContext("2d")!, misura, misura.larghezza);
+  const c = tela(misura.larghezza, misura.altezza);
+  fotogrammaIsole(c.getContext("2d")!, mare, nuovaScena(), disposizione(r, "orizzontale", false).mappa, misura, ISOLE_FERME, -1);
+  return c;
+}
+
+const TAVOLE = new Map<string, string>();
+
+/** L'anteprima della mappa disegnata dal gioco, piccola: si ingrandisce a pixel col CSS. */
+function urlTavola(r: Regione): string {
+  const nota = TAVOLE.get(r.id);
+  if (nota) return nota;
+  const url = tavolaRegione(r).toDataURL("image/png");
+  TAVOLE.set(r.id, url);
+  return url;
+}
+
+/**
+ * La mappa di una regione alla misura consigliata: le isole che il gioco disegna, ingrandite a
+ * pixel, e se `segnata` anche dove cadono le etichette. È la base da ridisegnare: chi la usa sa
+ * dove mettere le isole e dove non mettere i dettagli, perché lì sopra ci va un'etichetta.
  */
 function modelloRegione(id: string, segnata: boolean): HTMLCanvasElement {
   const r = regione(id);
   const { larghezza: w, altezza: h } = MISURA_MAPPA;
   const c = tela(w, h);
   const ctx = c.getContext("2d")!;
-  disegnaSfondoRegione(ctx, w, h, r);
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(tavolaRegione(r), 0, 0, w, h);
   if (!segnata) return c;
-  ctx.font = 'bold 26px ui-monospace, "Cascadia Mono", Consolas, monospace';
+  ctx.font = 'bold 24px ui-monospace, "Cascadia Mono", Consolas, monospace';
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   for (const p of postiDi(r)) {
@@ -262,9 +293,7 @@ function modelloRegione(id: string, segnata: boolean): HTMLCanvasElement {
     ctx.setLineDash([14, 8]);
     ctx.lineWidth = 4;
     ctx.strokeStyle = "#ffffff";
-    ctx.beginPath();
-    ctx.roundRect(x - 170, y - 40, 340, 80, 40);
-    ctx.stroke();
+    ctx.strokeRect(x - 150, y - 30, 300, 60);
     ctx.setLineDash([]);
     ctx.lineWidth = 6;
     ctx.strokeStyle = "rgba(0,0,0,0.75)";
@@ -395,12 +424,12 @@ function anteprima(box: HTMLElement, a: Asset): void {
       box.innerHTML = htmlRitrattoPersonaggio(n, "off-ritratto");
       return;
     case "regioni": {
-      // I pallini sono i centri dei pulsanti: sulla mappa vera ci va sopra un pulsante, non un dettaglio.
+      // I pallini sono i centri delle etichette: sulla mappa vera lì sopra ci va un'etichetta, non un dettaglio.
       const r = regione(n);
       const segni = postiDi(r)
         .map((p) => `<span class="off-luogo" style="left:${p.x}%;top:${p.y}%" title="${esc(p.nome)}"></span>`)
         .join("");
-      box.innerHTML = `${immagineFile(url ?? urlSfondoRegione(r), "off-mappa")}<div class="off-luoghi">${segni}</div>`;
+      box.innerHTML = `${url ? immagineFile(url, "off-mappa") : immagineFile(urlTavola(r), "off-mappa pixel")}<div class="off-luoghi">${segni}</div>`;
       return;
     }
     case "interfaccia":

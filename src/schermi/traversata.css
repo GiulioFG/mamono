@@ -27,23 +27,6 @@
   }
 }
 
-/* Sotto il nome della regione, nella testata: «Seconda traversata». */
-.reg-giro {
-  display: block;
-  font-size: 0.62em;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  color: #c9d2dc;
-}
-
-/* La mappa della traversata: la stessa, al chiaro di luna, con la cornice d'argento. */
-.reg-mappa.reg-mappa--traversata {
-  border-color: #c9d2dc;
-}
-.reg-mappa--traversata .reg-mappa-img {
-  filter: saturate(0.6) brightness(0.88);
-}
-
 /* La cornice in palio, nella riga dello sfidante: accanto al premio, o sotto se non ci sta. */
 .reg-cornice-premio {
   align-self: center;

@@ -332,8 +332,8 @@ describe("officina", () => {
     expect(proporzioniGiuste(voce("carte/favillo"), 750, 1050)).toBe(true);
     expect(proporzioniGiuste(voce("carte/favillo-cromatico"), 744, 1039)).toBe(true);
     expect(proporzioniGiuste(voce("carte/favillo"), 256, 256)).toBe(false);
-    expect(proporzioniGiuste(voce("regioni/ardenti"), 1200, 900)).toBe(true);
-    expect(proporzioniGiuste(voce("regioni/ardenti"), 1280, 720)).toBe(false);
+    expect(proporzioniGiuste(voce("regioni/ardenti"), 1280, 720)).toBe(true);
+    expect(proporzioniGiuste(voce("regioni/ardenti"), 1200, 900)).toBe(false);
     expect(proporzioniGiuste(voce("ritratti/nico"), 128, 128)).toBe(true);
     expect(proporzioniGiuste(voce("interfaccia/titolo"), 999, 10)).toBe(true);
     expect(estensioneAccettata("Disegno.PNG", "immagine")).toBe(true);
