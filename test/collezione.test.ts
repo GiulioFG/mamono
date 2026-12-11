@@ -6,8 +6,10 @@ import { ID_FORME, ID_RISVEGLIATE, RISVEGLIATE, formeDellaLinea, idRisveglio } f
 import { ID_DI_PRIMA } from "../src/carte/id-di-prima.ts";
 import { CARTE_PER_MAZZO, MAZZI_INIZIALI } from "../src/carte/mazzi.ts";
 import {
+  BUSTE_IN_UN_COLPO,
   baseDellaVoce,
   basiPerTipo,
+  busteInsieme,
   cartaDiVoce,
   carteDellaCollezione,
   copertinaMazzo,
@@ -23,10 +25,12 @@ import {
   gruppoDelRisveglio,
   mancantiBusta,
   normalizza,
+  ordineRiepilogo,
   passaIlFiltro,
   percorsoAsset,
   proporzioniGiuste,
   puoAggiungere,
+  quanteComprare,
   raggruppaMazzo,
   segnaNuove,
   statoAlbum,
@@ -134,6 +138,37 @@ describe("album e buste", () => {
 
   it("nuova! solo per le carte che non avevi, e solo la prima copia", () => {
     expect(segnaNuove(["favillo", "grevo", "favillo", "ondina"], { grevo: 1, ondina: 0 })).toEqual([true, false, false, true]);
+  });
+});
+
+describe("Bottega: più buste in un colpo", () => {
+  it("1 sempre; 5 e 10 solo se le Conchiglie bastano per tutte", () => {
+    expect(BUSTE_IN_UN_COLPO).toEqual([1, 5, 10]);
+    expect(quanteComprare(0, 100)).toEqual([1]);
+    expect(quanteComprare(499, 100)).toEqual([1]);
+    expect(quanteComprare(500, 100)).toEqual([1, 5]);
+    expect(quanteComprare(999, 100)).toEqual([1, 5]);
+    expect(quanteComprare(1000, 100)).toEqual([1, 5, 10]);
+    expect(quanteComprare(99999, 300)).toEqual([1, 5, 10]);
+  });
+
+  it("il riepilogo di più buste mette in cima cromatiche, poi nuove, poi rare", () => {
+    const rara = ID_CARTE.find((id) => CARTE[id].rarita === "rara")!;
+    const comune = ID_CARTE.find((id) => CARTE[id].rarita === "comune")!;
+    const b = {
+      carte: [comune, rara, comune, comune, rara, comune],
+      nuove: [false, false, true, false, false, false],
+      aspetti: [null, null, null, null, null, { cromatico: true }],
+    };
+    // cromatica (5), nuova (2), rare (1, 4), il resto nell'ordine di uscita (0, 3)
+    expect(ordineRiepilogo(b)).toEqual([5, 2, 1, 4, 0, 3]);
+    // tutte uguali: l'ordine in cui sono uscite
+    expect(ordineRiepilogo({ carte: [comune, comune, comune], nuove: [false, false, false], aspetti: [null, null, null] })).toEqual([0, 1, 2]);
+  });
+
+  it("cosa c'era fra le buste aperte insieme, serie per serie e nell'ordine in cui arrivano", () => {
+    expect(busteInsieme(["sorgente", "abisso", "sorgente"])).toBe(`2 ${BUSTE.sorgente.nome} · 1 ${BUSTE.abisso.nome}`);
+    expect(busteInsieme(["corona"])).toBe(`1 ${BUSTE.corona.nome}`);
   });
 });
 

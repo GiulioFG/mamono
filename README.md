@@ -68,7 +68,8 @@ tutorial, niente dialoghi, niente da percorrere a piedi: dal titolo al primo due
   alto le voci fisse: **Mazzi, Album, Bottega, Sfide del giorno, Obiettivi, Opzioni**.
 - Ogni vittoria vale **buste** da 5 carte e **Conchiglie**. La prima vittoria contro qualcuno vale
   di più (un maestro dà due buste); le **rivincite** si fanno quante volte vuoi. Perdere non costa
-  niente. Le buste si aprono subito o **più tardi**, dalla Bottega.
+  niente. Le buste si aprono subito o **più tardi**, dalla Bottega; una per una o, se sono più
+  d'una, **tutte insieme**: un riepilogo solo, con in cima le cromatiche, poi le nuove, poi le rare.
 - Tre serie di buste: **Sorgente** (dodici basi e gli aiuti di tutti i giorni), **Abisso** (le
   altre sei basi e gli aiuti più cattivi), **Corona** (più rare, e una volta su cinque una
   leggendaria: in vendita quando il Faro si apre).
@@ -96,7 +97,7 @@ tutorial, niente dialoghi, niente da percorrere a piedi: dal titolo al primo due
   «Togli dal mazzo»); il «+» sulla tessera la mette subito. Le cornici della **Maestria** (bronzo,
   argento, oro, solo nell'album) sono un anello di metallo attorno alla carta.
 - La **Bottega** dice per ogni busta cosa c'è dentro (contato dalle liste della busta) e quante di
-  quelle carte ti mancano. Le **sfide del giorno** hanno due regole sulle vie («niente fase 2» e
+  quelle carte ti mancano; con abbastanza Conchiglie se ne comprano **1, 5 o 10** in un colpo. Le **sfide del giorno** hanno due regole sulle vie («niente fase 2» e
   «solo nella via X», con almeno un'evoluzione: il Risveglio non ha una via e non conta); fra gli
   **obiettivi** ci sono la fase 2, il primo Risveglio, le tre vie e la vittoria dopo aver evoluto
   in tutte e tre.

@@ -65,6 +65,35 @@ export function conferma(testo: string, o: OpzioniConferma = {}): Promise<boolea
   });
 }
 
+/**
+ * Chiede di scegliere una voce fra più d'una (la conferma con più «sì»): dà il `valore` della voce
+ * scelta, o `null` con «indietro», col tocco sul velo e con l'ultima voce, che è sempre il «no».
+ * `testo` e le voci sono HTML, come in `conferma`. Lo stesso mezzo secondo di sordità ai tocchi.
+ */
+export function scegli<T>(testo: string, voci: ReadonlyArray<{ testo: string; valore: T }>, no = "Non ora"): Promise<T | null> {
+  return new Promise((risolvi) => {
+    const velo = finestra(`<p class="col-finestra-testo">${testo}</p><div class="col-finestra-voci"></div>`);
+    let fatto = false;
+    const aperta = performance.now();
+    const presto = () => performance.now() - aperta < ATTESA_CONFERMA_MS;
+    const fine = (v: T | null) => {
+      if (fatto) return;
+      fatto = true;
+      chiudi();
+      velo.remove();
+      risolvi(v);
+    };
+    const chiudi = menu(
+      velo.querySelector<HTMLElement>(".col-finestra-voci")!,
+      [...voci.map((v) => ({ testo: v.testo, azione: () => presto() || fine(v.valore) })), { testo: no, azione: () => presto() || fine(null) }],
+      { indietro: () => fine(null) },
+    );
+    velo.addEventListener("click", (e) => {
+      if (e.target === velo && !presto()) fine(null);
+    });
+  });
+}
+
 /** Un messaggio da leggere, con un solo pulsante. */
 export function messaggio(testo: string, bottone = "Va bene"): Promise<void> {
   return new Promise((risolvi) => {

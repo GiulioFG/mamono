@@ -614,7 +614,13 @@
   min-height: 1.2em;
   animation: buste-lampeggia 1.4s steps(2) infinite;
 }
-.buste-dopo {
+/* «Aprile tutte insieme» e «Apri più tardi», in fila; sul telefono vanno a capo da soli. */
+.buste-scelte {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
   margin-top: 6px;
 }
 @keyframes buste-lampeggia {
@@ -1015,6 +1021,23 @@
 }
 .buste-riepilogo-carta:nth-child(5) {
   animation-delay: 0.12s;
+}
+/* Più buste aperte insieme: fino a cinquanta carte, quindi la griglia si allarga e le carte
+   rimpiccioliscono; «Fine» resta in fondo alla pagina che scorre. Le carte arrivano tutte insieme:
+   cinquanta ritardi in fila sarebbero un'attesa, non un effetto. */
+.buste-riepilogo--tante .buste-griglia {
+  width: min(96vw, 1000px);
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+}
+.buste-riepilogo--tante .buste-riepilogo-carta .carta {
+  --w: 92px;
+}
+.buste-riepilogo--tante .buste-riepilogo-carta {
+  animation-delay: 0s;
+}
+.buste-riepilogo--tante .buste-nota {
+  max-width: 60ch;
+  text-align: center;
 }
 
 /* ── I mazzi ────────────────────────────────────────────────────────────────────────────── */

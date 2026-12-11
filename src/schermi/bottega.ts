@@ -4,8 +4,8 @@ import { compraBusta, prendiBusteDaAprire } from "../avventura/partita.ts";
 import { BUSTE, type SerieBusta } from "../carte/buste.ts";
 import { esc, html, torna, vai, type Dopo, type Schermata } from "./app.ts";
 import { htmlBusta } from "./carta-vista.ts";
-import { dentroBusta, mancantiBusta } from "./collezione-calcoli.ts";
-import { conferma, testata } from "./collezione-comune.ts";
+import { dentroBusta, mancantiBusta, quanteComprare } from "./collezione-calcoli.ts";
+import { conferma, scegli, testata } from "./collezione-comune.ts";
 import { avviso, menu, type Voce } from "./menu.ts";
 import { htmlConchiglie } from "./premi-vista.ts";
 import { aggiorna, haPartita, partita } from "./stato.ts";
@@ -18,7 +18,9 @@ import { aggiorna, haPartita, partita } from "./stato.ts";
  * cromatica: chi spende deve sapere cosa compra, con gli stessi numeri che usa il gioco
  * (`economia.ts`), non con una frase scritta a parte che un giorno non sarebbe più vera.
  *
- * Dopo una busta si torna qui (non alla regione): di solito se ne compra o apre più d'una.
+ * Dopo una busta si torna qui (non alla regione): di solito se ne compra o apre più d'una. Con
+ * abbastanza Conchiglie se ne comprano anche 5 o 10 in un colpo (`quanteComprare`), e lo schermo
+ * delle buste le apre una per una o tutte insieme.
  *
  * Per ogni busta anche COSA c'è dentro e quante di quelle carte ti mancano (dal 07/12/2026, brief
  * delle vie §10): con le forme evolute uscite dalle buste, chi apre deve sapere che lì trova basi,
@@ -88,16 +90,30 @@ const bottega: Schermata = (sezione, dati: { dopo?: Dopo } | undefined) => {
       avviso(`Ti servono ${conchiglie(PREZZI[serie])}: ne hai ${partita().conchiglie}.`);
       return;
     }
-    if (!(await conferma(`Compri la <b>${esc(b.nome)}</b> per ${conchiglie(PREZZI[serie])}?`, { si: "Compra", no: "Non ora" }))) return;
-    const r = compraBusta(partita(), serie);
-    if ("errore" in r) {
-      suona("annulla");
-      avviso(r.errore);
-      return;
+    const quante = quanteComprare(partita().conchiglie, PREZZI[serie]);
+    let n = 1;
+    if (quante.length > 1) {
+      const scelta = await scegli(
+        `Quante <b>${esc(b.nome)}</b> compri? Ne hai ${conchiglie(partita().conchiglie)}.`,
+        quante.map((k) => ({ testo: `${k === 1 ? "Una" : `${k} buste`} · ${conchiglie(k * PREZZI[serie])}`, valore: k })),
+      );
+      if (scelta === null) return;
+      n = scelta;
+    } else if (!(await conferma(`Compri la <b>${esc(b.nome)}</b> per ${conchiglie(PREZZI[serie])}?`, { si: "Compra", no: "Non ora" }))) return;
+    // Una alla volta con la stessa `compraBusta` di sempre: i controlli e i contatori restano i suoi.
+    let q = partita();
+    for (let i = 0; i < n; i++) {
+      const r = compraBusta(q, serie);
+      if ("errore" in r) {
+        suona("annulla");
+        avviso(r.errore);
+        return;
+      }
+      q = r.partita;
     }
-    aggiorna(() => r.partita);
+    aggiorna(() => q);
     suona("moneta");
-    vai("buste", { buste: [serie], dopo: qui });
+    vai("buste", { buste: Array.from({ length: n }, () => serie), dopo: qui });
   };
 
   const apriVinte = () => {
@@ -141,7 +157,7 @@ const bottega: Schermata = (sezione, dati: { dopo?: Dopo } | undefined) => {
           <span class="bot-dentro">${vinte.length ? `${vinte.length} da aprire, gratis` : "Nessuna, per ora"}</span>
         </span>
       </span>`,
-    nota: vinte.length ? "Aprile tutte adesso" : "Le vinci nei duelli, con gli obiettivi e con le sfide del giorno",
+    nota: vinte.length ? (vinte.length > 1 ? "Aprile adesso, una per una o tutte insieme" : "Aprila adesso") : "Le vinci nei duelli, con gli obiettivi e con le sfide del giorno",
     spenta: !vinte.length,
     azione: apriVinte,
   });

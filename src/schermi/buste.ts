@@ -9,7 +9,7 @@ import { TIPI, type Tipo } from "../motore/tipi.ts";
 import { esc, torna, vai, type Dopo, type Schermata } from "./app.ts";
 import { htmlBusta, htmlCarta, htmlDorso, htmlSigillo, htmlSigilloArgento } from "./carta-vista.ts";
 import { cartaGrande } from "./collezione-comune.ts";
-import { segnaNuove, testoRiepilogo } from "./collezione-calcoli.ts";
+import { busteInsieme, ordineRiepilogo, segnaNuove, testoRiepilogo } from "./collezione-calcoli.ts";
 import { ascolta } from "./input.ts";
 import { avviso } from "./menu.ts";
 import { togliBusta } from "./scalata-calcoli.ts";
@@ -32,6 +32,10 @@ import { aggiorna, haPartita, partita } from "./stato.ts";
  * Davanti a una busta chiusa c'è anche «Apri più tardi»: le buste che restano vanno fra quelle da
  * aprire (`busteDaAprire`) e aspettano in Bottega. Vale per quelle appena vinte e per quelle prese
  * dalla Bottega, che così ci tornano.
+ *
+ * E, se ne restano almeno due, «Aprile tutte insieme»: si aprono tutte in un colpo, senza strappi
+ * né carte girate una a una, e si va dritti a un riepilogo solo, con in cima quello per cui si
+ * apre (`ordineRiepilogo`). Le carte entrano nella collezione allo stesso modo, busta per busta.
  */
 
 interface DatiBuste {
@@ -133,7 +137,10 @@ const buste: Schermata = (sezione, dati: DatiBuste) => {
         <h2 class="buste-titolo">${esc(b.nome)}</h2>
         <p class="buste-nota">${esc(b.descrizione)}</p>
         <p class="buste-aiuto">Tocca la busta o premi A per aprirla</p>
-        <button type="button" class="bottone piccolo buste-dopo">${elenco.length - k > 1 ? `Apri le ${elenco.length - k} buste più tardi` : "Apri più tardi"}</button>
+        <div class="buste-scelte">
+          ${elenco.length - k > 1 ? `<button type="button" class="bottone buste-tutte">Aprile tutte insieme (${elenco.length - k})</button>` : ""}
+          <button type="button" class="bottone piccolo buste-dopo">${elenco.length - k > 1 ? `Apri le ${elenco.length - k} buste più tardi` : "Apri più tardi"}</button>
+        </div>
       </div>`;
     const busta = palco.querySelector<HTMLElement>(".buste-busta")!;
     let aperta = false;
@@ -154,7 +161,7 @@ const buste: Schermata = (sezione, dati: DatiBuste) => {
       suona("busta");
       busta.classList.add("aperta");
       palco.querySelector(".buste-aiuto")!.textContent = "";
-      palco.querySelector(".buste-dopo")?.remove();
+      palco.querySelector(".buste-scelte")?.remove();
       const uscita: Aperta = { carte, nuove: segnaNuove(carte, prima), aspetti, doppioni };
       attendi(STRAPPO_MS, () => rivela(k, uscita));
       avanti = () => {};
@@ -166,6 +173,11 @@ const buste: Schermata = (sezione, dati: DatiBuste) => {
     busta.addEventListener("click", apri);
     avanti = apri;
     salta = apri;
+    palco.querySelector(".buste-tutte")?.addEventListener("click", () => {
+      if (aperta) return;
+      aperta = true;
+      apriTutte(k);
+    });
     palco.querySelector(".buste-dopo")!.addEventListener("click", () => {
       if (aperta) return;
       const restano = elenco.slice(k);
@@ -250,23 +262,54 @@ const buste: Schermata = (sezione, dati: DatiBuste) => {
     gira(0);
   };
 
+  // ── 3-bis. Tutte insieme ──
+  // Le buste da `k` in fondo, aperte in un colpo: ognuna con la sua `apriBustaPartita`, in fila
+  // sulla stessa partita, come se le aprissi una dopo l'altra; «nuova!» si conta su tutte, così la
+  // seconda copia di una carta nuova non lo è più.
+  const apriTutte = (k: number) => {
+    azzeraTimer();
+    const restano = elenco.slice(k);
+    const prima = { ...partita().collezione };
+    const tutte: Aperta = { carte: [], nuove: [], aspetti: [], doppioni: [] };
+    aggiorna((p) => {
+      let q = p;
+      for (const serie of restano) {
+        const r = apriBustaPartita(q, serie);
+        tutte.carte.push(...r.carte);
+        tutte.aspetti.push(...r.aspetti);
+        tutte.doppioni.push(...r.doppioni);
+        q = dati?.dalInventario ? togliBusta(r.partita, serie) : r.partita;
+      }
+      return q;
+    });
+    tutte.nuove = segnaNuove(tutte.carte, prima);
+    suona(tutte.aspetti.some(Boolean) || tutte.carte.some((id) => carta(id).rarita === "rara") ? "carta-rara" : "busta");
+    mostraRiepilogo(`${restano.length} buste aperte`, `${esc(busteInsieme(restano))}.<br>`, tutte, null, ordineRiepilogo(tutte));
+  };
+
   // ── 4. Il riepilogo della busta ──
-  const riepilogo = (k: number, b: Aperta) => {
+  const riepilogo = (k: number, b: Aperta) => mostraRiepilogo(esc(BUSTE[elenco[k]].nome), "", b, k + 1 >= elenco.length ? null : () => mostraBusta(k + 1));
+
+  /**
+   * Il riepilogo: d'una busta, o di tutte quelle aperte insieme. `poi` è la busta dopo (null =
+   * era l'ultima: «Fine»); `ordine` gli indici delle carte nell'ordine in cui mostrarle, che i
+   * `data-i` restano quelli di `b`.
+   */
+  const mostraRiepilogo = (titolo: string, prima: string, b: Aperta, poi: (() => void) | null, ordine = b.carte.map((_, i) => i)) => {
     const { carte, nuove, aspetti, doppioni } = b;
     azzeraTimer();
-    const ultima = k + 1 >= elenco.length;
-    palco.innerHTML = `<div class="buste-riepilogo">
-        <h2 class="buste-titolo">${esc(BUSTE[elenco[k]].nome)}</h2>
-        <p class="buste-nota">${testoRiepilogo(b)} Tocca una carta per guardarla.</p>
-        <div class="buste-griglia">${carte
-          .map(
-            (id, i) =>
-              `<button type="button" class="buste-riepilogo-carta${doppioni[i] ? " doppione" : ""}" data-i="${i}" aria-label="${esc(carta(id).nome)}${aspetti[i] ? `, ${esc(nomeAspetto(aspetti[i]!))}` : ""}${doppioni[i] ? `, già tua: ${conchiglie(doppioni[i])}` : ""}">${htmlCarta(id, { piccola: true, nuova: nuove[i], aspetto: aspetti[i] ?? null })}${doppioni[i] ? `<span class="buste-piu" aria-hidden="true">+${doppioni[i]}</span>` : ""}</button>`,
-          )
+    palco.innerHTML = `<div class="buste-riepilogo${carte.length > 5 ? " buste-riepilogo--tante" : ""}">
+        <h2 class="buste-titolo">${titolo}</h2>
+        <p class="buste-nota">${prima}${testoRiepilogo(b)} Tocca una carta per guardarla.</p>
+        <div class="buste-griglia">${ordine
+          .map((i) => {
+            const id = carte[i];
+            return `<button type="button" class="buste-riepilogo-carta${doppioni[i] ? " doppione" : ""}" data-i="${i}" aria-label="${esc(carta(id).nome)}${aspetti[i] ? `, ${esc(nomeAspetto(aspetti[i]!))}` : ""}${doppioni[i] ? `, già tua: ${conchiglie(doppioni[i])}` : ""}">${htmlCarta(id, { piccola: true, nuova: nuove[i], aspetto: aspetti[i] ?? null })}${doppioni[i] ? `<span class="buste-piu" aria-hidden="true">+${doppioni[i]}</span>` : ""}</button>`;
+          })
           .join("")}</div>
-        <button type="button" class="bottone primario buste-avanti">${ultima ? "Fine ▶" : "Prossima busta ▶"}</button>
+        <button type="button" class="bottone primario buste-avanti">${poi ? "Prossima busta ▶" : "Fine ▶"}</button>
       </div>`;
-    const prossimo = () => (ultima ? fine() : mostraBusta(k + 1));
+    const prossimo = () => (poi ? poi() : fine());
     palco.querySelectorAll<HTMLElement>(".buste-riepilogo-carta").forEach((el) =>
       el.addEventListener("click", () => {
         const i = Number(el.dataset.i);

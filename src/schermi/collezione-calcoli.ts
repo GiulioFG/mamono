@@ -496,3 +496,33 @@ export function testoRiepilogo(b: { nuove: boolean[]; aspetti: ReadonlyArray<unk
   if (cromatiche) pezzi.push(`<b>✦ ${cromatiche === 1 ? "una cromatica" : `${cromatiche} cromatiche`}</b>`);
   return `${pezzi.join(" · ")}.`;
 }
+
+/** Quante buste della stessa serie si possono prendere con un acquisto solo, in Bottega. */
+export const BUSTE_IN_UN_COLPO = [1, 5, 10] as const;
+
+/**
+ * Le quantità da offrire a chi compra: 1 sempre, 5 e 10 solo se le Conchiglie bastano. Una sola
+ * voce vuol dire niente scelta da fare: resta la conferma di sempre. Con 1 che non basta lo dice
+ * `compraBusta`, con la sua frase, come prima.
+ */
+export function quanteComprare(conchiglie: number, prezzo: number): number[] {
+  return BUSTE_IN_UN_COLPO.filter((n) => n === 1 || n * prezzo <= conchiglie);
+}
+
+/**
+ * In che ordine mostrare le carte di più buste aperte insieme (gli indici di `carte`): prima le
+ * cromatiche, poi le nuove, poi le rare, poi il resto; a pari merito, nell'ordine in cui sono
+ * uscite. Dieci buste sono cinquanta carte: quello per cui si apre deve stare in cima, senza
+ * scorrere.
+ */
+export function ordineRiepilogo(b: { carte: readonly string[]; nuove: readonly boolean[]; aspetti: ReadonlyArray<unknown> }): number[] {
+  const peso = (i: number) => (b.aspetti[i] ? 0 : b.nuove[i] ? 1 : carta(b.carte[i]).rarita === "rara" ? 2 : 3);
+  return b.carte.map((_, i) => i).sort((x, y) => peso(x) - peso(y) || x - y);
+}
+
+/** «3 Busta Sorgente · 2 Busta Abisso»: cosa c'era fra le buste aperte insieme, serie per serie. */
+export function busteInsieme(elenco: readonly SerieBusta[]): string {
+  const quante = new Map<SerieBusta, number>();
+  for (const s of elenco) quante.set(s, (quante.get(s) ?? 0) + 1);
+  return [...quante].map(([s, n]) => `${n} ${BUSTE[s].nome}`).join(" · ");
+}
