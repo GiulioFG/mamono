@@ -180,11 +180,11 @@ ridisegnarci sopra.
 - Un'immagine gratuita non rende gratuito il **personaggio** che raffigura: niente creature,
   personaggi o loghi di altri giochi, anche se il disegno lo è.
 
-## A che punto sei: 60 su 252
+## A che punto sei: 61 su 252
 
 | Cartella | Sostituiti |
 |---|---|
-| Carte (`carte/`) | 60 / 182 |
+| Carte (`carte/`) | 61 / 182 |
 | Ritratti (`ritratti/`) | 0 / 23 |
 | Mappe delle regioni (`regioni/`) | 0 / 4 |
 | Interfaccia (`interfaccia/`) | 0 / 13 |
@@ -369,8 +369,8 @@ Ogni carta è un'immagine intera disegnata da te: illustrazione, nome, costo, PV
 | `carte/penombra-utility-1-cromatico.png` | penombra-utility-1 — cromatica | · provvisoria |
 | `carte/penombra-utility-2.png` | penombra-utility-2 — Utility 2, da penombra | · provvisoria |
 | `carte/penombra-utility-2-cromatico.png` | penombra-utility-2 — cromatica | · provvisoria |
-| `carte/vorago.png` | **Vorago** · vorago — ombra, leggendaria | · provvisoria |
-| `carte/vorago-cromatico.png` | **Vorago** · vorago — cromatica | · provvisoria |
+| `carte/Nyxara.webp` | **Nyxara** · vorago — ombra, leggendaria | ✅ tua |
+| `carte/Nyxara-cromatico.png` | **Nyxara** · vorago — cromatica | · provvisoria |
 | `carte/fornace.png` | **Fornace** · fornace — brace, leggendaria | · provvisoria |
 | `carte/fornace-cromatico.png` | **Fornace** · fornace — cromatica | · provvisoria |
 | `carte/tempestra.png` | **Tempestra** · tempestra — tuono, leggendaria | · provvisoria |
