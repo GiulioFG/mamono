@@ -6,6 +6,7 @@ import { fondale, disegnaFotogramma, ISTANTE_FERMO, LARGHEZZA, ALTEZZA } from ".
 import { html, torna, vai, type Dopo, type Schermata } from "./app.ts";
 import { htmlLogo } from "./carta-vista.ts";
 import { ascoltaIndietro, conferma, messaggio } from "./collezione-comune.ts";
+import { chiediTelefono } from "./inclina.ts";
 import type { Tasto } from "./input.ts";
 import { avviso, menu, type Voce } from "./menu.ts";
 import {
@@ -170,19 +171,34 @@ const RITMO: Array<[Impostazioni["ritmo"], string]> = [
   ["svelto", "Svelto"],
 ];
 
+const TELEFONO: Array<[string, string]> = [
+  ["si", "Seguono il telefono"],
+  ["no", "Ferme"],
+];
+
+/**
+ * La voce «Cromatiche» (le carte che seguono il telefono, `inclina.ts`) c'è solo dove si tocca con
+ * un dito: telefoni e tablet. Sul computer non c'è nessun sensore, e una voce che non fa niente
+ * farebbe solo chiedere perché.
+ */
+function conTelefono(): boolean {
+  return typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;
+}
+
 const opzioni: Schermata = (sezione, dati) => {
   const dopo: Dopo = dati?.dopo ?? { schermo: "titolo" };
   const ferma = montaSfondo(sezione);
   const i = impostazioni();
-  const scelte = (nome: string, voci: Array<[string, string]>, attuale: string) =>
-    `<div class="opz-scelte" role="radiogroup" aria-label="${nome}">${voci
+  const scelte = (nome: string, voci: Array<[string, string]>, attuale: string, chiave: string) =>
+    `<div class="opz-scelte" role="radiogroup" aria-label="${nome}" data-chiave="${chiave}">${voci
       .map(([v, t]) => `<button type="button" role="radio" class="opz-scelta" data-valore="${v}" aria-checked="${v === attuale}">${t}</button>`)
       .join("")}</div>`;
   const box = html(`<div class="opz-box riquadro">
       <h2>Opzioni</h2>
       <div class="opz-riga" data-riga="musica"><label for="opz-musica">Musica</label><input id="opz-musica" type="range" min="0" max="100" step="5" value="${Math.round(i.musica * 100)}"><output>${Math.round(i.musica * 100)}%</output></div>
       <div class="opz-riga" data-riga="effetti"><label for="opz-effetti">Effetti</label><input id="opz-effetti" type="range" min="0" max="100" step="5" value="${Math.round(i.effetti * 100)}"><output>${Math.round(i.effetti * 100)}%</output></div>
-      <div class="opz-riga opz-riga--alta" data-riga="ritmo"><span class="opz-etichetta">Avversario</span>${scelte("Ritmo dell'avversario", RITMO, i.ritmo)}<p class="opz-nota">quanto aspetta fra una mossa e l'altra nel duello</p></div>
+      <div class="opz-riga opz-riga--alta" data-riga="ritmo"><span class="opz-etichetta">Avversario</span>${scelte("Ritmo dell'avversario", RITMO, i.ritmo, "ritmo")}<p class="opz-nota">quanto aspetta fra una mossa e l'altra nel duello</p></div>
+      ${conTelefono() ? `<div class="opz-riga opz-riga--alta" data-riga="telefono"><span class="opz-etichetta">Cromatiche</span>${scelte("Le carte cromatiche e il telefono", TELEFONO, i.telefono ? "si" : "no", "telefono")}<p class="opz-nota">inclinando il telefono si muovono in 3D; su iPhone Safari chiede il permesso</p></div>` : ""}
       <h3>Salvataggio</h3>
       <p class="opz-nota opz-chi"></p>
       <div class="opz-salvataggio">
@@ -216,7 +232,11 @@ const opzioni: Schermata = (sezione, dati) => {
 
   const scegli = (gruppo: HTMLElement, valore: string) => {
     gruppo.querySelectorAll<HTMLElement>(".opz-scelta").forEach((b) => b.setAttribute("aria-checked", String(b.dataset.valore === valore)));
-    cambiaImpostazioni({ ritmo: valore as Impostazioni["ritmo"] });
+    if (gruppo.dataset.chiave === "telefono") {
+      cambiaImpostazioni({ telefono: valore === "si" });
+      // Siamo dentro il tocco: è il momento in cui Safari lascia chiedere il permesso.
+      if (valore === "si") chiediTelefono(true);
+    } else cambiaImpostazioni({ ritmo: valore as Impostazioni["ritmo"] });
   };
   box.querySelectorAll<HTMLElement>(".opz-scelte").forEach((g) =>
     g.addEventListener("click", (e) => {

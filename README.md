@@ -343,6 +343,9 @@ internet, annota autore e licenza in `asset/CREDITI.md` (per le licenze CC-BY è
 - **La cromatica** (`<id>-cromatico.png`, facoltativa): finché manca, è la carta normale coi suoi
   colori, col bordo arcobaleno e il velo olografico che luccica dove batte la luce. Sotto il mouse
   (o il dito) s'inclina un po' più delle altre e il disegno scorre dietro il bordo: un po' di 3D.
+  Sul telefono la segue anche inclinando il telefono (conta il movimento: da fermo torna dritta);
+  su iPhone Safari chiede il permesso al primo tocco, e nelle Opzioni («Cromatiche») si spegne.
+  Il sensore c'è solo sul sito pubblicato (https), non dal telefono sul server di `npm run dev`.
 - Le cartelle di prima (`creature/`, `aspetti/`, `aiuti/`, `energie/`, `cornici/`) e i file
   `aspetti.txt` e `carte.css` non si usano più: i file che ci sono restano lì, `npm run asset` lo
   dice una volta per cartella e il gioco non li mette nella build.

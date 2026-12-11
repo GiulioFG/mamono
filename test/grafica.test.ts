@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { lasciaImmagini, precaricaImmagini, preparaForme } from "../src/asset/risorse.ts";
 import { DURATE, annuncio, bagliore, durata, entra, gira, pop, ricordaPosizioni, scossa, slancio, svanisci } from "../src/schermi/duello-effetti.ts";
-import { INCLINAZIONE_MASSIMA, inclinazione } from "../src/schermi/inclina.ts";
+import { GRADI_TELEFONO, INCLINAZIONE_MASSIMA, RIPOSO_MS, assiDelloSchermo, avvicina, inclinazione, puntoDalTelefono } from "../src/schermi/inclina.ts";
 
 const leggi = (percorso: string) => readFileSync(new URL(percorso, import.meta.url), "utf8");
 
@@ -184,6 +184,34 @@ describe("la carta reagisce", () => {
     expect(inclinazione(0, 0)).toMatchObject({ sx: -1, sy: -1, px: 0, py: 0 });
     expect(inclinazione(1, 1)).toMatchObject({ sx: 1, sy: 1, px: 100, py: 100 });
     expect(inclinazione(0.75, 0.25)).toMatchObject({ sx: 0.5, sy: -0.5, px: 75, py: 25 });
+  });
+
+  it("il telefono: col bordo alto che va indietro la carta fa come col puntatore in alto, col destro come a destra", () => {
+    expect(puntoDalTelefono(0, 0)).toEqual({ x: 0.5, y: 0.5 });
+    // Bordo alto indietro di GRADI_TELEFONO: il puntatore in cima, cioè la carta inclinata al massimo all'indietro.
+    expect(inclinazione(puntoDalTelefono(GRADI_TELEFONO, 0).x, puntoDalTelefono(GRADI_TELEFONO, 0).y)).toMatchObject({ rx: INCLINAZIONE_MASSIMA, ry: 0 });
+    expect(inclinazione(puntoDalTelefono(0, GRADI_TELEFONO).x, puntoDalTelefono(0, GRADI_TELEFONO).y)).toMatchObject({ rx: 0, ry: INCLINAZIONE_MASSIMA });
+    // Oltre non va: vale il bordo, come per il puntatore che esce dalla carta.
+    const troppo = puntoDalTelefono(-3 * GRADI_TELEFONO, 3 * GRADI_TELEFONO);
+    expect(inclinazione(troppo.x, troppo.y)).toEqual(inclinazione(1, 1));
+  });
+
+  it("il telefono girato: gli assi del sensore diventano quelli dello schermo", () => {
+    expect(assiDelloSchermo(10, 3, 0)).toEqual({ avanti: 10, lato: 3 });
+    expect(assiDelloSchermo(10, 3, 90)).toEqual({ avanti: -3, lato: 10 });
+    expect(assiDelloSchermo(10, 3, 180)).toEqual({ avanti: -10, lato: -3 });
+    expect(assiDelloSchermo(10, 3, 270)).toEqual({ avanti: 3, lato: -10 });
+    // Qualche browser dà -90 invece di 270.
+    expect(assiDelloSchermo(10, 3, -90)).toEqual(assiDelloSchermo(10, 3, 270));
+  });
+
+  it("conta il movimento, non come lo tieni: il riposo raggiunge il telefono piano, e da fermo la carta torna dritta", () => {
+    expect(avvicina(50, 60, 0)).toBe(50);
+    // Dopo RIPOSO_MS il riposo ha fatto il 63% della strada; dopo cinque volte tanto, quasi tutta.
+    expect(avvicina(50, 60, RIPOSO_MS)).toBeCloseTo(50 + 10 * (1 - Math.exp(-1)), 6);
+    expect(avvicina(50, 60, 5 * RIPOSO_MS)).toBeGreaterThan(59.9);
+    // Un orologio che torna indietro non lo sposta al contrario.
+    expect(avvicina(50, 60, -100)).toBe(50);
   });
 
   it("la cromatica non gira più i colori del disegno: nessun hue-rotate nei fogli del gioco", () => {

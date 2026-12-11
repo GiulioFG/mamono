@@ -1,4 +1,5 @@
 import { movimentoRidotto } from "./duello-effetti.ts";
+import { impostazioni, quandoCambianoImpostazioni } from "./stato.ts";
 
 /**
  * La carta reagisce (brief, sezione 7): sotto il mouse, o sotto il dito finché lo tieni giù, una
@@ -55,7 +56,20 @@ function lascia(): void {
   ultimo = null;
   if (!attuale) return;
   attuale.classList.remove("inclinata");
+  // Se la segue anche il telefono, al prossimo fotogramma torna sua (le variabili del dito erano altre).
+  scritte.delete(attuale);
   attuale = null;
+}
+
+/** I valori di `inclinazione` come variabili CSS della carta: le legge `gioco.css`. */
+function scrivi(el: HTMLElement, v: ReturnType<typeof inclinazione>): void {
+  el.style.setProperty("--rx", `${v.rx}deg`);
+  el.style.setProperty("--ry", `${v.ry}deg`);
+  el.style.setProperty("--luce", `${v.luce}%`);
+  el.style.setProperty("--sx", `${v.sx}`);
+  el.style.setProperty("--sy", `${v.sy}`);
+  el.style.setProperty("--px", `${v.px}%`);
+  el.style.setProperty("--py", `${v.py}%`);
 }
 
 /**
@@ -81,14 +95,7 @@ function applica(): void {
   if (!el || ridotto) return;
   const r = el.getBoundingClientRect();
   if (!r.width || !r.height) return;
-  const { rx, ry, luce, sx, sy, px, py } = inclinazione((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height);
-  el.style.setProperty("--rx", `${rx}deg`);
-  el.style.setProperty("--ry", `${ry}deg`);
-  el.style.setProperty("--luce", `${luce}%`);
-  el.style.setProperty("--sx", `${sx}`);
-  el.style.setProperty("--sy", `${sy}`);
-  el.style.setProperty("--px", `${px}%`);
-  el.style.setProperty("--py", `${py}%`);
+  scrivi(el, inclinazione((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height));
   el.classList.add("inclinata");
   attuale = el;
 }
@@ -98,6 +105,139 @@ function muovi(e: PointerEvent): void {
   if (e.pointerType === "touch" && !e.buttons) return lascia();
   ultimo = e;
   if (!frame) frame = requestAnimationFrame(applica);
+}
+
+// ── Il telefono ───────────────────────────────────────────────────────────────────────────────
+
+/*
+ * IL TELEFONO CHE SI MUOVE (dall'11/12/2026, richiesta di Giulio): inclinando il telefono, le
+ * carte CROMATICHE s'inclinano come sotto il dito, il disegno scorre dietro il bordo arcobaleno e
+ * la fascia olografica va dove batte la luce. Le altre carte restano ferme: il 3D è della cromatica.
+ *
+ * Conta il MOVIMENTO, non come tieni il telefono: il punto di riposo lo segue piano (`RIPOSO_MS`),
+ * quindi da fermo la carta torna dritta in qualunque posizione, in piedi come sdraiati. Il dito
+ * vince sul telefono: la carta che stai toccando segue il dito, e quando lo alzi torna al telefono.
+ *
+ * Il sensore arriva solo su https (il sito pubblicato; dal telefono su `http://192.168…` niente).
+ * Su iPhone Safari vuole il permesso, e lo si può chiedere solo dentro un tocco: lo si chiede al
+ * primo tocco con una cromatica sullo schermo, o scegliendo «Seguono il telefono» nelle Opzioni.
+ * Su Android non serve. Sul computer non arriva nessun evento e non succede niente.
+ */
+
+/** Di quanti gradi va mosso il telefono per portare la carta all'inclinazione massima. */
+export const GRADI_TELEFONO = 16;
+
+/** In quanto il punto di riposo raggiunge (per il 63%) come tieni il telefono adesso, in ms. */
+export const RIPOSO_MS = 1500;
+
+/**
+ * Da beta e gamma del sensore (gradi: beta avanti/indietro, gamma di lato, col telefono dritto) ai
+ * due assi DELLO SCHERMO, secondo quanto è girato (`screen.orientation.angle`: 0, 90, 180, 270).
+ * `avanti` cresce quando il bordo alto dello schermo va indietro, `lato` quando ci va il destro.
+ */
+export function assiDelloSchermo(beta: number, gamma: number, angolo: number): { avanti: number; lato: number } {
+  switch (((Math.round(angolo / 90) * 90) % 360 + 360) % 360) {
+    case 90:
+      return { avanti: -gamma, lato: beta };
+    case 180:
+      return { avanti: -beta, lato: -gamma };
+    case 270:
+      return { avanti: gamma, lato: -beta };
+    default:
+      return { avanti: beta, lato: gamma };
+  }
+}
+
+/** Il punto di riposo dopo `dtMs`: si avvicina a `ora` piano, tanto più quanto più tempo è passato. */
+export function avvicina(riposo: number, ora: number, dtMs: number): number {
+  return riposo + (ora - riposo) * (1 - Math.exp(-Math.max(0, dtMs) / RIPOSO_MS));
+}
+
+/**
+ * Il punto della carta (0–1, come quello del puntatore per `inclinazione`) per un telefono mosso di
+ * `avanti`/`lato` gradi dal riposo. Come col dito, il bordo che va indietro va indietro anche sullo
+ * schermo: il bordo alto indietro è il puntatore in alto, il destro è il puntatore a destra.
+ */
+export function puntoDalTelefono(avanti: number, lato: number): { x: number; y: number } {
+  return { x: 0.5 + lato / (2 * GRADI_TELEFONO), y: 0.5 - avanti / (2 * GRADI_TELEFONO) };
+}
+
+/** Le carte già scritte col telefono, coi valori di allora: si riscrive solo chi è cambiato. */
+let scritte = new WeakMap<HTMLElement, string>();
+let riposo: { avanti: number; lato: number } | null = null;
+let quando = 0;
+let meta = { x: 0.5, y: 0.5 };
+const liscio = { x: 0.5, y: 0.5 };
+let giroFrame = 0;
+let inAscolto = false;
+let permessoChiesto = false;
+/** È arrivato almeno un evento vero: il sensore c'è e il permesso pure, non serve chiedere. */
+let ricevuto = false;
+
+function suOrientamento(e: DeviceOrientationEvent): void {
+  // Spento dalle Opzioni: le carte le ha già raddrizzate `fermaTelefono` (vedi `installaInclinazione`).
+  if (e.beta == null || e.gamma == null || !impostazioni().telefono) return;
+  ricevuto = true;
+  const angolo = screen.orientation?.angle ?? Number((window as unknown as { orientation?: number }).orientation ?? 0);
+  const ora = assiDelloSchermo(e.beta, e.gamma, angolo);
+  // Un salto (lo schermo che gira, gamma che scavalca ±90° col telefono in piedi): si riparte da qui.
+  if (!riposo || Math.abs(ora.avanti - riposo.avanti) > 45 || Math.abs(ora.lato - riposo.lato) > 45) riposo = { ...ora };
+  else {
+    const dt = e.timeStamp - quando;
+    riposo = { avanti: avvicina(riposo.avanti, ora.avanti, dt), lato: avvicina(riposo.lato, ora.lato, dt) };
+  }
+  quando = e.timeStamp;
+  meta = puntoDalTelefono(ora.avanti - riposo.avanti, ora.lato - riposo.lato);
+  if (!giroFrame) giroFrame = requestAnimationFrame(seguiTelefono);
+}
+
+/** Un fotogramma: le cromatiche sullo schermo (tranne quella sotto il dito) prendono il telefono. */
+function seguiTelefono(): void {
+  giroFrame = 0;
+  if (!impostazioni().telefono || movimentoRidotto() || document.hidden) return fermaTelefono();
+  // Un po' di morbidezza: il sensore trema, e la carta non deve tremare con lui.
+  liscio.x += (meta.x - liscio.x) * 0.35;
+  liscio.y += (meta.y - liscio.y) * 0.35;
+  const v = inclinazione(liscio.x, liscio.y);
+  const chiave = `${v.rx} ${v.ry} ${v.luce}`;
+  for (const el of document.querySelectorAll<HTMLElement>(".carta.cromatica")) {
+    if (el === attuale || scritte.get(el) === chiave || el.classList.contains("carta--ignota") || el.closest(".trascinando")) continue;
+    scrivi(el, v);
+    el.classList.add("inclinata", "al-telefono");
+    scritte.set(el, chiave);
+  }
+}
+
+/** Le carte tornano dritte e smettono di seguire il telefono (finché non si muove di nuovo). */
+function fermaTelefono(): void {
+  for (const el of document.querySelectorAll<HTMLElement>(".al-telefono")) {
+    if (el !== attuale) el.classList.remove("inclinata");
+    el.classList.remove("al-telefono");
+  }
+  scritte = new WeakMap();
+  riposo = null;
+  liscio.x = liscio.y = meta.x = meta.y = 0.5;
+}
+
+function ascoltaTelefono(): void {
+  if (inAscolto || typeof window === "undefined") return;
+  inAscolto = true;
+  window.addEventListener("deviceorientation", suOrientamento, { passive: true });
+}
+
+/**
+ * Si mette in ascolto del telefono e, su iPhone, chiede il permesso. La domanda va fatta DENTRO un
+ * tocco: fuori Safari rifiuta senza chiedere niente, e quel rifiuto bruciava la domanda vera. Per
+ * questo l'ascolto parte comunque (se il permesso c'è già, gli eventi arrivano) e la domanda si fa
+ * solo finché non è arrivato niente. `ancora`: dalle Opzioni si richiede anche dopo un primo
+ * tentativo (un «no» Safari lo ricorda finché non lo si chiude, e allora la risposta è subito no).
+ */
+export function chiediTelefono(ancora = false): void {
+  ascoltaTelefono();
+  const D = (globalThis as { DeviceOrientationEvent?: { requestPermission?: () => Promise<string> } }).DeviceOrientationEvent;
+  if (typeof D?.requestPermission !== "function" || ricevuto || (permessoChiesto && !ancora)) return;
+  permessoChiesto = true;
+  D.requestPermission().catch(() => {});
 }
 
 let installata = false;
@@ -113,4 +253,16 @@ export function installaInclinazione(doc: Document = document): void {
   }
   // Il mouse esce dalla finestra: nessun pointermove lo dirà.
   doc.addEventListener("pointerout", (e) => !e.relatedTarget && lascia(), { passive: true });
+
+  // Il telefono: si ascolta da subito (su Android basta). Il permesso di iPhone si chiede al primo
+  // tocco con una cromatica in vista, che è il momento in cui la domanda ha un senso.
+  if (impostazioni().telefono) ascoltaTelefono();
+  doc.addEventListener(
+    "click",
+    () => impostazioni().telefono && !ricevuto && doc.querySelector(".carta.cromatica") && chiediTelefono(),
+    { capture: true, passive: true },
+  );
+  quandoCambianoImpostazioni((i) => {
+    if (!i.telefono) fermaTelefono();
+  });
 }

@@ -198,9 +198,15 @@ export interface Impostazioni {
   effetti: number;
   /** Velocità delle mosse dell'avversario nel duello. */
   ritmo: "calmo" | "normale" | "svelto";
+  /**
+   * Le carte cromatiche seguono il telefono quando lo inclini (`inclina.ts`). Acceso di partenza:
+   * i salvataggi delle impostazioni di prima, che questa chiave non ce l'hanno, lo prendono da
+   * `PREDEFINITE`. Sul computer non conta (nessun sensore, e la voce nelle Opzioni non c'è).
+   */
+  telefono: boolean;
 }
 
-const PREDEFINITE: Impostazioni = { musica: 0.5, effetti: 0.7, ritmo: "normale" };
+const PREDEFINITE: Impostazioni = { musica: 0.5, effetti: 0.7, ritmo: "normale", telefono: true };
 let impostazioniCorrenti: Impostazioni = leggiImpostazioni();
 
 function leggiImpostazioni(): Impostazioni {
