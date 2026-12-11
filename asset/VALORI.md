@@ -23,7 +23,7 @@ il nome, il danno e l'effetto. Le carte disegnate prima, col mana dell'attacco, 
 Quando un numero cambia perché lo si tara, qui la carta prende il giorno e l'ora del cambio, e
 se una sua immagine è stata salvata prima finisce nell'elenco «Da ridisegnare» qui sotto.
 
-Carte con un'immagine: **0** su 41. Forme evolute con un'immagine: **0** su 54. Forme risvegliate con un'immagine: **0** su 6.
+Carte con un'immagine: **17** su 41. Forme evolute con un'immagine: **18** su 54. Forme risvegliate con un'immagine: **0** su 6.
 
 ## Da ridisegnare: 0
 
@@ -31,7 +31,7 @@ Nessuna: ogni immagine è stata salvata dopo l'ultimo cambio dei valori della su
 
 ## Brace
 
-### `favillo` — senza immagine
+### `favillo`
 
 Base · Brace · comune · costo **1** · PV **60** · ritirata 1
 
@@ -44,7 +44,7 @@ Debolezza: Ombra (×2) · Resistenza: nessuna
 <!-- valori favillo 827f808b 2026-12-08T00:25:43.005Z -->
 <sub>valori cambiati il 2026-12-08 alle 01:25</sub>
 
-#### `fiammardo` — senza immagine
+#### `fiammardo`
 
 Forma evoluta · Brace · **Aggro, fase 1** · PV **110** · ritirata 1
 
@@ -57,7 +57,7 @@ Debolezza: Ombra (×2) · Resistenza: nessuna
 <!-- valori fiammardo 1140926f 2026-12-08T13:29:57.416Z -->
 <sub>valori cambiati il 2026-12-08 alle 14:29</sub>
 
-#### `fiammagno` — senza immagine
+#### `fiammagno`
 
 Forma evoluta · Brace · **Aggro, fase 2** · PV **170** · ritirata 1
 
@@ -70,7 +70,7 @@ Debolezza: Ombra (×2) · Resistenza: nessuna
 <!-- valori fiammagno 365219a9 2026-12-08T18:08:01.018Z -->
 <sub>valori cambiati il 2026-12-08 alle 19:08</sub>
 
-#### `favillo-control-1` — senza immagine
+#### `favillo-control-1`
 
 Forma evoluta · Brace · **Control, fase 1** · PV **160** · ritirata 1
 
@@ -83,7 +83,7 @@ Debolezza: Ombra (×2) · Resistenza: Germoglio (−20)
 <!-- valori favillo-control-1 28ed1860 2026-12-08T13:29:57.416Z -->
 <sub>valori cambiati il 2026-12-08 alle 14:29</sub>
 
-#### `favillo-control-2` — senza immagine
+#### `favillo-control-2`
 
 Forma evoluta · Brace · **Control, fase 2** · PV **230** · ritirata 1
 
@@ -96,7 +96,7 @@ Debolezza: Ombra (×2) · Resistenza: Germoglio (−20)
 <!-- valori favillo-control-2 1640e44a 2026-12-08T13:29:57.416Z -->
 <sub>valori cambiati il 2026-12-08 alle 14:29</sub>
 
-#### `favillo-utility-1` — senza immagine
+#### `favillo-utility-1`
 
 Forma evoluta · Brace · **Utility, fase 1** · PV **140** · ritirata 1
 
@@ -109,7 +109,7 @@ Debolezza: Ombra (×2) · Resistenza: nessuna
 <!-- valori favillo-utility-1 71bc3c95 2026-12-08T13:29:57.416Z -->
 <sub>valori cambiati il 2026-12-08 alle 14:29</sub>
 
-#### `favillo-utility-2` — senza immagine
+#### `favillo-utility-2`
 
 Forma evoluta · Brace · **Utility, fase 2** · PV **210** · ritirata 1
 
@@ -245,7 +245,7 @@ Debolezza: Brace (×2) · Resistenza: nessuna
 <!-- valori muschietto-risveglio 8432b901 mai -->
 <sub>valori di partenza</sub>
 
-### `felcina` — senza immagine
+### `felcina`
 
 Base · Germoglio · comune · costo **1** · PV **50** · ritirata 1
 
@@ -258,7 +258,7 @@ Debolezza: Brace (×2) · Resistenza: nessuna
 <!-- valori felcina bd65d2fb 2026-12-08T00:25:43.005Z -->
 <sub>valori cambiati il 2026-12-08 alle 01:25</sub>
 
-#### `felcina-aggro-1` — senza immagine
+#### `felcina-aggro-1`
 
 Forma evoluta · Germoglio · **Aggro, fase 1** · PV **80** · ritirata 1
 
@@ -271,7 +271,7 @@ Debolezza: Brace (×2) · Resistenza: nessuna
 <!-- valori felcina-aggro-1 62fc178f 2026-12-08T18:08:01.018Z -->
 <sub>valori cambiati il 2026-12-08 alle 19:08</sub>
 
-#### `felcina-aggro-2` — senza immagine
+#### `felcina-aggro-2`
 
 Forma evoluta · Germoglio · **Aggro, fase 2** · PV **140** · ritirata 1
 
@@ -284,7 +284,7 @@ Debolezza: Brace (×2) · Resistenza: nessuna
 <!-- valori felcina-aggro-2 17fd2a25 2026-12-08T00:25:43.005Z -->
 <sub>valori cambiati il 2026-12-08 alle 01:25</sub>
 
-#### `felcina-control-1` — senza immagine
+#### `felcina-control-1`
 
 Forma evoluta · Germoglio · **Control, fase 1** · PV **130** · ritirata 1
 
@@ -297,7 +297,7 @@ Debolezza: Brace (×2) · Resistenza: Pietra (−20)
 <!-- valori felcina-control-1 6a631fbd 2026-12-08T00:25:43.005Z -->
 <sub>valori cambiati il 2026-12-08 alle 01:25</sub>
 
-#### `felcina-control-2` — senza immagine
+#### `felcina-control-2`
 
 Forma evoluta · Germoglio · **Control, fase 2** · PV **190** · ritirata 1
 
@@ -310,7 +310,7 @@ Debolezza: Brace (×2) · Resistenza: Pietra (−20)
 <!-- valori felcina-control-2 b7ea8f21 2026-12-08T00:25:43.005Z -->
 <sub>valori cambiati il 2026-12-08 alle 01:25</sub>
 
-#### `frondosa` — senza immagine
+#### `frondosa`
 
 Forma evoluta · Germoglio · **Utility, fase 1** · PV **110** · ritirata 1
 
@@ -323,7 +323,7 @@ Debolezza: Brace (×2) · Resistenza: nessuna
 <!-- valori frondosa 7a63c2d0 2026-12-08T01:23:33.692Z -->
 <sub>valori cambiati il 2026-12-08 alle 02:23</sub>
 
-#### `felcina-utility-2` — senza immagine
+#### `felcina-utility-2`
 
 Forma evoluta · Germoglio · **Utility, fase 2** · PV **180** · ritirata 1
 
@@ -829,7 +829,7 @@ Debolezza: Tuono (×2) · Resistenza: Ombra (−20)
 <!-- valori corallina-risveglio f8583b2b mai -->
 <sub>valori di partenza</sub>
 
-### `medusella` — senza immagine
+### `medusella`
 
 Base · Marea · comune · costo **1** · PV **50** · ritirata 1
 
@@ -842,7 +842,7 @@ Debolezza: Tuono (×2) · Resistenza: nessuna
 <!-- valori medusella 0b018403 2026-12-08T00:25:43.005Z -->
 <sub>valori cambiati il 2026-12-08 alle 01:25</sub>
 
-#### `medusella-aggro-1` — senza immagine
+#### `medusella-aggro-1`
 
 Forma evoluta · Marea · **Aggro, fase 1** · PV **80** · ritirata 1
 
@@ -855,7 +855,7 @@ Debolezza: Tuono (×2) · Resistenza: nessuna
 <!-- valori medusella-aggro-1 89211597 2026-12-08T00:25:43.005Z -->
 <sub>valori cambiati il 2026-12-08 alle 01:25</sub>
 
-#### `medusella-aggro-2` — senza immagine
+#### `medusella-aggro-2`
 
 Forma evoluta · Marea · **Aggro, fase 2** · PV **140** · ritirata 1
 
@@ -868,7 +868,7 @@ Debolezza: Tuono (×2) · Resistenza: nessuna
 <!-- valori medusella-aggro-2 9c0b7984 2026-12-08T18:08:01.018Z -->
 <sub>valori cambiati il 2026-12-08 alle 19:08</sub>
 
-#### `medusella-control-1` — senza immagine
+#### `medusella-control-1`
 
 Forma evoluta · Marea · **Control, fase 1** · PV **130** · ritirata 1
 
@@ -881,7 +881,7 @@ Debolezza: Tuono (×2) · Resistenza: Ombra (−20)
 <!-- valori medusella-control-1 a8a4d1b4 2026-12-08T00:25:43.005Z -->
 <sub>valori cambiati il 2026-12-08 alle 01:25</sub>
 
-#### `medusella-control-2` — senza immagine
+#### `medusella-control-2`
 
 Forma evoluta · Marea · **Control, fase 2** · PV **190** · ritirata 1
 
@@ -894,7 +894,7 @@ Debolezza: Tuono (×2) · Resistenza: Ombra (−20)
 <!-- valori medusella-control-2 147ce749 2026-12-08T00:25:43.005Z -->
 <sub>valori cambiati il 2026-12-08 alle 01:25</sub>
 
-#### `medusalta` — senza immagine
+#### `medusalta`
 
 Forma evoluta · Marea · **Utility, fase 1** · PV **110** · ritirata 1
 
@@ -907,7 +907,7 @@ Debolezza: Tuono (×2) · Resistenza: nessuna
 <!-- valori medusalta c9d606a4 2026-12-08T01:23:33.692Z -->
 <sub>valori cambiati il 2026-12-08 alle 02:23</sub>
 
-#### `medusella-utility-2` — senza immagine
+#### `medusella-utility-2`
 
 Forma evoluta · Marea · **Utility, fase 2** · PV **180** · ritirata 1
 
@@ -1108,7 +1108,7 @@ Debolezza: Marea (×2) · Resistenza: Brace (−20)
 
 ## Aiuti
 
-### `taccuino` — senza immagine
+### `taccuino`
 
 Aiuto · comune · costo **1**
 
@@ -1117,7 +1117,7 @@ Aiuto · comune · costo **1**
 <!-- valori taccuino 9a308396 2026-12-06T18:15:40.949Z -->
 <sub>valori cambiati il 2026-12-06 alle 19:15</sub>
 
-### `bussola` — senza immagine
+### `bussola`
 
 Aiuto · non comune · costo **1**
 
@@ -1126,7 +1126,7 @@ Aiuto · non comune · costo **1**
 <!-- valori bussola c36f9842 mai -->
 <sub>valori di partenza</sub>
 
-### `fischietto` — senza immagine
+### `fischietto`
 
 Aiuto · non comune · costo **1**
 
@@ -1135,7 +1135,7 @@ Aiuto · non comune · costo **1**
 <!-- valori fischietto b23869ef mai -->
 <sub>valori di partenza</sub>
 
-### `erbe` — senza immagine
+### `erbe`
 
 Aiuto · comune · costo **1**
 
@@ -1144,7 +1144,7 @@ Aiuto · comune · costo **1**
 <!-- valori erbe 4eb2b286 2026-12-06T18:15:40.949Z -->
 <sub>valori cambiati il 2026-12-06 alle 19:15</sub>
 
-### `borraccia` — senza immagine
+### `borraccia`
 
 Aiuto · comune · costo **1**
 
@@ -1153,7 +1153,7 @@ Aiuto · comune · costo **1**
 <!-- valori borraccia 2b6a08e1 2026-12-06T18:15:40.949Z -->
 <sub>valori cambiati il 2026-12-06 alle 19:15</sub>
 
-### `rete` — senza immagine
+### `rete`
 
 Aiuto · non comune · costo **1**
 
@@ -1162,7 +1162,7 @@ Aiuto · non comune · costo **1**
 <!-- valori rete bc5d967c 2026-12-06T18:15:40.949Z -->
 <sub>valori cambiati il 2026-12-06 alle 19:15</sub>
 
-### `lente` — senza immagine
+### `lente`
 
 Aiuto · comune · costo **1**
 
@@ -1171,7 +1171,7 @@ Aiuto · comune · costo **1**
 <!-- valori lente b28b8133 mai -->
 <sub>valori di partenza</sub>
 
-### `ancora` — senza immagine
+### `ancora`
 
 Aiuto · comune · costo **1**
 
@@ -1180,7 +1180,7 @@ Aiuto · comune · costo **1**
 <!-- valori ancora 67f4cd83 mai -->
 <sub>valori di partenza</sub>
 
-### `amuleto` — senza immagine
+### `amuleto`
 
 Aiuto · non comune · costo **1**
 
@@ -1189,7 +1189,7 @@ Aiuto · non comune · costo **1**
 <!-- valori amuleto da1b2beb mai -->
 <sub>valori di partenza</sub>
 
-### `fionda` — senza immagine
+### `fionda`
 
 Aiuto · non comune · costo **1**
 
@@ -1198,7 +1198,7 @@ Aiuto · non comune · costo **1**
 <!-- valori fionda ef2f4b40 mai -->
 <sub>valori di partenza</sub>
 
-### `ricordo` — senza immagine
+### `ricordo`
 
 Aiuto · non comune · costo **2**
 
@@ -1225,7 +1225,7 @@ Aiuto · rara · costo **2**
 <!-- valori vento-nuovo 5f31e440 2026-12-06T18:15:40.949Z -->
 <sub>valori cambiati il 2026-12-06 alle 19:15</sub>
 
-### `scudo` — senza immagine
+### `scudo`
 
 Aiuto · non comune · costo **2**
 
@@ -1234,7 +1234,7 @@ Aiuto · non comune · costo **2**
 <!-- valori scudo 0ec396ae mai -->
 <sub>valori di partenza</sub>
 
-### `seme` — senza immagine
+### `seme`
 
 Aiuto · non comune · costo **2**
 
@@ -1270,7 +1270,7 @@ Aiuto · rara · costo **2**
 <!-- valori nebbia 8077bfc0 mai -->
 <sub>valori di partenza</sub>
 
-### `fonte` — senza immagine
+### `fonte`
 
 Aiuto · non comune · costo **3**
 
