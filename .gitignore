@@ -1,2 +1,19 @@
 node_modules/
 dist/
+# I disegni originali restano sul computer di chi disegna: nel repo e sul sito vanno i WebP che fa
+# `npm run webp` (src/asset/webp.ts). I fogli di asset/modelli/ invece si tengono: sono da ridisegnare.
+asset/carte/**/*.png
+asset/carte/**/*.jpg
+asset/carte/**/*.jpeg
+asset/carte/**/*.svg
+asset/ritratti/**/*.png
+asset/ritratti/**/*.jpg
+asset/ritratti/**/*.jpeg
+asset/regioni/**/*.png
+asset/regioni/**/*.jpg
+asset/regioni/**/*.jpeg
+asset/interfaccia/**/*.png
+asset/interfaccia/**/*.jpg
+asset/interfaccia/**/*.jpeg
+# Immagini di riferimento che il gioco non usa e che non vanno pubblicate.
+asset/aiuti/

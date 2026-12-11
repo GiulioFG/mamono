@@ -1,11 +1,11 @@
-import { ESTENSIONI, catalogo, idDaPercorso, type Asset } from "./catalogo.ts";
+import { PRECEDENZA, catalogo, idDaPercorso, type Asset } from "./catalogo.ts";
 
 /**
  * Trova i file messi nella cartella `asset/` e li consegna al gioco.
  *
  * Vite elenca i file al momento della build (e, con `npm run dev`, si accorge da solo di un file
  * aggiunto o tolto e ricarica la pagina): niente manifesto da tenere aggiornato a mano. Ogni file
- * diventa un URL; se per lo stesso id ci sono più estensioni vince la prima di `ESTENSIONI`.
+ * diventa un URL; se per lo stesso id ci sono più estensioni vince la prima di `PRECEDENZA`.
  *
  * Le PROVE: dall'Officina degli asset si può scegliere un file dal computer e vederlo subito nel
  * gioco, senza copiarlo. Vale fino alla chiusura della pagina (è un URL in memoria) ed è
@@ -52,7 +52,7 @@ const SCONOSCIUTI: string[] = [];
       SCONOSCIUTI.push(percorso.replace(/^\/asset\//, ""));
       continue;
     }
-    const r = ESTENSIONI[a.formato].indexOf(trovato.estensione);
+    const r = PRECEDENZA[a.formato].indexOf(trovato.estensione);
     if (r < 0) {
       SCONOSCIUTI.push(percorso.replace(/^\/asset\//, ""));
       continue;

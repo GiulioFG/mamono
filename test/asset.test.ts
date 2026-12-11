@@ -105,11 +105,12 @@ describe("controllo della cartella", () => {
       "ondina.png",
       "carte/ondina",
     ]);
-    expect(esito.usati.get("carte/favillo")).toBe("carte/favillo.png");
+    // Il WebP vince sul PNG: è quello che va nel repo e sul sito (`npm run webp`).
+    expect(esito.usati.get("carte/favillo")).toBe("carte/favillo.webp");
     expect(esito.usati.get("carte/favillo-cromatico")).toBe("carte/favillo-cromatico.png");
     expect(esito.usati.get("musica/duello")).toBe("musica/duello.ogg");
     expect(esito.usati.size).toBe(3);
-    expect(esito.doppioni).toEqual([{ id: "carte/favillo", usato: "carte/favillo.png", ignorati: ["carte/favillo.webp"] }]);
+    expect(esito.doppioni).toEqual([{ id: "carte/favillo", usato: "carte/favillo.webp", ignorati: ["carte/favillo.png"] }]);
     const per = Object.fromEntries(esito.problemi.map((p) => [p.percorso, p]));
     expect(per["carte/Tizzone.png"].prova).toBe("carte/tizzone.png");
     expect(per["carte/favilo.png"].prova).toBe("carte/favillo.png");

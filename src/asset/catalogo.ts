@@ -50,11 +50,27 @@ export interface Cartella {
   consiglio: string;
 }
 
+/**
+ * Le estensioni ammesse, nell'ordine in cui si SUGGERISCONO: la prima è quella del nome da dare a
+ * un file nuovo (LEGGIMI, Archivio degli Assets), quindi per un disegno resta `.png`. Quale file
+ * vince se ce n'è più d'uno lo dice `PRECEDENZA`.
+ */
 export const ESTENSIONI: Record<Formato, string[]> = {
   immagine: ["png", "webp", "gif", "jpg", "jpeg", "svg", "avif"],
   suono: ["wav", "mp3", "ogg", "m4a"],
   musica: ["mp3", "ogg", "m4a", "wav"],
   carattere: ["woff2", "woff", "ttf", "otf"],
+};
+
+/**
+ * Se per lo stesso nome ci sono più file vince il primo di qui: le stesse estensioni di
+ * `ESTENSIONI`, ma per le immagini il WebP prima del PNG (dall'11/12/2026). Nel repo e sul sito ci
+ * sono solo i WebP (`npm run webp`, vedi `webp.ts`) e i PNG originali restano sul computer di chi
+ * disegna: così in locale si vede lo stesso file che vede chi gioca online.
+ */
+export const PRECEDENZA: Record<Formato, string[]> = {
+  ...ESTENSIONI,
+  immagine: ["webp", ...ESTENSIONI.immagine.filter((e) => e !== "webp")],
 };
 
 export const CARTELLE: Cartella[] = [

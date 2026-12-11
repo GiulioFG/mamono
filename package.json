@@ -8,9 +8,11 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --host",
     "test": "vitest run",
-    "asset": "node scripts/asset.ts"
+    "asset": "node scripts/asset.ts",
+    "webp": "node scripts/webp.ts"
   },
   "devDependencies": {
+    "sharp": "^0.35.6",
     "typescript": "^7.0.2",
     "vite": "^8.3.8",
     "vitest": "^5.1.1"

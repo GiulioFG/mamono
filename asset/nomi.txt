@@ -1,79 +1,214 @@
-# I NOMI DELLE CARTE
+# I NOMI DELLE CREATURE
 #
-# Scrivi il nome DOPO l'uguale e salva: il gioco lo usa nei messaggi del duello, nell'album e
-# nei mazzi. Conviene che sia lo stesso che hai scritto sulla carta. Con «npm run dev» acceso la
-# pagina si ricarica da sola. Finché una riga resta vuota, il gioco usa l'identificativo.
+# Cambia il nome DOPO l'uguale e salva: il gioco lo usa dappertutto (carte, album, duelli,
+# Spedizione). Con «npm run dev» acceso la pagina si ricarica da sola.
 #
 # Quello PRIMA dell'uguale non si tocca: è il nome del file dell'immagine
-# (asset/carte/favillo.png) e quello che c'è nei salvataggi.
+# (asset/creature/favillo.png) e quello che c'è nei salvataggi.
 #
 # Meglio nomi fino a 12 lettere: più lunghi, sulle carte piccole si vedono tagliati.
 # Lettere, spazi e apostrofi vanno bene; < > " & { } no.
+# Per tornare al nome di prima cancella la riga (o rimetti il nome che c'era).
 # Le righe che cominciano con # non contano. «npm run asset» controlla che sia tutto a posto.
 
 # ── Brace ──
-favillo =
-fiammardo =
-fiammagno =
-tizzone =
-tizzonante =
-cenerino =
-ceneraccio =
-fornace =
+favillo = Cinerio
+favillo-control-1 = Cinerio
+favillo-control-2 = Cinerio
+tizzone = tizzone
+cenerino = cenerino
+fornace = Fornace
+fiammardo = Cinerio
+tizzonante = Tizzonante
+ceneraccio = Ceneraccio
+
 
 # ── Germoglio ──
 muschietto =
+felcina = Viren
+ghiandino = Ghiandino
 muschione =
-selvarbo =
-felcina =
-frondosa =
-ghiandino =
-quercione =
+frondosa = Viren
+quercione = Quercione
 
 # ── Pietra ──
-grevo =
-grevone =
-basaltino =
-basaltone =
-ciottolo =
-macigno =
+grevo = Grevo
+basaltino = Basaltino
+ciottolo = Ciottolo
+grevone = Grevone
+basaltone = Basaltone
+macigno = Macigno
 
 # ── Tuono ──
-scattino =
-saettone =
-volticchio =
-anellampo =
-nembino =
-nembone =
-tempestra =
+scattino = Scattino
+volticchio = Volticchio
+nembino = Nembino
+tempestra = Tempestra
+saettone = Saettone
+anellampo = Anellampo
+nembone = Nembone
 
 # ── Marea ──
-ondina =
+ondina = ondina
+corallina = corallina
+medusella = Neris
 ondalta =
-marosone =
-corallina =
-scogliera =
-medusella =
-medusalta =
+scogliera = Scogliera
+medusalta = Neris
 
 # ── Ombra ──
-fosco =
-foscuro =
-nebbiolo =
-caligine =
-penombra =
-tenebrone =
-vorago =
+fosco = Fosco
+nebbiolo = Nebbiolo
+penombra = Penombra
+vorago = Vorago
+foscuro = Foscuro
+caligine = Caligine
+tenebrone = Tenebrone
+
+# ── Righe aggiunte il 07/12/2026: le forme evolute e gli aiuti che mancavano ──
+
+# ── favillo (Brace) e le sue forme ──
+fiammagno = Cinerio
+favillo-utility-1 = Cinerio
+favillo-utility-2 = Cinerio
+
+# ── tizzone (Brace) e le sue forme ──
+tizzone-aggro-2 =
+tizzone-control-1 =
+tizzone-control-2 =
+tizzone-utility-1 =
+tizzone-utility-2 =
+
+# ── cenerino (Brace) e le sue forme ──
+cenerino-aggro-1 =
+cenerino-aggro-2 =
+cenerino-control-1 =
+cenerino-control-2 =
+cenerino-utility-2 =
+
+# ── muschietto (Germoglio) e le sue forme ──
+muschietto-aggro-1 =
+muschietto-aggro-2 =
+selvarbo =
+muschietto-utility-1 =
+muschietto-utility-2 =
+
+# ── felcina (Germoglio) e le sue forme ──
+felcina-aggro-1 = Viren
+felcina-aggro-2 = Viren
+felcina-control-1 = Viren
+felcina-control-2 = Viren
+felcina-utility-2 = Viren
+
+# ── ghiandino (Germoglio) e le sue forme ──
+ghiandino-aggro-1 =
+ghiandino-aggro-2 =
+ghiandino-control-2 =
+ghiandino-utility-1 =
+ghiandino-utility-2 =
+
+# ── grevo (Pietra) e le sue forme ──
+grevo-aggro-1 =
+grevo-aggro-2 =
+grevo-control-2 =
+grevo-utility-1 =
+grevo-utility-2 =
+
+# ── basaltino (Pietra) e le sue forme ──
+basaltino-aggro-1 =
+basaltino-aggro-2 =
+basaltino-control-1 =
+basaltino-control-2 =
+basaltino-utility-2 =
+
+# ── ciottolo (Pietra) e le sue forme ──
+ciottolo-aggro-2 =
+ciottolo-control-1 =
+ciottolo-control-2 =
+ciottolo-utility-1 =
+ciottolo-utility-2 =
+
+# ── scattino (Tuono) e le sue forme ──
+scattino-aggro-2 =
+scattino-control-1 =
+scattino-control-2 =
+scattino-utility-1 =
+scattino-utility-2 =
+
+# ── volticchio (Tuono) e le sue forme ──
+volticchio-aggro-1 =
+volticchio-aggro-2 =
+volticchio-control-1 =
+volticchio-control-2 =
+volticchio-utility-2 =
+
+# ── nembino (Tuono) e le sue forme ──
+nembino-aggro-1 =
+nembino-aggro-2 =
+nembino-control-2 =
+nembino-utility-1 =
+nembino-utility-2 =
+
+# ── ondina (Marea) e le sue forme ──
+marosone =
+ondina-control-1 = 
+ondina-control-2 = 
+ondina-utility-1 = 
+ondina-utility-2 = 
+
+# ── corallina (Marea) e le sue forme ──
+corallina-aggro-1 =
+corallina-aggro-2 =
+corallina-control-2 =
+corallina-utility-1 =
+corallina-utility-2 =
+
+# ── medusella (Marea) e le sue forme ──
+medusella-aggro-1 = Neris
+medusella-aggro-2 = Neris
+medusella-control-1 = Neris
+medusella-control-2 = Neris
+medusella-utility-2 = Neris
+
+# ── fosco (Ombra) e le sue forme ──
+fosco-aggro-2 =
+fosco-control-1 =
+fosco-control-2 =
+fosco-utility-1 =
+fosco-utility-2 =
+
+# ── nebbiolo (Ombra) e le sue forme ──
+nebbiolo-aggro-1 =
+nebbiolo-aggro-2 =
+nebbiolo-control-1 =
+nebbiolo-control-2 =
+nebbiolo-utility-2 =
+
+# ── penombra (Ombra) e le sue forme ──
+penombra-aggro-1 =
+penombra-aggro-2 =
+penombra-control-2 =
+penombra-utility-1 =
+penombra-utility-2 =
 
 # ── Aiuti ──
 taccuino =
-borraccia =
-erbe =
-fischietto =
 bussola =
+fischietto =
+erbe =
+borraccia =
 rete =
+lente =
+ancora =
+amuleto =
+fionda =
 ricordo =
-fonte =
 sabbia =
 vento-nuovo =
+scudo =
+seme =
+tamburo =
+zaino =
+nebbia =
+fonte =
 esca =

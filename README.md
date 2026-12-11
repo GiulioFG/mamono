@@ -36,6 +36,21 @@ l'indirizzo non apre niente.
 - **Nella pausa del duello** ci sono «Vinci subito» e «Perdi subito», con la fine vera (premi,
   buste, perle della Scalata). Solo quando tocca a te scegliere.
 
+## Pubblicazione
+
+Il gioco è online su **https://giuliofg.github.io/mamono/** (repo pubblico `GiulioFG/mamono`). A
+ogni push su `main`, GitHub Actions (`.github/workflows/pages.yml`, come per il cubo di Rubik) fa
+`npm ci`, `npm test` e `npm run build`, e pubblica `dist/` su GitHub Pages: se un test fallisce, il
+sito resta alla versione di prima.
+
+- **I disegni vanno nel repo come WebP.** Gli originali (PNG, JPG, gli SVG che incorniciano
+  un'immagine) restano sul computer di chi disegna: li esclude `.gitignore`. Un disegno nuovo in
+  `asset/carte/` → `npm run webp` (fa il `.webp` accanto, qualità 82; rifà quelli più vecchi
+  dell'originale) → si committa il `.webp`. Se ci sono tutti e due, il gioco usa il WebP
+  (`PRECEDENZA` in `src/asset/catalogo.ts`). Le 35 carte di oggi: 108 MB di PNG, 13,5 MB di WebP.
+- La **modalità sviluppatore** sul sito non c'è: esiste solo con `npm run dev`.
+- `asset/aiuti/` (immagini di riferimento che il gioco non usa) non si pubblica.
+
 ## L'avventura
 
 ### Il percorso

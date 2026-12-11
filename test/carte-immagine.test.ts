@@ -425,7 +425,7 @@ describe("VALORI.md", () => {
   it("contano solo i file che il gioco usa: niente cromatica degli aiuti, niente secondo formato, sì al .gif", () => {
     const esito = analizza(["carte/favillo.png", "carte/favillo.webp", "carte/ondina-cromatico.png", "carte/bussola-cromatico.png", "carte/tizzone.gif", "carte/vento-nuovo.png"]);
     const file = fileDelleCarte(esito.usati);
-    expect(file.get("favillo")).toEqual([{ file: "carte/favillo.png", cromatica: false }]);
+    expect(file.get("favillo")).toEqual([{ file: "carte/favillo.webp", cromatica: false }]);
     expect(file.get("ondina")).toEqual([{ file: "carte/ondina-cromatico.png", cromatica: true }]);
     expect(file.get("tizzone")).toEqual([{ file: "carte/tizzone.gif", cromatica: false }]);
     expect(file.get("vento-nuovo")).toEqual([{ file: "carte/vento-nuovo.png", cromatica: false }]);

@@ -1,4 +1,4 @@
-import { CARTELLE, ESTENSIONI, catalogo, idDaPercorso, misuraDi, piuVicino, type Asset } from "./catalogo.ts";
+import { CARTELLE, ESTENSIONI, PRECEDENZA, catalogo, idDaPercorso, misuraDi, piuVicino, type Asset } from "./catalogo.ts";
 import { GARANZIA_CROMATICO, PROBABILITA } from "../avventura/economia.ts";
 import { ID_AIUTI, ID_CARTE, ID_CREATURE_CARTE, cartaCreatura, nomeTipo } from "../carte/carte.ts";
 import { ID_FORME, ID_RISVEGLIATE, RISVEGLIATE, formeDellaLinea, idRisveglio } from "../carte/forme.ts";
@@ -168,7 +168,7 @@ export function analizza(percorsi: string[]): Esito {
       problemi.push({ percorso, perche: "nome ed estensione vanno in minuscolo", prova: `${a.id}.${estensione.toLowerCase()}` });
       continue;
     }
-    const rango = ESTENSIONI[a.formato].indexOf(estensione);
+    const rango = PRECEDENZA[a.formato].indexOf(estensione);
     if (rango < 0) {
       problemi.push({ percorso, perche: `per questa voce vanno bene solo: ${ESTENSIONI[a.formato].map((e) => `.${e}`).join(" ")}` });
       continue;
