@@ -117,7 +117,7 @@ lo ricordo; se ci sono tutte e due e dicono nomi diversi, vale quella con l'id v
 La riga di una forma risvegliata (`tizzone-risveglio =`) può restare vuota: finché lo è, la
 risvegliata si chiama come la sua bestia. Se vuoi darle un nome suo, scrivilo lì.
 
-Nomi scritti: **21** su 41 carte, **28** su 54 forme evolute e **4** su 6 forme risvegliate.
+Nomi scritti: **22** su 41 carte, **28** su 54 forme evolute e **4** su 6 forme risvegliate.
 
 Queste righe vanno bene così, anche se non sono più carte dell'avventura: sono creature della
 Spedizione, che prende il nome da qui. Lasciale come sono: `tizzonante`, `muschione`, `grevone`, `nembone`, `scogliera`, `foscuro`, `selvarbo`, `marosone`.
@@ -180,11 +180,11 @@ ridisegnarci sopra.
 - Un'immagine gratuita non rende gratuito il **personaggio** che raffigura: niente creature,
   personaggi o loghi di altri giochi, anche se il disegno lo è.
 
-## A che punto sei: 47 su 252
+## A che punto sei: 53 su 252
 
 | Cartella | Sostituiti |
 |---|---|
-| Carte (`carte/`) | 47 / 182 |
+| Carte (`carte/`) | 53 / 182 |
 | Ritratti (`ritratti/`) | 0 / 23 |
 | Mappe delle regioni (`regioni/`) | 0 / 4 |
 | Interfaccia (`interfaccia/`) | 0 / 13 |
@@ -386,15 +386,15 @@ Ogni carta è un'immagine intera disegnata da te: illustrazione, nome, costo, PV
 | `carte/amuleto.webp` | amuleto — aiuto | ✅ tua |
 | `carte/fionda.webp` | fionda — aiuto | ✅ tua |
 | `carte/ricordo.webp` | ricordo — aiuto | ✅ tua |
-| `carte/sabbia.png` | sabbia — aiuto | · provvisoria |
-| `carte/vento-nuovo.png` | vento-nuovo — aiuto | · provvisoria |
+| `carte/sabbia.webp` | sabbia — aiuto | ✅ tua |
+| `carte/vento-nuovo.webp` | **Nuovo Vento** · vento-nuovo — aiuto | ✅ tua |
 | `carte/scudo.webp` | scudo — aiuto | ✅ tua |
 | `carte/seme.webp` | seme — aiuto | ✅ tua |
-| `carte/tamburo.png` | tamburo — aiuto | · provvisoria |
-| `carte/zaino.png` | zaino — aiuto | · provvisoria |
-| `carte/nebbia.png` | nebbia — aiuto | · provvisoria |
+| `carte/tamburo.webp` | tamburo — aiuto | ✅ tua |
+| `carte/zaino.webp` | zaino — aiuto | ✅ tua |
+| `carte/nebbia.webp` | nebbia — aiuto | ✅ tua |
 | `carte/fonte.webp` | fonte — aiuto | ✅ tua |
-| `carte/esca.png` | esca — aiuto | · provvisoria |
+| `carte/esca.webp` | esca — aiuto | ✅ tua |
 
 ### Ritratti — `asset/ritratti/`
 

@@ -23,7 +23,7 @@ il nome, il danno e l'effetto. Le carte disegnate prima, col mana dell'attacco, 
 Quando un numero cambia perché lo si tara, qui la carta prende il giorno e l'ora del cambio, e
 se una sua immagine è stata salvata prima finisce nell'elenco «Da ridisegnare» qui sotto.
 
-Carte con un'immagine: **22** su 41. Forme evolute con un'immagine: **21** su 54. Forme risvegliate con un'immagine: **4** su 6.
+Carte con un'immagine: **28** su 41. Forme evolute con un'immagine: **21** su 54. Forme risvegliate con un'immagine: **4** su 6.
 
 ## Da ridisegnare: 0
 
@@ -1207,7 +1207,7 @@ Aiuto · non comune · costo **2**
 <!-- valori ricordo 361dd586 2026-12-06T18:15:40.949Z -->
 <sub>valori cambiati il 2026-12-06 alle 19:15</sub>
 
-### `sabbia` — senza immagine
+### `sabbia`
 
 Aiuto · rara · costo **2**
 
@@ -1216,7 +1216,7 @@ Aiuto · rara · costo **2**
 <!-- valori sabbia fd11650a mai -->
 <sub>valori di partenza</sub>
 
-### `vento-nuovo` — senza immagine
+### `vento-nuovo`
 
 Aiuto · rara · costo **2**
 
@@ -1243,7 +1243,7 @@ Aiuto · non comune · costo **2**
 <!-- valori seme 318b9d0c mai -->
 <sub>valori di partenza</sub>
 
-### `tamburo` — senza immagine
+### `tamburo`
 
 Aiuto · rara · costo **2**
 
@@ -1252,7 +1252,7 @@ Aiuto · rara · costo **2**
 <!-- valori tamburo 56d19c14 mai -->
 <sub>valori di partenza</sub>
 
-### `zaino` — senza immagine
+### `zaino`
 
 Aiuto · rara · costo **2**
 
@@ -1261,7 +1261,7 @@ Aiuto · rara · costo **2**
 <!-- valori zaino 8d31b0e6 mai -->
 <sub>valori di partenza</sub>
 
-### `nebbia` — senza immagine
+### `nebbia`
 
 Aiuto · rara · costo **2**
 
@@ -1279,7 +1279,7 @@ Aiuto · non comune · costo **3**
 <!-- valori fonte adbdd68f 2026-12-06T18:15:40.949Z -->
 <sub>valori cambiati il 2026-12-06 alle 19:15</sub>
 
-### `esca` — senza immagine
+### `esca`
 
 Aiuto · rara · costo **3**
 
