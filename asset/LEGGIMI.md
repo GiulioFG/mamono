@@ -18,15 +18,15 @@ dal codice**, e questa cartella serve a sostituirla, una voce alla volta.
 2. Scrivi sulla carta i numeri di `asset/VALORI.md` (costo, PV, attacco, debolezza…): sono quelli
    che il gioco usa davvero. Quando un numero cambia, quel file ti dice quali carte ridisegnare.
 3. Salvala come `asset/carte/<id>.png` (va bene anche .webp o .jpg). La **cromatica**, solo per
-   le creature, è `asset/carte/<id>-cromatico.png`: finché manca, il gioco ricolora la carta
-   normale e ci mette il riflesso.
+   le creature, è `asset/carte/<id>-cromatico.png` ed è facoltativa: finché manca, la cromatica
+   è la carta normale coi suoi colori, col bordo arcobaleno e il velo olografico.
 
 Anche le **forme evolute** si disegnano così: ogni base ne ha 6, 3 o nessuna secondo il ruolo,
 e in tabella stanno subito dopo di lei (`asset/carte/fiammardo.png`,
 `asset/carte/favillo-control-1.png`). Una forma non
 ha costo né rarità: al loro posto, sulla carta, la via e la fase. Finché manca, si gioca con la
 provvisoria col segno della via. La sua cromatica è facoltativa: se manca e la base è
-cromatica, il gioco ricolora il disegno della forma.
+cromatica, la forma ha il suo disegno col bordo arcobaleno e il velo olografico.
 
 Una **bestia** non ha vie: ha la sua **forma risvegliata**, che si disegna allo stesso modo
 (`asset/carte/tizzone-risveglio.png`) e in tabella sta subito dopo la bestia. È la bestia con
@@ -207,7 +207,7 @@ Nessuno: ogni tuo disegno è stato salvato dopo l'ultimo cambio dei numeri della
 
 ### Carte — `asset/carte/`
 
-Ogni carta è un'immagine intera disegnata da te: illustrazione, nome, costo, PV, attacco. Il gioco la mostra così com'è e ci aggiunge sopra solo quello che cambia nel duello (danni, condizioni, la luce sulle carte che puoi pagare). Finché manca, si gioca con la carta provvisoria: la carta vuota coi numeri. «<id>-cromatico» è la versione cromatica (solo creature): se manca, il gioco ricolora la carta normale e ci mette il riflesso.
+Ogni carta è un'immagine intera disegnata da te: illustrazione, nome, costo, PV, attacco. Il gioco la mostra così com'è e ci aggiunge sopra solo quello che cambia nel duello (danni, condizioni, la luce sulle carte che puoi pagare). Finché manca, si gioca con la carta provvisoria: la carta vuota coi numeri. «<id>-cromatico» è la versione cromatica (solo creature), facoltativa: se manca, la cromatica è la carta normale coi suoi colori, col bordo arcobaleno e il velo olografico.
 
 - **Misura:** 750×1050 (5:7, 63×88 mm a 300 dpi)
 - **Formati:** .png .webp .gif .jpg .jpeg .svg .avif
