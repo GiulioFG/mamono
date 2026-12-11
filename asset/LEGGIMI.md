@@ -17,8 +17,12 @@ dal codice**, e questa cartella serve a sostituirla, una voce alla volta.
    anche dall'Archivio degli Assets.
 2. Scrivi sulla carta i numeri di `asset/VALORI.md` (costo, PV, attacco, debolezza…): sono quelli
    che il gioco usa davvero. Quando un numero cambia, quel file ti dice quali carte ridisegnare.
-3. Salvala come `asset/carte/<id>.png` (va bene anche .webp o .jpg). La **cromatica**, solo per
-   le creature, è `asset/carte/<id>-cromatico.png` ed è facoltativa: finché manca, la cromatica
+3. Salvala in `asset/carte/` col nome che trovi in tabella, in fondo. Se la creatura ha un nome
+   in `nomi.txt`, il file si chiama così, seguito dalla coda del suo id: la base `<Nome>.png`, una
+   forma `<Nome>-control-1.png`, la risvegliata di una bestia `<Nome>-risveglio.png`. Maiuscole e
+   accenti non contano. Finché il nome non c'è si usa l'id (`favillo.png`), che vale sempre. Va
+   bene anche .webp o .jpg. La **cromatica**, solo per le creature, ha `-cromatico` in coda
+   (`<Nome>-cromatico.png`) ed è facoltativa: finché manca, la cromatica
    è la carta normale coi suoi colori, col bordo arcobaleno e il velo olografico.
 
 Anche le **forme evolute** si disegnano così: ogni base ne ha 6, 3 o nessuna secondo il ruolo,
@@ -99,8 +103,12 @@ Una riga per carta e una per forma, evoluta o risvegliata, che partono vuote: `f
 del duello, nell'album e nei mazzi, quindi conviene che sia quello scritto sulla carta. Finché
 una riga è vuota il gioco usa l'identificativo; una forma con l'id nuovo (`favillo-control-1`),
 accanto al segno della via, mostra invece il nome della sua base, perché via e fase le dice il
-segno. Quello **prima** dell'uguale non si tocca: è il nome del file e quello che c'è nei
+segno. Quello **prima** dell'uguale non si tocca: è il nome interno, quello che c'è nei
 salvataggi. Meglio nomi fino a 12 lettere.
+
+Il nome della base dà il nome anche ai **file** dei disegni (vedi «Le carte»). Se lo cambi,
+rinomina anche i suoi file: col nome vecchio il gioco non li trova più, e `npm run asset` ti
+propone quello nuovo.
 
 Le 13 forme che hanno tenuto il nome di prima (`fiammardo`, `macigno`…) si scrivono con
 quello. Se scrivi `ciottolo-aggro-1 =`, la riga vale lo stesso per `macigno` e qui sotto te
@@ -109,7 +117,7 @@ lo ricordo; se ci sono tutte e due e dicono nomi diversi, vale quella con l'id v
 La riga di una forma risvegliata (`tizzone-risveglio =`) può restare vuota: finché lo è, la
 risvegliata si chiama come la sua bestia. Se vuoi darle un nome suo, scrivilo lì.
 
-Nomi scritti: **20** su 41 carte, **26** su 54 forme evolute e **0** su 6 forme risvegliate.
+Nomi scritti: **20** su 41 carte, **26** su 54 forme evolute e **1** su 6 forme risvegliate.
 
 Queste righe vanno bene così, anche se non sono più carte dell'avventura: sono creature della
 Spedizione, che prende il nome da qui. Lasciale come sono: `tizzonante`, `muschione`, `grevone`, `nembone`, `scogliera`, `foscuro`, `selvarbo`, `marosone`.
@@ -118,16 +126,13 @@ Queste righe sono di forme che non ci sono più (vedi «Le forme che restano e q
 spariscono»): il gioco non le usa e il nome scritto lì non va a nessuno. Puoi cancellarle, o
 lasciarle: non danno fastidio. `tizzone-aggro-2`, `tizzone-control-1`, `tizzone-control-2`, `tizzone-utility-1`, `tizzone-utility-2`, `cenerino-aggro-2`, `cenerino-control-2`, `cenerino-utility-2`, `muschietto-aggro-1`, `muschietto-aggro-2`, `muschietto-utility-1`, `muschietto-utility-2`, `ghiandino-aggro-2`, `ghiandino-control-2`, `ghiandino-utility-2`, `grevo-aggro-1`, `grevo-aggro-2`, `grevo-control-2`, `grevo-utility-1`, `grevo-utility-2`, `basaltino-aggro-2`, `basaltino-control-2`, `basaltino-utility-2`, `volticchio-aggro-2`, `volticchio-control-2`, `volticchio-utility-2`, `nembino-aggro-1`, `nembino-aggro-2`, `nembino-control-2`, `nembino-utility-1`, `nembino-utility-2`, `ondina-control-2`, `ondina-utility-2`, `corallina-aggro-1`, `corallina-aggro-2`, `corallina-control-2`, `corallina-utility-1`, `corallina-utility-2`, `fosco-aggro-2`, `fosco-control-1`, `fosco-control-2`, `fosco-utility-1`, `fosco-utility-2`, `nebbiolo-aggro-2`, `nebbiolo-control-2`, `nebbiolo-utility-2`.
 
-### Le righe da aggiungere: 6
+### Le righe da aggiungere: 5
 
 Queste righe in `nomi.txt` non ci sono ancora. Il gioco non scrive nel tuo file: copiale tu,
 dove vuoi (anche tutte in fondo), e scrivi il nome dopo l'uguale quando l'hai deciso. Sono a
 gruppi, ogni creatura con le sue forme; quelle che hai già, anche vuote, qui non compaiono.
 
 ```text
-# ── tizzone (Brace) e la sua forma risvegliata ──
-tizzone-risveglio =
-
 # ── muschietto (Germoglio) e la sua forma risvegliata ──
 muschietto-risveglio =
 
@@ -169,7 +174,9 @@ ridisegnarci sopra.
 
 ### Le regole dei nomi
 
-- Nome ed estensione **in minuscolo**, esattamente come in tabella (`favillo.png`, non `Favillo.PNG`).
+- Col nome della creatura maiuscole e accenti non contano (`Varkhan.png` è il file di Varkhân).
+  Con l'id, nome ed estensione **in minuscolo**, esattamente come in tabella (`favillo.png`,
+  non `Favillo.PNG`). L'estensione va sempre in minuscolo.
 - Un livello solo: `asset/<cartella>/<file>`. Le sottocartelle non vengono lette.
 - Due file per la stessa voce (`favillo.png` e `favillo.webp`)? Il gioco ne usa uno: quello
   con l'estensione che viene prima nell'elenco della cartella. `npm run asset` ti dice quale.
@@ -182,11 +189,11 @@ ridisegnarci sopra.
 - Un'immagine gratuita non rende gratuito il **personaggio** che raffigura: niente creature,
   personaggi o loghi di altri giochi, anche se il disegno lo è.
 
-## A che punto sei: 35 su 252
+## A che punto sei: 37 su 252
 
 | Cartella | Sostituiti |
 |---|---|
-| Carte (`carte/`) | 35 / 182 |
+| Carte (`carte/`) | 37 / 182 |
 | Ritratti (`ritratti/`) | 0 / 23 |
 | Mappe delle regioni (`regioni/`) | 0 / 4 |
 | Interfaccia (`interfaccia/`) | 0 / 13 |
@@ -215,56 +222,56 @@ Ogni carta è un'immagine intera disegnata da te: illustrazione, nome, costo, PV
 
 | File | Cosa | Stato |
 |---|---|---|
-| `carte/favillo.webp` | **Cinerio** · favillo — brace, base | ✅ tua |
-| `carte/favillo-cromatico.png` | **Cinerio** · favillo — cromatica | · provvisoria |
-| `carte/fiammardo.webp` | **Cinerio** · fiammardo — Aggro 1, da favillo | ✅ tua |
-| `carte/fiammardo-cromatico.png` | **Cinerio** · fiammardo — cromatica | · provvisoria |
-| `carte/fiammagno.webp` | **Cinerio** · fiammagno — Aggro 2, da favillo | ✅ tua |
-| `carte/fiammagno-cromatico.png` | **Cinerio** · fiammagno — cromatica | · provvisoria |
-| `carte/favillo-control-1.webp` | **Cinerio** · favillo-control-1 — Control 1, da favillo | ✅ tua |
-| `carte/favillo-control-1-cromatico.png` | **Cinerio** · favillo-control-1 — cromatica | · provvisoria |
-| `carte/favillo-control-2.webp` | **Cinerio** · favillo-control-2 — Control 2, da favillo | ✅ tua |
-| `carte/favillo-control-2-cromatico.png` | **Cinerio** · favillo-control-2 — cromatica | · provvisoria |
-| `carte/favillo-utility-1.webp` | **Cinerio** · favillo-utility-1 — Utility 1, da favillo | ✅ tua |
-| `carte/favillo-utility-1-cromatico.png` | **Cinerio** · favillo-utility-1 — cromatica | · provvisoria |
-| `carte/favillo-utility-2.webp` | **Cinerio** · favillo-utility-2 — Utility 2, da favillo | ✅ tua |
-| `carte/favillo-utility-2-cromatico.png` | **Cinerio** · favillo-utility-2 — cromatica | · provvisoria |
-| `carte/tizzone.png` | **tizzone** · tizzone — brace, base | · provvisoria |
-| `carte/tizzone-cromatico.png` | **tizzone** · tizzone — cromatica | · provvisoria |
-| `carte/tizzone-risveglio.png` | tizzone risvegliata — Risveglio, da tizzone | · provvisoria |
-| `carte/tizzone-risveglio-cromatico.png` | tizzone risvegliata — cromatica | · provvisoria |
+| `carte/Cinerio.webp` | **Cinerio** · favillo — brace, base | ✅ tua |
+| `carte/Cinerio-cromatico.png` | **Cinerio** · favillo — cromatica | · provvisoria |
+| `carte/Cinerio-aggro-1.webp` | **Cinerio** · fiammardo — Aggro 1, da favillo | ✅ tua |
+| `carte/Cinerio-aggro-1-cromatico.png` | **Cinerio** · fiammardo — cromatica | · provvisoria |
+| `carte/Cinerio-aggro-2.webp` | **Cinerio** · fiammagno — Aggro 2, da favillo | ✅ tua |
+| `carte/Cinerio-aggro-2-cromatico.png` | **Cinerio** · fiammagno — cromatica | · provvisoria |
+| `carte/Cinerio-control-1.webp` | **Cinerio** · favillo-control-1 — Control 1, da favillo | ✅ tua |
+| `carte/Cinerio-control-1-cromatico.png` | **Cinerio** · favillo-control-1 — cromatica | · provvisoria |
+| `carte/Cinerio-control-2.webp` | **Cinerio** · favillo-control-2 — Control 2, da favillo | ✅ tua |
+| `carte/Cinerio-control-2-cromatico.png` | **Cinerio** · favillo-control-2 — cromatica | · provvisoria |
+| `carte/Cinerio-utility-1.webp` | **Cinerio** · favillo-utility-1 — Utility 1, da favillo | ✅ tua |
+| `carte/Cinerio-utility-1-cromatico.png` | **Cinerio** · favillo-utility-1 — cromatica | · provvisoria |
+| `carte/Cinerio-utility-2.webp` | **Cinerio** · favillo-utility-2 — Utility 2, da favillo | ✅ tua |
+| `carte/Cinerio-utility-2-cromatico.png` | **Cinerio** · favillo-utility-2 — cromatica | · provvisoria |
+| `carte/Varkhan.webp` | **Varkhân** · tizzone — brace, base | ✅ tua |
+| `carte/Varkhan-cromatico.png` | **Varkhân** · tizzone — cromatica | · provvisoria |
+| `carte/Varkhan-risveglio.webp` | **Varkhân** · tizzone risvegliata — Risveglio, da tizzone | ✅ tua |
+| `carte/Varkhan-risveglio-cromatico.png` | **Varkhân** · tizzone risvegliata — cromatica | · provvisoria |
 | `carte/cenerino.png` | **cenerino** · cenerino — brace, base | · provvisoria |
 | `carte/cenerino-cromatico.png` | **cenerino** · cenerino — cromatica | · provvisoria |
 | `carte/cenerino-aggro-1.png` | cenerino-aggro-1 — Aggro 1, da cenerino | · provvisoria |
 | `carte/cenerino-aggro-1-cromatico.png` | cenerino-aggro-1 — cromatica | · provvisoria |
 | `carte/cenerino-control-1.png` | cenerino-control-1 — Control 1, da cenerino | · provvisoria |
 | `carte/cenerino-control-1-cromatico.png` | cenerino-control-1 — cromatica | · provvisoria |
-| `carte/ceneraccio.png` | **Ceneraccio** · ceneraccio — Utility 1, da cenerino | · provvisoria |
-| `carte/ceneraccio-cromatico.png` | **Ceneraccio** · ceneraccio — cromatica | · provvisoria |
+| `carte/cenerino-utility-1.png` | **Ceneraccio** · ceneraccio — Utility 1, da cenerino | · provvisoria |
+| `carte/cenerino-utility-1-cromatico.png` | **Ceneraccio** · ceneraccio — cromatica | · provvisoria |
 | `carte/muschietto.png` | muschietto — germoglio, base | · provvisoria |
 | `carte/muschietto-cromatico.png` | muschietto — cromatica | · provvisoria |
 | `carte/muschietto-risveglio.png` | muschietto risvegliata — Risveglio, da muschietto | · provvisoria |
 | `carte/muschietto-risveglio-cromatico.png` | muschietto risvegliata — cromatica | · provvisoria |
-| `carte/felcina.webp` | **Viren** · felcina — germoglio, base | ✅ tua |
-| `carte/felcina-cromatico.png` | **Viren** · felcina — cromatica | · provvisoria |
-| `carte/felcina-aggro-1.webp` | **Viren** · felcina-aggro-1 — Aggro 1, da felcina | ✅ tua |
-| `carte/felcina-aggro-1-cromatico.png` | **Viren** · felcina-aggro-1 — cromatica | · provvisoria |
-| `carte/felcina-aggro-2.webp` | **Viren** · felcina-aggro-2 — Aggro 2, da felcina | ✅ tua |
-| `carte/felcina-aggro-2-cromatico.png` | **Viren** · felcina-aggro-2 — cromatica | · provvisoria |
-| `carte/felcina-control-1.webp` | **Viren** · felcina-control-1 — Control 1, da felcina | ✅ tua |
-| `carte/felcina-control-1-cromatico.png` | **Viren** · felcina-control-1 — cromatica | · provvisoria |
-| `carte/felcina-control-2.webp` | **Viren** · felcina-control-2 — Control 2, da felcina | ✅ tua |
-| `carte/felcina-control-2-cromatico.png` | **Viren** · felcina-control-2 — cromatica | · provvisoria |
-| `carte/frondosa.webp` | **Viren** · frondosa — Utility 1, da felcina | ✅ tua |
-| `carte/frondosa-cromatico.png` | **Viren** · frondosa — cromatica | · provvisoria |
-| `carte/felcina-utility-2.webp` | **Viren** · felcina-utility-2 — Utility 2, da felcina | ✅ tua |
-| `carte/felcina-utility-2-cromatico.png` | **Viren** · felcina-utility-2 — cromatica | · provvisoria |
+| `carte/Viren.webp` | **Viren** · felcina — germoglio, base | ✅ tua |
+| `carte/Viren-cromatico.png` | **Viren** · felcina — cromatica | · provvisoria |
+| `carte/Viren-aggro-1.webp` | **Viren** · felcina-aggro-1 — Aggro 1, da felcina | ✅ tua |
+| `carte/Viren-aggro-1-cromatico.png` | **Viren** · felcina-aggro-1 — cromatica | · provvisoria |
+| `carte/Viren-aggro-2.webp` | **Viren** · felcina-aggro-2 — Aggro 2, da felcina | ✅ tua |
+| `carte/Viren-aggro-2-cromatico.png` | **Viren** · felcina-aggro-2 — cromatica | · provvisoria |
+| `carte/Viren-control-1.webp` | **Viren** · felcina-control-1 — Control 1, da felcina | ✅ tua |
+| `carte/Viren-control-1-cromatico.png` | **Viren** · felcina-control-1 — cromatica | · provvisoria |
+| `carte/Viren-control-2.webp` | **Viren** · felcina-control-2 — Control 2, da felcina | ✅ tua |
+| `carte/Viren-control-2-cromatico.png` | **Viren** · felcina-control-2 — cromatica | · provvisoria |
+| `carte/Viren-utility-1.webp` | **Viren** · frondosa — Utility 1, da felcina | ✅ tua |
+| `carte/Viren-utility-1-cromatico.png` | **Viren** · frondosa — cromatica | · provvisoria |
+| `carte/Viren-utility-2.webp` | **Viren** · felcina-utility-2 — Utility 2, da felcina | ✅ tua |
+| `carte/Viren-utility-2-cromatico.png` | **Viren** · felcina-utility-2 — cromatica | · provvisoria |
 | `carte/ghiandino.png` | **Ghiandino** · ghiandino — germoglio, base | · provvisoria |
 | `carte/ghiandino-cromatico.png` | **Ghiandino** · ghiandino — cromatica | · provvisoria |
 | `carte/ghiandino-aggro-1.png` | ghiandino-aggro-1 — Aggro 1, da ghiandino | · provvisoria |
 | `carte/ghiandino-aggro-1-cromatico.png` | ghiandino-aggro-1 — cromatica | · provvisoria |
-| `carte/quercione.png` | **Quercione** · quercione — Control 1, da ghiandino | · provvisoria |
-| `carte/quercione-cromatico.png` | **Quercione** · quercione — cromatica | · provvisoria |
+| `carte/Ghiandino-control-1.png` | **Quercione** · quercione — Control 1, da ghiandino | · provvisoria |
+| `carte/Ghiandino-control-1-cromatico.png` | **Quercione** · quercione — cromatica | · provvisoria |
 | `carte/ghiandino-utility-1.png` | ghiandino-utility-1 — Utility 1, da ghiandino | · provvisoria |
 | `carte/ghiandino-utility-1-cromatico.png` | ghiandino-utility-1 — cromatica | · provvisoria |
 | `carte/grevo.png` | **Grevo** · grevo — pietra, base | · provvisoria |
@@ -277,12 +284,12 @@ Ogni carta è un'immagine intera disegnata da te: illustrazione, nome, costo, PV
 | `carte/basaltino-aggro-1-cromatico.png` | basaltino-aggro-1 — cromatica | · provvisoria |
 | `carte/basaltino-control-1.png` | basaltino-control-1 — Control 1, da basaltino | · provvisoria |
 | `carte/basaltino-control-1-cromatico.png` | basaltino-control-1 — cromatica | · provvisoria |
-| `carte/basaltone.png` | **Basaltone** · basaltone — Utility 1, da basaltino | · provvisoria |
-| `carte/basaltone-cromatico.png` | **Basaltone** · basaltone — cromatica | · provvisoria |
+| `carte/Basaltino-utility-1.png` | **Basaltone** · basaltone — Utility 1, da basaltino | · provvisoria |
+| `carte/Basaltino-utility-1-cromatico.png` | **Basaltone** · basaltone — cromatica | · provvisoria |
 | `carte/ciottolo.png` | **Ciottolo** · ciottolo — pietra, base | · provvisoria |
 | `carte/ciottolo-cromatico.png` | **Ciottolo** · ciottolo — cromatica | · provvisoria |
-| `carte/macigno.png` | **Macigno** · macigno — Aggro 1, da ciottolo | · provvisoria |
-| `carte/macigno-cromatico.png` | **Macigno** · macigno — cromatica | · provvisoria |
+| `carte/Ciottolo-aggro-1.png` | **Macigno** · macigno — Aggro 1, da ciottolo | · provvisoria |
+| `carte/Ciottolo-aggro-1-cromatico.png` | **Macigno** · macigno — cromatica | · provvisoria |
 | `carte/ciottolo-aggro-2.png` | ciottolo-aggro-2 — Aggro 2, da ciottolo | · provvisoria |
 | `carte/ciottolo-aggro-2-cromatico.png` | ciottolo-aggro-2 — cromatica | · provvisoria |
 | `carte/ciottolo-control-1.png` | ciottolo-control-1 — Control 1, da ciottolo | · provvisoria |
@@ -295,8 +302,8 @@ Ogni carta è un'immagine intera disegnata da te: illustrazione, nome, costo, PV
 | `carte/ciottolo-utility-2-cromatico.png` | ciottolo-utility-2 — cromatica | · provvisoria |
 | `carte/scattino.png` | **Scattino** · scattino — tuono, base | · provvisoria |
 | `carte/scattino-cromatico.png` | **Scattino** · scattino — cromatica | · provvisoria |
-| `carte/saettone.png` | **Saettone** · saettone — Aggro 1, da scattino | · provvisoria |
-| `carte/saettone-cromatico.png` | **Saettone** · saettone — cromatica | · provvisoria |
+| `carte/Scattino-aggro-1.png` | **Saettone** · saettone — Aggro 1, da scattino | · provvisoria |
+| `carte/Scattino-aggro-1-cromatico.png` | **Saettone** · saettone — cromatica | · provvisoria |
 | `carte/scattino-aggro-2.png` | scattino-aggro-2 — Aggro 2, da scattino | · provvisoria |
 | `carte/scattino-aggro-2-cromatico.png` | scattino-aggro-2 — cromatica | · provvisoria |
 | `carte/scattino-control-1.png` | scattino-control-1 — Control 1, da scattino | · provvisoria |
@@ -313,16 +320,16 @@ Ogni carta è un'immagine intera disegnata da te: illustrazione, nome, costo, PV
 | `carte/volticchio-aggro-1-cromatico.png` | volticchio-aggro-1 — cromatica | · provvisoria |
 | `carte/volticchio-control-1.png` | volticchio-control-1 — Control 1, da volticchio | · provvisoria |
 | `carte/volticchio-control-1-cromatico.png` | volticchio-control-1 — cromatica | · provvisoria |
-| `carte/anellampo.png` | **Anellampo** · anellampo — Utility 1, da volticchio | · provvisoria |
-| `carte/anellampo-cromatico.png` | **Anellampo** · anellampo — cromatica | · provvisoria |
+| `carte/Volticchio-utility-1.png` | **Anellampo** · anellampo — Utility 1, da volticchio | · provvisoria |
+| `carte/Volticchio-utility-1-cromatico.png` | **Anellampo** · anellampo — cromatica | · provvisoria |
 | `carte/nembino.png` | **Nembino** · nembino — tuono, base | · provvisoria |
 | `carte/nembino-cromatico.png` | **Nembino** · nembino — cromatica | · provvisoria |
 | `carte/nembino-risveglio.png` | nembino risvegliata — Risveglio, da nembino | · provvisoria |
 | `carte/nembino-risveglio-cromatico.png` | nembino risvegliata — cromatica | · provvisoria |
 | `carte/ondina.png` | **ondina** · ondina — marea, base | · provvisoria |
 | `carte/ondina-cromatico.png` | **ondina** · ondina — cromatica | · provvisoria |
-| `carte/ondalta.png` | ondalta — Aggro 1, da ondina | · provvisoria |
-| `carte/ondalta-cromatico.png` | ondalta — cromatica | · provvisoria |
+| `carte/ondina-aggro-1.png` | ondalta — Aggro 1, da ondina | · provvisoria |
+| `carte/ondina-aggro-1-cromatico.png` | ondalta — cromatica | · provvisoria |
 | `carte/ondina-control-1.png` | ondina-control-1 — Control 1, da ondina | · provvisoria |
 | `carte/ondina-control-1-cromatico.png` | ondina-control-1 — cromatica | · provvisoria |
 | `carte/ondina-utility-1.png` | ondina-utility-1 — Utility 1, da ondina | · provvisoria |
@@ -331,20 +338,20 @@ Ogni carta è un'immagine intera disegnata da te: illustrazione, nome, costo, PV
 | `carte/corallina-cromatico.png` | **corallina** · corallina — cromatica | · provvisoria |
 | `carte/corallina-risveglio.png` | corallina risvegliata — Risveglio, da corallina | · provvisoria |
 | `carte/corallina-risveglio-cromatico.png` | corallina risvegliata — cromatica | · provvisoria |
-| `carte/medusella.webp` | **Neris** · medusella — marea, base | ✅ tua |
-| `carte/medusella-cromatico.png` | **Neris** · medusella — cromatica | · provvisoria |
-| `carte/medusella-aggro-1.webp` | **Neris** · medusella-aggro-1 — Aggro 1, da medusella | ✅ tua |
-| `carte/medusella-aggro-1-cromatico.png` | **Neris** · medusella-aggro-1 — cromatica | · provvisoria |
-| `carte/medusella-aggro-2.webp` | **Neris** · medusella-aggro-2 — Aggro 2, da medusella | ✅ tua |
-| `carte/medusella-aggro-2-cromatico.png` | **Neris** · medusella-aggro-2 — cromatica | · provvisoria |
-| `carte/medusella-control-1.webp` | **Neris** · medusella-control-1 — Control 1, da medusella | ✅ tua |
-| `carte/medusella-control-1-cromatico.png` | **Neris** · medusella-control-1 — cromatica | · provvisoria |
-| `carte/medusella-control-2.webp` | **Neris** · medusella-control-2 — Control 2, da medusella | ✅ tua |
-| `carte/medusella-control-2-cromatico.png` | **Neris** · medusella-control-2 — cromatica | · provvisoria |
-| `carte/medusalta.webp` | **Neris** · medusalta — Utility 1, da medusella | ✅ tua |
-| `carte/medusalta-cromatico.png` | **Neris** · medusalta — cromatica | · provvisoria |
-| `carte/medusella-utility-2.webp` | **Neris** · medusella-utility-2 — Utility 2, da medusella | ✅ tua |
-| `carte/medusella-utility-2-cromatico.png` | **Neris** · medusella-utility-2 — cromatica | · provvisoria |
+| `carte/Neris.webp` | **Neris** · medusella — marea, base | ✅ tua |
+| `carte/Neris-cromatico.png` | **Neris** · medusella — cromatica | · provvisoria |
+| `carte/Neris-aggro-1.webp` | **Neris** · medusella-aggro-1 — Aggro 1, da medusella | ✅ tua |
+| `carte/Neris-aggro-1-cromatico.png` | **Neris** · medusella-aggro-1 — cromatica | · provvisoria |
+| `carte/Neris-aggro-2.webp` | **Neris** · medusella-aggro-2 — Aggro 2, da medusella | ✅ tua |
+| `carte/Neris-aggro-2-cromatico.png` | **Neris** · medusella-aggro-2 — cromatica | · provvisoria |
+| `carte/Neris-control-1.webp` | **Neris** · medusella-control-1 — Control 1, da medusella | ✅ tua |
+| `carte/Neris-control-1-cromatico.png` | **Neris** · medusella-control-1 — cromatica | · provvisoria |
+| `carte/Neris-control-2.webp` | **Neris** · medusella-control-2 — Control 2, da medusella | ✅ tua |
+| `carte/Neris-control-2-cromatico.png` | **Neris** · medusella-control-2 — cromatica | · provvisoria |
+| `carte/Neris-utility-1.webp` | **Neris** · medusalta — Utility 1, da medusella | ✅ tua |
+| `carte/Neris-utility-1-cromatico.png` | **Neris** · medusalta — cromatica | · provvisoria |
+| `carte/Neris-utility-2.webp` | **Neris** · medusella-utility-2 — Utility 2, da medusella | ✅ tua |
+| `carte/Neris-utility-2-cromatico.png` | **Neris** · medusella-utility-2 — cromatica | · provvisoria |
 | `carte/fosco.png` | **Fosco** · fosco — ombra, base | · provvisoria |
 | `carte/fosco-cromatico.png` | **Fosco** · fosco — cromatica | · provvisoria |
 | `carte/fosco-risveglio.png` | fosco risvegliata — Risveglio, da fosco | · provvisoria |
@@ -355,16 +362,16 @@ Ogni carta è un'immagine intera disegnata da te: illustrazione, nome, costo, PV
 | `carte/nebbiolo-aggro-1-cromatico.png` | nebbiolo-aggro-1 — cromatica | · provvisoria |
 | `carte/nebbiolo-control-1.png` | nebbiolo-control-1 — Control 1, da nebbiolo | · provvisoria |
 | `carte/nebbiolo-control-1-cromatico.png` | nebbiolo-control-1 — cromatica | · provvisoria |
-| `carte/caligine.png` | **Caligine** · caligine — Utility 1, da nebbiolo | · provvisoria |
-| `carte/caligine-cromatico.png` | **Caligine** · caligine — cromatica | · provvisoria |
+| `carte/Nebbiolo-utility-1.png` | **Caligine** · caligine — Utility 1, da nebbiolo | · provvisoria |
+| `carte/Nebbiolo-utility-1-cromatico.png` | **Caligine** · caligine — cromatica | · provvisoria |
 | `carte/penombra.png` | **Penombra** · penombra — ombra, base | · provvisoria |
 | `carte/penombra-cromatico.png` | **Penombra** · penombra — cromatica | · provvisoria |
 | `carte/penombra-aggro-1.png` | penombra-aggro-1 — Aggro 1, da penombra | · provvisoria |
 | `carte/penombra-aggro-1-cromatico.png` | penombra-aggro-1 — cromatica | · provvisoria |
 | `carte/penombra-aggro-2.png` | penombra-aggro-2 — Aggro 2, da penombra | · provvisoria |
 | `carte/penombra-aggro-2-cromatico.png` | penombra-aggro-2 — cromatica | · provvisoria |
-| `carte/tenebrone.png` | **Tenebrone** · tenebrone — Control 1, da penombra | · provvisoria |
-| `carte/tenebrone-cromatico.png` | **Tenebrone** · tenebrone — cromatica | · provvisoria |
+| `carte/Penombra-control-1.png` | **Tenebrone** · tenebrone — Control 1, da penombra | · provvisoria |
+| `carte/Penombra-control-1-cromatico.png` | **Tenebrone** · tenebrone — cromatica | · provvisoria |
 | `carte/penombra-control-2.png` | penombra-control-2 — Control 2, da penombra | · provvisoria |
 | `carte/penombra-control-2-cromatico.png` | penombra-control-2 — cromatica | · provvisoria |
 | `carte/penombra-utility-1.png` | penombra-utility-1 — Utility 1, da penombra | · provvisoria |

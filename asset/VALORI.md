@@ -23,7 +23,7 @@ il nome, il danno e l'effetto. Le carte disegnate prima, col mana dell'attacco, 
 Quando un numero cambia perché lo si tara, qui la carta prende il giorno e l'ora del cambio, e
 se una sua immagine è stata salvata prima finisce nell'elenco «Da ridisegnare» qui sotto.
 
-Carte con un'immagine: **17** su 41. Forme evolute con un'immagine: **18** su 54. Forme risvegliate con un'immagine: **0** su 6.
+Carte con un'immagine: **18** su 41. Forme evolute con un'immagine: **18** su 54. Forme risvegliate con un'immagine: **1** su 6.
 
 ## Da ridisegnare: 0
 
@@ -122,7 +122,7 @@ Debolezza: Ombra (×2) · Resistenza: nessuna
 <!-- valori favillo-utility-2 f3539589 2026-12-08T13:29:57.416Z -->
 <sub>valori cambiati il 2026-12-08 alle 14:29</sub>
 
-### `tizzone` — senza immagine
+### `tizzone`
 
 Base · Brace · comune · costo **3** · PV **120** · ritirata 1
 
@@ -135,7 +135,7 @@ Debolezza: Ombra (×2) · Resistenza: nessuna
 <!-- valori tizzone 705a9682 2026-12-08T15:00:52.826Z -->
 <sub>valori cambiati il 2026-12-08 alle 16:00</sub>
 
-#### `tizzone-risveglio` — senza immagine
+#### `tizzone-risveglio`
 
 Forma risvegliata · Brace · **Risveglio, da tizzone** · PV **190** · ritirata 1
 
