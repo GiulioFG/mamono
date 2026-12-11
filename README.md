@@ -68,6 +68,14 @@ tutorial, niente dialoghi, niente da percorrere a piedi: dal titolo al primo due
   col **Risveglio** la sua forma risvegliata, sotto la base. Ognuna col costo per arrivarci (la
   risvegliata anche col turno da cui si fa), e la scelta della cromatica; anche per una base solo
   vista.
+- **Cosa fa una carta, senza averla in mano.** Una carta col disegno non ha testo del gioco: le
+  sue **regole** (costo, PV, attacco con l'effetto, abilità, debolezza e ritirata; per un aiuto
+  quello che fa) stanno ACCANTO, in un riquadro nel colore del tipo. Col mouse basta fermarsi su
+  una carta (album, mazzi, duello, anche le creature dell'avversario in campo) e compare in grande
+  con le regole; col dito si tocca: la carta in grande nell'album e nell'editor, il dettaglio o il
+  menu della mano nel duello. Nell'editor toccare una carta la apre con «Metti nel mazzo» (o
+  «Togli dal mazzo»); il «+» sulla tessera la mette subito. Le cornici della **Maestria** (bronzo,
+  argento, oro, solo nell'album) sono un anello di metallo attorno alla carta.
 - La **Bottega** dice per ogni busta cosa c'è dentro (contato dalle liste della busta) e quante di
   quelle carte ti mancano. Le **sfide del giorno** hanno due regole sulle vie («niente fase 2» e
   «solo nella via X», con almeno un'evoluzione: il Risveglio non ha una via e non conta); fra gli
@@ -377,6 +385,7 @@ test/
   asset.test.ts         catalogo, controllo della cartella, nomi.txt
   asset-risveglio.test.ts  le risvegliate e le forme sparite negli asset, nel LEGGIMI e nei personaggi
   carte-immagine.test.ts  carta immagine e provvisoria, la cromatica, il ritaglio, VALORI.md
+  regole-carta.test.ts  le regole accanto alla carta col disegno, l'anteprima sotto il mouse
   grafica.test.ts       durata delle animazioni del duello, carta che si inclina, carte pronte prima del
                         tavolo, forme pronte prima dell'evoluzione
   audio.test.ts         le partiture delle musiche

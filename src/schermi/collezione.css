@@ -94,7 +94,53 @@
   flex-direction: column;
   gap: 14px;
   align-items: center;
+  /* `safe`: se la carta e le sue regole non ci stanno (un telefono in orizzontale) il velo scorre
+     dall'inizio, invece di tagliare la testa della carta fuori dallo schermo. */
+  justify-content: safe center;
+  overflow-y: auto;
+}
+/* La carta e, se ha il disegno, le sue regole (`htmlRegole`): affiancate, e una sotto l'altra sul
+   telefono. Col punto di rottura e non con `flex-wrap`: dentro il velo, che è una colonna
+   centrata, la larghezza della riga la stimava il browser, e sopra il foglio delle forme andava a
+   capo anche a 1280 px. */
+.col-carta-scena {
+  display: flex;
+  align-items: center;
   justify-content: center;
+  gap: 18px;
+  max-width: 100%;
+}
+@media (max-width: 719px) {
+  .col-carta-scena {
+    flex-direction: column;
+  }
+}
+.regole.col-carta-regole {
+  flex: none;
+  width: min(21rem, calc(100vw - 32px));
+  animation: col-carta-regole 0.22s ease-out both;
+}
+@keyframes col-carta-regole {
+  from {
+    opacity: 0;
+    translate: -10px 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .col-carta-regole {
+    animation: none;
+  }
+}
+/* Con le regole accanto la carta lascia loro lo spazio: sul telefono stanno sotto, e la carta a
+   330 px le spingerebbe fuori dallo schermo. */
+.col-carta-scena:has(.col-carta-regole) .col-carta-grande .carta {
+  --w: min(86vw, 300px, calc((100dvh - 150px) / 1.4));
+}
+/* Col velo davanti: vince anche sulla misura di quando sotto c'è la scelta dell'aspetto. */
+@media (max-width: 719px) {
+  .col-velo-carta .col-carta-scena:has(.col-carta-regole) .col-carta-grande .carta {
+    --w: min(62vw, 230px);
+  }
 }
 .col-carta-grande .carta {
   --w: min(86vw, 330px, calc((100dvh - 150px) / 1.4));
@@ -1143,7 +1189,7 @@
   align-items: center;
   gap: 4px;
 }
-.editor-aggiungi {
+.editor-carta {
   position: relative;
   border: 0;
   background: none;
@@ -1151,24 +1197,24 @@
   border-radius: 0.6em;
 }
 /* `translate` e `scale`, non `transform`: quello è dell'inclinazione (gioco.css). */
-.editor-aggiungi .carta {
+.editor-carta .carta {
   --w: 108px;
   transition:
     translate 0.08s,
     scale 0.08s,
     transform 0.18s ease-out;
 }
-.editor-aggiungi:hover .carta {
+.editor-carta:hover .carta {
   translate: 0 -2px;
 }
 /* La `transition` qui sopra vince su quella di `.carta.inclinata` (gioco.css): serve ridirlo. */
-.editor-aggiungi .carta.inclinata {
+.editor-carta .carta.inclinata {
   transition-duration: 0.08s, 0.08s, 0.06s;
 }
-.editor-aggiungi:active .carta {
+.editor-carta:active .carta {
   scale: 0.95;
 }
-.editor-tessera.esaurita .editor-aggiungi .carta {
+.editor-tessera.esaurita .editor-carta .carta {
   opacity: 0.42;
   filter: grayscale(0.7);
 }
@@ -1202,22 +1248,36 @@
   font-size: 0.72rem;
   color: var(--carta-2);
 }
-.editor-vedi {
-  width: 22px;
-  height: 22px;
+/* Il «+» mette la carta nel mazzo senza aprirla. Piccolo a vedersi, ma si prende su 40 px: un
+   `::before` trasparente allarga la zona del tocco senza spostare niente intorno. */
+.editor-piu {
+  position: relative;
+  width: 26px;
+  height: 26px;
   border-radius: 50%;
   border: 2px solid var(--carta-3);
   background: var(--notte-3);
   color: var(--carta);
   font-weight: 800;
-  font-size: 0.74rem;
-  font-style: italic;
+  font-size: 1rem;
+  line-height: 1;
   padding: 0;
   display: grid;
   place-items: center;
+  cursor: pointer;
+  touch-action: manipulation;
 }
-.editor-vedi:hover {
+.editor-piu::before {
+  content: "";
+  position: absolute;
+  inset: -7px;
+}
+.editor-piu:hover {
   border-color: var(--oro);
+  color: var(--oro);
+}
+.editor-tessera.esaurita .editor-piu {
+  opacity: 0.4;
 }
 .editor-gruppo h3 {
   margin: 14px 0 6px;
@@ -1411,7 +1471,7 @@
   .editor-griglia {
     grid-template-columns: repeat(auto-fill, minmax(102px, 1fr));
   }
-  .editor-aggiungi .carta {
+  .editor-carta .carta {
     --w: 100px;
   }
   .editor-esci span {
@@ -1537,17 +1597,74 @@
    barretta sotto, e nel foglio delle forme il riquadro con premi e punti. Solo CSS: le cornici e
    il dorso disegnati arriveranno con gli asset. */
 
+/* L'anello di metallo: un `::before` largo quanto la carta più `--anello` per lato, con un
+   gradiente conico (le luci del metallo che girano attorno) e una maschera che ne lascia solo il
+   bordo. In proporzione alla carta (`--w`), così è lo stesso a 100 px e in grande. Fuori un filo
+   scuro, sennò sull'oro e sull'argento chiari il bordo della carta non si vedeva più. L'oro fa
+   girare le sue luci piano; con «riduci movimento» stanno ferme. `--giro` è registrata perché il
+   browser sappia che è un angolo e la faccia scorrere invece di saltare. */
+@property --giro {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 210deg;
+}
+.album-carta--bronzo .carta,
+.album-carta--argento .carta,
+.album-carta--oro .carta {
+  --anello: calc(var(--w) * 0.045);
+  --carta-ombra: 0 0 0 calc(var(--anello) + 1px) rgba(8, 10, 18, 0.85), 0 0.3em 0.5em var(--anello) rgba(0, 0, 0, 0.45);
+}
+.album-carta--bronzo .carta::before,
+.album-carta--argento .carta::before,
+.album-carta--oro .carta::before {
+  content: "";
+  position: absolute;
+  inset: calc(var(--anello) * -1);
+  padding: var(--anello);
+  border-radius: calc(var(--w) * 40 / 750 + var(--anello));
+  background: conic-gradient(from var(--giro), var(--m1), var(--m2), var(--m3), var(--m4), var(--m1), var(--m2), var(--m3), var(--m4), var(--m1));
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+}
+/* La provvisoria ha gli angoli suoi (`--carta-angoli`), più tondi di quelli della carta col disegno. */
+:is(.album-carta--bronzo, .album-carta--argento, .album-carta--oro) .carta.carta--provvisoria::before {
+  border-radius: calc(var(--carta-angoli) + var(--anello));
+}
 .album-carta--bronzo .carta {
-  --maestria-metallo: #b87333;
-  --carta-ombra: 0 0 0 3px #b87333, 0 0.25em 0 3px rgba(0, 0, 0, 0.45);
+  --m1: #5e3315;
+  --m2: #d9965a;
+  --m3: #8c5328;
+  --m4: #f2c08c;
 }
 .album-carta--argento .carta {
-  --maestria-metallo: #c9d3df;
-  --carta-ombra: 0 0 0 3px #c9d3df, 0 0.25em 0 3px rgba(0, 0, 0, 0.45);
+  --m1: #66717d;
+  --m2: #f4f7fa;
+  --m3: #98a3af;
+  --m4: #ffffff;
 }
 .album-carta--oro .carta {
-  --maestria-metallo: var(--oro);
-  --carta-ombra: 0 0 0 3px var(--oro), 0 0 14px 5px rgba(232, 200, 74, 0.55);
+  --m1: #7a5310;
+  --m2: #ffe08a;
+  --m3: #b8892c;
+  --m4: #fff4c4;
+  --carta-ombra: 0 0 0 calc(var(--anello) + 1px) rgba(8, 10, 18, 0.85), 0 0 calc(var(--w) * 0.16) calc(var(--anello) * 1.2) rgba(255, 200, 70, 0.45);
+}
+.album-carta--oro .carta::before {
+  animation: maestria-oro 6s linear infinite;
+}
+@keyframes maestria-oro {
+  to {
+    --giro: 570deg;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .album-carta--oro .carta::before {
+    animation: none;
+  }
 }
 .album-maestria {
   display: grid;

@@ -1415,6 +1415,28 @@
   padding: 8px 12px;
   font-size: 0.8rem;
 }
+/* Le regole della carta col disegno e, sotto, i segni della Scalata (`dettaglioCarta`). */
+.du-dettaglio-lato {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(88vw, 320px);
+}
+.du-dettaglio-lato .du-dettaglio-stato,
+.du-dettaglio-regole {
+  width: 100%;
+}
+.du-dettaglio-attacco {
+  width: 100%;
+  margin: 6px 0;
+}
+/* Nel foglio della mano: cosa fa la carta, sopra le voci, quando l'anteprima è col disegno. */
+.du-foglio-regole {
+  margin: -2px 0 10px;
+}
+.du-foglio-regole .regole {
+  width: 100%;
+}
 .du-dettaglio-stato p {
   margin: 3px 0;
 }

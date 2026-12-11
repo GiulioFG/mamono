@@ -4,7 +4,7 @@ import { cartaCreatura, eBase as eCartaBase, nomeAbilita } from "../carte/carte.
 import { NOMI_VIA, VIE_IN_ORDINE, costoEvoluzione, eRisvegliata, evoluzioniDi, forma as formaDi, idForma } from "../carte/forme.ts";
 import { RISVEGLIO_DAL_TURNO } from "../carte/numeri.ts";
 import { esc, html } from "./app.ts";
-import { COSA_FA_LA_VIA, htmlCarta, htmlMana, htmlSegnoRisveglio, htmlTesseraForma } from "./carta-vista.ts";
+import { COSA_FA_LA_VIA, cartaDisegnata, htmlCarta, htmlMana, htmlRegole, htmlSegnoRisveglio, htmlTesseraForma } from "./carta-vista.ts";
 import { ascolta, type Tasto } from "./input.ts";
 import { menu } from "./menu.ts";
 import "./collezione.css";
@@ -90,9 +90,26 @@ export interface SceltaAspetto {
   scegli: (a: Aspetto) => void;
 }
 
+/** Il pulsante principale della carta in grande: lo fa e chiude (vedi `OpzioniCartaGrande`). */
+export interface AzioneCarta {
+  testo: string;
+  fai: () => void;
+}
+
+export interface OpzioniCartaGrande {
+  /** Una base mostra anche «Le sue forme» (vedi `cartaGrande`). */
+  forme?: { tua: boolean };
+  /** Il pulsante principale, che anche A preme: nell'editor dei mazzi «Metti nel mazzo». */
+  azione?: AzioneCarta;
+}
+
 /**
  * La carta in grande, sopra tutto. `nota` è una riga sotto la carta (HTML). Si chiude con A, B,
  * Esc o toccando fuori.
+ *
+ * Una carta col disegno ha accanto le sue REGOLE (`htmlRegole`): il disegno non ha testo del
+ * gioco, e senza si vedeva una bella figura senza sapere cosa fa. Sui telefoni stanno sotto la
+ * carta, che si rimpicciolisce, e il velo scorre.
  *
  * Con `aspetti` (e almeno due da scegliere) sotto la carta c'è una fila di pulsanti, uno per
  * aspetto: toccarne uno lo SCEGLIE subito, senza conferma, perché è una cosa che si vede e si
@@ -101,10 +118,15 @@ export interface SceltaAspetto {
  * Con `forme` e una base c'è anche «Le sue forme», che apre `formeDellaBase` sopra la carta (e
  * chiudendolo si torna qui); A lo apre, B ed Esc chiudono. Lo usa l'editor dei mazzi: lì la
  * carta grande è il modo di guardare una carta, e le forme sono metà di quello che una base vale.
+ *
+ * Con `azione` il primo pulsante è quello, e A preme lui (le forme restano un tocco): toccare una
+ * carta nell'editor la fa vedere, e «Metti nel mazzo» la mette. Si chiude PRIMA di farla, così
+ * l'avviso di quello che succede (il mazzo pieno, la carta già dentro) compare sull'editor.
  */
-export function cartaGrande(id: string, nota = "", aspetti?: SceltaAspetto, forme?: { tua: boolean }): Promise<void> {
+export function cartaGrande(id: string, nota = "", aspetti?: SceltaAspetto, o: OpzioniCartaGrande = {}): Promise<void> {
   return new Promise((risolvi) => {
-    const conForme = forme && eCartaBase(id) ? forme : null;
+    const conForme = o.forme && eCartaBase(id) ? o.forme : null;
+    const azione = o.azione ?? null;
     const scelte = aspetti && aspetti.posseduti.length > 1 ? aspetti : null;
     let attuale = scelte ? Math.max(0, scelte.posseduti.findIndex((x) => chiaveAspetto(x) === chiaveAspetto(scelte.scelto))) : -1;
     const fila = scelte
@@ -116,13 +138,18 @@ export function cartaGrande(id: string, nota = "", aspetti?: SceltaAspetto, form
           .join("")}</div>
         <p class="col-aspetti-nota">Nei mazzi e nei duelli questa carta si mostra così.</p>`
       : "";
+    // La carta e, se ha il disegno, le sue regole: si ridisegnano insieme quando cambia l'aspetto,
+    // perché una cromatica può avere un file suo anche dove la carta normale è la provvisoria.
+    const scena = (a: Aspetto | undefined) =>
+      `<div class="col-carta-grande">${htmlCarta(id, a ? { aspetto: a } : {})}</div>${cartaDisegnata(id, a) ? htmlRegole(id, { classe: "riquadro col-carta-regole" }) : ""}`;
     const velo = html(
       `<div class="col-velo col-velo-carta" role="dialog" aria-modal="true" aria-label="Carta">
-        <div class="col-carta-grande">${htmlCarta(id, scelte ? { aspetto: scelte.posseduti[attuale] } : {})}</div>
+        <div class="col-carta-scena">${scena(scelte ? scelte.posseduti[attuale] : undefined)}</div>
         ${nota ? `<p class="col-carta-nota">${nota}</p>` : ""}
         ${fila}
         <div class="col-carta-voci">
-          ${conForme ? `<button type="button" class="bottone piccolo primario col-carta-forme">Le sue forme</button>` : ""}
+          ${azione ? `<button type="button" class="bottone piccolo primario col-carta-azione">${esc(azione.testo)}</button>` : ""}
+          ${conForme ? `<button type="button" class="bottone piccolo${azione ? "" : " primario"} col-carta-forme">Le sue forme</button>` : ""}
           <button type="button" class="bottone piccolo col-carta-chiudi">Chiudi</button>
         </div>
       </div>`,
@@ -133,7 +160,7 @@ export function cartaGrande(id: string, nota = "", aspetti?: SceltaAspetto, form
       attuale = i;
       const a = scelte.posseduti[i];
       scelte.scegli(a);
-      velo.querySelector(".col-carta-grande")!.innerHTML = htmlCarta(id, { aspetto: a });
+      velo.querySelector(".col-carta-scena")!.innerHTML = scena(a);
       velo.querySelectorAll<HTMLElement>(".col-aspetto").forEach((b, k) => b.setAttribute("aria-pressed", String(k === i)));
       suona(a.cromatico ? "carta-rara" : "cursore");
     };
@@ -152,8 +179,14 @@ export function cartaGrande(id: string, nota = "", aspetti?: SceltaAspetto, form
       suona("conferma");
       void formeDellaBase(id, { tua: conForme.tua });
     };
+    const fai = () => {
+      fine();
+      azione?.fai();
+    };
     const smetti = ascolta((t, ripetuto) => {
-      if (t === "a" && conForme) {
+      if (t === "a" && azione) {
+        if (!ripetuto) fai();
+      } else if (t === "a" && conForme) {
         if (!ripetuto) vediForme();
       } else if (t === "a" || t === "b" || t === "start") fine();
       else if (scelte && (t === "sinistra" || t === "destra")) {
@@ -165,6 +198,7 @@ export function cartaGrande(id: string, nota = "", aspetti?: SceltaAspetto, form
       const t = e.target as HTMLElement;
       const chip = t.closest<HTMLElement>(".col-aspetto");
       if (chip) scegli(Number(chip.dataset.i));
+      else if (t.closest(".col-carta-azione")) fai();
       else if (t.closest(".col-carta-forme")) vediForme();
       else if (t === velo || t.closest(".col-carta-chiudi")) fine();
     });

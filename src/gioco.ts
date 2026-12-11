@@ -6,6 +6,7 @@ import * as bottega from "./schermi/bottega.ts";
 import * as buste from "./schermi/buste.ts";
 import * as duello from "./schermi/duello.ts";
 import * as finale from "./schermi/finale.ts";
+import { installaAnteprima } from "./schermi/anteprima.ts";
 import { installaInclinazione } from "./schermi/inclina.ts";
 import * as mazzi from "./schermi/mazzi.ts";
 import * as obiettivi from "./schermi/obiettivi.ts";
@@ -43,5 +44,6 @@ export async function avviaGioco(el: HTMLElement): Promise<void> {
   for (const m of MODULI) for (const [nome, s] of Object.entries(m.SCHERMATE)) registra(nome, s);
   void caricaCarattere();
   installaInclinazione();
+  installaAnteprima();
   avvia(el, "titolo");
 }

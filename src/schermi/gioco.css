@@ -809,6 +809,168 @@ canvas.pixel {
   font-size: 0.95em;
 }
 
+/*
+ * LE REGOLE ACCANTO ALLA CARTA (`htmlRegole` in `carta-vista.ts`): la carta col disegno non ha
+ * testo del gioco, e quello che fa si legge qui. La testa ha il colore del tipo (il beige per gli
+ * aiuti), così si lega alla carta che le sta accanto; il fondo lo dà chi la usa (`riquadro`, o il
+ * riquadro in cui sta). Attacco e piede hanno il markup della provvisoria, che misura tutto in em
+ * sulla larghezza della carta: qui le misure tornano in rem, perché il pannello si legge da solo.
+ */
+.regole {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(100%, 21rem);
+  text-align: left;
+  font-size: 0.9rem;
+  line-height: 1.4;
+}
+.regole-testa {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--tipo) 42%, var(--carta));
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--tipo) 55%, var(--inchiostro));
+  font-size: 1rem;
+}
+.regole-nome {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 900;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+.regole-pv {
+  font-size: 1.05rem;
+  font-weight: 900;
+  color: #7a1f1f;
+  white-space: nowrap;
+}
+.regole-pv small {
+  margin-right: 0.2em;
+  font-size: 0.65em;
+}
+.regole-rarita {
+  font-size: 0.78rem;
+  font-weight: 700;
+  white-space: nowrap;
+  color: var(--inchiostro-2);
+}
+.regole-rarita.rarita-rara {
+  color: var(--oro-scuro);
+}
+.regole-sotto {
+  margin: -2px 0 0;
+  font-size: 0.8rem;
+  font-style: italic;
+  color: var(--inchiostro-2);
+}
+.regole .carta-attacchi {
+  margin: 0;
+  gap: 8px;
+}
+.regole .attacco {
+  padding: 6px 8px;
+  border-left: 4px solid var(--tipo);
+  border-radius: 0 4px 4px 0;
+  background: rgba(255, 255, 255, 0.5);
+}
+.regole .attacco--abilita {
+  border-left-color: var(--risveglio);
+  background: color-mix(in srgb, var(--risveglio) 22%, transparent);
+}
+.regole .attacco-nome {
+  font-size: 1rem;
+}
+.regole .attacco-danno {
+  font-size: 1.3rem;
+}
+.regole .attacco-testo,
+.regole .attacco--abilita .attacco-testo {
+  margin: 3px 0 0;
+  font-size: 0.88rem;
+  line-height: 1.4;
+  color: var(--inchiostro);
+}
+.regole .carta-testo {
+  margin: 0;
+  font-size: 0.95rem;
+  line-height: 1.45;
+}
+.regole .carta-piede {
+  gap: 10px;
+  padding-top: 8px;
+  border-top: 2px solid var(--carta-3);
+  font-size: 0.85rem;
+}
+.regole .carta-piede small {
+  font-size: 0.72rem;
+}
+
+/*
+ * L'ANTEPRIMA SOTTO IL MOUSE (`anteprima.ts`): la carta in grande e, se è col disegno, le sue
+ * regole accanto. Sopra tutto e trasparente ai tocchi: si guarda e basta. La carta è larga
+ * `CARTA_ANTEPRIMA` (260 px), meno se la finestra è bassa; in una finestra stretta le regole vanno
+ * sotto la carta. Entra in fretta (160 ms) e sparisce di colpo: deve stare dietro al mouse.
+ */
+.anteprima-carta {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 90;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  pointer-events: none;
+  animation: anteprima-entra 0.16s ease-out;
+}
+.anteprima-carta--ferma {
+  animation: none;
+}
+@keyframes anteprima-entra {
+  from {
+    opacity: 0;
+    scale: 0.96;
+  }
+}
+.anteprima-carta .carta {
+  --w: min(260px, calc((100vh - 28px) * 5 / 7));
+  --carta-ombra: 0 0.25em 0 rgba(0, 0, 0, 0.45), 0 14px 32px rgba(0, 0, 0, 0.55);
+}
+.anteprima-regole {
+  flex: none;
+  width: 20rem;
+  box-shadow:
+    inset 0 0 0 2px var(--carta),
+    inset 0 0 0 4px var(--carta-3),
+    var(--gradino),
+    0 14px 32px rgba(0, 0, 0, 0.45);
+}
+@media (max-width: 760px) {
+  .anteprima-carta--regole {
+    flex-direction: column;
+  }
+  .anteprima-carta--regole .carta {
+    --w: min(200px, calc((100vh - 28px) * 5 / 7));
+  }
+}
+
+/*
+ * IL FILO DELLA CARTA STAMPATA: sulla carta col disegno un filo chiaro appena dentro il bordo. Le
+ * immagini arrivano in due modi, alcune con la cornice dorata dipinta e altre a tutta carta: il
+ * filo le fa sembrare tutte carte, non foto. È un `outline` e non un'ombra interna perché l'ombra
+ * interna sta SOTTO il contenuto, e l'immagine la coprirebbe; il cursore della tastiera (che usa
+ * anche lui `outline`) lo sostituisce finché c'è.
+ */
+.carta.carta--immagine {
+  outline: 1px solid rgba(255, 244, 214, 0.38);
+  outline-offset: calc(var(--w) * -0.018);
+}
+
 /* Piccola: la provvisoria mostra solo la testa e la zona dell'illustrazione. */
 .carta--piccola {
   --w: 110px;

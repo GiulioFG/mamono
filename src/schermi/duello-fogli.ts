@@ -43,16 +43,19 @@ import {
 import { esc } from "./app.ts";
 import {
   aspettoDelLato,
+  cartaDisegnata,
   coloreCarta,
   htmlArte,
   htmlCarta,
   htmlCosaFannoLeVie,
   htmlMana,
+  htmlRegole,
   htmlSegnoRisveglio,
   htmlSegnoVia,
   htmlTesseraForma,
   nomeInTesta,
   type OpzioniCarta,
+  type OpzioniRegole,
   type QualeAspetto,
   type SegniCarta,
 } from "./carta-vista.ts";
@@ -208,6 +211,15 @@ export class FogliDuello {
     return htmlCarta(id, { ritirata: costoRitirata(this.c.vista(), lato), segni: lato === 0 ? this.c.scalata?.segni(id) : undefined, ...o });
   }
 
+  /**
+   * Le regole di una carta (`htmlRegole`) se si vede col disegno, "" se è la provvisoria, che le
+   * ha scritte sopra. Coi segni della Scalata e la ritirata di adesso, come `carta` qui sopra.
+   */
+  private regole(id: string, lato: Lato, aspetto: QualeAspetto, o: OpzioniRegole = {}): string {
+    if (!cartaDisegnata(id, aspetto)) return "";
+    return htmlRegole(id, { ritirata: costoRitirata(this.c.vista(), lato), segni: lato === 0 ? this.c.scalata?.segni(id) : undefined, ...o });
+  }
+
   /** La riga coi segni della Scalata di una tua carta, sotto la carta in grande ("" altrimenti). */
   private rigaSegni(id: string, lato: Lato): string {
     const testo = lato === 0 ? this.c.scalata?.spiegaSegni(id) : "";
@@ -217,11 +229,13 @@ export class FogliDuello {
   /**
    * Un foglio dal basso con un'anteprima (una carta) e un menu. Il menu prende i tasti finché è
    * aperto; B, un tocco fuori o la voce «Chiudi» lo chiudono. `nota`: una riga sotto il titolo
-   * (HTML già protetto), per quello che chi sceglie deve sapere prima delle voci.
+   * (HTML già protetto), per quello che chi sceglie deve sapere prima delle voci. `regole`: quello
+   * che fa la carta (`regole`), sotto la nota, quando la carta in anteprima è disegnata e non lo dice.
    */
   private apriFoglio(o: {
     titolo: string;
     nota?: string;
+    regole?: string;
     anteprima?: string;
     voci: VoceMenu[];
     indietro: () => void;
@@ -233,7 +247,7 @@ export class FogliDuello {
     const box = document.createElement("div");
     box.className = `du-foglio-scena ${o.classe ?? ""}`;
     box.innerHTML = `<div class="du-velo"></div><div class="du-foglio riquadro" role="dialog" aria-label="${esc(o.titolo.replace(/<[^>]+>/g, ""))}">
-        <h2 class="du-foglio-titolo">${o.titolo}</h2>${o.nota ? `<p class="du-foglio-nota">${o.nota}</p>` : ""}
+        <h2 class="du-foglio-titolo">${o.titolo}</h2>${o.nota ? `<p class="du-foglio-nota">${o.nota}</p>` : ""}${o.regole ? `<div class="du-foglio-regole">${o.regole}</div>` : ""}
         <div class="du-foglio-corpo">${o.anteprima !== undefined ? `<div class="du-foglio-anteprima">${o.anteprima}</div>` : ""}<div class="du-foglio-menu"></div></div>
       </div>`;
     this.c.t.sopra.append(box);
@@ -283,6 +297,7 @@ export class FogliDuello {
     voci.push({ testo: "Chiudi", azione: () => this.chiudiFoglio() });
     this.apriFoglio({
       titolo: esc(carta(id).nome),
+      regole: this.regole(id, 0, undefined, { testa: false, piede: false }),
       anteprima: this.carta(id),
       voci,
       indietro: () => this.chiudiFoglio(),
@@ -633,7 +648,11 @@ export class FogliDuello {
   dettaglioCarta(id: string | undefined, aspetto?: QualeAspetto, lato: Lato = 0): void {
     if (!id) return;
     const segni = this.rigaSegni(id, lato);
-    const { box, chiudi } = this.modale(`<div class="du-dettaglio">${this.carta(id, { aspetto }, lato)}${segni ? `<div class="du-dettaglio-stato riquadro">${segni}</div>` : ""}</div>`, {
+    // Accanto alla carta col disegno le sue regole: di quelle dell'avversario, toccandole, si deve
+    // sapere cosa fanno (sulla provvisoria sono già scritte).
+    const regole = this.regole(id, lato, aspetto ?? aspettoDelLato(lato), { classe: "riquadro du-dettaglio-regole" });
+    const lato2 = regole || segni ? `<div class="du-dettaglio-lato">${regole}${segni ? `<div class="du-dettaglio-stato riquadro">${segni}</div>` : ""}</div>` : "";
+    const { box, chiudi } = this.modale(`<div class="du-dettaglio">${this.carta(id, { aspetto }, lato)}${lato2}</div>`, {
       classe: "du-modale--carta",
       nome: carta(id).nome,
     });
@@ -646,13 +665,18 @@ export class FogliDuello {
     if (!ig) return;
     const c = forma(ig.carta);
     const conds = condizioni(ig);
+    // Sulla carta col disegno l'attacco non è scritto: va nel riquadro, subito sotto i PV. Senza
+    // testa e piede: i PV veri e debolezza e resistenza di adesso il riquadro li dice già, e
+    // l'abilità della risvegliata sta lì dentro, quindi la sua riga a parte non serve.
+    const regole = this.regole(ig.carta, lato, aspettoDelLato(lato), { testa: false, piede: false, classe: "du-dettaglio-attacco" });
     const righe = [
       `<p><b>PV ${pvRimasti(ig)}/${pvMassimi(ig)}</b>${ig.danni ? ` · ${ig.danni} danni addosso` : ""}</p>`,
+      regole,
       this.rigaSegni(ig.carta, lato),
       ...conds.map((k) => `<p>${htmlCondizione(k)} ${esc(spiegaCondizione(k))}</p>`),
       ...difese(ig, this.c.vista().turno).map(([nome, spiega]) => `<p><span class="cr-stato cr-stato--protetta">${nome}</span> ${esc(spiega)}, fino al prossimo turno.</p>`),
       c.via ? `<p>${htmlSegnoVia(c.via, c.fase)} <b>${NOMI_VIA[c.via]}, fase ${c.fase}</b>: si è evoluta da ${esc(carta(c.linea).nome)}.</p>` : "",
-      c.abilita ? `<p>${htmlSegnoRisveglio()} <b>${esc(nomeAbilita(c.abilita))}</b>: ${esc(testoAbilita(c.abilita))}</p>` : "",
+      c.abilita && !regole ? `<p>${htmlSegnoRisveglio()} <b>${esc(nomeAbilita(c.abilita))}</b>: ${esc(testoAbilita(c.abilita))}</p>` : "",
       // Con l'Arsura il Rigenera e la Fotosintesi non curano: la carta stampata lo prometterebbe.
       notaArsura(this.c.vista(), ig.carta) ? `<p>${htmlSegnoEvento("arsura")} ${esc(notaArsura(this.c.vista(), ig.carta)!)}</p>` : "",
       `<p class="du-dettaglio-piccolo">${lato === 0 ? "Tua" : `Di ${esc(g.nome)}`}, ${dove(posto)} · ${debolezzaResistenza(this.c.vista(), lato, ig.carta)}</p>`,

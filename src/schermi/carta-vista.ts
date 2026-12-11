@@ -338,6 +338,114 @@ export function htmlSegniScalata(s: SegniCarta | undefined, classe = "carta-scal
   return `<span class="segni-scalata ${classe}" role="img" aria-label="${parole}" title="${parole}">${STELLA.repeat(s.stelle)}${s.potenziata ? "<b>+</b>" : ""}</span>`;
 }
 
+/**
+ * La riga sotto la testa di una creatura. Una base dice il suo ruolo (brief del gameplay nuovo,
+ * §4.1): è lui che decide il costo nell'angolo, e quante forme si vedranno toccandola.
+ */
+function sottotitoloCreatura(cr: Creatura, f: Creatura | undefined): string {
+  return !f
+    ? `${cr.leggendaria ? "Leggendaria" : "Base"} · ${nomeTipo(cr.tipo)}${cr.ruolo ? ` · ${RUOLO_IN_BREVE[cr.ruolo]}` : ""}`
+    : f.via
+      ? `${NOMI_VIA[f.via]} · fase ${f.fase} · da ${esc(carta(f.linea).nome)}`
+      : `Risveglio · da ${esc(carta(f.linea).nome)}`;
+}
+
+/**
+ * L'attacco di una creatura e, per la risvegliata, la sua abilità: le voci (`<li>`) della lista
+ * `carta-attacchi`. Le scrivono la provvisoria e le regole accanto alla carta (`htmlRegole`), con
+ * lo stesso markup: cambia solo la misura, che `gioco.css` dà a `.regole`.
+ *
+ * L'abilità della risvegliata sta sotto l'attacco, nella stessa lista: non è un secondo colpo.
+ * Al posto dei danni ha il segno del Risveglio, e una fascia sua (`gioco.css`) perché si legga
+ * come una cosa che vale sempre, non come un secondo attacco da scegliere.
+ */
+function htmlAttacchi(cr: Creatura): string {
+  const x = cr.attacco;
+  const abilita = cr.abilita
+    ? `<li class="attacco attacco--abilita">
+          <div class="attacco-riga"><span class="attacco-nome">${esc(nomeAbilita(cr.abilita))}</span>${htmlSegnoRisveglio("attacco-segno", `Abilità: ${nomeAbilita(cr.abilita)}`)}</div>
+          <p class="attacco-testo">${esc(testoAbilita(cr.abilita))}</p>
+        </li>`
+    : "";
+  return `<li class="attacco">
+          <div class="attacco-riga"><span class="attacco-nome">${esc(x.nome)}</span><span class="attacco-danno">${scrittaDanno(x)}</span></div>
+          ${x.effetto ? `<p class="attacco-testo">${testoAttacco(x)}</p>` : ""}
+        </li>${abilita}`;
+}
+
+/** Debolezza, resistenza e ritirata (`ritirata`: vedi `OpzioniCarta.ritirata`). */
+function htmlPiede(cr: Creatura, ritirata: number | undefined): string {
+  return `<footer class="carta-piede">
+        <span><small>debolezza</small>${htmlTipo(cr.debolezza)}<b>×2</b></span>
+        <span><small>resistenza</small>${cr.resistenza ? `${htmlTipo(cr.resistenza)}<b>−${SCONTO_RESISTENZA}</b>` : "<span>—</span>"}</span>
+        <span><small>ritirata</small>${htmlMana(ritirata ?? COSTO_RITIRATA)}</span>
+      </footer>`;
+}
+
+/** Quello che fa un aiuto: potenziato, se nella Scalata lo è (testo semplice, da proteggere). */
+function testoAiuto(c: CartaAiuto, segni: SegniCarta | undefined): string {
+  return segni?.potenziata ? testoPotenziamento(c.id) : c.testo;
+}
+
+const NOMI_RARITA: Record<string, string> = { comune: "comune", noncomune: "non comune", rara: "rara" };
+
+/** Le opzioni di `htmlRegole`. */
+export interface OpzioniRegole {
+  /** I segni della Scalata: un aiuto potenziato dice il testo del potenziamento. */
+  segni?: SegniCarta;
+  /** La ritirata di adesso, se non è quella stampata (vedi `OpzioniCarta.ritirata`). */
+  ritirata?: number;
+  /** Con `false` niente testa (costo, nome, PV, tipo) e niente sottotitolo. */
+  testa?: boolean;
+  /** Con `false` niente piede (debolezza, resistenza, ritirata). */
+  piede?: boolean;
+  classe?: string;
+}
+
+/**
+ * LE REGOLE di una carta fuori dalla carta: quello che la provvisoria scrive su di sé e la carta
+ * col disegno no, perché il disegno è la carta intera, senza testo del gioco. Si mette ACCANTO
+ * alla carta disegnata (`cartaDisegnata`): la carta in grande (`cartaGrande`), l'anteprima sotto
+ * il mouse (`anteprima.ts`), i dettagli e il menu della mano nel duello. Così di una carta col
+ * disegno si sa cosa fa anche senza averla in mano, e anche se è dell'avversario.
+ *
+ * Una creatura dice costo, nome, PV, tipo, ruolo o via, l'attacco con l'effetto, l'abilità se è
+ * risvegliata, debolezza, resistenza e ritirata; un aiuto costo, nome, rarità e quello che fa. I
+ * pezzi sono quelli della provvisoria (`htmlAttacchi`, `htmlPiede`, `testoAiuto`): una regola
+ * scritta due volte in due posti finisce per dire due cose diverse.
+ *
+ * `testa: false, piede: false` lascia solo il cuore (attacco e abilità, o il testo dell'aiuto): il
+ * dettaglio di una creatura in campo ha già i PV veri, debolezza e resistenza nel suo riquadro, e
+ * i PV stampati accanto a quelli rimasti si leggerebbero come un errore.
+ */
+export function htmlRegole(id: string, o: OpzioniRegole = {}): string {
+  const { nome, cr, c } = daDisegnare(id);
+  const f = nonCarta(id);
+  const corto = nomeInTesta(id, nome);
+  const titolo = `<h3 class="regole-nome"${corto === nome ? "" : ` title="${esc(id)}"`}>${esc(corto)}</h3>`;
+  const angolo = !f ? htmlMana(c!.costo, "regole-costo") : f.via ? htmlSegnoVia(f.via, f.fase) : htmlSegnoRisveglio();
+  const testa =
+    o.testa === false
+      ? ""
+      : cr
+        ? `<header class="regole-testa">${angolo}${titolo}<span class="regole-pv"><small>PV</small>${cr.pv}</span>${htmlTipo(cr.tipo)}</header>
+          <p class="regole-sotto">${sottotitoloCreatura(cr, f)}</p>`
+        : `<header class="regole-testa">${angolo}${titolo}<span class="regole-rarita rarita-${c!.rarita}">${RARITA[c!.rarita]} ${NOMI_RARITA[c!.rarita] ?? c!.rarita}</span></header>
+          <p class="regole-sotto">Aiuto${o.segni?.potenziata ? " · potenziato" : ""}</p>`;
+  const cuore = cr ? `<ul class="carta-attacchi">${htmlAttacchi(cr)}</ul>` : `<p class="carta-testo">${esc(testoAiuto(c as CartaAiuto, o.segni))}</p>`;
+  const piede = cr && o.piede !== false ? htmlPiede(cr, o.ritirata) : "";
+  return `<section class="regole ${o.classe ?? ""}" style="--tipo:${coloreCarta(id)}" aria-label="Cosa fa ${esc(corto)}">${testa}${cuore}${piede}</section>`;
+}
+
+/**
+ * La carta si vede col disegno (non la provvisoria): è lì che le regole vanno accanto. Con
+ * `aspetto` come in `htmlCarta`, perché una cromatica può avere un file suo anche senza quello
+ * normale.
+ */
+export function cartaDisegnata(id: string, aspetto?: QualeAspetto): boolean {
+  return !!immagineCarta(id, risolvi(id, aspetto));
+}
+
 /** Una carta intera, come HTML. */
 export function htmlCarta(id: string, o: OpzioniCarta = {}): string {
   const { nome, cr, c } = daDisegnare(id);
@@ -364,7 +472,9 @@ export function htmlCarta(id: string, o: OpzioniCarta = {}): string {
   const nuova = (o.nuova ? `<span class="carta-nuova">nuova!</span>` : "") + htmlSegniScalata(o.segni);
   const segno = a ? `<span class="carta-aspetto" title="${esc(nomeAspetto(a))}">✦<span> ${esc(nomeAspetto(a))}</span></span>` : "";
   const colore = coloreCarta(id);
-  const attr = `class="${classi}" data-carta="${id}"${a ? ` data-aspetto="${esc(nomeAspetto(a))}"` : ""} style="--tipo:${colore}"`;
+  // `data-potenziata`: l'anteprima sotto il mouse (`anteprima.ts`) rifà le regole dalla carta, e
+  // di un aiuto potenziato deve dire il testo del potenziamento.
+  const attr = `class="${classi}" data-carta="${id}"${a ? ` data-aspetto="${esc(nomeAspetto(a))}"` : ""}${o.segni?.potenziata ? ' data-potenziata="1"' : ""} style="--tipo:${colore}"`;
 
   if (o.ignota) {
     return `<article ${attr}><div class="carta-dentro"><span class="carta-ignota-segno">?</span></div></article>`;
@@ -398,39 +508,11 @@ export function htmlCarta(id: string, o: OpzioniCarta = {}): string {
     return `<article ${attr}><div class="carta-dentro">${testa}${zona}</div>${segno}${nuova}</article>`;
   }
 
-  let corpo = "";
-  if (cr) {
-    // Una base dice il suo ruolo (brief del gameplay nuovo, §4.1): è lui che decide il costo
-    // nell'angolo, e quante forme si vedranno toccandola.
-    const sottotitolo = !f
-      ? `${cr.leggendaria ? "Leggendaria" : "Base"} · ${nomeTipo(cr.tipo)}${cr.ruolo ? ` · ${RUOLO_IN_BREVE[cr.ruolo]}` : ""}`
-      : f.via
-        ? `${NOMI_VIA[f.via]} · fase ${f.fase} · da ${esc(carta(f.linea).nome)}`
-        : `Risveglio · da ${esc(carta(f.linea).nome)}`;
-    const x = cr.attacco;
-    // L'abilità della risvegliata sta sotto l'attacco, nella stessa lista: non è un secondo colpo.
-    // Al posto dei danni ha il segno del Risveglio, e una fascia sua (`gioco.css`) perché si legga
-    // come una cosa che vale sempre, non come un secondo attacco da scegliere.
-    const abilita = cr.abilita
-      ? `<li class="attacco attacco--abilita">
-          <div class="attacco-riga"><span class="attacco-nome">${esc(nomeAbilita(cr.abilita))}</span>${htmlSegnoRisveglio("attacco-segno", `Abilità: ${nomeAbilita(cr.abilita)}`)}</div>
-          <p class="attacco-testo">${esc(testoAbilita(cr.abilita))}</p>
-        </li>`
-      : "";
-    const attacco = `<li class="attacco">
-          <div class="attacco-riga"><span class="attacco-nome">${esc(x.nome)}</span><span class="attacco-danno">${scrittaDanno(x)}</span></div>
-          ${x.effetto ? `<p class="attacco-testo">${testoAttacco(x)}</p>` : ""}
-        </li>${abilita}`;
-    corpo = `<p class="carta-sotto">${sottotitolo}</p>
-      <ul class="carta-attacchi">${attacco}</ul>
-      <footer class="carta-piede">
-        <span><small>debolezza</small>${htmlTipo(cr.debolezza)}<b>×2</b></span>
-        <span><small>resistenza</small>${cr.resistenza ? `${htmlTipo(cr.resistenza)}<b>−${SCONTO_RESISTENZA}</b>` : "<span>—</span>"}</span>
-        <span><small>ritirata</small>${htmlMana(o.ritirata ?? COSTO_RITIRATA)}</span>
-      </footer>`;
-  } else {
-    corpo = `<p class="carta-sotto">Aiuto</p><p class="carta-testo">${esc(o.segni?.potenziata ? testoPotenziamento(c!.id) : (c as CartaAiuto).testo)}</p>`;
-  }
+  const corpo = cr
+    ? `<p class="carta-sotto">${sottotitoloCreatura(cr, f)}</p>
+      <ul class="carta-attacchi">${htmlAttacchi(cr)}</ul>
+      ${htmlPiede(cr, o.ritirata)}`
+    : `<p class="carta-sotto">Aiuto</p><p class="carta-testo">${esc(testoAiuto(c as CartaAiuto, o.segni))}</p>`;
   const rarita = c ? `<span class="carta-rarita" title="${c.rarita}">${RARITA[c.rarita]}</span>` : "";
   return `<article ${attr}><div class="carta-dentro">${testa}${zona}${corpo}${rarita}</div>${segno}${nuova}</article>`;
 }

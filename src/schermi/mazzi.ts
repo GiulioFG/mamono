@@ -187,7 +187,7 @@ const editor: Schermata = (sezione, dati: DatiEditor) => {
           <div class="editor-chips" role="group" aria-label="Genere">${GENERI.map(([g, t]) => `<button type="button" class="col-chip" data-genere="${g}" aria-pressed="${g === genere}">${t}</button>`).join("")}</div>
           <div class="editor-chips editor-chips-tipo" role="group" aria-label="Tipo">${TIPI.map((t) => `<button type="button" class="col-chip col-chip-tipo" data-tipo="${t}" aria-pressed="false" title="${nomeTipo(t)}">${htmlTipo(t)}</button>`).join("")}</div>
         </div>
-        <p class="editor-suggerimento">Tocca una carta per metterla nel mazzo · <b>i</b> per guardarla</p>
+        <p class="editor-suggerimento">Tocca una carta per vederla e metterla nel mazzo · <b>+</b> per metterla subito</p>
         <div class="editor-griglia"></div>
       </section>
       <section class="editor-mazzo" aria-label="Il mazzo">
@@ -221,10 +221,12 @@ const editor: Schermata = (sezione, dati: DatiEditor) => {
     griglia.innerHTML = ids.length
       ? ids
           .map(
+            // Toccare la carta la fa vedere, con le sue regole e «Metti nel mazzo» (`guarda`): con
+            // le carte disegnate, da qui non si sapeva cosa facessero. Il «+» sotto la mette subito.
             (id) => `<div class="editor-tessera" data-id="${id}">
-              <button type="button" class="editor-aggiungi" aria-label="Aggiungi ${esc(carta(id).nome)}">${htmlCarta(id, { piccola: true })}<span class="editor-dentro" title="Nel mazzo"></span></button>
+              <button type="button" class="editor-carta" aria-label="Guarda ${esc(carta(id).nome)}">${htmlCarta(id, { piccola: true })}<span class="editor-dentro" title="Nel mazzo"></span></button>
               <div class="editor-info">
-                <button type="button" class="editor-vedi" aria-label="Guarda ${esc(carta(id).nome)}">i</button>
+                <button type="button" class="editor-piu" aria-label="Metti ${esc(carta(id).nome)} nel mazzo">+</button>
                 <span class="editor-nel-mazzo"></span>
               </div>
             </div>`,
@@ -293,7 +295,7 @@ const editor: Schermata = (sezione, dati: DatiEditor) => {
             </section>`,
           )
           .join("")
-      : `<p class="editor-vuoto">Il mazzo è vuoto. Tocca le carte della collezione per metterle dentro: servono ${CARTE_PER_MAZZO} carte tutte diverse e almeno ${BASI_MINIME} creature Base.</p>`;
+      : `<p class="editor-vuoto">Il mazzo è vuoto. Tocca una carta della collezione per vederla e metterla dentro, o il suo «+» per metterla subito: servono ${CARTE_PER_MAZZO} carte tutte diverse e almeno ${BASI_MINIME} creature Base.</p>`;
   };
 
   const aggiorna1 = () => {
@@ -321,9 +323,14 @@ const editor: Schermata = (sezione, dati: DatiEditor) => {
     suona("annulla");
     aggiorna1();
   };
-  // Una base ha anche «Le sue forme»: nell'editor è l'unico posto dove vederle senza uscire.
+  // Una base ha anche «Le sue forme»: nell'editor è l'unico posto dove vederle senza uscire. Il
+  // pulsante principale mette la carta nel mazzo, o la toglie se c'è già (una copia per carta).
   const guarda = (id: string) => {
-    void cartaGrande(id, carte.includes(id) ? "È nel mazzo." : "Non è nel mazzo.", undefined, { tua: (collezione[id] ?? 0) > 0 });
+    const dentro = carte.includes(id);
+    void cartaGrande(id, dentro ? "È nel mazzo." : "Non è nel mazzo.", undefined, {
+      forme: { tua: (collezione[id] ?? 0) > 0 },
+      azione: dentro ? { testo: "Togli dal mazzo", fai: () => togli(id) } : { testo: "Metti nel mazzo", fai: () => aggiungi(id) },
+    });
   };
 
   griglia.addEventListener("click", (e) => {
@@ -332,8 +339,8 @@ const editor: Schermata = (sezione, dati: DatiEditor) => {
     if (!tessera) return;
     const id = tessera.dataset.id!;
     cursore = [...tessere.keys()].indexOf(id);
-    if (t.closest(".editor-vedi")) guarda(id);
-    else aggiungi(id);
+    if (t.closest(".editor-piu")) aggiungi(id);
+    else guarda(id);
   });
   elenco.addEventListener("click", (e) => {
     const t = e.target as HTMLElement;
@@ -407,13 +414,14 @@ const editor: Schermata = (sezione, dati: DatiEditor) => {
     void esci();
   });
 
-  // Tastiera: le frecce muovono il cursore nella collezione, A mette la carta nel mazzo.
+  // Tastiera: le frecce muovono il cursore nella collezione, A apre la carta come il tocco, e lì
+  // A di nuovo la mette nel mazzo («Metti nel mazzo» è il pulsante principale di `cartaGrande`).
   const smetti = ascoltaIndietro(
     () => void esci(),
     (t, ripetuto) => {
       const el = [...tessere.values()];
       if (t === "a") {
-        if (!ripetuto && cursore >= 0 && el[cursore]) aggiungi(el[cursore].dataset.id!);
+        if (!ripetuto && cursore >= 0 && el[cursore]) guarda(el[cursore].dataset.id!);
         return;
       }
       if (t !== "su" && t !== "giu" && t !== "sinistra" && t !== "destra") return;

@@ -154,7 +154,7 @@ describe("la carta reagisce", () => {
     const gioco = leggi("../src/schermi/gioco.css");
     expect(gioco).toMatch(/\.carta\.inclinata \{\s*transform: perspective\(calc\(var\(--w\) \* 5\)\)/);
     const collezione = leggi("../src/schermi/collezione.css");
-    for (const sel of [".album-carta:hover .carta", ".editor-aggiungi:hover .carta", ".editor-aggiungi:active .carta"]) {
+    for (const sel of [".album-carta:hover .carta", ".editor-carta:hover .carta", ".editor-carta:active .carta"]) {
       const da = collezione.indexOf(`${sel} {`);
       // Senza questo, un selettore rinominato faceva passare il test sull'ultimo carattere del file.
       expect(da, sel).toBeGreaterThanOrEqual(0);
