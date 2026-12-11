@@ -14,7 +14,7 @@ dal codice**, e questa cartella serve a sostituirla, una voce alla volta.
    **margine di sicurezza** a 36 px dal bordo e le zone suggerite. Dentro il margine la carta è
    tua e il gioco non ci copre niente; nella fascia fuori, durante il duello, mette i suoi segni.
    Le zone sono un consiglio: dentro il margine impagini come vuoi. Tutte e due si scaricano
-   anche dall'Officina degli asset.
+   anche dall'Archivio degli Assets.
 2. Scrivi sulla carta i numeri di `asset/VALORI.md` (costo, PV, attacco, debolezza…): sono quelli
    che il gioco usa davvero. Quando un numero cambia, quel file ti dice quali carte ridisegnare.
 3. Salvala come `asset/carte/<id>.png` (va bene anche .webp o .jpg). La **cromatica**, solo per
@@ -234,10 +234,10 @@ nebbia =
 
 Per **tornare** alla versione del codice basta cancellare il file.
 
-Per **provare** un file prima di copiarlo: nel gioco, dal titolo, apri **Bottega
-dell'alchimista** (l'Officina degli asset), scegli la voce e «Prova un file». Vale finché
-non chiudi la pagina. Dall'Officina puoi anche **scaricare il modello** di una voce (la carta
-vuota, un ritratto, una mappa) e ridisegnarci sopra.
+Per **provare** un file prima di copiarlo: nel gioco, dal titolo, apri l'**Archivio degli
+Assets**, scegli la voce e «Prova un file». Vale finché non chiudi la pagina. Dall'Archivio
+puoi anche **scaricare il modello** di una voce (la carta vuota, un ritratto, una mappa) e
+ridisegnarci sopra.
 
 ### Le regole dei nomi
 

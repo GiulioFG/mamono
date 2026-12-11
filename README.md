@@ -19,11 +19,12 @@ Se `npm test` dice «Cannot find native binding», npm ha saltato un pezzo di ro
 
 ### Modalità sviluppatore: provare tutto
 
-Con `npm run dev` il titolo ha in fondo la voce **Modalità sviluppatore** (fuori da `npm run dev`
-si entra scrivendo `?modo=sviluppatore` nell'indirizzo: nella build per i tester la voce non c'è).
+Con `npm run dev` il titolo ha in fondo la voce **Modalità Sviluppatore** (o `?modo=sviluppatore`
+nell'indirizzo). C'è **solo** con `npm run dev`: nella build per i tester non c'è la voce e
+l'indirizzo non apre niente.
 
 - **Salvataggio a parte**: la partita di prova sta in `gioco-creature:sviluppatore`, quella vera non
-  si tocca e si ritrova uscendo («Esci dalla modalità sviluppatore», nel titolo o nel pannello).
+  si tocca e si ritrova uscendo («Esci dalla Modalità Sviluppatore», nel titolo o nel pannello).
 - **Si entra con tutto aperto**: tutte le carte e le cromatiche, 99.999 Conchiglie, nove buste da
   aprire, tutti battuti (sigilli, Faro, finale), Scalata con tutte le Quote, Seconda traversata
   aperta. Maestria e Seconda traversata restano da fare.
@@ -42,7 +43,7 @@ si entra scrivendo `?modo=sviluppatore` nell'indirizzo: nella build per i tester
 **Titolo → scegli il mazzo → scegli la regione → regione → duello → di nuovo la regione.** Niente
 tutorial, niente dialoghi, niente da percorrere a piedi: dal titolo al primo duello sono tre tocchi.
 
-- **Nuova partita**: si sceglie uno dei tre mazzi iniziali da 20 carte: le tre basi del tipo
+- **Nuova Run**: si sceglie uno dei tre mazzi iniziali da 20 carte: le tre basi del tipo
   della creatura iniziale, le tre di un secondo tipo e 14 aiuti. **Favillo** (brace e tuono),
   **Muschietto** (germoglio e ombra), **Ondina** (marea e pietra). Ogni coppia di mazzi ha un
   vantaggio di tipo per parte, quindi nessuno batte sempre un altro.
@@ -277,7 +278,7 @@ scarica il modello con i posti segnati.
    forme sparite con i ruoli (`tizzonante.png`, `cenerino-aggro-2.png`) non si usa e non riceve un
    nome da provare, perché un nome giusto non c'è: si dice solo che quella forma non c'è più.
    `LEGGIMI.md` elenca in un posto solo le forme che restano e quelle sparite.
-4. Dentro il gioco, dal titolo, l'**Officina degli asset** mostra ogni voce con quello che il
+4. Dentro il gioco, dal titolo, l'**Archivio degli Assets** mostra ogni voce con quello che il
    gioco sta usando, e permette di **provare** un file dal computer prima di copiarlo. Le forme
    evolute stanno in un gruppo chiuso sotto la loro base (con quante ne hai già fatte), e la forma
    risvegliata di una bestia nel suo, che si chiama «La forma risvegliata di…» ed è in ambra: si apre

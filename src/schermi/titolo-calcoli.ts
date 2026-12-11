@@ -20,42 +20,40 @@ export function continua(): void {
 export interface AzioniTitolo {
   riprendi: () => void;
   nuovo: () => void;
-  bottega: () => void;
+  archivio: () => void;
   impostazioni: () => void;
-  cronache: () => void;
 }
 
 /**
- * Dove portano le voci, tranne «Nuovo patto»: quella può chiedere conferma, e per farlo chiude e
+ * Dove portano le voci, tranne «Nuova Run»: quella può chiedere conferma, e per farlo chiude e
  * riapre il menu della schermata, quindi la scrive la schermata.
  */
 export const DESTINAZIONI: Omit<AzioniTitolo, "nuovo"> = {
   riprendi: continua,
-  bottega: () => vai("officina", { dopo: { schermo: "titolo" } }),
+  archivio: () => vai("officina", { dopo: { schermo: "titolo" } }),
   impostazioni: () => vai("opzioni", { dopo: { schermo: "titolo" } }),
-  cronache: () => {
-    location.href = "?modo=spedizione";
-  },
 };
 
-/** La riga sotto «Riprendi il viaggio» quando c'è una partita. */
+/** La riga sotto «Riprendi Run» quando c'è una partita. */
 export function notaRiprendi(p: Partita): string {
   const c = completezza(p);
   return `${p.sigilli.length} sigilli · ${c.avute}/${c.totale} carte`;
 }
 
 /**
- * Le voci del menu, nell'ordine del file di design. `riprendi` è la riga sotto la prima voce, o
- * null se non c'è una partita salvata: allora la voce è spenta e lo dice. `inPiu` va in fondo: la
- * voce della modalità sviluppatore, che il file di design non ha (vedi `titolo.ts`).
+ * Le voci del menu, coi nomi e nell'ordine scelti da Giulio l'11/12/2026 (il file di design aveva
+ * «Riprendi il viaggio», «Nuovo patto», «Bottega dell'alchimista» e «Cronache antiche», che è
+ * sparita: la Spedizione si apre ancora con `?modo=spedizione`, vedi `main.ts`). `riprendi` è la
+ * riga sotto la prima voce, o null se non c'è una partita salvata: allora la voce è spenta e lo
+ * dice. `inPiu` va in fondo: la voce della modalità sviluppatore, che c'è solo con `npm run dev`
+ * (vedi `titolo.ts`).
  */
 export function vociTitolo(riprendi: string | null, a: AzioniTitolo, inPiu?: Voce): Voce[] {
   const voci: Voce[] = [
-    { testo: "Riprendi il viaggio", nota: riprendi ?? "nessuna partita salvata", azione: a.riprendi, spenta: riprendi === null },
-    { testo: "Nuovo patto", azione: a.nuovo },
-    { testo: "Bottega dell'alchimista", nota: "immagini e suoni tuoi al posto di quelli del gioco", azione: a.bottega },
+    { testo: "Riprendi Run", nota: riprendi ?? "nessuna partita salvata", azione: a.riprendi, spenta: riprendi === null },
+    { testo: "Nuova Run", azione: a.nuovo },
+    { testo: "Archivio degli Assets", nota: "immagini e suoni tuoi al posto di quelli del gioco", azione: a.archivio },
     { testo: "Impostazioni", azione: a.impostazioni },
-    { testo: "Cronache antiche", nota: "il gioco di prima", azione: a.cronache },
   ];
   return inPiu ? [...voci, inPiu] : voci;
 }

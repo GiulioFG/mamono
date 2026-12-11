@@ -134,7 +134,7 @@
   font-size: 14px;
   color: #c4b4e0;
 }
-/* Le finestre di conferma (anche quella di «Nuovo patto») usano il menu del gioco su carta chiara. */
+/* Le finestre di conferma (anche quella di «Nuova Run») usano il menu del gioco su carta chiara. */
 .col-finestra .voce-nota {
   display: block;
   font-size: 0.7em;

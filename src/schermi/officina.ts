@@ -37,7 +37,8 @@ import { impostazioni } from "./stato.ts";
 import "./officina.css";
 
 /**
- * L'OFFICINA DEGLI ASSET: dove si vede ogni immagine, suono e musica sostituibile, da dove viene
+ * L'OFFICINA DEGLI ASSET (a video, dall'11/12/2026, «Archivio degli Assets», come la voce del
+ * titolo che la apre; nel codice resta `officina`): dove si vede ogni immagine, suono e musica sostituibile, da dove viene
  * (cartella, prova o disegno del gioco), come va chiamato il file e di che misura. Da qui si può
  * PROVARE un file senza copiarlo (fino alla chiusura della pagina) e SCARICARE il «modello»:
  * l'immagine predefinita alla misura consigliata e già col nome giusto, da ridisegnare e rimettere
@@ -479,7 +480,7 @@ const officina: Schermata = (sezione, dati) => {
   sezione.innerHTML = `
     <header class="col-testata off-testata">
       <button type="button" class="bottone piccolo col-indietro" aria-label="Indietro (B)">◀ <span>Indietro</span></button>
-      <h1 class="col-titolo">Officina degli asset</h1>
+      <h1 class="col-titolo">Archivio degli Assets</h1>
       <div class="col-testata-destra"><span class="off-totale"></span></div>
     </header>
     <div class="off-scorri"><div class="off-corpo">

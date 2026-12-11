@@ -21,8 +21,8 @@ import type { Tipo } from "../motore/tipi.ts";
  * vera, che resta dov'era e si ritrova uscendo. Ogni pulsante è una funzione pura del motore che
  * prende una partita e ne dà un'altra, come quelle del gioco: si mette in `aggiorna` e si salva.
  *
- * Si entra con `?modo=sviluppatore` nell'indirizzo (dal titolo, con `npm run dev`, c'è la voce).
- * Nella build per i tester la voce non c'è, l'indirizzo sì.
+ * Si entra con `?modo=sviluppatore` nell'indirizzo (dal titolo c'è la voce), e solo con
+ * `npm run dev`: nella build per i tester non c'è la voce e l'indirizzo non apre niente (`stato.ts`).
  */
 
 export const MODO_SVILUPPATORE = "sviluppatore";
@@ -263,7 +263,7 @@ export const SCORCIATOIE: Scorciatoia[] = [
   { testo: "Mazzi", schermo: "mazzi", dati: { dopo: { schermo: "regioni" } } },
   { testo: "Album", schermo: "album", dati: { dopo: { schermo: "regioni" } } },
   { testo: "Titoli di coda", schermo: "finale", dati: { dopo: { schermo: "regioni" } } },
-  { testo: "Officina degli asset", schermo: "officina", dati: { dopo: { schermo: "regioni" } } },
+  { testo: "Archivio degli Assets", schermo: "officina", dati: { dopo: { schermo: "regioni" } } },
 ];
 
 /** Gli sfidanti del duello di prova, regione per regione (palestre, poi il campione; il Faro con Nico). */

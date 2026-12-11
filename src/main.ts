@@ -1,8 +1,8 @@
 /**
  * Due giochi in una pagina:
  *   - l'AVVENTURA (il gioco di carte con le regioni dell'arcipelago): quello che parte normalmente;
- *   - la SPEDIZIONE (il roguelike delle fasi 0-5): con `?modo=spedizione` nell'indirizzo, o dal
- *     titolo dell'avventura.
+ *   - la SPEDIZIONE (il roguelike delle fasi 0-5): solo con `?modo=spedizione` nell'indirizzo
+ *     (la voce «Cronache antiche» del titolo è stata tolta l'11/12/2026).
  * Ognuno carica il suo foglio di stile, quindi i due non si pestano i piedi.
  */
 const radice = document.querySelector<HTMLElement>("#app")!;

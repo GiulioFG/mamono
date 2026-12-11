@@ -37,62 +37,62 @@ afterEach(() => {
 });
 
 function spie(): AzioniTitolo {
-  return { riprendi: vi.fn(), nuovo: vi.fn(), bottega: vi.fn(), impostazioni: vi.fn(), cronache: vi.fn() };
+  return { riprendi: vi.fn(), nuovo: vi.fn(), archivio: vi.fn(), impostazioni: vi.fn() };
 }
 
 describe("le voci della schermata iniziale", () => {
-  it("sono quelle del file di design, nel suo ordine, con le righe sotto", () => {
+  it("sono quelle scelte da Giulio l'11/12, nel suo ordine, con le righe sotto", () => {
     const voci = vociTitolo("2 sigilli · 37/41 carte", spie());
-    expect(voci.map((v) => v.testo)).toEqual(["Riprendi il viaggio", "Nuovo patto", "Bottega dell'alchimista", "Impostazioni", "Cronache antiche"]);
-    expect(voci.map((v) => v.nota)).toEqual(["2 sigilli · 37/41 carte", undefined, "immagini e suoni tuoi al posto di quelli del gioco", undefined, "il gioco di prima"]);
+    expect(voci.map((v) => v.testo)).toEqual(["Riprendi Run", "Nuova Run", "Archivio degli Assets", "Impostazioni"]);
+    expect(voci.map((v) => v.nota)).toEqual(["2 sigilli · 37/41 carte", undefined, "immagini e suoni tuoi al posto di quelli del gioco", undefined]);
     expect(voci.some((v) => v.spenta)).toBe(false);
   });
 
-  it("senza una partita salvata «Riprendi il viaggio» è spenta e lo dice", () => {
+  it("«Cronache antiche» non c'è più: la Spedizione si apre solo dall'indirizzo", () => {
+    expect(vociTitolo("x", spie()).some((v) => /cronache/i.test(v.testo))).toBe(false);
+    expect(Object.keys(DESTINAZIONI).sort()).toEqual(["archivio", "impostazioni", "riprendi"]);
+    expect(leggi("../src/main.ts")).toContain(`if (modo === "spedizione")`);
+  });
+
+  it("senza una partita salvata «Riprendi Run» è spenta e lo dice", () => {
     const [riprendi, ...resto] = vociTitolo(null, spie());
-    expect(riprendi).toMatchObject({ testo: "Riprendi il viaggio", nota: "nessuna partita salvata", spenta: true });
+    expect(riprendi).toMatchObject({ testo: "Riprendi Run", nota: "nessuna partita salvata", spenta: true });
     expect(resto.every((v) => !v.spenta)).toBe(true);
   });
 
-  it("la voce in più (la modalità sviluppatore) va in fondo, dopo quelle del file", () => {
-    const inPiu = { testo: "Modalità sviluppatore", azione: vi.fn() };
+  it("la voce in più (la Modalità Sviluppatore) va in fondo, dopo Impostazioni", () => {
+    const inPiu = { testo: "Modalità Sviluppatore", azione: vi.fn() };
     const voci = vociTitolo("x", spie(), inPiu);
-    expect(voci).toHaveLength(6);
-    expect(voci[5]).toBe(inPiu);
-    expect(vociTitolo("x", spie(), undefined)).toHaveLength(5);
+    expect(voci).toHaveLength(5);
+    expect(voci[3].testo).toBe("Impostazioni");
+    expect(voci[4]).toBe(inPiu);
+    expect(vociTitolo("x", spie(), undefined)).toHaveLength(4);
   });
 
   it("ogni voce fa la sua azione, e solo quella", () => {
     const a = spie();
     const voci = vociTitolo("x", a);
-    const attese: Array<keyof AzioniTitolo> = ["riprendi", "nuovo", "bottega", "impostazioni", "cronache"];
+    const attese: Array<keyof AzioniTitolo> = ["riprendi", "nuovo", "archivio", "impostazioni"];
     voci.forEach((v, i) => {
       v.azione();
       for (const k of attese) expect(a[k], `${v.testo} → ${k}`).toHaveBeenCalledTimes(attese.indexOf(k) <= i ? 1 : 0);
     });
   });
 
-  it("la riga sotto «Riprendi il viaggio» è quella vera della partita: sigilli e carte", () => {
+  it("la riga sotto «Riprendi Run» è quella vera della partita: sigilli e carte", () => {
     const p = nuovaPartita(7);
     const c = completezza(p);
     expect(notaRiprendi(p)).toBe(`0 sigilli · ${c.avute}/${c.totale} carte`);
   });
 
-  it("Bottega dell'alchimista apre l'Officina, Impostazioni le opzioni: tutte e due tornano al titolo", () => {
-    DESTINAZIONI.bottega();
+  it("Archivio degli Assets apre l'Officina, Impostazioni le opzioni: tutte e due tornano al titolo", () => {
+    DESTINAZIONI.archivio();
     expect(vai).toHaveBeenLastCalledWith("officina", { dopo: { schermo: "titolo" } });
     DESTINAZIONI.impostazioni();
     expect(vai).toHaveBeenLastCalledWith("opzioni", { dopo: { schermo: "titolo" } });
   });
 
-  it("Cronache antiche porta alla Spedizione", () => {
-    vi.stubGlobal("location", { href: "" });
-    DESTINAZIONI.cronache();
-    expect(location.href).toBe("?modo=spedizione");
-    expect(vai).not.toHaveBeenCalled();
-  });
-
-  it("Riprendi il viaggio riparte dalla scelta del mazzo, dalla regione in cui eri o dalla mappa", () => {
+  it("Riprendi Run riparte dalla scelta del mazzo, dalla regione in cui eri o dalla mappa", () => {
     const p = nuovaPartita(3);
     stato.partita = p;
     DESTINAZIONI.riprendi();

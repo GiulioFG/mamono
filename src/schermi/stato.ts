@@ -13,8 +13,12 @@ import { CHIAVE_VERA, chiaveSalvataggio, modalitaSviluppatore } from "./sviluppo
  * In modalità sviluppatore (`?modo=sviluppatore`, vedi `sviluppo-calcoli.ts`) la partita sta in un
  * salvataggio suo, e quella vera non si legge né si scrive. Si decide una volta, all'apertura della
  * pagina: entrare e uscire ricaricano la pagina. Nei test (niente `location`) è la partita vera.
+ *
+ * Solo con `npm run dev` (`import.meta.env.DEV`): dall'11/12/2026 è di Giulio e basta. Nella build
+ * per i tester l'indirizzo non apre niente, e quindi niente linguetta, niente «Vinci subito» e
+ * niente voce per uscire: tutto passa da qui (`inSviluppo`).
  */
-const SVILUPPO = typeof location !== "undefined" && modalitaSviluppatore(location.search);
+const SVILUPPO = import.meta.env.DEV && typeof location !== "undefined" && modalitaSviluppatore(location.search);
 const CHIAVE = chiaveSalvataggio(SVILUPPO);
 const CHIAVE_IMPOSTAZIONI = "gioco-creature:impostazioni";
 

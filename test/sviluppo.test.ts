@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { AVVERSARI, FINALE, avversario } from "../src/avventura/avversari.ts";
 import { inVendita } from "../src/avventura/economia.ts";
 import { completezza, leggiSalvataggio, mazzoInUso, nuovaPartita, partitaValida, puoSfidare, scegliMazzoIniziale, traversataVuota, type Partita } from "../src/avventura/partita.ts";
@@ -56,6 +56,36 @@ describe("dove si entra e dove si salva", () => {
     expect(CHIAVE_SVILUPPATORE).not.toBe(CHIAVE_VERA);
     // stato.ts deve leggere la chiave da qui, non averne una sua scritta a mano.
     expect(leggi("../src/schermi/stato.ts")).not.toMatch(/"gioco-creature:avventura"/);
+  });
+});
+
+describe("solo per chi fa il gioco", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+    vi.resetModules();
+  });
+
+  /** `stato.ts` appena caricato, con la pagina aperta su `?modo=sviluppatore`: ci si è dentro? */
+  const conLIndirizzo = async (dev: boolean) => {
+    vi.resetModules();
+    vi.stubEnv("DEV", dev);
+    vi.stubGlobal("location", { search: "?modo=sviluppatore" });
+    const { inSviluppo } = await import("../src/schermi/stato.ts");
+    return inSviluppo();
+  };
+
+  it("con `npm run dev` l'indirizzo apre la modalità; nella build per i tester no", async () => {
+    expect(await conLIndirizzo(true)).toBe(true);
+    expect(await conLIndirizzo(false)).toBe(false);
+  });
+
+  it("la voce del titolo e il pannello passano da lì, non hanno una porta loro", () => {
+    const titolo = leggi("../src/schermi/titolo.ts");
+    // La voce per entrare c'è solo con `npm run dev`; quella per uscire solo se ci si è dentro.
+    expect(titolo).toMatch(/if \(inSviluppo\(\)\) return \{ testo: "Esci dalla Modalità Sviluppatore"/);
+    expect(titolo).toMatch(/if \(import\.meta\.env\.DEV\) return \{ testo: "Modalità Sviluppatore"/);
+    expect(leggi("../src/schermi/sviluppo.ts")).toMatch(/if \(!inSviluppo\(\)\) return/);
   });
 });
 

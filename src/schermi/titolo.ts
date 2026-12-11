@@ -28,7 +28,7 @@ import "./titolo.css";
 
 /**
  * La schermata iniziale (dall'11/12/2026 quella di «Mamono», rifatta sul file di design «Mamono
- * Home») e le opzioni. Niente nome da scrivere (dal 06/12/2026): «Nuovo patto» porta dritto alla
+ * Home») e le opzioni. Niente nome da scrivere (dal 06/12/2026): «Nuova Run» porta dritto alla
  * scelta del mazzo.
  *
  * Lo sfondo è `asset/interfaccia/sfondo-titolo` se c'è; altrimenti il tramonto sulle maree col
@@ -103,12 +103,13 @@ function adattaPalco(sezione: HTMLElement, palco: HTMLElement): () => void {
 // ── Titolo ─────────────────────────────────────────────────────────────────────────────────
 
 /**
- * La voce della modalità sviluppatore in fondo al menu: per uscirne quando ci sei; per entrarci
- * solo con `npm run dev` (la build per i tester non la mostra, l'indirizzo resta).
+ * La voce della modalità sviluppatore in fondo al menu: per uscirne quando ci sei, per entrarci
+ * se no. Solo con `npm run dev`, cioè solo per chi fa il gioco: nella build per i tester non c'è
+ * la voce e non funziona nemmeno l'indirizzo (`inSviluppo`, in `stato.ts`).
  */
 function voceSviluppo(): Voce | undefined {
-  if (inSviluppo()) return { testo: "Esci dalla modalità sviluppatore", nota: "torni alla tua partita vera", azione: esciDaSviluppo };
-  if (import.meta.env.DEV) return { testo: "Modalità sviluppatore", nota: "tutto aperto, su un salvataggio a parte", azione: entraInSviluppo };
+  if (inSviluppo()) return { testo: "Esci dalla Modalità Sviluppatore", nota: "torni alla tua partita vera", azione: esciDaSviluppo };
+  if (import.meta.env.DEV) return { testo: "Modalità Sviluppatore", nota: "tutto aperto, su un salvataggio a parte", azione: entraInSviluppo };
   return undefined;
 }
 
