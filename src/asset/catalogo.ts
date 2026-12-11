@@ -2,6 +2,7 @@ import { haAspetti } from "../carte/aspetti.ts";
 import { ID_CARTE, carta, nomeTipo } from "../carte/carte.ts";
 import { BUSTE } from "../carte/buste.ts";
 import { FORME, NOMI_VIA, RISVEGLIATE, formeDellaLinea, idRisveglio } from "../carte/forme.ts";
+import { ID_DI_PRIMA } from "../carte/id-di-prima.ts";
 import { PERSONAGGI } from "../avventura/personaggi.ts";
 import { MISURA_MAPPA, REGIONI } from "../avventura/regioni.ts";
 import { MUSICHE, SUONI } from "../audio/elenco.ts";
@@ -17,6 +18,7 @@ import { TIPI } from "../motore/tipi.ts";
  *     asset/carte/favillo.png         → la carta di favillo, intera: su album, mano e duelli
  *     asset/carte/favillo-control-1.png → una sua forma evoluta: nel duello, quando si evolve
  *     asset/carte/tizzone-risveglio.png → la forma risvegliata di tizzone, una bestia
+ *     asset/carte/Neris-aggro-1.png → lo stesso file col nome della creatura (`nomiDeiFile`)
  *     asset/regioni/ardenti.png       → la mappa delle Isole Ardenti
  *     asset/musica/duello.mp3         → la musica dei duelli
  *
@@ -238,6 +240,93 @@ export function idDaPercorso(percorso: string): { id: string; estensione: string
   const m = /^([^/]+)\/([^/]+)\.([a-z0-9]+)$/i.exec(pulito);
   if (!m) return null;
   return { id: `${m[1]}/${m[2]}`, estensione: m[3].toLowerCase() };
+}
+
+/**
+ * I FILE COL NOME DELLA CREATURA (11/12/2026, scelta di Giulio: nella cartella i disegni si
+ * chiamano «Neris», non «medusella»). Il file di una carta vale anche col nome che la sua BASE ha
+ * in `nomi.txt` al posto del suo id; la coda resta quella dell'id «a schema»: `Neris.webp` per
+ * medusella, `Neris-aggro-1.webp`, `Neris-utility-1.webp` per medusalta (che è la utility 1 di
+ * medusella e ha tenuto l'id di prima, `ID_DI_PRIMA`), `Varkhan-risveglio.webp`,
+ * `Neris-cromatico.webp`.
+ *
+ * Il nome della base e non quello della forma: Giulio chiama ogni forma come la sua base (Neris in
+ * tutte e sei), quindi a distinguere i file resta solo la coda. Maiuscole e accenti non contano
+ * (`chiaveFile`): «Varkhan.png» è il file di Varkhân, e un nome di file senza accenti è più sicuro.
+ * L'id continua a valere, così un file già nella cartella col nome di prima non si perde.
+ *
+ * Il prezzo, da sapere: il file segue il nome. Se il nome in `nomi.txt` cambia, i file col nome
+ * vecchio non corrispondono più a niente, e `npm run asset` propone il nome nuovo.
+ */
+export interface NomiDeiFile {
+  /** La voce di un file dal suo percorso senza estensione («carte/Neris-aggro-1»), id o nome che sia. */
+  voce(id: string): Asset | undefined;
+  /** Il nome da dare al file di una voce, senza estensione: col nome della creatura se vale, se no l'id. */
+  nome(a: Asset): string;
+  /** I nomi col nome della creatura che valgono («carte/Neris-aggro-1»), per indovinare un nome scritto male. */
+  colNome: string[];
+}
+
+/** «Varkhân» → «Varkhan»: le lettere restano, gli accenti (i segni che NFD stacca dalla lettera) no. */
+function senzaAccenti(testo: string): string {
+  return testo.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+}
+
+/** Maiuscole e accenti non contano nel nome di un file: «Varkhân», «VARKHAN» e «varkhan» sono lo stesso. */
+export function chiaveFile(nome: string): string {
+  return senzaAccenti(nome).toLowerCase();
+}
+
+/** I segni che Windows non vuole nel nome di un file: una creatura che ne ha uno nel nome tiene l'id. */
+const NON_NEI_FILE = /[\\/:*?"<>|]/;
+
+/** Il contrario di `ID_DI_PRIMA`: `medusalta` → `medusella-utility-1`. */
+const SCHEMA_DI: Readonly<Record<string, string>> = Object.fromEntries(Object.entries(ID_DI_PRIMA).map(([schema, id]) => [id, schema]));
+
+/**
+ * Il file di una voce di `carte/` col nome della sua creatura, senza estensione
+ * («carte/Neris-utility-1»), o null se la base un nome scritto non ce l'ha. Senza accenti
+ * («carte/Varkhan» per Varkhân): il file si trova lo stesso (`chiaveFile`), e un nome di file
+ * con una lettera accentata è quello che git e gli indirizzi web scrivono ognuno a modo suo. `nomeDi` deve dare il
+ * nome SCRITTO in `nomi.txt`, non quello di ripiego del codice: nel gioco è `nomeTuo`, in
+ * `npm run asset` quello che lo script legge dal file (in Node `nomeTuo` è vuoto).
+ */
+export function fileColNome(a: Asset, nomeDi: (id: string) => string | undefined): string | null {
+  if (a.cartella !== "carte") return null;
+  const m = /^(.+?)(-cromatico)?$/.exec(a.nome)!;
+  const linea = (FORME[m[1]] ?? RISVEGLIATE[m[1]])?.linea ?? m[1];
+  const schema = SCHEMA_DI[m[1]] ?? m[1];
+  const nome = senzaAccenti(nomeDi(linea)?.trim() ?? "");
+  if (!nome || NON_NEI_FILE.test(nome) || !schema.startsWith(linea)) return null;
+  return `carte/${nome}${schema.slice(linea.length)}${m[2] ?? ""}`;
+}
+
+/**
+ * I nomi dei file di tutte le voci, quelli con l'id e quelli col nome della creatura. Un nome che
+ * è già l'id di un'ALTRA voce non vale (l'id vince: una base chiamata «Grevone» non ruba il file
+ * della forma grevone), e nemmeno uno che due voci si contendono (due basi con lo stesso nome,
+ * che `nomi.txt` segnala già): il gioco non saprebbe a chi dare il disegno.
+ */
+export function nomiDeiFile(voci: readonly Asset[], nomeDi: (id: string) => string | undefined): NomiDeiFile {
+  const perId = new Map(voci.map((a) => [a.id, a]));
+  const daNome = new Map<string, { a: Asset; file: string }>();
+  const contesi = new Set<string>();
+  for (const a of voci) {
+    const file = fileColNome(a, nomeDi);
+    if (!file) continue;
+    const chiave = chiaveFile(file);
+    if (chiave === a.id || perId.has(chiave)) continue;
+    const prima = daNome.get(chiave);
+    if (prima && prima.a !== a) contesi.add(chiave);
+    else daNome.set(chiave, { a, file });
+  }
+  for (const c of contesi) daNome.delete(c);
+  const perVoce = new Map([...daNome.values()].map((x) => [x.a.id, x.file]));
+  return {
+    voce: (id) => perId.get(id) ?? daNome.get(chiaveFile(id))?.a,
+    nome: (a) => perVoce.get(a.id) ?? a.id,
+    colNome: [...perVoce.values()],
+  };
 }
 
 // `piuVicino` sta in vicino.ts (lo usano anche i nomi delle creature, che il catalogo lo importano

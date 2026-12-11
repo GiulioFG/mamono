@@ -1,4 +1,4 @@
-import { CARTELLE, ESTENSIONI, idDaPercorso, piuVicino, type Asset, type Formato } from "../asset/catalogo.ts";
+import { CARTELLE, ESTENSIONI, chiaveFile, idDaPercorso, piuVicino, type Asset, type Formato, type NomiDeiFile } from "../asset/catalogo.ts";
 import { conchiglie } from "../avventura/economia.ts";
 import type { Aspetto } from "../carte/aspetti.ts";
 import { BUSTE, carteDellaBusta, type SerieBusta } from "../carte/buste.ts";
@@ -389,9 +389,12 @@ export function passaIlFiltro(a: Asset, tua: boolean, mostra: "tutte" | "persona
   return !tua && !eCromatica(a);
 }
 
-/** Il percorso da usare per il file, con l'estensione consigliata per quel formato. */
-export function percorsoAsset(a: Asset): string {
-  return `asset/${a.cartella}/${a.nome}.${ESTENSIONI[a.formato][0]}`;
+/**
+ * Il percorso da usare per il file, con l'estensione consigliata per quel formato. `file` è il nome
+ * senza estensione: l'Archivio passa quello col nome della creatura (`nomiDeiFile`), se no è l'id.
+ */
+export function percorsoAsset(a: Asset, file: string = a.id): string {
+  return `asset/${file}.${ESTENSIONI[a.formato][0]}`;
 }
 
 export interface Diagnosi {
@@ -407,19 +410,21 @@ export interface Diagnosi {
  * posto sbagliato (non è «cartella/nome.estensione»), formato che quella voce non accetta, nome
  * scritto male (il più vicino del catalogo, con la stessa distanza massima di `npm run asset`).
  */
-export function diagnosi(percorso: string, voci: Asset[]): Diagnosi {
+export function diagnosi(percorso: string, voci: Asset[], nomiFile?: NomiDeiFile): Diagnosi {
   const trovato = idDaPercorso(percorso);
   if (!trovato) {
     return { percorso, problema: "non è nella forma cartella/nome.estensione (niente sottocartelle in più)", suggerimento: null };
   }
   const per = new Map(voci.map((a) => [a.id, a]));
-  const esatto = per.get(trovato.id);
+  // Anche col nome della creatura («carte/Neris.txt»): il nome è giusto, è il formato che non va,
+  // e il suggerimento tiene il nome che hai scelto tu.
+  const esatto = per.get(trovato.id) ?? nomiFile?.voce(trovato.id);
   if (esatto) {
     const ammesse = ESTENSIONI[esatto.formato];
     return {
       percorso,
       problema: `il formato .${trovato.estensione} non va per questa voce (vanno: ${ammesse.join(", ")})`,
-      suggerimento: `asset/${esatto.id}.${ammesse[0]}`,
+      suggerimento: `asset/${trovato.id}.${ammesse[0]}`,
     };
   }
   // Le forme che hanno tenuto l'id di prima e quelle sparite si riconoscono anche in una cartella
@@ -444,12 +449,13 @@ export function diagnosi(percorso: string, voci: Asset[]): Diagnosi {
     const problema = cartella === "carte" ? sparita : `la cartella «${cartella}» non esiste, ma spostarlo in carte/ non serve: ${sparita}`;
     return { percorso, problema, suggerimento: null };
   }
-  const vicino = piuVicino(trovato.id, [...per.keys()]);
-  if (!vicino) return { percorso, problema: "nessuna voce del catalogo ha questo nome", suggerimento: null };
-  const voce = per.get(vicino)!;
+  // Fra i più vicini anche i nomi delle creature, e si propone il nome col nome, come `npm run asset`.
+  const vicino = piuVicino(chiaveFile(trovato.id), [...per.keys(), ...(nomiFile?.colNome ?? []).map(chiaveFile)]);
+  const voce = vicino ? (per.get(vicino) ?? nomiFile?.voce(vicino)) : undefined;
+  if (!voce) return { percorso, problema: "nessuna voce del catalogo ha questo nome", suggerimento: null };
   const ammesse = ESTENSIONI[voce.formato];
   const estensione = ammesse.includes(trovato.estensione) ? trovato.estensione : ammesse[0];
-  return { percorso, problema: "il nome non corrisponde a nessuna voce", suggerimento: `asset/${vicino}.${estensione}` };
+  return { percorso, problema: "il nome non corrisponde a nessuna voce", suggerimento: `asset/${nomiFile ? nomiFile.nome(voce) : voce.id}.${estensione}` };
 }
 
 /**

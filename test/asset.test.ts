@@ -220,8 +220,11 @@ describe("i nomi delle carte (asset/nomi.txt)", () => {
     const esito = analizza(["nomi.txt", "LEGGIMI.md", "VALORI.md", "modelli/carta-vuota.png"]);
     expect(esito.problemi).toEqual([]);
     const testo = leggimi(esito, { scritti: new Map([["favillo", "Brucio"]]), problemi: [{ riga: 3, perche: "prova" }] });
-    expect(testo).toContain("| `carte/favillo.png` | **Brucio** · favillo — ");
-    expect(testo).toContain("| `carte/favillo-cromatico.png` | **Brucio** · ");
+    // Col nome scritto il file da fare si chiama col nome della creatura (`nomiDeiFile`), forme comprese.
+    expect(testo).toContain("| `carte/Brucio.png` | **Brucio** · favillo — ");
+    expect(testo).toContain("| `carte/Brucio-cromatico.png` | **Brucio** · ");
+    expect(testo).toContain("| `carte/Brucio-control-1.png` | ");
+    expect(testo).toContain("| `carte/tizzone.png` | ");
     expect(testo).toContain("- riga 3: prova.");
     expect(testo).toContain(`Nomi scritti: **1** su ${ID_CARTE.length}`);
   });
@@ -316,7 +319,9 @@ describe("le righe di nomi.txt per le forme", () => {
     // Il blocco si incolla così com'è: letto da solo, è un nomi.txt buono.
     expect(leggiNomi(blocco[2], tutti).problemi).toEqual([]);
     // Il nome di una forma si vede anche nella tabella delle voci.
-    expect(testo).toContain("| `carte/fiammardo.png` | **Fiammardo** · fiammardo — Aggro 1, da favillo |");
+    // fiammardo è la Aggro 1 di favillo: il suo file prende il nome della base e la coda a schema.
+    // grevo un nome non ce l'ha, quindi la sua risvegliata resta all'id.
+    expect(testo).toContain("| `carte/Brucio-aggro-1.png` | **Fiammardo** · fiammardo — Aggro 1, da favillo |");
     expect(testo).toContain("| `carte/grevo-risveglio.png` | **Grevissimo** · ");
     // Con tutte le righe, niente da copiare.
     const pieno = leggimi(analizza([]), { scritti: new Map(), problemi: [], righe: new Set(tutti) });

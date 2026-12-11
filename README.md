@@ -275,6 +275,8 @@ file tuoi, una voce alla volta, senza toccare il codice:
 
 ```
 asset/carte/favillo.png            → la carta favillo, 750×1050 (5:7)
+asset/carte/Cinerio.png            → la stessa carta, col nome che favillo ha in nomi.txt
+asset/carte/Cinerio-control-1.png  → una sua forma: il nome della base e la coda dell'id
 asset/carte/favillo-cromatico.png  → la sua versione cromatica (solo le creature)
 asset/regioni/verdi.png            → la mappa delle Isole Verdi (1280×720)
 asset/ritratti/nico.png            → il ritratto di Nico, nelle schede e nella presentazione del duello
@@ -355,9 +357,12 @@ internet, annota autore e licenza in `asset/CREDITI.md` (per le licenze CC-BY è
 Una riga per carta e una per forma (evoluta o risvegliata), che parte vuota: `favillo =`. Scrivi il nome **dopo** l'uguale e il gioco lo
 usa nei messaggi del duello, nell'album e nei mazzi (e per le creature anche nella Spedizione),
 quindi conviene che sia quello scritto sulla carta. Finché una riga è vuota, il gioco usa
-l'identificativo. Quello **prima** dell'uguale resta com'è: è il nome del file della carta
-(`asset/carte/favillo.png`) e quello che c'è nei salvataggi, quindi dare un nome non rompe le
-partite salvate. `npm run asset` crea il file se manca e lo controlla (righe senza «=», carte che
+l'identificativo. Quello **prima** dell'uguale resta com'è: è il nome interno, quello che c'è
+nei salvataggi, quindi dare un nome non rompe le partite salvate. Il disegno può chiamarsi così
+(`asset/carte/favillo.png`) o col nome della base seguito dalla coda dell'id
+(`Cinerio.png`, `Cinerio-control-1.png`, `Varkhan-risveglio.png`; per le forme col nome di prima
+la coda è quella a schema: `medusalta` è `Neris-utility-1.png`), senza badare a maiuscole e
+accenti (`catalogo.ts`, `nomiDeiFile`). Il file segue il nome: se lo cambi, rinomina anche i file. `npm run asset` crea il file se manca e lo controlla (righe senza «=», carte che
 non esistono, due carte con lo stesso nome, nomi oltre 12 lettere che sulle carte piccole si
 vedono tagliati). Il file è tuo e `npm run asset` non lo riscrive: le righe che mancano, per
 esempio quelle delle forme nuove, le elenca in `LEGGIMI.md` raggruppate per creatura (la base e
@@ -429,6 +434,7 @@ test/
   collezione.test.ts    editor dei mazzi, album, buste, Bottega (cosa c'è, quante ne mancano), Officina
   officina-nomi.test.ts la ricerca dell'Officina con un nome scritto in nomi.txt (finto)
   asset.test.ts         catalogo, controllo della cartella, nomi.txt
+  asset-nomi-file.test.ts  i disegni col nome della creatura (Neris.webp), nel gioco, nel controllo e nell'Officina
   asset-risveglio.test.ts  le risvegliate e le forme sparite negli asset, nel LEGGIMI e nei personaggi
   carte-immagine.test.ts  carta immagine e provvisoria, la cromatica, il ritaglio, VALORI.md
   regole-carta.test.ts  le regole accanto alla carta col disegno, l'anteprima sotto il mouse

@@ -656,17 +656,26 @@ h3 {
  * fondo nemmeno sulle rare: il loro bordo dorato si vedrebbe dalle parti trasparenti del disegno e
  * mentre l'immagine si carica.
  */
+/*
+ * La carta resta 5:7 anche quando il disegno non lo è del tutto. Senza `min-height: 0` un disegno
+ * più alto (Varkhân è 1042×1509, il 3% più stretto) allungava la carta: un elemento con
+ * `aspect-ratio` non scende mai sotto l'altezza del suo contenuto, e nell'album la sua carta
+ * usciva dalla riga (156 px contro 151). E `fill` e non `cover`: tagliare quel 3% in alto e in
+ * basso si portava via la cornice dorata dipinta; schiacciarlo del 3% non si vede. Oltre il 4%
+ * l'Archivio avvisa che il disegno è storto (`proporzioniGiuste`).
+ */
 .carta.carta--immagine,
 .carta.carta--immagine.rarita-rara {
   padding: 0;
   background: none;
   border-radius: calc(var(--w) * 40 / 750);
+  min-height: 0;
 }
 .carta-img {
   display: block;
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: fill;
   border-radius: inherit;
 }
 

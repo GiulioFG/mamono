@@ -1,4 +1,5 @@
-import { PRECEDENZA, catalogo, idDaPercorso, type Asset } from "./catalogo.ts";
+import { PRECEDENZA, catalogo, idDaPercorso, nomiDeiFile, type Asset, type NomiDeiFile } from "./catalogo.ts";
+import { nomeTuo } from "../dati/nomi-tuoi.ts";
 
 /**
  * Trova i file messi nella cartella `asset/` e li consegna al gioco.
@@ -37,6 +38,12 @@ const FILE = import.meta.glob(
 
 const CATALOGO = catalogo();
 const PER_ID = new Map<string, Asset>(CATALOGO.map((a) => [a.id, a]));
+/**
+ * I nomi dei file, anche quelli col nome della creatura (`nomiDeiFile`): «carte/Neris.webp» è il
+ * disegno di medusella. I nomi sono quelli di `nomi.txt`, letti quando la pagina parte: cambiarne
+ * uno con `npm run dev` acceso ricarica la pagina, e con lei questo elenco.
+ */
+const NOMI_FILE = nomiDeiFile(CATALOGO, nomeTuo);
 
 /** id → URL del file nella cartella (il migliore fra le estensioni presenti). */
 const DALLA_CARTELLA = new Map<string, string>();
@@ -47,7 +54,7 @@ const SCONOSCIUTI: string[] = [];
   const rango = new Map<string, number>();
   for (const [percorso, url] of Object.entries(FILE)) {
     const trovato = idDaPercorso(percorso);
-    const a = trovato && PER_ID.get(trovato.id);
+    const a = trovato && NOMI_FILE.voce(trovato.id);
     if (!trovato || !a) {
       SCONOSCIUTI.push(percorso.replace(/^\/asset\//, ""));
       continue;
@@ -92,6 +99,11 @@ export function voceCatalogo(id: string): Asset | undefined {
 
 export function tuttoIlCatalogo(): Asset[] {
   return CATALOGO;
+}
+
+/** I nomi dei file come li usa il gioco, coi nomi di `nomi.txt`: vedi `nomiDeiFile`. */
+export function nomiDeiFileDelGioco(): NomiDeiFile {
+  return NOMI_FILE;
 }
 
 export function fileSconosciuti(): string[] {

@@ -220,6 +220,14 @@ describe("la carta reagisce", () => {
       expect(leggi(`../src/schermi/${nome}`), nome).not.toMatch(/hue-rotate\(|\.ricolorata/);
     }
   });
+
+  it("una carta col disegno resta 5:7 anche se il disegno è un po' più alto, e il disegno non si taglia", () => {
+    const css = leggi("../src/schermi/gioco.css");
+    // Senza `min-height: 0` Varkhân (1042×1509) allungava la sua carta nell'album: 156 px contro 151.
+    expect(css).toMatch(/\.carta\.carta--immagine\.rarita-rara \{[^}]*min-height: 0;/);
+    // `cover` tagliava la cornice dipinta in alto e in basso.
+    expect(css).toMatch(/\.carta-img \{[^}]*object-fit: fill;/);
+  });
 });
 
 describe("le immagini del duello si preparano prima", () => {

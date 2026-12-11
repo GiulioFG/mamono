@@ -1,5 +1,5 @@
 import { CARTELLE, ESTENSIONI, misuraDi, type Asset } from "../asset/catalogo.ts";
-import { annullaProva, conteggioPersonalizzati, fileSconosciuti, origine, provaFile, quandoCambia, tuttoIlCatalogo, urlAsset } from "../asset/risorse.ts";
+import { annullaProva, conteggioPersonalizzati, fileSconosciuti, nomiDeiFileDelGioco, origine, provaFile, quandoCambia, tuttoIlCatalogo, urlAsset } from "../asset/risorse.ts";
 import { musica, suona } from "../audio/audio.ts";
 import type { IdMusica, IdSuono } from "../audio/elenco.ts";
 import { BUSTE, type SerieBusta } from "../carte/buste.ts";
@@ -468,6 +468,9 @@ const officina: Schermata = (sezione, dati) => {
   const dopo: Dopo = dati?.dopo ?? { schermo: "titolo" };
   const voci = tuttoIlCatalogo();
   const perId = new Map(voci.map((a) => [a.id, a]));
+  // Il nome da dare ai file: col nome della creatura quando ce l'ha (`nomiDeiFile`).
+  const nomiFile = nomiDeiFileDelGioco();
+  const percorso = (a: Asset) => percorsoAsset(a, nomiFile.nome(a));
   let cartellaScelta = "tutte";
   let ricerca = "";
   let mostra: Mostra = "tutte";
@@ -522,7 +525,7 @@ const officina: Schermata = (sezione, dati) => {
       <div class="off-anteprima off-anteprima--${a.cartella}"></div>
       <div class="off-dati">
         <h3 class="off-etichetta"><span>${esc(a.etichetta)}</span> <span class="off-origine"></span></h3>
-        <div class="off-percorso"><code>${esc(percorsoAsset(a)).replaceAll("/", "/<wbr>")}</code><button type="button" class="off-copia" title="Copia il percorso">copia</button></div>
+        <div class="off-percorso"><code>${esc(percorso(a)).replaceAll("/", "/<wbr>")}</code><button type="button" class="off-copia" title="Copia il percorso">copia</button></div>
         <p class="off-misura">${esc(misuraDi(a))}</p>
         <p class="off-file" aria-live="polite"></p>
         <div class="off-azioni"></div>
@@ -667,7 +670,7 @@ const officina: Schermata = (sezione, dati) => {
       <p>Sono nella cartella <code>asset/</code> ma non corrispondono a nessuna voce, quindi non vengono usati.</p>
       <ul>${file
         .map((f) => {
-          const d = diagnosi(f, voci);
+          const d = diagnosi(f, voci, nomiFile);
           return `<li><code>asset/${esc(f)}</code>: ${esc(d.problema)}.${
             d.suggerimento ? ` Forse intendevi <code>${esc(d.suggerimento)}</code> <button type="button" class="off-copia" data-copia="${esc(d.suggerimento)}">copia</button>` : ""
           }</li>`;
@@ -732,8 +735,8 @@ const officina: Schermata = (sezione, dati) => {
     if (!el) return;
     const a = perId.get(el.dataset.id!)!;
     if (t.closest(".off-copia")) {
-      const ok = await copiaTesto(percorsoAsset(a));
-      avviso(ok ? `Copiato: ${percorsoAsset(a)}` : "Non sono riuscito a copiare: selezionalo a mano.");
+      const ok = await copiaTesto(percorso(a));
+      avviso(ok ? `Copiato: ${percorso(a)}` : "Non sono riuscito a copiare: selezionalo a mano.");
     } else if (t.closest(".off-ascolta")) ascoltaVoce(a);
     else if (t.closest(".off-prova")) el.querySelector<HTMLInputElement>(".off-input")!.click();
     else if (t.closest(".off-annulla")) {
@@ -744,8 +747,10 @@ const officina: Schermata = (sezione, dati) => {
     } else if (t.closest(".off-scarica")) {
       const m = modelli(a)[Number(t.closest<HTMLElement>(".off-scarica")!.dataset.modello)];
       try {
-        await scaricaCanvas(await m.disegna(), m.aiuto?.file ?? a.nome);
-        avviso(m.aiuto?.avviso ?? `Scaricato ${a.nome}.png: mettilo in asset/${a.cartella}/ quando è pronto.`);
+        // Il modello esce già col nome giusto, quello col nome della creatura se ce l'ha.
+        const nome = nomiFile.nome(a).slice(a.cartella.length + 1);
+        await scaricaCanvas(await m.disegna(), m.aiuto?.file ?? nome);
+        avviso(m.aiuto?.avviso ?? `Scaricato ${nome}.png: mettilo in asset/${a.cartella}/ quando è pronto.`);
       } catch (err) {
         console.error(err);
         avviso("Non sono riuscito a preparare il modello di questa voce.");

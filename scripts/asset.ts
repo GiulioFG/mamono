@@ -81,7 +81,8 @@ const lineaDi = (id: string) => (FORME[id] ?? RISVEGLIATE[id])?.linea ?? id;
 const letti = leggiNomi(readFileSync(fileNomi, "utf8"), [...ID_CARTE, ...ID_FORME, ...ID_RISVEGLIATE], ID_CREATURE, lineaDi);
 const daAggiungere = righeMancanti(gruppiDeiNomi(), letti.righe).reduce((n, g) => n + g.ids.length, 0);
 
-const esito = analizza(elenca(RADICE));
+// Coi nomi letti da nomi.txt vale anche il disegno col nome della creatura («Neris.webp»), come nel gioco.
+const esito = analizza(elenca(RADICE), (id) => letti.nomi.get(id));
 const conti = riepilogo(esito);
 const tuoi = conti.reduce((n, c) => n + c.tuoi, 0);
 const totale = conti.reduce((n, c) => n + c.totale, 0);

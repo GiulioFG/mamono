@@ -1,4 +1,4 @@
-import { CARTELLE, ESTENSIONI, PRECEDENZA, catalogo, idDaPercorso, misuraDi, piuVicino, type Asset } from "./catalogo.ts";
+import { CARTELLE, ESTENSIONI, PRECEDENZA, catalogo, chiaveFile, idDaPercorso, misuraDi, nomiDeiFile, piuVicino, type Asset, type NomiDeiFile } from "./catalogo.ts";
 import { GARANZIA_CROMATICO, PROBABILITA } from "../avventura/economia.ts";
 import { ID_AIUTI, ID_CARTE, ID_CREATURE_CARTE, cartaCreatura, nomeTipo } from "../carte/carte.ts";
 import { ID_FORME, ID_RISVEGLIATE, RISVEGLIATE, formeDellaLinea, idRisveglio } from "../carte/forme.ts";
@@ -57,10 +57,15 @@ export function eDiServizio(percorso: string): boolean {
   return DI_SERVIZIO.has(nome) || nome.startsWith(".") || percorso.startsWith(`${CARTELLA_MODELLI}/`);
 }
 
-/** Analizza i file trovati in `asset/` (percorsi relativi, con «/»). */
-export function analizza(percorsi: string[]): Esito {
+/**
+ * Analizza i file trovati in `asset/` (percorsi relativi, con «/»). `nomeDi` dà i nomi scritti in
+ * `nomi.txt`: con loro vale anche il file col nome della creatura (`nomiDeiFile`), come nel gioco.
+ * Senza, solo l'id: è quello che vedono i test, dove i nomi non si leggono.
+ */
+export function analizza(percorsi: string[], nomeDi: (id: string) => string | undefined = () => undefined): Esito {
   const voci = catalogo();
   const perId = new Map(voci.map((a) => [a.id, a]));
+  const nomiFile = nomiDeiFile(voci, nomeDi);
   const ids = voci.map((a) => a.id);
   const cartelle = CARTELLE.map((c) => c.id);
   const candidati = new Map<string, Array<{ percorso: string; rango: number }>>();
@@ -129,7 +134,8 @@ export function analizza(percorsi: string[]): Esito {
     }
     const trovato = idDaPercorso(percorso);
     const id = trovato ? trovato.id : `${parti[0]}/${base}`;
-    const a = perId.get(id) ?? perId.get(id.toLowerCase());
+    const esatto = perId.get(id) ?? perId.get(id.toLowerCase());
+    const a = esatto ?? nomiFile.voce(id);
     if (!a) {
       // Una forma che ha tenuto l'id di prima, scritta a schema: il più vicino sbaglierebbe forma
       // («ciottolo-aggro-1» → «ciottolo-aggro-2»), quindi si dice il nome giusto e perché. Il file
@@ -155,17 +161,28 @@ export function analizza(percorsi: string[]): Esito {
         problemi.push({ percorso, perche: sparita });
         continue;
       }
-      const vicino = piuVicino(id.toLowerCase(), ids.filter((x) => x.startsWith(`${parti[0]}/`)));
+      // Fra i più vicini anche i nomi delle creature («carte/Nerys» → «carte/Neris»), e il nome
+      // proposto è quello col nome se la voce ce l'ha: è il caso di un nome cambiato in
+      // `nomi.txt` con i file rimasti al nome vecchio.
+      const fraGliId = ids.filter((x) => x.startsWith(`${parti[0]}/`));
+      const vicino = piuVicino(chiaveFile(id), [...fraGliId, ...nomiFile.colNome.map(chiaveFile)]);
+      const voceVicina = vicino ? nomiFile.voce(vicino) : undefined;
       problemi.push({
         percorso,
         perche: "il nome non corrisponde a nessuna voce",
-        prova: vicino ? `${vicino}.${estensione.toLowerCase()}` : undefined,
+        prova: voceVicina ? `${nomiFile.nome(voceVicina)}.${estensione.toLowerCase()}` : undefined,
       });
       continue;
     }
-    if (a.id !== id || estensione !== estensione.toLowerCase()) {
-      // Vite e il server di sviluppo distinguono maiuscole e minuscole anche su Windows.
+    if (esatto && (a.id !== id || estensione !== estensione.toLowerCase())) {
+      // Vite e il server di sviluppo distinguono maiuscole e minuscole anche su Windows. Col nome
+      // della creatura il nome no (si confronta senza maiuscole né accenti), l'estensione sì: è
+      // quella che Vite cerca per trovare i file.
       problemi.push({ percorso, perche: "nome ed estensione vanno in minuscolo", prova: `${a.id}.${estensione.toLowerCase()}` });
+      continue;
+    }
+    if (!esatto && estensione !== estensione.toLowerCase()) {
+      problemi.push({ percorso, perche: "l'estensione va in minuscolo", prova: `${parti[0]}/${base}.${estensione.toLowerCase()}` });
       continue;
     }
     const rango = PRECEDENZA[a.formato].indexOf(estensione);
@@ -210,9 +227,12 @@ export function riepilogo(esito: Esito): Conteggio[] {
   });
 }
 
-/** Il nome da dare al file di una voce non ancora sostituita (con l'estensione più comoda). */
-export function nomeSuggerito(a: Asset): string {
-  return `${a.id}.${ESTENSIONI[a.formato][0]}`;
+/**
+ * Il nome da dare al file di una voce non ancora sostituita (con l'estensione più comoda): col nome
+ * della creatura se `nomiFile` lo conosce (`nomiDeiFile`), se no l'id.
+ */
+export function nomeSuggerito(a: Asset, nomiFile?: NomiDeiFile): string {
+  return `${nomiFile ? nomiFile.nome(a) : a.id}.${ESTENSIONI[a.formato][0]}`;
 }
 
 const MISURE_PER_VOCE = new Set(["interfaccia"]);
@@ -378,6 +398,7 @@ export function leggimi(esito: Esito, nomi: StatoNomi = { scritti: new Map(), pr
   const scritti = (ids: readonly string[]) => ids.filter((id) => nomi.scritti.has(id)).length;
   const tenuti = Object.values(ID_DI_PRIMA).filter((id) => ID_FORME.includes(id)).length;
   const soloSpedizione = [...(nomi.righe ?? [])].filter((id) => !ID_CARTE.includes(id) && !ID_FORME.includes(id) && !ID_RISVEGLIATE.includes(id));
+  const nomiFile = nomiDeiFile(voci, (id) => nomi.scritti.get(id));
   const r: string[] = [];
 
   r.push(
@@ -400,8 +421,12 @@ export function leggimi(esito: Esito, nomi: StatoNomi = { scritti: new Map(), pr
     "   anche dall'Archivio degli Assets.",
     `2. Scrivi sulla carta i numeri di \`asset/${FILE_VALORI}\` (costo, PV, attacco, debolezza…): sono quelli`,
     "   che il gioco usa davvero. Quando un numero cambia, quel file ti dice quali carte ridisegnare.",
-    "3. Salvala come `asset/carte/<id>.png` (va bene anche .webp o .jpg). La **cromatica**, solo per",
-    "   le creature, è `asset/carte/<id>-cromatico.png` ed è facoltativa: finché manca, la cromatica",
+    "3. Salvala in `asset/carte/` col nome che trovi in tabella, in fondo. Se la creatura ha un nome",
+    "   in `nomi.txt`, il file si chiama così, seguito dalla coda del suo id: la base `<Nome>.png`, una",
+    "   forma `<Nome>-control-1.png`, la risvegliata di una bestia `<Nome>-risveglio.png`. Maiuscole e",
+    "   accenti non contano. Finché il nome non c'è si usa l'id (`favillo.png`), che vale sempre. Va",
+    "   bene anche .webp o .jpg. La **cromatica**, solo per le creature, ha `-cromatico` in coda",
+    "   (`<Nome>-cromatico.png`) ed è facoltativa: finché manca, la cromatica",
     "   è la carta normale coi suoi colori, col bordo arcobaleno e il velo olografico.",
     "",
     "Anche le **forme evolute** si disegnano così: ogni base ne ha 6, 3 o nessuna secondo il ruolo,",
@@ -432,8 +457,12 @@ export function leggimi(esito: Esito, nomi: StatoNomi = { scritti: new Map(), pr
     "del duello, nell'album e nei mazzi, quindi conviene che sia quello scritto sulla carta. Finché",
     "una riga è vuota il gioco usa l'identificativo; una forma con l'id nuovo (`favillo-control-1`),",
     "accanto al segno della via, mostra invece il nome della sua base, perché via e fase le dice il",
-    "segno. Quello **prima** dell'uguale non si tocca: è il nome del file e quello che c'è nei",
+    "segno. Quello **prima** dell'uguale non si tocca: è il nome interno, quello che c'è nei",
     `salvataggi. Meglio nomi fino a ${NOME_LUNGO} lettere.`,
+    "",
+    "Il nome della base dà il nome anche ai **file** dei disegni (vedi «Le carte»). Se lo cambi,",
+    "rinomina anche i suoi file: col nome vecchio il gioco non li trova più, e `npm run asset` ti",
+    "propone quello nuovo.",
     "",
     `Le ${tenuti} forme che hanno tenuto il nome di prima (\`fiammardo\`, \`macigno\`…) si scrivono con`,
     "quello. Se scrivi `ciottolo-aggro-1 =`, la riga vale lo stesso per `macigno` e qui sotto te",
@@ -510,7 +539,9 @@ export function leggimi(esito: Esito, nomi: StatoNomi = { scritti: new Map(), pr
     "",
     "### Le regole dei nomi",
     "",
-    "- Nome ed estensione **in minuscolo**, esattamente come in tabella (`favillo.png`, non `Favillo.PNG`).",
+    "- Col nome della creatura maiuscole e accenti non contano (`Varkhan.png` è il file di Varkhân).",
+    "  Con l'id, nome ed estensione **in minuscolo**, esattamente come in tabella (`favillo.png`,",
+    "  non `Favillo.PNG`). L'estensione va sempre in minuscolo.",
     "- Un livello solo: `asset/<cartella>/<file>`. Le sottocartelle non vengono lette.",
     "- Due file per la stessa voce (`favillo.png` e `favillo.webp`)? Il gioco ne usa uno: quello",
     "  con l'estensione che viene prima nell'elenco della cartella. `npm run asset` ti dice quale.",
@@ -562,7 +593,7 @@ export function leggimi(esito: Esito, nomi: StatoNomi = { scritti: new Map(), pr
     );
     for (const a of qui) {
       const usato = esito.usati.get(a.id);
-      const file = `\`${usato ?? nomeSuggerito(a)}\``;
+      const file = `\`${usato ?? nomeSuggerito(a, nomiFile)}\``;
       const stato = usato ? "✅ tua" : c.id === "carte" ? "· provvisoria" : "· dal codice";
       const nome = c.id === "carte" ? nomi.scritti.get(a.nome.replace(/-cromatico$/, "")) : undefined;
       const cosa = nome ? `**${nome}** · ${a.etichetta}` : a.etichetta;

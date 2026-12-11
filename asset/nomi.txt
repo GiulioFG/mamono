@@ -3,8 +3,9 @@
 # Cambia il nome DOPO l'uguale e salva: il gioco lo usa dappertutto (carte, album, duelli,
 # Spedizione). Con «npm run dev» acceso la pagina si ricarica da sola.
 #
-# Quello PRIMA dell'uguale non si tocca: è il nome del file dell'immagine
-# (asset/creature/favillo.png) e quello che c'è nei salvataggi.
+# Quello PRIMA dell'uguale non si tocca: è il nome interno, quello dei salvataggi. Il disegno
+# in asset/carte/ può chiamarsi così (favillo.png) o col nome che scrivi qui (Cinerio.png,
+# Cinerio-control-1.png): se cambi un nome, rinomina anche i suoi file.
 #
 # Meglio nomi fino a 12 lettere: più lunghi, sulle carte piccole si vedono tagliati.
 # Lettere, spazi e apostrofi vanno bene; < > " & { } no.
@@ -15,7 +16,7 @@
 favillo = Cinerio
 favillo-control-1 = Cinerio
 favillo-control-2 = Cinerio
-tizzone = tizzone
+tizzone = Varkhân
 cenerino = cenerino
 fornace = Fornace
 fiammardo = Cinerio
@@ -73,6 +74,7 @@ favillo-utility-1 = Cinerio
 favillo-utility-2 = Cinerio
 
 # ── tizzone (Brace) e le sue forme ──
+tizzone-risveglio = Varkhân
 tizzone-aggro-2 =
 tizzone-control-1 =
 tizzone-control-2 =
