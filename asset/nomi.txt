@@ -41,11 +41,11 @@ basaltone = Doran
 macigno = Macigno
 
 # ── Tuono ──
-scattino = Scattino
+scattino = Rael
 volticchio = Volticchio
 nembino = Nembino
 tempestra = Tempestra
-saettone = Saettone
+saettone = Rael
 anellampo = Anellampo
 nembone = Nembone
 
@@ -133,11 +133,11 @@ ciottolo-utility-1 =
 ciottolo-utility-2 =
 
 # ── scattino (Tuono) e le sue forme ──
-scattino-aggro-2 =
-scattino-control-1 =
-scattino-control-2 =
-scattino-utility-1 =
-scattino-utility-2 =
+scattino-aggro-2 = Rael
+scattino-control-1 = Rael
+scattino-control-2 = Rael
+scattino-utility-1 = Rael
+scattino-utility-2 = Rael
 
 # ── volticchio (Tuono) e le sue forme ──
 volticchio-aggro-1 =
