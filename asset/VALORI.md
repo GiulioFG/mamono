@@ -23,7 +23,7 @@ il nome, il danno e l'effetto. Le carte disegnate prima, col mana dell'attacco, 
 Quando un numero cambia perché lo si tara, qui la carta prende il giorno e l'ora del cambio, e
 se una sua immagine è stata salvata prima finisce nell'elenco «Da ridisegnare» qui sotto.
 
-Carte con un'immagine: **22** su 41. Forme evolute con un'immagine: **19** su 54. Forme risvegliate con un'immagine: **4** su 6.
+Carte con un'immagine: **22** su 41. Forme evolute con un'immagine: **21** su 54. Forme risvegliate con un'immagine: **4** su 6.
 
 ## Da ridisegnare: 0
 
@@ -444,7 +444,7 @@ Debolezza: Germoglio (×2) · Resistenza: nessuna
 <!-- valori basaltino-aggro-1 bdd4b904 2026-12-08T15:00:52.826Z -->
 <sub>valori cambiati il 2026-12-08 alle 16:00</sub>
 
-#### `basaltino-control-1` — senza immagine
+#### `basaltino-control-1`
 
 Forma evoluta · Pietra · **Control, fase 1** · PV **190** · ritirata 1
 
@@ -457,7 +457,7 @@ Debolezza: Germoglio (×2) · Resistenza: Tuono (−20)
 <!-- valori basaltino-control-1 2e1445e4 2026-12-08T13:29:57.416Z -->
 <sub>valori cambiati il 2026-12-08 alle 14:29</sub>
 
-#### `basaltone` — senza immagine
+#### `basaltone`
 
 Forma evoluta · Pietra · **Utility, fase 1** · PV **160** · ritirata 1
 

@@ -180,11 +180,11 @@ ridisegnarci sopra.
 - Un'immagine gratuita non rende gratuito il **personaggio** che raffigura: niente creature,
   personaggi o loghi di altri giochi, anche se il disegno lo è.
 
-## A che punto sei: 45 su 252
+## A che punto sei: 47 su 252
 
 | Cartella | Sostituiti |
 |---|---|
-| Carte (`carte/`) | 45 / 182 |
+| Carte (`carte/`) | 47 / 182 |
 | Ritratti (`ritratti/`) | 0 / 23 |
 | Mappe delle regioni (`regioni/`) | 0 / 4 |
 | Interfaccia (`interfaccia/`) | 0 / 13 |
@@ -273,9 +273,9 @@ Ogni carta è un'immagine intera disegnata da te: illustrazione, nome, costo, PV
 | `carte/Doran-cromatico.png` | **Doran** · basaltino — cromatica | · provvisoria |
 | `carte/Doran-aggro-1.webp` | **Doran** · basaltino-aggro-1 — Aggro 1, da basaltino | ✅ tua |
 | `carte/Doran-aggro-1-cromatico.png` | **Doran** · basaltino-aggro-1 — cromatica | · provvisoria |
-| `carte/Doran-control-1.png` | **Doran** · basaltino-control-1 — Control 1, da basaltino | · provvisoria |
+| `carte/Doran-control-1.webp` | **Doran** · basaltino-control-1 — Control 1, da basaltino | ✅ tua |
 | `carte/Doran-control-1-cromatico.png` | **Doran** · basaltino-control-1 — cromatica | · provvisoria |
-| `carte/Doran-utility-1.png` | **Doran** · basaltone — Utility 1, da basaltino | · provvisoria |
+| `carte/Doran-utility-1.webp` | **Doran** · basaltone — Utility 1, da basaltino | ✅ tua |
 | `carte/Doran-utility-1-cromatico.png` | **Doran** · basaltone — cromatica | · provvisoria |
 | `carte/ciottolo.png` | **Ciottolo** · ciottolo — pietra, base | · provvisoria |
 | `carte/ciottolo-cromatico.png` | **Ciottolo** · ciottolo — cromatica | · provvisoria |
