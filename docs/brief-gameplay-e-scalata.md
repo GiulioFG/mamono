@@ -4836,6 +4836,14 @@ dice i punti di ogni tentativo, per confronto.
   Conchiglie) resta da tarare, come avevi deciso.
 - **Alla Quota 10** la seconda isola torna più facile della prima sui miniboss (sopra).
 
+### Le decisioni dopo il passo D (11/12/2026)
+
+- **La Quota 3 resta com'è.** Per il giocatore automatico «1 fra 2» non pesa e la Quota 3 si
+  vince quanto la 2; per una persona scegliere fra due invece che fra tre pesa davvero, e la
+  scala scende comunque dalla 2 alla 4.
+- **La Maestria resta con le sue soglie** anche se, con la prima isola più facile, la cromatica
+  arriva alla 30ª–31ª run invece che alla 37ª: costa sempre settimane.
+
 ## 18. Cosa è cambiato strada facendo (fase 7)
 
 *La fase 7, del 10/12/2026: la Seconda traversata del §8.5, tutta in un giro: regole, schermo e
