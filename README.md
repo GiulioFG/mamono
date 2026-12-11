@@ -340,8 +340,9 @@ internet, annota autore e licenza in `asset/CREDITI.md` (per le licenze CC-BY è
   il nome, senza disegno. Così si gioca da subito e le carte arrivano una alla volta. Quella di
   una forma ha il segno della via al posto del costo; se la forma non ha ancora un nome, in testa
   c'è il nome della sua base (via e fase le dice il segno accanto).
-- **La cromatica** (`<id>-cromatico.png`): finché manca, il gioco ricolora la carta normale e ci
-  mette il riflesso.
+- **La cromatica** (`<id>-cromatico.png`, facoltativa): finché manca, è la carta normale coi suoi
+  colori, col bordo arcobaleno e il velo olografico che luccica dove batte la luce. Sotto il mouse
+  (o il dito) s'inclina un po' più delle altre e il disegno scorre dietro il bordo: un po' di 3D.
 - Le cartelle di prima (`creature/`, `aspetti/`, `aiuti/`, `energie/`, `cornici/`) e i file
   `aspetti.txt` e `carte.css` non si usano più: i file che ci sono restano lì, `npm run asset` lo
   dice una volta per cartella e il gioco non li mette nella build.

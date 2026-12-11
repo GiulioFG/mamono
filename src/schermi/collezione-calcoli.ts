@@ -293,8 +293,8 @@ export function baseDellaVoce(a: Asset): string | null {
  * L'aspetto di una forma è quello della sua BASE, come nel gioco (l'aspetto lo sceglie chi gioca
  * per la carta, e la forma lo eredita): conta per la risvegliata senza disegno suo, che ritaglia
  * quello della bestia e quindi ne cerca la cromatica (`carte/tizzone-cromatico`). Con l'id della
- * forma cercava `tizzone-risveglio-cromatico`, che non c'è, e mostrava la bestia ricolorata
- * anche quando la sua cromatica disegnata c'era. Sta qui e non in officina.ts perché lì si vedeva
+ * forma cercava `tizzone-risveglio-cromatico`, che non c'è, e mostrava la bestia (allora
+ * ricolorata) anche quando la sua cromatica disegnata c'era. Sta qui e non in officina.ts perché lì si vedeva
  * solo a video: qui la prova un test.
  */
 export function cartaDiVoce(nome: string): { id: string; aspetto: Aspetto | null } {
@@ -349,7 +349,7 @@ export function gruppoDelRisveglio(g: GruppoForme): boolean {
 
 /**
  * Le voci dell'Officina da ridisegnare quando cambia la prova di `a` (`perId`: le voci che ci
- * sono). La voce stessa e la sua cromatica, che senza un file suo è la carta normale ricolorata. E
+ * sono). La voce stessa e la sua cromatica, che senza un file suo è la carta normale col velo. E
  * per una bestia, o la sua cromatica, anche la risvegliata con la sua cromatica: senza un disegno
  * suo, la provvisoria della risvegliata ritaglia quello della bestia (`carta-vista.ts`), e provando
  * un file sulla bestia l'anteprima della risvegliata restava vuota finché non si ricaricava la
@@ -372,7 +372,7 @@ export function gruppiApertiDaSoli(ricerca: string, mostra: "tutte" | "personali
   return normalizza(ricerca).trim() !== "" || mostra === "personalizzate";
 }
 
-/** Una cromatica (di una carta o di una forma): facoltativa, se manca il gioco ricolora il disegno normale. */
+/** Una cromatica (di una carta o di una forma): facoltativa, se manca è il disegno normale col bordo arcobaleno. */
 export function eCromatica(a: Asset): boolean {
   return a.cartella === "carte" && a.nome.endsWith("-cromatico");
 }

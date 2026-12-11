@@ -159,21 +159,30 @@ describe("la carta immagine", () => {
     expect(htmlCarta("favillo", { piccola: true })).not.toContain("loading=");
   });
 
-  it("la cromatica senza il suo file: la carta normale ricolorata, col riflesso e il segno ✦", () => {
+  it("la cromatica senza il suo file: la carta normale coi suoi colori, nella finestra col velo olografico, e il segno ✦", () => {
     finte.set("carte/favillo", "u/favillo.png");
     const html = htmlCarta("favillo", { aspetto: CROMATICA });
     expect(html).toMatch(/class="[^"]*\bcromatica\b/);
     expect(html).toContain('src="u/favillo.png"');
-    expect(html).toContain("carta-img ricolorata");
+    // Niente più filtro che gira i colori (scelta di Giulio, 11/12/2026): la fanno bordo e velo.
+    expect(html).not.toContain("ricolorata");
+    expect(html).toMatch(/<span class="carta-finestra"><img [^>]*class="carta-img"[^>]*><span class="carta-olo" aria-hidden="true"><\/span><\/span>/);
     expect(html).toContain("✦");
   });
 
-  it("la cromatica col suo file: quello, senza ricolorare", () => {
+  it("la carta normale col disegno non ha finestra né velo: il disegno com'è", () => {
+    finte.set("carte/favillo", "u/favillo.png");
+    const html = htmlCarta("favillo", { aspetto: null });
+    expect(html).not.toMatch(/carta-finestra|carta-olo/);
+    expect(html).toMatch(/^<article [^>]*><img /);
+  });
+
+  it("la cromatica col suo file: quello, con lo stesso velo", () => {
     finte.set("carte/favillo", "u/favillo.png");
     finte.set("carte/favillo-cromatico", "u/favillo-c.png");
     const html = htmlCarta("favillo", { aspetto: CROMATICA });
     expect(html).toContain('src="u/favillo-c.png"');
-    expect(html).not.toContain("ricolorata");
+    expect(html).toContain('<span class="carta-olo"');
   });
 
   it("la cromatica senza nessuna immagine resta la provvisoria, col bordo e il segno della cromatica", () => {
@@ -199,7 +208,8 @@ describe("l'illustrazione fuori dalla carta (campo del duello, miniature)", () =
     const html = htmlArte("favillo", null);
     expect(html).toContain('class="arte-ritaglio"');
     expect(html).toContain(stileRitaglio());
-    expect(htmlArte("favillo", CROMATICA)).toContain('class="ricolorata"');
+    // Sul campo la cromatica è lo stesso ritaglio coi suoi colori: bordo e riflesso li mette `.cr--cromatica`.
+    expect(htmlArte("favillo", CROMATICA)).toBe(html);
   });
 
   /** Dove finisce la zona dell'illustrazione dentro un contenitore `w`×`h`, con lo stile del ritaglio. */
@@ -281,8 +291,8 @@ describe("la risvegliata e il ruolo, sulla carta", () => {
     expect(carta).toMatch(/<div class="carta-arte"><span class="arte-ritaglio"><img [^>]*src="u\/tizzone\.png"/);
     expect(htmlArte("tizzone-risveglio", null)).toContain('src="u/tizzone.png"');
     expect(urlCarta("tizzone-risveglio", null)).toBe("u/tizzone.png");
-    // La cromatica della base vale anche qui, ricolorata se il file cromatico non c'è.
-    expect(htmlArte("tizzone-risveglio", { carta: "tizzone", cromatico: true })).toContain('class="ricolorata"');
+    // La cromatica della base vale anche qui: senza il file cromatico, lo stesso ritaglio.
+    expect(htmlArte("tizzone-risveglio", { carta: "tizzone", cromatico: true })).toContain('src="u/tizzone.png"');
     // Le forme con una via non lo fanno: la loro provvisoria resta senza disegno.
     finte.set("carte/favillo", "u/favillo.png");
     expect(htmlCarta("fiammardo", { aspetto: null })).toContain("arte-vuota");
@@ -303,23 +313,22 @@ describe("la risvegliata e il ruolo, sulla carta", () => {
     expect(urlCarta("tizzone-risveglio", null)).toBe("u/tizzone-risveglio.png");
   });
 
-  it("col disegno suo, la risvegliata ritaglia il suo, e la cromatica è la sua o il suo ricolorato, mai quella della bestia", () => {
+  it("col disegno suo, la risvegliata ritaglia il suo, e la cromatica è la sua o il suo disegno col velo, mai quella della bestia", () => {
     const cromatica = { carta: "tizzone", cromatico: true } as const;
     finte.set("carte/tizzone", "u/tizzone.png");
     finte.set("carte/tizzone-cromatico", "u/tizzone-cromatico.png");
     finte.set("carte/tizzone-risveglio", "u/tizzone-risveglio.png");
     // Sul campo il ritaglio viene dal file della risvegliata: quello della bestia non serve più.
     expect(htmlArte("tizzone-risveglio", null)).toContain('src="u/tizzone-risveglio.png"');
-    // Senza la sua cromatica, si ricolora il suo disegno: la cromatica della bestia ha i numeri della bestia.
-    const ricolorata = htmlCarta("tizzone-risveglio", { aspetto: cromatica });
-    expect(ricolorata).toContain('src="u/tizzone-risveglio.png"');
-    expect(ricolorata).toContain("carta-img ricolorata");
-    expect(ricolorata).not.toContain("u/tizzone-cromatico.png");
-    // Con la sua cromatica, quella, senza ricolorare.
+    // Senza la sua cromatica, il suo disegno col velo: la cromatica della bestia ha i numeri della bestia.
+    const colVelo = htmlCarta("tizzone-risveglio", { aspetto: cromatica });
+    expect(colVelo).toContain('src="u/tizzone-risveglio.png"');
+    expect(colVelo).toContain('<span class="carta-olo"');
+    expect(colVelo).not.toContain("u/tizzone-cromatico.png");
+    // Con la sua cromatica, quella.
     finte.set("carte/tizzone-risveglio-cromatico", "u/tizzone-risveglio-cromatico.png");
     const sua = htmlCarta("tizzone-risveglio", { aspetto: cromatica });
     expect(sua).toContain('src="u/tizzone-risveglio-cromatico.png"');
-    expect(sua).not.toContain("ricolorata");
     expect(htmlArte("tizzone-risveglio", cromatica)).toContain('src="u/tizzone-risveglio-cromatico.png"');
   });
 });

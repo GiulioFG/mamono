@@ -173,7 +173,24 @@ describe("la carta reagisce", () => {
 
   it("sotto il puntatore il riflesso della cromatica smette di scorrere e lo segue", () => {
     const gioco = leggi("../src/schermi/gioco.css");
-    expect(gioco).toMatch(/\.carta\.carta--immagine\.inclinata\.cromatica::after \{\s*animation: none;\s*background-position: var\(--luce/);
+    // La provvisoria: il riflesso sopra il dentro.
+    expect(gioco).toMatch(/\.carta\.inclinata\.cromatica \.carta-dentro::after \{\s*animation: none;\s*background-position: var\(--luce/);
+    // Quella col disegno: la fascia olografica (arcobaleno e brillantini) sta sotto la luce.
+    expect(gioco).toMatch(/\.carta\.inclinata \.carta-olo::before,\s*\.carta\.inclinata \.carta-olo::after \{\s*animation: none;\s*-webkit-mask-position: var\(--luce, 50%\) 0;\s*mask-position: var\(--luce/);
+  });
+
+  it("per la cromatica: quanto il puntatore sta lontano dal centro (il 3D) e dove cade la luce", () => {
+    expect(inclinazione(0.5, 0.5)).toMatchObject({ sx: 0, sy: 0, px: 50, py: 50 });
+    expect(inclinazione(0, 0)).toMatchObject({ sx: -1, sy: -1, px: 0, py: 0 });
+    expect(inclinazione(1, 1)).toMatchObject({ sx: 1, sy: 1, px: 100, py: 100 });
+    expect(inclinazione(0.75, 0.25)).toMatchObject({ sx: 0.5, sy: -0.5, px: 75, py: 25 });
+  });
+
+  it("la cromatica non gira più i colori del disegno: nessun hue-rotate nei fogli del gioco", () => {
+    for (const nome of ["gioco.css", "duello.css", "collezione.css"]) {
+      // `hue-rotate(`: la funzione, non il commento che racconta perché è stata tolta.
+      expect(leggi(`../src/schermi/${nome}`), nome).not.toMatch(/hue-rotate\(|\.ricolorata/);
+    }
   });
 });
 

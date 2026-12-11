@@ -1029,8 +1029,8 @@
 }
 /*
  * Nel duello il segno ✦ della cromatica non c'è: sopra le carte il duello mette solo quello che
- * cambia mentre si gioca (brief, §5), e una cromatica resta cromatica. Si riconosce dai colori e
- * dal riflesso; il segno resta nell'album, nei mazzi e nelle buste. In mano, poi, non c'è posto:
+ * cambia mentre si gioca (brief, §5), e una cromatica resta cromatica. Si riconosce dal bordo
+ * arcobaleno e dal riflesso; il segno resta nell'album, nei mazzi e nelle buste. In mano, poi, non c'è posto:
  * per stare fuori dal margine di sicurezza dovrebbe uscire dal fondo della mano, che lo taglia.
  */
 .duello .carta-aspetto {

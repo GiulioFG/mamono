@@ -78,7 +78,7 @@ export const CARTELLE: Cartella[] = [
     id: "carte",
     titolo: "Carte",
     descrizione:
-      "Ogni carta è un'immagine intera disegnata da te: illustrazione, nome, costo, PV, attacco. Il gioco la mostra così com'è e ci aggiunge sopra solo quello che cambia nel duello (danni, condizioni, la luce sulle carte che puoi pagare). Finché manca, si gioca con la carta provvisoria: la carta vuota coi numeri. «<id>-cromatico» è la versione cromatica (solo creature): se manca, il gioco ricolora la carta normale e ci mette il riflesso.",
+      "Ogni carta è un'immagine intera disegnata da te: illustrazione, nome, costo, PV, attacco. Il gioco la mostra così com'è e ci aggiunge sopra solo quello che cambia nel duello (danni, condizioni, la luce sulle carte che puoi pagare). Finché manca, si gioca con la carta provvisoria: la carta vuota coi numeri. «<id>-cromatico» è la versione cromatica (solo creature), facoltativa: se manca, la cromatica è la carta normale coi suoi colori, col bordo arcobaleno e il velo olografico.",
     formato: "immagine",
     misura: "750×1050 (5:7, 63×88 mm a 300 dpi)",
     consiglio:
@@ -192,7 +192,7 @@ function voce(cartella: string, nome: string, etichetta: string): Asset {
  * La voce di una carta o di una forma, seguita dalla sua cromatica se ce l'ha. La regola è una
  * sola: ha la cromatica chi è una creatura (`haAspetti`), carta o forma che sia; una forma, con
  * la via o risvegliata, è creatura come la sua base, gli aiuti non lo sono. La cromatica è sempre
- * facoltativa: se manca, il gioco ricolora il disegno normale.
+ * facoltativa: se manca, la cromatica è il disegno normale, col bordo arcobaleno e il velo olografico.
  */
 function conCromatica(id: string, etichetta: string, nome: string): Asset[] {
   const creatura = haAspetti((FORME[id] ?? RISVEGLIATE[id])?.linea ?? id);

@@ -501,7 +501,7 @@ const officina: Schermata = (sezione, dati) => {
         <div class="off-mostra" role="group" aria-label="Quali mostrare">
           <button type="button" class="col-chip" data-mostra="tutte" aria-pressed="true">Tutte</button>
           <button type="button" class="col-chip" data-mostra="personalizzate" aria-pressed="false">Personalizzate</button>
-          <button type="button" class="col-chip" data-mostra="da-fare" aria-pressed="false" title="Le voci ancora col disegno o il suono del gioco. Le cromatiche no: sono facoltative (se mancano, il gioco ricolora la carta normale).">Da fare</button>
+          <button type="button" class="col-chip" data-mostra="da-fare" aria-pressed="false" title="Le voci ancora col disegno o il suono del gioco. Le cromatiche no: sono facoltative (se mancano, è la carta normale col bordo arcobaleno e il velo olografico).">Da fare</button>
         </div>
         <div class="off-cartelle" role="group" aria-label="Cartella">
           <button type="button" class="col-chip" data-cartella="tutte" aria-pressed="true">Tutte</button>

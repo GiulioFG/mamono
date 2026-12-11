@@ -933,9 +933,16 @@ h3 {
 }
 
 /*
- * LA CROMATICA. Il segno ✦ (col nome sulle carte grandi) in basso a sinistra, a cavallo del
- * bordo; il bordo arcobaleno sulla provvisoria; e su tutte un riflesso che passa, come una carta
- * olografica. Se `asset/carte/<id>-cromatico.png` non c'è, la carta normale si RICOLORA.
+ * LA CROMATICA (dall'11/12/2026, scelta di Giulio): lo STESSO disegno della carta normale, coi
+ * suoi colori. Prima la si ricolorava (`hue-rotate` di 150°) e il fuoco di Cinerio diventava
+ * verde: un'altra creatura. Ora la fanno speciale tre cose, uguali per tutte le carte:
+ * - il BORDO ARCOBALENO, quello che la provvisoria aveva già. Sulla carta col disegno è un bordo
+ *   vero (`padding`): la carta resta grande uguale e il disegno sta dentro, in `.carta-finestra`;
+ * - il VELO OLOGRAFICO (`.carta-olo`): bande d'arcobaleno e brillantini sopra il disegno, un
+ *   riflesso che passa e, sotto il puntatore, una luce che lo segue;
+ * - un po' di 3D: la cromatica s'inclina più delle altre e il disegno scorre dietro il bordo, come
+ *   se stesse più in fondo (le variabili le scrive `inclina.ts`).
+ * Il segno ✦ (col nome sulle carte grandi) in basso a sinistra, a cavallo del bordo.
  */
 .carta-aspetto {
   bottom: var(--carta-margine);
@@ -951,11 +958,8 @@ h3 {
 .carta.cromatica {
   background: var(--carta-bordo-cromatica);
 }
-.carta.carta--immagine.cromatica {
-  background: none;
-}
-.carta.cromatica .carta-dentro::after,
-.carta.carta--immagine.cromatica::after {
+/* La provvisoria: il riflesso che passa sopra il dentro; sotto il puntatore smette di scorrere e lo segue. */
+.carta.cromatica .carta-dentro::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -966,9 +970,7 @@ h3 {
   animation: riflesso-cromatico 4s linear infinite;
   pointer-events: none;
 }
-/* Il riflesso è un livello solo, sopra l'immagine: sotto il puntatore smette di scorrere e lo segue. */
-.carta.inclinata.cromatica .carta-dentro::after,
-.carta.carta--immagine.inclinata.cromatica::after {
+.carta.inclinata.cromatica .carta-dentro::after {
   animation: none;
   background-position: var(--luce, 50%) 0;
 }
@@ -980,8 +982,114 @@ h3 {
     background-position: -100% 0;
   }
 }
-.ricolorata {
-  filter: hue-rotate(150deg) saturate(1.35);
+/* La cromatica s'inclina il 40% in più delle altre: con il disegno che scorre dentro, il 3D si legge. */
+.carta.cromatica.inclinata {
+  transform: perspective(calc(var(--w) * 5)) rotateX(calc(var(--rx, 0deg) * 1.4)) rotateY(calc(var(--ry, 0deg) * 1.4));
+}
+
+/* La carta col disegno: il bordo arcobaleno, che col puntatore sopra scorre come la luce. */
+.carta.carta--immagine.cromatica {
+  padding: var(--carta-spessore);
+  background: var(--carta-bordo-cromatica);
+  background-size: 220% 220%;
+  background-position: 0% 0%;
+  outline: none;
+}
+.carta.carta--immagine.cromatica.inclinata {
+  background-position: var(--px, 50%) var(--py, 50%);
+}
+.carta-finestra {
+  display: block;
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: max(1px, calc(var(--w) * 40 / 750 - var(--carta-spessore)));
+  /* Un filo scuro fra arcobaleno e disegno: senza, i colori chiari del disegno si fondono col bordo. */
+  box-shadow: 0 0 0 1px rgba(26, 14, 52, 0.6);
+}
+/*
+ * Il disegno è un po' più grande della finestra (6%: ne resta fuori il 3% per lato, meno del margine
+ * di sicurezza della carta vuota, 36 px su 750, dove nessuno scrive niente) e col puntatore scorre
+ * fino al 2,2%: è lo spazio che serve per muoversi senza mai scoprire un bordo vuoto.
+ */
+.carta-finestra .carta-img {
+  border-radius: 0;
+  scale: 1.06;
+  transition: translate 0.25s ease-out;
+}
+.carta.inclinata .carta-finestra .carta-img {
+  translate: calc(var(--sx, 0) * 2.2%) calc(var(--sy, 0) * 2.2%);
+  transition-duration: 0.08s;
+}
+.carta-olo {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+/*
+ * Il FOGLIO OLOGRAFICO, in due livelli, entrambi SOLO nella fascia dove batte la luce (la
+ * maschera), come su una carta olografica vera: il resto del disegno resta coi suoi colori. Un
+ * velo su tutta la carta li cambiava (il rosso di Cinerio diventava viola, i capelli verdi), cioè
+ * di nuovo la «cromatica che cambia colore».
+ * - `::before`, l'arcobaleno e il riflesso bianco: `overlay`, che tinge senza coprire;
+ * - `::after`, i brillantini e la luce sotto il puntatore: `screen`, l'unico che sul rosso scuro
+ *   fa davvero il bianco (con `overlay` un punto bianco su un fondo scuro resta scuro).
+ * Da sola la fascia scorre; col puntatore sopra sta dove la mette la luce (`--luce`).
+ */
+.carta-olo::before,
+.carta-olo::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  -webkit-mask: linear-gradient(115deg, transparent 32%, #000 44%, #000 52%, transparent 64%) 0 0 / 300% 100%;
+  mask: linear-gradient(115deg, transparent 32%, #000 44%, #000 52%, transparent 64%) 0 0 / 300% 100%;
+  animation: olo-fascia 4s linear infinite;
+}
+.carta-olo::before {
+  background:
+    linear-gradient(115deg, transparent 38%, rgba(255, 255, 255, 0.7) 47%, transparent 56%),
+    repeating-linear-gradient(115deg, #ff8fd0 0%, #ffe28a 5%, #8affc9 10%, #86d3ff 15%, #c48cff 20%, #ff8fd0 25%);
+  mix-blend-mode: overlay;
+  opacity: 0.6;
+}
+.carta-olo::after {
+  background:
+    radial-gradient(circle at 18% 22%, #fff 0 0.07em, rgba(255, 255, 255, 0) 0.16em) 0 0 / 2.3em 2.9em,
+    radial-gradient(circle at 62% 71%, #ffe9fb 0 0.06em, rgba(255, 255, 255, 0) 0.14em) 0 0 / 3.1em 2.6em,
+    radial-gradient(circle at 81% 34%, #e9fbff 0 0.05em, rgba(255, 255, 255, 0) 0.12em) 0 0 / 1.9em 3.4em;
+  mix-blend-mode: screen;
+  opacity: 0.85;
+}
+/* Col puntatore sopra: la fascia sotto la luce, e la luce stessa, un alone chiaro dove cade. */
+.carta.inclinata .carta-olo::before,
+.carta.inclinata .carta-olo::after {
+  animation: none;
+  -webkit-mask-position: var(--luce, 50%) 0;
+  mask-position: var(--luce, 50%) 0;
+}
+.carta.inclinata .carta-olo::after {
+  background:
+    radial-gradient(circle at var(--px, 50%) var(--py, 50%), rgba(255, 246, 230, 0.32), rgba(255, 246, 230, 0) 38%),
+    radial-gradient(circle at 18% 22%, #fff 0 0.07em, rgba(255, 255, 255, 0) 0.16em) 0 0 / 2.3em 2.9em,
+    radial-gradient(circle at 62% 71%, #ffe9fb 0 0.06em, rgba(255, 255, 255, 0) 0.14em) 0 0 / 3.1em 2.6em,
+    radial-gradient(circle at 81% 34%, #e9fbff 0 0.05em, rgba(255, 255, 255, 0) 0.12em) 0 0 / 1.9em 3.4em;
+  -webkit-mask:
+    radial-gradient(circle at var(--px, 50%) var(--py, 50%), #000, transparent 45%),
+    linear-gradient(115deg, transparent 32%, #000 44%, #000 52%, transparent 64%) var(--luce, 50%) 0 / 300% 100%;
+  mask:
+    radial-gradient(circle at var(--px, 50%) var(--py, 50%), #000, transparent 45%),
+    linear-gradient(115deg, transparent 32%, #000 44%, #000 52%, transparent 64%) var(--luce, 50%) 0 / 300% 100%;
+}
+@keyframes olo-fascia {
+  from {
+    -webkit-mask-position: 100% 0;
+    mask-position: 100% 0;
+  }
+  to {
+    -webkit-mask-position: -100% 0;
+    mask-position: -100% 0;
+  }
 }
 
 /*

@@ -2,7 +2,7 @@ import { ID_CREATURE_CARTE, carta } from "./carte.ts";
 
 /**
  * GLI ASPETTI delle creature: la carta normale e, se sei fortunato, la sua versione CROMATICA
- * (colori diversi e un riflesso che luccica). Solo l'aspetto cambia: PV, attacchi e regole restano
+ * (bordo arcobaleno e velo olografico). Solo l'aspetto cambia: PV, attacchi e regole restano
  * quelli della carta, e nel mazzo una carta è sempre la stessa. Per ogni creatura di cui hai la
  * cromatica scegli dall'album quale delle due mostrare, e nei mazzi e nei duelli la carta si vede
  * così. Gli aiuti non hanno la cromatica.
@@ -11,8 +11,9 @@ import { ID_CREATURE_CARTE, carta } from "./carte.ts";
  * li ha tolti la fase 3 del brief delle partite veloci. I salvataggi che li hanno si sistemano con
  * `chiaveDiOggi`: un tema cromatico diventa la cromatica, un tema e basta sparisce.
  *
- * L'immagine della cromatica è `asset/carte/<creatura>-cromatico.png`: finché manca, il gioco
- * ricolora la carta normale e ci mette il riflesso (vedi `schermi/carta-vista.ts`).
+ * L'immagine della cromatica è `asset/carte/<creatura>-cromatico.png`, facoltativa: finché manca,
+ * è la carta normale coi suoi colori (dall'11/12/2026 non si ricolora più), col bordo arcobaleno e
+ * il velo olografico (vedi `schermi/carta-vista.ts` e `gioco.css`).
  *
  * Questo file è PURO (niente browser): lo usano il motore delle buste e lo script degli asset.
  */

@@ -7,7 +7,7 @@ import { movimentoRidotto } from "./duello-effetti.ts";
  *
  * Un solo ascoltatore per tutta la pagina (`installaInclinazione`, chiamata da `gioco.ts`): le
  * carte nascono e muoiono di continuo e non devono sapere niente di questo. Qui si scrivono solo
- * tre variabili CSS e la classe `inclinata`; il movimento lo fa `gioco.css` con un `transform`,
+ * variabili CSS e la classe `inclinata`; il movimento lo fa `gioco.css` con un `transform`,
  * che il browser muove senza ridisegnare. I piccoli sollevamenti dell'album e dell'editor usano
  * `translate` e `scale`, proprietà a parte: così si sommano all'inclinazione invece di cancellarla.
  *
@@ -24,8 +24,15 @@ export const INCLINAZIONE_MASSIMA = 7;
  * `rotateX`/`rotateY`: il punto toccato va indietro. `luce` è la `background-position` del
  * riflesso, in %, che mette la striscia chiara sotto il puntatore: il gradiente è largo il triplo
  * della carta con la striscia a metà, quindi la posizione giusta è (1,4 − x) / 2.
+ *
+ * Per la cromatica (dall'11/12/2026) servono altre due cose: `sx`/`sy`, da −1 a 1, quanto il
+ * puntatore sta lontano dal centro (il disegno scorre di tanto dietro il bordo arcobaleno: è il
+ * 3D), e `px`/`py`, in %, il punto in cui cade la luce sul velo olografico.
  */
-export function inclinazione(x: number, y: number): { rx: number; ry: number; luce: number } {
+export function inclinazione(
+  x: number,
+  y: number,
+): { rx: number; ry: number; luce: number; sx: number; sy: number; px: number; py: number } {
   const cx = Math.min(1, Math.max(0, x));
   const cy = Math.min(1, Math.max(0, y));
   const tondo = (n: number) => Math.round(n * 100) / 100 || 0;
@@ -33,6 +40,10 @@ export function inclinazione(x: number, y: number): { rx: number; ry: number; lu
     rx: tondo((0.5 - cy) * 2 * INCLINAZIONE_MASSIMA),
     ry: tondo((cx - 0.5) * 2 * INCLINAZIONE_MASSIMA),
     luce: Math.round((1.4 - cx) * 50),
+    sx: tondo((cx - 0.5) * 2),
+    sy: tondo((cy - 0.5) * 2),
+    px: Math.round(cx * 100),
+    py: Math.round(cy * 100),
   };
 }
 
@@ -70,10 +81,14 @@ function applica(): void {
   if (!el || ridotto) return;
   const r = el.getBoundingClientRect();
   if (!r.width || !r.height) return;
-  const { rx, ry, luce } = inclinazione((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height);
+  const { rx, ry, luce, sx, sy, px, py } = inclinazione((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height);
   el.style.setProperty("--rx", `${rx}deg`);
   el.style.setProperty("--ry", `${ry}deg`);
   el.style.setProperty("--luce", `${luce}%`);
+  el.style.setProperty("--sx", `${sx}`);
+  el.style.setProperty("--sy", `${sy}`);
+  el.style.setProperty("--px", `${px}%`);
+  el.style.setProperty("--py", `${py}%`);
   el.classList.add("inclinata");
   attuale = el;
 }

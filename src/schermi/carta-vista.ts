@@ -30,7 +30,7 @@ import { haPartita, partita } from "./stato.ts";
  * manca, la provvisoria porta al posto del costo il SEGNO DELLA VIA (`htmlSegnoVia`). Sulla carta
  * immagine il segno sta sull'angolo in alto a destra, a cavallo del bordo come «nuova!»: il
  * disegno di chi gioca la via non ce l'ha, e la via è un'informazione pubblica (§3). La cromatica
- * è quella della base (`<forma>-cromatico.png` se c'è, se no la forma ricolorata).
+ * è quella della base (`<forma>-cromatico.png` se c'è, se no il disegno della forma, coi suoi colori).
  */
 
 const RARITA: Record<string, string> = { comune: "●", noncomune: "◆", rara: "★" };
@@ -82,17 +82,18 @@ function risolvi(id: string, quale: QualeAspetto): Aspetto | null {
 }
 
 /**
- * L'immagine di una carta, se c'è. Per la cromatica prima il suo file; se manca, quella normale
- * da RICOLORARE (filtro in `gioco.css`, più il riflesso che la cromatica ha comunque). Per una
+ * L'immagine di una carta, se c'è. Per la cromatica prima il suo file; se manca, QUELLA NORMALE,
+ * coi suoi colori: dall'11/12/2026 (scelta di Giulio) la cromatica non si ricolora più, la fanno
+ * il bordo arcobaleno e il velo olografico (`gioco.css`). Prima un `hue-rotate` di 150° girava il
+ * disegno sul colore opposto: il fuoco di Cinerio diventava verde, cioè un'altra creatura. Per una
  * forma il file cromatico è il suo, non quello della base.
  */
-function immagineCarta(id: string, a: Aspetto | null): { url: string; ricolorata: boolean } | null {
+function immagineCarta(id: string, a: Aspetto | null): string | null {
   if (a) {
     const propria = urlAsset(nonCarta(id) ? `carte/${id}-cromatico` : idAssetAspetto(a));
-    if (propria) return { url: propria, ricolorata: false };
+    if (propria) return propria;
   }
-  const normale = urlAsset(`carte/${id}`);
-  return normale ? { url: normale, ricolorata: !!a } : null;
+  return urlAsset(`carte/${id}`);
 }
 
 /**
@@ -103,7 +104,7 @@ function immagineCarta(id: string, a: Aspetto | null): { url: string; ricolorata
  * risvegliata senza disegno resta la provvisoria, coi numeri giusti, con dentro il ritaglio e
  * intorno la cornice del Risveglio (`gioco.css`).
  */
-function immagineArte(id: string, a: Aspetto | null): { url: string; ricolorata: boolean } | null {
+function immagineArte(id: string, a: Aspetto | null): string | null {
   const propria = immagineCarta(id, a);
   if (propria) return propria;
   const r = RISVEGLIATE[id];
@@ -116,7 +117,7 @@ function immagineArte(id: string, a: Aspetto | null): { url: string; ricolorata:
  * campo, che ne mostra un ritaglio (per la risvegliata senza disegno, quello della base).
  */
 export function urlCarta(id: string, aspetto?: QualeAspetto): string | null {
-  return immagineArte(id, risolvi(id, aspetto))?.url ?? null;
+  return immagineArte(id, risolvi(id, aspetto));
 }
 
 /**
@@ -129,7 +130,7 @@ export function htmlArte(id: string, aspetto?: QualeAspetto): string {
   const d = daDisegnare(id);
   const a = risolvi(id, aspetto);
   const im = immagineArte(id, a);
-  if (im) return `<span class="arte-ritaglio">${img(im.url, d.nome, im.ricolorata ? "ricolorata" : "", stileRitaglio())}</span>`;
+  if (im) return `<span class="arte-ritaglio">${img(im, d.nome, "", stileRitaglio())}</span>`;
   return `<span class="arte-vuota">${d.cr ? svgTipo(d.cr.tipo) : ""}</span>`;
 }
 
@@ -491,7 +492,13 @@ export function htmlCarta(id: string, o: OpzioniCarta = {}): string {
       cr && !o.piccola && o.ritirata !== undefined && o.ritirata !== COSTO_RITIRATA
         ? `<span class="carta-ritirata" title="Ritirata adesso: ${o.ritirata} mana">ritirata ${htmlMana(o.ritirata)}</span>`
         : "";
-    return `<article ${attr}>${img(im.url, nome, `carta-img${im.ricolorata ? " ricolorata" : ""}`, "", o.pigra)}${via}${segno}${nuova}${ritirata}</article>`;
+    const disegno = img(im, nome, "carta-img", "", o.pigra);
+    // La cromatica: il disegno sta in una FINESTRA dentro il bordo arcobaleno, col velo olografico
+    // sopra (`gioco.css`). La finestra serve al 3D: inclinando la carta il disegno scorre un poco
+    // dietro il bordo, come se stesse più in fondo. Non basta `overflow` sulla carta: taglierebbe
+    // i contrassegni, che stanno a cavallo del bordo.
+    const vista = a ? `<span class="carta-finestra">${disegno}<span class="carta-olo" aria-hidden="true"></span></span>` : disegno;
+    return `<article ${attr}>${vista}${via}${segno}${nuova}${ritirata}</article>`;
   }
 
   // La carta provvisoria: la carta vuota coi numeri. Una forma al posto del costo ha il segno della
