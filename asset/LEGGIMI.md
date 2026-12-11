@@ -117,7 +117,7 @@ lo ricordo; se ci sono tutte e due e dicono nomi diversi, vale quella con l'id v
 La riga di una forma risvegliata (`tizzone-risveglio =`) può restare vuota: finché lo è, la
 risvegliata si chiama come la sua bestia. Se vuoi darle un nome suo, scrivilo lì.
 
-Nomi scritti: **22** su 41 carte, **28** su 54 forme evolute e **4** su 6 forme risvegliate.
+Nomi scritti: **22** su 41 carte, **33** su 54 forme evolute e **4** su 6 forme risvegliate.
 
 Queste righe vanno bene così, anche se non sono più carte dell'avventura: sono creature della
 Spedizione, che prende il nome da qui. Lasciale come sono: `tizzonante`, `muschione`, `grevone`, `nembone`, `scogliera`, `foscuro`, `selvarbo`, `marosone`.
@@ -180,11 +180,11 @@ ridisegnarci sopra.
 - Un'immagine gratuita non rende gratuito il **personaggio** che raffigura: niente creature,
   personaggi o loghi di altri giochi, anche se il disegno lo è.
 
-## A che punto sei: 53 su 252
+## A che punto sei: 60 su 252
 
 | Cartella | Sostituiti |
 |---|---|
-| Carte (`carte/`) | 53 / 182 |
+| Carte (`carte/`) | 60 / 182 |
 | Ritratti (`ritratti/`) | 0 / 23 |
 | Mappe delle regioni (`regioni/`) | 0 / 4 |
 | Interfaccia (`interfaccia/`) | 0 / 13 |
@@ -291,20 +291,20 @@ Ogni carta è un'immagine intera disegnata da te: illustrazione, nome, costo, PV
 | `carte/ciottolo-utility-1-cromatico.png` | ciottolo-utility-1 — cromatica | · provvisoria |
 | `carte/ciottolo-utility-2.png` | ciottolo-utility-2 — Utility 2, da ciottolo | · provvisoria |
 | `carte/ciottolo-utility-2-cromatico.png` | ciottolo-utility-2 — cromatica | · provvisoria |
-| `carte/scattino.png` | **Scattino** · scattino — tuono, base | · provvisoria |
-| `carte/scattino-cromatico.png` | **Scattino** · scattino — cromatica | · provvisoria |
-| `carte/Scattino-aggro-1.png` | **Saettone** · saettone — Aggro 1, da scattino | · provvisoria |
-| `carte/Scattino-aggro-1-cromatico.png` | **Saettone** · saettone — cromatica | · provvisoria |
-| `carte/scattino-aggro-2.png` | scattino-aggro-2 — Aggro 2, da scattino | · provvisoria |
-| `carte/scattino-aggro-2-cromatico.png` | scattino-aggro-2 — cromatica | · provvisoria |
-| `carte/scattino-control-1.png` | scattino-control-1 — Control 1, da scattino | · provvisoria |
-| `carte/scattino-control-1-cromatico.png` | scattino-control-1 — cromatica | · provvisoria |
-| `carte/scattino-control-2.png` | scattino-control-2 — Control 2, da scattino | · provvisoria |
-| `carte/scattino-control-2-cromatico.png` | scattino-control-2 — cromatica | · provvisoria |
-| `carte/scattino-utility-1.png` | scattino-utility-1 — Utility 1, da scattino | · provvisoria |
-| `carte/scattino-utility-1-cromatico.png` | scattino-utility-1 — cromatica | · provvisoria |
-| `carte/scattino-utility-2.png` | scattino-utility-2 — Utility 2, da scattino | · provvisoria |
-| `carte/scattino-utility-2-cromatico.png` | scattino-utility-2 — cromatica | · provvisoria |
+| `carte/Rael.webp` | **Rael** · scattino — tuono, base | ✅ tua |
+| `carte/Rael-cromatico.png` | **Rael** · scattino — cromatica | · provvisoria |
+| `carte/Rael-aggro-1.webp` | **Rael** · saettone — Aggro 1, da scattino | ✅ tua |
+| `carte/Rael-aggro-1-cromatico.png` | **Rael** · saettone — cromatica | · provvisoria |
+| `carte/Rael-aggro-2.webp` | **Rael** · scattino-aggro-2 — Aggro 2, da scattino | ✅ tua |
+| `carte/Rael-aggro-2-cromatico.png` | **Rael** · scattino-aggro-2 — cromatica | · provvisoria |
+| `carte/Rael-control-1.webp` | **Rael** · scattino-control-1 — Control 1, da scattino | ✅ tua |
+| `carte/Rael-control-1-cromatico.png` | **Rael** · scattino-control-1 — cromatica | · provvisoria |
+| `carte/Rael-control-2.webp` | **Rael** · scattino-control-2 — Control 2, da scattino | ✅ tua |
+| `carte/Rael-control-2-cromatico.png` | **Rael** · scattino-control-2 — cromatica | · provvisoria |
+| `carte/Rael-utility-1.webp` | **Rael** · scattino-utility-1 — Utility 1, da scattino | ✅ tua |
+| `carte/Rael-utility-1-cromatico.png` | **Rael** · scattino-utility-1 — cromatica | · provvisoria |
+| `carte/Rael-utility-2.webp` | **Rael** · scattino-utility-2 — Utility 2, da scattino | ✅ tua |
+| `carte/Rael-utility-2-cromatico.png` | **Rael** · scattino-utility-2 — cromatica | · provvisoria |
 | `carte/volticchio.png` | **Volticchio** · volticchio — tuono, base | · provvisoria |
 | `carte/volticchio-cromatico.png` | **Volticchio** · volticchio — cromatica | · provvisoria |
 | `carte/volticchio-aggro-1.png` | volticchio-aggro-1 — Aggro 1, da volticchio | · provvisoria |

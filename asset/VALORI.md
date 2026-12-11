@@ -23,7 +23,7 @@ il nome, il danno e l'effetto. Le carte disegnate prima, col mana dell'attacco, 
 Quando un numero cambia perché lo si tara, qui la carta prende il giorno e l'ora del cambio, e
 se una sua immagine è stata salvata prima finisce nell'elenco «Da ridisegnare» qui sotto.
 
-Carte con un'immagine: **28** su 41. Forme evolute con un'immagine: **21** su 54. Forme risvegliate con un'immagine: **4** su 6.
+Carte con un'immagine: **29** su 41. Forme evolute con un'immagine: **27** su 54. Forme risvegliate con un'immagine: **4** su 6.
 
 ## Da ridisegnare: 0
 
@@ -563,7 +563,7 @@ Debolezza: Germoglio (×2) · Resistenza: nessuna
 
 ## Tuono
 
-### `scattino` — senza immagine
+### `scattino`
 
 Base · Tuono · comune · costo **1** · PV **50** · ritirata 1
 
@@ -576,7 +576,7 @@ Debolezza: Pietra (×2) · Resistenza: nessuna
 <!-- valori scattino 7565c3bd 2026-12-08T00:25:43.005Z -->
 <sub>valori cambiati il 2026-12-08 alle 01:25</sub>
 
-#### `saettone` — senza immagine
+#### `saettone`
 
 Forma evoluta · Tuono · **Aggro, fase 1** · PV **80** · ritirata 1
 
@@ -589,7 +589,7 @@ Debolezza: Pietra (×2) · Resistenza: nessuna
 <!-- valori saettone c22471b4 2026-12-08T15:00:52.826Z -->
 <sub>valori cambiati il 2026-12-08 alle 16:00</sub>
 
-#### `scattino-aggro-2` — senza immagine
+#### `scattino-aggro-2`
 
 Forma evoluta · Tuono · **Aggro, fase 2** · PV **140** · ritirata 1
 
@@ -602,7 +602,7 @@ Debolezza: Pietra (×2) · Resistenza: nessuna
 <!-- valori scattino-aggro-2 050da7bc 2026-12-08T18:08:01.018Z -->
 <sub>valori cambiati il 2026-12-08 alle 19:08</sub>
 
-#### `scattino-control-1` — senza immagine
+#### `scattino-control-1`
 
 Forma evoluta · Tuono · **Control, fase 1** · PV **130** · ritirata 1
 
@@ -615,7 +615,7 @@ Debolezza: Pietra (×2) · Resistenza: Marea (−20)
 <!-- valori scattino-control-1 36d4f8ef 2026-12-08T00:25:43.005Z -->
 <sub>valori cambiati il 2026-12-08 alle 01:25</sub>
 
-#### `scattino-control-2` — senza immagine
+#### `scattino-control-2`
 
 Forma evoluta · Tuono · **Control, fase 2** · PV **190** · ritirata 1
 
@@ -628,7 +628,7 @@ Debolezza: Pietra (×2) · Resistenza: Marea (−20)
 <!-- valori scattino-control-2 5fce6d80 2026-12-08T00:25:43.005Z -->
 <sub>valori cambiati il 2026-12-08 alle 01:25</sub>
 
-#### `scattino-utility-1` — senza immagine
+#### `scattino-utility-1`
 
 Forma evoluta · Tuono · **Utility, fase 1** · PV **110** · ritirata 1
 
@@ -641,7 +641,7 @@ Debolezza: Pietra (×2) · Resistenza: nessuna
 <!-- valori scattino-utility-1 210847ac 2026-12-08T01:23:33.692Z -->
 <sub>valori cambiati il 2026-12-08 alle 02:23</sub>
 
-#### `scattino-utility-2` — senza immagine
+#### `scattino-utility-2`
 
 Forma evoluta · Tuono · **Utility, fase 2** · PV **180** · ritirata 1
 
