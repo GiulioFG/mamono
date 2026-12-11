@@ -23,7 +23,7 @@ il nome, il danno e l'effetto. Le carte disegnate prima, col mana dell'attacco, 
 Quando un numero cambia perché lo si tara, qui la carta prende il giorno e l'ora del cambio, e
 se una sua immagine è stata salvata prima finisce nell'elenco «Da ridisegnare» qui sotto.
 
-Carte con un'immagine: **18** su 41. Forme evolute con un'immagine: **18** su 54. Forme risvegliate con un'immagine: **1** su 6.
+Carte con un'immagine: **20** su 41. Forme evolute con un'immagine: **18** su 54. Forme risvegliate con un'immagine: **3** su 6.
 
 ## Da ridisegnare: 0
 
@@ -217,7 +217,7 @@ Debolezza: Ombra (×2) · Resistenza: Germoglio (−20)
 
 ## Germoglio
 
-### `muschietto` — senza immagine
+### `muschietto`
 
 Base · Germoglio · comune · costo **3** · PV **120** · ritirata 1
 
@@ -230,7 +230,7 @@ Debolezza: Brace (×2) · Resistenza: nessuna
 <!-- valori muschietto b069ca07 2026-12-08T15:00:52.826Z -->
 <sub>valori cambiati il 2026-12-08 alle 16:00</sub>
 
-#### `muschietto-risveglio` — senza immagine
+#### `muschietto-risveglio`
 
 Forma risvegliata · Germoglio · **Risveglio, da muschietto** · PV **190** · ritirata 1
 
@@ -801,7 +801,7 @@ Debolezza: Tuono (×2) · Resistenza: nessuna
 <!-- valori ondina-utility-1 e753a4bc 2026-12-08T13:29:57.416Z -->
 <sub>valori cambiati il 2026-12-08 alle 14:29</sub>
 
-### `corallina` — senza immagine
+### `corallina`
 
 Base · Marea · comune · costo **3** · PV **120** · ritirata 1
 
@@ -814,7 +814,7 @@ Debolezza: Tuono (×2) · Resistenza: Ombra (−20)
 <!-- valori corallina 66641a24 2026-12-08T15:00:52.826Z -->
 <sub>valori cambiati il 2026-12-08 alle 16:00</sub>
 
-#### `corallina-risveglio` — senza immagine
+#### `corallina-risveglio`
 
 Forma risvegliata · Marea · **Risveglio, da corallina** · PV **190** · ritirata 1
 

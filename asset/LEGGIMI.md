@@ -117,7 +117,7 @@ lo ricordo; se ci sono tutte e due e dicono nomi diversi, vale quella con l'id v
 La riga di una forma risvegliata (`tizzone-risveglio =`) può restare vuota: finché lo è, la
 risvegliata si chiama come la sua bestia. Se vuoi darle un nome suo, scrivilo lì.
 
-Nomi scritti: **20** su 41 carte, **26** su 54 forme evolute e **1** su 6 forme risvegliate.
+Nomi scritti: **21** su 41 carte, **26** su 54 forme evolute e **3** su 6 forme risvegliate.
 
 Queste righe vanno bene così, anche se non sono più carte dell'avventura: sono creature della
 Spedizione, che prende il nome da qui. Lasciale come sono: `tizzonante`, `muschione`, `grevone`, `nembone`, `scogliera`, `foscuro`, `selvarbo`, `marosone`.
@@ -126,24 +126,18 @@ Queste righe sono di forme che non ci sono più (vedi «Le forme che restano e q
 spariscono»): il gioco non le usa e il nome scritto lì non va a nessuno. Puoi cancellarle, o
 lasciarle: non danno fastidio. `tizzone-aggro-2`, `tizzone-control-1`, `tizzone-control-2`, `tizzone-utility-1`, `tizzone-utility-2`, `cenerino-aggro-2`, `cenerino-control-2`, `cenerino-utility-2`, `muschietto-aggro-1`, `muschietto-aggro-2`, `muschietto-utility-1`, `muschietto-utility-2`, `ghiandino-aggro-2`, `ghiandino-control-2`, `ghiandino-utility-2`, `grevo-aggro-1`, `grevo-aggro-2`, `grevo-control-2`, `grevo-utility-1`, `grevo-utility-2`, `basaltino-aggro-2`, `basaltino-control-2`, `basaltino-utility-2`, `volticchio-aggro-2`, `volticchio-control-2`, `volticchio-utility-2`, `nembino-aggro-1`, `nembino-aggro-2`, `nembino-control-2`, `nembino-utility-1`, `nembino-utility-2`, `ondina-control-2`, `ondina-utility-2`, `corallina-aggro-1`, `corallina-aggro-2`, `corallina-control-2`, `corallina-utility-1`, `corallina-utility-2`, `fosco-aggro-2`, `fosco-control-1`, `fosco-control-2`, `fosco-utility-1`, `fosco-utility-2`, `nebbiolo-aggro-2`, `nebbiolo-control-2`, `nebbiolo-utility-2`.
 
-### Le righe da aggiungere: 5
+### Le righe da aggiungere: 3
 
 Queste righe in `nomi.txt` non ci sono ancora. Il gioco non scrive nel tuo file: copiale tu,
 dove vuoi (anche tutte in fondo), e scrivi il nome dopo l'uguale quando l'hai deciso. Sono a
 gruppi, ogni creatura con le sue forme; quelle che hai già, anche vuote, qui non compaiono.
 
 ```text
-# ── muschietto (Germoglio) e la sua forma risvegliata ──
-muschietto-risveglio =
-
 # ── grevo (Pietra) e la sua forma risvegliata ──
 grevo-risveglio =
 
 # ── nembino (Tuono) e la sua forma risvegliata ──
 nembino-risveglio =
-
-# ── corallina (Marea) e la sua forma risvegliata ──
-corallina-risveglio =
 
 # ── fosco (Ombra) e la sua forma risvegliata ──
 fosco-risveglio =
@@ -189,11 +183,11 @@ ridisegnarci sopra.
 - Un'immagine gratuita non rende gratuito il **personaggio** che raffigura: niente creature,
   personaggi o loghi di altri giochi, anche se il disegno lo è.
 
-## A che punto sei: 37 su 252
+## A che punto sei: 41 su 252
 
 | Cartella | Sostituiti |
 |---|---|
-| Carte (`carte/`) | 37 / 182 |
+| Carte (`carte/`) | 41 / 182 |
 | Ritratti (`ritratti/`) | 0 / 23 |
 | Mappe delle regioni (`regioni/`) | 0 / 4 |
 | Interfaccia (`interfaccia/`) | 0 / 13 |
@@ -248,10 +242,10 @@ Ogni carta è un'immagine intera disegnata da te: illustrazione, nome, costo, PV
 | `carte/cenerino-control-1-cromatico.png` | cenerino-control-1 — cromatica | · provvisoria |
 | `carte/cenerino-utility-1.png` | **Ceneraccio** · ceneraccio — Utility 1, da cenerino | · provvisoria |
 | `carte/cenerino-utility-1-cromatico.png` | **Ceneraccio** · ceneraccio — cromatica | · provvisoria |
-| `carte/muschietto.png` | muschietto — germoglio, base | · provvisoria |
-| `carte/muschietto-cromatico.png` | muschietto — cromatica | · provvisoria |
-| `carte/muschietto-risveglio.png` | muschietto risvegliata — Risveglio, da muschietto | · provvisoria |
-| `carte/muschietto-risveglio-cromatico.png` | muschietto risvegliata — cromatica | · provvisoria |
+| `carte/Silvar.webp` | **Silvar** · muschietto — germoglio, base | ✅ tua |
+| `carte/Silvar-cromatico.png` | **Silvar** · muschietto — cromatica | · provvisoria |
+| `carte/Silvar-risveglio.webp` | **Silvar** · muschietto risvegliata — Risveglio, da muschietto | ✅ tua |
+| `carte/Silvar-risveglio-cromatico.png` | **Silvar** · muschietto risvegliata — cromatica | · provvisoria |
 | `carte/Viren.webp` | **Viren** · felcina — germoglio, base | ✅ tua |
 | `carte/Viren-cromatico.png` | **Viren** · felcina — cromatica | · provvisoria |
 | `carte/Viren-aggro-1.webp` | **Viren** · felcina-aggro-1 — Aggro 1, da felcina | ✅ tua |
@@ -334,10 +328,10 @@ Ogni carta è un'immagine intera disegnata da te: illustrazione, nome, costo, PV
 | `carte/ondina-control-1-cromatico.png` | ondina-control-1 — cromatica | · provvisoria |
 | `carte/ondina-utility-1.png` | ondina-utility-1 — Utility 1, da ondina | · provvisoria |
 | `carte/ondina-utility-1-cromatico.png` | ondina-utility-1 — cromatica | · provvisoria |
-| `carte/corallina.png` | **corallina** · corallina — marea, base | · provvisoria |
-| `carte/corallina-cromatico.png` | **corallina** · corallina — cromatica | · provvisoria |
-| `carte/corallina-risveglio.png` | corallina risvegliata — Risveglio, da corallina | · provvisoria |
-| `carte/corallina-risveglio-cromatico.png` | corallina risvegliata — cromatica | · provvisoria |
+| `carte/Naukar.webp` | **Nàukar** · corallina — marea, base | ✅ tua |
+| `carte/Naukar-cromatico.png` | **Nàukar** · corallina — cromatica | · provvisoria |
+| `carte/Naukar-risveglio.webp` | **Nàukar** · corallina risvegliata — Risveglio, da corallina | ✅ tua |
+| `carte/Naukar-risveglio-cromatico.png` | **Nàukar** · corallina risvegliata — cromatica | · provvisoria |
 | `carte/Neris.webp` | **Neris** · medusella — marea, base | ✅ tua |
 | `carte/Neris-cromatico.png` | **Neris** · medusella — cromatica | · provvisoria |
 | `carte/Neris-aggro-1.webp` | **Neris** · medusella-aggro-1 — Aggro 1, da medusella | ✅ tua |
