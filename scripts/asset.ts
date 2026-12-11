@@ -26,7 +26,7 @@ import { CARTELLA_MODELLI, CREDITI_VUOTO, analizza, gruppiDeiNomi, leggimi, riep
 import { FILE_NOMI, leggiNomi, modelloNomi, righeMancanti } from "../src/asset/nomi.ts";
 import { FILE_VALORI, fileDelleCarte, leggibile, leggiImpronte, testoValori, type ImmagineCarta } from "../src/asset/valori.ts";
 import { ID_CARTE } from "../src/carte/carte.ts";
-import { ID_FORME, ID_RISVEGLIATE } from "../src/carte/forme.ts";
+import { FORME, ID_FORME, ID_RISVEGLIATE, RISVEGLIATE } from "../src/carte/forme.ts";
 import { ID_CREATURE } from "../src/dati/creature.ts";
 
 const RADICE = fileURLToPath(new URL("../asset/", import.meta.url));
@@ -76,7 +76,9 @@ if (nomiCreato) writeFileSync(fileNomi, modelloNomi(gruppiDeiNomi()), "utf8");
 // E quelli della Spedizione, che prende i nomi dallo stesso file: 8 sue creature (tizzonante…)
 // non sono più carte dal passo A della fase 2, ma la Spedizione le usa ancora. E le risvegliate,
 // che una riga loro ce l'hanno dalla fase 4 (`tizzone-risveglio =`).
-const letti = leggiNomi(readFileSync(fileNomi, "utf8"), [...ID_CARTE, ...ID_FORME, ...ID_RISVEGLIATE], ID_CREATURE);
+// Le forme di una creatura possono portare il nome della base (Cinerio è Cinerio in ogni forma).
+const lineaDi = (id: string) => (FORME[id] ?? RISVEGLIATE[id])?.linea ?? id;
+const letti = leggiNomi(readFileSync(fileNomi, "utf8"), [...ID_CARTE, ...ID_FORME, ...ID_RISVEGLIATE], ID_CREATURE, lineaDi);
 const daAggiungere = righeMancanti(gruppiDeiNomi(), letti.righe).reduce((n, g) => n + g.ids.length, 0);
 
 const esito = analizza(elenca(RADICE));

@@ -162,6 +162,15 @@ describe("le righe di nomi.txt delle risvegliate e delle forme sparite", () => {
     expect(altraBestia.problemi).toHaveLength(1);
   });
 
+  it("con la linea, le forme della stessa creatura possono avere il nome della base; un'altra creatura no", () => {
+    const lineaDi = (id: string) => (FORME[id] ?? RISVEGLIATE[id])?.linea ?? id;
+    const testo = ["favillo = Cinerio", "fiammardo = Cinerio", "favillo-control-1 = Cinerio", "ondina = Cinerio"].join("\n");
+    expect(FORME.fiammardo.linea).toBe("favillo");
+    expect(leggiNomi(testo, TUTTI, ID_CREATURE, lineaDi).problemi.map((p) => p.perche)).toEqual(["«favillo» e «ondina» si chiamerebbero tutti e due «Cinerio»"]);
+    // Senza la linea restano doppioni, come prima (fuori da `npm run asset` il controllo non c'è).
+    expect(leggiNomi(testo, TUTTI, ID_CREATURE).problemi).toHaveLength(3);
+  });
+
   it("le righe che mancano delle risvegliate sono da aggiungere, ognuna nel gruppo della sua bestia", () => {
     const { righe } = leggiNomi(ID_CARTE.map((id) => `${id} =`).join("\n"), TUTTI);
     const mancanti = righeMancanti(gruppiDeiNomi(), righe);

@@ -98,8 +98,12 @@ export interface GruppoNomi {
  *
  * Una forma risvegliata (`<base>-risveglio`) col nome della sua base non è un doppione: finché la
  * sua riga è vuota si chiama proprio così (`carte/forme.ts`), e scriverlo è la stessa scelta.
+ * Con `lineaDi` (id → la base della sua linea) lo stesso vale per tutte le forme di una creatura:
+ * Giulio chiama Cinerio la base e ogni sua forma, perché è sempre lui, e la via la dice il segno
+ * sulla carta. Senza `lineaDi` (il gioco, che i nomi li legge prima delle carte) questo controllo
+ * non c'è comunque: lo fa `npm run asset`, che le forme le conosce.
  */
-export function leggiNomi(testo: string, ids?: readonly string[], spedizione: readonly string[] = []): NomiLetti {
+export function leggiNomi(testo: string, ids?: readonly string[], spedizione: readonly string[] = [], lineaDi?: (id: string) => string): NomiLetti {
   const nomi = new Map<string, string>();
   const righe = new Set<string>();
   const sparite = new Set<string>();
@@ -174,6 +178,7 @@ export function leggiNomi(testo: string, ids?: readonly string[], spedizione: re
       // L'id della risvegliata lo costruisce `idRisveglio` in `carte/forme.ts`, che da qui non si
       // importa (le carte importano i nomi): la regola è la stessa, `<base>-risveglio`.
       if (altro !== undefined && id === `${altro}-risveglio`) continue;
+      if (altro !== undefined && lineaDi && lineaDi(id) === lineaDi(altro)) continue;
       if (altro !== undefined) {
         const qui = rigaDi.get(id) ?? rigaDi.get(altro) ?? 0;
         problemi.push({ riga: qui, perche: `«${altro}» e «${id}» si chiamerebbero tutti e due «${nomi.get(id) ?? id}»` });
