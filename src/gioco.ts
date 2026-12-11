@@ -13,6 +13,7 @@ import * as obiettivi from "./schermi/obiettivi.ts";
 import * as officina from "./schermi/officina.ts";
 import * as regioni from "./schermi/regioni.ts";
 import * as scalata from "./schermi/scalata.ts";
+import { installaSviluppo } from "./schermi/sviluppo.ts";
 import * as sceltaMazzo from "./schermi/scelta-mazzo.ts";
 import * as titolo from "./schermi/titolo.ts";
 
@@ -45,5 +46,6 @@ export async function avviaGioco(el: HTMLElement): Promise<void> {
   void caricaCarattere();
   installaInclinazione();
   installaAnteprima();
+  installaSviluppo();
   avvia(el, "titolo");
 }

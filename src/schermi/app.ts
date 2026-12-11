@@ -19,6 +19,8 @@ const SCHERMATE = new Map<string, Schermata>();
 let radice: HTMLElement | null = null;
 let smonta: Smonta | null = null;
 let attuale = "";
+/** I dati con cui è stata montata la schermata attuale: servono a `ricarica`. */
+let datiAttuali: unknown;
 
 export function registra(nome: string, s: Schermata): void {
   SCHERMATE.set(nome, s);
@@ -44,8 +46,18 @@ export function vai(nome: string, dati?: unknown): void {
   sezione.className = `schermo schermo-${nome}`;
   radice.append(sezione);
   attuale = nome;
+  datiAttuali = dati;
   document.body.dataset.schermo = nome;
   smonta = s(sezione, dati) || null;
+}
+
+/**
+ * Rimonta la schermata attuale con gli stessi dati: la modalità sviluppatore la usa dopo aver
+ * cambiato la partita, così quello che si vede è già quello nuovo. Una schermata che ha uno stato
+ * suo a metà (un duello) ricomincia: chi la chiama lo sa e non la chiama lì.
+ */
+export function ricarica(): void {
+  vai(attuale, datiAttuali);
 }
 
 /** Torna dove dice `dopo`, o alla regione in cui sei (che, senza una regione, manda alla scelta). */

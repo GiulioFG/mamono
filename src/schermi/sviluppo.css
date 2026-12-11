@@ -1,0 +1,219 @@
+/*
+ * La modalità sviluppatore (`sviluppo.ts`): la linguetta sul bordo sinistro e il pannello degli
+ * strumenti. Stessi riquadri e pulsanti del gioco, con un filo color ambra (il colore del
+ * Risveglio) a dire che questa NON è la partita vera.
+ *
+ * La linguetta sta a metà del bordo sinistro, in verticale: è il posto che nessuna schermata usa
+ * (in alto ci sono titoli e contatori, in basso la mano del duello). Sopra tutto, anteprima
+ * compresa (z-index 90 in gioco.css).
+ */
+
+.sv-linguetta {
+  position: fixed;
+  left: 0;
+  top: 50%;
+  z-index: 150;
+  transform: translateY(-50%);
+  writing-mode: vertical-rl;
+  rotate: 180deg;
+  padding: 12px 6px;
+  min-width: 30px;
+  background: var(--risveglio);
+  color: var(--inchiostro);
+  border: var(--bordo) solid var(--inchiostro);
+  border-left: 0;
+  border-radius: 6px 0 0 6px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  box-shadow: 0 0 0 2px rgba(10, 11, 22, 0.35);
+  opacity: 0.85;
+  touch-action: manipulation;
+}
+.sv-linguetta:hover,
+.sv-linguetta[aria-expanded="true"] {
+  opacity: 1;
+}
+.sv-linguetta:focus-visible {
+  outline: 3px solid var(--oro);
+  outline-offset: 2px;
+}
+
+.sv-pannello {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+.sv-pannello[hidden] {
+  display: none;
+}
+.sv-velo {
+  position: absolute;
+  inset: 0;
+  background: rgba(10, 11, 22, 0.6);
+}
+
+.sv-box {
+  position: relative;
+  width: min(760px, 100%);
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-color: var(--inchiostro);
+  box-shadow:
+    inset 0 0 0 2px var(--carta),
+    inset 0 0 0 5px var(--risveglio),
+    var(--gradino);
+  animation: sv-entra 0.18s ease-out;
+}
+@keyframes sv-entra {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sv-box {
+    animation: none;
+  }
+}
+
+.sv-testa {
+  position: sticky;
+  top: -14px;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: -14px -16px 8px;
+  padding: 12px 16px 10px;
+  background: var(--carta);
+  border-bottom: 2px solid var(--carta-3);
+}
+.sv-testa h2 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.sv-nota {
+  margin: 4px 0 0;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: var(--inchiostro-2);
+}
+.sv-esito {
+  margin: 8px 0 0;
+  min-height: 1.4em;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--inchiostro);
+}
+.sv-esito:empty {
+  min-height: 0;
+  margin: 0;
+}
+
+.sv-gruppo {
+  margin-top: 14px;
+}
+.sv-gruppo h3 {
+  margin: 0 0 8px;
+  font-size: 0.8rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--inchiostro-2);
+}
+
+.sv-griglia {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 10px;
+}
+.sv-griglia--fitta {
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+}
+.sv-griglia--livelli {
+  grid-template-columns: repeat(6, minmax(44px, 1fr));
+}
+/* Le voci con una riga sotto: il nome in grassetto, cosa fa in piccolo. Alte almeno 44px. */
+.sv-tasto {
+  min-height: 44px;
+}
+.sv-azione {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  text-align: left;
+}
+.sv-azione small {
+  font-weight: 400;
+  font-size: 0.78rem;
+  line-height: 1.3;
+  color: var(--inchiostro-2);
+}
+
+.sv-duello {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px 14px;
+}
+.sv-campo {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1 1 260px;
+  /* Senza, il menu a tendina si allarga quanto il nome più lungo e sul telefono esce dal riquadro. */
+  min-width: 0;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+.sv-campo select {
+  width: 100%;
+  min-height: 44px;
+  font: inherit;
+  font-weight: 400;
+  font-size: 0.9rem;
+  color: var(--inchiostro);
+  background: #fffaf0;
+  border: 2px solid var(--inchiostro);
+  border-radius: 6px;
+  padding: 0 8px;
+}
+.sv-campo select:focus-visible,
+.sv-spunta input:focus-visible {
+  outline: 3px solid var(--oro);
+  outline-offset: 2px;
+}
+.sv-spunta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+.sv-spunta input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--inchiostro);
+}
+
+@media (max-width: 520px) {
+  .sv-pannello {
+    padding: 8px;
+  }
+  .sv-box {
+    max-height: calc(100dvh - 16px);
+  }
+  .sv-griglia,
+  .sv-griglia--fitta {
+    grid-template-columns: 1fr 1fr;
+  }
+}

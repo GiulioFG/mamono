@@ -117,6 +117,11 @@ export interface ContestoFogli {
   /** La tua mossa: chiude il foglio e la passa al filo del duello. */
   decidi(az: Azione): void;
   arrenditi(): void;
+  /**
+   * Solo in modalità sviluppatore: finisce il duello con quel vincitore («Vinci subito» e «Perdi
+   * subito» nella pausa). Senza, la pausa è quella di sempre.
+   */
+  decreta?(vincitore: 0 | 1): void;
   /** Solo nel duello della Scalata (vedi `ScalataNelDuello`): senza, i fogli sono quelli dell'avventura. */
   readonly scalata?: ScalataNelDuello;
 }
@@ -745,6 +750,7 @@ export class FogliDuello {
         { testo: "Riprendi", azione: chiudi },
         regole,
         { testo: "Arrenditi", nota: "conta come una sconfitta", azione: () => this.confermaResa(chiudi) },
+        ...this.vociSviluppo(chiudi),
       ]);
       return;
     }
@@ -760,7 +766,24 @@ export class FogliDuello {
       sc.delGiorno
         ? { testo: "Lascia il tentativo", nota: "conta come tentativo, col record dei duelli vinti", azione: () => this.confermaAbbandono(sc) }
         : { testo: "Abbandona la run", nota: "finisce qui, con le Conchiglie dei duelli vinti", azione: () => this.confermaAbbandono(sc) },
+      ...this.vociSviluppo(chiudi),
     ]);
+  }
+
+  /**
+   * Le voci della modalità sviluppatore in fondo alla pausa: il duello finisce subito, vinto o
+   * perso, con la fine vera (esito, premi, buste). Spente fuori da una tua scelta: è l'unico
+   * momento in cui nessuna mossa è a metà (vedi `decreta` in `duello.ts`).
+   */
+  private vociSviluppo(chiudi: () => void): VoceMenu[] {
+    const decreta = this.c.decreta;
+    if (!decreta) return [];
+    const spenta = this.c.modo() !== "scelta";
+    const nota = spenta ? "solo quando tocca a te scegliere" : "modalità sviluppatore";
+    return [
+      { testo: "Vinci subito", nota, spenta, azione: () => (chiudi(), decreta(0)) },
+      { testo: "Perdi subito", nota, spenta, azione: () => (chiudi(), decreta(1)) },
+    ];
   }
 
   /** I ninnoli della run, ognuno col suo testo: si rileggono durante il duello. Sotto, la Quota se non è la 0. */

@@ -1,5 +1,6 @@
 import { leggiSalvataggio, partitaValida, partitaVecchia, type Partita } from "../avventura/partita.ts";
 import { scalataPersaAllaLettura } from "./scalata-calcoli.ts";
+import { CHIAVE_VERA, chiaveSalvataggio, modalitaSviluppatore } from "./sviluppo-calcoli.ts";
 
 /**
  * La partita dell'avventura e le impostazioni, in localStorage (chiavi separate da quelle della
@@ -8,7 +9,13 @@ import { scalataPersaAllaLettura } from "./scalata-calcoli.ts";
  * metà (se chiudi, il duello non conta); quello della Scalata sì, dentro la run, a ogni mossa.
  */
 
-const CHIAVE = "gioco-creature:avventura";
+/**
+ * In modalità sviluppatore (`?modo=sviluppatore`, vedi `sviluppo-calcoli.ts`) la partita sta in un
+ * salvataggio suo, e quella vera non si legge né si scrive. Si decide una volta, all'apertura della
+ * pagina: entrare e uscire ricaricano la pagina. Nei test (niente `location`) è la partita vera.
+ */
+const SVILUPPO = typeof location !== "undefined" && modalitaSviluppatore(location.search);
+const CHIAVE = chiaveSalvataggio(SVILUPPO);
 const CHIAVE_IMPOSTAZIONI = "gioco-creature:impostazioni";
 
 /** C'era un salvataggio delle regole di prima: il titolo lo dice una volta (vedi `salvataggioVecchio`). */
@@ -99,6 +106,36 @@ export function scalataScartataVista(): void {
   if (!avvisi.includes(AVVISO_SCALATA_PERSA)) return;
   avvisi = avvisi.filter((x) => x !== AVVISO_SCALATA_PERSA);
   scrivi();
+}
+
+/** Se la pagina è aperta in modalità sviluppatore (salvataggio di prova, pannello degli strumenti). */
+export function inSviluppo(): boolean {
+  return SVILUPPO;
+}
+
+/**
+ * La partita VERA, letta dal suo salvataggio senza toccarlo: la modalità sviluppatore la copia in
+ * quella di prova. Null se non c'è o non si legge. Gli avvisi che si porta dietro restano là.
+ */
+export function partitaVera(): Partita | null {
+  try {
+    const t = localStorage.getItem(CHIAVE_VERA);
+    if (!t) return null;
+    const p = JSON.parse(t) as unknown;
+    if (!partitaValida(p)) return null;
+    const letta = leggiSalvataggio(p).partita;
+    delete (letta as { avvisi?: unknown }).avvisi;
+    return letta;
+  } catch {
+    return null;
+  }
+}
+
+/** Un seme a 31 bit per una partita nuova: lo stesso dado per buste e duelli per tutta la partita. */
+export function semeNuovo(): number {
+  const v = new Uint32Array(1);
+  crypto.getRandomValues(v);
+  return v[0] & 0x7fffffff;
 }
 
 export function haPartita(): boolean {

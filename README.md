@@ -17,6 +17,24 @@ npm run asset    # controlla la cartella asset/ e riscrive asset/LEGGIMI.md e as
 Se `npm test` dice «Cannot find native binding», npm ha saltato un pezzo di rolldown: cancella
 `node_modules` e `package-lock.json` e rilancia `npm install`.
 
+### Modalità sviluppatore: provare tutto
+
+Con `npm run dev` il titolo ha in fondo la voce **Modalità sviluppatore** (fuori da `npm run dev`
+si entra scrivendo `?modo=sviluppatore` nell'indirizzo: nella build per i tester la voce non c'è).
+
+- **Salvataggio a parte**: la partita di prova sta in `gioco-creature:sviluppatore`, quella vera non
+  si tocca e si ritrova uscendo («Esci dalla modalità sviluppatore», nel titolo o nel pannello).
+- **Si entra con tutto aperto**: tutte le carte e le cromatiche, 99.999 Conchiglie, nove buste da
+  aprire, tutti battuti (sigilli, Faro, finale), Scalata con tutte le Quote, Seconda traversata
+  aperta. Maestria e Seconda traversata restano da fare.
+- **La linguetta «Sviluppo»** sul bordo sinistro apre il pannello su qualunque schermata: saltare
+  in ogni posto, un **duello di prova** contro chiunque (anche della Seconda traversata), e i
+  pulsanti che danno, aprono e azzerano (nessuno battuto, solo i sigilli, traversata fatta o da
+  capo, Quote, run in corso, sfide e obiettivi da capo, Maestria di tutte le basi da 0 a 5).
+  «Ricomincia da zero» è un giocatore nuovo; «Copia qui la partita vera» prova dal tuo punto.
+- **Nella pausa del duello** ci sono «Vinci subito» e «Perdi subito», con la fine vera (premi,
+  buste, perle della Scalata). Solo quando tocca a te scegliere.
+
 ## L'avventura
 
 ### Il percorso
@@ -332,6 +350,7 @@ danno errori: `LEGGIMI.md` le nomina a parte e dice che si possono cancellare, t
 ```
 src/
   main.ts       sceglie il gioco: l'avventura, o la Spedizione con ?modo=spedizione
+                (?modo=sviluppatore è l'avventura col salvataggio di prova: schermi/sviluppo.ts)
   gioco.ts      l'avventura: registra le schermate e parte dal titolo
   carte/        le 41 carte (18 basi, 3 leggendarie, 20 aiuti); forme.ts: le 54 forme evolute e le 6 risvegliate;
                 id-di-prima.ts: le 21 che hanno tenuto l'id di prima (senza dipendenze: lo legge anche nomi.ts);
@@ -386,6 +405,8 @@ test/
   asset-risveglio.test.ts  le risvegliate e le forme sparite negli asset, nel LEGGIMI e nei personaggi
   carte-immagine.test.ts  carta immagine e provvisoria, la cromatica, il ritaglio, VALORI.md
   regole-carta.test.ts  le regole accanto alla carta col disegno, l'anteprima sotto il mouse
+  sviluppo.test.ts      la modalità sviluppatore: indirizzo e salvataggio a parte, la partita con tutto
+                        aperto, ogni pulsante del pannello, le scorciatoie
   grafica.test.ts       durata delle animazioni del duello, carta che si inclina, carte pronte prima del
                         tavolo, forme pronte prima dell'evoluzione
   audio.test.ts         le partiture delle musiche

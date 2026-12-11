@@ -7,19 +7,22 @@ import { html, torna, vai, type Dopo, type Schermata } from "./app.ts";
 import { htmlLogo } from "./carta-vista.ts";
 import { ascoltaIndietro, conferma, messaggio } from "./collezione-comune.ts";
 import type { Tasto } from "./input.ts";
-import { avviso, menu } from "./menu.ts";
+import { avviso, menu, type Voce } from "./menu.ts";
 import {
   cambiaImpostazioni,
   esportaPartita,
   haPartita,
   impostaPartita,
   impostazioni,
+  inSviluppo,
   leggiPartitaDaFile,
   partita,
   doppioniCambiati,
   salvataggioVecchio,
+  semeNuovo,
   type Impostazioni,
 } from "./stato.ts";
+import { entraInSviluppo, esciDaSviluppo } from "./sviluppo.ts";
 import { copertura, DESTINAZIONI, notaRiprendi, scalaContenuto, vociTitolo, type Ingombro } from "./titolo-calcoli.ts";
 import "./titolo.css";
 
@@ -99,11 +102,14 @@ function adattaPalco(sezione: HTMLElement, palco: HTMLElement): () => void {
 
 // ── Titolo ─────────────────────────────────────────────────────────────────────────────────
 
-/** Un seme a 31 bit: lo stesso dado per buste e duelli per tutta la partita. */
-function semeNuovo(): number {
-  const v = new Uint32Array(1);
-  crypto.getRandomValues(v);
-  return v[0] & 0x7fffffff;
+/**
+ * La voce della modalità sviluppatore in fondo al menu: per uscirne quando ci sei; per entrarci
+ * solo con `npm run dev` (la build per i tester non la mostra, l'indirizzo resta).
+ */
+function voceSviluppo(): Voce | undefined {
+  if (inSviluppo()) return { testo: "Esci dalla modalità sviluppatore", nota: "torni alla tua partita vera", azione: esciDaSviluppo };
+  if (import.meta.env.DEV) return { testo: "Modalità sviluppatore", nota: "tutto aperto, su un salvataggio a parte", azione: entraInSviluppo };
+  return undefined;
 }
 
 const titolo: Schermata = (sezione) => {
@@ -139,7 +145,7 @@ const titolo: Schermata = (sezione) => {
     vai("scelta-mazzo");
   };
   const apriMenu = (scelta: number) => {
-    chiudiMenu = menu(palco.querySelector<HTMLElement>(".titolo-menu")!, vociTitolo(riprendi, { ...DESTINAZIONI, nuovo: () => void nuovo() }), {
+    chiudiMenu = menu(palco.querySelector<HTMLElement>(".titolo-menu")!, vociTitolo(riprendi, { ...DESTINAZIONI, nuovo: () => void nuovo() }, voceSviluppo()), {
       scelta,
       classe: "titolo-voci",
     });

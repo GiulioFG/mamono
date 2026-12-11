@@ -102,7 +102,7 @@ import {
 } from "./scalata-calcoli.ts";
 import { ninnolo } from "../scalata/ninnoli.ts";
 import { htmlConchiglie, htmlPremio } from "./premi-vista.ts";
-import { aggiorna, haPartita, partita, ritardoMosse } from "./stato.ts";
+import { aggiorna, haPartita, inSviluppo, partita, ritardoMosse } from "./stato.ts";
 
 /**
  * La schermata del DUELLO: `vai("duello", { avversario, dopo?, sfida? })`. Con `sfida` (una sfida
@@ -307,6 +307,7 @@ class SchermoDuello {
         this.smettiDiAspettare?.();
       },
       scalata: run ? this.contestoScalata() : undefined,
+      decreta: inSviluppo() ? (v) => this.decreta(v) : undefined,
     });
     this.collegaComandi();
     // Nella traversata giocano tutti al livello 3, che per `importante` vorrebbe dire tutti maestri:
@@ -384,6 +385,26 @@ class SchermoDuello {
       esci: () => vai("scalata"),
       abbandona: () => this.abbandonaRun(),
     };
+  }
+
+  /**
+   * Modalità sviluppatore: il duello finisce qui con `vincitore`, come se l'ultimo colpo fosse
+   * appena arrivato, e la fine è quella vera. Solo durante una tua scelta: il filo aspetta
+   * `risolviScelta`, che con «via» esce dal giro dei turni, e nessuna mossa è a metà (una mossa
+   * dell'avversario in corso riscriverebbe `this.s` dopo). Nella Scalata lo stato finito si salva
+   * prima nella run, perché la fine lo rilegge da lì (`chiudiDuelloDellaRun`).
+   */
+  private decreta(vincitore: Lato): void {
+    if (this.modo !== "scelta" || !this.risolviScelta) return;
+    this.s = { ...this.s, fase: "fine", vincitore };
+    this.vista = structuredClone(this.s);
+    try {
+      this.salvaRun();
+    } catch (e) {
+      this.guasto(e);
+      return;
+    }
+    this.risolviScelta("via");
   }
 
   /** Salva lo stato del duello nella run e la run nella partita (nella Scalata; fuori non fa niente). Lancia `SalvataggioRotto`. */

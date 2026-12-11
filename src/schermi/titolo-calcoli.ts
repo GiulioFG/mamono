@@ -46,16 +46,18 @@ export function notaRiprendi(p: Partita): string {
 
 /**
  * Le voci del menu, nell'ordine del file di design. `riprendi` è la riga sotto la prima voce, o
- * null se non c'è una partita salvata: allora la voce è spenta e lo dice.
+ * null se non c'è una partita salvata: allora la voce è spenta e lo dice. `inPiu` va in fondo: la
+ * voce della modalità sviluppatore, che il file di design non ha (vedi `titolo.ts`).
  */
-export function vociTitolo(riprendi: string | null, a: AzioniTitolo): Voce[] {
-  return [
+export function vociTitolo(riprendi: string | null, a: AzioniTitolo, inPiu?: Voce): Voce[] {
+  const voci: Voce[] = [
     { testo: "Riprendi il viaggio", nota: riprendi ?? "nessuna partita salvata", azione: a.riprendi, spenta: riprendi === null },
     { testo: "Nuovo patto", azione: a.nuovo },
     { testo: "Bottega dell'alchimista", nota: "immagini e suoni tuoi al posto di quelli del gioco", azione: a.bottega },
     { testo: "Impostazioni", azione: a.impostazioni },
     { testo: "Cronache antiche", nota: "il gioco di prima", azione: a.cronache },
   ];
+  return inPiu ? [...voci, inPiu] : voci;
 }
 
 /** Il palcoscenico del file di design: tutto è disegnato per 1280×720 e poi ingrandito. */

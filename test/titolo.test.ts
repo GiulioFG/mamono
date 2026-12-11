@@ -54,6 +54,14 @@ describe("le voci della schermata iniziale", () => {
     expect(resto.every((v) => !v.spenta)).toBe(true);
   });
 
+  it("la voce in più (la modalità sviluppatore) va in fondo, dopo quelle del file", () => {
+    const inPiu = { testo: "Modalità sviluppatore", azione: vi.fn() };
+    const voci = vociTitolo("x", spie(), inPiu);
+    expect(voci).toHaveLength(6);
+    expect(voci[5]).toBe(inPiu);
+    expect(vociTitolo("x", spie(), undefined)).toHaveLength(5);
+  });
+
   it("ogni voce fa la sua azione, e solo quella", () => {
     const a = spie();
     const voci = vociTitolo("x", a);
