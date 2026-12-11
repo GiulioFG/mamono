@@ -64,13 +64,21 @@ const AIUTI_MEMBRO: Record<Via, string[]> = {
 /**
  * Gli aiuti dei MAESTRI: quattro rari e cinque fra comuni e non comuni. I rari sono quelli della
  * prima traversata (`AIUTI_MAESTRO` in `avversari.ts`) con Tamburo ed Esca sempre dentro, i due
- * che pesano davvero: il Control, che non aveva il Tamburo, lo prende; l'Aggro, che li aveva già,
- * prende lo Zaino; l'Utility ne aveva già quattro. Dei comuni restano i più utili, togliendo i più
- * deboli in quest'ordine: Ancora, Lente, Erbe, Amuleto, Ricordo, Fischietto, Bussola. Con le due
- * leggendarie fanno 11 carte.
+ * che pesano davvero: il Control, che non aveva il Tamburo, lo prende; l'Utility ne aveva già
+ * quattro. Dei comuni restano i più utili, togliendo i più deboli in quest'ordine: Ancora, Lente,
+ * Erbe, Amuleto, Ricordo, Fischietto, Bussola. Con le due leggendarie fanno 11 carte.
+ *
+ * L'AGGRO (Brunilde e Folco) fa eccezione, dall'11/12/2026: è il mazzo dell'Utility con la Rete al
+ * posto del Ricordo. Coi suoi attrezzi di prima (Rete, Fionda, Pugno di sabbia, Zaino e Borraccia)
+ * i due maestri Aggro erano i più duri della Seconda, più dei campioni, e l'utente li ha voluti più
+ * leggeri. Le carte che li alleggeriscono sono quelle che l'intelligenza usa peggio: Nebbia e Vento
+ * nuovo al posto di Pugno di sabbia e Zaino, Bussola e Fischietto al posto di Fionda e Borraccia.
+ * Restano Tamburo ed Esca, quattro rari come gli altri maestri, e la Rete. Il piano resta l'Aggro:
+ * è dello sfidante, non del mazzo. Le misure, e le leve provate e scartate, nel brief (§18, «Brunilde
+ * e Folco più leggeri»).
  */
 const AIUTI_MAESTRO: Record<Via, string[]> = {
-  aggro: ["taccuino", "borraccia", "rete", "fionda", "seme", "tamburo", "esca", "sabbia", "zaino"],
+  aggro: ["taccuino", "bussola", "fischietto", "rete", "seme", "nebbia", "tamburo", "vento-nuovo", "esca"],
   control: ["borraccia", "bussola", "scudo", "fonte", "seme", "sabbia", "zaino", "esca", "tamburo"],
   utility: ["taccuino", "bussola", "fischietto", "ricordo", "seme", "nebbia", "tamburo", "vento-nuovo", "esca"],
 };

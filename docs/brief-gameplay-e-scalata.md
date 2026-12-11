@@ -5067,14 +5067,21 @@ scrivo dove succede.
 
 ### Cosa resta aperto
 
-- **Fra maestri e campioni la Seconda non sale.** I maestri stanno al 30% e i campioni con Nico al
-  29%. Brunilde (23%) e Folco (25%) sono più duri di Gaspare (34%) e Aurelio (33%); Nico è il più
-  duro di tutti. Non viene dai mazzi nuovi ma dal livello: coi mazzi della prima, tutti al livello
-  3, i maestri (36%) sono già più duri dei campioni (41%). Nella prima l'ordine lo dava il livello 2
-  dei maestri, e nella Seconda il §8.5 li vuole tutti al 3. La banda non chiede un ordine, quindi
-  non l'ho forzato. Se lo vuoi, le leve sono due:
-  - rinforzare Gaspare, Selene e Aurelio, ma Nico è già a due punti dal pavimento del 20%;
-  - alleggerire Brunilde e Folco, che stanno 7–9 punti sotto la media degli altri quattro maestri.
+- **Fra maestri e campioni il distacco non è fermo.** Dall'11/12 Brunilde e Folco stanno sulla
+  media degli altri maestri («Brunilde e Folco più leggeri», qui sotto). Adesso i maestri sono più
+  facili dei campioni con Nico su tutte e quattro le letture misurate, ma di poco e non sempre
+  allo stesso modo: 3,3 punti sulla 0–4, 0,3 sulla 5–9, 4,9 e 2,5 sulle altre due. Sulla 5–9 gli
+  altri quattro maestri stanno già quanto i campioni, perché lì Nico è al 36% (sulla 0–4 al 22%).
+  Se vuoi 3 punti fermi su ogni lettura, le leve sono:
+  - alleggerire anche Ardesio, che sulle due letture dello script è il maestro più duro (30 e 29%);
+  - alleggerire ancora Brunilde e Folco, per esempio togliendo anche Tamburo ed Esca: andrebbero
+    sopra la media degli altri maestri, e il test «più forti della prima» va cambiato;
+  - rinforzare Gaspare, Selene e Aurelio, ma Nico tocca il 22% sulla 0–4;
+  - chiedere meno: l'ordine membri, maestri, campioni c'è su ogni lettura.
+- **Brunilde e Folco: più forti della prima sulla carta, non al tavolo.** Coi mazzi della prima,
+  giocati al livello 3, si battono un paio di punti meno spesso che coi mazzi nuovi (sotto, in
+  «Brunilde e Folco più leggeri»). Nella Seconda restano comunque più duri che nella prima, dove
+  giocano al livello 2.
 - **La banda è una proposta.** Confermala o cambiala: sta in testa allo script (`BANDA`,
   `SFIDANTE`, `DISTACCO`).
 - **Le immagini.** Oggi il sigillo d'argento è il disegno di quello d'oro con altri colori, e le
@@ -5097,3 +5104,127 @@ scrivo dove succede.
   non cambiano: Nico è già vicino al minimo del 20%.
 - **La festa per Nico nella Seconda si fa insieme alla grafica:** una schermata finale sua, che
   nasce già con le immagini definitive.
+
+### Brunilde e Folco più leggeri
+
+*Il lavoro dell'11/12/2026 sulla prima decisione qui sopra. Nella Seconda cambiano solo gli aiuti
+dei due maestri Aggro, Brunilde e Folco: tipi, leggendarie, livello e piano restano. Campioni,
+Nico, membri e prima traversata non cambiano. Le leve le ho provate su semi diversi da quelli
+delle due letture che giudicano la scelta. Gli obiettivi tengono, tranne uno: il distacco fra
+maestri e campioni non arriva a 3 punti su tutte e due le letture. Lì mi sono fermato.*
+
+- **Cosa è cambiato.** `AIUTI_MAESTRO.aggro` in `traversata.ts`, che usano soltanto Brunilde e
+  Folco. Escono Fionda, Pugno di sabbia, Zaino e Borraccia; entrano Bussola, Fischietto, Nebbia e
+  Vento nuovo. È il mazzo dei maestri Utility (Marina e Corvina) con la Rete al posto del Ricordo.
+  - Restano Tamburo ed Esca, i due rari che pesano: li chiede il test «più forti della prima», e
+    i rari restano quattro, come per gli altri maestri.
+  - Resta la Rete, l'attrezzo dell'Aggro: alleggerisce quasi quanto il Ricordo (5,0 punti contro
+    5,7, dentro il caso).
+  - Restano Taccuino e Seme, le due leggendarie e i tre tipi.
+  - Il piano resta l'Aggro: è dello sfidante, non del mazzo, e decide come evolvono.
+- **Perché proprio queste carte.** Una alla volta nessuna carta sposta più del caso. Insieme sì:
+  escono le carte che l'intelligenza dell'Aggro usa meglio ed entrano quelle che usa peggio (Nebbia
+  e Vento nuovo le servono poco, §16). Con queste carte Marina e Corvina erano già i maestri più
+  facili.
+- **Il test nuovo** in `test/traversata.test.ts` fissa la scelta: gli aiuti di Brunilde e Folco
+  sono quelli di Marina con la Rete al posto del Ricordo, e i rari sono Tamburo, Esca, Nebbia e
+  Vento nuovo. Se rientrano gli attrezzi di prima, va rifatta la misura.
+
+**Come ho provato.** Con uno script fuori dal repo: gli stessi mazzi da fine avventura e la stessa
+formula dei semi di `misure-traversata.ts`, ma sui gruppi di semi dal 10 al 79. Così la scelta non
+è tarata sulle due letture che la giudicano (0–4 e 5–9). Misuravo solo Brunilde e Folco, perché
+gli altri non cambiano. I numeri sono la media dei due.
+
+- **Prima tornata**, gruppi 10–19, 360 duelli a testa; il caso vale 2–3 punti. Si parte dal
+  29,3% (Brunilde 28,6, Folco 30,0).
+  - Un aiuto alla volta al posto di Zaino, Pugno di sabbia, Rete, Fionda o Seme (Bussola o
+    Fischietto): fra il 27,2 e il 31,1%. Niente.
+  - Zaino e Pugno di sabbia insieme: 29,6%. Niente.
+  - Vorago come seconda leggendaria: 26,9%, più duri. Una leggendaria sola e un aiuto in più: 30,0%.
+  - I tipi: le altre nove terne di ognuno, sempre col tipo della palestra davanti. Brunilde va dal
+    25,8 al 32,2%, Folco dal 24,7 al 31,7%. I tipi spostano quale mazzo iniziale soffre, non la
+    media: ogni tipo batte un mazzo iniziale e ne teme un altro.
+  - Senza Tamburo 33,1%, senza Esca 33,6%: l'unica leva che si vedeva.
+- **Seconda tornata**, gruppi 20–79, 2.160 duelli a testa; il caso vale circa un punto sulla media
+  dei due.
+
+  | Gli aiuti di Brunilde e Folco | Brunilde | Folco | media | rispetto a prima |
+  |---|---|---|---|---|
+  | quelli di prima (Aggro: Fionda, Sabbia, Zaino, Borraccia) | 29,8 | 30,4 | 30,1 | |
+  | senza Tamburo né Esca (Bussola e Fischietto) | 34,7 | 36,5 | 35,6 | +5,5 |
+  | quelli dei maestri Utility | 36,3 | 35,1 | 35,7 | +5,7 |
+  | **Utility con la Rete al posto del Ricordo, la scelta** | **35,0** | **35,2** | **35,1** | **+5,0** |
+  | Utility con la Fionda al posto del Ricordo | 33,6 | 34,4 | 34,0 | +4,0 |
+  | Nebbia e Vento nuovo al posto di Sabbia e Zaino | 32,4 | 32,4 | 32,4 | +2,3 |
+  | Tamburo, Esca, Sabbia, Rete, Fionda e quattro deboli (Bussola, Fischietto, Ricordo, Amuleto) | 32,0 | 31,4 | 31,7 | +1,6 |
+  | la stessa, col Vento nuovo al posto dell'Amuleto | 31,0 | 31,2 | 31,1 | +1,0 |
+
+  Su un gruppo solo, 20–39 (720 duelli a testa): senza Tamburo +2,3; senza Esca +2,2; cinque rari
+  (fuori Borraccia e Zaino, dentro Nebbia e Vento nuovo) +1,9; senza cure +1,2; gli aiuti della
+  prima senza Lente e Borraccia +0,9; Vento nuovo al posto dello Zaino +0,2; Nebbia al posto dello
+  Zaino −0,2; gli aiuti dei maestri Control −0,8. Sui gruppi 40–79, senza Pugno di sabbia +1,3.
+- **Perché ho scartato le altre.**
+  - Senza Tamburo né Esca alleggerisce quanto la scelta, ma toglie i due rari che fanno un maestro
+    (il test «più forti della prima» li chiede), e un Aggro senza Tamburo non corre più.
+  - Gli aiuti Utility interi danno 0,7 punti in più, dentro il caso, e lasciano l'Aggro senza
+    nessuno dei suoi attrezzi. Con la Rete ne tiene uno.
+  - Le varianti che tengono Pugno di sabbia e Fionda si fermano a 1–2 punti: non arrivano alla
+    media degli altri maestri.
+
+**Le misure, prima e dopo.** Con `node scripts/misure-traversata.ts seconda 0-4` e `seconda 5-9`,
+180 duelli per sfidante. Le medie sono esatte, ricavate dalle vittorie.
+
+| | 0–4 prima | 0–4 dopo | 5–9 prima | 5–9 dopo |
+|---|---|---|---|---|
+| Brunilde | 23,3 | 35,0 | 25,6 | 31,1 |
+| Folco | 25,0 | 31,1 | 30,0 | 32,8 |
+| gli altri quattro maestri | 32,2 | 32,2 | 31,1 | 31,1 |
+| maestri | 29,5 | 32,5 | 30,0 | 31,4 |
+| campioni e Nico | 29,2 | 29,2 | 31,1 | 31,1 |
+| maestri meno campioni | +0,4 | +3,3 | −1,1 | +0,3 |
+| membri | 38,2 | 38,2 | 40,3 | 40,3 |
+| tutti e 22 | 34,2 | 35,0 | 35,8 | 36,2 |
+
+Due letture in più, con lo script di prova (gli altri otto misurati con lo stesso script):
+
+| | 10–19 prima | 10–19 dopo | 20–39 prima | 20–39 dopo |
+|---|---|---|---|---|
+| Brunilde | 28,6 | 36,1 | 29,3 | 33,9 |
+| Folco | 30,0 | 36,7 | 31,3 | 34,7 |
+| gli altri quattro maestri | 34,1 | 34,1 | 31,4 | 31,4 |
+| maestri | 32,5 | 34,9 | 31,0 | 32,4 |
+| campioni e Nico | 30,0 | 30,0 | 29,9 | 29,9 |
+| maestri meno campioni | +2,6 | +4,9 | +1,1 | +2,5 |
+
+- **Brunilde e Folco vicino agli altri maestri: sì**, su tutte e quattro le letture. Dopo stanno
+  fra 1,1 punti sotto e 3,3 sopra la media degli altri quattro: sulla 0–4 +2,8 e −1,1, sulla 5–9
+  0,0 e +1,7, sulla 10–19 +2,0 e +2,6, sulla 20–39 +2,5 e +3,3. Prima erano fino a 8,9 punti sotto.
+- **I maestri più facili dei campioni: sì, ma non di 3 punti fermi.** Lo sono su tutte e quattro
+  le letture: di 3,3 punti sulla 0–4, di 0,3 sulla 5–9, di 4,9 e 2,5 sulle altre due. Sui quattro
+  gruppi insieme, pesati per i duelli, fanno circa 3 punti.
+- **La banda tiene.** Lo sfidante più duro è Nico al 22% (0–4), i più facili sono al 47% (Nadia
+  sulla 0–4, Zeno sulla 5–9), e ogni gruppo sta nella sua fascia. L'ordine membri, maestri, campioni tiene su tutte e due le letture
+  dello script. La prima traversata non cambia, e sulla 0–4 dà ai maestri il 52%: la Seconda resta
+  19,5 punti sotto.
+- **Perché mi sono fermato.** Sulla lettura 5–9 gli altri quattro maestri stanno al 31,1%, quanto
+  i campioni con Nico. Con Brunilde e Folco a non più di 3 punti da loro, lì i maestri possono
+  stare al massimo un punto sopra i campioni. Per avere 3 punti anche sulla 5–9, Brunilde e Folco
+  dovrebbero stare intorno al 40%, nove punti più facili degli altri maestri. Ho tenuto la
+  soluzione che li mette sulla media degli altri maestri, cioè la decisione. Le alternative sono in
+  «Cosa resta aperto», qui sopra.
+- **Lo 0–4 esagerava il divario.** I «7–9 punti sotto» venivano dalla lettura 0–4. Prima del
+  cambio, sulle altre tre letture Brunilde stava 2–6 punti sotto gli altri maestri, Folco 0–4.
+- **I mazzi della prima al livello 3.** Sui gruppi 10–39 i mazzi della prima di Brunilde e Folco,
+  giocati al livello 3, si battono il 32,3 e il 32,7% delle volte; i mazzi nuovi il 34,6 e il
+  35,4%. Sulla carta i nuovi sono più forti (due leggendarie, Tamburo ed Esca, niente Ancora né
+  Lente: il test lo controlla), al tavolo un paio di punti più facili. Nella Seconda restano
+  comunque più duri che nella prima, dove giocano al livello 2 (sulla 0–4 i maestri al 52%).
+- **I tempi** non cambiano: turni medi 11,3 e 11,7 come prima, il più lungo al 23° e al 22° turno,
+  un duello su 3.960 a mazzo vuoto su ogni lettura. Chi comincia vince il 42 e il 50% (prima 42 e
+  49). Lo script ha preso 5 minuti per lettura; prima 11, ma allora girava insieme a più misure,
+  quindi non è un confronto.
+- **I test**: 826 in 24,4 s (825 prima). Il nuovo è «Brunilde e Folco più leggeri», qui sopra.
+  `tsc` è pulito, e anche la build.
+- **Cosa non è cambiato.** `git diff main` è vuoto su `src/dati`, `src/motore`, `src/duello`,
+  `src/scalata`, `src/schermi` e `src/avventura/avversari.ts`. L'impronta di `AVVERSARI` è quella
+  di prima, e nella Seconda cambiano solo i mazzi di Brunilde e Folco.

@@ -16,7 +16,7 @@ import {
   sfidanteTraversata,
   traversataAperta,
 } from "../src/avventura/traversata.ts";
-import { ID_AIUTI, ID_CARTE, cartaCreatura, eBase } from "../src/carte/carte.ts";
+import { ID_AIUTI, ID_CARTE, carta, cartaCreatura, eBase } from "../src/carte/carte.ts";
 import { FORME } from "../src/carte/forme.ts";
 import { problemiMazzo } from "../src/carte/mazzi.ts";
 import type { Ruolo } from "../src/carte/modello.ts";
@@ -86,6 +86,17 @@ describe("la Seconda traversata: gli sfidanti", () => {
       if (a.livello > 1) for (const raro of ["tamburo", "esca"]) expect(s.mazzo, s.id).toContain(raro);
     }
     expect(leggendarie(sfidanteTraversata(FINALE).mazzo).sort()).toEqual(["fornace", "tempestra", "vorago"]);
+  });
+
+  it("Brunilde e Folco più leggeri (11/12/2026): gli aiuti dell'Utility con la Rete, quattro rari come gli altri maestri", () => {
+    // Con Fionda, Pugno di sabbia, Zaino e Borraccia i due maestri Aggro erano più duri dei
+    // campioni (brief §18, «Brunilde e Folco più leggeri»). Se rientrano, va rifatta la misura.
+    const aiuti = (id: string) => sfidanteTraversata(id).mazzo.filter((x) => ID_AIUTI.includes(x)).sort();
+    const utility = aiuti("marina");
+    for (const id of ["brunilde", "folco"]) {
+      expect(aiuti(id), id).toEqual([...utility.filter((x) => x !== "ricordo"), "rete"].sort());
+      expect(aiuti(id).filter((x) => carta(x).rarita === "rara"), id).toEqual(["esca", "nebbia", "tamburo", "vento-nuovo"]);
+    }
   });
 });
 
