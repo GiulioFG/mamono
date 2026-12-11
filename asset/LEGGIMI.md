@@ -117,7 +117,7 @@ lo ricordo; se ci sono tutte e due e dicono nomi diversi, vale quella con l'id v
 La riga di una forma risvegliata (`tizzone-risveglio =`) può restare vuota: finché lo è, la
 risvegliata si chiama come la sua bestia. Se vuoi darle un nome suo, scrivilo lì.
 
-Nomi scritti: **22** su 41 carte, **33** su 54 forme evolute e **4** su 6 forme risvegliate.
+Nomi scritti: **22** su 41 carte, **38** su 54 forme evolute e **4** su 6 forme risvegliate.
 
 Queste righe vanno bene così, anche se non sono più carte dell'avventura: sono creature della
 Spedizione, che prende il nome da qui. Lasciale come sono: `tizzonante`, `muschione`, `grevone`, `nembone`, `scogliera`, `foscuro`, `selvarbo`, `marosone`.
@@ -180,11 +180,11 @@ ridisegnarci sopra.
 - Un'immagine gratuita non rende gratuito il **personaggio** che raffigura: niente creature,
   personaggi o loghi di altri giochi, anche se il disegno lo è.
 
-## A che punto sei: 61 su 252
+## A che punto sei: 68 su 252
 
 | Cartella | Sostituiti |
 |---|---|
-| Carte (`carte/`) | 61 / 182 |
+| Carte (`carte/`) | 68 / 182 |
 | Ritratti (`ritratti/`) | 0 / 23 |
 | Mappe delle regioni (`regioni/`) | 0 / 4 |
 | Interfaccia (`interfaccia/`) | 0 / 13 |
@@ -355,20 +355,20 @@ Ogni carta è un'immagine intera disegnata da te: illustrazione, nome, costo, PV
 | `carte/nebbiolo-control-1-cromatico.png` | nebbiolo-control-1 — cromatica | · provvisoria |
 | `carte/Nebbiolo-utility-1.png` | **Caligine** · caligine — Utility 1, da nebbiolo | · provvisoria |
 | `carte/Nebbiolo-utility-1-cromatico.png` | **Caligine** · caligine — cromatica | · provvisoria |
-| `carte/penombra.png` | **Penombra** · penombra — ombra, base | · provvisoria |
-| `carte/penombra-cromatico.png` | **Penombra** · penombra — cromatica | · provvisoria |
-| `carte/penombra-aggro-1.png` | penombra-aggro-1 — Aggro 1, da penombra | · provvisoria |
-| `carte/penombra-aggro-1-cromatico.png` | penombra-aggro-1 — cromatica | · provvisoria |
-| `carte/penombra-aggro-2.png` | penombra-aggro-2 — Aggro 2, da penombra | · provvisoria |
-| `carte/penombra-aggro-2-cromatico.png` | penombra-aggro-2 — cromatica | · provvisoria |
-| `carte/Penombra-control-1.png` | **Tenebrone** · tenebrone — Control 1, da penombra | · provvisoria |
-| `carte/Penombra-control-1-cromatico.png` | **Tenebrone** · tenebrone — cromatica | · provvisoria |
-| `carte/penombra-control-2.png` | penombra-control-2 — Control 2, da penombra | · provvisoria |
-| `carte/penombra-control-2-cromatico.png` | penombra-control-2 — cromatica | · provvisoria |
-| `carte/penombra-utility-1.png` | penombra-utility-1 — Utility 1, da penombra | · provvisoria |
-| `carte/penombra-utility-1-cromatico.png` | penombra-utility-1 — cromatica | · provvisoria |
-| `carte/penombra-utility-2.png` | penombra-utility-2 — Utility 2, da penombra | · provvisoria |
-| `carte/penombra-utility-2-cromatico.png` | penombra-utility-2 — cromatica | · provvisoria |
+| `carte/Vaelor.webp` | **Vaelor** · penombra — ombra, base | ✅ tua |
+| `carte/Vaelor-cromatico.png` | **Vaelor** · penombra — cromatica | · provvisoria |
+| `carte/Vaelor-aggro-1.webp` | **Vaelor** · penombra-aggro-1 — Aggro 1, da penombra | ✅ tua |
+| `carte/Vaelor-aggro-1-cromatico.png` | **Vaelor** · penombra-aggro-1 — cromatica | · provvisoria |
+| `carte/Vaelor-aggro-2.webp` | **Vaelor** · penombra-aggro-2 — Aggro 2, da penombra | ✅ tua |
+| `carte/Vaelor-aggro-2-cromatico.png` | **Vaelor** · penombra-aggro-2 — cromatica | · provvisoria |
+| `carte/Vaelor-control-1.webp` | **Vaelor** · tenebrone — Control 1, da penombra | ✅ tua |
+| `carte/Vaelor-control-1-cromatico.png` | **Vaelor** · tenebrone — cromatica | · provvisoria |
+| `carte/Vaelor-control-2.webp` | **Vaelor** · penombra-control-2 — Control 2, da penombra | ✅ tua |
+| `carte/Vaelor-control-2-cromatico.png` | **Vaelor** · penombra-control-2 — cromatica | · provvisoria |
+| `carte/Vaelor-utility-1.webp` | **Vaelor** · penombra-utility-1 — Utility 1, da penombra | ✅ tua |
+| `carte/Vaelor-utility-1-cromatico.png` | **Vaelor** · penombra-utility-1 — cromatica | · provvisoria |
+| `carte/Vaelor-utility-2.webp` | **Vaelor** · penombra-utility-2 — Utility 2, da penombra | ✅ tua |
+| `carte/Vaelor-utility-2-cromatico.png` | **Vaelor** · penombra-utility-2 — cromatica | · provvisoria |
 | `carte/Nyxara.webp` | **Nyxara** · vorago — ombra, leggendaria | ✅ tua |
 | `carte/Nyxara-cromatico.png` | **Nyxara** · vorago — cromatica | · provvisoria |
 | `carte/fornace.png` | **Fornace** · fornace — brace, leggendaria | · provvisoria |

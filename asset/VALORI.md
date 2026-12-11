@@ -23,7 +23,7 @@ il nome, il danno e l'effetto. Le carte disegnate prima, col mana dell'attacco, 
 Quando un numero cambia perché lo si tara, qui la carta prende il giorno e l'ora del cambio, e
 se una sua immagine è stata salvata prima finisce nell'elenco «Da ridisegnare» qui sotto.
 
-Carte con un'immagine: **30** su 41. Forme evolute con un'immagine: **27** su 54. Forme risvegliate con un'immagine: **4** su 6.
+Carte con un'immagine: **31** su 41. Forme evolute con un'immagine: **33** su 54. Forme risvegliate con un'immagine: **4** su 6.
 
 ## Da ridisegnare: 0
 
@@ -1002,7 +1002,7 @@ Debolezza: Marea (×2) · Resistenza: nessuna
 <!-- valori caligine e22fb988 2026-12-08T13:29:57.416Z -->
 <sub>valori cambiati il 2026-12-08 alle 14:29</sub>
 
-### `penombra` — senza immagine
+### `penombra`
 
 Base · Ombra · comune · costo **1** · PV **60** · ritirata 1
 
@@ -1015,7 +1015,7 @@ Debolezza: Marea (×2) · Resistenza: nessuna
 <!-- valori penombra 109e8c5a 2026-12-08T13:29:57.416Z -->
 <sub>valori cambiati il 2026-12-08 alle 14:29</sub>
 
-#### `penombra-aggro-1` — senza immagine
+#### `penombra-aggro-1`
 
 Forma evoluta · Ombra · **Aggro, fase 1** · PV **110** · ritirata 1
 
@@ -1028,7 +1028,7 @@ Debolezza: Marea (×2) · Resistenza: nessuna
 <!-- valori penombra-aggro-1 0c8c02f7 2026-12-08T13:29:57.416Z -->
 <sub>valori cambiati il 2026-12-08 alle 14:29</sub>
 
-#### `penombra-aggro-2` — senza immagine
+#### `penombra-aggro-2`
 
 Forma evoluta · Ombra · **Aggro, fase 2** · PV **170** · ritirata 1
 
@@ -1041,7 +1041,7 @@ Debolezza: Marea (×2) · Resistenza: nessuna
 <!-- valori penombra-aggro-2 126e77ed 2026-12-08T18:08:01.018Z -->
 <sub>valori cambiati il 2026-12-08 alle 19:08</sub>
 
-#### `tenebrone` — senza immagine
+#### `tenebrone`
 
 Forma evoluta · Ombra · **Control, fase 1** · PV **160** · ritirata 1
 
@@ -1054,7 +1054,7 @@ Debolezza: Marea (×2) · Resistenza: Brace (−20)
 <!-- valori tenebrone 04948ad0 2026-12-08T13:29:57.416Z -->
 <sub>valori cambiati il 2026-12-08 alle 14:29</sub>
 
-#### `penombra-control-2` — senza immagine
+#### `penombra-control-2`
 
 Forma evoluta · Ombra · **Control, fase 2** · PV **230** · ritirata 1
 
@@ -1067,7 +1067,7 @@ Debolezza: Marea (×2) · Resistenza: Brace (−20)
 <!-- valori penombra-control-2 5d5edc50 2026-12-08T13:29:57.416Z -->
 <sub>valori cambiati il 2026-12-08 alle 14:29</sub>
 
-#### `penombra-utility-1` — senza immagine
+#### `penombra-utility-1`
 
 Forma evoluta · Ombra · **Utility, fase 1** · PV **140** · ritirata 1
 
@@ -1080,7 +1080,7 @@ Debolezza: Marea (×2) · Resistenza: nessuna
 <!-- valori penombra-utility-1 c6995d7d 2026-12-08T13:29:57.416Z -->
 <sub>valori cambiati il 2026-12-08 alle 14:29</sub>
 
-#### `penombra-utility-2` — senza immagine
+#### `penombra-utility-2`
 
 Forma evoluta · Ombra · **Utility, fase 2** · PV **210** · ritirata 1
 
