@@ -101,6 +101,12 @@ tutorial, niente dialoghi, niente da percorrere a piedi: dal titolo al primo due
   **obiettivi** ci sono la fase 2, il primo Risveglio, le tre vie e la vittoria dopo aver evoluto
   in tutte e tre.
 - La partita si **salva da sola**. Dalle opzioni si esporta e si reimporta come file.
+- **L'aspetto** è quello della schermata iniziale, in ogni schermata: notte viola, riquadri
+  squadrati col filo viola, rosa per la cosa scelta e **giallo per i nomi** (creature, carte,
+  isole, sfidanti, buste, mazzi; sul colore di un tipo anche col contorno scuro). Titoli e
+  pulsanti in Pixelify Sans, con le **cifre di DotGothic16**: nel disegno di Pixelify il 5 si
+  legge S e il 2 si legge 8. Il resto nel carattere del gioco. I gettoni (`--mm-*`) stanno in
+  `src/schermi/gioco.css`.
 
 ### Il duello
 

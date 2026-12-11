@@ -13,19 +13,23 @@
   gap: 12px;
   padding: 10px 14px;
   padding-top: calc(10px + env(safe-area-inset-top));
-  background: var(--notte-2);
-  border-bottom: 3px solid #0a0b16;
+  background: rgba(18, 13, 46, 0.94);
+  border-bottom: 3px solid var(--mm-filo);
+  box-shadow: 0 6px 0 var(--mm-ombra);
   position: sticky;
   top: 0;
   z-index: 6;
 }
+/* Il titolo della schermata: Pixelify Sans chiaro, come i nomi sulle etichette delle isole. */
 .col-titolo {
   margin: 0;
   flex: 1;
   min-width: 0;
-  font-size: 1.15rem;
-  letter-spacing: 0.04em;
-  color: var(--oro);
+  font-family: var(--mm-titoli);
+  font-weight: 400;
+  font-size: 1.3rem;
+  letter-spacing: 0.02em;
+  color: var(--mm-chiaro);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -49,7 +53,7 @@
   position: fixed;
   inset: 0;
   z-index: 40;
-  background: rgba(5, 6, 26, 0.74);
+  background: rgba(12, 8, 32, 0.74);
   display: grid;
   place-items: center;
   padding: 16px;
@@ -76,7 +80,7 @@
   line-height: 1.45;
 }
 .col-finestra-testo small {
-  color: var(--inchiostro-2);
+  color: var(--mm-testo-2);
 }
 .col-elenco {
   margin: 8px 0 0;
@@ -89,7 +93,7 @@
 
 /* Più scuro del velo delle domande: dietro la carta grande non deve leggersi niente. */
 .col-velo-carta {
-  background: rgba(5, 6, 26, 0.9);
+  background: rgba(12, 8, 32, 0.9);
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -154,7 +158,7 @@
 }
 .col-carta-nota {
   margin: 0;
-  color: var(--carta);
+  color: var(--mm-testo);
   text-align: center;
   font-size: 0.9rem;
 }
@@ -178,16 +182,18 @@
 }
 .col-aspetti-nota {
   margin: -6px 0 0;
-  color: var(--carta-2);
+  color: var(--mm-testo-2);
   font-size: 0.78rem;
   text-align: center;
 }
 
+/* I «chip» dei filtri sono pulsanti come gli altri: squadrati, filo viola, rosa sotto il mouse e
+   pieni di rosa quando sono accesi (come il pulsante primario). Li usa anche l'Archivio. */
 .col-chip {
-  border: 2px solid #0a0b16;
-  background: var(--notte-3);
-  color: var(--carta);
-  border-radius: 999px;
+  border: 2px solid var(--mm-filo);
+  background: var(--mm-alto);
+  color: var(--mm-testo);
+  border-radius: 0;
   padding: 0.28em 0.8em;
   font-size: 0.82rem;
   font-weight: 700;
@@ -198,11 +204,12 @@
   touch-action: manipulation;
 }
 .col-chip:hover {
-  border-color: var(--carta-3);
+  border-color: var(--mm-rosa);
 }
 .col-chip[aria-pressed="true"] {
-  background: var(--oro);
-  color: var(--inchiostro);
+  background: var(--mm-rosa);
+  border-color: var(--mm-rosa);
+  color: var(--mm-notte);
 }
 .col-chip-tipo {
   padding: 0.22em 0.42em;
@@ -212,7 +219,7 @@
   height: 1.35em;
 }
 .col-chip:focus-visible {
-  outline: 3px solid var(--oro);
+  outline: 3px solid var(--mm-rosa);
   outline-offset: 2px;
 }
 
@@ -225,14 +232,14 @@
 }
 
 /* ── Le 7 forme di una base ─────────────────────────────────────────────────────────────────
- * Un foglio di carta come le altre finestre; le tessere sono quelle del foglio «Evolvi» del
- * duello, vestite allo stesso modo (bordo d'inchiostro, oro sotto il cursore), così una forma
- * vista qui si riconosce quando la si sceglie in partita. Una colonna che scorre, con la testata
+ * Una finestra come le altre; le tessere sono quelle del foglio «Evolvi» del duello, vestite allo
+ * stesso modo (filo viola, rosa sotto il cursore), così una forma vista qui si riconosce quando la
+ * si sceglie in partita. Una colonna che scorre, con la testata
  * ferma in cima; dai 900 px la base sopra e una colonna per via. Non prima: fra 700 e 900 px tre
  * colonne lasciano al testo di una tessera 88 px a 700 px e 141 a 860, e il nome si legge a metà;
  * una colonna sola è larga 422 px (misurato nella revisione della fase 2). */
 .col-velo-forme {
-  background: rgba(5, 6, 26, 0.9);
+  background: rgba(12, 8, 32, 0.9);
 }
 /* `100%` è lo spazio dentro il velo, margini già tolti: la finestra resta centrata, con lo stesso
  * margine dai due lati. `94vw` non sapeva dei margini, e a 360 px la finestra non era centrata. */
@@ -278,46 +285,52 @@
 .col-forme-base .col-aspetti {
   justify-content: flex-start;
 }
+/* Il titolo di una via è soprattutto una descrizione («fa tanti danni e regge poco»): resta tutto
+   nel carattere del gioco. Pixelify a 13 px non si legge, e anche a 16 px e senza grassetto la sua
+   «C» chiusa fa leggere «Oontrol» (provato a video): il nome della via è una parola del gioco. */
 .col-forme-via h3 {
   margin: 4px 0 0;
+  font-family: var(--carattere);
   font-size: 0.82rem;
   font-weight: 600;
   line-height: 1.3;
   color: var(--inchiostro-2);
 }
 .col-forme-via h3 b {
-  color: var(--inchiostro);
+  color: var(--mm-chiaro);
   font-size: 1rem;
-  font-weight: 900;
+  font-weight: 800;
 }
 .col-forme-tessera {
   display: flex;
   width: 100%;
   padding: 6px 8px;
-  border: 2px solid var(--inchiostro);
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.5);
+  border: 2px solid var(--mm-filo);
+  border-radius: 0;
+  background: var(--mm-alto);
   color: inherit;
   font: inherit;
   text-align: left;
   cursor: pointer;
   touch-action: manipulation;
 }
+/* La scelta della tastiera sul fondo della voce scelta dei menu, il mouse su quello di «sopra»: col
+   rosa attorno in tutti e due, come le voci del foglio «Evolvi». */
 .col-forme-tessera.cursore {
-  background: #fff8e6;
-  border-color: var(--oro-scuro);
-  box-shadow: 0 0 0 2px var(--oro);
+  background: var(--mm-scelta);
+  border-color: var(--mm-rosa);
+  box-shadow: 0 0 0 2px var(--mm-rosa);
 }
 /* Solo con un puntatore vero: sul telefono il :hover resta dove si è toccato prima di aprire. */
 @media (hover: hover) {
-  .col-forme-tessera:hover {
-    background: #fff8e6;
-    border-color: var(--oro-scuro);
-    box-shadow: 0 0 0 2px var(--oro);
+  .col-forme-tessera:not(.cursore):hover {
+    background: var(--mm-sopra);
+    border-color: var(--mm-rosa);
+    box-shadow: 0 0 0 2px var(--mm-rosa);
   }
 }
 .col-forme-tessera:focus-visible {
-  outline: 3px solid var(--oro);
+  outline: 3px solid var(--mm-rosa);
   outline-offset: 2px;
 }
 .col-forme-tessera > .tessera-forma {
@@ -345,7 +358,7 @@
   white-space: nowrap;
 }
 .col-aspetti .col-aspetto.cursore {
-  outline: 3px solid var(--oro);
+  outline: 3px solid var(--mm-rosa);
   outline-offset: 2px;
 }
 @media (min-width: 900px) {
@@ -409,7 +422,7 @@
 .scelta-intro {
   margin: 0 auto;
   max-width: 46em;
-  color: var(--carta-2);
+  color: var(--mm-testo-2);
   font-size: 0.9rem;
   line-height: 1.45;
   text-align: center;
@@ -419,12 +432,20 @@
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 310px), 1fr));
   gap: 18px;
 }
+/* La scatola è un pannello come i riquadri, e come lì i token della carta si rovesciano: le regole
+   qui sotto, scritte in inchiostro su carta, passano da sole al chiaro sul viola. Il coperchio coi
+   colori dei due tipi e le gemme del mana restano com'erano. */
 .scelta-scatola {
-  background: var(--carta);
-  color: var(--inchiostro);
-  border: 3px solid var(--inchiostro);
-  border-radius: 10px;
-  box-shadow: 0 5px 0 #0a0b16;
+  --carta: var(--mm-pannello);
+  --carta-2: var(--mm-alto);
+  --carta-3: var(--mm-filo);
+  --inchiostro: var(--mm-testo);
+  --inchiostro-2: var(--mm-testo-2);
+  background: var(--mm-pannello);
+  color: var(--mm-testo);
+  border: 3px solid var(--mm-filo);
+  border-radius: 0;
+  box-shadow: 6px 6px 0 var(--mm-ombra);
   overflow: hidden;
   display: flex;
   flex-direction: column;
@@ -432,11 +453,11 @@
     transform 0.12s,
     box-shadow 0.12s;
 }
+/* La scatola scelta: il filo rosa, come l'etichetta dell'isola sotto il cursore nel mare. */
 .scelta-scatola.scelta {
   transform: translateY(-4px);
-  box-shadow:
-    0 9px 0 #0a0b16,
-    0 0 0 4px var(--oro);
+  border-color: var(--mm-rosa);
+  box-shadow: 6px 10px 0 var(--mm-ombra);
 }
 .scelta-coperchio {
   position: relative;
@@ -446,15 +467,16 @@
     linear-gradient(120deg, var(--t1), var(--t2));
   display: grid;
   place-items: center;
-  border-bottom: 3px solid var(--inchiostro);
+  border-bottom: 3px solid var(--mm-filo);
   cursor: pointer;
 }
+/* L'oblò sul coperchio colorato tiene il filo scuro: col rovescio dei token sarebbe chiaro. */
 .scelta-finestra {
   width: 124px;
   height: 124px;
   border-radius: 50%;
   background: radial-gradient(circle at 50% 35%, #fffdf4, #e6dbbd 75%);
-  border: 3px solid var(--inchiostro);
+  border: 3px solid var(--mm-notte);
   display: grid;
   place-items: center;
   overflow: hidden;
@@ -471,6 +493,7 @@
 .scelta-nome {
   margin: 12px 14px 0;
   font-size: 1.2rem;
+  color: var(--mm-nome);
 }
 .scelta-tipi-nomi {
   margin: 2px 14px 0;
@@ -503,9 +526,9 @@
   width: 32px;
   height: 32px;
   flex: none;
-  border-radius: 6px;
+  border-radius: 0;
   background: radial-gradient(circle at 50% 35%, #fffdf4, color-mix(in srgb, var(--tipo) 45%, #fff8e6) 80%);
-  border: 2px solid var(--inchiostro);
+  border: 2px solid var(--mm-filo);
   display: grid;
   place-items: center;
   overflow: hidden;
@@ -517,6 +540,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   font-weight: 700;
+  color: var(--mm-nome);
 }
 .scelta-cr-nome small {
   display: block;
@@ -537,8 +561,9 @@
 
 /* ── Buste ──────────────────────────────────────────────────────────────────────────────── */
 
+/* Il riflettore sulla busta: lo stesso chiarore di prima, nel viola della notte invece che nel blu. */
 .schermo-buste {
-  background: radial-gradient(circle at 50% 38%, #2f3670, #121428 72%);
+  background: radial-gradient(circle at 50% 38%, var(--mm-scelta), var(--mm-notte) 72%);
 }
 .buste-palco {
   flex: 1;
@@ -555,13 +580,20 @@
 .buste-titolo {
   margin: 0;
   font-size: 1.35rem;
-  color: var(--oro);
+  color: var(--mm-chiaro);
   text-align: center;
-  text-shadow: 0 3px 0 #0a0b16;
+  text-shadow: 3px 3px 0 var(--mm-ombra);
+}
+/* Il titolo del sigillo prende il metallo del sigillo: d'oro, o d'argento nella Seconda traversata. */
+.buste-cerimonia .buste-titolo {
+  color: var(--oro);
+}
+.buste-cerimonia--argento .buste-titolo {
+  color: #d8dee6;
 }
 .buste-nota {
   margin: 0;
-  color: var(--carta-2);
+  color: var(--mm-testo-2);
   text-align: center;
   font-size: 0.9rem;
   max-width: 34em;
@@ -569,7 +601,7 @@
 }
 .buste-conta {
   margin: 0;
-  color: var(--carta-3);
+  color: var(--mm-testo-2);
   font-size: 0.78rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -578,7 +610,7 @@
 .buste-aiuto {
   margin: 0;
   font-size: 0.85rem;
-  color: var(--carta);
+  color: var(--mm-testo);
   min-height: 1.2em;
   animation: buste-lampeggia 1.4s steps(2) infinite;
 }
@@ -662,7 +694,7 @@
   animation: buste-fluttua 2.6s ease-in-out infinite;
 }
 .buste-busta:focus-visible {
-  outline: 3px solid var(--oro);
+  outline: 3px solid var(--mm-rosa);
   outline-offset: 6px;
 }
 @keyframes buste-fluttua {
@@ -841,10 +873,11 @@
   transition:
     opacity 0.3s 0.45s,
     transform 0.3s 0.45s cubic-bezier(0.3, 1.6, 0.5, 1);
-  background: var(--inchiostro);
-  color: #fff4c2;
-  border: 3px solid #fff4c2;
-  border-radius: 999px;
+  /* L'aspetto speciale è la cosa da guardare: filo rosa sul pannello, squadrato come le etichette. */
+  background: var(--mm-pannello);
+  color: var(--mm-chiaro);
+  border: 3px solid var(--mm-rosa);
+  border-radius: 0;
   padding: 0.2em 0.9em;
   font-weight: 800;
   white-space: nowrap;
@@ -869,10 +902,11 @@
   transition:
     opacity 0.2s 0.4s,
     transform 0.2s 0.4s ease-out;
-  background: var(--inchiostro);
-  color: var(--carta);
+  /* Il doppione è diventato Conchiglie: il filo resta d'oro. */
+  background: var(--mm-pannello);
+  color: var(--mm-chiaro);
   border: 3px solid var(--oro);
-  border-radius: 999px;
+  border-radius: 0;
   padding: 0.2em 0.9em;
   font-weight: 800;
   white-space: nowrap;
@@ -912,10 +946,10 @@
   height: 11px;
   border-radius: 50%;
   background: rgba(255, 255, 255, 0.12);
-  border: 2px solid #0a0b16;
+  border: 2px solid var(--mm-notte);
 }
 .buste-pallini li.vista {
-  background: var(--carta);
+  background: var(--mm-chiaro);
 }
 .buste-pallini li.raro.vista {
   background: var(--oro);
@@ -957,10 +991,11 @@
   left: 50%;
   bottom: -0.45em;
   transform: translateX(-50%);
+  /* Le Conchiglie del doppione: d'oro, squadrate come i numeri sulla barra delle isole. */
   background: var(--oro);
-  color: var(--inchiostro);
-  border: 2px solid var(--inchiostro);
-  border-radius: 999px;
+  color: var(--mm-notte);
+  border: 2px solid var(--mm-notte);
+  border-radius: 0;
   padding: 0.05em 0.6em;
   font-weight: 800;
   font-size: 0.85rem;
@@ -995,7 +1030,7 @@
 }
 .mazzi-collezione {
   margin: 0;
-  color: var(--carta-2);
+  color: var(--mm-testo-2);
   font-size: 0.86rem;
 }
 .mazzi-posti {
@@ -1013,22 +1048,24 @@
   padding: 12px;
   transition: transform 0.1s;
 }
+/* Il posto col cursore: il filo rosa, come l'etichetta dell'isola scelta nel mare. */
 .mazzi-posto.scelto {
-  box-shadow:
-    inset 0 0 0 2px var(--carta),
-    inset 0 0 0 4px var(--carta-3),
-    0 4px 0 var(--inchiostro),
-    0 0 0 4px var(--oro);
+  border-color: var(--mm-rosa);
 }
+/* Il mazzo in uso: un po' più chiaro e col filo interno del menu del titolo. Non rosa: il rosa è
+   del cursore, e i due devono distinguersi quando stanno sullo stesso posto. */
 .mazzi-posto.attivo {
-  background: #fff6da;
+  background: var(--mm-alto);
+  box-shadow:
+    inset 0 0 0 3px var(--mm-filo-dentro),
+    6px 6px 0 var(--mm-ombra);
 }
 .mazzi-copertina {
   grid-area: cop;
   width: 96px;
   height: 96px;
-  border: 3px solid var(--inchiostro);
-  border-radius: 8px;
+  border: 3px solid var(--mm-filo);
+  border-radius: 0;
   background: radial-gradient(circle at 50% 35%, #fffdf4, color-mix(in srgb, var(--tipo) 45%, #fff8e6) 78%);
   display: grid;
   place-items: center;
@@ -1038,6 +1075,9 @@
 .mazzi-posto.vuoto .mazzi-copertina {
   background: repeating-linear-gradient(45deg, var(--carta-2) 0 8px, var(--carta) 8px 16px);
   border-style: dashed;
+}
+.mazzi-copertina:hover {
+  border-color: var(--mm-rosa);
 }
 .mazzi-piu {
   font-size: 2.4rem;
@@ -1049,14 +1089,16 @@
 }
 .mazzi-info h2 {
   margin: 0;
+  color: var(--mm-nome);
   font-size: 1.05rem;
   display: flex;
   gap: 0.35em;
   align-items: center;
   overflow-wrap: anywhere;
 }
+/* La stella del mazzo in uso è rosa: non è un premio d'oro, è «questo è il tuo». */
 .mazzi-stella {
-  color: var(--oro-scuro);
+  color: var(--mm-rosa);
   font-size: 1.2em;
 }
 .mazzi-conto {
@@ -1077,15 +1119,16 @@
   color: var(--inchiostro-2);
   line-height: 1.35;
 }
+/* Il verde e il rosso di prima erano scuri, per la carta chiara: qui sono le versioni chiare. */
 .mazzi-stato.ok {
-  color: #2f7a3a;
+  color: var(--mm-verde);
   font-weight: 700;
 }
 .mazzi-stato.ok::before {
   content: "✓ ";
 }
 .mazzi-stato.ko {
-  color: #a3302a;
+  color: var(--mm-rosso);
 }
 .mazzi-azioni {
   grid-area: azioni;
@@ -1104,14 +1147,15 @@
   overflow: hidden;
   overflow: clip;
 }
+/* Come la testata delle altre schermate (`.col-testata`): la notte con sotto il filo viola. */
 .editor-testa {
   display: flex;
   align-items: center;
   gap: 8px;
   padding: 8px 10px;
   padding-top: calc(8px + env(safe-area-inset-top));
-  background: var(--notte-2);
-  border-bottom: 3px solid #0a0b16;
+  background: rgba(18, 13, 46, 0.94);
+  border-bottom: 3px solid var(--mm-filo);
 }
 .editor-nome {
   flex: 1;
@@ -1120,13 +1164,14 @@
   font-weight: 700;
   font-size: 1rem;
   padding: 0.35em 0.5em;
-  border: 2px solid #0a0b16;
-  border-radius: 6px;
-  background: var(--notte-3);
-  color: var(--carta);
+  border: 2px solid var(--mm-filo);
+  border-radius: 0;
+  background: var(--mm-pannello);
+  color: var(--mm-chiaro);
 }
 .editor-nome:focus {
-  outline: 2px solid var(--oro);
+  border-color: var(--mm-rosa);
+  outline: 2px solid var(--mm-rosa);
 }
 .editor-conto {
   font-size: 1rem;
@@ -1134,7 +1179,7 @@
   font-variant-numeric: tabular-nums;
 }
 .editor-conto b.pieno {
-  color: #7fe08a;
+  color: var(--mm-verde);
 }
 .editor-schede {
   display: none;
@@ -1150,12 +1195,19 @@
   overflow: auto;
   padding: 0 12px 24px;
 }
+/* La colonna del mazzo era un foglio color carta: ora è un pannello, e come dentro i riquadri i
+   token della carta si rovesciano, così le regole qui sotto passano da sole al chiaro sul viola. */
 .editor-mazzo {
+  --carta: var(--mm-pannello);
+  --carta-2: var(--mm-alto);
+  --carta-3: var(--mm-filo);
+  --inchiostro: var(--mm-testo);
+  --inchiostro-2: var(--mm-testo-2);
   min-height: 0;
   overflow: auto;
-  background: var(--carta);
-  color: var(--inchiostro);
-  border-left: 3px solid #0a0b16;
+  background: var(--mm-pannello);
+  color: var(--mm-testo);
+  border-left: 3px solid var(--mm-filo);
   padding: 10px 12px 24px;
 }
 .editor-filtri {
@@ -1176,7 +1228,7 @@
 .editor-suggerimento {
   margin: 2px 0 10px;
   font-size: 0.74rem;
-  color: var(--carta-3);
+  color: var(--mm-testo-2);
 }
 .editor-griglia {
   display: grid;
@@ -1219,19 +1271,20 @@
   filter: grayscale(0.7);
 }
 .editor-tessera.cursore .carta {
-  outline: 3px solid var(--oro);
+  outline: 3px solid var(--mm-rosa);
   outline-offset: 2px;
 }
 .editor-dentro {
   position: absolute;
   right: -6px;
   bottom: -6px;
+  /* Il segno «nel mazzo» è un distintivo: rosa e squadrato come i numeri sulla barra delle isole. */
   min-width: 1.8em;
   height: 1.8em;
-  border-radius: 1em;
-  background: var(--oro);
-  color: var(--inchiostro);
-  border: 2px solid var(--inchiostro);
+  border-radius: 0;
+  background: var(--mm-rosa);
+  color: var(--mm-notte);
+  border: 2px solid var(--mm-notte);
   font-weight: 800;
   font-size: 0.8rem;
   display: grid;
@@ -1246,7 +1299,7 @@
   align-items: center;
   gap: 6px;
   font-size: 0.72rem;
-  color: var(--carta-2);
+  color: var(--mm-testo-2);
 }
 /* Il «+» mette la carta nel mazzo senza aprirla. Piccolo a vedersi, ma si prende su 40 px: un
    `::before` trasparente allarga la zona del tocco senza spostare niente intorno. */
@@ -1254,10 +1307,10 @@
   position: relative;
   width: 26px;
   height: 26px;
-  border-radius: 50%;
-  border: 2px solid var(--carta-3);
-  background: var(--notte-3);
-  color: var(--carta);
+  border-radius: 0;
+  border: 2px solid var(--mm-filo);
+  background: var(--mm-alto);
+  color: var(--mm-chiaro);
   font-weight: 800;
   font-size: 1rem;
   line-height: 1;
@@ -1273,19 +1326,25 @@
   inset: -7px;
 }
 .editor-piu:hover {
-  border-color: var(--oro);
-  color: var(--oro);
+  border-color: var(--mm-rosa);
+  color: var(--mm-rosa);
 }
 .editor-tessera.esaurita .editor-piu {
   opacity: 0.4;
 }
+/* Pixelify non scende sotto i 15 px (sotto non si legge); il conto accanto resta nel carattere del gioco. */
 .editor-gruppo h3 {
   margin: 14px 0 6px;
-  font-size: 0.9rem;
+  font-size: max(0.9rem, 15px);
+  color: var(--mm-chiaro);
   display: flex;
   justify-content: space-between;
   border-bottom: 2px solid var(--carta-3);
   padding-bottom: 2px;
+}
+.editor-gruppo h3 small {
+  font-family: var(--carattere);
+  color: var(--inchiostro-2);
 }
 .editor-gruppo ul {
   list-style: none;
@@ -1299,9 +1358,10 @@
   grid-template-columns: minmax(0, 1fr) auto auto;
   align-items: center;
   gap: 6px;
-  background: color-mix(in srgb, var(--tipo) 16%, #fffdf4);
-  border: 2px solid var(--inchiostro);
-  border-radius: 6px;
+  /* Il colore del tipo resta, sciolto nel viola dei pulsanti invece che nella carta. */
+  background: color-mix(in srgb, var(--tipo) 18%, var(--mm-alto));
+  border: 2px solid var(--mm-filo);
+  border-radius: 0;
   padding: 3px 4px 3px 3px;
 }
 .editor-riga-vedi {
@@ -1319,14 +1379,17 @@
   width: 36px;
   height: 36px;
   flex: none;
-  border-radius: 4px;
+  border-radius: 0;
   background: radial-gradient(circle at 50% 35%, #fffdf4, color-mix(in srgb, var(--tipo) 45%, #fff8e6) 80%);
-  border: 2px solid var(--inchiostro);
+  border: 2px solid var(--mm-filo);
   display: grid;
   place-items: center;
   overflow: hidden;
 }
+/* Sulla riga tinta del tipo: il giallo dei nomi col contorno della notte. */
 .editor-riga-nome {
+  color: var(--mm-nome);
+  text-shadow: var(--mm-nome-bordo);
   font-weight: 700;
   font-size: 0.86rem;
   min-width: 0;
@@ -1342,21 +1405,25 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/* Il «−» è un pulsante piccolo come gli altri: squadrato, filo viola, rosa sotto il mouse. */
 .editor-meno {
   width: 32px;
   height: 32px;
-  border: 2px solid var(--inchiostro);
-  border-radius: 6px;
-  background: var(--carta);
-  color: var(--inchiostro);
+  border: 2px solid var(--mm-filo);
+  border-radius: 0;
+  background: var(--mm-alto);
+  color: var(--mm-chiaro);
   font-weight: 800;
   font-size: 1.1rem;
   padding: 0;
-  box-shadow: 0 2px 0 var(--inchiostro);
+  box-shadow: 2px 2px 0 var(--mm-ombra);
   touch-action: manipulation;
 }
+.editor-meno:hover {
+  border-color: var(--mm-rosa);
+}
 .editor-meno:active {
-  transform: translateY(2px);
+  transform: translate(2px, 2px);
   box-shadow: none;
 }
 .editor-costo {
@@ -1409,13 +1476,13 @@
 .editor-problemi {
   margin: 6px 0 0;
   padding-left: 1.1em;
-  color: #a3302a;
+  color: var(--mm-rosso);
   font-size: 0.8rem;
   line-height: 1.35;
 }
 .editor-ok {
   margin: 6px 0 0;
-  color: #2f7a3a;
+  color: var(--mm-verde);
   font-weight: 700;
   font-size: 0.86rem;
 }
@@ -1431,29 +1498,31 @@
   line-height: 1.45;
 }
 .editor-collezione .editor-vuoto {
-  color: var(--carta-3);
+  color: var(--mm-testo-2);
   grid-column: 1 / -1;
 }
 
 @media (max-width: 760px) {
   .editor-schede {
     display: flex;
-    background: var(--notte-2);
-    border-bottom: 3px solid #0a0b16;
+    background: var(--mm-alto);
+    border-bottom: 3px solid var(--mm-filo);
   }
+  /* Le due schede come i pulsanti della barra: Pixelify a 16 px, rosa quella aperta. */
   .editor-schede button {
     flex: 1;
     border: 0;
     background: none;
-    color: var(--carta-3);
+    color: var(--mm-testo-2);
     padding: 0.6em;
-    font-weight: 700;
+    font-family: var(--mm-titoli);
+    font-weight: 400;
     border-bottom: 3px solid transparent;
     margin-bottom: -3px;
   }
   .editor-schede button[aria-selected="true"] {
-    color: var(--oro);
-    border-bottom-color: var(--oro);
+    color: var(--mm-rosa);
+    border-bottom-color: var(--mm-rosa);
   }
   .editor-schede .pulsa {
     animation: editor-pulsa 0.35s;
@@ -1484,7 +1553,7 @@
 }
 @keyframes editor-pulsa {
   50% {
-    background: rgba(232, 200, 74, 0.25);
+    background: rgba(244, 163, 192, 0.25);
   }
 }
 
@@ -1496,40 +1565,43 @@
   width: 100%;
   margin: 0 auto;
 }
+/* Il conto delle carte è un contatore, non un premio: rosa, non oro. */
 .album-totale {
   font-size: 1.05rem;
-  color: var(--carta-2);
+  color: var(--mm-testo-2);
 }
 .album-totale b {
-  color: var(--oro);
+  color: var(--mm-rosa);
 }
 .album-progresso p {
   margin: 6px 0 0;
   font-size: 0.85rem;
-  color: var(--carta-2);
+  color: var(--mm-testo-2);
 }
 .album-progresso .album-aspetti {
-  color: #fff4c2;
+  color: var(--mm-chiaro);
 }
 .album-barra {
   height: 16px;
-  border: 3px solid #0a0b16;
-  border-radius: 8px;
-  background: var(--notte-3);
+  border: 3px solid var(--mm-filo);
+  border-radius: 0;
+  background: var(--mm-alto);
   overflow: hidden;
 }
 .album-barra span {
   display: block;
   height: 100%;
-  background: repeating-linear-gradient(90deg, transparent 0 10px, rgba(255, 255, 255, 0.18) 10px 12px), linear-gradient(90deg, var(--oro), #f0dc7a);
+  background: repeating-linear-gradient(90deg, transparent 0 10px, rgba(255, 255, 255, 0.22) 10px 12px), linear-gradient(90deg, var(--mm-rosa), var(--mm-rosa-chiaro));
 }
 .album-serie h2 {
   margin: 24px 0 2px;
   font-size: 1.1rem;
-  color: var(--oro);
+  color: var(--mm-chiaro);
 }
+/* Il conto accanto al titolo è piccolo: nel carattere del gioco, Pixelify a 13 px non si legge. */
 .album-serie h2 small {
-  color: var(--carta-2);
+  font-family: var(--carattere);
+  color: var(--mm-testo-2);
   font-size: 0.75em;
   font-weight: 400;
   margin-left: 0.4em;
@@ -1537,7 +1609,7 @@
 .album-descrizione {
   margin: 0 0 10px;
   font-size: 0.8rem;
-  color: var(--carta-3);
+  color: var(--mm-testo-2);
 }
 .album-griglia {
   display: grid;
@@ -1575,12 +1647,12 @@
   cursor: default;
 }
 .album-carta.cursore .carta {
-  outline: 3px solid var(--oro);
+  outline: 3px solid var(--mm-rosa);
   outline-offset: 2px;
 }
 .album-numero {
   font-size: 0.7rem;
-  color: var(--carta-3);
+  color: var(--mm-testo-2);
   font-variant-numeric: tabular-nums;
 }
 @media (max-width: 480px) {
@@ -1666,12 +1738,27 @@
     animation: none;
   }
 }
+/* Il livello sotto la carta prende il colore del suo metallo: d'oro solo la Maestria d'oro. Senza
+   cornice (punti, ma livello 0) è testo secondario con la barretta rosa. */
 .album-maestria {
+  --metallo: var(--mm-rosa);
   display: grid;
   justify-items: center;
   gap: 2px;
   font-size: 0.68rem;
   font-weight: 700;
+  color: var(--mm-testo-2);
+}
+.album-carta--bronzo .album-maestria {
+  --metallo: #e0a46c;
+  color: #e0a46c;
+}
+.album-carta--argento .album-maestria {
+  --metallo: #d8dee6;
+  color: #d8dee6;
+}
+.album-carta--oro .album-maestria {
+  --metallo: var(--oro);
   color: var(--oro);
 }
 .album-maestria-barra,
@@ -1679,7 +1766,7 @@
   display: block;
   width: 64px;
   height: 5px;
-  border-radius: 3px;
+  border-radius: 0;
   background: var(--notte-3);
   overflow: hidden;
 }
@@ -1687,31 +1774,44 @@
 .maestria-barra span {
   display: block;
   height: 100%;
-  background: var(--oro);
+  background: var(--metallo, var(--mm-rosa));
 }
+/* Il riquadro della Maestria nel foglio delle forme: un pannello più chiaro col filo del metallo
+   preso. Quello d'oro si scalda appena verso l'oro, ma resta scuro: prima era color crema e il
+   testo, chiaro dentro la finestra, non si leggeva più. */
 .maestria-scheda {
+  --metallo: var(--mm-rosa);
   margin: 0 0 12px;
   padding: 10px 12px;
-  border: 3px solid var(--inchiostro);
-  border-radius: 8px;
+  border: 3px solid var(--mm-filo);
+  border-radius: 0;
+  background: var(--mm-alto);
   display: grid;
   gap: 6px;
   font-size: 0.82rem;
   line-height: 1.4;
 }
 .maestria-scheda--bronzo {
+  --metallo: #e0a46c;
   border-color: #b87333;
 }
 .maestria-scheda--argento {
+  --metallo: #d8dee6;
   border-color: #9aa6b5;
 }
 .maestria-scheda--oro {
-  border-color: var(--oro-scuro);
-  background: #fff4c2;
+  --metallo: var(--oro);
+  border-color: var(--oro);
+  background: color-mix(in srgb, var(--oro) 12%, var(--mm-alto));
 }
+/* Nel carattere del gioco e non in Pixelify: il titolo è soprattutto il numero del livello, e il
+   «5» di Pixelify si legge «S» («livello S»). */
 .maestria-scheda h3 {
   margin: 0;
+  font-family: var(--carattere);
+  font-weight: 700;
   font-size: 1rem;
+  color: var(--mm-chiaro);
 }
 .maestria-scheda h3 small {
   font-weight: 400;
@@ -1724,10 +1824,7 @@
 .maestria-scheda .maestria-barra {
   width: 100%;
   height: 8px;
-  background: rgba(29, 27, 38, 0.15);
-}
-.maestria-scheda .maestria-barra span {
-  background: var(--oro-scuro);
+  background: var(--mm-notte);
 }
 .maestria-premi {
   display: flex;
@@ -1738,9 +1835,13 @@
   display: grid;
   gap: 4px;
 }
+/* Il titolo vinto è la cosa da guardare nel riquadro: rosa, o d'oro nella Maestria d'oro. */
 .maestria-titolo {
   font-weight: 800;
-  color: var(--oro-scuro);
+  color: var(--mm-rosa);
+}
+.maestria-scheda--oro .maestria-titolo {
+  color: var(--oro);
 }
 .maestria-nota {
   font-size: 0.75rem;
@@ -1762,7 +1863,7 @@
   align-items: end;
   justify-items: center;
   padding: 3px;
-  box-shadow: 0 3px 0 #0a0b16;
+  box-shadow: 3px 3px 0 var(--mm-ombra);
 }
 .maestria-dorso span {
   max-width: 100%;

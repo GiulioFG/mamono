@@ -18,7 +18,7 @@
 .reg-intro {
   margin: 0;
   font-size: 0.85rem;
-  color: var(--carta-2);
+  color: var(--mm-testo-2);
   line-height: 1.45;
 }
 
@@ -35,44 +35,51 @@
   text-align: left;
   min-height: 170px;
   padding: 14px 16px;
-  border: var(--bordo) solid #0a0b16;
-  border-radius: 8px;
-  color: var(--carta);
+  /* Le etichette delle isole: filo viola, angoli vivi, ombra piena. Il fondo è il riquadro di
+     Mamono con sotto il chiarore dei due tipi della regione. */
+  border: var(--bordo) solid var(--mm-filo);
+  border-radius: 0;
+  color: var(--mm-testo);
   background:
-    radial-gradient(ellipse 70% 60% at 15% 100%, color-mix(in srgb, var(--t1) 55%, transparent), transparent 70%),
-    radial-gradient(ellipse 70% 60% at 90% 90%, color-mix(in srgb, var(--t2) 50%, transparent), transparent 70%),
-    linear-gradient(#1d2556, #0b0f2a);
-  box-shadow: 0 4px 0 #0a0b16;
+    radial-gradient(ellipse 70% 60% at 15% 100%, color-mix(in srgb, var(--t1) 45%, transparent), transparent 70%),
+    radial-gradient(ellipse 70% 60% at 90% 90%, color-mix(in srgb, var(--t2) 40%, transparent), transparent 70%),
+    linear-gradient(var(--mm-alto), var(--mm-notte));
+  box-shadow: 6px 6px 0 var(--mm-ombra);
   transition: transform 0.08s;
 }
-/* Il bordo d'oro dice dov'è il cursore. Al passaggio del mouse solo dove c'è davvero un mouse: su un
-   telefono l'«hover» resta attaccato all'ultimo tocco, e si vedevano due riquadri scelti insieme. */
+/* Il bordo rosa dice dov'è il cursore, come sulle etichette delle isole. Al passaggio del mouse solo
+   dove c'è davvero un mouse: su un telefono l'«hover» resta attaccato all'ultimo tocco, e si
+   vedevano due riquadri scelti insieme. */
 .reg-riquadro.scelta {
-  outline: 3px solid var(--oro);
-  outline-offset: 2px;
+  border-color: var(--mm-rosa);
 }
 @media (hover: hover) {
   .reg-riquadro:hover {
-    outline: 3px solid var(--oro);
-    outline-offset: 2px;
+    border-color: var(--mm-rosa);
   }
 }
+.reg-riquadro:focus-visible {
+  outline: 3px solid var(--mm-rosa);
+  outline-offset: 2px;
+}
 .reg-riquadro:active {
-  transform: translateY(3px);
-  box-shadow: 0 1px 0 #0a0b16;
+  transform: translate(3px, 3px);
+  box-shadow: 3px 3px 0 var(--mm-ombra);
 }
 .reg-riquadro--chiuso {
   filter: saturate(0.35) brightness(0.75);
 }
+/* Un titolo: Pixelify al 400 (il 700 scambia «C» e «O»), chiaro come i nomi delle isole. */
 .reg-riquadro-nome {
+  font-family: var(--mm-titoli);
   font-size: 1.2rem;
-  font-weight: 800;
-  color: var(--oro);
-  letter-spacing: 0.03em;
+  font-weight: 400;
+  color: var(--mm-nome);
+  letter-spacing: 0.02em;
 }
 .reg-riquadro-desc {
   font-size: 0.8rem;
-  color: var(--carta-2);
+  color: var(--mm-testo-2);
   line-height: 1.4;
 }
 .reg-riquadro-palestre {
@@ -82,19 +89,22 @@
 .reg-conto,
 .reg-chiusa {
   font-size: 0.75rem;
-  color: var(--carta-3);
+  color: var(--mm-testo-2);
 }
-/* La Scalata: un riquadro come le regioni, col bordo d'oro, e il segno della run in corso. */
-.reg-riquadro--scalata {
-  border-color: var(--oro-scuro);
-}
+/*
+ * La Scalata: un riquadro come le regioni; la distingue il chiarore d'oro (--t1) delle sue perle.
+ * Il bordo d'oro non c'è più: l'oro sta solo dove vuol dire oro, e il bordo colorato è del cursore.
+ * Il segno della run in corso è un distintivo rosa, come i numeri sulla barra delle isole; il
+ * carattere è quello del gioco, perché Pixelify sotto i 15px non si legge.
+ */
 .reg-in-corso {
+  font-family: var(--carattere);
   font-size: 0.6em;
   vertical-align: middle;
   padding: 0.1em 0.5em;
-  border-radius: 999px;
-  background: var(--verde);
-  color: var(--notte);
+  border-radius: 0;
+  background: var(--mm-rosa);
+  color: var(--mm-notte);
 }
 
 .reg-sigilli {
@@ -191,7 +201,8 @@
 .isole-indietro {
   margin: 0;
   font-family: "Pixelify Sans", sans-serif;
-  font-weight: 700;
+  /* Il file diceva 700: illeggibile a questa misura («C» come «O», vedi gioco.css). */
+  font-weight: 400;
   font-size: 18px;
   line-height: normal;
   padding: 6px 14px;
@@ -288,9 +299,10 @@
 }
 .isole-nome {
   font-family: "Pixelify Sans", sans-serif;
-  font-weight: 700;
+  /* Il 700 del file diceva «Oampione» e «La Oava». */
+  font-weight: 400;
   font-size: 20px;
-  color: #fff0f5;
+  color: var(--mm-nome);
 }
 .isole-stato {
   display: flex;
@@ -324,6 +336,10 @@
   font-size: 15px;
   color: #f2e6ff;
   text-shadow: 2px 2px 0 #120d2e;
+}
+/* Il nome di quello che è scelto: giallo come tutti i nomi (gioco.css, --mm-nome). */
+.isole-riga-nome {
+  color: var(--mm-nome);
 }
 .isole-rombo {
   color: #f4a3c0;
@@ -366,15 +382,23 @@
   display: grid;
   place-items: center;
   padding: 14px;
-  background: rgba(5, 6, 26, 0.7);
+  background: rgba(10, 6, 30, 0.72);
   animation: entra-schermo 0.12s ease-out;
 }
+/* È una finestra sopra il mare: il bordo rosa col filo interno del menu della schermata iniziale,
+   come le altre finestre (`.col-finestra.riquadro` in gioco.css). */
 .reg-scheda {
   width: min(560px, 100%);
   max-height: 100%;
   overflow: auto;
   display: grid;
   gap: 8px;
+}
+.reg-scheda.riquadro {
+  border: 4px solid var(--mm-rosa);
+  box-shadow:
+    inset 0 0 0 4px var(--mm-filo-dentro),
+    8px 8px 0 var(--mm-ombra);
 }
 .reg-scheda-testa {
   display: flex;
@@ -413,9 +437,11 @@
 .reg-voci > li + li {
   border-top: 2px solid var(--carta-3);
 }
+/* Il rosso del gioco (--rosso) sul viola scuro sta sotto 4,5:1: qui un rosso più chiaro, che si
+   legge anche sul fondo della voce scelta (--mm-scelta, 5,5:1). */
 .reg-voci .voce-nota {
   margin-top: 0.35em;
-  color: var(--rosso);
+  color: var(--mm-rosso);
   font-weight: 700;
 }
 
@@ -428,10 +454,10 @@
   width: 56px;
   height: 56px;
   flex: none;
-  border: 2px solid var(--inchiostro);
-  border-radius: 8px;
+  border: 2px solid var(--mm-filo);
+  border-radius: 0;
   overflow: hidden;
-  background: var(--notte-2);
+  background: var(--mm-alto);
 }
 .reg-ritratto-img {
   width: 100%;
@@ -443,6 +469,9 @@
   gap: 4px;
   min-width: 0;
   flex: 1;
+}
+.reg-chi b {
+  color: var(--mm-nome);
 }
 .reg-chi small {
   color: var(--inchiostro-2);
@@ -459,12 +488,13 @@
   align-items: center;
   gap: 4px;
 }
+/* Il verde del «fatto», schiarito: --verde sul fondo della voce scelta sta sotto 4,5:1. */
 .reg-timbro {
   flex: none;
   font-weight: 900;
   font-size: 1.3rem;
-  color: var(--verde);
+  color: var(--mm-verde);
 }
 .reg-sfidante--battuto .reg-ritratto {
-  border-color: var(--verde);
+  border-color: var(--mm-verde);
 }

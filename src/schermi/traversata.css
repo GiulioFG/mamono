@@ -11,27 +11,34 @@
 
 /* ── La scelta della regione e la regione ─────────────────────────────────────────────────── */
 
-/* I riquadri della traversata: bordo e nome d'argento, invece del nero e dell'oro. */
+/*
+ * I riquadri della traversata: bordo e nome d'argento (vuol dire argento: i sigilli in palio).
+ * Il cursore resta il bordo rosa di tutti: qui la regola ha una classe in più, sennò l'argento,
+ * che arriva con la stessa forza, lo coprirebbe a seconda dell'ordine dei fogli.
+ */
 .reg-riquadro.reg-riquadro--traversata {
   border-color: #8d99a8;
 }
+/* Il nome è giallo come tutti i nomi (gioco.css, --mm-nome): l'argento della traversata lo dice
+   già la cornice del riquadro. */
 .reg-riquadro.reg-riquadro--traversata .reg-riquadro-nome {
-  color: #e4eaf1;
+  color: var(--mm-nome);
 }
 .reg-riquadro.reg-riquadro--traversata.scelta {
-  outline-color: #e4eaf1;
+  border-color: var(--mm-rosa);
 }
 @media (hover: hover) {
   .reg-riquadro.reg-riquadro--traversata:hover {
-    outline-color: #e4eaf1;
+    border-color: var(--mm-rosa);
   }
 }
 
-/* La cornice in palio, nella riga dello sfidante: accanto al premio, o sotto se non ci sta. */
+/* La cornice in palio, nella riga dello sfidante: accanto al premio, o sotto se non ci sta. La
+   madreperla delle cornici (#b9a7dd), che sul fondo scuro si legge (il lilla di prima no: 3:1). */
 .reg-cornice-premio {
   align-self: center;
   font-weight: 700;
-  color: #6b5a92;
+  color: #b9a7dd;
 }
 
 /* ── Il duello ───────────────────────────────────────────────────────────────────────────── */

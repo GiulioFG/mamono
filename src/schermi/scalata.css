@@ -16,26 +16,27 @@
 .sc-intro {
   margin: 0;
   font-size: 0.85rem;
-  color: var(--carta-2);
+  color: var(--mm-testo-2);
   line-height: 1.45;
 }
+/* I titoletti sono titoli di Mamono (Pixelify, 16px): chiari, non d'oro. */
 .sc-titoletto,
 .sc-pannello h3 {
   margin: 4px 0 0;
   font-size: 1rem;
-  color: var(--oro);
+  color: var(--mm-chiaro);
   letter-spacing: 0.04em;
 }
 .sc-nota {
   margin: 0;
   font-size: 0.78rem;
-  color: var(--carta-3);
+  color: var(--mm-testo-2);
   line-height: 1.4;
 }
 .sc-aiuto {
   margin: 0;
   font-size: 0.75rem;
-  color: var(--carta-3);
+  color: var(--mm-testo-2);
   text-align: center;
 }
 .sc-piede {
@@ -45,17 +46,52 @@
   justify-content: center;
 }
 
-/* Il cursore della tastiera, come nella scelta della regione; il passaggio del mouse solo dove
-   c'è davvero un mouse (su un telefono l'«hover» resta attaccato all'ultimo tocco). */
+/* Il cursore della tastiera, rosa come nel resto di Mamono; il passaggio del mouse solo dove
+   c'è davvero un mouse (su un telefono l'«hover» resta attaccato all'ultimo tocco). I riquadri
+   (voci, proposte, pagine del diario) invece accendono il loro bordo: vedi più sotto. */
 .sc-tasto.scelta {
-  outline: 3px solid var(--oro);
+  outline: 3px solid var(--mm-rosa);
   outline-offset: 2px;
 }
 @media (hover: hover) {
   .sc-tasto:hover:not(:disabled) {
-    outline: 3px solid var(--oro);
+    outline: 3px solid var(--mm-rosa);
     outline-offset: 2px;
   }
+}
+/*
+ * I riquadri che si scelgono: un pannello di Mamono (fondo scuro, filo viola, angoli vivi, ombra
+ * piena) che col cursore o sotto il mouse accende il bordo di rosa, come le etichette delle isole.
+ */
+.sc-proposta,
+.sc-voce,
+.sc-pagina {
+  background: var(--mm-pannello);
+  color: var(--mm-testo);
+  border: var(--bordo) solid var(--mm-filo);
+  border-radius: 0;
+  box-shadow: 6px 6px 0 var(--mm-ombra);
+}
+.sc-proposta.sc-tasto.scelta,
+.sc-voce.sc-tasto.scelta,
+.sc-pagina.sc-tasto.scelta {
+  outline: none;
+  border-color: var(--mm-rosa);
+}
+@media (hover: hover) {
+  .sc-proposta.sc-tasto:hover:not(:disabled),
+  .sc-voce.sc-tasto:hover,
+  .sc-pagina.sc-tasto:hover {
+    outline: none;
+    border-color: var(--mm-rosa);
+    background: var(--mm-sopra);
+  }
+}
+.sc-proposta:focus-visible,
+.sc-voce:focus-visible,
+.sc-pagina:focus-visible {
+  outline: 3px solid var(--mm-rosa);
+  outline-offset: 2px;
 }
 
 /* ── Perle e ninnoli ────────────────────────────────────────────────────────────────────── */
@@ -87,11 +123,14 @@
   font-size: 0.82rem;
   line-height: 1.35;
 }
+.sc-ninnolo b {
+  color: var(--mm-nome);
+}
 .sc-ninnolo small {
   color: var(--oro);
 }
 .sc-ninnolo-testo {
-  color: var(--carta-2);
+  color: var(--mm-testo-2);
 }
 .sc-ninnolo-icona {
   width: 1.6em;
@@ -138,7 +177,7 @@
   border: none;
   padding: 0;
   color: inherit;
-  border-radius: 8px;
+  border-radius: 0;
   touch-action: manipulation;
 }
 .sc-carta-tasto:disabled {
@@ -153,10 +192,11 @@
   line-height: 1.3;
   text-align: center;
   max-width: var(--w);
-  color: var(--carta-3);
+  color: var(--mm-testo-2);
 }
+/* Il compagno è la carta scelta per tutta la run: rosa, il colore della cosa scelta. */
 .sc-compagno {
-  color: var(--oro);
+  color: var(--mm-rosa);
   font-weight: 700;
 }
 .sc-carta-nota--avviso {
@@ -182,10 +222,13 @@
 .sc-mazzo-testa h2 {
   margin: 0;
   font-size: 1.05rem;
-  color: var(--oro);
+  color: var(--mm-chiaro);
 }
+/* Il conto delle carte, piccolo dentro il titolo: nel carattere del gioco (Pixelify sotto i 15px
+   non si legge) e nel testo secondario, che sul foglio scuro si legge (--carta-3 lì è il filo). */
 .sc-mazzo-testa small {
-  color: var(--carta-3);
+  font-family: var(--carattere);
+  color: var(--mm-testo-2);
   font-weight: 400;
 }
 .sc-finestra-carta {
@@ -224,35 +267,38 @@
   gap: 6px;
   justify-content: center;
 }
+/* Le isole della run: etichette ad angoli vivi; quella dove sei è rosa, come la cosa da guardare. */
 .sc-isole li {
   font-size: 0.75rem;
   padding: 0.2em 0.7em;
-  border-radius: 999px;
-  border: 2px solid var(--notte-3);
-  color: var(--carta-3);
+  border-radius: 0;
+  border: 2px solid var(--mm-filo-dentro);
+  background: var(--mm-pannello);
+  color: var(--mm-testo-2);
 }
 .sc-isole li.fatta {
   border-color: var(--verde);
-  color: var(--carta-2);
+  color: var(--mm-testo);
 }
 .sc-isole li.qui {
-  border-color: var(--oro);
-  color: var(--oro);
+  border-color: var(--mm-rosa);
+  color: var(--mm-rosa);
   font-weight: 700;
 }
 
-/* Il mare e l'isola: un'ellisse verde in un mare scuro, disegnata col CSS. */
+/* Il mare e l'isola: un'ellisse verde nel mare viola di Mamono, disegnata col CSS. La cornice è un
+   riquadro di Mamono: filo viola, angoli vivi, ombra piena. */
 .sc-mappa {
   position: relative;
   height: min(72dvh, 560px);
   min-height: 420px;
-  border: var(--bordo) solid #0a0b16;
-  border-radius: 10px;
+  border: var(--bordo) solid var(--mm-filo);
+  border-radius: 0;
   background:
     radial-gradient(ellipse 46% 52% at 50% 50%, #3d6b45 0 60%, #c9b98a 62% 66%, transparent 68%),
-    radial-gradient(ellipse 60% 64% at 50% 50%, #1f4f72 0 70%, transparent 72%),
-    linear-gradient(#0e2a48, #081a30);
-  box-shadow: 0 4px 0 #0a0b16;
+    radial-gradient(ellipse 60% 64% at 50% 50%, var(--mm-filo-dentro) 0 70%, transparent 72%),
+    linear-gradient(var(--mm-alto), var(--mm-notte));
+  box-shadow: 6px 6px 0 var(--mm-ombra);
   overflow: hidden;
 }
 .sc-vie {
@@ -270,8 +316,9 @@
 .sc-vie line.sc-via--passata {
   stroke: rgba(244, 236, 214, 0.18);
 }
+/* Le strade che si possono prendere adesso: rosa, come le tappe illuminate. */
 .sc-vie line.sc-via--aperta {
-  stroke: var(--oro);
+  stroke: var(--mm-rosa);
   stroke-width: 3.5;
   stroke-dasharray: none;
 }
@@ -290,34 +337,37 @@
   background: none;
   border: none;
   color: var(--carta);
-  border-radius: 10px;
+  border-radius: 0;
   touch-action: manipulation;
   z-index: 1;
 }
+/* Le tappe sono tasselli di Mamono: angoli vivi, filo viola, ombra piena spostata. */
 .sc-tappa-icona {
   width: 46px;
   height: 46px;
   padding: 8px;
-  border-radius: 50%;
-  background: var(--notte-2);
-  border: var(--bordo) solid #0a0b16;
-  box-shadow: 0 3px 0 #0a0b16;
+  border-radius: 0;
+  background: var(--mm-alto);
+  border: var(--bordo) solid var(--mm-filo);
+  box-shadow: 3px 3px 0 var(--mm-ombra);
   fill: none;
   stroke: var(--carta);
   stroke-width: 1.8;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+/* L'ombra piena della notte, come la riga in basso del mare delle isole: si legge su ogni colore. */
 .sc-tappa-nome {
   font-size: 0.72rem;
   font-weight: 700;
-  text-shadow: 0 1px 0 #000;
+  color: var(--mm-nome);
+  text-shadow: var(--mm-nome-bordo);
 }
 .sc-tappa small {
   font-size: 0.65rem;
   line-height: 1.2;
-  color: var(--carta-2);
-  text-shadow: 0 1px 0 #000;
+  color: var(--mm-testo);
+  text-shadow: 1px 1px 0 var(--mm-notte), 0 1px 0 var(--mm-notte);
 }
 .sc-tappa--miniboss .sc-tappa-icona {
   background: #5a2a3a;
@@ -343,23 +393,25 @@
 .sc-tappa--passata .sc-tappa-icona {
   opacity: 0.45;
 }
+/* Le tappe che si possono prendere: bordo e alone rosa, la cosa da guardare. */
 .sc-tappa--aperta .sc-tappa-icona {
-  border-color: var(--oro);
+  border-color: var(--mm-rosa);
   box-shadow:
-    0 3px 0 #0a0b16,
-    0 0 0 4px rgba(232, 200, 74, 0.35);
+    3px 3px 0 var(--mm-ombra),
+    0 0 0 4px rgba(244, 163, 192, 0.35);
   animation: sc-respira 1.6s ease-in-out infinite;
 }
 .sc-tappa--qui .sc-tappa-icona {
   border-color: var(--verde);
 }
+/* «sei qui» resta verde: è il punto già raggiunto (il verde del fatto), accanto al bordo verde. */
 .sc-qui,
 .sc-partenza span {
   font-size: 0.65rem;
   font-weight: 800;
-  color: var(--notte);
+  color: var(--mm-notte);
   background: var(--verde);
-  border-radius: 999px;
+  border-radius: 0;
   padding: 0 0.5em;
 }
 .sc-partenza .sc-tappa-icona {
@@ -392,15 +444,20 @@
   }
 }
 
+/* Il pannello accanto alla mappa: un riquadro di Mamono. */
 .sc-pannello {
   display: grid;
   gap: 10px;
   align-content: start;
   padding: 12px 14px;
-  background: var(--notte-2);
-  border: var(--bordo) solid #0a0b16;
-  border-radius: 8px;
-  box-shadow: 0 4px 0 #0a0b16;
+  background: var(--mm-pannello);
+  border: var(--bordo) solid var(--mm-filo);
+  border-radius: 0;
+  box-shadow: 6px 6px 0 var(--mm-ombra);
+}
+/* Il numero delle carte, piccolo nel pulsante: in Pixelify a 13px il «2» si legge «8» («(80)»). */
+.sc-apri-mazzo small {
+  font-family: var(--carattere);
 }
 .sc-riga-perle {
   display: flex;
@@ -413,9 +470,9 @@
   margin: 0;
   font-size: 0.78rem;
   line-height: 1.4;
-  color: var(--notte);
+  color: var(--mm-notte);
   background: var(--risveglio);
-  border-radius: 6px;
+  border-radius: 0;
   padding: 0.4em 0.6em;
 }
 .sc-legenda {
@@ -423,7 +480,7 @@
 }
 .sc-legenda summary {
   cursor: pointer;
-  color: var(--carta-2);
+  color: var(--mm-testo-2);
 }
 .sc-legenda ul {
   list-style: none;
@@ -465,16 +522,12 @@
   gap: 4px 12px;
   text-align: left;
   padding: 18px 12px 12px;
-  background: var(--notte-2);
-  color: var(--carta);
-  border: var(--bordo) solid #0a0b16;
-  border-radius: 8px;
-  box-shadow: 0 4px 0 #0a0b16;
   touch-action: manipulation;
 }
+/* Premuto scende verso la sua ombra, come i pulsanti. */
 .sc-proposta:active:not(:disabled) {
-  transform: translateY(3px);
-  box-shadow: 0 1px 0 #0a0b16;
+  transform: translate(3px, 3px);
+  box-shadow: 3px 3px 0 var(--mm-ombra);
 }
 .sc-proposta:disabled {
   opacity: 0.55;
@@ -492,8 +545,8 @@
   place-items: center;
   width: 92px;
   aspect-ratio: 5 / 7;
-  border-radius: 8px;
-  background: var(--notte-3);
+  border-radius: 0;
+  background: var(--mm-filo-dentro);
   font-size: 2.6rem;
 }
 .sc-figura svg {
@@ -509,7 +562,7 @@
 }
 .sc-proposta-testo b {
   font-size: 1rem;
-  color: var(--oro);
+  color: var(--mm-chiaro);
 }
 .sc-prezzo {
   grid-area: prezzo;
@@ -544,11 +597,13 @@
   gap: 8px;
   line-height: 1.4;
 }
+/* Prendi verde, paghi rosso: le tinte chiare, che sul riquadro scuro passano 4,5:1 (quelle di
+   prima erano per la carta chiara). */
 .sc-sorpresa-riga--prendi b {
-  color: #2f7a3a;
+  color: var(--mm-verde);
 }
 .sc-sorpresa-riga--paghi b {
-  color: #a8302a;
+  color: var(--mm-rosso);
 }
 .sc-sorpresa-ninnoli {
   display: flex;
@@ -564,7 +619,7 @@
   line-height: 1.45;
 }
 .sc-riepilogo--vinta h2 {
-  color: var(--oro-scuro);
+  color: var(--mm-rosa);
 }
 .sc-premi {
   display: flex;
@@ -592,10 +647,10 @@
   display: grid;
   gap: 8px;
   padding: 12px 14px;
-  background: var(--notte-2);
-  border: var(--bordo) solid #0a0b16;
-  border-radius: 8px;
-  box-shadow: 0 4px 0 #0a0b16;
+  background: var(--mm-pannello);
+  border: var(--bordo) solid var(--mm-filo);
+  border-radius: 0;
+  box-shadow: 6px 6px 0 var(--mm-ombra);
 }
 .sc-quota-scelta .sc-titoletto {
   margin: 0;
@@ -605,23 +660,25 @@
   flex-wrap: wrap;
   gap: 6px;
 }
+/* Le Quote sono tasselli quadrati; quella scelta è piena di rosa, come i numeri sulla barra delle
+   isole. Il cursore della tastiera ci gira intorno (il contorno rosa di `.sc-tasto`). */
 .sc-quota {
   min-width: 2.4em;
   height: 2.4em;
   padding: 0 0.4em;
-  border-radius: 999px;
-  border: 2px solid var(--notte-3);
-  background: var(--notte);
-  color: var(--carta-2);
+  border-radius: 0;
+  border: 2px solid var(--mm-filo);
+  background: var(--mm-notte);
+  color: var(--mm-testo);
   font: inherit;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
   touch-action: manipulation;
 }
 .sc-quota[aria-pressed="true"] {
-  background: var(--oro);
-  border-color: var(--oro);
-  color: var(--notte);
+  background: var(--mm-rosa);
+  border-color: var(--mm-rosa);
+  color: var(--mm-notte);
 }
 .sc-quota--chiusa {
   opacity: 0.35;
@@ -634,17 +691,17 @@
   line-height: 1.4;
 }
 .sc-quota-nome {
-  color: var(--oro);
+  color: var(--mm-rosa);
 }
 .sc-quota-regole {
   margin: 0;
   padding-left: 1.8em;
   display: grid;
   gap: 3px;
-  color: var(--carta-2);
+  color: var(--mm-testo-2);
 }
 .sc-quota-regole li::marker {
-  color: var(--oro);
+  color: var(--mm-rosa);
   font-weight: 800;
 }
 .sc-isole-riga {
@@ -654,14 +711,15 @@
   justify-content: center;
   align-items: center;
 }
+/* Un distintivo: pieno di rosa, testo della notte (i numeri sulla barra delle isole). */
 .sc-quota-chip {
   font-size: 0.75rem;
   font-weight: 800;
   padding: 0.2em 0.7em;
-  border-radius: 999px;
-  background: var(--oro);
-  color: var(--notte);
-  border: 2px solid var(--oro);
+  border-radius: 0;
+  background: var(--mm-rosa);
+  color: var(--mm-notte);
+  border: 2px solid var(--mm-rosa);
 }
 .sc-quota-run .sc-quota-regole {
   margin-top: 8px;
@@ -677,25 +735,29 @@
   display: grid;
   gap: 6px;
   padding-top: 10px;
-  border-top: 2px dashed rgba(29, 27, 38, 0.25);
+  border-top: 2px dashed var(--mm-filo);
 }
+/* A 14px Pixelify non si legge: l'intestazione resta nel carattere del gioco, in grassetto. */
 .sc-novita h3 {
   margin: 0;
+  font-family: var(--carattere);
+  font-weight: 700;
   font-size: 0.9rem;
   color: var(--inchiostro-2);
   letter-spacing: 0.04em;
 }
+/* La Quota che si apre è la notizia da guardare: il riquadro col bordo rosa, non un foglio giallo. */
 .sc-novita--quota {
-  border: 3px solid var(--oro-scuro);
-  border-radius: 8px;
+  border: 3px solid var(--mm-rosa);
+  border-radius: 0;
   padding: 10px 12px;
-  background: #fff4c2;
+  background: var(--mm-alto);
   text-align: center;
   line-height: 1.4;
 }
 .sc-novita--quota b {
   font-size: 1.1rem;
-  color: var(--oro-scuro);
+  color: var(--mm-rosa);
 }
 .sc-saliti {
   list-style: none;
@@ -715,8 +777,9 @@
   --w: 56px;
   flex: none;
 }
+/* I premi della Maestria sono premi: oro, quello chiaro (lo scuro sul riquadro scuro sparisce). */
 .sc-saliti-premi {
-  color: var(--oro-scuro);
+  color: var(--oro);
   font-weight: 700;
 }
 .sc-record {
@@ -740,32 +803,33 @@
   gap: 6px;
   text-align: left;
   padding: 16px 16px 14px;
-  background: var(--notte-2);
-  color: var(--carta);
-  border: var(--bordo) solid #0a0b16;
-  border-radius: 8px;
-  box-shadow: 0 4px 0 #0a0b16;
   font-size: 0.85rem;
   line-height: 1.45;
   touch-action: manipulation;
 }
 .sc-voce:active {
-  transform: translateY(3px);
-  box-shadow: 0 1px 0 #0a0b16;
+  transform: translate(3px, 3px);
+  box-shadow: 3px 3px 0 var(--mm-ombra);
 }
+/* Il titolo della voce è un titolo di Mamono: Pixelify al 400 (è un <b>: il 700 scambia «C» e «O»). */
 .sc-voce-titolo {
+  font-family: var(--mm-titoli);
+  font-weight: 400;
   font-size: 1.1rem;
-  color: var(--oro);
+  color: var(--mm-chiaro);
 }
-.sc-voce--in-corso {
-  border-color: var(--oro);
-}
+/*
+ * La run da riprendere la dice il distintivo rosa accanto al titolo. Il bordo resta quello di tutte
+ * le voci: acceso di rosa è il cursore, e due bordi rosa direbbero due voci scelte.
+ */
 .sc-voce-segno {
   margin-left: 6px;
   padding: 1px 8px;
-  border-radius: 999px;
-  background: var(--oro);
-  color: var(--notte);
+  border-radius: 0;
+  background: var(--mm-rosa);
+  color: var(--mm-notte);
+  font-family: var(--carattere);
+  font-weight: 700;
   font-size: 0.7rem;
   vertical-align: 2px;
 }
@@ -780,11 +844,6 @@
   align-items: flex-start;
   text-align: left;
   padding: 12px;
-  background: var(--notte-2);
-  color: var(--carta);
-  border: var(--bordo) solid #0a0b16;
-  border-radius: 8px;
-  box-shadow: 0 4px 0 #0a0b16;
   touch-action: manipulation;
 }
 .sc-pagina .carta {
@@ -798,7 +857,7 @@
 }
 .sc-pagina-testo b {
   font-size: 1rem;
-  color: var(--oro);
+  color: var(--mm-nome);
 }
 .sc-pagina dl {
   margin: 0;
@@ -813,7 +872,7 @@
   gap: 0 6px;
 }
 .sc-pagina dt {
-  color: var(--carta-3);
+  color: var(--mm-testo-2);
 }
 .sc-pagina dt::after {
   content: ":";
@@ -825,9 +884,9 @@
 .sc-vuoto {
   margin: 0;
   padding: 18px;
-  border: 2px dashed var(--carta-3);
-  border-radius: 8px;
-  color: var(--carta-2);
+  border: 2px dashed var(--mm-filo);
+  border-radius: 0;
+  color: var(--mm-testo-2);
   font-size: 0.85rem;
   line-height: 1.45;
   text-align: center;
@@ -855,27 +914,27 @@
   padding: 0;
   border: 0;
   background: none;
-  border-radius: 10px;
+  border-radius: 0;
   touch-action: manipulation;
 }
 .sc-giorno-carta .carta {
   --w: 200px;
 }
 /* Il nastro del prestito, di traverso sull'angolo del disegno: più in alto
-   coprirebbe nome e punti vita. */
+   coprirebbe nome e punti vita. È un distintivo: rosa, col testo della notte. */
 .sc-prestito {
   position: absolute;
   top: 40px;
   right: -10px;
   padding: 3px 12px;
-  background: #3f7ad8;
-  color: #fff;
-  border: 2px solid #0a0b16;
-  border-radius: 4px;
+  background: var(--mm-rosa);
+  color: var(--mm-notte);
+  border: 2px solid var(--mm-notte);
+  border-radius: 0;
   font-size: 0.75rem;
   font-weight: 800;
   transform: rotate(8deg);
-  box-shadow: 0 3px 0 #0a0b16;
+  box-shadow: 3px 3px 0 var(--mm-ombra);
 }
 .sc-giorno-testo {
   display: grid;
@@ -893,7 +952,7 @@
   gap: 4px;
   font-size: 0.85rem;
   line-height: 1.45;
-  color: var(--carta-2);
+  color: var(--mm-testo-2);
 }
 .sc-giorno-testo .sc-piede {
   justify-content: flex-start;

@@ -4,15 +4,16 @@
 
 /* ── I titoli di coda ─────────────────────────────────────────────────────────────────── */
 
+/* La notte viola di Mamono, più fonda in alto; qualche stella rosa come nel cielo del gioco. */
 .schermo-finale {
   background:
     radial-gradient(1px 1px at 12% 18%, #fff8 50%, transparent),
     radial-gradient(1px 1px at 72% 12%, #fff8 50%, transparent),
-    radial-gradient(1px 1px at 40% 64%, #fff6 50%, transparent),
+    radial-gradient(2px 2px at 40% 64%, rgba(244, 163, 192, 0.45) 50%, transparent),
     radial-gradient(1px 1px at 86% 48%, #fff6 50%, transparent),
-    radial-gradient(1px 1px at 22% 84%, #fff5 50%, transparent),
+    radial-gradient(2px 2px at 22% 84%, rgba(244, 163, 192, 0.4) 50%, transparent),
     radial-gradient(1px 1px at 60% 90%, #fff5 50%, transparent),
-    linear-gradient(#070818, var(--notte) 60%, var(--notte-2));
+    linear-gradient(#0a0720, var(--mm-notte) 60%, var(--mm-filo-dentro));
   height: 100dvh;
   overflow: hidden;
 }
@@ -46,13 +47,14 @@
     transform: translate(-50%, var(--a));
   }
 }
+/* I titoli come quelli di Mamono: il grande chiaro, il capitolo in rosa. */
 .finale-rullo h2 {
-  color: var(--oro);
+  color: var(--mm-chiaro);
   font-size: 1.5rem;
   margin: 0 0 1.6em;
 }
 .finale-rullo h3 {
-  color: var(--oro);
+  color: var(--mm-rosa);
   font-size: 1.3rem;
   margin: 2.4em 0 0.8em;
 }
@@ -69,10 +71,10 @@
 .finale-numeri div {
   display: flex;
   justify-content: space-between;
-  border-bottom: 1px dashed var(--notte-3);
+  border-bottom: 1px dashed var(--mm-filo);
 }
 .finale-numeri dt {
-  color: var(--carta-3);
+  color: var(--mm-testo-2);
 }
 .finale-numeri dd {
   margin: 0;
@@ -91,7 +93,7 @@
 }
 
 .finale-grazie {
-  color: var(--oro);
+  color: var(--mm-rosa);
 }
 
 .finale-fine {
@@ -110,6 +112,19 @@
 }
 .finale-fine p {
   margin: 0 0 0.8em;
+}
+/* L'ultima cosa da guardare: la finestra col bordo rosa del menu della schermata iniziale, e
+   «Fine» scritto come un titolo (Pixelify al 400, alla misura del testo: 16px, si legge). */
+.finale-fine.riquadro {
+  border: 4px solid var(--mm-rosa);
+  box-shadow:
+    inset 0 0 0 4px var(--mm-filo-dentro),
+    8px 8px 0 var(--mm-ombra);
+}
+.finale-fine strong {
+  font-family: var(--mm-titoli);
+  font-weight: 400;
+  color: var(--mm-chiaro);
 }
 .finale-cielo.finito .finale-fine {
   opacity: 1;

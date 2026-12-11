@@ -3,7 +3,8 @@
  * resta appiccicata in cima mentre si scorre (sticky dentro `.off-scorri`).
  *
  * Le anteprime hanno lo sfondo a scacchi: è il modo di sempre per far vedere dove un'immagine è
- * trasparente, e chi prepara un PNG lo deve capire a colpo d'occhio.
+ * trasparente, e chi prepara un PNG lo deve capire a colpo d'occhio. Dall'11/12/2026 gli scacchi
+ * sono due viola della notte, e le voci riquadri di Mamono: prima erano fogli color carta.
  */
 /* «clip»: un contenitore solo «hidden» si fa ancora scorrere da codice e la testata sparirebbe. */
 .schermo-officina {
@@ -27,7 +28,7 @@
 }
 .off-totale {
   font-size: 0.8rem;
-  color: var(--carta-2);
+  color: var(--mm-testo-2);
   white-space: nowrap;
 }
 
@@ -71,11 +72,12 @@
 .off-intro li + li {
   margin-top: 4px;
 }
+/* Il codice su un tassello della notte, più scuro del riquadro. */
 .off-intro code,
 .off-sconosciuti code {
-  background: rgba(0, 0, 0, 0.08);
+  background: var(--mm-notte);
   padding: 0 0.3em;
-  border-radius: 3px;
+  border-radius: 0;
   font-size: 0.92em;
   overflow-wrap: anywhere;
 }
@@ -85,14 +87,16 @@
   color: var(--inchiostro-2);
 }
 
+/* Un avviso: il riquadro scuro col filo del pericolo (quello di `.bottone.pericolo`), non un
+   foglio chiaro; il titolo in un rosso che sul fondo scuro si legge. */
 .off-sconosciuti {
-  background: #fff1d6;
+  border-color: #e0607a;
   font-size: 0.86rem;
 }
 .off-sconosciuti h2 {
   margin: 0 0 4px;
   font-size: 1rem;
-  color: #a3302a;
+  color: var(--mm-rosso);
 }
 .off-sconosciuti p {
   margin: 0;
@@ -123,13 +127,18 @@
   font: inherit;
   font-size: 0.95rem;
   padding: 0.4em 0.6em;
-  border: 2px solid #0a0b16;
-  border-radius: 6px;
-  background: var(--notte-3);
-  color: var(--carta);
+  border: 2px solid var(--mm-filo);
+  border-radius: 0;
+  background: var(--mm-pannello);
+  color: var(--mm-testo);
+}
+.off-cerca::placeholder {
+  color: var(--mm-testo-2);
+  opacity: 0.8;
 }
 .off-cerca:focus {
-  outline: 2px solid var(--oro);
+  outline: 2px solid var(--mm-rosa);
+  border-color: var(--mm-rosa);
 }
 .off-mostra {
   display: flex;
@@ -158,29 +167,32 @@
 .off-cartella-testa h2 {
   margin: 0;
   font-size: 1.15rem;
-  color: var(--oro);
+  color: var(--mm-chiaro);
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
   gap: 4px 12px;
 }
+/* Il conto è un distintivo (rosa, testo della notte, angoli vivi) e sta dentro il titolo: il
+   carattere torna quello del gioco, perché Pixelify a 11px non si legge. */
 .off-conto {
+  font-family: var(--carattere);
   font-size: 0.7rem;
-  color: var(--carta-2);
-  font-weight: 400;
-  background: var(--notte-3);
+  color: var(--mm-notte);
+  font-weight: 700;
+  background: var(--mm-rosa);
   padding: 0.15em 0.65em;
-  border-radius: 999px;
+  border-radius: 0;
 }
 .off-cartella-testa p {
   margin: 6px 0 0;
   font-size: 0.85rem;
-  color: var(--carta-2);
+  color: var(--mm-testo);
   line-height: 1.45;
 }
 .off-cartella-testa .off-consiglio {
   font-style: italic;
-  color: var(--carta-3);
+  color: var(--mm-testo-2);
 }
 .off-regole {
   display: flex;
@@ -191,7 +203,7 @@
 }
 .off-regole dt {
   display: inline;
-  color: var(--carta-3);
+  color: var(--mm-testo-2);
 }
 .off-regole dt::after {
   content: ":";
@@ -199,7 +211,7 @@
 .off-regole dd {
   display: inline;
   margin: 0 0 0 0.4em;
-  color: var(--carta);
+  color: var(--mm-chiaro);
 }
 
 .off-voci {
@@ -212,12 +224,19 @@
   grid-template-columns: 112px minmax(0, 1fr);
   gap: 10px;
   align-items: start;
-  background: var(--carta);
-  color: var(--inchiostro);
-  border: 3px solid #0a0b16;
-  border-radius: 8px;
+  /* Il rovescio dei token di `.riquadro` (gioco.css): le regole qui sotto scrivono ancora in
+     --inchiostro su --carta, e così diventano testo chiaro su fondo scuro da sole. */
+  --carta: var(--mm-pannello);
+  --carta-2: var(--mm-alto);
+  --carta-3: var(--mm-filo);
+  --inchiostro: var(--mm-testo);
+  --inchiostro-2: var(--mm-testo-2);
+  background: var(--mm-pannello);
+  color: var(--mm-testo);
+  border: 3px solid var(--mm-filo);
+  border-radius: 0;
   padding: 8px;
-  box-shadow: 0 3px 0 #0a0b16;
+  box-shadow: 4px 4px 0 var(--mm-ombra);
 }
 .off-voce[hidden],
 .off-cartella[hidden],
@@ -229,8 +248,8 @@
    diciotto titoli. */
 .off-forme {
   grid-column: 1 / -1;
-  border: 3px solid var(--notte-3);
-  border-radius: 8px;
+  border: 3px solid var(--mm-filo-dentro);
+  border-radius: 0;
 }
 /* Il gruppo della forma risvegliata di una bestia: il filo a sinistra e il nome nell'ambra del
    Risveglio (`--risveglio` in `gioco.css`), lo stesso colore della sua carta. Si distingue dai
@@ -250,35 +269,41 @@
   cursor: pointer;
   list-style: none;
   font-size: 0.88rem;
-  color: var(--carta-2);
+  color: var(--mm-testo-2);
 }
 .off-forme-testa::-webkit-details-marker {
   display: none;
 }
+@media (hover: hover) {
+  .off-forme-testa:hover {
+    background: var(--mm-sopra);
+  }
+}
 .off-forme-testa:focus-visible {
-  outline: 3px solid var(--oro);
+  outline: 3px solid var(--mm-rosa);
   outline-offset: 2px;
 }
 /* Il triangolo è un disegno: «/ ""» lo toglie dal nome letto dai lettori di schermo, che sanno già
-   da soli se il gruppo è aperto. La prima riga resta per chi non capisce la seconda. */
+   da soli se il gruppo è aperto. La prima riga resta per chi non capisce la seconda. Rosa: è il
+   segno di Mamono per «qui si apre». */
 .off-forme-titolo::before {
   content: "▸ ";
   content: "▸ " / "";
-  color: var(--oro);
+  color: var(--mm-rosa);
 }
 .off-forme[open] .off-forme-titolo::before {
   content: "▾ ";
   content: "▾ " / "";
 }
 .off-forme-titolo b {
-  color: var(--oro);
+  color: var(--mm-chiaro);
 }
 .off-forme > .off-voci {
   padding: 0 12px 12px;
 }
+/* Personalizzata = fatta: il filo verde del gioco, che sul viola si vede (quello scuro di prima no). */
 .off-voce.personalizzata {
-  border-color: #2f7a3a;
-  box-shadow: 0 3px 0 #1d4a24;
+  border-color: var(--verde);
 }
 .off-voce--suono,
 .off-voce--musica,
@@ -292,13 +317,15 @@
   grid-template-columns: minmax(0, 400px) minmax(0, 1fr);
 }
 
+/* Gli scacchi della trasparenza in due viola della notte: si vedono, e non accecano accanto al
+   riquadro scuro come facevano quelli color carta. */
 .off-anteprima {
   width: 112px;
   height: 112px;
-  border-radius: 6px;
-  border: 2px solid var(--inchiostro);
-  background-color: #ece5cf;
-  background-image: conic-gradient(#d9d0b5 25%, transparent 0 50%, #d9d0b5 0 75%, transparent 0);
+  border-radius: 0;
+  border: 2px solid var(--mm-filo);
+  background-color: var(--mm-alto);
+  background-image: conic-gradient(var(--mm-filo-dentro) 25%, transparent 0 50%, var(--mm-filo-dentro) 0 75%, transparent 0);
   background-size: 16px 16px;
   display: flex;
   align-items: center;
@@ -319,11 +346,12 @@
 .off-voce--carattere .off-anteprima {
   width: 64px;
   height: 64px;
-  background: var(--notte-3);
-  color: var(--carta);
+  background: var(--mm-filo-dentro);
+  color: var(--mm-chiaro);
 }
+/* Il carattere si prova com'è nel gioco: chiaro sulla notte. */
 .off-voce--carattere .off-anteprima {
-  background: #fffdf4;
+  background: var(--mm-notte);
 }
 .off-anteprima--regioni {
   width: 100%;
@@ -358,7 +386,7 @@
 .off-ritratto {
   width: 100px;
   height: 100px;
-  border-radius: 6px;
+  border-radius: 0;
   overflow: hidden;
   object-fit: cover;
   font-size: 2.6rem;
@@ -386,8 +414,8 @@
   padding: 6px;
   text-align: center;
   font-size: 0.7rem;
-  color: var(--carta-2);
-  background: linear-gradient(#1c2040, #121428);
+  color: var(--mm-testo-2);
+  background: linear-gradient(var(--mm-alto), var(--mm-notte));
 }
 .off-anteprima .off-dorso,
 .off-anteprima .off-busta {
@@ -415,7 +443,7 @@
 .off-errore {
   font-size: 0.7rem;
   text-align: center;
-  color: #a3302a;
+  color: var(--mm-rosso);
   padding: 4px;
 }
 
@@ -434,26 +462,35 @@
   align-items: center;
   gap: 4px 8px;
 }
+/*
+ * Da dove viene il file: un distintivo dentro il nome della voce (un h3, quindi in Pixelify), che
+ * torna al carattere del gioco perché a 10px Pixelify non si legge. Predefinito è neutro (viola),
+ * dalla cartella è il verde del fatto, in prova è rosa (il distintivo di Mamono): l'oro di prima
+ * non voleva dire oro. Testo della notte sui due pieni, angoli vivi.
+ */
 .off-origine {
+  font-family: var(--carattere);
   font-size: 0.62rem;
   font-weight: 700;
   padding: 0.12em 0.55em;
-  border-radius: 999px;
-  border: 2px solid var(--inchiostro);
+  border-radius: 0;
+  border: 2px solid var(--mm-notte);
   text-transform: uppercase;
   letter-spacing: 0.05em;
   white-space: nowrap;
 }
 .off-origine--ripiego {
-  background: var(--carta-2);
-  color: var(--inchiostro-2);
-  border-color: var(--carta-3);
+  background: var(--mm-alto);
+  color: var(--mm-testo-2);
+  border-color: var(--mm-filo);
 }
 .off-origine--cartella {
   background: #8fd39a;
+  color: var(--mm-notte);
 }
 .off-origine--prova {
-  background: var(--oro);
+  background: var(--mm-rosa);
+  color: var(--mm-notte);
 }
 .off-percorso {
   display: flex;
@@ -463,43 +500,48 @@
 }
 .off-percorso code {
   font-size: 0.72rem;
-  background: rgba(0, 0, 0, 0.07);
+  background: var(--mm-notte);
   padding: 0.15em 0.35em;
-  border-radius: 3px;
+  border-radius: 0;
   overflow-wrap: anywhere;
   user-select: all;
 }
+/* Un pulsante minuscolo: la veste di `.bottone` (filo viola, rosa sotto il mouse) nel carattere del
+   gioco, perché a 10px Pixelify non si legge. */
 .off-copia {
-  border: 2px solid var(--inchiostro);
-  background: var(--carta-2);
-  color: var(--inchiostro);
-  border-radius: 4px;
+  border: 2px solid var(--mm-filo);
+  background: var(--mm-alto);
+  color: var(--mm-testo);
+  border-radius: 0;
   font-size: 0.66rem;
   padding: 0.1em 0.45em;
   flex: none;
 }
 .off-copia:hover {
-  background: #fff8e6;
+  background: var(--mm-sopra);
+  border-color: var(--mm-rosa);
 }
 .off-misura {
   margin: 0;
   font-size: 0.72rem;
   color: var(--inchiostro-2);
 }
+/* Verde, ambra e rosso nelle tinte chiare, che sul riquadro scuro passano 4,5:1 (quelle di prima
+   erano per la carta chiara). */
 .off-file {
   margin: 0;
   font-size: 0.72rem;
   line-height: 1.35;
-  color: #2f7a3a;
+  color: var(--mm-verde);
 }
 .off-file:empty {
   display: none;
 }
 .off-file.avviso-prova {
-  color: #7a5200;
+  color: var(--risveglio);
 }
 .off-file.storto {
-  color: #a3302a;
+  color: var(--mm-rosso);
 }
 .off-azioni {
   display: flex;
@@ -508,14 +550,18 @@
   margin-top: auto;
   padding-top: 4px;
 }
+/* Pulsanti piccoli in fila sotto ogni voce: a questa misura (11px) Pixelify non si legge, quindi
+   il carattere del gioco; l'ombra è quella piena di Mamono (--inchiostro dentro un pulsante è il
+   testo chiaro, e faceva un'ombra chiara). */
 .off-azioni .bottone {
+  font-family: var(--carattere);
   font-size: 0.72rem;
   padding: 0.3em 0.6em;
-  box-shadow: 0 3px 0 var(--inchiostro);
+  box-shadow: 3px 3px 0 var(--mm-ombra);
 }
 .off-niente {
   text-align: center;
-  color: var(--carta-3);
+  color: var(--mm-testo-2);
 }
 
 @media (max-width: 480px) {

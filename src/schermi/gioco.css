@@ -2,10 +2,14 @@
  * Lo stile comune dell'avventura: colori, riquadri, pulsanti, la carta.
  * Ogni schermata ha il suo foglio (regioni.css, duello.css, …) e usa questi token.
  *
- * Il tono: una console portatile di una volta, ma nitida. Riquadri color carta con un doppio bordo
- * scuro (come i box di testo dei giochi di ruolo), ombre «a gradino» invece che sfumate, carattere
- * a spaziatura fissa. Il carattere si cambia mettendo un file in asset/font/testo.* (vedi
- * asset/risorse.ts): si chiama «GiocoTesto» ed è il primo della lista.
+ * Il tono, dall'11/12/2026: quello di Mamono, la schermata iniziale e il mare delle isole (i file
+ * di design «Mamono Home» e «Mamono Isole»). Notte viola, riquadri scuri senza angoli tondi col
+ * filo viola (rosa quando sono scelti o sono la cosa da guardare), ombre piene spostate in basso a
+ * destra, titoli e pulsanti in Pixelify Sans (peso 400, vedi sopra), il resto del testo nel
+ * carattere del gioco. Prima era
+ * una console di una volta su carta chiara: i nomi dei token (--carta, --inchiostro) vengono da lì.
+ * Il carattere del testo si cambia mettendo un file in asset/font/testo.* (vedi asset/risorse.ts):
+ * si chiama «GiocoTesto» ed è il primo della lista.
  */
 
 /*
@@ -14,7 +18,20 @@
  * questo è un SOTTOINSIEME, chiesto a Google Fonts con `&text=` e questi caratteri: l'ASCII
  * stampabile, àèéìíòóùúÀÈÉÌÒÙ, ◆·«»’…–— e i kanji 魔物森風炎岩潮影王灯封. Un carattere che non
  * c'è (✓, per dirne uno: DotGothic16 non l'ha) cade su quello di ripiego; un kanji nuovo va
- * aggiunto qui e il file rifatto. Pixelify Sans è il blocco «latin» (accentate comprese), peso 700.
+ * aggiunto qui e il file rifatto. Pixelify Sans è il blocco «latin» (accentate comprese), in due
+ * pesi. Il 700 dei file di design resta solo nel logo: sotto i 24px la sua «C» si legge «O» e il
+ * «2» si legge «8» («Oampione», «La Oava», «Mazzo 8»; è il disegno del carattere, il file è quello
+ * di Google). Tutto il resto, dall'11/12/2026, è nel 400, che a 15-20px si legge.
+ */
+/*
+ * LE CIFRE DI PIXELIFY SANS VENGONO DA DOTGOTHIC16. Nel disegno di Pixelify il «5» è una «S» e il
+ * «2» un «8» a ogni misura, anche a 32px («Aprile tutte insieme (S)», «S00 Conchiglie»): con i
+ * numeri nei pulsanti e nelle voci è un errore di lettura, non di gusto. Le due facce sotto hanno
+ * lo stesso nome di famiglia e si dividono i caratteri con `unicode-range`: le cifre 0-9 dal file
+ * di DotGothic16 (a pixel anche lui, già qui per i kanji), tutto il resto da Pixelify. Chi scrive
+ * `font-family: "Pixelify Sans"` non deve fare niente. Ogni peso ha la SUA faccia delle cifre, con
+ * lo stesso peso esatto: con una sola faccia «400 700» Chrome la sceglieva come gruppo a sé, e le
+ * lettere, che lì non ci sono, cadevano sul carattere di ripiego (Pixelify spariva da tutto).
  */
 @font-face {
   font-family: "Pixelify Sans";
@@ -22,6 +39,31 @@
   font-weight: 700;
   font-display: swap;
   src: url("./caratteri/pixelify-sans-700.woff2") format("woff2");
+  unicode-range: U+0000-002F, U+003A-FFFF;
+}
+@font-face {
+  font-family: "Pixelify Sans";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("./caratteri/pixelify-sans-400.woff2") format("woff2");
+  unicode-range: U+0000-002F, U+003A-FFFF;
+}
+@font-face {
+  font-family: "Pixelify Sans";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("./caratteri/dotgothic16-mamono.woff2") format("woff2");
+  unicode-range: U+0030-0039;
+}
+@font-face {
+  font-family: "Pixelify Sans";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("./caratteri/dotgothic16-mamono.woff2") format("woff2");
+  unicode-range: U+0030-0039;
 }
 @font-face {
   font-family: "DotGothic16";
@@ -32,9 +74,40 @@
 }
 
 :root {
-  --notte: #121428;
-  --notte-2: #1c2040;
-  --notte-3: #2a3060;
+  /*
+   * I colori di Mamono, presi dai due file di design: fondo, riquadri, fili, il rosa della cosa
+   * scelta, il testo. Le schermate usano questi; i --notte qui sotto ci sono ricondotti, così chi
+   * li usava ancora è già della notte viola.
+   */
+  --mm-notte: #120d2e;
+  --mm-pannello: #1a1238;
+  --mm-alto: #1e1640;
+  --mm-filo-dentro: #2a1d58;
+  --mm-filo: #6a5a9a;
+  --mm-rosa: #f4a3c0;
+  --mm-rosa-chiaro: #f8bfd3;
+  --mm-scelta: #3a2a6e;
+  --mm-sopra: #251a52;
+  --mm-testo: #e6dcf6;
+  --mm-testo-2: #c4b4e0;
+  --mm-chiaro: #fff0f5;
+  --mm-ombra: rgba(10, 6, 30, 0.6);
+  /*
+   * I NOMI (creature, carte, isole, palestre, sfidanti, buste, mazzi, ninnoli) sono di questo
+   * giallo caldo, non bianchi: Giulio, 11/12/2026, «bianco così non si legge molte volte». Sui
+   * pannelli scuri sta a 13,6:1; dove il fondo è tinto del tipo o disegnato (le creature in campo,
+   * la mappa) il bianco scendeva a 4,6:1, e lì il nome ha anche `--mm-nome-bordo`, un contorno di
+   * un pixel della notte che lo stacca da qualunque fondo.
+   */
+  --mm-nome: #ffdf8e;
+  --mm-nome-bordo: 1px 0 0 var(--mm-notte), -1px 0 0 var(--mm-notte), 0 1px 0 var(--mm-notte), 0 -1px 0 var(--mm-notte), 1px 1px 0 var(--mm-notte);
+  /* Verde e rosso da LEGGERE sullo scuro: --verde e --rosso sul pannello stanno a 4:1 o meno. */
+  --mm-verde: #7fe08a;
+  --mm-rosso: #ff8aa0;
+  --mm-titoli: "Pixelify Sans", var(--carattere);
+  --notte: var(--mm-notte);
+  --notte-2: var(--mm-alto);
+  --notte-3: var(--mm-filo-dentro);
   --carta: #f4ecd6;
   --carta-2: #e6dbbd;
   --carta-3: #cfc19c;
@@ -48,10 +121,12 @@
   --verde: #4fa85a;
   --blu: #3f7ad8;
   --bordo: 3px;
-  --gradino: 0 4px 0 var(--inchiostro);
+  --gradino: 4px 4px 0 var(--mm-ombra);
   --carattere: "GiocoTesto", ui-monospace, "Cascadia Mono", "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
   color-scheme: dark;
   font-family: var(--carattere);
+  /* Pixelify Sans unisce «fi» in un segno che si legge «A» («Sfide» → «SAde»): niente legature. */
+  font-variant-ligatures: none;
   color: var(--carta);
   background: var(--notte);
   -webkit-text-size-adjust: 100%;
@@ -61,10 +136,25 @@
   box-sizing: border-box;
 }
 
+/*
+ * Il cielo di tutte le schermate che non ne hanno uno loro (il titolo e le isole hanno la scena):
+ * la notte viola, un chiarore dall'alto e qualche stella a quadretti, fissi mentre si scorre.
+ */
 body {
   margin: 0;
   min-height: 100dvh;
-  background: var(--notte);
+  background:
+    radial-gradient(1px 1px at 12% 18%, rgba(243, 234, 214, 0.7) 99%, transparent),
+    radial-gradient(1px 1px at 78% 9%, rgba(243, 234, 214, 0.6) 99%, transparent),
+    radial-gradient(2px 2px at 33% 62%, rgba(244, 163, 192, 0.35) 99%, transparent),
+    radial-gradient(1px 1px at 91% 44%, rgba(243, 234, 214, 0.5) 99%, transparent),
+    radial-gradient(1px 1px at 54% 31%, rgba(243, 234, 214, 0.45) 99%, transparent),
+    radial-gradient(2px 2px at 7% 83%, rgba(106, 90, 154, 0.6) 99%, transparent),
+    radial-gradient(1px 1px at 66% 88%, rgba(243, 234, 214, 0.4) 99%, transparent),
+    radial-gradient(ellipse 120% 70% at 50% -10%, #2a1d58 0%, transparent 60%),
+    var(--mm-notte);
+  background-size: 420px 300px, 420px 300px, 420px 300px, 420px 300px, 420px 300px, 420px 300px, 420px 300px, 100% 100%, auto;
+  background-attachment: fixed;
   -webkit-tap-highlight-color: transparent;
   overscroll-behavior: none;
 }
@@ -107,78 +197,141 @@ canvas.pixel {
 
 /* ── Riquadri ─────────────────────────────────────────────────────────────────────────── */
 
-/* Il riquadro classico: carta chiara, bordo scuro spesso, filo interno. */
+/*
+ * DENTRO UN RIQUADRO I TOKEN DELLA CARTA SI ROVESCIANO. Il gioco è nato su carta chiara: centinaia
+ * di regole scrivono il testo in --inchiostro e il fondo in --carta. Invece di riscriverle tutte,
+ * dentro i riquadri (e i pulsanti) --carta diventa il fondo scuro e --inchiostro il testo chiaro,
+ * così ogni schermata passa alla notte viola senza toccare le sue regole. Fuori dai riquadri
+ * --carta resta chiaro: lì era già il colore del testo sul fondo scuro.
+ * Le carte da gioco, le gemme del mana e le buste invece sono oggetti chiari anche dentro un
+ * riquadro: rimettono i valori di prima (sotto, «Gli oggetti restano chiari»).
+ */
+.riquadro,
+.riquadro-scuro,
+.bottone {
+  --carta: var(--mm-pannello);
+  --carta-2: var(--mm-alto);
+  --carta-3: var(--mm-filo);
+  --inchiostro: var(--mm-testo);
+  --inchiostro-2: var(--mm-testo-2);
+}
+
+/* Il riquadro: fondo scuro, filo viola, niente angoli tondi, ombra piena (le etichette delle isole). */
 .riquadro {
-  background: var(--carta);
-  color: var(--inchiostro);
-  border: var(--bordo) solid var(--inchiostro);
-  border-radius: 6px;
-  box-shadow:
-    inset 0 0 0 2px var(--carta),
-    inset 0 0 0 4px var(--carta-3),
-    var(--gradino);
+  background: var(--mm-pannello);
+  color: var(--mm-testo);
+  border: var(--bordo) solid var(--mm-filo);
+  border-radius: 0;
+  box-shadow: 6px 6px 0 var(--mm-ombra);
   padding: 14px 16px;
 }
 
 .riquadro-scuro {
-  background: var(--notte-2);
-  color: var(--carta);
-  border: var(--bordo) solid #0a0b16;
-  border-radius: 6px;
-  box-shadow:
-    inset 0 0 0 2px var(--notte-2),
-    inset 0 0 0 4px var(--notte-3),
-    0 4px 0 #0a0b16;
+  background: var(--mm-notte);
+  color: var(--mm-testo);
+  border: var(--bordo) solid var(--mm-filo-dentro);
+  border-radius: 0;
+  box-shadow: 6px 6px 0 var(--mm-ombra);
   padding: 14px 16px;
+}
+
+/*
+ * Le FINESTRE (domande, avvisi, la pausa, le opzioni) sono la cosa da guardare: il riquadro del
+ * menu della schermata iniziale, col bordo rosa e il filo interno. I titoli in Pixelify Sans.
+ */
+.col-finestra.riquadro,
+.du-foglio.riquadro,
+.opz-box.riquadro {
+  border: 4px solid var(--mm-rosa);
+  box-shadow:
+    inset 0 0 0 4px var(--mm-filo-dentro),
+    8px 8px 0 var(--mm-ombra);
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--mm-titoli);
+  font-weight: 400;
 }
 
 /* ── Pulsanti ─────────────────────────────────────────────────────────────────────────── */
 
+/* I pulsanti della barra delle isole: fondo viola, filo viola che diventa rosa sotto il mouse. */
 .bottone {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.5em;
-  background: var(--carta);
-  color: var(--inchiostro);
-  border: var(--bordo) solid var(--inchiostro);
-  border-radius: 6px;
+  background: var(--mm-alto);
+  color: var(--mm-chiaro);
+  border: var(--bordo) solid var(--mm-filo);
+  border-radius: 0;
   padding: 0.55em 1.1em;
-  font-weight: 700;
-  letter-spacing: 0.02em;
+  font-family: var(--mm-titoli);
+  font-weight: 400;
+  letter-spacing: 0.01em;
   box-shadow: var(--gradino);
-  transition: transform 0.06s;
+  transition:
+    transform 0.06s,
+    border-color 0.12s;
   touch-action: manipulation;
 }
 .bottone:hover:not(:disabled) {
-  background: #fff8e6;
+  background: var(--mm-sopra);
+  border-color: var(--mm-rosa);
 }
 .bottone:active:not(:disabled),
 .bottone.giu {
-  transform: translateY(3px);
-  box-shadow: 0 1px 0 var(--inchiostro);
+  transform: translate(2px, 2px);
+  box-shadow: 2px 2px 0 var(--mm-ombra);
 }
 .bottone:disabled {
   opacity: 0.45;
   cursor: default;
 }
+/* Il rosa a metà trasparenza sul viola veniva color fango («Usa», «Salva»): spento ha i suoi colori. */
+.bottone.primario:disabled {
+  opacity: 1;
+  background: #4a3560;
+  border-color: #5e4a80;
+  color: #a898c0;
+}
+/* La riga piccola dentro un pulsante resta nel carattere del gioco: Pixelify sotto i 15px non si legge. */
+.bottone small {
+  font-family: var(--carattere);
+}
 .bottone:focus-visible,
 .voce-menu:focus-visible {
-  outline: 3px solid var(--oro);
+  outline: 3px solid var(--mm-rosa);
   outline-offset: 2px;
 }
+/* Il pulsante da premere: pieno di rosa, come i numeri sulla barra delle isole. */
 .bottone.primario {
-  background: var(--oro);
+  background: var(--mm-rosa);
+  border-color: var(--mm-rosa);
+  color: var(--mm-notte);
+}
+.bottone.primario:hover:not(:disabled) {
+  background: var(--mm-rosa-chiaro);
+  border-color: var(--mm-chiaro);
 }
 .bottone.pericolo {
-  background: #f3b0a8;
+  background: #4a1838;
+  border-color: #e0607a;
+  color: #ffd6e0;
 }
+.bottone.pericolo:hover:not(:disabled) {
+  background: #5e1f47;
+  border-color: var(--mm-rosso);
+}
+/* Pixelify Sans sotto i 15px non si legge più: i pulsanti piccoli non scendono oltre. */
 .bottone.piccolo {
   padding: 0.3em 0.7em;
-  font-size: 0.85em;
+  font-size: max(0.85em, 15px);
 }
 
-/* Un menu a voci, col cursore ▶ sulla voce scelta (tastiera) o sotto il dito. */
+/* Un menu a voci, col ◆ rosa sulla voce scelta (tastiera) o sotto il dito, come nel titolo. */
 .menu-voci {
   list-style: none;
   margin: 0;
@@ -196,13 +349,25 @@ canvas.pixel {
   border: none;
   padding: 0.45em 0.6em 0.45em 1.6em;
   position: relative;
-  border-radius: 4px;
+  border-radius: 0;
   color: inherit;
 }
+/*
+ * Nelle finestre (domande, avvisi) le voci sono brevi, come nel titolo: Pixelify Sans. Altrove una
+ * voce può essere una riga di Bottega con la descrizione sotto, e Pixelify piccolo non si legge:
+ * lì resta il carattere del gioco.
+ */
+.col-finestra-voci .voce-menu > span {
+  font-family: var(--mm-titoli);
+  font-weight: 400;
+}
 .voce-menu::before {
-  content: "▶";
+  content: "◆";
   position: absolute;
-  left: 0.35em;
+  left: 0.45em;
+  font-family: var(--carattere);
+  font-size: 0.8em;
+  color: var(--mm-rosa);
   opacity: 0;
 }
 .voce-menu.scelta::before,
@@ -210,18 +375,39 @@ canvas.pixel {
   opacity: 1;
 }
 .voce-menu.scelta {
-  background: rgba(0, 0, 0, 0.07);
+  background: var(--mm-scelta);
+  color: var(--mm-chiaro);
 }
+.voce-menu:not(.scelta):not(:disabled):hover {
+  background: var(--mm-sopra);
+}
+/* A 0,4 la nota rossa di una voce spenta (la palestra chiusa) spariva: 0,6 la lascia leggere. */
 .voce-menu:disabled {
-  opacity: 0.4;
+  opacity: 0.6;
 }
 /* La riga piccola sotto una voce (perché è spenta, quanto costa…). Le schermate possono
    ridefinirla dentro i loro menu; questa è quella di tutti gli altri. */
 .voce-nota {
   display: block;
+  font-family: var(--carattere);
+  font-weight: 400;
   font-size: 0.78em;
-  opacity: 0.75;
+  color: var(--mm-testo-2);
   margin-top: 0.15em;
+}
+
+/* ── Gli oggetti restano chiari ─────────────────────────────────────────────────────────
+ * Una carta o una gemma del mana dentro un riquadro erediterebbero i token rovesciati (testo
+ * chiaro, fondo scuro: vedi «Riquadri»). Sono oggetti disegnati su carta chiara: qui riprendono i
+ * valori di sempre, quelli di :root prima della notte viola.
+ */
+.carta,
+.mana {
+  --carta: #f4ecd6;
+  --carta-2: #e6dbbd;
+  --carta-3: #cfc19c;
+  --inchiostro: #1d1b26;
+  --inchiostro-2: #4a4558;
 }
 
 /* ── Simboli dei tipi (la classe resta .energia da quando erano i simboli delle energie) ── */
@@ -372,6 +558,7 @@ canvas.pixel {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  color: var(--mm-nome);
 }
 .tessera-forma-via {
   color: var(--inchiostro-2);
@@ -849,29 +1036,38 @@ canvas.pixel {
   font-size: 0.9rem;
   line-height: 1.4;
 }
+/*
+ * La testa sta sempre su un riquadro scuro (album, duello, anteprima): il colore del tipo scuro,
+ * col filo del tipo, come i riquadri di Mamono. Mescolato alla carta chiara, dentro un riquadro
+ * (dove --carta è il fondo scuro) veniva color fango, e il nome bianco ci si perdeva.
+ */
 .regole-testa {
   display: flex;
   align-items: center;
   gap: 8px;
   padding: 6px 8px;
-  border-radius: 4px;
-  background: color-mix(in srgb, var(--tipo) 42%, var(--carta));
-  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--tipo) 55%, var(--inchiostro));
+  border-radius: 0;
+  background: color-mix(in srgb, var(--tipo) 30%, var(--mm-alto));
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--tipo) 70%, var(--mm-notte));
   font-size: 1rem;
 }
+/* Il nome nel carattere del gioco: è un h3, e in Pixelify «taccuino» si leggeva «taoouino». */
 .regole-nome {
   flex: 1;
   min-width: 0;
   margin: 0;
+  font-family: var(--carattere);
   font-size: 1.1rem;
-  font-weight: 900;
+  font-weight: 800;
   line-height: 1.15;
   overflow-wrap: anywhere;
+  color: var(--mm-nome);
+  text-shadow: var(--mm-nome-bordo);
 }
 .regole-pv {
   font-size: 1.05rem;
   font-weight: 900;
-  color: #7a1f1f;
+  color: #ffb4a8;
   white-space: nowrap;
 }
 .regole-pv small {
@@ -885,7 +1081,7 @@ canvas.pixel {
   color: var(--inchiostro-2);
 }
 .regole-rarita.rarita-rara {
-  color: var(--oro-scuro);
+  color: var(--oro);
 }
 .regole-sotto {
   margin: -2px 0 0;
@@ -900,8 +1096,8 @@ canvas.pixel {
 .regole .attacco {
   padding: 6px 8px;
   border-left: 4px solid var(--tipo);
-  border-radius: 0 4px 4px 0;
-  background: rgba(255, 255, 255, 0.5);
+  border-radius: 0;
+  background: rgba(255, 255, 255, 0.06);
 }
 .regole .attacco--abilita {
   border-left-color: var(--risveglio);
