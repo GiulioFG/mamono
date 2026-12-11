@@ -60,11 +60,11 @@ medusalta = Neris
 # ── Ombra ──
 fosco = Fosco
 nebbiolo = Nebbiolo
-penombra = Penombra
+penombra = Vaelor
 vorago = Nyxara
 foscuro = Foscuro
 caligine = Caligine
-tenebrone = Tenebrone
+tenebrone = Vaelor
 
 # ── Righe aggiunte il 07/12/2026: le forme evolute e gli aiuti che mancavano ──
 
@@ -190,11 +190,11 @@ nebbiolo-control-2 =
 nebbiolo-utility-2 =
 
 # ── penombra (Ombra) e le sue forme ──
-penombra-aggro-1 =
-penombra-aggro-2 =
-penombra-control-2 =
-penombra-utility-1 =
-penombra-utility-2 =
+penombra-aggro-1 = Vaelor
+penombra-aggro-2 = Vaelor
+penombra-control-2 = Vaelor
+penombra-utility-1 = Vaelor
+penombra-utility-2 = Vaelor
 
 # ── Aiuti ──
 taccuino =
