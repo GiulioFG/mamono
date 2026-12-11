@@ -25,7 +25,7 @@ ceneraccio = Ceneraccio
 
 
 # ── Germoglio ──
-muschietto =
+muschietto = Silvar
 felcina = Viren
 ghiandino = Ghiandino
 muschione =
@@ -51,7 +51,7 @@ nembone = Nembone
 
 # ── Marea ──
 ondina = ondina
-corallina = corallina
+corallina = Nàukar
 medusella = Neris
 ondalta =
 scogliera = Scogliera
@@ -89,6 +89,7 @@ cenerino-control-2 =
 cenerino-utility-2 =
 
 # ── muschietto (Germoglio) e le sue forme ──
+muschietto-risveglio = Silvar
 muschietto-aggro-1 =
 muschietto-aggro-2 =
 selvarbo =
@@ -159,6 +160,7 @@ ondina-utility-1 =
 ondina-utility-2 = 
 
 # ── corallina (Marea) e le sue forme ──
+corallina-risveglio = Nàukar
 corallina-aggro-1 =
 corallina-aggro-2 =
 corallina-control-2 =
