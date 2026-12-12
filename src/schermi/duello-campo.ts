@@ -79,7 +79,7 @@ export interface Tavolo {
 
 function pile(lato: Lato, zona: Zona): string {
   return `<div class="du-pile">
-      <button type="button" class="du-pila du-mazzo" data-zona="${zona}" data-pila="mazzo" data-lato="${lato}" aria-label="Mazzo">${htmlDorso("du-dorso")}<span class="du-conta"></span></button>
+      <button type="button" class="du-pila du-mazzo" data-zona="${zona}" data-pila="mazzo" data-lato="${lato}" aria-label="Mazzo">${htmlDorso("du-dorso", lato)}<span class="du-conta"></span></button>
       <button type="button" class="du-pila du-scarti" data-zona="${zona}" data-pila="scarti" data-lato="${lato}" aria-label="Pila degli scarti"><span class="du-scarti-cima"></span><span class="du-conta"></span></button>
     </div>`;
 }
@@ -299,7 +299,7 @@ const OCCHIO_CHIUSO =
  * toglierlo (vedi `gira` in `duello-effetti.ts`), e la creatura resta lo stesso elemento. Coperta,
  * non dice il suo nome nemmeno a chi gioca con la sintesi vocale.
  */
-function copri(el: HTMLElement, posata: boolean, dorso: boolean): void {
+function copri(el: HTMLElement, posata: boolean, dorso: boolean, lato: Lato): void {
   if (el.classList.contains("cr--posata") !== posata) {
     el.classList.toggle("cr--posata", posata);
     if (posata) el.insertAdjacentHTML("beforeend", `<span class="cr-coperta">${OCCHIO_CHIUSO}coperta</span>`);
@@ -307,7 +307,7 @@ function copri(el: HTMLElement, posata: boolean, dorso: boolean): void {
   }
   if (el.classList.contains("cr--coperta") !== dorso) {
     el.classList.toggle("cr--coperta", dorso);
-    if (dorso) el.insertAdjacentHTML("beforeend", htmlDorso("cr-dorso"));
+    if (dorso) el.insertAdjacentHTML("beforeend", htmlDorso("cr-dorso", lato));
     else el.querySelector(".cr-dorso")?.remove();
   }
   if (dorso) el.setAttribute("aria-label", "Carta coperta");
@@ -335,7 +335,7 @@ export function disegnaCampo(t: Tavolo, s: StatoDuello, o: OpzioniDisegno = {}):
       }
       usati.add(k);
       aggiornaCreatura(el, ig, s, lato, posto, contro, lato === 0 ? o.segni?.(ig.carta) : undefined);
-      copri(el, lato === 0 && !!o.posate, !!o.coperte?.includes(lato));
+      copri(el, lato === 0 && !!o.posate, !!o.coperte?.includes(lato), lato);
       if (contenitore.children[indice] !== el) contenitore.insertBefore(el, contenitore.children[indice] ?? null);
     };
     if (g.attiva) metti(g.attiva, "attiva", lt.attiva, 0);
@@ -379,13 +379,13 @@ export function disegnaCampo(t: Tavolo, s: StatoDuello, o: OpzioniDisegno = {}):
     lt.scarti.classList.toggle("vuota", g.scarti.length === 0);
     lt.scarti.setAttribute("aria-label", `Pila degli scarti: ${g.scarti.length} carte${cima ? `, in cima ${carta(cima).nome}` : ""}`);
     aggiornaPunteggio(lt.punteggio, g.mana, g.menoMana, gemmeMana(s, lato, o.registro ?? s.registro, o.eventoArrivato));
-    aggiornaPremi(lt.premi, g.premi.length);
+    aggiornaPremi(lt.premi, g.premi.length, lato);
     if (lato === 1) {
       const n = g.mano.length;
       const m = lt.mano;
       if (m.dataset.n !== String(n)) {
         m.dataset.n = String(n);
-        m.querySelector(".du-dorsi")!.innerHTML = Array.from({ length: Math.min(n, 10) }, () => htmlDorso("du-dorso-mini")).join("");
+        m.querySelector(".du-dorsi")!.innerHTML = Array.from({ length: Math.min(n, 10) }, () => htmlDorso("du-dorso-mini", 1)).join("");
         m.querySelector(".du-conta")!.textContent = String(n);
         m.setAttribute("aria-label", `Carte in mano all'avversario: ${n}`);
       }
@@ -555,11 +555,11 @@ function aggiornaPunteggio(el: HTMLElement, mana: number, meno: number, gemme: G
  * destra: il dorso che parte per la mano (`ultimoPremio`) è quello più a destra. Riscritti solo
  * quando il numero cambia, come le gemme.
  */
-function aggiornaPremi(el: HTMLElement, restano: number): void {
+function aggiornaPremi(el: HTMLElement, restano: number, lato: Lato): void {
   if (el.dataset.n === String(restano)) return;
   el.dataset.n = String(restano);
   el.querySelector(".du-premi-carte")!.innerHTML = Array.from({ length: Math.max(PREMI, restano) }, (_, i) =>
-    i < restano ? htmlDorso("du-premio") : '<span class="du-premio-preso"></span>',
+    i < restano ? htmlDorso("du-premio", lato) : '<span class="du-premio-preso"></span>',
   ).join("");
   el.setAttribute("aria-label", restano === 1 ? "Premi: ne resta uno da prendere" : `Premi: ne restano ${restano} da prendere`);
 }

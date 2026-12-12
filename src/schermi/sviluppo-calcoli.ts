@@ -1,10 +1,12 @@
 import { AVVERSARI, FINALE, MAESTRI, sfidantiDellaRegione } from "../avventura/avversari.ts";
+import { LIVELLO_DEL_PORTALE } from "../avventura/obiettivi.ts";
 import { nuovaPartita, scegliMazzoIniziale, traversataVuota, type Partita } from "../avventura/partita.ts";
 import { REGIONI } from "../avventura/regioni.ts";
 import { chiaveAspetto } from "../carte/aspetti.ts";
 import type { SerieBusta } from "../carte/buste.ts";
 import { ID_CARTE, ID_CREATURE_CARTE } from "../carte/carte.ts";
 import { MAZZI_INIZIALI } from "../carte/mazzi.ts";
+import { paginaVuota } from "../scalata/diario.ts";
 import { BASI_DEL_GIOCO } from "../scalata/giorno.ts";
 import { LIVELLO_MASSIMO } from "../scalata/maestria.ts";
 import { QUOTA_MASSIMA, SOGLIE_MAESTRIA } from "../scalata/numeri.ts";
@@ -156,6 +158,28 @@ export function maestriaATutte(p0: Partita, livello: number): Partita {
   return daiMaestria(p, mancano).partita;
 }
 
+/**
+ * I quattro dorsi da sbloccare, tutti aperti. I dorsi non si salvano: si leggono dagli obiettivi
+ * (`dorsoSbloccato`), quindi per aprirli la partita di prova deve averli raggiunti davvero. Qui
+ * si fa il minimo per ognuno: tutte le carte e le cromatiche (Grimorio), la Seconda traversata
+ * fatta (Draghi), ogni base almeno al livello di Maestria del Portale, senza abbassare chi è più
+ * su, e nel diario una run vinta alla Quota più alta col primo compagno (Corona).
+ */
+export function tuttiIDorsi(p0: Partita): Partita {
+  const completa = traversataCompleta(collezioneCompleta(p0));
+  const soglia = SOGLIE_MAESTRIA[LIVELLO_DEL_PORTALE];
+  const mancano: Record<string, number> = {};
+  for (const base of BASI_DEL_GIOCO) {
+    const ora = completa.maestria[base] ?? 0;
+    if (ora < soglia) mancano[base] = soglia - ora;
+  }
+  const p = daiMaestria(completa, mancano).partita;
+  const compagno = BASI_DEL_GIOCO[0];
+  p.diario = { ...p.diario, [compagno]: { ...paginaVuota(), ...p.diario[compagno], quota: QUOTA_MASSIMA } };
+  p.quotaAperta = QUOTA_MASSIMA;
+  return p;
+}
+
 /** Le sfide del giorno da capo: alla prossima apertura della bacheca si estraggono di nuovo. */
 export function sfideNuove(p0: Partita): Partita {
   return { ...structuredClone(p0), sfide: { giorno: "", avversari: [], vinte: [] } };
@@ -201,6 +225,7 @@ export const AZIONI_SVILUPPO: GruppoSviluppo[] = [
       { id: "carte", testo: "Tutte le carte", nota: "e tutte le cromatiche", fa: collezioneCompleta },
       { id: "conchiglie", testo: "Monetine a 99.999", nota: "per la Bottega", fa: (p) => conConchiglie(p) },
       { id: "buste", testo: "Buste da aprire", nota: "tre per serie, nella Bottega", fa: conBuste },
+      { id: "dorsi", testo: "Tutti i dorsi", nota: "i quattro obiettivi raggiunti: album, traversata, Maestria, Quota", fa: tuttiIDorsi },
     ],
   },
   {
@@ -262,6 +287,7 @@ export const SCORCIATOIE: Scorciatoia[] = [
   { testo: "Obiettivi", schermo: "obiettivi", dati: { dopo: { schermo: "regioni" } } },
   { testo: "Mazzi", schermo: "mazzi", dati: { dopo: { schermo: "regioni" } } },
   { testo: "Album", schermo: "album", dati: { dopo: { schermo: "regioni" } } },
+  { testo: "Dorsi", schermo: "dorsi", dati: { dopo: { schermo: "regioni" } } },
   { testo: "Titoli di coda", schermo: "finale", dati: { dopo: { schermo: "regioni" } } },
   { testo: "Archivio degli Assets", schermo: "officina", dati: { dopo: { schermo: "regioni" } } },
 ];

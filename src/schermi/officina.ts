@@ -5,6 +5,7 @@ import type { IdMusica, IdSuono } from "../audio/elenco.ts";
 import { BUSTE, type SerieBusta } from "../carte/buste.ts";
 import { carta } from "../carte/carte.ts";
 import { avversario, palestra } from "../avventura/avversari.ts";
+import { DORSO_DI_SERIE } from "../avventura/dorsi.ts";
 import { MISURA_MAPPA, regione, type Regione } from "../avventura/regioni.ts";
 import { CARTA, disegnaCartaVuota } from "../grafica/carta-vuota.ts";
 import { svgSigillo } from "../grafica/icone.ts";
@@ -352,7 +353,7 @@ function modelli(a: Asset): Modello[] {
       if (n === "titolo") return [uno(480, 160, modelloLogo)];
       if (n === "sfondo-titolo") return [uno(1280, 720, modelloSfondoTitolo)];
       if (n === "sfondo-duello") return [uno(1280, 720, modelloTela, "Scarica una tela")];
-      if (n === "dorso") return [uno(250, 350, modelloDorso)];
+      if (n === "dorso" || n.startsWith("dorso-")) return [uno(250, 350, modelloDorso)];
       if (n.startsWith("busta-")) return [uno(250, 350, () => modelloBusta(n.slice(6) as SerieBusta))];
       if (n.startsWith("sigillo-")) return [uno(64, 64, () => svgInCanvas(svgSigillo(n.slice(8) as Tipo), 64, 64))];
       return [];
@@ -442,7 +443,8 @@ function anteprima(box: HTMLElement, a: Asset): void {
           disegnaScena(c.getContext("2d")!);
           box.append(pixel(c, "off-sfondo"));
         } else box.innerHTML = `<div class="off-sfondo off-tela">il tavolo disegnato dal gioco</div>`;
-      } else if (n === "dorso") box.innerHTML = htmlDorso("off-dorso");
+      } else if (n === "dorso") box.innerHTML = htmlDorso("off-dorso", DORSO_DI_SERIE);
+      else if (n.startsWith("dorso-")) box.innerHTML = htmlDorso("off-dorso", n.slice(6));
       else if (n.startsWith("busta-")) box.innerHTML = htmlBusta(n.slice(6) as SerieBusta, "off-busta");
       else if (n.startsWith("sigillo-")) box.innerHTML = htmlSigillo(n.slice(8) as Tipo, "off-sigillo");
       return;

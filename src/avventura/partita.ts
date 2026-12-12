@@ -116,6 +116,15 @@ export interface Partita extends ConSeme {
    */
   scalataDelGiorno: ScalataDelGiorno | null;
   // ── Fine dei campi della fase 6 ──
+
+  // ── Dal 12/12/2026: i dorsi da sbloccare ──
+  /**
+   * Il dorso delle tue carte che hai scelto (un id di `dorsi.ts`). Assente = quello di serie, il
+   * Sigillo: così un salvataggio di prima vale già. Quali dorsi sono aperti NON si salva: si
+   * legge dagli obiettivi (`dorsoSbloccato` in `obiettivi.ts`). Chi legge il dorso passa da
+   * `dorsoInUso`, che ripiega sul Sigillo se l'id non esiste più o non è (più) aperto.
+   */
+  dorso?: string;
 }
 
 export interface Contatori {
@@ -262,6 +271,9 @@ export function leggiSalvataggio(p: Partita): { partita: Partita; conchiglie: nu
       ? { ...p.sfide, avversari: sfidantiAncoraVeri(p.sfide.avversari) }
       : vuoti.sfide;
   if (!Array.isArray(q.busteDaAprire)) q.busteDaAprire = [];
+  // Il dorso scelto: un testo o niente. Se è di un dorso che c'è lo decide `dorsoInUso`, quando
+  // serve: qui non si butta, così un dorso tolto e poi rimesso nel gioco torna quello scelto.
+  if (typeof q.dorso !== "string") delete q.dorso;
   if (q.scalata !== null && !runValida(q.scalata)) q.scalata = null;
   leggiCampiDellaFase6(q, p);
   if (typeof q.conchiglie !== "number" || !Number.isFinite(q.conchiglie)) q.conchiglie = 0;
@@ -711,7 +723,10 @@ export function apriBustaPartita(p0: Partita, serie: SerieBusta): BustaAperta {
 
 // ── Monetine, premi, buste da aprire ──────────────────────────────────────────────────────
 
-/** Dà un premio: le Monetine si sommano, le buste vanno fra quelle da aprire. */
+/**
+ * Dà un premio: le Monetine si sommano, le buste vanno fra quelle da aprire. Il dorso di un
+ * premio non si dà: è aperto da quando il suo obiettivo è raggiunto (`Premio.dorso`).
+ */
 export function dai(p0: Partita, premio: Premio): Partita {
   const p = copia(p0);
   if (premio.conchiglie) guadagna(p, premio.conchiglie);

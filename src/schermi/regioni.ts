@@ -63,7 +63,7 @@ import { aggiorna, haPartita, partita, scalataScartata, scalataScartataVista } f
  *   scelta, la riga «◆ nome · Invio per salpare» in basso. Un'isola (o la sua etichetta) apre la
  *   scheda con gli sfidanti in fila: nome, titolo, ritratto, premio; toccarne uno è sfidarlo. Cosa
  *   serve per vincere non c'è: sono tre carte premio a testa con tutti (`PREMI` in
- *   `duello/regole.ts`). In alto le voci fisse: Mazzi, Album, Bottega, Sfide del giorno, Obiettivi,
+ *   `duello/regole.ts`). In alto le voci fisse: Mazzi, Album, Dorsi, Bottega, Sfide del giorno, Obiettivi,
  *   Opzioni, e a sinistra il ritorno alla scelta della regione. Dove stanno le cose lo calcola
  *   `isole-calcoli.ts`, che sui telefoni in piedi mette le isole una sotto l'altra.
  *
@@ -384,6 +384,7 @@ const schermataRegione: Schermata = (sezione, dati: DatiRegione | undefined) => 
   const VOCI: Array<[IconaMenu, string, string]> = [
     ["mazzi", "Mazzi", ""],
     ["album", "Album", ""],
+    ["dorsi", "Dorsi", ""],
     ["bottega", "Bottega", badge(buste)],
     ["sfide", "Sfide del giorno", badge(sfideAperte)],
     ["obiettivi", "Obiettivi", badge(premi)],

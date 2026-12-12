@@ -1,3 +1,5 @@
+import { DORSO_DI_SERIE, dorso as datiDorso, idAssetDorso } from "../avventura/dorsi.ts";
+import { dorsoInUso } from "../avventura/obiettivi.ts";
 import { aspettoMostrato } from "../avventura/partita.ts";
 import { eBase, haAspetti, idAssetAspetto, nomeAspetto, type Aspetto } from "../carte/aspetti.ts";
 import { BUSTE, type SerieBusta } from "../carte/buste.ts";
@@ -524,10 +526,30 @@ export function htmlCarta(id: string, o: OpzioniCarta = {}): string {
   return `<article ${attr}><div class="carta-dentro">${testa}${zona}${corpo}${rarita}</div>${segno}${nuova}</article>`;
 }
 
-/** Il retro di una carta (mazzo, mano avversaria). */
-export function htmlDorso(classe = ""): string {
-  const url = urlAsset("interfaccia/dorso");
-  return `<div class="carta-dorso ${classe}">${url ? img(url, "Retro della carta") : '<span class="dorso-stella">✦</span>'}</div>`;
+/**
+ * Quale dorso disegnare (dal 12/12/2026, i dorsi da sbloccare):
+ * - 0, il default: le TUE carte, col dorso che hai scelto (`dorsoInUso`);
+ * - 1: quelle dell'avversario, sempre col dorso di serie. Sul tavolo si vedono così due mazzi
+ *   diversi, come fra due giocatori con le loro bustine, e il dorso che hai sudato è solo tuo;
+ * - un id di `dorsi.ts`: quel dorso preciso (lo schermo dei dorsi, l'Archivio degli asset).
+ */
+export type QualeDorso = 0 | 1 | string;
+
+/** L'id del dorso che `quale` vuol dire in questo momento. Senza partita, quello di serie. */
+export function dorsoDi(quale: QualeDorso = 0): string {
+  if (typeof quale === "string") return quale;
+  return quale === 0 && haPartita() ? dorsoInUso(partita()) : DORSO_DI_SERIE;
+}
+
+/**
+ * Il retro di una carta (mazzo, premi, mano avversaria, buste). Se l'immagine del dorso scelto
+ * manca si ripiega su quella di serie, e se manca anche quella sulla stella disegnata: una carta
+ * coperta deve sempre avere un retro.
+ */
+export function htmlDorso(classe = "", quale: QualeDorso = 0): string {
+  const id = dorsoDi(quale);
+  const url = urlAsset(idAssetDorso(id)) ?? urlAsset(idAssetDorso(DORSO_DI_SERIE));
+  return `<div class="carta-dorso ${classe}" data-dorso="${esc(id)}">${url ? img(url, `Retro della carta: ${datiDorso(id).nome}`) : '<span class="dorso-stella">✦</span>'}</div>`;
 }
 
 /** Una busta chiusa. */

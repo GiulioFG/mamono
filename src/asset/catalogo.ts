@@ -3,6 +3,7 @@ import { ID_CARTE, carta, nomeTipo } from "../carte/carte.ts";
 import { BUSTE } from "../carte/buste.ts";
 import { FORME, NOMI_VIA, RISVEGLIATE, formeDellaLinea, idRisveglio } from "../carte/forme.ts";
 import { ID_DI_PRIMA } from "../carte/id-di-prima.ts";
+import { DORSI_DA_SBLOCCARE, dorso } from "../avventura/dorsi.ts";
 import { PERSONAGGI } from "../avventura/personaggi.ts";
 import { MISURA_MAPPA, REGIONI } from "../avventura/regioni.ts";
 import { MUSICHE, SUONI } from "../audio/elenco.ts";
@@ -147,7 +148,7 @@ const MISURA: Record<string, string> = {
 
 export function misuraDi(a: Asset): string {
   if (MISURA[a.id]) return MISURA[a.id];
-  if (a.id.startsWith("interfaccia/busta-")) return "250×350 (5:7)";
+  if (a.id.startsWith("interfaccia/busta-") || a.id.startsWith("interfaccia/dorso-")) return "250×350 (5:7)";
   if (a.id.startsWith("interfaccia/sigillo-")) return "256×256 (nella consegna si vede grande)";
   return CARTELLE.find((c) => c.id === a.cartella)?.misura ?? "";
 }
@@ -226,6 +227,8 @@ export function catalogo(): Asset[] {
     voce("interfaccia", "sfondo-titolo", "Sfondo della schermata iniziale"),
     voce("interfaccia", "sfondo-duello", "Sfondo del tavolo da duello"),
     voce("interfaccia", "dorso", "Retro delle carte"),
+    // I dorsi da sbloccare (`avventura/dorsi.ts`): senza una voce qui il gioco non ne legge il file.
+    ...DORSI_DA_SBLOCCARE.map((id) => voce("interfaccia", `dorso-${id}`, `Retro delle carte: ${dorso(id).nome}`)),
     ...Object.values(BUSTE).map((b) => voce("interfaccia", `busta-${b.id}`, b.nome)),
     ...TIPI.map((t) => voce("interfaccia", `sigillo-${t}`, `Sigillo ${nomeTipo(t)}`)),
     ...Object.keys(SUONI).map((id) => voce("suoni", id, SUONI[id as keyof typeof SUONI])),

@@ -1,4 +1,5 @@
 import { suona } from "../audio/audio.ts";
+import { htmlIconaMenu } from "../grafica/icone-menu.ts";
 import { aspettiPosseduti, aspettoMostrato, completezza, scegliAspetto } from "../avventura/partita.ts";
 import { CORNICI, corniciDellaCarta, traversataAperta } from "../avventura/traversata.ts";
 import { aspettiDi, eBase, type Aspetto } from "../carte/aspetti.ts";
@@ -74,7 +75,10 @@ const album: Schermata = (sezione, dati) => {
   // Le cromatiche, contate a parte: non sono carte in più, e non spostano la completezza.
   const aspettiTotali = ID_CARTE.reduce((n, id) => n + aspettiDi(id).filter((a) => !eBase(a)).length, 0);
   const aspettiTrovati = ID_CARTE.reduce((n, id) => n + aspettiPosseduti(p, id).filter((a) => !eBase(a)).length, 0);
-  sezione.append(testata("Album", () => torna(dopo), `<span class="album-totale"><b>${c.avute}</b>/${c.totale}</span>`, "album"));
+  const testa = testata("Album", () => torna(dopo), `<button type="button" class="bottone piccolo album-dorsi">${htmlIconaMenu("dorsi")}Dorsi</button><span class="album-totale"><b>${c.avute}</b>/${c.totale}</span>`, "album");
+  // I dorsi delle carte hanno uno schermo loro (`dorsi.ts`): da qui ci si va e si torna all'album.
+  testa.querySelector(".album-dorsi")!.addEventListener("click", () => vai("dorsi", { dopo: { schermo: "album", dati: { dopo } } }));
+  sezione.append(testa);
 
   const numero = new Map(ID_CARTE.map((id, i) => [id, i + 1]));
   // Le forme non si contano più qui: dal brief del gameplay nuovo (§4.1) ogni famiglia ne ha un

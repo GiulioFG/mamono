@@ -1032,7 +1032,7 @@ class SchermoDuello {
         const prima = this.vista.giocatori[lato].mano.length;
         const voli: Promise<void>[] = [];
         for (let k = 0; k < Math.min(v.quante, 4); k++) {
-          voli.push(new Promise((r) => setTimeout(r, k * DURATE.pescaFra)).then(() => vola(t.strato, htmlDorso(), da, this.arrivoInMano(lato), DURATE.pesca)));
+          voli.push(new Promise((r) => setTimeout(r, k * DURATE.pescaFra)).then(() => vola(t.strato, htmlDorso("", lato), da, this.arrivoInMano(lato), DURATE.pesca)));
         }
         await Promise.all(voli);
         applica(prima);
@@ -1162,7 +1162,7 @@ class SchermoDuello {
         if (dorso) {
           const da = this.rettangoloCarta(dorso.getBoundingClientRect(), t.lati[lato].mazzo.getBoundingClientRect().width);
           dorso.style.visibility = "hidden";
-          await vola(t.strato, htmlDorso(), da, this.arrivoInMano(lato), DURATE.pesca);
+          await vola(t.strato, htmlDorso("", lato), da, this.arrivoInMano(lato), DURATE.pesca);
         }
         applica(lato === 0 ? prima : undefined);
         break;

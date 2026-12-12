@@ -1,0 +1,177 @@
+/*
+ * Lo schermo dei DORSI (`dorsi.ts`): cinque tessere in fila, ognuna col suo dorso grande. In un
+ * file suo perché è una schermata nuova (12/12/2026): le barre dell'avanzamento sono quelle degli
+ * obiettivi (`.obi-barra` in premi.css, che il gioco carica all'avvio con lo schermo degli
+ * Obiettivi), il resto usa i colori di gioco.css.
+ */
+.dor-corpo {
+  padding: 14px 14px 32px;
+  max-width: 1180px;
+  width: 100%;
+  margin: 0 auto;
+  display: grid;
+  gap: 14px;
+  align-content: start;
+}
+.dor-intro {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--mm-testo-2);
+  line-height: 1.45;
+  max-width: 70ch;
+}
+.dor-totale {
+  color: var(--mm-testo-2);
+}
+.dor-totale b {
+  color: var(--mm-rosa);
+}
+
+/* Cinque in fila dove ci stanno; sul telefono due per riga, e i disegni restano grandi. */
+.dor-griglia {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 14px;
+  align-items: start;
+}
+.dor-tessera {
+  display: grid;
+  gap: 6px;
+  justify-items: center;
+  align-content: start;
+  text-align: center;
+  padding: 12px 10px 14px;
+  background: var(--mm-pannello);
+  color: var(--mm-testo);
+  border: var(--bordo) solid var(--mm-filo);
+  border-radius: 0;
+  box-shadow: 6px 6px 0 var(--mm-ombra);
+  font-family: var(--carattere);
+  min-width: 0;
+  touch-action: manipulation;
+  transition:
+    transform 0.12s ease-out,
+    border-color 0.12s ease-out,
+    background 0.12s ease-out;
+}
+.dor-tessera.cursore,
+.dor-tessera:focus-visible {
+  background: var(--mm-scelta);
+  border-color: var(--mm-rosa);
+  outline: 3px solid var(--mm-rosa);
+  outline-offset: 2px;
+}
+@media (hover: hover) {
+  .dor-tessera:not(.cursore):hover {
+    background: var(--mm-sopra);
+    border-color: var(--mm-rosa);
+  }
+  .dor-tessera--aperto:hover .dor-carta {
+    transform: translateY(-4px);
+  }
+}
+.dor-tessera:active {
+  transform: translate(2px, 2px);
+  box-shadow: 4px 4px 0 var(--mm-ombra);
+}
+.dor-tessera--in-uso {
+  border-color: var(--oro);
+  box-shadow:
+    inset 0 0 0 3px var(--mm-filo-dentro),
+    6px 6px 0 var(--mm-ombra);
+}
+
+/* Il dorso: largo quanto la tessera, alto di conseguenza (`.carta-dorso` è già 5:7). */
+.dor-carta {
+  position: relative;
+  display: block;
+  width: 100%;
+  max-width: 230px;
+  transition: transform 0.15s ease-out;
+}
+.dor-dorso {
+  width: 100%;
+  font-size: clamp(9px, 1.1vw, 13px);
+  border-color: var(--mm-notte);
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.45);
+}
+/* Chiuso: il disegno si intravede soltanto, così resta una cosa da scoprire. */
+.dor-tessera--chiuso .dor-dorso img {
+  filter: brightness(0.3) saturate(0.45) contrast(1.1);
+}
+.dor-lucchetto {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 34%;
+  transform: translate(-50%, -50%);
+  filter: drop-shadow(0 3px 0 rgba(0, 0, 0, 0.6));
+  pointer-events: none;
+}
+
+.dor-nome {
+  font-family: var(--mm-titoli);
+  font-size: 1.15rem;
+  color: var(--mm-chiaro);
+  margin-top: 4px;
+}
+.dor-stato {
+  font-size: 0.74rem;
+  font-weight: 800;
+  padding: 1px 8px;
+  color: var(--mm-testo-2);
+  border: 2px solid var(--mm-filo-dentro);
+}
+.dor-tessera--in-uso .dor-stato {
+  color: var(--mm-notte);
+  background: var(--oro);
+  border-color: var(--oro);
+}
+.dor-tessera--aperto .dor-stato {
+  color: var(--mm-notte);
+  background: var(--mm-rosa);
+  border-color: var(--mm-rosa);
+}
+.dor-disegno,
+.dor-come {
+  font-size: 0.76rem;
+  line-height: 1.35;
+  color: var(--mm-testo-2);
+}
+.dor-come b {
+  display: block;
+  color: var(--mm-testo);
+}
+.dor-riga {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  font-size: 0.78rem;
+}
+.dor-riga .obi-conto {
+  min-width: 0;
+}
+
+@media (max-width: 520px) {
+  .dor-griglia {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .dor-tessera {
+    padding: 8px 6px 10px;
+  }
+  .dor-dorso {
+    font-size: 8px;
+  }
+  /* Su due colonne la riga del disegno è di troppo: resta il nome, lo stato e l'obiettivo. */
+  .dor-disegno {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dor-tessera,
+  .dor-carta {
+    transition: none;
+  }
+}

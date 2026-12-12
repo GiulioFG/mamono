@@ -4,6 +4,7 @@ import * as album from "./schermi/album.ts";
 import { avvia, registra, type Schermata } from "./schermi/app.ts";
 import * as bacheca from "./schermi/bacheca.ts";
 import * as bottega from "./schermi/bottega.ts";
+import * as dorsi from "./schermi/dorsi.ts";
 import * as buste from "./schermi/buste.ts";
 import * as duello from "./schermi/duello.ts";
 import * as finale from "./schermi/finale.ts";
@@ -36,6 +37,7 @@ const MODULI: Array<{ SCHERMATE: Record<string, Schermata> }> = [
   buste,
   mazzi,
   album,
+  dorsi,
   officina,
   bottega,
   bacheca,

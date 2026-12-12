@@ -53,6 +53,17 @@
 .premio-busta > :not(img) {
   display: none;
 }
+/* Il dorso di un obiettivo dei dorsi, in piccolo accanto alle Monetine. */
+.premio-d {
+  display: inline-flex;
+}
+.premio-dorso {
+  width: 1.5em;
+  font-size: 0.95em;
+  border-width: 0.1em;
+  border-radius: 0.16em;
+  box-shadow: 0 0.12em 0 rgba(0, 0, 0, 0.45);
+}
 
 /* Il saldo in alto a destra delle schermate (Bottega, sfide). */
 .bot-saldo {

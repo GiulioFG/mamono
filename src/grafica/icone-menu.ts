@@ -229,6 +229,21 @@ const DISEGNI = {
     "kkkk....kkkk",
     "............",
   ],
+  // Il dorso di una carta: viola col sigillo d'oro al centro.
+  dorsi: [
+    "............",
+    "..kkkkkkkk..",
+    "..kvvvvvVk..",
+    "..kvVVVVVk..",
+    "..kvVyyVVk..",
+    "..kvyooOVk..",
+    "..kvyooOVk..",
+    "..kvVOOVVk..",
+    "..kvVVVVVk..",
+    "..kVVVVVVk..",
+    "..kkkkkkkk..",
+    "............",
+  ],
   // La fiamma del faro.
   faro: [
     ".....kk.....",

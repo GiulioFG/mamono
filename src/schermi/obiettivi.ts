@@ -1,4 +1,5 @@
 import { suona } from "../audio/audio.ts";
+import { dorso } from "../avventura/dorsi.ts";
 import { testoPremio, type Premio } from "../avventura/economia.ts";
 import { OBIETTIVI, daRiscuotere, riscuoti, statoObiettivo, type Obiettivo, type StatoObiettivo } from "../avventura/obiettivi.ts";
 import { esc, html, torna, vai, type Dopo, type Schermata } from "./app.ts";
@@ -37,8 +38,11 @@ function annuncia(premi: Premio[]): void {
     conchiglie: premi.reduce((t, p) => t + (p.conchiglie ?? 0), 0),
     buste: premi.flatMap((p) => p.buste ?? []),
   };
+  // I dorsi a parte: `Premio` ne porta uno solo, e con «Riscuoti tutto» possono essere di più.
+  const dorsi = premi.flatMap((p) => (p.dorso ? [`«${dorso(p.dorso).nome}»`] : []));
+  const deiDorsi = dorsi.length ? ` ${dorsi.length === 1 ? `Il dorso ${dorsi[0]} è tuo: si sceglie` : `I dorsi ${dorsi.join(", ")} sono tuoi: si scelgono`} da «Dorsi».` : "";
   suona("premio");
-  avviso(`Riscosso: ${testoPremio(tutto)}.${tutto.buste?.length ? " Le buste ti aspettano in Bottega." : ""}`);
+  avviso(`Riscosso: ${testoPremio(tutto)}.${tutto.buste?.length ? " Le buste ti aspettano in Bottega." : ""}${deiDorsi}`);
 }
 
 const obiettivi: Schermata = (sezione, dati: { dopo?: Dopo } | undefined) => {

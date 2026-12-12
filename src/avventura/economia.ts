@@ -2,6 +2,7 @@ import { haAspetti, type Aspetto } from "../carte/aspetti.ts";
 import { BUSTE, type SerieBusta } from "../carte/buste.ts";
 import type { Rarita } from "../carte/modello.ts";
 import { casuale, type ConSeme } from "../motore/casuale.ts";
+import { dorso } from "./dorsi.ts";
 
 /**
  * L'ECONOMIA dell'avventura, tutta qui: la valuta, quanto costano le buste e quando si possono
@@ -29,6 +30,13 @@ export function conchiglie(n: number): string {
 export interface Premio {
   conchiglie?: number;
   buste?: SerieBusta[];
+  /**
+   * Un dorso delle carte (l'id in `dorsi.ts`), dal 12/12/2026: solo negli obiettivi dei dorsi. Non
+   * è una cosa che la partita riceve: il dorso è aperto da quando l'obiettivo è raggiunto, anche
+   * prima di riscuoterlo (`dorsoSbloccato` in `obiettivi.ts`). Sta nel premio perché si legga e
+   * si veda accanto alle Monetine, come ogni altra cosa che un obiettivo dà.
+   */
+  dorso?: string;
 }
 
 /** Un premio in parole, per i riquadri: «70 Monetine e una Busta Sorgente». */
@@ -38,6 +46,7 @@ export function testoPremio(premio: Premio): string {
   const quante = new Map<SerieBusta, number>();
   for (const b of premio.buste ?? []) quante.set(b, (quante.get(b) ?? 0) + 1);
   for (const [b, n] of quante) pezzi.push(n === 1 ? `una ${BUSTE[b].nome}` : `${n} ${BUSTE[b].nome.replace("Busta", "Buste")}`);
+  if (premio.dorso) pezzi.push(`il dorso «${dorso(premio.dorso).nome}»`);
   if (!pezzi.length) return "niente";
   return pezzi.length === 1 ? pezzi[0] : `${pezzi.slice(0, -1).join(", ")} e ${pezzi.at(-1)}`;
 }
