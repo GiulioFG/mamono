@@ -93,6 +93,31 @@
   --mm-chiaro: #fff0f5;
   --mm-ombra: rgba(10, 6, 30, 0.6);
   /*
+   * IL PIXEL ART «PIÙ RICCO» (12/12/2026, il giro quasi finale: Giulio ha scelto di tenere il
+   * pixel art e rifarlo meglio, non di passare allo stile dorato delle carte). Le regole, uguali
+   * per tutti i fogli: ogni cosa ha un contorno scuro (--mm-nero), il filo in luce in alto e a
+   * sinistra (--mm-filo-luce) e in ombra in basso e a destra (--mm-filo-ombra), i fondi hanno due
+   * o tre gradini netti e un retino invece di una sfumatura, gli ornamenti stanno negli angoli,
+   * e le animazioni vanno a scatti (`steps()`), come in un gioco di una volta. Niente sfocature.
+   * Gli angoli sono disegni a pixel dentro una variabile: un SVG di 6×6 quadretti, uno per angolo.
+   */
+  --mm-nero: #0a061e;
+  --mm-filo-luce: #9684cc;
+  --mm-filo-ombra: #43366f;
+  --mm-rosa-ombra: #b9688c;
+  --mm-oro: #f2c94c;
+  --mm-oro-luce: #fff0a8;
+  --mm-oro-ombra: #a8791a;
+  --mm-retino: repeating-conic-gradient(rgba(255, 255, 255, 0.022) 0 25%, transparent 0 50%) 0 0 / 4px 4px;
+  --mm-angolo-as: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 6 6' shape-rendering='crispEdges'%3E%3Cg transform=''%3E%3Cpath fill='%239684cc' d='M0 0h6v1H1v5H0z'/%3E%3Cpath fill='%23f2c94c' d='M2 2h2v1H3v1H2z'/%3E%3C/g%3E%3C/svg%3E");
+  --mm-angolo-ad: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 6 6' shape-rendering='crispEdges'%3E%3Cg transform='matrix%28-1 0 0 1 6 0%29'%3E%3Cpath fill='%239684cc' d='M0 0h6v1H1v5H0z'/%3E%3Cpath fill='%23f2c94c' d='M2 2h2v1H3v1H2z'/%3E%3C/g%3E%3C/svg%3E");
+  --mm-angolo-bs: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 6 6' shape-rendering='crispEdges'%3E%3Cg transform='matrix%281 0 0 -1 0 6%29'%3E%3Cpath fill='%239684cc' d='M0 0h6v1H1v5H0z'/%3E%3Cpath fill='%23f2c94c' d='M2 2h2v1H3v1H2z'/%3E%3C/g%3E%3C/svg%3E");
+  --mm-angolo-bd: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 6 6' shape-rendering='crispEdges'%3E%3Cg transform='matrix%28-1 0 0 -1 6 6%29'%3E%3Cpath fill='%239684cc' d='M0 0h6v1H1v5H0z'/%3E%3Cpath fill='%23f2c94c' d='M2 2h2v1H3v1H2z'/%3E%3C/g%3E%3C/svg%3E");
+  --mm-angolo-rosa-as: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 6 6' shape-rendering='crispEdges'%3E%3Cg transform=''%3E%3Cpath fill='%23f4a3c0' d='M0 0h6v1H1v5H0z'/%3E%3Cpath fill='%23fff0a8' d='M2 2h2v1H3v1H2z'/%3E%3C/g%3E%3C/svg%3E");
+  --mm-angolo-rosa-ad: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 6 6' shape-rendering='crispEdges'%3E%3Cg transform='matrix%28-1 0 0 1 6 0%29'%3E%3Cpath fill='%23f4a3c0' d='M0 0h6v1H1v5H0z'/%3E%3Cpath fill='%23fff0a8' d='M2 2h2v1H3v1H2z'/%3E%3C/g%3E%3C/svg%3E");
+  --mm-angolo-rosa-bs: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 6 6' shape-rendering='crispEdges'%3E%3Cg transform='matrix%281 0 0 -1 0 6%29'%3E%3Cpath fill='%23f4a3c0' d='M0 0h6v1H1v5H0z'/%3E%3Cpath fill='%23fff0a8' d='M2 2h2v1H3v1H2z'/%3E%3C/g%3E%3C/svg%3E");
+  --mm-angolo-rosa-bd: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 6 6' shape-rendering='crispEdges'%3E%3Cg transform='matrix%28-1 0 0 -1 6 6%29'%3E%3Cpath fill='%23f4a3c0' d='M0 0h6v1H1v5H0z'/%3E%3Cpath fill='%23fff0a8' d='M2 2h2v1H3v1H2z'/%3E%3C/g%3E%3C/svg%3E");
+  /*
    * I NOMI (creature, carte, isole, palestre, sfidanti, buste, mazzi, ninnoli) sono di questo
    * giallo caldo, non bianchi: Giulio, 11/12/2026, «bianco così non si legge molte volte». Sui
    * pannelli scuri sta a 13,6:1; dove il fondo è tinto del tipo o disegnato (le creature in campo,
@@ -170,12 +195,19 @@ body {
   display: flex;
   flex-direction: column;
   min-height: 100dvh;
-  animation: entra-schermo 0.22s ease-out;
+  animation: entra-schermo 0.24s steps(4, end);
 }
 
+/* Lo schermo entra a scatti, salendo di qualche pixel: quattro fotogrammi, come un gioco di una volta. */
 @keyframes entra-schermo {
   from {
     opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .schermo {
+    animation: none;
   }
 }
 
@@ -216,22 +248,40 @@ canvas.pixel {
   --inchiostro-2: var(--mm-testo-2);
 }
 
-/* Il riquadro: fondo scuro, filo viola, niente angoli tondi, ombra piena (le etichette delle isole). */
+/*
+ * Il riquadro: fondo scuro, niente angoli tondi, ombra piena (le etichette delle isole). Dal
+ * 12/12/2026 è una lastra a pixel: il filo viola è in luce in alto e a sinistra e in ombra in
+ * basso e a destra, fuori ha il contorno scuro e dentro un filo scuro che lo stacca dal fondo; il
+ * fondo ha una fascia più chiara in cima e il retino. Tutto con ombre e fondi, senza toccare le
+ * misure: bordo e padding sono quelli di prima, e chi cambia `border-color` (la cosa scelta, in
+ * rosa) continua a funzionare.
+ */
 .riquadro {
-  background: var(--mm-pannello);
+  background:
+    var(--mm-retino),
+    linear-gradient(180deg, #241b4e 0 2px, #1e1642 2px 26px, var(--mm-pannello) 26px);
   color: var(--mm-testo);
   border: var(--bordo) solid var(--mm-filo);
+  border-color: var(--mm-filo-luce) var(--mm-filo-ombra) var(--mm-filo-ombra) var(--mm-filo-luce);
   border-radius: 0;
-  box-shadow: 6px 6px 0 var(--mm-ombra);
+  box-shadow:
+    inset 0 0 0 2px var(--mm-nero),
+    0 0 0 2px var(--mm-nero),
+    7px 7px 0 var(--mm-ombra);
   padding: 14px 16px;
 }
 
 .riquadro-scuro {
-  background: var(--mm-notte);
+  background:
+    var(--mm-retino),
+    var(--mm-notte);
   color: var(--mm-testo);
   border: var(--bordo) solid var(--mm-filo-dentro);
+  border-color: #3a2a72 #1c1340 #1c1340 #3a2a72;
   border-radius: 0;
-  box-shadow: 6px 6px 0 var(--mm-ombra);
+  box-shadow:
+    0 0 0 2px var(--mm-nero),
+    7px 7px 0 var(--mm-ombra);
   padding: 14px 16px;
 }
 
@@ -243,9 +293,18 @@ canvas.pixel {
 .du-foglio.riquadro,
 .opz-box.riquadro {
   border: 4px solid var(--mm-rosa);
+  border-color: var(--mm-rosa-chiaro) var(--mm-rosa-ombra) var(--mm-rosa-ombra) var(--mm-rosa-chiaro);
+  background:
+    var(--mm-angolo-rosa-as) left 6px top 6px / 12px 12px no-repeat,
+    var(--mm-angolo-rosa-ad) right 6px top 6px / 12px 12px no-repeat,
+    var(--mm-angolo-rosa-bs) left 6px bottom 6px / 12px 12px no-repeat,
+    var(--mm-angolo-rosa-bd) right 6px bottom 6px / 12px 12px no-repeat,
+    var(--mm-retino),
+    linear-gradient(180deg, #2a1f58 0 2px, #211847 2px 34px, var(--mm-pannello) 34px);
   box-shadow:
     inset 0 0 0 4px var(--mm-filo-dentro),
-    8px 8px 0 var(--mm-ombra);
+    0 0 0 2px var(--mm-nero),
+    10px 10px 0 var(--mm-ombra);
 }
 
 h1,
@@ -263,28 +322,38 @@ h3 {
   align-items: center;
   justify-content: center;
   gap: 0.5em;
-  background: var(--mm-alto);
+  /* Il tasto a pixel: due gradini di viola (la faccia in luce e quella in ombra), il filo in
+     luce in alto a sinistra, il contorno scuro, e l'ombra piena su cui «scende» quando lo premi. */
+  background: linear-gradient(180deg, #2d2260 0 52%, #231a4c 52%);
   color: var(--mm-chiaro);
   border: var(--bordo) solid var(--mm-filo);
+  border-color: var(--mm-filo-luce) var(--mm-filo-ombra) var(--mm-filo-ombra) var(--mm-filo-luce);
   border-radius: 0;
   padding: 0.55em 1.1em;
   font-family: var(--mm-titoli);
   font-weight: 400;
   letter-spacing: 0.01em;
-  box-shadow: var(--gradino);
+  text-shadow: 1px 1px 0 var(--mm-nero);
+  box-shadow:
+    0 0 0 2px var(--mm-nero),
+    5px 5px 0 var(--mm-ombra);
   transition:
-    transform 0.06s,
-    border-color 0.12s;
+    transform 0.06s steps(2),
+    border-color 0.1s steps(2);
   touch-action: manipulation;
 }
 .bottone:hover:not(:disabled) {
-  background: var(--mm-sopra);
-  border-color: var(--mm-rosa);
+  background: linear-gradient(180deg, #3a2c78 0 52%, #2c2060 52%);
+  border-color: var(--mm-rosa-chiaro) var(--mm-rosa-ombra) var(--mm-rosa-ombra) var(--mm-rosa-chiaro);
 }
+/* Premuto: scende sull'ombra e la luce si rovescia, come un tasto che entra. */
 .bottone:active:not(:disabled),
 .bottone.giu {
-  transform: translate(2px, 2px);
-  box-shadow: 2px 2px 0 var(--mm-ombra);
+  transform: translate(3px, 3px);
+  border-color: var(--mm-filo-ombra) var(--mm-filo-luce) var(--mm-filo-luce) var(--mm-filo-ombra);
+  box-shadow:
+    0 0 0 2px var(--mm-nero),
+    2px 2px 0 var(--mm-ombra);
 }
 .bottone:disabled {
   opacity: 0.45;
@@ -306,24 +375,34 @@ h3 {
   outline: 3px solid var(--mm-rosa);
   outline-offset: 2px;
 }
-/* Il pulsante da premere: pieno di rosa, come i numeri sulla barra delle isole. */
+/* Il pulsante da premere: pieno di rosa, come i numeri sulla barra delle isole; tre gradini. */
 .bottone.primario {
-  background: var(--mm-rosa);
-  border-color: var(--mm-rosa);
+  background: linear-gradient(180deg, #ffd0e0 0 12%, var(--mm-rosa) 12% 56%, #e58bad 56%);
+  border-color: #ffe4ee #a85478 #a85478 #ffe4ee;
   color: var(--mm-notte);
+  text-shadow: 1px 1px 0 rgba(255, 240, 245, 0.55);
 }
 .bottone.primario:hover:not(:disabled) {
-  background: var(--mm-rosa-chiaro);
-  border-color: var(--mm-chiaro);
+  background: linear-gradient(180deg, #fff0f5 0 12%, var(--mm-rosa-chiaro) 12% 56%, #f0a0c0 56%);
+  border-color: var(--mm-chiaro) #b9688c #b9688c var(--mm-chiaro);
+}
+.bottone.primario:active:not(:disabled),
+.bottone.primario.giu {
+  border-color: #a85478 #ffe4ee #ffe4ee #a85478;
 }
 .bottone.pericolo {
-  background: #4a1838;
-  border-color: #e0607a;
+  background: linear-gradient(180deg, #5a1e44 0 52%, #46163a 52%);
+  border-color: #ff8aa0 #8a2c48 #8a2c48 #ff8aa0;
   color: #ffd6e0;
 }
 .bottone.pericolo:hover:not(:disabled) {
-  background: #5e1f47;
-  border-color: var(--mm-rosso);
+  background: linear-gradient(180deg, #70264f 0 52%, #5a1c45 52%);
+  border-color: #ffb0c0 #a83858 #a83858 #ffb0c0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .bottone {
+    transition: none;
+  }
 }
 /* Pixelify Sans sotto i 15px non si legge più: i pulsanti piccoli non scendono oltre. */
 .bottone.piccolo {
@@ -374,8 +453,23 @@ h3 {
 .voce-menu:hover::before {
   opacity: 1;
 }
+/* Il ◆ della voce scelta batte a scatti, come il cursore di un menu di una volta. */
+.voce-menu.scelta::before {
+  animation: cursore-menu 0.9s steps(2, jump-none) infinite;
+}
+@keyframes cursore-menu {
+  50% {
+    transform: translateX(3px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .voce-menu.scelta::before {
+    animation: none;
+  }
+}
+/* La voce scelta: una lastra più chiara col filo in luce sopra e in ombra sotto. */
 .voce-menu.scelta {
-  background: var(--mm-scelta);
+  background: linear-gradient(180deg, #46348a 0 2px, var(--mm-scelta) 2px calc(100% - 2px), #2a1d58 calc(100% - 2px));
   color: var(--mm-chiaro);
 }
 .voce-menu:not(.scelta):not(:disabled):hover {
