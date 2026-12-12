@@ -117,7 +117,7 @@ lo ricordo; se ci sono tutte e due e dicono nomi diversi, vale quella con l'id v
 La riga di una forma risvegliata (`tizzone-risveglio =`) può restare vuota: finché lo è, la
 risvegliata si chiama come la sua bestia. Se vuoi darle un nome suo, scrivilo lì.
 
-Nomi scritti: **22** su 41 carte, **49** su 54 forme evolute e **5** su 6 forme risvegliate.
+Nomi scritti: **22** su 41 carte, **54** su 54 forme evolute e **6** su 6 forme risvegliate.
 
 Queste righe vanno bene così, anche se non sono più carte dell'avventura: sono creature della
 Spedizione, che prende il nome da qui. Lasciale come sono: `tizzonante`, `muschione`, `grevone`, `nembone`, `scogliera`, `foscuro`, `selvarbo`, `marosone`.
@@ -126,16 +126,9 @@ Queste righe sono di forme che non ci sono più (vedi «Le forme che restano e q
 spariscono»): il gioco non le usa e il nome scritto lì non va a nessuno. Puoi cancellarle, o
 lasciarle: non danno fastidio. `tizzone-aggro-2`, `tizzone-control-1`, `tizzone-control-2`, `tizzone-utility-1`, `tizzone-utility-2`, `cenerino-aggro-2`, `cenerino-control-2`, `cenerino-utility-2`, `muschietto-aggro-1`, `muschietto-aggro-2`, `muschietto-utility-1`, `muschietto-utility-2`, `ghiandino-aggro-2`, `ghiandino-control-2`, `ghiandino-utility-2`, `grevo-aggro-1`, `grevo-aggro-2`, `grevo-control-2`, `grevo-utility-1`, `grevo-utility-2`, `basaltino-aggro-2`, `basaltino-control-2`, `basaltino-utility-2`, `volticchio-aggro-2`, `volticchio-control-2`, `volticchio-utility-2`, `nembino-aggro-1`, `nembino-aggro-2`, `nembino-control-2`, `nembino-utility-1`, `nembino-utility-2`, `ondina-control-2`, `ondina-utility-2`, `corallina-aggro-1`, `corallina-aggro-2`, `corallina-control-2`, `corallina-utility-1`, `corallina-utility-2`, `fosco-aggro-2`, `fosco-control-1`, `fosco-control-2`, `fosco-utility-1`, `fosco-utility-2`, `nebbiolo-aggro-2`, `nebbiolo-control-2`, `nebbiolo-utility-2`.
 
-### Le righe da aggiungere: 1
+### Le righe da aggiungere: 0
 
-Queste righe in `nomi.txt` non ci sono ancora. Il gioco non scrive nel tuo file: copiale tu,
-dove vuoi (anche tutte in fondo), e scrivi il nome dopo l'uguale quando l'hai deciso. Sono a
-gruppi, ogni creatura con le sue forme; quelle che hai già, anche vuote, qui non compaiono.
-
-```text
-# ── nembino (Tuono) e la sua forma risvegliata ──
-nembino-risveglio =
-```
+Nessuna: in `nomi.txt` c'è già una riga per ogni carta e ogni forma.
 
 ## La cromatica
 
@@ -177,11 +170,11 @@ ridisegnarci sopra.
 - Un'immagine gratuita non rende gratuito il **personaggio** che raffigura: niente creature,
   personaggi o loghi di altri giochi, anche se il disegno lo è.
 
-## A che punto sei: 90 su 252
+## A che punto sei: 95 su 252
 
 | Cartella | Sostituiti |
 |---|---|
-| Carte (`carte/`) | 90 / 182 |
+| Carte (`carte/`) | 95 / 182 |
 | Ritratti (`ritratti/`) | 0 / 23 |
 | Mappe delle regioni (`regioni/`) | 0 / 4 |
 | Interfaccia (`interfaccia/`) | 0 / 13 |
@@ -274,20 +267,20 @@ Ogni carta è un'immagine intera disegnata da te: illustrazione, nome, costo, PV
 | `carte/Doran-control-1-cromatico.png` | **Doran** · basaltino-control-1 — cromatica | · provvisoria |
 | `carte/Doran-utility-1.webp` | **Doran** · basaltone — Utility 1, da basaltino | ✅ tua |
 | `carte/Doran-utility-1-cromatico.png` | **Doran** · basaltone — cromatica | · provvisoria |
-| `carte/ciottolo.png` | **Ciottolo** · ciottolo — pietra, base | · provvisoria |
-| `carte/ciottolo-cromatico.png` | **Ciottolo** · ciottolo — cromatica | · provvisoria |
-| `carte/Ciottolo-aggro-1.png` | **Macigno** · macigno — Aggro 1, da ciottolo | · provvisoria |
-| `carte/Ciottolo-aggro-1-cromatico.png` | **Macigno** · macigno — cromatica | · provvisoria |
-| `carte/ciottolo-aggro-2.png` | ciottolo-aggro-2 — Aggro 2, da ciottolo | · provvisoria |
-| `carte/ciottolo-aggro-2-cromatico.png` | ciottolo-aggro-2 — cromatica | · provvisoria |
-| `carte/ciottolo-control-1.png` | ciottolo-control-1 — Control 1, da ciottolo | · provvisoria |
-| `carte/ciottolo-control-1-cromatico.png` | ciottolo-control-1 — cromatica | · provvisoria |
-| `carte/ciottolo-control-2.png` | ciottolo-control-2 — Control 2, da ciottolo | · provvisoria |
-| `carte/ciottolo-control-2-cromatico.png` | ciottolo-control-2 — cromatica | · provvisoria |
-| `carte/ciottolo-utility-1.png` | ciottolo-utility-1 — Utility 1, da ciottolo | · provvisoria |
-| `carte/ciottolo-utility-1-cromatico.png` | ciottolo-utility-1 — cromatica | · provvisoria |
-| `carte/ciottolo-utility-2.png` | ciottolo-utility-2 — Utility 2, da ciottolo | · provvisoria |
-| `carte/ciottolo-utility-2-cromatico.png` | ciottolo-utility-2 — cromatica | · provvisoria |
+| `carte/Rokan.webp` | **Rokan** · ciottolo — pietra, base | ✅ tua |
+| `carte/Rokan-cromatico.png` | **Rokan** · ciottolo — cromatica | · provvisoria |
+| `carte/Rokan-aggro-1.webp` | **Rokan** · macigno — Aggro 1, da ciottolo | ✅ tua |
+| `carte/Rokan-aggro-1-cromatico.png` | **Rokan** · macigno — cromatica | · provvisoria |
+| `carte/Rokan-aggro-2.png` | **Rokan** · ciottolo-aggro-2 — Aggro 2, da ciottolo | · provvisoria |
+| `carte/Rokan-aggro-2-cromatico.png` | **Rokan** · ciottolo-aggro-2 — cromatica | · provvisoria |
+| `carte/Rokan-control-1.webp` | **Rokan** · ciottolo-control-1 — Control 1, da ciottolo | ✅ tua |
+| `carte/Rokan-control-1-cromatico.png` | **Rokan** · ciottolo-control-1 — cromatica | · provvisoria |
+| `carte/Rokan-control-2.png` | **Rokan** · ciottolo-control-2 — Control 2, da ciottolo | · provvisoria |
+| `carte/Rokan-control-2-cromatico.png` | **Rokan** · ciottolo-control-2 — cromatica | · provvisoria |
+| `carte/Rokan-utility-1.webp` | **Rokan** · ciottolo-utility-1 — Utility 1, da ciottolo | ✅ tua |
+| `carte/Rokan-utility-1-cromatico.png` | **Rokan** · ciottolo-utility-1 — cromatica | · provvisoria |
+| `carte/Rokan-utility-2.png` | **Rokan** · ciottolo-utility-2 — Utility 2, da ciottolo | · provvisoria |
+| `carte/Rokan-utility-2-cromatico.png` | **Rokan** · ciottolo-utility-2 — cromatica | · provvisoria |
 | `carte/Rael.webp` | **Rael** · scattino — tuono, base | ✅ tua |
 | `carte/Rael-cromatico.png` | **Rael** · scattino — cromatica | · provvisoria |
 | `carte/Rael-aggro-1.webp` | **Rael** · saettone — Aggro 1, da scattino | ✅ tua |
@@ -310,10 +303,10 @@ Ogni carta è un'immagine intera disegnata da te: illustrazione, nome, costo, PV
 | `carte/Volkar-control-1-cromatico.png` | **Volkar** · volticchio-control-1 — cromatica | · provvisoria |
 | `carte/Volkar-utility-1.webp` | **Volkar** · anellampo — Utility 1, da volticchio | ✅ tua |
 | `carte/Volkar-utility-1-cromatico.png` | **Volkar** · anellampo — cromatica | · provvisoria |
-| `carte/nembino.png` | **Nembino** · nembino — tuono, base | · provvisoria |
-| `carte/nembino-cromatico.png` | **Nembino** · nembino — cromatica | · provvisoria |
-| `carte/nembino-risveglio.png` | nembino risvegliata — Risveglio, da nembino | · provvisoria |
-| `carte/nembino-risveglio-cromatico.png` | nembino risvegliata — cromatica | · provvisoria |
+| `carte/Varkyn.png` | **Varkyn** · nembino — tuono, base | · provvisoria |
+| `carte/Varkyn-cromatico.png` | **Varkyn** · nembino — cromatica | · provvisoria |
+| `carte/Varkyn-risveglio.png` | **Varkyn** · nembino risvegliata — Risveglio, da nembino | · provvisoria |
+| `carte/Varkyn-risveglio-cromatico.png` | **Varkyn** · nembino risvegliata — cromatica | · provvisoria |
 | `carte/Azyr.webp` | **Azyr** · ondina — marea, base | ✅ tua |
 | `carte/Azyr-cromatico.png` | **Azyr** · ondina — cromatica | · provvisoria |
 | `carte/Azyr-aggro-1.webp` | **Azyr** · ondalta — Aggro 1, da ondina | ✅ tua |
@@ -370,8 +363,8 @@ Ogni carta è un'immagine intera disegnata da te: illustrazione, nome, costo, PV
 | `carte/Nyxara-cromatico.png` | **Nyxara** · vorago — cromatica | · provvisoria |
 | `carte/King Morris.webp` | **King Morris** · fornace — brace, leggendaria | ✅ tua |
 | `carte/King Morris-cromatico.png` | **King Morris** · fornace — cromatica | · provvisoria |
-| `carte/tempestra.png` | **Tempestra** · tempestra — tuono, leggendaria | · provvisoria |
-| `carte/tempestra-cromatico.png` | **Tempestra** · tempestra — cromatica | · provvisoria |
+| `carte/Auren.webp` | **Auren** · tempestra — tuono, leggendaria | ✅ tua |
+| `carte/Auren-cromatico.png` | **Auren** · tempestra — cromatica | · provvisoria |
 | `carte/taccuino.webp` | taccuino — aiuto | ✅ tua |
 | `carte/bussola.webp` | bussola — aiuto | ✅ tua |
 | `carte/fischietto.webp` | fischietto — aiuto | ✅ tua |

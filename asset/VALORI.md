@@ -23,7 +23,7 @@ il nome, il danno e l'effetto. Le carte disegnate prima, col mana dell'attacco, 
 Quando un numero cambia perché lo si tara, qui la carta prende il giorno e l'ora del cambio, e
 se una sua immagine è stata salvata prima finisce nell'elenco «Da ridisegnare» qui sotto.
 
-Carte con un'immagine: **37** su 41. Forme evolute con un'immagine: **48** su 54. Forme risvegliate con un'immagine: **5** su 6.
+Carte con un'immagine: **39** su 41. Forme evolute con un'immagine: **51** su 54. Forme risvegliate con un'immagine: **5** su 6.
 
 ## Da ridisegnare: 0
 
@@ -470,7 +470,7 @@ Debolezza: Germoglio (×2) · Resistenza: nessuna
 <!-- valori basaltone c9295a95 2026-12-08T13:29:57.416Z -->
 <sub>valori cambiati il 2026-12-08 alle 14:29</sub>
 
-### `ciottolo` — senza immagine
+### `ciottolo`
 
 Base · Pietra · comune · costo **1** · PV **50** · ritirata 1
 
@@ -483,7 +483,7 @@ Debolezza: Germoglio (×2) · Resistenza: nessuna
 <!-- valori ciottolo 237d9c53 2026-12-08T00:25:43.005Z -->
 <sub>valori cambiati il 2026-12-08 alle 01:25</sub>
 
-#### `macigno` — senza immagine
+#### `macigno`
 
 Forma evoluta · Pietra · **Aggro, fase 1** · PV **80** · ritirata 1
 
@@ -509,7 +509,7 @@ Debolezza: Germoglio (×2) · Resistenza: nessuna
 <!-- valori ciottolo-aggro-2 9d0862da 2026-12-08T18:08:01.018Z -->
 <sub>valori cambiati il 2026-12-08 alle 19:08</sub>
 
-#### `ciottolo-control-1` — senza immagine
+#### `ciottolo-control-1`
 
 Forma evoluta · Pietra · **Control, fase 1** · PV **130** · ritirata 1
 
@@ -535,7 +535,7 @@ Debolezza: Germoglio (×2) · Resistenza: Tuono (−20)
 <!-- valori ciottolo-control-2 0c36ec6c 2026-12-08T00:25:43.005Z -->
 <sub>valori cambiati il 2026-12-08 alle 01:25</sub>
 
-#### `ciottolo-utility-1` — senza immagine
+#### `ciottolo-utility-1`
 
 Forma evoluta · Pietra · **Utility, fase 1** · PV **110** · ritirata 1
 
@@ -734,7 +734,7 @@ Debolezza: Pietra (×2) · Resistenza: nessuna
 <!-- valori nembino-risveglio bfef4f3e mai -->
 <sub>valori di partenza</sub>
 
-### `tempestra` — senza immagine
+### `tempestra`
 
 Leggendaria · Tuono · rara · costo **6** · PV **180** · ritirata 1
 
