@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
  */
 import { readFileSync } from "node:fs";
 import { lasciaImmagini, precaricaImmagini, preparaForme } from "../src/asset/risorse.ts";
-import { DURATE, annuncio, bagliore, durata, entra, gira, pop, ricordaPosizioni, scossa, slancio, svanisci } from "../src/schermi/duello-effetti.ts";
+import { DURATE, annuncio, bagliore, cartaInMostra, coriandoli, durata, entra, gira, numero, pop, ricordaPosizioni, scintille, scossa, slancio, striscione, svanisci, vola } from "../src/schermi/duello-effetti.ts";
 import { GRADI_TELEFONO, INCLINAZIONE_MASSIMA, RIPOSO_MS, assiDelloSchermo, avvicina, inclinazione, puntoDalTelefono } from "../src/schermi/inclina.ts";
 
 const leggi = (percorso: string) => readFileSync(new URL(percorso, import.meta.url), "utf8");
@@ -130,6 +130,165 @@ describe("gli effetti del duello, uno per uno", () => {
       vi.unstubAllGlobals();
       expect(chiamate).toEqual([{ chi: "annuncio", proprieta: ridotto ? ["opacity"] : ["opacity", "transform"], durata: 2600 }]);
     }
+  });
+});
+
+/**
+ * Il giro quasi finale (12/12/2026): le animazioni vanno a scatti, e intorno ai colpi ci sono dei
+ * pezzi in più (il lampo, i frantumi, le scintille, i coriandoli). Qui gli elementi finti tengono
+ * anche i fotogrammi interi e ciò che viene appeso allo strato.
+ */
+describe("il pixel art più ricco: tutto a scatti", () => {
+  interface Mossa {
+    chi: string;
+    fotogrammi: Keyframe[];
+    opzioni: KeyframeAnimationOptions;
+  }
+  interface Pezzo {
+    chi: string;
+    figli: Pezzo[];
+    className: string;
+    innerHTML: string;
+    textContent: string;
+    aggiunto: string;
+    style: Record<string, unknown>;
+    append(f: Pezzo): void;
+    remove(): void;
+    querySelector(): { textContent: string };
+    insertAdjacentHTML(dove: string, html: string): void;
+    getBoundingClientRect(): { left: number; top: number; width: number; height: number };
+    animate(fotogrammi: Keyframe[], opzioni: KeyframeAnimationOptions): { finished: Promise<void>; cancel(): void };
+  }
+  let mosse: Mossa[] = [];
+  const pezzo = (chi: string): Pezzo => {
+    const figli: Pezzo[] = [];
+    const el: Pezzo = {
+      chi,
+      figli,
+      className: "",
+      innerHTML: "",
+      textContent: "",
+      aggiunto: "",
+      style: { removeProperty() {}, setProperty() {}, transformOrigin: "" },
+      append(f: Pezzo) {
+        figli.push(f);
+      },
+      remove() {},
+      querySelector: () => ({ textContent: "" }),
+      insertAdjacentHTML(_dove: string, html: string) {
+        el.aggiunto += html;
+      },
+      getBoundingClientRect: () => ({ left: 10, top: 20, width: 100, height: 140 }),
+      animate(fotogrammi: Keyframe[], opzioni: KeyframeAnimationOptions) {
+        mosse.push({ chi: el.className.trim() || chi, fotogrammi, opzioni });
+        return { finished: Promise.resolve(), cancel() {} };
+      },
+    };
+    return el;
+  };
+  const come = <T>(x: unknown) => x as T;
+  const scena = (ridotto: boolean) => {
+    mosse = [];
+    vi.stubGlobal("matchMedia", () => ({ matches: ridotto }));
+    vi.stubGlobal("document", { createElement: () => pezzo("nuovo") });
+    vi.stubGlobal("getComputedStyle", () => ({ getPropertyValue: () => " #d94a2b" }));
+  };
+  afterEach(() => vi.unstubAllGlobals());
+
+  /** A scatti = `steps()` su tutta l'animazione, oppure ogni fotogramma (tranne l'ultimo) tiene la sua posa. */
+  const aScatti = (m: Mossa): boolean => {
+    if (String(m.opzioni.easing ?? "").startsWith("steps(")) return true;
+    return m.fotogrammi.slice(0, -1).every((f) => f.easing === "step-end" || String(f.easing ?? "").startsWith("steps("));
+  };
+
+  it("nessun movimento scivola più: ogni animazione salta da una posa all'altra", async () => {
+    scena(false);
+    const strato = come<HTMLElement>(pezzo("strato"));
+    const el = come<HTMLElement>(pezzo("creatura"));
+    const r = come<DOMRect>({ left: 0, top: 0, width: 80, height: 112 });
+    await vola(strato, "", r, come<DOMRect>({ left: 300, top: 200, width: 60, height: 84 }), DURATE.pesca);
+    numero(strato, el, "−20", "danno");
+    await slancio(el, 1);
+    scossa(el, false, strato);
+    await entra(el);
+    await gira([el], () => {});
+    bagliore(strato, el);
+    scintille(strato, el);
+    await svanisci(el, strato);
+    pop(el);
+    striscione(strato, "Tocca a te");
+    cartaInMostra(strato, "", 900);
+    annuncio(strato, "Tramonto", "", "", 2600);
+    const spostata = pezzo("scambio");
+    let k = 0;
+    spostata.getBoundingClientRect = () => ({ left: k++ ? 200 : 0, top: 20, width: 100, height: 140 });
+    ricordaPosizioni([come<HTMLElement>(spostata)], () => "x")([come<HTMLElement>(spostata)]);
+    expect(mosse.length).toBeGreaterThan(20);
+    for (const m of mosse) expect(aScatti(m), `${m.chi}: ${JSON.stringify(m.fotogrammi[0])}`).toBe(true);
+  });
+
+  it("il colpo accende un lampo sopra chi è colpito, grande quanto lui; senza strato trema e basta", () => {
+    scena(false);
+    const strato = pezzo("strato");
+    scossa(come<HTMLElement>(pezzo("colpita")), true);
+    expect(strato.figli).toHaveLength(0);
+    scossa(come<HTMLElement>(pezzo("colpita")), true, come<HTMLElement>(strato));
+    expect(strato.figli.map((f) => f.className)).toEqual(["du-lampo"]);
+    expect(strato.figli[0].style).toMatchObject({ left: "10px", top: "20px", width: "100px", height: "140px" });
+    expect(mosse.find((m) => m.chi === "du-lampo")!.fotogrammi.every((f) => Object.keys(f).every((p) => ["opacity", "offset", "easing"].includes(p)))).toBe(true);
+  });
+
+  it("il KO va in pezzi: una griglia di quadretti che copre la creatura, del colore del suo tipo", async () => {
+    scena(false);
+    const strato = pezzo("strato");
+    await svanisci(come<HTMLElement>(pezzo("ko")), come<HTMLElement>(strato));
+    // 100×140: cinque colonne e sette righe.
+    expect(strato.figli).toHaveLength(35);
+    expect(strato.figli.every((f) => f.className === "du-frantume")).toBe(true);
+    expect(strato.figli[0].style).toMatchObject({ left: "10px", top: "20px", width: "20px", height: "20px", background: "#d94a2b" });
+    for (const m of mosse.filter((x) => x.chi === "du-frantume")) {
+      for (const f of m.fotogrammi) for (const p of Object.keys(f)) expect(["transform", "opacity", "offset", "easing"]).toContain(p);
+    }
+  });
+
+  it("l'evoluzione sprizza otto scintille dai bordi (quelle del Risveglio hanno la loro classe)", () => {
+    scena(false);
+    const strato = pezzo("strato");
+    scintille(come<HTMLElement>(strato), come<HTMLElement>(pezzo("creatura")), "risveglio");
+    expect(strato.figli.map((f) => f.className)).toEqual(Array(8).fill("du-scintilla risveglio"));
+  });
+
+  it("la fascia del turno attraversa il tavolo: la tua da sinistra, quella dell'avversario da destra", () => {
+    scena(false);
+    const strato = come<HTMLElement>(pezzo("strato"));
+    striscione(strato, "Tocca a te", "", 1100, 1);
+    striscione(strato, "Tocca a Rocco", "suo", 1100, -1);
+    const [tua, sua] = mosse.map((m) => m.fotogrammi.map((f) => f.transform));
+    expect(tua).toEqual(["translate(-100%, -50%)", "translate(0%, -50%)", "translate(0%, -50%)", "translate(100%, -50%)"]);
+    expect(sua).toEqual(["translate(100%, -50%)", "translate(0%, -50%)", "translate(0%, -50%)", "translate(-100%, -50%)"]);
+  });
+
+  it("i coriandoli della vittoria: quanti chiesti, sempre uguali, e nessuno con «riduci movimento»", () => {
+    scena(false);
+    const [una, due] = [pezzo("velo"), pezzo("velo")];
+    coriandoli(come<HTMLElement>(una));
+    coriandoli(come<HTMLElement>(due));
+    expect(una.aggiunto.match(/class="du-coriandolo/g)).toHaveLength(44);
+    expect(una.aggiunto).toBe(due.aggiunto);
+    scena(true);
+    const ferma = pezzo("velo");
+    coriandoli(come<HTMLElement>(ferma));
+    expect(ferma.aggiunto).toBe("");
+  });
+
+  it("con «riduci movimento» lampo, frantumi e scintille non ci sono: resta la dissolvenza", async () => {
+    scena(true);
+    const strato = pezzo("strato");
+    scossa(come<HTMLElement>(pezzo("colpita")), true, come<HTMLElement>(strato));
+    scintille(come<HTMLElement>(strato), come<HTMLElement>(pezzo("creatura")));
+    await svanisci(come<HTMLElement>(pezzo("ko")), come<HTMLElement>(strato));
+    expect(strato.figli).toHaveLength(0);
+    expect(mosse.map((m) => m.chi)).toEqual(["ko"]);
   });
 });
 

@@ -26,6 +26,7 @@ import {
   type StatoDuello,
   type Voce,
 } from "../duello/regole.ts";
+import { coloreDi } from "../grafica/icone.ts";
 import { htmlRitrattoPersonaggio } from "../grafica/ritratto-personaggio.ts";
 import { esc, vai, type Dopo, type Schermata } from "./app.ts";
 import { aspettoDelLato, htmlBusta, htmlCarta, htmlDorso, htmlSegniScalata, htmlSigillo, htmlSigilloArgento, urlCarta, type SegniCarta } from "./carta-vista.ts";
@@ -44,7 +45,7 @@ import {
 } from "./duello-campo.ts";
 import { FogliDuello, type Modo, type ScalataNelDuello } from "./duello-fogli.ts";
 import { Trascinamento, type Meta, type Presa } from "./duello-trascina.ts";
-import { DURATE, annuncio, bagliore, cartaInMostra, entra, gira, moneta, numero, pop, scossa, slancio, striscione, svanisci, vola } from "./duello-effetti.ts";
+import { DURATE, annuncio, bagliore, cartaInMostra, coriandoli, entra, gira, moneta, numero, pop, scintille, scossa, slancio, striscione, svanisci, vola } from "./duello-effetti.ts";
 import {
   PANCHINA_PIENA,
   doveSta,
@@ -77,6 +78,7 @@ import {
   scrittaEvento,
   scrittaTramonto,
   suonoDi,
+  tipoArena,
   type AbilitaNelColpo,
   type BrancoNelColpo,
   type Mossa,
@@ -285,6 +287,10 @@ class SchermoDuello {
     const giro = traversata ? ` · ${esc(NOME_TRAVERSATA)}` : "";
     const intestazione = `<span class="du-ritratto">${htmlRitrattoPersonaggio(spriteDi(id), "du-ritratto-img")}</span><span class="du-chi"><b>${esc(this.a.nome)}</b><small>${esc(this.a.titolo)}${giro}</small></span>`;
     this.t = creaTavolo(sezione, intestazione);
+    // Il colore dell'arena (duello.css): la palestra o la regione dello sfidante. Nella Scalata lo
+    // sfidante non ha un luogo suo, e resta il viola della notte.
+    const arena = run ? null : tipoArena(this.a);
+    if (arena) this.t.radice.style.setProperty("--arena", coloreDi(arena));
     this.fogli = new FogliDuello({
       t: this.t,
       stato: () => this.s,
@@ -475,6 +481,7 @@ class SchermoDuello {
         <h2>${titolo}</h2><p>${esc(this.s.motivo ?? "")}</p>${righe}
         <button type="button" class="bottone primario du-continua">Continua</button></div>`;
     this.t.sopra.append(box);
+    if (e.esito === "vinto") coriandoli(box.querySelector<HTMLElement>(".du-velo")!);
     const pulsante = box.querySelector<HTMLButtonElement>(".du-continua")!;
     this.fuoco?.classList.remove("fuoco");
     pulsante.focus({ preventScroll: true });
@@ -547,6 +554,7 @@ class SchermoDuello {
     const box = document.createElement("div");
     box.className = "du-intro";
     box.innerHTML = `
+      <i class="du-intro-lampo" aria-hidden="true"></i>
       <div class="du-vs">
         <div class="du-vs-lato du-vs-tu">${htmlRitrattoPersonaggio("giocatore", "du-vs-ritratto")}<b>${esc(this.s.giocatori[0].nome)}</b></div>
         <div class="du-vs-x" aria-hidden="true">VS</div>
@@ -572,7 +580,7 @@ class SchermoDuello {
     this.saltato = false;
     if (lancio?.v === "moneta" && !this.resa) {
       suona("moneta");
-      await moneta(box.querySelector<HTMLElement>(".du-intro-moneta")!, lancio.testa, 1300 * R, "du-moneta-intro");
+      await moneta(box.querySelector<HTMLElement>(".du-intro-moneta")!, lancio.testa, 1300 * R);
       testo.textContent = lancio.testo;
       this.registra(lancio);
       this.saltato = false;
@@ -917,6 +925,8 @@ class SchermoDuello {
         <p class="du-esito-conchiglie">+${htmlConchiglie(e.conchiglie)}</p>${sfida}
         <button type="button" class="bottone primario du-continua">Continua</button></div>`;
     this.t.sopra.append(box);
+    // La vittoria si festeggia: i coriandoli cadono dentro il velo, sotto il riquadro.
+    if (esito === "vinto") coriandoli(box.querySelector<HTMLElement>(".du-velo")!);
     const pulsante = box.querySelector<HTMLButtonElement>(".du-continua")!;
     // La cornice esce di scena col tavolo: con la tastiera accesa restava d'oro sulla carta dietro
     // l'esito, e i contorni erano due (ricontrollo di 60eb536, F4). Basta togliere la classe: la
@@ -1024,7 +1034,7 @@ class SchermoDuello {
       }
       case "turno":
         applica();
-        striscione(t.strato, lato === 0 ? "Tocca a te" : `Tocca a ${this.a.nome}`, lato === 0 ? "mio" : "suo", Math.max(700, durata));
+        striscione(t.strato, lato === 0 ? "Tocca a te" : `Tocca a ${this.a.nome}`, lato === 0 ? "mio" : "suo", Math.max(700, durata), lato === 0 ? 1 : -1);
         break;
       case "pesca": {
         if (lato === null) break;
@@ -1072,6 +1082,8 @@ class SchermoDuello {
         }
         applica();
         bagliore(t.strato, elementoCreatura(t, lato, v.posto));
+        // Le scintille solo per chi cresce (una regressione non si festeggia); ambra per il Risveglio.
+        if (v.v === "evolve") scintille(t.strato, elementoCreatura(t, lato, v.posto), abilitaDellaVoce(v) ? "risveglio" : "");
         if (lato === 1 && v.v === "regressione") cartaInMostra(t.strato, htmlCarta(v.carta, { aspetto: aspettoDelLato(lato), ritirata: costoRitirata(this.vista, lato) }), Math.max(900, durata * 0.95));
         // Il Risveglio porta in campo un'abilità: il suo nome sale dalla creatura appena cambiata.
         const nuova = abilitaDellaVoce(v);
@@ -1119,7 +1131,7 @@ class SchermoDuello {
         const el = elementoCreatura(t, lato, v.posto);
         if (el) {
           numero(t.strato, el, `−${v.quanto}`, `danno ${v.effetto ?? ""}`);
-          scossa(el, v.effetto === "debolezza");
+          scossa(el, v.effetto === "debolezza", t.strato);
           if (v.effetto) setTimeout(() => numero(t.strato, el, v.effetto === "debolezza" ? "Punto debole!" : "Resiste", "nota-effetto"), 220);
         }
         if (branco) this.annunciaBranco(branco);
@@ -1148,7 +1160,7 @@ class SchermoDuello {
         const el = elementoCreatura(t, lato, v.posto);
         if (el) {
           numero(t.strato, el, "KO!", "ko");
-          await svanisci(el);
+          await svanisci(el, t.strato);
         }
         applica();
         break;
@@ -1368,7 +1380,7 @@ class SchermoDuello {
     let principale: string;
     if (m === "preparazione") principale = b("pronto", "Pronto!", "primario", this.prep.attiva === null);
     else if (m === "scelta") principale = b("fine-turno", "Fine turno", "primario");
-    else if (m === "riproduzione" || m === "intro") principale = b("avanti", "Avanti ▸▸", "du-avanti-bottone");
+    else if (m === "riproduzione" || m === "intro") principale = b("avanti", "Avanti ▸▸");
     else principale = b("fine-turno", "Fine turno", "primario", true);
     // Nella Scalata i ninnoli restano a portata di dito: il loro numero, e un tocco li elenca.
     const n = this.run ? (runDelPosto(partita(), this.run.posto)?.ninnoli.length ?? 0) : 0;
