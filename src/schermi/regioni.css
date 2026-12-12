@@ -20,6 +20,8 @@
   font-size: 0.85rem;
   color: var(--mm-testo-2);
   line-height: 1.45;
+  /* Sta sul cielo, senza riquadro: il contorno scuro lo tiene leggibile sopra le stelle. */
+  text-shadow: var(--mm-nome-bordo);
 }
 
 .reg-riquadri {
@@ -35,27 +37,54 @@
   text-align: left;
   min-height: 170px;
   padding: 14px 16px;
-  /* Le etichette delle isole: filo viola, angoli vivi, ombra piena. Il fondo è il riquadro di
-     Mamono con sotto il chiarore dei due tipi della regione. */
+  /* Il riquadro del gioco (gioco.css): bordo in rilievo, filo scuro dentro e fuori, borchie agli
+     angoli, fondo a due gradini col retino. Il chiarore dei due tipi della regione non è più una
+     sfumatura morbida (non è pixel art): è la striscia a gradini di `::before`, qui sotto. */
+  position: relative;
+  isolation: isolate;
   border: var(--bordo) solid var(--mm-filo);
+  border-color: var(--mm-filo-luce) var(--mm-filo-ombra) var(--mm-filo-ombra) var(--mm-filo-luce);
   border-radius: 0;
   color: var(--mm-testo);
   background:
-    radial-gradient(ellipse 70% 60% at 15% 100%, color-mix(in srgb, var(--t1) 45%, transparent), transparent 70%),
-    radial-gradient(ellipse 70% 60% at 90% 90%, color-mix(in srgb, var(--t2) 40%, transparent), transparent 70%),
-    linear-gradient(var(--mm-alto), var(--mm-notte));
-  box-shadow: 6px 6px 0 var(--mm-ombra);
+    var(--mm-angolo-as) left 5px top 5px / 12px 12px no-repeat,
+    var(--mm-angolo-ad) right 5px top 5px / 12px 12px no-repeat,
+    var(--mm-retino),
+    linear-gradient(180deg, #2a1f58 0 2px, var(--mm-alto) 2px 55%, var(--mm-notte) 55%);
+  box-shadow:
+    inset 0 0 0 2px var(--mm-nero),
+    0 0 0 2px var(--mm-nero),
+    7px 7px 0 var(--mm-ombra);
   transition: transform 0.08s;
+}
+/* Il chiarore dei tipi: quattro colonne dal primo al secondo tipo, che salgono dal fondo in
+   quattro gradini sempre più tenui. Sta 2 px dentro, per non coprire il filo scuro interno. */
+.reg-riquadro::before {
+  content: "";
+  position: absolute;
+  inset: auto 2px 2px 2px;
+  height: 56px;
+  z-index: -1;
+  background: linear-gradient(
+    90deg,
+    var(--t1) 0 25%,
+    color-mix(in srgb, var(--t1) 66%, var(--t2)) 25% 50%,
+    color-mix(in srgb, var(--t1) 33%, var(--t2)) 50% 75%,
+    var(--t2) 75%
+  );
+  -webkit-mask-image: linear-gradient(0deg, rgba(0, 0, 0, 0.55) 0 8px, rgba(0, 0, 0, 0.34) 8px 20px, rgba(0, 0, 0, 0.18) 20px 36px, rgba(0, 0, 0, 0.08) 36px);
+  mask-image: linear-gradient(0deg, rgba(0, 0, 0, 0.55) 0 8px, rgba(0, 0, 0, 0.34) 8px 20px, rgba(0, 0, 0, 0.18) 20px 36px, rgba(0, 0, 0, 0.08) 36px);
+  pointer-events: none;
 }
 /* Il bordo rosa dice dov'è il cursore, come sulle etichette delle isole. Al passaggio del mouse solo
    dove c'è davvero un mouse: su un telefono l'«hover» resta attaccato all'ultimo tocco, e si
    vedevano due riquadri scelti insieme. */
 .reg-riquadro.scelta {
-  border-color: var(--mm-rosa);
+  border-color: var(--mm-rosa-chiaro) var(--mm-rosa-ombra) var(--mm-rosa-ombra) var(--mm-rosa-chiaro);
 }
 @media (hover: hover) {
   .reg-riquadro:hover {
-    border-color: var(--mm-rosa);
+    border-color: var(--mm-rosa-chiaro) var(--mm-rosa-ombra) var(--mm-rosa-ombra) var(--mm-rosa-chiaro);
   }
 }
 .reg-riquadro:focus-visible {
@@ -64,7 +93,10 @@
 }
 .reg-riquadro:active {
   transform: translate(3px, 3px);
-  box-shadow: 3px 3px 0 var(--mm-ombra);
+  box-shadow:
+    inset 0 0 0 2px var(--mm-nero),
+    0 0 0 2px var(--mm-nero),
+    4px 4px 0 var(--mm-ombra);
 }
 .reg-riquadro--chiuso {
   filter: saturate(0.35) brightness(0.75);
@@ -76,6 +108,16 @@
   font-weight: 400;
   color: var(--mm-nome);
   letter-spacing: 0.02em;
+  text-shadow: 2px 2px 0 var(--mm-nero);
+}
+.reg-riquadro-nome .icona-menu {
+  margin-right: 8px;
+}
+.reg-chiusa .icona-menu {
+  width: 12px;
+  height: 12px;
+  vertical-align: -1px;
+  margin-right: 2px;
 }
 .reg-riquadro-desc {
   font-size: 0.8rem;

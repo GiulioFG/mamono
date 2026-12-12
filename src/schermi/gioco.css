@@ -227,6 +227,16 @@ body {
   height: 100%;
 }
 
+/* Le righe di presentazione in cima agli schermi stanno sul cielo, senza un riquadro sotto: il
+   contorno scuro le tiene leggibili anche quando ci passa dietro una stella. */
+.sfi-intro,
+.bot-intro,
+.obi-intro,
+.sc-intro,
+.scelta-intro {
+  text-shadow: var(--mm-nome-bordo);
+}
+
 .schermo {
   flex: 1;
   display: flex;

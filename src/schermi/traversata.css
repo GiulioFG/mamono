@@ -17,7 +17,7 @@
  * che arriva con la stessa forza, lo coprirebbe a seconda dell'ordine dei fogli.
  */
 .reg-riquadro.reg-riquadro--traversata {
-  border-color: #8d99a8;
+  border-color: #c9d3e6 #7d879c #7d879c #c9d3e6;
 }
 /* Il nome è giallo come tutti i nomi (gioco.css, --mm-nome): l'argento della traversata lo dice
    già la cornice del riquadro. */
@@ -25,11 +25,11 @@
   color: var(--mm-nome);
 }
 .reg-riquadro.reg-riquadro--traversata.scelta {
-  border-color: var(--mm-rosa);
+  border-color: var(--mm-rosa-chiaro) var(--mm-rosa-ombra) var(--mm-rosa-ombra) var(--mm-rosa-chiaro);
 }
 @media (hover: hover) {
   .reg-riquadro.reg-riquadro--traversata:hover {
-    border-color: var(--mm-rosa);
+    border-color: var(--mm-rosa-chiaro) var(--mm-rosa-ombra) var(--mm-rosa-ombra) var(--mm-rosa-chiaro);
   }
 }
 
