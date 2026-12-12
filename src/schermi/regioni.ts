@@ -381,12 +381,14 @@ const schermataRegione: Schermata = (sezione, dati: DatiRegione | undefined) => 
   const buste = p.busteDaAprire.length;
   const badge = (n: number) => (n ? `<span class="isole-badge">${n}</span>` : "");
   // Il nome dello schermo è anche il nome della sua icona (`grafica/icone-menu.ts`).
-  const VOCI: Array<[IconaMenu, string, string]> = [
+  // Schermo (e icona), nome detto per intero nella riga in basso, distintivo, e la scritta sul
+  // tasto quando il nome intero non ci sta: con sette voci «Sfide del giorno» mandava a capo l'ultima.
+  const VOCI: Array<[IconaMenu, string, string, string?]> = [
     ["mazzi", "Mazzi", ""],
     ["album", "Album", ""],
     ["dorsi", "Dorsi", ""],
     ["bottega", "Bottega", badge(buste)],
-    ["sfide", "Sfide del giorno", badge(sfideAperte)],
+    ["sfide", "Sfide del giorno", badge(sfideAperte), "Sfide"],
     ["obiettivi", "Obiettivi", badge(premi)],
     ["opzioni", "Opzioni", ""],
   ];
@@ -428,7 +430,8 @@ const schermataRegione: Schermata = (sezione, dati: DatiRegione | undefined) => 
         <div class="isole-testa">
           <button type="button" class="isole-indietro" aria-label="Indietro (B)" data-nome="Indietro" data-cosa="torna"><span>◀ ${esc(r.nome)}</span>${giro.seconda ? `<small>${esc(NOME_TRAVERSATA)}</small>` : ""}</button>
           <nav class="isole-barra" aria-label="Menu">${VOCI.map(
-            ([schermo, testo, extra]) => `<button type="button" class="isole-voce" data-schermo="${schermo}" data-nome="${testo}" data-cosa="apri">${htmlIconaMenu(schermo)}${testo}${extra}</button>`,
+            ([schermo, testo, extra, corto]) =>
+              `<button type="button" class="isole-voce" data-schermo="${schermo}" data-nome="${testo}" data-cosa="apri"${corto ? ` aria-label="${testo}"` : ""}>${htmlIconaMenu(schermo)}${corto ?? testo}${extra}</button>`,
           ).join("")}</nav>
         </div>
         ${tutte.map((chi) => `<div class="isole-area" data-scheda="${chi}" aria-hidden="true"></div>`).join("")}

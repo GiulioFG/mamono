@@ -233,8 +233,8 @@
   width: max-content;
   /* Dal 12/12/2026 la barra sta a destra e non più al centro: con le icone i sei tasti sono più
      larghi, e centrati finivano sopra il tasto del ritorno (che sta a sinistra, largo quanto il
-     nome dell'arcipelago). I 250 px sono il posto lasciato a lui. */
-  max-width: calc(100% - 250px);
+     nome dell'arcipelago). I 230 px sono il posto lasciato a lui. */
+  max-width: calc(100% - 230px);
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
