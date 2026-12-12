@@ -170,14 +170,14 @@ ridisegnarci sopra.
 - Un'immagine gratuita non rende gratuito il **personaggio** che raffigura: niente creature,
   personaggi o loghi di altri giochi, anche se il disegno lo è.
 
-## A che punto sei: 95 su 252
+## A che punto sei: 101 su 252
 
 | Cartella | Sostituiti |
 |---|---|
-| Carte (`carte/`) | 95 / 182 |
+| Carte (`carte/`) | 100 / 182 |
 | Ritratti (`ritratti/`) | 0 / 23 |
 | Mappe delle regioni (`regioni/`) | 0 / 4 |
-| Interfaccia (`interfaccia/`) | 0 / 13 |
+| Interfaccia (`interfaccia/`) | 1 / 13 |
 | Effetti sonori (`suoni/`) | 0 / 20 |
 | Musica (`musica/`) | 0 / 9 |
 | Carattere (`font/`) | 0 / 1 |
@@ -271,15 +271,15 @@ Ogni carta è un'immagine intera disegnata da te: illustrazione, nome, costo, PV
 | `carte/Rokan-cromatico.png` | **Rokan** · ciottolo — cromatica | · provvisoria |
 | `carte/Rokan-aggro-1.webp` | **Rokan** · macigno — Aggro 1, da ciottolo | ✅ tua |
 | `carte/Rokan-aggro-1-cromatico.png` | **Rokan** · macigno — cromatica | · provvisoria |
-| `carte/Rokan-aggro-2.png` | **Rokan** · ciottolo-aggro-2 — Aggro 2, da ciottolo | · provvisoria |
+| `carte/Rokan-aggro-2.webp` | **Rokan** · ciottolo-aggro-2 — Aggro 2, da ciottolo | ✅ tua |
 | `carte/Rokan-aggro-2-cromatico.png` | **Rokan** · ciottolo-aggro-2 — cromatica | · provvisoria |
 | `carte/Rokan-control-1.webp` | **Rokan** · ciottolo-control-1 — Control 1, da ciottolo | ✅ tua |
 | `carte/Rokan-control-1-cromatico.png` | **Rokan** · ciottolo-control-1 — cromatica | · provvisoria |
-| `carte/Rokan-control-2.png` | **Rokan** · ciottolo-control-2 — Control 2, da ciottolo | · provvisoria |
+| `carte/Rokan-control-2.webp` | **Rokan** · ciottolo-control-2 — Control 2, da ciottolo | ✅ tua |
 | `carte/Rokan-control-2-cromatico.png` | **Rokan** · ciottolo-control-2 — cromatica | · provvisoria |
 | `carte/Rokan-utility-1.webp` | **Rokan** · ciottolo-utility-1 — Utility 1, da ciottolo | ✅ tua |
 | `carte/Rokan-utility-1-cromatico.png` | **Rokan** · ciottolo-utility-1 — cromatica | · provvisoria |
-| `carte/Rokan-utility-2.png` | **Rokan** · ciottolo-utility-2 — Utility 2, da ciottolo | · provvisoria |
+| `carte/Rokan-utility-2.webp` | **Rokan** · ciottolo-utility-2 — Utility 2, da ciottolo | ✅ tua |
 | `carte/Rokan-utility-2-cromatico.png` | **Rokan** · ciottolo-utility-2 — cromatica | · provvisoria |
 | `carte/Rael.webp` | **Rael** · scattino — tuono, base | ✅ tua |
 | `carte/Rael-cromatico.png` | **Rael** · scattino — cromatica | · provvisoria |
@@ -303,9 +303,9 @@ Ogni carta è un'immagine intera disegnata da te: illustrazione, nome, costo, PV
 | `carte/Volkar-control-1-cromatico.png` | **Volkar** · volticchio-control-1 — cromatica | · provvisoria |
 | `carte/Volkar-utility-1.webp` | **Volkar** · anellampo — Utility 1, da volticchio | ✅ tua |
 | `carte/Volkar-utility-1-cromatico.png` | **Volkar** · anellampo — cromatica | · provvisoria |
-| `carte/Varkyn.png` | **Varkyn** · nembino — tuono, base | · provvisoria |
+| `carte/Varkyn.webp` | **Varkyn** · nembino — tuono, base | ✅ tua |
 | `carte/Varkyn-cromatico.png` | **Varkyn** · nembino — cromatica | · provvisoria |
-| `carte/Varkyn-risveglio.png` | **Varkyn** · nembino risvegliata — Risveglio, da nembino | · provvisoria |
+| `carte/Varkyn-risveglio.webp` | **Varkyn** · nembino risvegliata — Risveglio, da nembino | ✅ tua |
 | `carte/Varkyn-risveglio-cromatico.png` | **Varkyn** · nembino risvegliata — cromatica | · provvisoria |
 | `carte/Azyr.webp` | **Azyr** · ondina — marea, base | ✅ tua |
 | `carte/Azyr-cromatico.png` | **Azyr** · ondina — cromatica | · provvisoria |
@@ -448,7 +448,7 @@ Logo, retro delle carte, buste, sigilli, sfondi.
 | `interfaccia/titolo.png` | Logo del titolo | 480×160 (logo, sfondo trasparente) | · dal codice |
 | `interfaccia/sfondo-titolo.png` | Sfondo della schermata iniziale | 1280×720 o più | · dal codice |
 | `interfaccia/sfondo-duello.png` | Sfondo del tavolo da duello | 1280×720 o più | · dal codice |
-| `interfaccia/dorso.png` | Retro delle carte | 250×350 (5:7) | · dal codice |
+| `interfaccia/dorso.webp` | Retro delle carte | 250×350 (5:7) | ✅ tua |
 | `interfaccia/busta-sorgente.png` | Busta Sorgente | 250×350 (5:7) | · dal codice |
 | `interfaccia/busta-abisso.png` | Busta Abisso | 250×350 (5:7) | · dal codice |
 | `interfaccia/busta-corona.png` | Busta Corona | 250×350 (5:7) | · dal codice |

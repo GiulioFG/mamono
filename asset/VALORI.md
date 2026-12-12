@@ -23,7 +23,7 @@ il nome, il danno e l'effetto. Le carte disegnate prima, col mana dell'attacco, 
 Quando un numero cambia perché lo si tara, qui la carta prende il giorno e l'ora del cambio, e
 se una sua immagine è stata salvata prima finisce nell'elenco «Da ridisegnare» qui sotto.
 
-Carte con un'immagine: **39** su 41. Forme evolute con un'immagine: **51** su 54. Forme risvegliate con un'immagine: **5** su 6.
+Carte con un'immagine: **40** su 41. Forme evolute con un'immagine: **54** su 54. Forme risvegliate con un'immagine: **6** su 6.
 
 ## Da ridisegnare: 0
 
@@ -496,7 +496,7 @@ Debolezza: Germoglio (×2) · Resistenza: nessuna
 <!-- valori macigno f6859278 2026-12-08T00:25:43.005Z -->
 <sub>valori cambiati il 2026-12-08 alle 01:25</sub>
 
-#### `ciottolo-aggro-2` — senza immagine
+#### `ciottolo-aggro-2`
 
 Forma evoluta · Pietra · **Aggro, fase 2** · PV **140** · ritirata 1
 
@@ -522,7 +522,7 @@ Debolezza: Germoglio (×2) · Resistenza: Tuono (−20)
 <!-- valori ciottolo-control-1 7cc9fd41 2026-12-08T00:25:43.005Z -->
 <sub>valori cambiati il 2026-12-08 alle 01:25</sub>
 
-#### `ciottolo-control-2` — senza immagine
+#### `ciottolo-control-2`
 
 Forma evoluta · Pietra · **Control, fase 2** · PV **190** · ritirata 1
 
@@ -548,7 +548,7 @@ Debolezza: Germoglio (×2) · Resistenza: nessuna
 <!-- valori ciottolo-utility-1 98c93250 2026-12-08T01:23:33.692Z -->
 <sub>valori cambiati il 2026-12-08 alle 02:23</sub>
 
-#### `ciottolo-utility-2` — senza immagine
+#### `ciottolo-utility-2`
 
 Forma evoluta · Pietra · **Utility, fase 2** · PV **180** · ritirata 1
 
@@ -706,7 +706,7 @@ Debolezza: Pietra (×2) · Resistenza: nessuna
 <!-- valori anellampo f4723365 2026-12-08T13:29:57.416Z -->
 <sub>valori cambiati il 2026-12-08 alle 14:29</sub>
 
-### `nembino` — senza immagine
+### `nembino`
 
 Base · Tuono · comune · costo **3** · PV **120** · ritirata 1
 
@@ -719,7 +719,7 @@ Debolezza: Pietra (×2) · Resistenza: nessuna
 <!-- valori nembino 62c70292 2026-12-08T15:00:52.826Z -->
 <sub>valori cambiati il 2026-12-08 alle 16:00</sub>
 
-#### `nembino-risveglio` — senza immagine
+#### `nembino-risveglio`
 
 Forma risvegliata · Tuono · **Risveglio, da nembino** · PV **190** · ritirata 1
 
