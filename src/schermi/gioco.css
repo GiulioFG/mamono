@@ -209,6 +209,10 @@ body {
   z-index: 0;
   pointer-events: none;
 }
+/* Dove il cielo darebbe fastidio (vedi `SENZA_CIELO` in cielo.ts) resta la notte tinta unita. */
+body[data-schermo="editor"] .cielo {
+  display: none;
+}
 
 /* Un'icona a pixel dei menu (`grafica/icone-menu.ts`): in em, segue il testo che ha accanto. */
 /* 24 px = due pixel di schermo per ogni quadretto del disegno (12×12): una misura in `em` dava

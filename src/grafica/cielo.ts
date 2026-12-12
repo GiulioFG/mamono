@@ -303,9 +303,11 @@ export function disegnaFotogramma(c: Pennello, fondale: CanvasImageSource | null
 
 /**
  * Gli schermi che hanno una scena loro a tutto schermo (il tramonto del titolo, il mare delle
- * isole) o che coprono tutto (il duello): lì il cielo non si vede, e non si disegna.
+ * isole) o che coprono tutto (il duello): lì il cielo non si vede, e non si disegna. L'officina
+ * dei mazzi («editor») è un banco di lavoro con le carte fuori dal mazzo in trasparenza: le stelle
+ * ci passavano attraverso, quindi lì il cielo è anche nascosto (gioco.css).
  */
-const SENZA_CIELO = new Set(["titolo", "opzioni", "regione", "duello"]);
+const SENZA_CIELO = new Set(["titolo", "opzioni", "regione", "duello", "editor"]);
 
 /**
  * Monta il cielo dietro al gioco: un canvas fisso sotto `#app`. Si ferma da solo dove non si vede
