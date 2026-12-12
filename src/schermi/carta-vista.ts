@@ -8,6 +8,7 @@ import { FORME, NOMI_VIA, RISVEGLIATE, VIE_IN_ORDINE, forma } from "../carte/for
 import type { CartaAiuto, Creatura, Ruolo, Via } from "../carte/modello.ts";
 import { COSTO_RITIRATA, SCONTO_RESISTENZA } from "../duello/regole.ts";
 import { stileRitaglio } from "../grafica/carta-vuota.ts";
+import { htmlIconaMenu } from "../grafica/icone-menu.ts";
 import { coloreDi, svgSigillo, svgTipo } from "../grafica/icone.ts";
 import { testoPotenziamento } from "../scalata/modifiche.ts";
 import type { Tipo } from "../motore/tipi.ts";
@@ -550,6 +551,15 @@ export function htmlDorso(classe = "", quale: QualeDorso = 0): string {
   const id = dorsoDi(quale);
   const url = urlAsset(idAssetDorso(id)) ?? urlAsset(idAssetDorso(DORSO_DI_SERIE));
   return `<div class="carta-dorso ${classe}" data-dorso="${esc(id)}">${url ? img(url, `Retro della carta: ${datiDorso(id).nome}`) : '<span class="dorso-stella">✦</span>'}</div>`;
+}
+
+/**
+ * Un dorso ancora da scoprire: una carta coperta, notte e retino, col punto di domanda a pixel al
+ * centro. Il disegno vero non entra nemmeno nella pagina, così non si sbircia con «Apri immagine»:
+ * dal 12/12/2026 i dorsi chiusi non si vedono (Giulio), né nei Dorsi né nel premio degli Obiettivi.
+ */
+export function htmlDorsoCoperto(classe = ""): string {
+  return `<div class="carta-dorso dorso-coperto ${classe}">${htmlIconaMenu("sorpresa", "dorso-coperto-segno")}</div>`;
 }
 
 /**

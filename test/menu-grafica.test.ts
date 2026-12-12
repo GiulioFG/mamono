@@ -189,3 +189,23 @@ describe("il cielo dei menu", () => {
     expect(leggi("../src/gioco.ts")).toContain("installaCielo()");
   });
 });
+
+/*
+ * Lo scatto al cambio di schermo (12/12/2026, segnalato da Giulio): lo schermo nuovo saliva di
+ * 8 px in quattro scatti, e la barra di scorrimento di Windows, che c'era solo negli schermi
+ * lunghi, ricentrava tutto di mezza barra. Qui non c'è un browser: si guarda il foglio di stile.
+ */
+describe("il cambio di schermo non sobbalza", () => {
+  const css = leggi("../src/schermi/gioco.css");
+
+  it("l'entrata dello schermo non sposta niente: solo la luce", () => {
+    const entrata = css.match(/@keyframes entra-schermo \{[\s\S]*?\n\}/)?.[0] ?? "";
+    expect(entrata).toContain("opacity");
+    expect(entrata).not.toMatch(/transform|translate/);
+  });
+
+  it("la pagina non ha la barra di scorrimento, che comparendo la restringeva", () => {
+    expect(css).toMatch(/html \{\s*scrollbar-width: none;/);
+    expect(css).toMatch(/html::-webkit-scrollbar \{\s*display: none;/);
+  });
+});

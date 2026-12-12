@@ -65,6 +65,10 @@
   border-radius: 0.16em;
   box-shadow: 0 0.12em 0 rgba(0, 0, 0, 0.45);
 }
+.premio-dorso .dorso-coperto-segno {
+  width: 12px;
+  height: 12px;
+}
 
 /* Il saldo in alto a destra delle schermate (Bottega, sfide). */
 .bot-saldo {

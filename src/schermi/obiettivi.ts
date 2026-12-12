@@ -28,7 +28,7 @@ function htmlVoce(o: Obiettivo, stato: StatoObiettivo, fatto: number, totale: nu
       <span class="obi-riga">
         <span class="obi-barra" role="progressbar" aria-valuemin="0" aria-valuemax="${totale}" aria-valuenow="${pieno}"><span style="width:${(100 * pieno) / totale}%"></span></span>
         <span class="obi-conto">${pieno}/${totale}</span>
-        ${htmlPremio(o.premio)}
+        ${htmlPremio(o.premio, stato === "in-corso")}
       </span>
     </span>`;
 }

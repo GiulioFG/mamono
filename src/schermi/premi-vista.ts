@@ -1,7 +1,7 @@
 import { dorso } from "../avventura/dorsi.ts";
 import { VALUTA, type Premio } from "../avventura/economia.ts";
 import { BUSTE } from "../carte/buste.ts";
-import { htmlBusta, htmlDorso } from "./carta-vista.ts";
+import { htmlBusta, htmlDorso, htmlDorsoCoperto } from "./carta-vista.ts";
 import "./premi.css";
 
 /**
@@ -69,9 +69,10 @@ export function htmlConchiglie(n: number, classe = ""): string {
 /**
  * Un premio in figure: le Monetine, una bustina per ogni busta e, negli obiettivi dei dorsi, il
  * dorso in piccolo. Bustine e dorso sono troppo piccoli per una scritta: il nome lo dice il
- * `title` (e il lettore di schermo).
+ * `title` (e il lettore di schermo). Con `dorsoCoperto` (l'obiettivo non è ancora raggiunto) il
+ * dorso resta un punto di domanda: il disegno si scopre aprendolo, non prima.
  */
-export function htmlPremio(premio: Premio): string {
+export function htmlPremio(premio: Premio, dorsoCoperto = false): string {
   const pezzi: string[] = [];
   if (premio.conchiglie) pezzi.push(htmlConchiglie(premio.conchiglie));
   for (const b of premio.buste ?? []) {
@@ -79,7 +80,8 @@ export function htmlPremio(premio: Premio): string {
   }
   if (premio.dorso) {
     const nome = `Dorso «${dorso(premio.dorso).nome}»`;
-    pezzi.push(`<span class="premio-d" title="${nome}">${htmlDorso("premio-dorso", premio.dorso)}<span class="solo-lettore">${nome}</span></span>`);
+    const figura = dorsoCoperto ? htmlDorsoCoperto("premio-dorso") : htmlDorso("premio-dorso", premio.dorso);
+    pezzi.push(`<span class="premio-d" title="${nome}">${figura}<span class="solo-lettore">${nome}</span></span>`);
   }
   return `<span class="premio">${pezzi.join("")}</span>`;
 }

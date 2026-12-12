@@ -17,7 +17,7 @@ import { DORSI, DORSO_DI_SERIE, idAssetDorso } from "../src/avventura/dorsi.ts";
 import { scegliDorso } from "../src/avventura/obiettivi.ts";
 import { nuovaPartita, scegliMazzoIniziale, type Partita } from "../src/avventura/partita.ts";
 import { MAZZI_INIZIALI } from "../src/carte/mazzi.ts";
-import { dorsoDi, htmlDorso } from "../src/schermi/carta-vista.ts";
+import { dorsoDi, htmlDorso, htmlDorsoCoperto } from "../src/schermi/carta-vista.ts";
 import { htmlPremio } from "../src/schermi/premi-vista.ts";
 import { aggiorna, impostaPartita } from "../src/schermi/stato.ts";
 
@@ -96,5 +96,21 @@ describe("il dorso disegnato", () => {
     expect(html).toContain("premio-dorso");
     expect(html).toContain("Dorso «Grimorio»");
     expect(htmlPremio({ conchiglie: 50 })).not.toContain("premio-dorso");
+  });
+
+  it("un dorso ancora chiuso è un punto di domanda: il disegno non entra nemmeno nella pagina", () => {
+    const coperto = htmlDorsoCoperto("dor-dorso");
+    expect(coperto).toContain("dorso-coperto");
+    expect(coperto).toContain("dor-dorso");
+    expect(coperto).not.toContain("<img");
+    expect(coperto).not.toContain("data-dorso");
+  });
+
+  it("nel premio di un obiettivo non ancora raggiunto il dorso resta coperto, il nome no", () => {
+    impostaPartita(coiDraghi());
+    const html = htmlPremio({ conchiglie: 300, dorso: "corona" }, true);
+    expect(html).toContain("dorso-coperto");
+    expect(html).not.toContain("/finta/corona.webp");
+    expect(html).toContain("Dorso «Corona»");
   });
 });

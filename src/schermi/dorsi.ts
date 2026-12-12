@@ -2,7 +2,7 @@ import { suona } from "../audio/audio.ts";
 import { DORSI } from "../avventura/dorsi.ts";
 import { scegliDorso } from "../avventura/obiettivi.ts";
 import { esc, html, torna, vai, type Dopo, type Schermata } from "./app.ts";
-import { htmlDorso } from "./carta-vista.ts";
+import { htmlDorso, htmlDorsoCoperto } from "./carta-vista.ts";
 import { ascoltaIndietro, spostaInGriglia, testata } from "./collezione-comune.ts";
 import { rispostaAlTocco, scrittaStato, vistaDorsi, type DorsoVista } from "./dorsi-calcoli.ts";
 import { avviso } from "./menu.ts";
@@ -13,20 +13,12 @@ import "./dorsi.css";
  * I DORSI delle carte: `vai("dorsi", { dopo })`. Tutti e cinque in fila, grandi, perché sono
  * disegni da guardare: quello di serie e i quattro che si aprono con gli obiettivi più difficili
  * (`avventura/dorsi.ts`, `obiettivi.ts`). Un dorso aperto si sceglie toccandolo (o con A); uno
- * chiuso si intravede scuro sotto il lucchetto, con l'obiettivo che lo apre e a che punto sei.
+ * chiuso è un punto di domanda (`htmlDorsoCoperto`), col nome, l'obiettivo che lo apre e a che
+ * punto sei: il disegno e la sua descrizione si scoprono aprendolo (Giulio, 12/12/2026).
  *
  * Si arriva dalla barra della regione e dalla testata dell'album. La scelta vale subito e si
  * salva con la partita; sul tavolo la vedi solo tu, sulle tue carte (`htmlDorso`).
  */
-
-/** Il lucchetto dei dorsi chiusi, disegnato a pixel come la moneta: niente emoji, che cambiano da un telefono all'altro. */
-const LUCCHETTO = `<svg class="dor-lucchetto" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
-    <path fill="#120d2e" d="M4 1h8v1h1v5h1v8H2V7h1V2h1z"/>
-    <path fill="#c4b4e0" d="M5 2h6v1h1v4h-2V4H6v3H4V3h1z"/>
-    <path fill="#e8c84a" d="M3 8h10v6H3z"/>
-    <path fill="#8a6a1a" d="M3 13h10v1H3zM12 8h1v6h-1z"/>
-    <path fill="#120d2e" d="M7 10h2v1h-1v2H7z"/>
-  </svg>`;
 
 function htmlTessera(d: DorsoVista): string {
   const o = d.obiettivo;
@@ -39,10 +31,10 @@ function htmlTessera(d: DorsoVista): string {
       : `<span class="dor-come">Aperto con «${esc(o.titolo)}».${o.daRiscuotere ? " Le Monetine dell'obiettivo ti aspettano negli Obiettivi." : ""}</span>`;
   const etichetta = `Dorso ${d.nome}: ${scrittaStato(d).toLowerCase()}${chiuso && o ? `. ${o.descrizione} ${o.fatto} su ${o.totale}` : ""}`;
   return `<button type="button" class="dor-tessera dor-tessera--${d.stato}" data-id="${d.id}" aria-pressed="${d.stato === "in-uso"}" aria-label="${esc(etichetta)}">
-      <span class="dor-carta">${htmlDorso("dor-dorso", d.id)}${chiuso ? LUCCHETTO : ""}</span>
+      <span class="dor-carta">${chiuso ? htmlDorsoCoperto("dor-dorso") : htmlDorso("dor-dorso", d.id)}</span>
       <span class="dor-nome">${esc(d.nome)}</span>
       <span class="dor-stato">${scrittaStato(d)}</span>
-      <span class="dor-disegno">${esc(d.disegno)}</span>
+      ${chiuso ? "" : `<span class="dor-disegno">${esc(d.disegno)}</span>`}
       ${come}
     </button>`;
 }

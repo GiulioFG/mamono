@@ -124,19 +124,33 @@ function htmlSigilliDi(r: Regione, classe = "reg-sigilli", giro = PRIMA): string
 }
 
 /**
+ * Una modalità ancora chiusa (il Faro, la Seconda traversata, la Scalata; nella Seconda traversata
+ * il suo Faro): coperta. Nome, descrizione e sigilli diventano «???» e un punto di domanda, così
+ * resta una cosa da scoprire; si legge solo cosa serve per aprirla (Giulio, 12/12/2026). Il
+ * lettore di schermo sente lo stesso: «ancora da scoprire» e il perché, non i «???». Niente classe
+ * della modalità: la cornice d'argento della traversata direbbe già quale è.
+ */
+function htmlRiquadroCoperto(id: string, perche: string): string {
+  return `<button type="button" class="reg-riquadro reg-riquadro--coperto" data-id="${esc(id)}" aria-disabled="true" aria-label="${esc(`Ancora da scoprire. ${perche}`)}">
+        <span class="reg-riquadro-nome" aria-hidden="true">${htmlIconaMenu("lucchetto")}???</span>
+        <span class="reg-mistero" aria-hidden="true">${htmlIconaMenu("sorpresa")}</span>
+        <span class="reg-chiusa">${esc(perche)}</span>
+      </button>`;
+}
+
+/**
  * Il riquadro di una regione nella scelta della regione, della prima traversata o della Seconda:
- * nome, descrizione, palestre, sigilli e quanti sfidanti hai battuto, o il lucchetto col perché.
+ * nome, descrizione, palestre, sigilli e quanti sfidanti hai battuto. Chiusa, è coperta.
  */
 function htmlRiquadro(p: Partita, r: Regione, giro: Giro): string {
   const aperta = giro.regioneAperta(p, r);
+  if (!aperta.si) return htmlRiquadroCoperto(r.id, aperta.perche);
   const [t1, t2] = coloriDi(r);
   const pr = progresso(r, giro);
   const campioneBattuto = giro.battuto(p, r.campione);
   const palestre = r.palestre.map((id) => esc(palestra(id).nome)).join(" · ");
-  const stato = aperta.si
-    ? `<span class="reg-conto">${pr.battuti}/${pr.totale} sfidanti battuti${campioneBattuto ? " · campione battuto ✓" : ""}</span>`
-    : `<span class="reg-chiusa">${htmlIconaMenu("lucchetto")} ${esc(aperta.perche)}</span>`;
-  return `<button type="button" class="reg-riquadro${giro.seconda ? " reg-riquadro--traversata" : ""}${aperta.si ? "" : " reg-riquadro--chiuso"}" data-id="${r.id}" aria-disabled="${!aperta.si}" style="--t1:${t1};--t2:${t2}">
+  const stato = `<span class="reg-conto">${pr.battuti}/${pr.totale} sfidanti battuti${campioneBattuto ? " · campione battuto ✓" : ""}</span>`;
+  return `<button type="button" class="reg-riquadro${giro.seconda ? " reg-riquadro--traversata" : ""}" data-id="${r.id}" aria-disabled="false" style="--t1:${t1};--t2:${t2}">
         <span class="reg-riquadro-nome">${htmlIconaMenu(r.palestre.length ? "isole" : "faro")}${esc(r.nome)}</span>
         <span class="reg-riquadro-desc">${esc(r.descrizione)}</span>
         ${palestre ? `<span class="reg-riquadro-palestre">${palestre}</span>` : ""}
@@ -172,22 +186,25 @@ const sceltaRegione: Schermata = (sezione, dati: { da?: string } | undefined) =>
   const battutiTr = SFIDANTI_TRAVERSATA.filter((a) => battutoInTraversata(p, a.id)).length;
   riquadri.insertAdjacentHTML(
     "beforeend",
-    `<button type="button" class="reg-riquadro reg-riquadro--traversata${tr.si ? "" : " reg-riquadro--chiuso"}" data-id="traversata" aria-disabled="${!tr.si}" style="--t1:#d3dbe4;--t2:#3f7ad8">
+    tr.si
+      ? `<button type="button" class="reg-riquadro reg-riquadro--traversata" data-id="traversata" aria-disabled="false" style="--t1:#d3dbe4;--t2:#3f7ad8">
         <span class="reg-riquadro-nome">${htmlIconaMenu("traversata")}${esc(NOME_TRAVERSATA)}</span>
         <span class="reg-riquadro-desc">Le stesse isole e gli stessi sfidanti, ognuno al suo posto: ora giocano tutti al massimo, con mazzi nuovi e più leggendarie. In palio i sigilli d'argento e le cornici per l'album.</span>
         <span class="reg-sigilli">${TIPI.map((t) => htmlSigilloArgento(t, p.traversata.sigilli.includes(t) ? "" : "reg-sigillo--manca")).join("")}</span>
-        ${tr.si ? `<span class="reg-conto">${battutiTr}/${SFIDANTI_TRAVERSATA.length} sfidanti battuti</span>` : `<span class="reg-chiusa">${htmlIconaMenu("lucchetto")} ${esc(tr.perche)}</span>`}
-      </button>`,
+        <span class="reg-conto">${battutiTr}/${SFIDANTI_TRAVERSATA.length} sfidanti battuti</span>
+      </button>`
+      : htmlRiquadroCoperto("traversata", tr.perche),
   );
   // La Scalata sta in fondo, dopo il Faro: è la cosa che si apre dopo un campione, non una regione.
   const voce = voceScalata(p);
-  const statoScalata = voce.stato === "chiusa" ? `<span class="reg-chiusa">${htmlIconaMenu("lucchetto")} ${esc(voce.testo)}</span>` : `<span class="reg-conto">${esc(voce.testo)}</span>`;
   riquadri.insertAdjacentHTML(
     "beforeend",
-    `<button type="button" class="reg-riquadro reg-riquadro--scalata${voce.stato === "chiusa" ? " reg-riquadro--chiuso" : ""}" data-id="scalata" aria-disabled="${voce.stato === "chiusa"}" style="--t1:#e8c84a;--t2:#3f7ad8">
+    voce.stato === "chiusa"
+      ? htmlRiquadroCoperto("scalata", voce.testo)
+      : `<button type="button" class="reg-riquadro reg-riquadro--scalata" data-id="scalata" aria-disabled="false" style="--t1:#e8c84a;--t2:#3f7ad8">
         <span class="reg-riquadro-nome">${htmlIconaMenu("scalata")}La Scalata${voce.stato === "in-corso" ? ' <small class="reg-in-corso">in corso</small>' : ""}</span>
         <span class="reg-riquadro-desc">Tre isole, un boss in cima a ognuna. Un mazzo da 20 carte che cresce duello dopo duello; alla prima sconfitta la run finisce.</span>
-        ${statoScalata}
+        <span class="reg-conto">${esc(voce.testo)}</span>
       </button>`,
   );
 

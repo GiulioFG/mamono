@@ -246,15 +246,28 @@ body[data-schermo="editor"] .cielo {
   display: flex;
   flex-direction: column;
   min-height: 100dvh;
-  animation: entra-schermo 0.24s steps(4, end);
+  animation: entra-schermo 0.16s ease-out;
 }
 
-/* Lo schermo entra a scatti, salendo di qualche pixel: quattro fotogrammi, come un gioco di una volta. */
+/* Lo schermo nuovo si accende fermo dov'è. Fino al 12/12/2026 saliva di 8 px in quattro scatti, e
+   a ogni tasto tutto sobbalzava («un piccolo scatto, come se l'immagine si centrasse»). Niente
+   `transform` anche per un'altra ragione: finché dura, uno schermo trasformato fa da riferimento
+   ai suoi figli `position: fixed`, che a fine animazione saltavano al loro posto. */
 @keyframes entra-schermo {
   from {
     opacity: 0;
-    transform: translateY(8px);
   }
+}
+
+/* La pagina scorre senza la barra di Windows: la barra c'era solo negli schermi lunghi (Bottega,
+   Obiettivi, Album), e comparendo restringeva la pagina di 15 px, così tutto si ricentrava di
+   mezza barra a ogni cambio di schermo. Si scorre come prima, con la rotella, il dito, la tastiera;
+   le liste che scorrono dentro uno schermo tengono la loro barra sottile. */
+html {
+  scrollbar-width: none;
+}
+html::-webkit-scrollbar {
+  display: none;
 }
 @media (prefers-reduced-motion: reduce) {
   .schermo {
@@ -1681,6 +1694,17 @@ h3 {
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+/* Il dorso ancora da scoprire (`htmlDorsoCoperto`): niente disegno, il retino sulla notte e il
+   punto di domanda. Il segno sta a 48 px, multiplo dei suoi 12 quadretti, così resta netto. */
+.dorso-coperto {
+  border-color: var(--mm-filo-ombra);
+  background: var(--mm-retino), linear-gradient(180deg, var(--mm-alto), var(--mm-notte));
+}
+.dorso-coperto-segno {
+  width: 48px;
+  height: 48px;
+  vertical-align: 0;
 }
 .dorso-stella {
   font-size: 2em;

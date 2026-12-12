@@ -98,8 +98,29 @@
     0 0 0 2px var(--mm-nero),
     4px 4px 0 var(--mm-ombra);
 }
-.reg-riquadro--chiuso {
-  filter: saturate(0.35) brightness(0.75);
+/* Una modalità ancora da scoprire (`htmlRiquadroCoperto`): niente colori dei tipi, «???», il punto
+   di domanda grande in mezzo e, in fondo, solo cosa serve per aprirla, leggibile come il resto.
+   Il punto di domanda sta a 48 px, multiplo dei suoi 12 quadretti, così resta netto. */
+.reg-riquadro--coperto {
+  --t1: var(--mm-filo-ombra);
+  --t2: var(--mm-filo-ombra);
+  grid-template-rows: auto 1fr auto;
+  align-content: stretch;
+}
+.reg-riquadro--coperto .reg-riquadro-nome {
+  color: var(--mm-testo-2);
+}
+.reg-mistero {
+  display: grid;
+  place-items: center;
+}
+.reg-mistero .icona-menu {
+  width: 48px;
+  height: 48px;
+  vertical-align: 0;
+}
+.reg-riquadro--coperto .reg-chiusa {
+  color: var(--mm-testo);
 }
 /* Un titolo: Pixelify al 400 (il 700 scambia «C» e «O»), chiaro come i nomi delle isole. */
 .reg-riquadro-nome {

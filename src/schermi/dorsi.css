@@ -95,18 +95,10 @@
   border-color: var(--mm-notte);
   box-shadow: 0 4px 0 rgba(0, 0, 0, 0.45);
 }
-/* Chiuso: il disegno si intravede soltanto, così resta una cosa da scoprire. */
-.dor-tessera--chiuso .dor-dorso img {
-  filter: brightness(0.3) saturate(0.45) contrast(1.1);
-}
-.dor-lucchetto {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 34%;
-  transform: translate(-50%, -50%);
-  filter: drop-shadow(0 3px 0 rgba(0, 0, 0, 0.6));
-  pointer-events: none;
+/* Chiuso: al posto del disegno il dorso coperto col punto di domanda (`.dorso-coperto` in
+   gioco.css); qui solo il bordo, più scuro di quello dei dorsi veri. */
+.dor-tessera--chiuso .dor-dorso {
+  border-color: var(--mm-nero);
 }
 
 .dor-nome {
