@@ -136,7 +136,7 @@ describe("la run del giorno", () => {
     expect(b.diario.map((d) => d.sfidante)).toEqual(a.diario.map((d) => d.sfidante));
   });
 
-  it("battuto il boss dell'isola la run è vinta, e non dà Conchiglie", () => {
+  it("battuto il boss dell'isola la run è vinta, e non dà Monetine", () => {
     const r = finoAllaFine(nuovaRunDelGiorno(coll, GIORNO, 1, 11));
     expect(r.fase).toEqual({ f: "fine", vinta: true, conchiglie: 0 });
     expect(r.diario.length).toBeGreaterThanOrEqual(DUELLI_DEL_GIORNO.minimo);

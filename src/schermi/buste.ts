@@ -21,7 +21,7 @@ import { aggiorna, haPartita, partita } from "./stato.ts";
  * cerimonia del sigillo → busta chiusa → strappo → cinque carte girate una alla volta (dalle
  * comuni alla rara, che arriva per ultima con un bagliore) → riepilogo → busta dopo.
  *
- * Una carta che avevi già si gira come le altre e sotto dice quante Conchiglie è diventata: il
+ * Una carta che avevi già si gira come le altre e sotto dice quante Monetine è diventata: il
  * conto vero lo fa `apriBustaPartita`, qui si mostra e basta.
  *
  * Le carte entrano nella collezione nel momento dello STRAPPO, non alla fine: chi chiude la pagina
@@ -351,7 +351,7 @@ interface Aperta {
   carte: string[];
   nuove: boolean[];
   aspetti: Array<Aspetto | null>;
-  /** Le Conchiglie di ogni doppione (0 = non lo è): vedi `apriBustaPartita`. */
+  /** Le Monetine di ogni doppione (0 = non lo è): vedi `apriBustaPartita`. */
   doppioni: number[];
 }
 

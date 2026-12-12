@@ -108,7 +108,7 @@ describe("la riscossione di una run", () => {
     expect(() => riscuotiScalata(via.partita)).toThrow(/Non c'è una Scalata finita/);
   });
 
-  it("la cromatica del livello 5 arriva una volta: la run dopo non la ridà e non dà Conchiglie", () => {
+  it("la cromatica del livello 5 arriva una volta: la run dopo non la ridà e non dà Monetine", () => {
     const p0 = { ...partita(), maestria: { favillo: SOGLIE_MAESTRIA[5] - 1 } };
     const prima = riscuotiScalata(conRunFinita(p0, 0));
     expect(prima.saliti.find((s) => s.base === "favillo")).toEqual({ base: "favillo", da: 4, a: 5, cromatica: "nuova" });

@@ -38,7 +38,7 @@ import { BOSS, MEMBRI, ordiniDellaRun, pvDellIsolaValidi, sfidante, type Ordini,
  * Il giro: la mappa (`scegliTappa`), poi secondo la tappa un duello (`aggiornaDuello` dopo ogni
  * azione, `chiudiDuello` alla fine), il mercante (`compra`, `esciDalMercante`) o una sorpresa
  * (`rispondiSorpresa`); dopo una vittoria le offerte (`scegliOfferta`), e si torna alla mappa.
- * Alla prima sconfitta, o battuto il terzo boss, la run è finita: le Conchiglie le dà la partita
+ * Alla prima sconfitta, o battuto il terzo boss, la run è finita: le Monetine le dà la partita
  * (`scalata/scalata.ts`).
  *
  * La Scalata del giorno (`nuovaRunDelGiorno`, brief §8.4) è una run come le altre con un'isola sola
@@ -89,7 +89,7 @@ export type Fase =
   | { f: "mercante"; banco: Merce[] }
   | { f: "sorpresa"; sorpresa: Sorpresa }
   /**
-   * La run è finita: le Conchiglie che la partita darà quando la riscuote. La busta di una run
+   * La run è finita: le Monetine che la partita darà quando la riscuote. La busta di una run
    * vinta la sceglie la partita in quel momento (`bustaDellaVittoria` in `scalata.ts`), perché
    * dipende da cosa vende la Bottega, e la run non lo sa.
    */
@@ -107,7 +107,7 @@ export interface Posizione {
 
 /**
  * Una riga del diario della run: ogni duello giocato, pareggi compresi. Serve alla fine della run
- * (le Conchiglie si contano da qui), alla run più veloce del diario del compagno (`turni`) e alla
+ * (le Monetine si contano da qui), alla run più veloce del diario del compagno (`turni`) e alla
  * Maestria. Non cambia con la fase 6: colpo e KO del compagno stanno in `Run.imprese`.
  */
 export interface Duellato {
@@ -180,7 +180,7 @@ export interface Run extends ConSeme {
   /**
    * La Scalata del giorno (brief §8.4, `giorno.ts`): il giorno della run, «AAAA-MM-GG». Assente in
    * una run normale, e allora sono assenti anche i tre campi qui sotto. Una run del giorno ha
-   * un'isola sola e la Quota 0, non dà Conchiglie per i duelli (`finisci`) e la partita la tiene
+   * un'isola sola e la Quota 0, non dà Monetine per i duelli (`finisci`) e la partita la tiene
    * in un posto suo (`Partita.scalataDelGiorno`), non in `Partita.scalata`.
    */
   giorno?: string;
@@ -464,7 +464,7 @@ export function chiudiDuello(r0: Run): Run {
   return r;
 }
 
-/** Le Conchiglie della run (`CONCHIGLIE_SCALATA`), contate dal diario: duelli vinti e boss battuti. */
+/** Le Monetine della run (`CONCHIGLIE_SCALATA`), contate dal diario: duelli vinti e boss battuti. */
 export function conchiglieDellaRun(diario: readonly Duellato[], vinta: boolean): number {
   const vinti = diario.filter((d) => d.esito === "vinto");
   const boss = vinti.filter((d) => d.ruolo === "boss").length;
@@ -472,7 +472,7 @@ export function conchiglieDellaRun(diario: readonly Duellato[], vinta: boolean):
 }
 
 /**
- * La run è finita: vinta battendo il terzo boss, persa alla prima sconfitta. Le Conchiglie si
+ * La run è finita: vinta battendo il terzo boss, persa alla prima sconfitta. Le Monetine si
  * contano adesso dal diario (`conchiglieDellaRun`), ma le dà la partita quando la riscuote
  * (`riscuotiScalata`). La Scalata del giorno non ne dà: il suo premio è quello della prima
  * vittoria del giorno (`CONCHIGLIE_GIORNO`). Lavora su `r`, che è già una copia.

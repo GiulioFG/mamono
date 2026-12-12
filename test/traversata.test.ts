@@ -139,7 +139,7 @@ describe("la Seconda traversata: quando si apre e chi si sfida", () => {
 });
 
 describe("la Seconda traversata: l'esito e i premi", () => {
-  it("prima vittoria, rivincita, sconfitta, pareggio: Conchiglie, buste, sigillo d'argento e cornice", () => {
+  it("prima vittoria, rivincita, sconfitta, pareggio: Monetine, buste, sigillo d'argento e cornice", () => {
     let p = dopoNico();
     const prima = { ...p };
     const membro = esitoTraversata(p, "rocco", "vinto");

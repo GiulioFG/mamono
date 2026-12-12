@@ -210,9 +210,9 @@ export const PERLE_AZZARDO = 40;
 // ── La fine ────────────────────────────────────────────────────────────────────────────────────
 
 /**
- * Le Conchiglie di una run: per ogni duello vinto, in più per ogni boss battuto, e in più se la
+ * Le Monetine di una run: per ogni duello vinto, in più per ogni boss battuto, e in più se la
  * vinci tutta. Da tarare col resto dell'economia (`avventura/economia.ts`): una rivincita
- * nell'avventura dà 25 Conchiglie, e una run vinta (9 duelli, 3 boss) ne dà 355 più la busta,
+ * nell'avventura dà 25 Monetine, e una run vinta (9 duelli, 3 boss) ne dà 355 più la busta,
  * circa quanto 15 rivincite, per tre quarti d'ora di gioco più duro. Una run persa al secondo boss
  * ne dà un centinaio. Quale busta, non è un numero: la più alta che la Bottega vende in quel
  * momento (`bustaDellaVittoria` in `scalata.ts`), quindi la Corona solo col Faro aperto.
@@ -282,7 +282,7 @@ export const PUNTI_MAESTRIA = { compagnoVinto: 3, compagnoPerso: 1, altraBaseVin
  */
 export const SOGLIE_MAESTRIA: readonly number[] = [0, 10, 30, 70, 150, 300];
 /**
- * Le Conchiglie del livello 5 al posto della cromatica, se quella cromatica ce l'hai già: il prezzo
+ * Le Monetine del livello 5 al posto della cromatica, se quella cromatica ce l'hai già: il prezzo
  * di un Abisso (`PREZZI` in `avventura/economia.ts`), cioè una busta buona, non una cromatica.
  */
 export const CONCHIGLIE_MAESTRIA = 150;
@@ -297,9 +297,9 @@ export const CONCHIGLIE_MAESTRIA = 150;
  */
 export const DUELLI_DEL_GIORNO = { minimo: 3, massimo: 4 } as const;
 /**
- * Il premio piccolo della prima vittoria del giorno (il brief): le Conchiglie di due rivincite
- * dell'avventura. È l'unico: la run del giorno non dà Conchiglie per i duelli né la busta, perché
- * si riprova quante volte vuoi, e con le Conchiglie di ogni tentativo si comprerebbe tutto
+ * Il premio piccolo della prima vittoria del giorno (il brief): le Monetine di due rivincite
+ * dell'avventura. È l'unico: la run del giorno non dà Monetine per i duelli né la busta, perché
+ * si riprova quante volte vuoi, e con le Monetine di ogni tentativo si comprerebbe tutto
  * rigiocando la stessa isola facile.
  */
 export const CONCHIGLIE_GIORNO = 50;

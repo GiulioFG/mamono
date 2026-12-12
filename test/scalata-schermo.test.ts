@@ -368,7 +368,7 @@ describe("le schermate della Scalata: i conti", () => {
     expect(segniCarta(r, "muschietto")).toBeUndefined();
   });
 
-  it("l'abbandono dice prima le stesse Conchiglie che dà, e il riepilogo non promette altro", () => {
+  it("l'abbandono dice prima le stesse Monetine che dà, e il riepilogo non promette altro", () => {
     let p = iniziaScalata(apertaCon("favillo"), "favillo");
     p = salvaScalata(p, fino(fino(p.scalata!, "duello"), "mappa"));
     p = salvaScalata(p, fino(p.scalata!, "duello"));
@@ -377,7 +377,7 @@ describe("le schermate della Scalata: i conti", () => {
     expect(anteprima.testo).toContain("Il duello in corso non conta.");
     const esito = abbandonaScalata(p);
     expect(esito.conchiglie).toBe(anteprima.conchiglie);
-    expect(anteprima.testo).toContain(`${esito.conchiglie} Conchiglie`);
+    expect(anteprima.testo).toContain(`${esito.conchiglie} Monetine`);
     const rp = riepilogoRun(prima, esito.conchiglie, esito.busta, true);
     expect(rp.titolo).toBe("Run abbandonata");
     expect(rp.frasi.join(" ")).toContain("Duelli vinti: 1.");

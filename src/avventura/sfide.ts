@@ -69,7 +69,7 @@ export interface Sfida {
  * Rimisurato il 06/12/2026 con le carte premio (3 a testa con tutti, prima 2 KO coi membri e 3 coi
  * maestri), stesso avversario automatico, 540 duelli sui primi dodici sfidanti: delle 379 vittorie
  * il 62% arriva entro 8 turni (prima 87%), il 23% entro 6 (53%), il 99% entro 10 (97%), e il 25%
- * senza perdere creature (41%). I premi in Conchiglie non sono cambiati.
+ * senza perdere creature (41%). I premi in Monetine non sono cambiati.
  *
  * Le regole sulle vie (07/12/2026, fase 2 del brief delle vie) prendono il posto di «senza
  * evoluzioni». Misurate allo stesso modo (livello 3 coi mazzi iniziali contro i primi dodici

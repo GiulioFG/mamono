@@ -4,25 +4,66 @@ import { htmlBusta } from "./carta-vista.ts";
 import "./premi.css";
 
 /**
- * Come si DISEGNANO le Conchiglie e i premi, per tutte le schermate che ne parlano (Bottega,
+ * Come si DISEGNANO le Monetine e i premi, per tutte le schermate che ne parlano (Bottega,
  * sfide, obiettivi, regione, esito del duello). Il foglio `premi.css` arriva insieme: chi
  * usa queste funzioni ha già lo stile, anche se non è una delle tre schermate.
  */
 
-/** La conchiglia disegnata: un ventaglio con le costole, leggibile anche a 14 pixel. */
-const ICONA =
-  '<svg class="conchiglia-icona" viewBox="0 0 16 16" aria-hidden="true">' +
-  '<path d="M8 14.5 1.6 6.6Q2.4 2 8 1.6 13.6 2 14.4 6.6Z" fill="#f6cfa6" stroke="#5a3418" stroke-width="1.3" stroke-linejoin="round"/>' +
-  '<path d="M8 14.5 4.2 3.4M8 14.5V1.8M8 14.5 11.8 3.4" fill="none" stroke="#5a3418" stroke-width="1"/>' +
-  '<path d="M6.2 14.4h3.6" stroke="#5a3418" stroke-width="1.6" stroke-linecap="round"/></svg>';
+/**
+ * La moneta disegnata, in pixel art: una lettera per pixel, 16×16. `o` contorno, `d` oro scuro,
+ * `G` l'anello inciso, `g` oro, `l` oro chiaro, `w` il lucido, `.` vuoto. Orlo chiaro in alto a
+ * sinistra e scuro in basso a destra, come se la luce venisse da lì: a 14 pixel, la misura più
+ * piccola a cui compare, si legge ancora come una moneta. Per ritoccarla si cambiano le lettere.
+ */
+const MONETA = [
+  "................",
+  ".....oooooo.....",
+  "...oolllllloo...",
+  "..ollwGGGGlldo..",
+  "..olwGGggGGGdo..",
+  ".olwGggldggGddo.",
+  ".olGGggldggGGdo.",
+  ".olGgggldgggGdo.",
+  ".olGgggldgggGdo.",
+  ".olGGggldggGGdo.",
+  ".ollGggldggGddo.",
+  "..olGGGggGGGdo..",
+  "..odddGGGGdddo..",
+  "...ooddddddoo...",
+  ".....oooooo.....",
+  "................",
+];
+const COLORI_MONETA: Record<string, string> = { o: "#5a3a0c", d: "#c07a14", G: "#d8901c", g: "#f0b02c", l: "#ffd85c", w: "#fff5c4" };
 
-/** «🐚 120» con la conchiglia disegnata; il nome intero resta per chi legge con la sintesi vocale. */
+/**
+ * La mappa diventa un SVG con un tracciato per colore, fatto di strisce orizzontali di pixel
+ * uguali. `crispEdges` tiene i bordi netti: ingrandita resta a scalini invece di sfumarsi.
+ * Si calcola una volta sola, quando il modulo si carica.
+ */
+const ICONA = (() => {
+  const tracciati = Object.entries(COLORI_MONETA).map(([lettera, colore]) => {
+    let d = "";
+    MONETA.forEach((riga, y) => {
+      for (let x = 0; x < riga.length; x++) {
+        if (riga[x] !== lettera) continue;
+        let fine = x;
+        while (riga[fine + 1] === lettera) fine++;
+        d += `M${x} ${y}h${fine - x + 1}v1h-${fine - x + 1}z`;
+        x = fine;
+      }
+    });
+    return `<path fill="${colore}" d="${d}"/>`;
+  });
+  return `<svg class="moneta-icona" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">${tracciati.join("")}</svg>`;
+})();
+
+/** «120» con la moneta disegnata davanti; il nome intero resta per chi legge con la sintesi vocale. */
 export function htmlConchiglie(n: number, classe = ""): string {
   return `<span class="conchiglie ${classe}" title="${n} ${n === 1 ? VALUTA.una : VALUTA.tante}">${ICONA}<b>${n}</b><span class="solo-lettore"> ${n === 1 ? VALUTA.una : VALUTA.tante}</span></span>`;
 }
 
 /**
- * Un premio in figure: le Conchiglie e una bustina per ogni busta. Le bustine sono troppo piccole
+ * Un premio in figure: le Monetine e una bustina per ogni busta. Le bustine sono troppo piccole
  * per la scritta: il nome lo dice il `title` (e il lettore di schermo).
  */
 export function htmlPremio(premio: Premio): string {

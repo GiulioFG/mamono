@@ -25,7 +25,7 @@ const CHIAVE_IMPOSTAZIONI = "gioco-creature:impostazioni";
 /** C'era un salvataggio delle regole di prima: il titolo lo dice una volta (vedi `salvataggioVecchio`). */
 let vecchio = false;
 /**
- * Le Conchiglie di un salvataggio di prima, cambiate alla lettura (vedi `doppioniCambiati`): le
+ * Le Monetine di un salvataggio di prima, cambiate alla lettura (vedi `doppioniCambiati`): le
  * copie in più e, dal 06/12/2026, le evolute che sono diventate forme.
  */
 let cambiati = 0;
@@ -84,10 +84,10 @@ export function salvataggioVecchio(): boolean {
 }
 
 /**
- * Le Conchiglie avute alla lettura per le copie in più di un salvataggio di prima della collezione
+ * Le Monetine avute alla lettura per le copie in più di un salvataggio di prima della collezione
  * a una copia, e per le evolute che non sono più carte (entrambe 06/12/2026). Come
  * `salvataggioVecchio`, risponde UNA volta: poi zero. Senza avviso, chi riprendeva la partita si
- * trovava Conchiglie in più senza sapere da dove.
+ * trovava Monetine in più senza sapere da dove.
  */
 export function doppioniCambiati(): number {
   const n = cambiati;
@@ -176,7 +176,7 @@ export function esportaPartita(): void {
 }
 
 /**
- * Legge un salvataggio da file. null se il file non è una partita valida. `doppioni`: le Conchiglie
+ * Legge un salvataggio da file. null se il file non è una partita valida. `doppioni`: le Monetine
  * avute per le copie in più e per le evolute di prima, se il file è di prima della collezione a una
  * copia o delle vie (da dire, come all'avvio: vedi `doppioniCambiati`).
  */

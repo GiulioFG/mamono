@@ -12,9 +12,15 @@ import { casuale, type ConSeme } from "../motore/casuale.ts";
  * Puro: niente pagina. Lo usa `partita.ts`.
  */
 
-export const VALUTA = { una: "Conchiglia", tante: "Conchiglie" } as const;
+/**
+ * Il nome della valuta che vede chi gioca. Fino al 12/12/2026 erano le Conchiglie: nel codice
+ * campi e funzioni si chiamano ancora `conchiglie` perché quei nomi stanno dentro i salvataggi
+ * (`Partita.conchiglie`, `contatori.conchiglieGuadagnate`, la fine di una run della Scalata).
+ * Rinominarli farebbe perdere il saldo a chi ha già una partita: il nome si cambia qui e basta.
+ */
+export const VALUTA = { una: "Monetina", tante: "Monetine" } as const;
 
-/** «1 Conchiglia», «120 Conchiglie». */
+/** «1 Monetina», «120 Monetine». */
 export function conchiglie(n: number): string {
   return `${n} ${n === 1 ? VALUTA.una : VALUTA.tante}`;
 }
@@ -25,7 +31,7 @@ export interface Premio {
   buste?: SerieBusta[];
 }
 
-/** Un premio in parole, per i riquadri: «70 Conchiglie e una Busta Sorgente». */
+/** Un premio in parole, per i riquadri: «70 Monetine e una Busta Sorgente». */
 export function testoPremio(premio: Premio): string {
   const pezzi: string[] = [];
   if (premio.conchiglie) pezzi.push(conchiglie(premio.conchiglie));
@@ -72,7 +78,7 @@ export function conchiglieDuello(esito: "vinto" | "perso" | "pareggio", primaVit
 
 /**
  * Una copia per carta anche nella collezione (dal 06/12/2026): una carta che hai già, appena esce
- * da una busta, diventa questo numero di Conchiglie. Una cromatica no: quella si tiene sempre.
+ * da una busta, diventa questo numero di Monetine. Una cromatica no: quella si tiene sempre.
  * Numeri del brief (sezione 8), da tarare giocando.
  */
 export const VALORE_DOPPIONE: Record<Rarita, number> = { comune: 5, noncomune: 10, rara: 25 };

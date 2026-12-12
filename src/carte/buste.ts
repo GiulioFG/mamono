@@ -15,7 +15,7 @@ import type { Carta } from "./modello.ts";
  * aiuti rari di ciascuna, così nessuna lista resta vuota (lo controlla un test).
  *
  * Cinque carte a busta (brief delle partite veloci, §8): con una copia per carta nella collezione,
- * una busta grande era soprattutto doppioni da cambiare in Conchiglie.
+ * una busta grande era soprattutto doppioni da cambiare in Monetine.
  */
 export type SerieBusta = "sorgente" | "abisso" | "corona";
 

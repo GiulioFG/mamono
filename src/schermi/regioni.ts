@@ -72,7 +72,7 @@ import { aggiorna, haPartita, partita, scalataScartata, scalataScartataVista } f
  *
  * Con `traversata` la regione è quella della Seconda traversata (`avventura/traversata.ts`): stessa
  * mappa (al chiaro di luna), le stesse etichette e le stesse schede, ma vittorie, permessi e sigilli sono quelli della
- * traversata, i sigilli sono d'argento, il premio dice Conchiglie e cornice, e il duello è con lo
+ * traversata, i sigilli sono d'argento, il premio dice Monetine e cornice, e il duello è con lo
  * sfidante della traversata. Le differenze stanno tutte in un `Giro`.
  *
  * Comandi: frecce per spostarsi fra i pulsanti (in griglia, come sono sullo schermo), A per
@@ -322,7 +322,7 @@ interface DatiRegione {
 /**
  * Una riga della scheda: chi è, cosa si vince, e se l'hai già battuto. Cosa serve per vincere non
  * c'è più: dal 06/12/2026 è uguale con tutti (tre premi a testa, `PREMI` in `duello/regole.ts`).
- * Nella Seconda traversata il premio dice anche le Conchiglie e la cornice (`premioTraversata`).
+ * Nella Seconda traversata il premio dice anche le Monetine e la cornice (`premioTraversata`).
  */
 function voceSfidante(a: Avversario, dopo: (a: Avversario) => Dopo, giro = PRIMA): Voce {
   const p = partita();

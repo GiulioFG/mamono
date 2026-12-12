@@ -765,7 +765,7 @@ export class FogliDuello {
       { testo: "Esci", nota: "il duello resta salvato: lo riprendi dalla Scalata", azione: () => sc.esci() },
       sc.delGiorno
         ? { testo: "Lascia il tentativo", nota: "conta come tentativo, col record dei duelli vinti", azione: () => this.confermaAbbandono(sc) }
-        : { testo: "Abbandona la run", nota: "finisce qui, con le Conchiglie dei duelli vinti", azione: () => this.confermaAbbandono(sc) },
+        : { testo: "Abbandona la run", nota: "finisce qui, con le Monetine dei duelli vinti", azione: () => this.confermaAbbandono(sc) },
       ...this.vociSviluppo(chiudi),
     ]);
   }

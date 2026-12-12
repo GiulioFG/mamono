@@ -142,7 +142,7 @@ describe("album e buste", () => {
 });
 
 describe("Bottega: più buste in un colpo", () => {
-  it("1 sempre; 5 e 10 solo se le Conchiglie bastano per tutte", () => {
+  it("1 sempre; 5 e 10 solo se le Monetine bastano per tutte", () => {
     expect(BUSTE_IN_UN_COLPO).toEqual([1, 5, 10]);
     expect(quanteComprare(0, 100)).toEqual([1]);
     expect(quanteComprare(499, 100)).toEqual([1]);

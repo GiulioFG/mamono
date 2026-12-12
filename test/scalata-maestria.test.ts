@@ -139,7 +139,7 @@ describe("la partita riceve i punti", () => {
     expect(p0.aspetti[k]).toBeUndefined();
   });
 
-  it("al livello 5, se la cromatica c'è già, le Conchiglie; e l'aspetto scelto non si tocca", () => {
+  it("al livello 5, se la cromatica c'è già, le Monetine; e l'aspetto scelto non si tocca", () => {
     const k = chiaveAspetto({ carta: "favillo", cromatico: true });
     const p0 = { ...partita(), maestria: { favillo: SOGLIE_MAESTRIA[5] - 1 }, aspetti: { [k]: 1 }, aspettoScelto: { favillo: "favillo/base" } };
     const { partita: p, saliti } = daiMaestria(p0, { favillo: 3 });

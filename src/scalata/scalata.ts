@@ -17,7 +17,7 @@ import { BOSS } from "./sfidanti.ts";
  * La Scalata dentro la partita: quando si apre, come comincia una run e come finisce. La run vive
  * in `Partita.scalata` (`avventura/partita.ts`): un campo della partita e non un salvataggio a
  * parte, perché così si salva, si esporta e si ricarica con tutto il resto, nello stesso momento,
- * e una run non può restare indietro rispetto alla collezione o alle Conchiglie che la riguardano.
+ * e una run non può restare indietro rispetto alla collezione o alle Monetine che la riguardano.
  * Il duello in corso ci sta dentro com'è (`StatoDuello`, seme compreso), quindi riaprendo si
  * riparte dallo stesso punto.
  */
@@ -86,7 +86,7 @@ export interface Salita {
   da: number;
   a: number;
   /**
-   * Arrivata al livello 5: la cromatica nuova, che entra fra i tuoi aspetti, o le Conchiglie
+   * Arrivata al livello 5: la cromatica nuova, che entra fra i tuoi aspetti, o le Monetine
    * (`CONCHIGLIE_MAESTRIA`) se quella cromatica ce l'avevi già.
    */
   cromatica?: "nuova" | "conchiglie";
@@ -130,7 +130,7 @@ export function daiMaestria(p0: Partita, punti: Readonly<Record<string, number>>
 /** Quello che la riscossione di una run ha dato, per il riepilogo. */
 export interface Riscossa {
   partita: Partita;
-  /** Le Conchiglie della run (`Fase` «fine»); quelle della Maestria, se ci sono, le dice `saliti`. */
+  /** Le Monetine della run (`Fase` «fine»); quelle della Maestria, se ci sono, le dice `saliti`. */
   conchiglie: number;
   /** La busta di una run vinta, già fra quelle da aprire: va mostrata, non data di nuovo. */
   busta: SerieBusta | null;
@@ -141,7 +141,7 @@ export interface Riscossa {
 }
 
 /**
- * Chiude una run finita: le Conchiglie e, se l'hai vinta, la busta (`bustaDellaVittoria`), che va
+ * Chiude una run finita: le Monetine e, se l'hai vinta, la busta (`bustaDellaVittoria`), che va
  * fra quelle da aprire dalla Bottega (`dai`): `busta` lo dice a chi mostra il riepilogo, non va
  * aperta di nuovo. Vinta, apre anche la Quota dopo (`quotaApertaDopo`). La pagina del compagno
  * nel diario si aggiorna in ogni caso (`aggiornaPagina`: colpo e KO sempre, Quota e run più veloce
@@ -167,7 +167,7 @@ export function riscuotiScalata(p0: Partita): Riscossa {
 }
 
 /**
- * Lascia la run dov'è e la chiude come persa: le Conchiglie dei duelli già fatti
+ * Lascia la run dov'è e la chiude come persa: le Monetine dei duelli già fatti
  * (`conchiglieDellaRun` sul diario), niente busta. Serve allo schermo per il tasto «abbandona»,
  * anche a metà di un duello (che non conta: nel diario ci sono solo quelli finiti). Una run già
  * finita si riscuote com'è, vinta compresa. Lancia se non c'è una run.

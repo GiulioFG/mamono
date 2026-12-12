@@ -158,8 +158,9 @@
   gap: 2px;
   text-align: left;
 }
-/* Il nome è nel Pixelify del pulsante, al 400: il 700 scambia «C» e «O» («Oonchiglie»). La riga
-   sotto è una descrizione piccola, e va nel carattere del gioco. */
+/* Il nome è nel Pixelify del pulsante, al 400: il 700 scambia «C» e «O» (si leggeva «Oonchiglie»
+   quando la valuta erano le Conchiglie). La riga sotto è una descrizione piccola, e va nel
+   carattere del gioco. */
 .sv-azione b {
   font-weight: 400;
 }

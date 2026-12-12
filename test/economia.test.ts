@@ -168,7 +168,7 @@ describe("le buste da cinque e i doppioni", () => {
     }
   });
 
-  it("una carta che hai già diventa Conchiglie secondo la rarità, e la collezione resta a una copia", () => {
+  it("una carta che hai già diventa Monetine secondo la rarità, e la collezione resta a una copia", () => {
     const p = conTutto();
     const r = apriBustaPartita(p, "sorgente");
     let atteso = 0;
@@ -184,7 +184,7 @@ describe("le buste da cinque e i doppioni", () => {
     expect(VALORE_DOPPIONE).toEqual({ comune: 5, noncomune: 10, rara: 25 });
   });
 
-  it("una carta nuova entra nella collezione e non vale Conchiglie", () => {
+  it("una carta nuova entra nella collezione e non vale Monetine", () => {
     const p = { ...conMazzo(), collezione: {} };
     const r = apriBustaPartita(p, "sorgente");
     r.carte.forEach((id, i) => {
@@ -204,18 +204,18 @@ describe("le buste da cinque e i doppioni", () => {
     expect(r.partita.collezione[r.carte[i]]).toBe(1);
   });
 
-  it("il riepilogo dice le nuove, i doppioni con le loro Conchiglie e le cromatiche", () => {
+  it("il riepilogo dice le nuove, i doppioni con le loro Monetine e le cromatiche", () => {
     expect(testoRiepilogo({ nuove: [true, true, false, false, false], aspetti: [null, null, null, null, null], doppioni: [0, 0, 5, 5, 10] })).toBe(
-      "<b>2 nuove</b> per la collezione · 3 doppioni: <b>+20 Conchiglie</b>.",
+      "<b>2 nuove</b> per la collezione · 3 doppioni: <b>+20 Monetine</b>.",
     );
     expect(testoRiepilogo({ nuove: [false, false, false, false, false], aspetti: [null, null, null, null, { carta: "favillo", cromatico: true }], doppioni: [25, 0, 0, 0, 0] })).toBe(
-      "Nessuna carta nuova · un doppione: <b>+25 Conchiglie</b> · <b>✦ una cromatica</b>.",
+      "Nessuna carta nuova · un doppione: <b>+25 Monetine</b> · <b>✦ una cromatica</b>.",
     );
     expect(testoRiepilogo({ nuove: [true, false], aspetti: [null, null], doppioni: [0, 0] })).toBe("<b>1 nuova</b> per la collezione.");
   });
 });
 
-describe("le Conchiglie", () => {
+describe("le Monetine", () => {
   it("si guadagnano nei duelli: di più la prima volta e coi maestri, qualcosa anche perdendo", () => {
     const p = conMazzo();
     expect(esitoDuello(p, "rocco", "vinto").conchiglie).toBe(GUADAGNI.primaVittoria);
@@ -228,9 +228,9 @@ describe("le Conchiglie", () => {
     expect(esitoDuello(dopo, "rocco", "vinto").partita.contatori.conchiglieGuadagnate).toBe(GUADAGNI.primaVittoria + GUADAGNI.rivincita);
   });
 
-  it("si spendono in buste: servono abbastanza Conchiglie e la busta in vendita", () => {
+  it("si spendono in buste: servono abbastanza Monetine e la busta in vendita", () => {
     const p = conMazzo();
-    expect(compraBusta(p, "sorgente")).toEqual({ errore: expect.stringMatching(/Ti servono 100 Conchiglie/) });
+    expect(compraBusta(p, "sorgente")).toEqual({ errore: expect.stringMatching(/Ti servono 100 Monetine/) });
     const ricco = dai(p, { conchiglie: 1000 });
     expect(compraBusta(ricco, "abisso")).toEqual({ errore: expect.stringMatching(/primo sigillo/) });
     expect(compraBusta(ricco, "corona")).toEqual({ errore: expect.stringMatching(/Faro/) });
@@ -299,7 +299,7 @@ describe("i salvataggi di prima", () => {
     expect(testo.contatori).toEqual(nuova.contatori);
   });
 
-  it("le copie in più diventano Conchiglie, una volta sola", () => {
+  it("le copie in più diventano Monetine, una volta sola", () => {
     const p = conMazzo();
     const comune = ID_CARTE.find((id) => CARTE[id].rarita === "comune")!;
     const noncomune = ID_CARTE.find((id) => CARTE[id].rarita === "noncomune")!;
@@ -371,7 +371,7 @@ describe("i salvataggi di prima", () => {
     expect(aspettoMostrato(q, "ondina")).toEqual({ carta: "ondina", cromatico: false });
   });
 
-  it("le evolute di prima diventano la base che manca o Conchiglie, e nessun id di prima resta a far lanciare carta()", () => {
+  it("le evolute di prima diventano la base che manca o Monetine, e nessun id di prima resta a far lanciare carta()", () => {
     // Un salvataggio finto di prima del 06/12/2026: col mazzo di Favillo, più due Fiammardo (uno
     // cromatico, scelto nell'album), un Tizzonante, un Selvarbo (la cui base, Muschietto, manca) e
     // un mazzo salvato con dentro due evolute.
@@ -457,7 +457,7 @@ describe("i salvataggi di prima", () => {
     for (const [id, n] of Object.entries(p.collezione)) expect(q.collezione[id], id).toBe(n);
     expect(q.mazzi[0]).toEqual({ nome: "Bestie", carte: p.mazzi[0].carte.slice(0, 18) });
     expect(q.mazzi.slice(1)).toEqual(p.mazzi.slice(1));
-    // I contatori restano, e le Conchiglie della conversione contano come guadagnate.
+    // I contatori restano, e le Monetine della conversione contano come guadagnate.
     expect(q.contatori).toEqual({ ...p.contatori, conchiglieGuadagnate: p.contatori.conchiglieGuadagnate + conchiglie });
     const ids = [...Object.keys(q.collezione), ...Object.keys(q.viste), ...q.mazzi.flatMap((m) => m.carte), ...Object.keys(q.aspettoScelto)];
     for (const id of ids) expect(() => carta(id), id).not.toThrow();

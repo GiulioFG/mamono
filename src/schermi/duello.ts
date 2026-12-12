@@ -133,7 +133,7 @@ import { aggiorna, haPartita, inSviluppo, partita, ritardoMosse } from "./stato.
  * Con `{ traversata: true }` è un duello della Seconda traversata (fase 7, `avventura/traversata.ts`):
  * lo sfidante è quello della traversata (stesso nome, mazzo nuovo, livello 3), la presentazione e
  * l'intestazione lo dicono, e la fine registra l'esito nella traversata (`esitoTraversata`): sigillo
- * d'argento, cornice, Conchiglie della traversata. Niente titoli di coda battendo Nico la prima volta:
+ * d'argento, cornice, Monetine della traversata. Niente titoli di coda battendo Nico la prima volta:
  * quelli sono della prima traversata. La musica è quella della prima (maestri, campioni e Nico).
  *
  * Gli altri pezzi: `duello-campo.ts` disegna il tavolo, `duello-effetti.ts` le animazioni,
@@ -311,7 +311,7 @@ class SchermoDuello {
     });
     this.collegaComandi();
     // Nella traversata giocano tutti al livello 3, che per `importante` vorrebbe dire tutti maestri:
-    // la musica la decide lo sfidante della prima, come le Conchiglie (`conchiglieTraversata`).
+    // la musica la decide lo sfidante della prima, come le Monetine (`conchiglieTraversata`).
     musica(importante(traversata ? cercaAvversario(id) : this.a) ? "duello-maestro" : "duello");
     void this.gioca().catch((e: unknown) => this.guasto(e));
   }
@@ -521,7 +521,7 @@ class SchermoDuello {
   }
 
   /**
-   * Abbandona la run (`abbandonaConRiepilogo`: le Conchiglie dei duelli vinti, niente busta; nella
+   * Abbandona la run (`abbandonaConRiepilogo`: le Monetine dei duelli vinti, niente busta; nella
    * Scalata del giorno un tentativo che conta) e mostra il riepilogo.
    */
   private abbandonaRun(): void {

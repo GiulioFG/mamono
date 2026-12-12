@@ -25,7 +25,7 @@ l'indirizzo non apre niente.
 
 - **Salvataggio a parte**: la partita di prova sta in `gioco-creature:sviluppatore`, quella vera non
   si tocca e si ritrova uscendo («Esci dalla Modalità Sviluppatore», nel titolo o nel pannello).
-- **Si entra con tutto aperto**: tutte le carte e le cromatiche, 99.999 Conchiglie, nove buste da
+- **Si entra con tutto aperto**: tutte le carte e le cromatiche, 99.999 Monetine, nove buste da
   aprire, tutti battuti (sigilli, Faro, finale), Scalata con tutte le Quote, Seconda traversata
   aperta. Maestria e Seconda traversata restano da fare.
 - **La linguetta «Sviluppo»** sul bordo sinistro apre il pannello su qualunque schermata: saltare
@@ -81,7 +81,7 @@ tutorial, niente dialoghi, niente da percorrere a piedi: dal titolo al primo due
 - **La regione** è una mappa con un pulsante per palestra e uno per il campione: un tocco apre la
   scheda con gli sfidanti, il premio e, se non si può ancora, il perché. In
   alto le voci fisse: **Mazzi, Album, Bottega, Sfide del giorno, Obiettivi, Opzioni**.
-- Ogni vittoria vale **buste** da 5 carte e **Conchiglie**. La prima vittoria contro qualcuno vale
+- Ogni vittoria vale **buste** da 5 carte e **Monetine**. La prima vittoria contro qualcuno vale
   di più (un maestro dà due buste); le **rivincite** si fanno quante volte vuoi. Perdere non costa
   niente. Le buste si aprono subito o **più tardi**, dalla Bottega; una per una o, se sono più
   d'una, **tutte insieme**: un riepilogo solo, con in cima le cromatiche, poi le nuove, poi le rare.
@@ -89,7 +89,7 @@ tutorial, niente dialoghi, niente da percorrere a piedi: dal titolo al primo due
   altre sei basi e gli aiuti più cattivi), **Corona** (più rare, e una volta su cinque una
   leggendaria: in vendita quando il Faro si apre).
 - **Una copia per carta**, nella collezione come nei mazzi: una carta che hai già diventa subito
-  Conchiglie (comune 5, non comune 10, rara 25), e il riepilogo della busta lo dice. Una cromatica
+  Monetine (comune 5, non comune 10, rara 25), e il riepilogo della busta lo dice. Una cromatica
   si tiene sempre.
 - I **mazzi**: 20 carte, una copia per carta, almeno 4 basi, meglio 7 o 8 (le leggendarie non
   contano come basi, e se ne possono mettere quante se ne hanno). Ci sono quattro posti; si gioca
@@ -112,7 +112,7 @@ tutorial, niente dialoghi, niente da percorrere a piedi: dal titolo al primo due
   «Togli dal mazzo»); il «+» sulla tessera la mette subito. Le cornici della **Maestria** (bronzo,
   argento, oro, solo nell'album) sono un anello di metallo attorno alla carta.
 - La **Bottega** dice per ogni busta cosa c'è dentro (contato dalle liste della busta) e quante di
-  quelle carte ti mancano; con abbastanza Conchiglie se ne comprano **1, 5 o 10** in un colpo. Le **sfide del giorno** hanno due regole sulle vie («niente fase 2» e
+  quelle carte ti mancano; con abbastanza Monetine se ne comprano **1, 5 o 10** in un colpo. Le **sfide del giorno** hanno due regole sulle vie («niente fase 2» e
   «solo nella via X», con almeno un'evoluzione: il Risveglio non ha una via e non conta); fra gli
   **obiettivi** ci sono la fase 2, il primo Risveglio, le tre vie e la vittoria dopo aver evoluto
   in tutte e tre.
@@ -399,7 +399,7 @@ src/
     regioni.ts    le quattro regioni (i nomi provvisori stanno qui) e i posti dei pulsanti sulla mappa
     avversari.ts  le sei palestre e i 22 sfidanti, con mazzi, piani, premi, buste e chi va battuto prima
     partita.ts    collezione, mazzi, sigilli, vittorie, regione: funzioni pure
-    economia.ts, sfide.ts, obiettivi.ts   Conchiglie e buste, sfide del giorno, obiettivi
+    economia.ts, sfide.ts, obiettivi.ts   Monetine e buste, sfide del giorno, obiettivi
     personaggi.ts l'aspetto dei 23 personaggi, per i ritratti
   scalata/      la Scalata (§8.1 del brief del gameplay): per ora il motore, senza schermo; funzioni pure
     run.ts        una run dal suo seme: tappe, duelli, offerte, mercante, sorprese, fine; vive in Partita.scalata
@@ -662,4 +662,4 @@ che deve durare.
 | 4 | Grafica vera delle creature, suoni, animazioni, consigli della prima run, Rifugio | fatta |
 | 5 | Sfida del giorno con seme comune, storico, serie e risultato da condividere (in locale: niente classifica online) | **fatta** |
 | 6 | L'avventura: un gioco di carte collezionabili con mondo da esplorare, sei circoli, il Faro, buste, mazzi, album; la cartella `asset/` per sostituire grafica, suoni e musica | **fatta** |
-| 7 | Partite più veloci ([brief](docs/brief-partite-veloci.md)): il duello col mana e i mazzi da 20 (fase 1), il percorso corto per regioni al posto del mondo da esplorare (fase 2), le carte immagine (fase 3), buste da 5 con i doppioni in Conchiglie e i ritocchi grafici (fase 4) | **fatta** |
+| 7 | Partite più veloci ([brief](docs/brief-partite-veloci.md)): il duello col mana e i mazzi da 20 (fase 1), il percorso corto per regioni al posto del mondo da esplorare (fase 2), le carte immagine (fase 3), buste da 5 con i doppioni in Monetine e i ritocchi grafici (fase 4) | **fatta** |

@@ -53,7 +53,7 @@ export type PremioMaestria =
   | { p: "titolo"; titolo: string }
   /** Il dorso delle carte con la base: `dorso` è l'id dell'immagine, da fare. */
   | { p: "dorso"; dorso: string }
-  /** La cromatica della base, o le Conchiglie se ce l'hai già (`CONCHIGLIE_MAESTRIA`). */
+  /** La cromatica della base, o le Monetine se ce l'hai già (`CONCHIGLIE_MAESTRIA`). */
   | { p: "cromatica" };
 
 /**

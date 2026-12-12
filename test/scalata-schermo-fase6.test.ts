@@ -136,7 +136,7 @@ describe("il riepilogo: la Quota che si apre, la Maestria, il diario", () => {
     expect(salitaVista({ base: "favillo", da: 0, a: 2 })).toEqual({ base: "favillo", nome, da: 0, a: 2, premi: ["Cornice di bronzo", `Il titolo «Amico di ${nome}»`] });
     expect(salitaVista({ base: "favillo", da: 4, a: 5, cromatica: "nuova" }).premi).toEqual(["Cornice d'oro", `La cromatica di ${nome}`]);
     const gia = salitaVista({ base: "favillo", da: 4, a: 5, cromatica: "conchiglie" }).premi;
-    expect(gia[1]).toContain(`${CONCHIGLIE_MAESTRIA} Conchiglie`);
+    expect(gia[1]).toContain(`${CONCHIGLIE_MAESTRIA} Monetine`);
     expect(gia.join(" ")).not.toContain("La cromatica di");
   });
 
@@ -181,7 +181,7 @@ describe("il riepilogo: la Quota che si apre, la Maestria, il diario", () => {
     expect(n.diario!.righe).toEqual(["Colpo più forte: 70 danni."]);
   });
 
-  it("abbandonare prepara il riepilogo con le stesse novità e le stesse Conchiglie di abbandonaScalata", () => {
+  it("abbandonare prepara il riepilogo con le stesse novità e le stesse Monetine di abbandonaScalata", () => {
     let p = iniziaScalata({ ...apertaCon("favillo"), maestria: { favillo: SOGLIE_MAESTRIA[1] - 1 } }, "favillo");
     let r = p.scalata!;
     while (r.fase.f !== "duello") r = passo(r);
@@ -282,13 +282,13 @@ describe("la Maestria nell'album", () => {
     const m4 = maestriaDellaBase("favillo", s4);
     expect(m4.dorso).toBe(true);
     expect(m4.premi).toEqual(["Cornice d'argento", `Il titolo «Amico di ${nome}»`, `Il dorso di ${nome}`]);
-    expect(m4.prossimo!.premi).toEqual(["Cornice d'oro", `La cromatica di ${nome}, o ${CONCHIGLIE_MAESTRIA} Conchiglie se l'avevi già`]);
+    expect(m4.prossimo!.premi).toEqual(["Cornice d'oro", `La cromatica di ${nome}, o ${CONCHIGLIE_MAESTRIA} Monetine se l'avevi già`]);
   });
 
-  it("al livello 5 la cornice d'oro e la cromatica (o le Conchiglie), e nessun livello dopo", () => {
+  it("al livello 5 la cornice d'oro e la cromatica (o le Monetine), e nessun livello dopo", () => {
     const m5 = maestriaDellaBase("favillo", s5 + 40);
     expect(m5).toMatchObject({ livello: 5, cornice: "oro", dorso: true, avanzamento: 1, prossimo: null });
-    expect(m5.premi).toEqual(["Cornice d'oro", `Il titolo «Amico di ${nome}»`, `Il dorso di ${nome}`, `La cromatica di ${nome}, o ${CONCHIGLIE_MAESTRIA} Conchiglie se l'avevi già`]);
+    expect(m5.premi).toEqual(["Cornice d'oro", `Il titolo «Amico di ${nome}»`, `Il dorso di ${nome}`, `La cromatica di ${nome}, o ${CONCHIGLIE_MAESTRIA} Monetine se l'avevi già`]);
     expect(maestriaDellaBase("favillo", s5 - 1).livello).toBe(4);
   });
 });
@@ -322,7 +322,7 @@ describe("la Scalata del giorno a video", () => {
     expect(v.tentativi).toBe(0);
     expect(v.comincia).toBe("Comincia il tentativo 1");
     expect(v.righe[0]).toMatch(/^Nessun record/);
-    expect(v.righe[1]).toBe(`La prima vittoria di oggi vale ${CONCHIGLIE_GIORNO} Conchiglie.`);
+    expect(v.righe[1]).toBe(`La prima vittoria di oggi vale ${CONCHIGLIE_GIORNO} Monetine.`);
     const inPrestito = giornoInPrestito(p);
     expect(giornoVista(p, inPrestito)).toMatchObject({ prestato: true });
     expect(giornoVista(p, inPrestito).righe[2]).toContain("tranne il compagno in prestito");
@@ -342,7 +342,7 @@ describe("la Scalata del giorno a video", () => {
     const prima = vociEntrata(p, GIORNO)[1];
     expect(prima).toMatchObject({ id: "giorno", titolo: "La Scalata del giorno", segno: null });
     expect(prima.testo).toContain(`Oggi con ${nome}`);
-    expect(prima.testo).toContain(`${CONCHIGLIE_GIORNO} Conchiglie`);
+    expect(prima.testo).toContain(`${CONCHIGLIE_GIORNO} Monetine`);
     const inCorso = iniziaScalataDelGiorno(p, GIORNO);
     const v = vociEntrata(inCorso, GIORNO)[1];
     expect(v).toMatchObject({ segno: "in corso", testo: `Tentativo 1 in corso con ${nome}: sulla mappa.` });
@@ -396,7 +396,7 @@ describe("la Scalata del giorno a video", () => {
     expect(n1.quota).toBeNull();
     expect(n1.diario).toBeNull();
     expect(n1.saliti).toEqual(esito1.saliti.map(salitaVista));
-    expect(n1.giorno).toEqual([`Il record del giorno: ${recordInParole(esito1.partita.scalataDelGiorno!.record!)}.`, `La prima vittoria del giorno: ${CONCHIGLIE_GIORNO} Conchiglie.`]);
+    expect(n1.giorno).toEqual([`Il record del giorno: ${recordInParole(esito1.partita.scalataDelGiorno!.record!)}.`, `La prima vittoria del giorno: ${CONCHIGLIE_GIORNO} Monetine.`]);
 
     const p2 = giocato(iniziaScalataDelGiorno(esito1.partita, GIORNO), 1);
     const esito2 = riscuotiScalataDelGiorno(p2);
@@ -410,7 +410,7 @@ describe("la Scalata del giorno a video", () => {
     ]);
   });
 
-  it("lasciare un tentativo: niente Conchiglie, il riepilogo torna alla pagina del giorno, le stesse cose di abbandonaScalataDelGiorno", () => {
+  it("lasciare un tentativo: niente Monetine, il riepilogo torna alla pagina del giorno, le stesse cose di abbandonaScalataDelGiorno", () => {
     const p0 = iniziaScalataDelGiorno(apertaCon("favillo"), GIORNO);
     const p = salvaScalataDelGiorno(p0, inDuello(p0.scalataDelGiorno!.run!));
     const r = p.scalataDelGiorno!.run!;

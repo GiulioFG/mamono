@@ -146,10 +146,10 @@ export const OBIETTIVI: Obiettivo[] = [
   conta("cinque-comprate", "Cliente affezionato", "Compra 5 buste in Bottega.", (p) => p.contatori.busteComprate, 5, { buste: ["sorgente"] }),
   conta("cromatico", "Che colori!", "Trova una creatura cromatica.", cromatiche, 1, { conchiglie: 150 }),
 
-  // ── Sfide e Conchiglie ──
+  // ── Sfide e Monetine ──
   conta("prima-sfida", "Accetto la sfida", "Vinci una sfida del giorno.", (p) => p.contatori.sfideVinte, 1, { conchiglie: 40 }),
   conta("dieci-sfide", "Sfidante di professione", "Vinci 10 sfide del giorno.", (p) => p.contatori.sfideVinte, 10, { buste: ["abisso"] }),
-  conta("mille-conchiglie", "Tesoretto", "Guadagna 1000 Conchiglie in tutto (contano anche quelle già spese).", (p) => p.contatori.conchiglieGuadagnate, 1000, { buste: ["corona"] }),
+  conta("mille-conchiglie", "Tesoretto", "Guadagna 1000 Monetine in tutto (contano anche quelle già spese).", (p) => p.contatori.conchiglieGuadagnate, 1000, { buste: ["corona"] }),
 ];
 
 export function obiettivo(id: string): Obiettivo {

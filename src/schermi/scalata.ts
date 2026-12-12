@@ -215,7 +215,7 @@ function mossa(posto: Posto, f: (r: Run) => Run): void {
 
 /**
  * La testata delle schermate della Scalata: il titolo e, a destra, le perle della run (se c'è) o
- * le Conchiglie. «Indietro» torna all'entrata della Scalata; dall'entrata, alla scelta della regione.
+ * le Monetine. «Indietro» torna all'entrata della Scalata; dall'entrata, alla scelta della regione.
  */
 function testataScalata(titolo: string, r: Run | null, indietro: () => void = () => vai("scalata")): HTMLElement {
   return testata(esc(titolo), indietro, r ? htmlPerle(r.perle, true) : htmlConchiglie(partita().conchiglie, "bot-saldo"));
@@ -657,7 +657,7 @@ function htmlNovita(n: Novita): string {
   return quota + giorno + saliti + diario;
 }
 
-/** Il riepilogo: com'è andata, le Conchiglie, la busta, le novità, e sotto i pulsanti (`data-k` = posizione). */
+/** Il riepilogo: com'è andata, le Monetine, la busta, le novità, e sotto i pulsanti (`data-k` = posizione). */
 function htmlRiepilogo(rp: Riepilogo, novita: Novita, pulsanti: string[]): string {
   const busta = rp.busta ? `<div class="sc-premio">${htmlBusta(rp.busta, "sc-busta")}<span>${esc(BUSTE[rp.busta].nome)}</span></div>` : "";
   return `<div class="sc-corpo sc-corpo--fine">
@@ -675,7 +675,7 @@ function htmlRiepilogo(rp: Riepilogo, novita: Novita, pulsanti: string[]): strin
  * La run finita, non ancora riscossa: il riepilogo con quello che arriva. È quello che
  * `riscuotiScalata` darà, perché viene da lei: è una funzione pura, e chiamata sulla partita di
  * adesso dà la stessa riscossa che darà «Ritira» (la busta, la Quota nuova, la Maestria, il
- * diario), senza salvare niente. Ritirare la chiude: le Conchiglie vanno nella partita e la busta
+ * diario), senza salvare niente. Ritirare la chiude: le Monetine vanno nella partita e la busta
  * si apre subito, o resta fra quelle da aprire della Bottega («la apro dopo»), come le buste vinte
  * altrove.
  */
@@ -728,7 +728,7 @@ function vistaFineDelGiorno(sezione: HTMLElement, r: Run): () => void {
   const anteprima = riscuotiScalataDelGiorno(partita());
   const rp = riepilogoRun(r, anteprima.conchiglie, null, false);
   sezione.append(testataScalata("La Scalata del giorno", r));
-  const corpo = html(htmlRiepilogo(rp, novitaDelGiorno(partita(), anteprima), [anteprima.conchiglie ? "Ritira le Conchiglie" : "Chiudi il tentativo"]));
+  const corpo = html(htmlRiepilogo(rp, novitaDelGiorno(partita(), anteprima), [anteprima.conchiglie ? "Ritira le Monetine" : "Chiudi il tentativo"]));
   sezione.append(corpo);
   const pulsante = corpo.querySelector<HTMLButtonElement>(".sc-fine")!;
   pulsante.addEventListener("click", () => {

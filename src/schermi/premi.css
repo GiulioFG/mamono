@@ -1,12 +1,12 @@
 /*
- * Dove si guadagnano e si spendono le Conchiglie: le figure comuni (conchiglie, premi) e le
+ * Dove si guadagnano e si spendono le Monetine: le figure comuni (conchiglie, premi) e le
  * schermate Bottega (bot-), sfide del giorno (sfi-) e obiettivi (obi-). Lo carica
  * `premi-vista.ts`, quindi c'è anche nella regione e nell'esito del duello.
  *
  * I menu delle tre schermate stanno dentro un `.riquadro`: le voci ereditano i token rovesciati
  * (testo chiaro sul viola) e il cursore ◆ rosa del menu comune.
  *
- * L'oro qui vuol dire Conchiglie (il saldo, i premi): i conti e le cose da guardare sono rosa.
+ * L'oro qui vuol dire Monetine (il saldo, i premi): i conti e le cose da guardare sono rosa.
  */
 
 /* ── Figure comuni ──────────────────────────────────────────────────────────────────────── */
@@ -18,7 +18,7 @@
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-.conchiglia-icona {
+.moneta-icona {
   width: 1.15em;
   height: 1.15em;
   flex: none;

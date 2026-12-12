@@ -896,7 +896,7 @@
   opacity: 1;
   transform: translateX(-50%) scale(1);
 }
-/* Un doppione: sotto la carta, le Conchiglie che è diventata. Arriva quando la carta ha finito di girarsi. */
+/* Un doppione: sotto la carta, le Monetine che è diventata. Arriva quando la carta ha finito di girarsi. */
 .buste-doppione {
   position: absolute;
   bottom: -0.9em;
@@ -908,7 +908,7 @@
   transition:
     opacity 0.2s 0.4s,
     transform 0.2s 0.4s ease-out;
-  /* Il doppione è diventato Conchiglie: il filo resta d'oro. */
+  /* Il doppione è diventato Monetine: il filo resta d'oro. */
   background: var(--mm-pannello);
   color: var(--mm-chiaro);
   border: 3px solid var(--oro);
@@ -988,7 +988,7 @@
   padding: 8px 4px 0;
   animation: buste-arriva 0.25s ease-out backwards;
 }
-/* Il doppione resta nella griglia, più tenue: non è entrato nella collezione, è diventato Conchiglie. */
+/* Il doppione resta nella griglia, più tenue: non è entrato nella collezione, è diventato Monetine. */
 .buste-riepilogo-carta.doppione .carta {
   opacity: 0.55;
 }
@@ -997,7 +997,7 @@
   left: 50%;
   bottom: -0.45em;
   transform: translateX(-50%);
-  /* Le Conchiglie del doppione: d'oro, squadrate come i numeri sulla barra delle isole. */
+  /* Le Monetine del doppione: d'oro, squadrate come i numeri sulla barra delle isole. */
   background: var(--oro);
   color: var(--mm-notte);
   border: 2px solid var(--mm-notte);

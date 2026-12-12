@@ -40,7 +40,7 @@ export function chiaveSalvataggio(sviluppo: boolean): string {
   return sviluppo ? CHIAVE_SVILUPPATORE : CHIAVE_VERA;
 }
 
-/** Le Conchiglie della partita di prova: tante da non doverci pensare, e un numero che si legge. */
+/** Le Monetine della partita di prova: tante da non doverci pensare, e un numero che si legge. */
 export const CONCHIGLIE_DI_PROVA = 99_999;
 /** Le buste da aprire che dà «Buste da aprire»: tre per serie. */
 export const BUSTE_DI_PROVA: readonly SerieBusta[] = ["sorgente", "sorgente", "sorgente", "abisso", "abisso", "abisso", "corona", "corona", "corona"];
@@ -100,7 +100,7 @@ export function battiTutti(p0: Partita): Partita {
 
 /**
  * La prima traversata da capo: nessuno battuto, nessun sigillo, Faro chiuso. Collezione, mazzi,
- * Conchiglie, Scalata e Seconda traversata restano: per provarle di nuovo dall'inizio ci sono i
+ * Monetine, Scalata e Seconda traversata restano: per provarle di nuovo dall'inizio ci sono i
  * loro pulsanti. Con Nico non battuto la Scalata e la traversata si chiudono (`scalataAperta`,
  * `traversataAperta`), anche se le loro cose restano salvate.
  */
@@ -140,7 +140,7 @@ export function senzaRun(p0: Partita): Partita {
 
 /**
  * Ogni base al livello di Maestria `livello`. Salendo si passa da `daiMaestria`, come una run vera,
- * quindi al livello 5 arriva anche il premio (la cromatica, o le Conchiglie se c'era già).
+ * quindi al livello 5 arriva anche il premio (la cromatica, o le Monetine se c'era già).
  * Scendendo i punti si abbassano e basta: quello che il livello aveva dato resta.
  */
 export function maestriaATutte(p0: Partita, livello: number): Partita {
@@ -168,7 +168,7 @@ export function obiettiviDaCapo(p0: Partita): Partita {
 
 /**
  * La partita con cui si entra la prima volta: il primo mazzo iniziale scelto, tutte le carte e le
- * cromatiche, le Conchiglie e le buste, tutti battuti (sigilli, Faro, Scalata e Seconda traversata
+ * cromatiche, le Monetine e le buste, tutti battuti (sigilli, Faro, Scalata e Seconda traversata
  * aperti) e tutte le Quote. Maestria a zero, Seconda traversata da fare: si provano salendo.
  */
 export function partitaSviluppatore(seme: number): Partita {
@@ -199,7 +199,7 @@ export const AZIONI_SVILUPPO: GruppoSviluppo[] = [
     titolo: "Collezione",
     azioni: [
       { id: "carte", testo: "Tutte le carte", nota: "e tutte le cromatiche", fa: collezioneCompleta },
-      { id: "conchiglie", testo: "Conchiglie a 99.999", nota: "per la Bottega", fa: (p) => conConchiglie(p) },
+      { id: "conchiglie", testo: "Monetine a 99.999", nota: "per la Bottega", fa: (p) => conConchiglie(p) },
       { id: "buste", testo: "Buste da aprire", nota: "tre per serie, nella Bottega", fa: conBuste },
     ],
   },

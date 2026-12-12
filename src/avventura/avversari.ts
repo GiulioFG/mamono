@@ -250,7 +250,7 @@ export const SIGILLI_PER_IL_FARO = 6;
 export const FINALE = "nico-faro";
 
 /**
- * Un duello che conta: maestri, campioni e Nico. Sono più duri, quindi danno qualche Conchiglia
+ * Un duello che conta: maestri, campioni e Nico. Sono più duri, quindi danno qualche Monetina
  * in più (`economia.ts`, `sfide.ts`) e hanno la musica del maestro.
  */
 export function importante(a: Avversario): boolean {

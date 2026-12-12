@@ -734,7 +734,7 @@ describe("le sorprese", () => {
 });
 
 describe("la fine della run", () => {
-  it("alla prima sconfitta: Conchiglie in proporzione a quanto sei arrivato, e niente busta", () => {
+  it("alla prima sconfitta: Monetine in proporzione a quanto sei arrivato, e niente busta", () => {
     let r = finoA(run(2), "boss");
     r = esitoImposto(r, 0);
     r = finoA(r, "duello");
@@ -747,12 +747,12 @@ describe("la fine della run", () => {
     expect(vinti).toBeGreaterThanOrEqual(3);
     expect(f.conchiglie).toBe(vinti * CONCHIGLIE_SCALATA.perDuello + CONCHIGLIE_SCALATA.perBoss);
     expect(conchiglieDellaRun(perso.diario, false)).toBe(f.conchiglie);
-    // Più lontano si arriva, più Conchiglie.
+    // Più lontano si arriva, più Monetine.
     expect(f.conchiglie).toBeGreaterThan(fase(esitoImposto(finoA(run(2), "duello"), 1), "fine").conchiglie);
     expect(() => scegliTappa(perso, 0)).toThrow();
   });
 
-  it("battuto il terzo boss: Conchiglie, una busta, e la partita le riscuote", () => {
+  it("battuto il terzo boss: Monetine, una busta, e la partita le riscuote", () => {
     const p0 = { ...scegliMazzoIniziale(nuovaPartita(4), "muschietto"), vittorie: { selene: 1 } };
     let p = iniziaScalata(p0, "muschietto");
     expect(() => iniziaScalata(p, "muschietto")).toThrow(/corso/);
@@ -792,7 +792,7 @@ describe("la fine della run", () => {
     expect(riscuotiScalata({ ...p, scalata: vinta }).busta).toBe("sorgente");
   });
 
-  it("abbandonare: la run finisce persa, con le Conchiglie dei duelli fatti, anche a metà di un duello", () => {
+  it("abbandonare: la run finisce persa, con le Monetine dei duelli fatti, anche a metà di un duello", () => {
     const p0 = { ...scegliMazzoIniziale(nuovaPartita(4), "favillo"), vittorie: { selene: 1 } };
     expect(() => abbandonaScalata(p0)).toThrow();
     let p = iniziaScalata(p0, "favillo");
@@ -948,7 +948,7 @@ describe("il caso e il salvataggio", () => {
       "duello con lo stato a metà": (x) => void ((x as { fase: unknown }).fase = { f: "duello", sfidante: sf, stato: { fase: "turno" }, pareggi: 0 }),
       "banco che vende perle": (x) => void ((x as { fase: unknown }).fase = { f: "mercante", banco: [{ prezzo: 10, offerta: { o: "perle", perle: 5 } }] }),
       "baratto di un ninnolo che non hai": (x) => void (x.fase = { f: "sorpresa", sorpresa: { s: "baratto", lasci: "alba", prendi: "corteccia" } }),
-      "fine senza Conchiglie": (x) => void ((x as { fase: unknown }).fase = { f: "fine", vinta: true }),
+      "fine senza Monetine": (x) => void ((x as { fase: unknown }).fase = { f: "fine", vinta: true }),
     };
     for (const [nome, rovina] of Object.entries(casi)) {
       const q = structuredClone(p);

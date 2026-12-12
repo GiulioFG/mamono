@@ -14,7 +14,7 @@ import type { Regione } from "./regioni.ts";
  *
  * - i MAZZI, rifatti più forti (`SFIDANTI_TRAVERSATA`): più leggendarie e aiuti migliori;
  * - il LIVELLO: giocano tutti al 3;
- * - i PREMI: sigilli d'argento, più Conchiglie (`GUADAGNI_TRAVERSATA`) e le cornici della
+ * - i PREMI: sigilli d'argento, più Monetine (`GUADAGNI_TRAVERSATA`) e le cornici della
  *   traversata (`CORNICI`), diverse da quelle della Maestria.
  *
  * Gli eventi restano quelli casuali di ogni duello: nessun evento fisso, né per isola né per
@@ -147,7 +147,7 @@ const MAZZI: Record<string, string[]> = {
  * Gli sfidanti della Seconda traversata: gli stessi di `AVVERSARI`, nello stesso ordine e con gli
  * stessi id, nomi, titoli, posti, piani, sigilli e richieste; il mazzo è quello di `MAZZI` e il
  * livello il 3. Sono copie: cambiare uno di questi non tocca la prima traversata. Le buste sono
- * quelle della prima (la prima vittoria e la rivincita): con le Conchiglie in più e le cornici
+ * quelle della prima (la prima vittoria e la rivincita): con le Monetine in più e le cornici
  * fanno i premi della traversata (`premioTraversata`).
  */
 export const SFIDANTI_TRAVERSATA: Avversario[] = AVVERSARI.map((a) => {
@@ -212,7 +212,7 @@ export function puoSfidareInTraversata(p: Partita, id: string): Permesso {
 // ── I premi ──────────────────────────────────────────────────────────────────────────────────
 
 /**
- * Le Conchiglie della traversata: due volte e mezzo quelle della prima per una prima vittoria
+ * Le Monetine della traversata: due volte e mezzo quelle della prima per una prima vittoria
  * (`GUADAGNI` in `economia.ts`: 60 e 120), il doppio per il resto. Le buste restano quelle della
  * prima traversata, quindi niente vale meno che nella prima: è più dura, e paga di più. Membri
  * e maestri si distinguono come nella prima (`importante`), anche se adesso giocano tutti al 3.
@@ -310,7 +310,7 @@ export interface EsitoTraversata extends Esito {
 
 /**
  * Registra come è finito un duello della traversata e cosa ne viene, come `esitoDuello` per la
- * prima: le vittorie e le sconfitte, i sigilli d'argento, le cornici, le Conchiglie, le buste. Le
+ * prima: le vittorie e le sconfitte, i sigilli d'argento, le cornici, le Monetine, le buste. Le
  * carte del mazzo dello sfidante diventano «viste» per l'album.
  *
  * Il sigillo e la cornice arrivano alla prima vittoria; se mancano lo stesso (un salvataggio

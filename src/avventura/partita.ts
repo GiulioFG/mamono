@@ -42,7 +42,7 @@ export interface Partita extends ConSeme {
   versione: typeof VERSIONE_PARTITA;
   /**
    * id della carta → 1 se ce l'hai. È ancora un numero perché fino al 06/12/2026 contava le copie:
-   * da allora una copia per carta, e i doppioni diventano Conchiglie (`VALORE_DOPPIONE`).
+   * da allora una copia per carta, e i doppioni diventano Monetine (`VALORE_DOPPIONE`).
    */
   collezione: Record<string, number>;
   /** Sempre `POSTI_MAZZO` posti; un posto vuoto ha zero carte. */
@@ -219,7 +219,7 @@ function leggiCampiDellaFase6(q: Partita, p: Partial<Partita>): void {
 // ── Fine della fase 6 ──
 
 /**
- * Completa un salvataggio di prima delle Conchiglie e degli aspetti (o a cui manca qualche campo):
+ * Completa un salvataggio di prima delle Monetine e degli aspetti (o a cui manca qualche campo):
  * quello che c'è resta, quello che manca prende il valore di una partita nuova. Da chiamare su
  * ogni partita letta da fuori, dopo `partitaValida`. Toglie anche i campi del mondo a caselle
  * (posizione, nome, luccichii), che non servono più a niente, e converte le evolute di prima
@@ -230,7 +230,7 @@ export function normalizzaPartita(p: Partita): Partita {
 }
 
 /**
- * `normalizzaPartita` più le Conchiglie che la lettura ha dato: doppioni ed evolute di prima
+ * `normalizzaPartita` più le Monetine che la lettura ha dato: doppioni ed evolute di prima
  * convertiti. È il numero che il titolo dice una volta (`schermi/stato.ts`): contarlo qui, e non
  * rifacendo i conti da fuori, tiene l'avviso uguale a quello che la partita ha davvero ricevuto.
  */
@@ -311,12 +311,12 @@ const LINEA_DI_PRIMA: Record<string, string> = Object.fromEntries(
 
 /**
  * Le evolute e le supreme di un salvataggio di prima, che adesso sono forme e non carte (brief
- * delle vie, §10). Cambia `q` sul posto e dice quante Conchiglie valgono (da dare a parte).
+ * delle vie, §10). Cambia `q` sul posto e dice quante Monetine valgono (da dare a parte).
  * Valgono anche quelle che come forme non esistono più: la linea la dice `LINEA_DI_PRIMA`.
  *
  * - La prima copia diventa la BASE della sua linea, se manca: chi aveva solo Fiammardo deve poter
  *   ancora arrivarci. Se la base c'è già, vale come un doppione di allora (`RARITA_DI_PRIMA`).
- * - Le copie in più, come tutti i doppioni, Conchiglie.
+ * - Le copie in più, come tutti i doppioni, Monetine.
  * - Le cromatiche passano alla base (la cromatica è la carta, §9) e non si pagano: come in
  *   `valoreDoppioni`, una cromatica non è un doppione. Prima contavano anche nella collezione,
  *   quindi si tolgono dalle copie in più. Con la cromatica passa anche la scelta dell'album, se la
@@ -369,7 +369,7 @@ function convertiForme(q: Partita): number {
 }
 
 /**
- * Quante Conchiglie valgono le copie in più di una collezione. I salvataggi di prima della
+ * Quante Monetine valgono le copie in più di una collezione. I salvataggi di prima della
  * collezione a una copia le tengono ancora: `normalizzaPartita` le cambia come se fossero appena
  * uscite da una busta, e il titolo lo dice (`stato.ts`). Una carta che il gioco non conosce più non
  * vale niente.
@@ -545,7 +545,7 @@ export interface Esito {
   /** Il sigillo vinto adesso (null se non c'era o l'avevi già). */
   sigillo: Tipo | null;
   primaVittoria: boolean;
-  /** Le Conchiglie guadagnate (anche perdendo se ne prende qualcuna). */
+  /** Le Monetine guadagnate (anche perdendo se ne prende qualcuna). */
   conchiglie: number;
 }
 
@@ -672,16 +672,16 @@ export interface BustaAperta {
   /** La cromatica di ogni carta, nello stesso ordine (null = la carta normale). */
   aspetti: Array<Aspetto | null>;
   /**
-   * Le Conchiglie di ogni carta, nello stesso ordine: più di zero se l'avevi già (anche perché è
+   * Le Monetine di ogni carta, nello stesso ordine: più di zero se l'avevi già (anche perché è
    * uscita prima nella stessa busta), e allora è un doppione e non entra nella collezione. Già
-   * sommate alle Conchiglie della partita.
+   * sommate alle Monetine della partita.
    */
   doppioni: number[];
 }
 
 /**
  * Apre una busta: le carte nuove (e le cromatiche trovate) entrano subito nella collezione, quelle
- * che avevi già diventano Conchiglie (`VALORE_DOPPIONE`). Una cromatica si tiene sempre, anche
+ * che avevi già diventano Monetine (`VALORE_DOPPIONE`). Una cromatica si tiene sempre, anche
  * se la creatura ce l'hai: è il premio, non un doppione. Trovata per una creatura che si mostrava
  * normale, diventa quella mostrata (si deve vedere); chi preferisce l'altra lo cambia dall'album.
  */
@@ -709,9 +709,9 @@ export function apriBustaPartita(p0: Partita, serie: SerieBusta): BustaAperta {
   return { partita: p, carte, aspetti, doppioni };
 }
 
-// ── Conchiglie, premi, buste da aprire ──────────────────────────────────────────────────────
+// ── Monetine, premi, buste da aprire ──────────────────────────────────────────────────────
 
-/** Dà un premio: le Conchiglie si sommano, le buste vanno fra quelle da aprire. */
+/** Dà un premio: le Monetine si sommano, le buste vanno fra quelle da aprire. */
 export function dai(p0: Partita, premio: Premio): Partita {
   const p = copia(p0);
   if (premio.conchiglie) guadagna(p, premio.conchiglie);
@@ -719,7 +719,7 @@ export function dai(p0: Partita, premio: Premio): Partita {
   return p;
 }
 
-/** Compra una busta: le Conchiglie si scalano subito, la busta si apre (vedi `schermi/buste.ts`). */
+/** Compra una busta: le Monetine si scalano subito, la busta si apre (vedi `schermi/buste.ts`). */
 export function compraBusta(p0: Partita, serie: SerieBusta): { partita: Partita } | { errore: string } {
   const v = inVendita(p0, serie);
   if (!v.si) return { errore: v.perche };

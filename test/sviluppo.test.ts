@@ -102,7 +102,7 @@ describe("la partita con cui si entra", () => {
     expect(letta.partita).toEqual(p);
   });
 
-  it("ha tutte le carte e le cromatiche, le Conchiglie e le buste", () => {
+  it("ha tutte le carte e le cromatiche, le Monetine e le buste", () => {
     const c = completezza(p);
     expect(c.avute).toBe(c.totale);
     for (const id of ID_CARTE) expect(p.viste[id], id).toBe(true);
@@ -186,7 +186,7 @@ describe("i pulsanti del pannello", () => {
     const al2 = maestriaATutte(al5, 2);
     for (const base of BASI_DEL_GIOCO) expect(livelloMaestria(al2.maestria[base]), base).toBe(2);
     expect(al2.aspetti).toEqual(al5.aspetti);
-    // Chi aveva già tutte le cromatiche prende le Conchiglie, una volta per base.
+    // Chi aveva già tutte le cromatiche prende le Monetine, una volta per base.
     const ricca = partitaSviluppatore(9);
     expect(maestriaATutte(ricca, 5).conchiglie).toBe(ricca.conchiglie + CONCHIGLIE_MAESTRIA * BASI_DEL_GIOCO.length);
     // Fuori scala si ferma ai bordi.

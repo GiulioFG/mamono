@@ -490,7 +490,7 @@ export function estensioneAccettata(nomeFile: string, formato: Formato): boolean
 
 /**
  * Il riepilogo di una busta in una riga (HTML): «2 nuove per la collezione · 3 doppioni: +20
- * Conchiglie · ✦ una cromatica.». `aspetti` conta solo se c'è (null = carta normale).
+ * Monetine · ✦ una cromatica.». `aspetti` conta solo se c'è (null = carta normale).
  */
 export function testoRiepilogo(b: { nuove: boolean[]; aspetti: ReadonlyArray<unknown>; doppioni: number[] }): string {
   const nuove = b.nuove.filter(Boolean).length;
@@ -507,7 +507,7 @@ export function testoRiepilogo(b: { nuove: boolean[]; aspetti: ReadonlyArray<unk
 export const BUSTE_IN_UN_COLPO = [1, 5, 10] as const;
 
 /**
- * Le quantità da offrire a chi compra: 1 sempre, 5 e 10 solo se le Conchiglie bastano. Una sola
+ * Le quantità da offrire a chi compra: 1 sempre, 5 e 10 solo se le Monetine bastano. Una sola
  * voce vuol dire niente scelta da fare: resta la conferma di sempre. Con 1 che non basta lo dice
  * `compraBusta`, con la sua frase, come prima.
  */

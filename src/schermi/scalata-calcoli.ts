@@ -68,7 +68,7 @@ export function doveSei(r: Run): string {
 /** Lo stato della run normale, in una voce: la voce dell'entrata «La Scalata», e quella della regione se c'è. */
 function voceRunNormale(p: Pick<Partita, "vittorie" | "scalata">): VoceScalata {
   const r = p.scalata;
-  if (r?.fase.f === "fine") return { stato: "finita", testo: r.fase.vinta ? "Run vinta: ritira i premi." : "Run finita: ritira le Conchiglie." };
+  if (r?.fase.f === "fine") return { stato: "finita", testo: r.fase.vinta ? "Run vinta: ritira i premi." : "Run finita: ritira le Monetine." };
   if (r) return { stato: "in-corso", testo: `Run in corso con ${carta(r.compagno).nome}${r.quota ? ` alla Quota ${r.quota}` : ""}: ${doveSei(r)}. Riprendila da qui.` };
   const aperta = scalataAperta(p);
   return aperta.si ? { stato: "nuova", testo: "Scegli un compagno e comincia una run." } : { stato: "chiusa", testo: aperta.perche };
@@ -152,7 +152,7 @@ export function giornoVista(p: Pick<Partita, "collezione" | "scalataDelGiorno">,
   const g = scalataDiOggi(p, giorno);
   const righe = [
     g.record ? `Il record di oggi: ${recordInParole(g.record)}.` : "Nessun record, per ora: il primo tentativo lo fa di sicuro.",
-    g.premiata ? `Il premio della prima vittoria (${CONCHIGLIE_GIORNO} Conchiglie) l'hai già preso oggi.` : `La prima vittoria di oggi vale ${CONCHIGLIE_GIORNO} Conchiglie.`,
+    g.premiata ? `Il premio della prima vittoria (${CONCHIGLIE_GIORNO} Monetine) l'hai già preso oggi.` : `La prima vittoria di oggi vale ${CONCHIGLIE_GIORNO} Monetine.`,
     g.tentativi
       ? "La Maestria l'ha già data il primo tentativo: adesso conta il record."
       : g.prestato
@@ -177,7 +177,7 @@ function voceDelGiorno(p: Pick<Partita, "collezione" | "scalataDelGiorno">, gior
   const g = scalataDiOggi(p, giorno);
   const parti = [`Oggi con ${carta(g.compagno).nome}${g.prestato ? ", in prestito" : ""}: un'isola sola, quante volte vuoi.`];
   if (g.tentativi) parti.push(`Tentativi: ${g.tentativi}${g.record ? `, record: ${recordInParole(g.record)}` : ""}.`);
-  if (!g.premiata) parti.push(`La prima vittoria vale ${CONCHIGLIE_GIORNO} Conchiglie.`);
+  if (!g.premiata) parti.push(`La prima vittoria vale ${CONCHIGLIE_GIORNO} Monetine.`);
   return voce(parti.join(" "), null);
 }
 
@@ -196,7 +196,7 @@ export function novitaDelGiorno(prima: Pick<Partita, "scalataDelGiorno">, riscos
   const righe: string[] = [];
   if (riscossa.record && nuovo) righe.push(g.record ? `Nuovo record del giorno: ${recordInParole(nuovo)} (era ${recordInParole(g.record)}).` : `Il record del giorno: ${recordInParole(nuovo)}.`);
   else if (g.record) righe.push(`Il record del giorno resta: ${recordInParole(g.record)}.`);
-  if (riscossa.conchiglie) righe.push(`La prima vittoria del giorno: ${riscossa.conchiglie} Conchiglie.`);
+  if (riscossa.conchiglie) righe.push(`La prima vittoria del giorno: ${riscossa.conchiglie} Monetine.`);
   else if (vinta) righe.push("Il premio della prima vittoria l'avevi già preso.");
   if ((r.tentativo ?? 1) > 1) righe.push("La Maestria la dà solo il primo tentativo del giorno.");
   else if (r.prestato) righe.push("Il compagno in prestito non prende Maestria; le altre basi del mazzo sì.");
@@ -542,14 +542,14 @@ export function basiDelSonaglio(r: Pick<Run, "mazzo" | "ninnoli" | "baseCercata"
 
 /**
  * Quello che dà abbandonare la run adesso, in una frase (lo stesso conto di `abbandonaScalata`).
- * Un tentativo della Scalata del giorno non dà Conchiglie: conta come tentativo, e per il record
+ * Un tentativo della Scalata del giorno non dà Monetine: conta come tentativo, e per il record
  * valgono i duelli già vinti (`abbandonaScalataDelGiorno`).
  */
 export function anteprimaAbbandono(r: Run): { conchiglie: number; testo: string } {
   const duello = r.fase.f === "duello" ? " Il duello in corso non conta." : "";
   if (r.giorno !== undefined) return { conchiglie: 0, testo: `Lasci il tentativo ${r.tentativo}: conta lo stesso, e per il record valgono i duelli già vinti.${duello} Non si torna indietro.` };
   const conchiglie = r.fase.f === "fine" ? r.fase.conchiglie : conchiglieDellaRun(r.diario, false);
-  return { conchiglie, testo: `Abbandoni la run: prendi ${conchiglie} Conchiglie per i duelli vinti, niente busta.${duello} Non si torna indietro.` };
+  return { conchiglie, testo: `Abbandoni la run: prendi ${conchiglie} Monetine per i duelli vinti, niente busta.${duello} Non si torna indietro.` };
 }
 
 export interface Riepilogo {
@@ -562,7 +562,7 @@ export interface Riepilogo {
 
 /**
  * Il riepilogo di una run finita (o abbandonata): com'è andata, fin dove sei arrivato, i duelli
- * vinti e i boss battuti, le Conchiglie e la busta. La Quota che si apre, la Maestria e il diario
+ * vinti e i boss battuti, le Monetine e la busta. La Quota che si apre, la Maestria e il diario
  * li dice `novitaDellaRiscossa`, accanto.
  */
 export function riepilogoRun(r: Run, conchiglie: number, busta: SerieBusta | null, abbandonata: boolean): Riepilogo {
@@ -625,13 +625,13 @@ export interface SalitaVista {
 
 /**
  * Una base salita (`Salita` di `daiMaestria`) in parole: i premi di tutti i livelli saliti, anche
- * più d'uno in una run. La cromatica del livello 5 è quella nuova, o le Conchiglie se c'era già.
+ * più d'uno in una run. La cromatica del livello 5 è quella nuova, o le Monetine se c'era già.
  */
 export function salitaVista(s: Salita): SalitaVista {
   const premi: string[] = [];
   for (let l = s.da + 1; l <= s.a; l++) {
     for (const p of premiDelLivello(s.base, l)) {
-      if (p.p === "cromatica" && s.cromatica === "conchiglie") premi.push(`${CONCHIGLIE_MAESTRIA} Conchiglie: la cromatica ce l'avevi già`);
+      if (p.p === "cromatica" && s.cromatica === "conchiglie") premi.push(`${CONCHIGLIE_MAESTRIA} Monetine: la cromatica ce l'avevi già`);
       else premi.push(premioInParole(s.base, p));
     }
   }
@@ -695,7 +695,7 @@ export interface DatiRiepilogo {
 }
 
 /**
- * Abbandona la run del posto `posto` (`abbandonaScalata`: le Conchiglie dei duelli vinti, niente
+ * Abbandona la run del posto `posto` (`abbandonaScalata`: le Monetine dei duelli vinti, niente
  * busta; `abbandonaScalataDelGiorno`: un tentativo che conta, col suo record) e prepara il suo
  * riepilogo, novità comprese. Lo usano la mappa e il duello. Lancia se non c'è una run.
  */
@@ -733,12 +733,12 @@ export interface MaestriaVista {
 /**
  * La Maestria della base `base` con `punti` punti (`Partita.maestria`), per l'album: il livello
  * (`livelloMaestria`), i premi presi fin lì (`premiDelLivello`) e il prossimo livello. La cromatica
- * del livello 5 si scrive con l'alternativa delle Conchiglie: dai punti non si sa se ce l'avevi già
+ * del livello 5 si scrive con l'alternativa delle Monetine: dai punti non si sa se ce l'avevi già
  * quando è arrivata (lo sa solo il riepilogo di quella run).
  */
 export function maestriaDellaBase(base: string, punti: number): MaestriaVista {
   const livello = livelloMaestria(punti);
-  const parole = (pr: PremioMaestria) => (pr.p === "cromatica" ? `${premioInParole(base, pr)}, o ${CONCHIGLIE_MAESTRIA} Conchiglie se l'avevi già` : premioInParole(base, pr));
+  const parole = (pr: PremioMaestria) => (pr.p === "cromatica" ? `${premioInParole(base, pr)}, o ${CONCHIGLIE_MAESTRIA} Monetine se l'avevi già` : premioInParole(base, pr));
   let cornice: MaestriaVista["cornice"] = null;
   let titolo: string | null = null;
   const altri: string[] = [];
@@ -859,8 +859,8 @@ export function chiudiDuelloDellaRun(p: Partita, posto: Posto = "normale"): Esit
  * bianca, e sempre una via d'uscita. Il salvataggio rotto lascia la run all'ultima mossa salvata.
  */
 export function messaggioGuasto(e: unknown): string {
-  if (e instanceof SalvataggioRotto) return "Questa mossa non si è potuta salvare: la run resta all'ultima mossa salvata. Puoi riprovare, o abbandonare la run e prendere le Conchiglie dei duelli già vinti.";
-  return "Qualcosa si è inceppato nel duello della Scalata. La run è salvata fino all'ultima mossa riuscita: puoi riprovare, o abbandonarla e prendere le Conchiglie dei duelli già vinti.";
+  if (e instanceof SalvataggioRotto) return "Questa mossa non si è potuta salvare: la run resta all'ultima mossa salvata. Puoi riprovare, o abbandonare la run e prendere le Monetine dei duelli già vinti.";
+  return "Qualcosa si è inceppato nel duello della Scalata. La run è salvata fino all'ultima mossa riuscita: puoi riprovare, o abbandonarla e prendere le Monetine dei duelli già vinti.";
 }
 
 /**

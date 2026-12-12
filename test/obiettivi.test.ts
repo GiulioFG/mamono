@@ -75,7 +75,7 @@ describe("gli obiettivi", () => {
     expect(OBIETTIVI.some((o) => o.id === "aspetto-alternativo")).toBe(false);
   });
 
-  it("anche sfide e Conchiglie guadagnate", () => {
+  it("anche sfide e Monetine guadagnate", () => {
     const p = conMazzo();
     const q: Partita = {
       ...p,
@@ -86,9 +86,9 @@ describe("gli obiettivi", () => {
   });
 
   it("il testo dei premi", () => {
-    expect(testoPremio({ conchiglie: 70, buste: ["sorgente"] })).toBe("70 Conchiglie e una Busta Sorgente");
+    expect(testoPremio({ conchiglie: 70, buste: ["sorgente"] })).toBe("70 Monetine e una Busta Sorgente");
     expect(testoPremio({ buste: ["corona", "corona", "abisso"] })).toBe("2 Buste Corona e una Busta Abisso");
-    expect(testoPremio({ conchiglie: 1 })).toBe("1 Conchiglia");
+    expect(testoPremio({ conchiglie: 1 })).toBe("1 Monetina");
   });
 });
 
