@@ -360,6 +360,17 @@ describe("la carta vuota", () => {
     expect(regola).toContain("container-type: size;");
     expect(regola).toContain("overflow: hidden;");
   });
+
+  it("il dorso riempie il suo riquadro anche dove non è una carta in piedi: una cella sola, e il disegno la copre", () => {
+    const css = readFileSync(new URL("../src/schermi/gioco.css", import.meta.url), "utf8");
+    // Senza la cella a misura l'altezza al 100% del disegno non si risolve: sulla creatura coperta
+    // in campo (più larga che alta) il dorso si vedeva tagliato dall'alto, non centrato.
+    const dorso = /\.carta-dorso \{([^}]*)\}/.exec(css)?.[1] ?? "";
+    expect(dorso).toContain("grid-template: minmax(0, 1fr) / minmax(0, 1fr);");
+    expect(dorso).toContain("overflow: hidden;");
+    const disegno = /\.carta-dorso img \{([^}]*)\}/.exec(css)?.[1] ?? "";
+    for (const riga of ["width: 100%;", "height: 100%;", "object-fit: cover;"]) expect(disegno, riga).toContain(riga);
+  });
 });
 
 describe("le cartelle che il gioco non carica", () => {

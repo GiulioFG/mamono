@@ -1342,6 +1342,11 @@ h3 {
     repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.06) 0 6px, transparent 6px 12px),
     radial-gradient(circle at 50% 50%, #3a54b0, #1a2460 70%);
   display: grid;
+  /* Una cella sola, grande quanto il riquadro e non quanto l'immagine: senza, l'altezza al 100%
+     del disegno non ha un riferimento, il disegno resta alto quanto vuole lui e dove il riquadro
+     non è una carta in piedi (la creatura coperta in campo è più larga che alta) si vedeva solo
+     la cima del dorso. Così `object-fit: cover` lo taglia tenendolo al centro. */
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   place-items: center;
   overflow: hidden;
   color: var(--oro);
