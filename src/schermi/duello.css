@@ -222,13 +222,43 @@
 .cr--attiva .cr-arte {
   aspect-ratio: 16 / 10;
 }
-/* Una tua creatura cromatica: bordo arcobaleno e lo stesso riflesso delle carte (gioco.css). */
+/*
+ * Una tua creatura cromatica: la stessa cornice prismatica delle carte (gioco.css, `--mm-prisma`)
+ * e lo stesso riflesso a bande. Il bordo del riquadro è un pixel o poco più e resta scuro: è il
+ * filo di fuori. La cornice a scala sta subito dentro, in un `::before` forato al centro (copre
+ * due o tre pixel del disegno, non di più), col filo chiaro verso il disegno. Niente scintille
+ * agli angoli: qui i quattro angoli sono dei segni del duello (condizioni, ×2, via, stelle).
+ */
 .cr--cromatica .cr-arte {
   position: relative;
-  border-color: transparent;
+}
+.cr--cromatica .cr-arte::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 0.22em solid transparent;
+  padding: 1px;
   background:
-    radial-gradient(circle at 50% 38%, #fffdf4, color-mix(in srgb, var(--tipo) 45%, #fff8e6) 78%) padding-box,
-    linear-gradient(135deg, #f6d365, #fda085, #a18cd1, #84fab0, #8fd3f4) border-box;
+    linear-gradient(#fff6d8 0 0) padding-box,
+    var(--mm-prisma) 0 0 / 2.4em 2.4em border-box;
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+  animation: cr-prisma 1.8s steps(6) infinite;
+  /* Sopra il disegno, che nel riquadro è posizionato; i segni del duello, scritti dopo, restano sopra. */
+  z-index: 1;
+  pointer-events: none;
+}
+@keyframes cr-prisma {
+  to {
+    background-position:
+      0 0,
+      2.4em 0;
+  }
 }
 /*
  * La RISVEGLIATA in campo: la cornice dell'alba intorno al disegno, la stessa della sua carta
@@ -246,10 +276,11 @@
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, 0.55) 40%, rgba(170, 255, 236, 0.35) 47%, transparent 60%);
+  background: linear-gradient(115deg, transparent 43%, rgba(255, 255, 255, 0.6) 43% 46%, rgba(170, 255, 236, 0.42) 46% 49%, rgba(255, 190, 250, 0.36) 49% 52%, transparent 52%);
   background-size: 300% 100%;
+  background-position: -10% 0;
   mix-blend-mode: overlay;
-  animation: riflesso-cromatico 4s linear infinite;
+  animation: riflesso-cromatico 3.6s steps(14) infinite;
   pointer-events: none;
 }
 /* Il segno della via di una forma (carta-vista.ts), nell'angolo in basso a destra del disegno:

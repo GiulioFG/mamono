@@ -756,7 +756,7 @@ h3 {
   --w: 230px;
   --carta-bordo: var(--inchiostro);
   --carta-bordo-rara: linear-gradient(135deg, #3a2a08, #8a6a1a 40%, #3a2a08);
-  --carta-bordo-cromatica: linear-gradient(135deg, #f6d365, #fda085 22%, #a18cd1 45%, #84fab0 68%, #8fd3f4);
+  --carta-bordo-cromatica: var(--mm-prisma) 0 0 / 3em 3em;
   --carta-spessore: 0.35em;
   --carta-angoli: 0.6em;
   --carta-angoli-dentro: 0.4em;
@@ -1090,50 +1090,220 @@ h3 {
  * LA CROMATICA (dall'11/12/2026, scelta di Giulio): lo STESSO disegno della carta normale, coi
  * suoi colori. Prima la si ricolorava (`hue-rotate` di 150°) e il fuoco di Cinerio diventava
  * verde: un'altra creatura. Ora la fanno speciale tre cose, uguali per tutte le carte:
- * - il BORDO ARCOBALENO, quello che la provvisoria aveva già. Sulla carta col disegno è un bordo
+ * - il BORDO PRISMATICO, al posto dell'arcobaleno sfumato. Sulla carta col disegno è un bordo
  *   vero (`padding`): la carta resta grande uguale e il disegno sta dentro, in `.carta-finestra`;
  * - il VELO OLOGRAFICO (`.carta-olo`): bande d'arcobaleno e brillantini sopra il disegno, un
  *   riflesso che passa e, sotto il puntatore, una luce che lo segue;
  * - un po' di 3D: la cromatica s'inclina più delle altre e il disegno scorre dietro il bordo, come
  *   se stesse più in fondo (le variabili le scrive `inclina.ts`).
  * Il segno ✦ (col nome sulle carte grandi) in basso a sinistra, a cavallo del bordo.
+ *
+ * RIFATTA A PIXEL IL 12/12/2026 («pixel art, ma più ricca»). L'arcobaleno sfumato in un bordo di
+ * tre o quattro pixel era una riga pastello: nell'album non si capiva quale fosse la carta rara.
+ * Ora, da fuori a dentro: un filo scuro, sei colori a SCALA (`--mm-prisma`, un disegno a quadretti:
+ * un gradiente in diagonale il browser lo sfuma), un filo chiaro e di nuovo uno scuro sul disegno.
+ * Agli angoli tre SCINTILLE a quattro punte (il quarto angolo è del segno ✦). Il velo olografico è
+ * a bande nette, come il resto.
+ *
+ * QUANTO SI MUOVE dipende da quanto è grande, perché nell'album le cromatiche sono decine:
+ * - piccola (album, mano, mazzi): tutto FERMO, il bordo e due scintille; il velo non c'è. Si
+ *   accende solo sotto il mouse o il dito (`.inclinata`), cioè una carta per volta;
+ * - grande (la carta aperta, l'anteprima): il bordo scorre a scatti e le scintille si accendono
+ *   una dopo l'altra;
+ * - nella busta (collezione.css) il massimo: più in fretta e con le scintille più grandi.
+ * Con «riduci movimento» le animazioni finiscono subito e resta la carta ferma, che è già completa
+ * (bordo e scintille). Il velo da fermo sta FUORI dalla carta: una fascia d'arcobaleno ferma sopra
+ * il disegno lo cambiava (provata: su Kragor era una sbavatura rosa), e il disegno a riposo dev'essere
+ * quello dipinto, senza niente sopra.
  */
+:root {
+  --mm-prisma: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 6 6' shape-rendering='crispEdges'%3E%3Cpath fill='%23ff7ab8' d='M0 0h1v1h-1zM5 1h1v1h-1zM4 2h1v1h-1zM3 3h1v1h-1zM2 4h1v1h-1zM1 5h1v1h-1z'/%3E%3Cpath fill='%23ffb066' d='M1 0h1v1h-1zM0 1h1v1h-1zM5 2h1v1h-1zM4 3h1v1h-1zM3 4h1v1h-1zM2 5h1v1h-1z'/%3E%3Cpath fill='%23ffe87a' d='M2 0h1v1h-1zM1 1h1v1h-1zM0 2h1v1h-1zM5 3h1v1h-1zM4 4h1v1h-1zM3 5h1v1h-1z'/%3E%3Cpath fill='%237dffb0' d='M3 0h1v1h-1zM2 1h1v1h-1zM1 2h1v1h-1zM0 3h1v1h-1zM5 4h1v1h-1zM4 5h1v1h-1z'/%3E%3Cpath fill='%236fd4ff' d='M4 0h1v1h-1zM3 1h1v1h-1zM2 2h1v1h-1zM1 3h1v1h-1zM0 4h1v1h-1zM5 5h1v1h-1z'/%3E%3Cpath fill='%23b48cff' d='M5 0h1v1h-1zM4 1h1v1h-1zM3 2h1v1h-1zM2 3h1v1h-1zM1 4h1v1h-1zM0 5h1v1h-1z'/%3E%3C/svg%3E");
+  --mm-scintilla: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 9' shape-rendering='crispEdges'%3E%3Cpath fill='%230a061e' fill-opacity='.6' d='M3 0h3v9h-3zM0 3h9v3h-9zM2 2h5v5h-5z'/%3E%3Cpath fill='%23fff3a8' d='M4 1h1v7h-1zM1 4h7v1h-7z'/%3E%3Cpath fill='%23fff' d='M3 3h3v3h-3zM4 2h1v5h-1zM2 4h5v1h-5z'/%3E%3C/svg%3E");
+  --mm-brillantini: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' shape-rendering='crispEdges'%3E%3Cpath fill='%23fff' d='M3 5h3v1h-3zM4 4h1v3h-1zM16 15h3v1h-3zM17 14h1v3h-1zM15 3h1v1h-1zM8 19h1v1h-1zM21 9h1v1h-1zM11 11h1v1h-1zM1 14h1v1h-1zM20 21h1v1h-1z'/%3E%3C/svg%3E");
+}
 .carta-aspetto {
   bottom: var(--carta-margine);
   left: calc(var(--carta-margine) * -1);
   transform: translateY(100%);
   font-size: clamp(8px, calc(var(--w) / 17), 13px);
-  background: linear-gradient(90deg, #b0527c, #5a5ab8, #2f8f7f);
+  /* Tre bande nette dei colori della cromatica, filo scuro, luce in alto a sinistra: un'etichetta a pixel. */
+  background: linear-gradient(90deg, #b0527c 0 34%, #5a5ab8 34% 67%, #2f8f7f 67%);
+  border-color: #0a061e;
+  border-radius: 0;
+  box-shadow:
+    inset 0.1em 0.1em 0 rgba(255, 255, 255, 0.35),
+    inset -0.1em -0.1em 0 rgba(10, 6, 30, 0.35);
   color: #fff4c2;
+  text-shadow: 0.08em 0.08em 0 #0a061e;
 }
 .carta--piccola .carta-aspetto > span {
   display: none;
 }
 .carta.cromatica {
+  /* Quanto è larga una scintilla grande: in proporzione alla carta, non al testo (sulla piccola il testo è quasi doppio). */
+  --scintilla: calc(var(--w) * 0.125);
   background: var(--carta-bordo-cromatica);
+  /* Il filo scuro è FUORI dalla carta: dentro si mangerebbe un pixel dei tre del bordo. */
+  box-shadow:
+    0 0 0 1px #0a061e,
+    var(--carta-ombra);
 }
-/* La provvisoria: il riflesso che passa sopra il dentro; sotto il puntatore smette di scorrere e lo segue. */
+/* Il bordo scorre da solo solo sulla carta grande, di un quadretto per scatto. */
+.carta.cromatica:not(.carta--piccola) {
+  animation: prisma-scorre 1.8s steps(6) infinite;
+}
+@keyframes prisma-scorre {
+  to {
+    background-position: 3em 0;
+  }
+}
+/*
+ * LE SCINTILLE: tre disegni uguali ai tre angoli liberi, in un solo strato sopra la carta. Si
+ * accendono cambiando misura a scatti (spenta, piccola, grande, piccola), una dopo l'altra. La
+ * posizione cambia insieme alla misura perché la scintilla resti centrata sull'angolo: un fondo
+ * si ancora al suo spigolo, non al centro. Da ferme ne restano due, una grande e una piccola.
+ */
+.carta.cromatica::after {
+  --s0: calc(var(--scintilla) * 0.62);
+  --s1: calc(var(--scintilla) * 0.32);
+  --s2: calc(var(--scintilla) * 0.12);
+  --sp: calc(var(--scintilla) * 0.6);
+  content: "";
+  position: absolute;
+  inset: calc(var(--scintilla) * -0.5);
+  z-index: 2;
+  background-image: var(--mm-scintilla), var(--mm-scintilla), var(--mm-scintilla);
+  background-repeat: no-repeat;
+  background-position:
+    left var(--s0) top var(--s0),
+    right var(--s2) top var(--s2),
+    right var(--s1) bottom var(--s1);
+  background-size:
+    0 0,
+    var(--scintilla) var(--scintilla),
+    var(--sp) var(--sp);
+  pointer-events: none;
+}
+.carta.cromatica:not(.carta--piccola)::after,
+.carta.cromatica.inclinata::after {
+  animation: prisma-scintille 2.4s steps(1) infinite;
+}
+@keyframes prisma-scintille {
+  0%,
+  20% {
+    background-position:
+      left var(--s1) top var(--s1),
+      right var(--s0) top var(--s0),
+      right var(--s0) bottom var(--s0);
+    background-size:
+      var(--sp) var(--sp),
+      0 0,
+      0 0;
+  }
+  10% {
+    background-position:
+      left var(--s2) top var(--s2),
+      right var(--s0) top var(--s0),
+      right var(--s0) bottom var(--s0);
+    background-size:
+      var(--scintilla) var(--scintilla),
+      0 0,
+      0 0;
+  }
+  30%,
+  50% {
+    background-position:
+      left var(--s0) top var(--s0),
+      right var(--s1) top var(--s1),
+      right var(--s0) bottom var(--s0);
+    background-size:
+      0 0,
+      var(--sp) var(--sp),
+      0 0;
+  }
+  40% {
+    background-position:
+      left var(--s0) top var(--s0),
+      right var(--s2) top var(--s2),
+      right var(--s0) bottom var(--s0);
+    background-size:
+      0 0,
+      var(--scintilla) var(--scintilla),
+      0 0;
+  }
+  60%,
+  80% {
+    background-position:
+      left var(--s0) top var(--s0),
+      right var(--s0) top var(--s0),
+      right var(--s1) bottom var(--s1);
+    background-size:
+      0 0,
+      0 0,
+      var(--sp) var(--sp);
+  }
+  70% {
+    background-position:
+      left var(--s0) top var(--s0),
+      right var(--s0) top var(--s0),
+      right var(--s2) bottom var(--s2);
+    background-size:
+      0 0,
+      0 0,
+      var(--scintilla) var(--scintilla);
+  }
+  90%,
+  100% {
+    background-position:
+      left var(--s0) top var(--s0),
+      right var(--s0) top var(--s0),
+      right var(--s0) bottom var(--s0);
+    background-size:
+      0 0,
+      0 0,
+      0 0;
+  }
+}
+/* La provvisoria: un filo chiaro intorno al dentro, e il riflesso a bande che ci passa sopra. */
+.carta.cromatica .carta-dentro {
+  box-shadow: 0 0 0 1px #fff6d8;
+}
+.carta.cromatica.carta--risvegliata .carta-dentro {
+  box-shadow:
+    0 0 0 1px #fff6d8,
+    inset 0 0 0 0.14em var(--risveglio);
+}
+/* Sotto il puntatore il riflesso smette di scorrere e lo segue; sulla piccola, da fermo, non c'è. */
 .carta.cromatica .carta-dentro::after {
   content: "";
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  background: linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, 0.55) 40%, rgba(170, 255, 236, 0.35) 47%, rgba(255, 190, 250, 0.3) 53%, transparent 63%);
+  background: linear-gradient(115deg, transparent 43%, rgba(255, 255, 255, 0.55) 43% 45.5%, rgba(170, 255, 236, 0.4) 45.5% 48%, rgba(255, 190, 250, 0.34) 48% 50.5%, rgba(255, 232, 122, 0.3) 50.5% 53%, transparent 53%);
   background-size: 300% 100%;
+  background-position: -10% 0;
   mix-blend-mode: overlay;
-  animation: riflesso-cromatico 4s linear infinite;
   pointer-events: none;
+}
+.carta.cromatica:not(.carta--piccola) .carta-dentro::after {
+  animation: riflesso-cromatico 3.6s steps(14) infinite;
 }
 .carta.inclinata.cromatica .carta-dentro::after {
   animation: none;
   background-position: var(--luce, 50%) 0;
 }
+/*
+ * Il riflesso passa una volta (da tutto a destra a tutto a sinistra) e poi aspetta: il fondo è
+ * largo tre volte la carta, e da 100% a −10% la striscia la attraversa per intero. Fino a −100%,
+ * com'era, rientrava da capo e spariva di colpo al giro dopo. Lo usa anche duello.css.
+ */
 @keyframes riflesso-cromatico {
-  from {
+  0% {
     background-position: 100% 0;
   }
-  to {
-    background-position: -100% 0;
+  70%,
+  100% {
+    background-position: -10% 0;
   }
 }
 /* La cromatica s'inclina il 40% in più delle altre: con il disegno che scorre dentro, il 3D si legge. */
@@ -1141,16 +1311,22 @@ h3 {
   transform: perspective(calc(var(--w) * 5)) rotateX(calc(var(--rx, 0deg) * 1.4)) rotateY(calc(var(--ry, 0deg) * 1.4));
 }
 
-/* La carta col disegno: il bordo arcobaleno, che col puntatore sopra scorre come la luce. */
+/* La carta col disegno: il bordo prismatico, che col puntatore sopra scorre come la luce. */
 .carta.carta--immagine.cromatica {
   padding: var(--carta-spessore);
   background: var(--carta-bordo-cromatica);
-  background-size: 220% 220%;
-  background-position: 0% 0%;
   outline: none;
 }
-.carta.carta--immagine.cromatica.inclinata {
-  background-position: var(--px, 50%) var(--py, 50%);
+.carta.cromatica.inclinata {
+  animation: none;
+  background-position: calc(var(--px, 50%) * 0.3) calc(var(--py, 50%) * 0.3);
+}
+/* La risvegliata cromatica tiene il suo anello dell'alba, fuori dal filo scuro. */
+.carta.carta--immagine.carta--risvegliata.cromatica {
+  box-shadow:
+    0 0 0 1px #0a061e,
+    0 0 0 calc(0.16em + 1px) var(--risveglio),
+    var(--carta-ombra);
 }
 .carta-finestra {
   display: block;
@@ -1159,8 +1335,8 @@ h3 {
   height: 100%;
   overflow: hidden;
   border-radius: max(1px, calc(var(--w) * 40 / 750 - var(--carta-spessore)));
-  /* Un filo scuro fra arcobaleno e disegno: senza, i colori chiari del disegno si fondono col bordo. */
-  box-shadow: 0 0 0 1px rgba(26, 14, 52, 0.6);
+  /* Il filo chiaro fra il prisma e il disegno; quello scuro, subito dentro, lo porta `.carta-olo`. */
+  box-shadow: 0 0 0 1px #fff6d8;
 }
 /*
  * Il disegno è un po' più grande della finestra (6%: ne resta fuori il 3% per lato, meno del margine
@@ -1176,9 +1352,12 @@ h3 {
   translate: calc(var(--sx, 0) * 2.2%) calc(var(--sy, 0) * 2.2%);
   transition-duration: 0.08s;
 }
+/* Sta sopra il disegno (un'ombra interna della finestra ci finirebbe sotto): il filo scuro è suo. */
 .carta-olo {
   position: absolute;
   inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px rgba(10, 6, 30, 0.75);
   pointer-events: none;
 }
 /*
@@ -1186,36 +1365,38 @@ h3 {
  * maschera), come su una carta olografica vera: il resto del disegno resta coi suoi colori. Un
  * velo su tutta la carta li cambiava (il rosso di Cinerio diventava viola, i capelli verdi), cioè
  * di nuovo la «cromatica che cambia colore».
- * - `::before`, l'arcobaleno e il riflesso bianco: `overlay`, che tinge senza coprire;
- * - `::after`, i brillantini e la luce sotto il puntatore: `screen`, l'unico che sul rosso scuro
- *   fa davvero il bianco (con `overlay` un punto bianco su un fondo scuro resta scuro).
- * Da sola la fascia scorre; col puntatore sopra sta dove la mette la luce (`--luce`).
+ * - `::before`, l'arcobaleno a bande e la riga bianca: `overlay`, che tinge senza coprire;
+ * - `::after`, i brillantini (crocette e punti a pixel) e la luce sotto il puntatore: `screen`,
+ *   l'unico che sul rosso scuro fa davvero il bianco (con `overlay` un punto bianco su un fondo
+ *   scuro resta scuro).
+ * La fascia ha i bordi a due gradini, non sfumati. Da ferma sta fuori dalla carta (−10%); sulla
+ * carta grande passa a scatti; col puntatore sopra sta dove la mette la luce (`--luce`).
  */
 .carta-olo::before,
 .carta-olo::after {
   content: "";
   position: absolute;
   inset: 0;
-  -webkit-mask: linear-gradient(115deg, transparent 32%, #000 44%, #000 52%, transparent 64%) 0 0 / 300% 100%;
-  mask: linear-gradient(115deg, transparent 32%, #000 44%, #000 52%, transparent 64%) 0 0 / 300% 100%;
-  animation: olo-fascia 4s linear infinite;
+  -webkit-mask: linear-gradient(115deg, transparent 41%, rgba(0, 0, 0, 0.5) 41% 44%, #000 44% 52%, rgba(0, 0, 0, 0.5) 52% 55%, transparent 55%) -10% 0 / 300% 100%;
+  mask: linear-gradient(115deg, transparent 41%, rgba(0, 0, 0, 0.5) 41% 44%, #000 44% 52%, rgba(0, 0, 0, 0.5) 52% 55%, transparent 55%) -10% 0 / 300% 100%;
+}
+.carta:not(.carta--piccola) .carta-olo::before,
+.carta:not(.carta--piccola) .carta-olo::after {
+  animation: olo-fascia 3.6s steps(14) infinite;
 }
 .carta-olo::before {
   background:
-    linear-gradient(115deg, transparent 38%, rgba(255, 255, 255, 0.7) 47%, transparent 56%),
-    repeating-linear-gradient(115deg, #ff8fd0 0%, #ffe28a 5%, #8affc9 10%, #86d3ff 15%, #c48cff 20%, #ff8fd0 25%);
+    linear-gradient(115deg, transparent 46%, rgba(255, 255, 255, 0.75) 46% 49%, transparent 49%),
+    repeating-linear-gradient(115deg, #ff8fd0 0 5%, #ffe28a 5% 10%, #8affc9 10% 15%, #86d3ff 15% 20%, #c48cff 20% 25%);
   mix-blend-mode: overlay;
   opacity: 0.6;
 }
 .carta-olo::after {
-  background:
-    radial-gradient(circle at 18% 22%, #fff 0 0.07em, rgba(255, 255, 255, 0) 0.16em) 0 0 / 2.3em 2.9em,
-    radial-gradient(circle at 62% 71%, #ffe9fb 0 0.06em, rgba(255, 255, 255, 0) 0.14em) 0 0 / 3.1em 2.6em,
-    radial-gradient(circle at 81% 34%, #e9fbff 0 0.05em, rgba(255, 255, 255, 0) 0.12em) 0 0 / 1.9em 3.4em;
+  background: var(--mm-brillantini) 0 0 / 3.4em 3.4em;
   mix-blend-mode: screen;
   opacity: 0.85;
 }
-/* Col puntatore sopra: la fascia sotto la luce, e la luce stessa, un alone chiaro dove cade. */
+/* Col puntatore sopra: la fascia sotto la luce, e la luce stessa, un alone chiaro a gradini dove cade. */
 .carta.inclinata .carta-olo::before,
 .carta.inclinata .carta-olo::after {
   animation: none;
@@ -1224,25 +1405,25 @@ h3 {
 }
 .carta.inclinata .carta-olo::after {
   background:
-    radial-gradient(circle at var(--px, 50%) var(--py, 50%), rgba(255, 246, 230, 0.32), rgba(255, 246, 230, 0) 38%),
-    radial-gradient(circle at 18% 22%, #fff 0 0.07em, rgba(255, 255, 255, 0) 0.16em) 0 0 / 2.3em 2.9em,
-    radial-gradient(circle at 62% 71%, #ffe9fb 0 0.06em, rgba(255, 255, 255, 0) 0.14em) 0 0 / 3.1em 2.6em,
-    radial-gradient(circle at 81% 34%, #e9fbff 0 0.05em, rgba(255, 255, 255, 0) 0.12em) 0 0 / 1.9em 3.4em;
+    radial-gradient(circle at var(--px, 50%) var(--py, 50%), rgba(255, 246, 230, 0.36) 0 10%, rgba(255, 246, 230, 0.22) 10% 22%, rgba(255, 246, 230, 0.11) 22% 34%, rgba(255, 246, 230, 0) 34%),
+    var(--mm-brillantini) 0 0 / 3.4em 3.4em;
   -webkit-mask:
-    radial-gradient(circle at var(--px, 50%) var(--py, 50%), #000, transparent 45%),
-    linear-gradient(115deg, transparent 32%, #000 44%, #000 52%, transparent 64%) var(--luce, 50%) 0 / 300% 100%;
+    radial-gradient(circle at var(--px, 50%) var(--py, 50%), #000 0 30%, rgba(0, 0, 0, 0.5) 30% 40%, transparent 40%),
+    linear-gradient(115deg, transparent 41%, rgba(0, 0, 0, 0.5) 41% 44%, #000 44% 52%, rgba(0, 0, 0, 0.5) 52% 55%, transparent 55%) var(--luce, 50%) 0 / 300% 100%;
   mask:
-    radial-gradient(circle at var(--px, 50%) var(--py, 50%), #000, transparent 45%),
-    linear-gradient(115deg, transparent 32%, #000 44%, #000 52%, transparent 64%) var(--luce, 50%) 0 / 300% 100%;
+    radial-gradient(circle at var(--px, 50%) var(--py, 50%), #000 0 30%, rgba(0, 0, 0, 0.5) 30% 40%, transparent 40%),
+    linear-gradient(115deg, transparent 41%, rgba(0, 0, 0, 0.5) 41% 44%, #000 44% 52%, rgba(0, 0, 0, 0.5) 52% 55%, transparent 55%) var(--luce, 50%) 0 / 300% 100%;
 }
+/* Come il riflesso della provvisoria: una passata sola, poi l'attesa. */
 @keyframes olo-fascia {
-  from {
+  0% {
     -webkit-mask-position: 100% 0;
     mask-position: 100% 0;
   }
-  to {
-    -webkit-mask-position: -100% 0;
-    mask-position: -100% 0;
+  70%,
+  100% {
+    -webkit-mask-position: -10% 0;
+    mask-position: -10% 0;
   }
 }
 

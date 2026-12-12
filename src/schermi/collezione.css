@@ -893,8 +893,87 @@
 .buste-tavolo.speciale .buste-aura {
   background: repeating-conic-gradient(rgba(190, 225, 255, 0.45) 0 8deg, transparent 8deg 16deg);
 }
+/*
+ * LA CROMATICA NELLA BUSTA (rifatta a pixel il 12/12/2026): è il momento in cui la si guarda più
+ * a lungo, quindi qui c'è il massimo. I raggi hanno i sei colori del bordo della carta e girano a
+ * scatti, la maschera li taglia a gradini invece di sfumarli, il bordo scorre più in fretta e le
+ * scintille sono più grandi di quelle della carta aperta. Intorno alla carta si accendono
+ * altre scintille, le stesse (`--mm-scintilla`, gioco.css), a turno.
+ */
 .buste-tavolo.cromatica .buste-aura {
-  background: repeating-conic-gradient(rgba(255, 140, 160, 0.45) 0 6deg, rgba(255, 230, 120, 0.4) 6deg 12deg, rgba(130, 240, 190, 0.4) 12deg 18deg, rgba(140, 170, 255, 0.45) 18deg 24deg);
+  background: repeating-conic-gradient(rgba(255, 122, 184, 0.55) 0 6deg, rgba(255, 176, 102, 0.5) 6deg 12deg, rgba(255, 232, 122, 0.5) 12deg 18deg, rgba(125, 255, 176, 0.5) 18deg 24deg, rgba(111, 212, 255, 0.55) 24deg 30deg, rgba(180, 140, 255, 0.55) 30deg 36deg);
+  -webkit-mask: radial-gradient(circle, #000 0 34%, rgba(0, 0, 0, 0.6) 34% 46%, rgba(0, 0, 0, 0.28) 46% 58%, transparent 58%);
+  mask: radial-gradient(circle, #000 0 34%, rgba(0, 0, 0, 0.6) 34% 46%, rgba(0, 0, 0, 0.28) 46% 58%, transparent 58%);
+  animation: buste-ruota 6s steps(30) infinite;
+}
+.buste-tavolo.cromatica .buste-fronte .carta.cromatica {
+  --scintilla: calc(var(--w) * 0.16);
+  animation-duration: 1.2s;
+}
+.buste-tavolo.cromatica .buste-fronte .carta.cromatica::after {
+  animation-duration: 1.5s;
+}
+.buste-tavolo.cromatica.girata::after {
+  --q: calc(var(--wc) * 0.11);
+  content: "";
+  position: absolute;
+  inset: calc(var(--wc) * -0.3) calc(var(--wc) * -0.42);
+  background-image: var(--mm-scintilla), var(--mm-scintilla), var(--mm-scintilla), var(--mm-scintilla), var(--mm-scintilla), var(--mm-scintilla);
+  background-repeat: no-repeat;
+  background-position:
+    4% 12%,
+    96% 30%,
+    0% 62%,
+    100% 78%,
+    22% 100%,
+    80% 0%;
+  background-size:
+    var(--q) var(--q),
+    0 0,
+    calc(var(--q) * 0.6) calc(var(--q) * 0.6),
+    var(--q) var(--q),
+    0 0,
+    calc(var(--q) * 0.6) calc(var(--q) * 0.6);
+  animation: buste-scintille 1.6s steps(1) infinite;
+  pointer-events: none;
+}
+@keyframes buste-scintille {
+  0% {
+    background-size:
+      var(--q) var(--q),
+      0 0,
+      calc(var(--q) * 0.6) calc(var(--q) * 0.6),
+      0 0,
+      var(--q) var(--q),
+      0 0;
+  }
+  25% {
+    background-size:
+      calc(var(--q) * 0.6) calc(var(--q) * 0.6),
+      var(--q) var(--q),
+      0 0,
+      calc(var(--q) * 0.6) calc(var(--q) * 0.6),
+      0 0,
+      var(--q) var(--q);
+  }
+  50% {
+    background-size:
+      0 0,
+      calc(var(--q) * 0.6) calc(var(--q) * 0.6),
+      var(--q) var(--q),
+      var(--q) var(--q),
+      calc(var(--q) * 0.6) calc(var(--q) * 0.6),
+      0 0;
+  }
+  75% {
+    background-size:
+      calc(var(--q) * 0.6) calc(var(--q) * 0.6),
+      0 0,
+      calc(var(--q) * 0.6) calc(var(--q) * 0.6),
+      0 0,
+      var(--q) var(--q),
+      calc(var(--q) * 0.6) calc(var(--q) * 0.6);
+  }
 }
 .buste-speciale {
   position: absolute;
@@ -917,8 +996,14 @@
   white-space: nowrap;
   pointer-events: none;
 }
+/* L'etichetta «✦ Cromatica!»: le tre bande nette del segno ✦ della carta, col filo del prisma intorno. */
 .buste-tavolo.cromatica .buste-speciale {
-  background: linear-gradient(90deg, #b0527c, #5a5ab8, #2f8f7f);
+  background:
+    linear-gradient(90deg, #b0527c 0 34%, #5a5ab8 34% 67%, #2f8f7f 67%) padding-box,
+    var(--mm-prisma) 0 0 / 18px 18px border-box;
+  border-color: transparent;
+  box-shadow: 0 0 0 1px #0a061e;
+  text-shadow: 1px 1px 0 #0a061e;
 }
 .buste-tavolo.girata .buste-speciale {
   opacity: 1;
