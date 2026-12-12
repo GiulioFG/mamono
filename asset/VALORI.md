@@ -23,7 +23,7 @@ il nome, il danno e l'effetto. Le carte disegnate prima, col mana dell'attacco, 
 Quando un numero cambia perché lo si tara, qui la carta prende il giorno e l'ora del cambio, e
 se una sua immagine è stata salvata prima finisce nell'elenco «Da ridisegnare» qui sotto.
 
-Carte con un'immagine: **31** su 41. Forme evolute con un'immagine: **33** su 54. Forme risvegliate con un'immagine: **4** su 6.
+Carte con un'immagine: **32** su 41. Forme evolute con un'immagine: **36** su 54. Forme risvegliate con un'immagine: **4** su 6.
 
 ## Da ridisegnare: 0
 
@@ -654,7 +654,7 @@ Debolezza: Pietra (×2) · Resistenza: nessuna
 <!-- valori scattino-utility-2 feeaeec0 2026-12-08T01:23:33.692Z -->
 <sub>valori cambiati il 2026-12-08 alle 02:23</sub>
 
-### `volticchio` — senza immagine
+### `volticchio`
 
 Base · Tuono · comune · costo **2** · PV **80** · ritirata 1
 
@@ -667,7 +667,7 @@ Debolezza: Pietra (×2) · Resistenza: nessuna
 <!-- valori volticchio ee38e8ed 2026-12-08T13:29:57.416Z -->
 <sub>valori cambiati il 2026-12-08 alle 14:29</sub>
 
-#### `volticchio-aggro-1` — senza immagine
+#### `volticchio-aggro-1`
 
 Forma evoluta · Tuono · **Aggro, fase 1** · PV **140** · ritirata 1
 
@@ -680,7 +680,7 @@ Debolezza: Pietra (×2) · Resistenza: nessuna
 <!-- valori volticchio-aggro-1 2d1caadf 2026-12-08T13:29:57.416Z -->
 <sub>valori cambiati il 2026-12-08 alle 14:29</sub>
 
-#### `volticchio-control-1` — senza immagine
+#### `volticchio-control-1`
 
 Forma evoluta · Tuono · **Control, fase 1** · PV **190** · ritirata 1
 
@@ -693,7 +693,7 @@ Debolezza: Pietra (×2) · Resistenza: Marea (−20)
 <!-- valori volticchio-control-1 bd2c108d 2026-12-08T13:29:57.416Z -->
 <sub>valori cambiati il 2026-12-08 alle 14:29</sub>
 
-#### `anellampo` — senza immagine
+#### `anellampo`
 
 Forma evoluta · Tuono · **Utility, fase 1** · PV **160** · ritirata 1
 

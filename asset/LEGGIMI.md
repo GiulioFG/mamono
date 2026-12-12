@@ -117,7 +117,7 @@ lo ricordo; se ci sono tutte e due e dicono nomi diversi, vale quella con l'id v
 La riga di una forma risvegliata (`tizzone-risveglio =`) può restare vuota: finché lo è, la
 risvegliata si chiama come la sua bestia. Se vuoi darle un nome suo, scrivilo lì.
 
-Nomi scritti: **22** su 41 carte, **38** su 54 forme evolute e **4** su 6 forme risvegliate.
+Nomi scritti: **22** su 41 carte, **40** su 54 forme evolute e **4** su 6 forme risvegliate.
 
 Queste righe vanno bene così, anche se non sono più carte dell'avventura: sono creature della
 Spedizione, che prende il nome da qui. Lasciale come sono: `tizzonante`, `muschione`, `grevone`, `nembone`, `scogliera`, `foscuro`, `selvarbo`, `marosone`.
@@ -180,11 +180,11 @@ ridisegnarci sopra.
 - Un'immagine gratuita non rende gratuito il **personaggio** che raffigura: niente creature,
   personaggi o loghi di altri giochi, anche se il disegno lo è.
 
-## A che punto sei: 68 su 252
+## A che punto sei: 72 su 252
 
 | Cartella | Sostituiti |
 |---|---|
-| Carte (`carte/`) | 68 / 182 |
+| Carte (`carte/`) | 72 / 182 |
 | Ritratti (`ritratti/`) | 0 / 23 |
 | Mappe delle regioni (`regioni/`) | 0 / 4 |
 | Interfaccia (`interfaccia/`) | 0 / 13 |
@@ -305,14 +305,14 @@ Ogni carta è un'immagine intera disegnata da te: illustrazione, nome, costo, PV
 | `carte/Rael-utility-1-cromatico.png` | **Rael** · scattino-utility-1 — cromatica | · provvisoria |
 | `carte/Rael-utility-2.webp` | **Rael** · scattino-utility-2 — Utility 2, da scattino | ✅ tua |
 | `carte/Rael-utility-2-cromatico.png` | **Rael** · scattino-utility-2 — cromatica | · provvisoria |
-| `carte/volticchio.png` | **Volticchio** · volticchio — tuono, base | · provvisoria |
-| `carte/volticchio-cromatico.png` | **Volticchio** · volticchio — cromatica | · provvisoria |
-| `carte/volticchio-aggro-1.png` | volticchio-aggro-1 — Aggro 1, da volticchio | · provvisoria |
-| `carte/volticchio-aggro-1-cromatico.png` | volticchio-aggro-1 — cromatica | · provvisoria |
-| `carte/volticchio-control-1.png` | volticchio-control-1 — Control 1, da volticchio | · provvisoria |
-| `carte/volticchio-control-1-cromatico.png` | volticchio-control-1 — cromatica | · provvisoria |
-| `carte/Volticchio-utility-1.png` | **Anellampo** · anellampo — Utility 1, da volticchio | · provvisoria |
-| `carte/Volticchio-utility-1-cromatico.png` | **Anellampo** · anellampo — cromatica | · provvisoria |
+| `carte/Volkar.webp` | **Volkar** · volticchio — tuono, base | ✅ tua |
+| `carte/Volkar-cromatico.png` | **Volkar** · volticchio — cromatica | · provvisoria |
+| `carte/Volkar-aggro-1.webp` | **Volkar** · volticchio-aggro-1 — Aggro 1, da volticchio | ✅ tua |
+| `carte/Volkar-aggro-1-cromatico.png` | **Volkar** · volticchio-aggro-1 — cromatica | · provvisoria |
+| `carte/Volkar-control-1.webp` | **Volkar** · volticchio-control-1 — Control 1, da volticchio | ✅ tua |
+| `carte/Volkar-control-1-cromatico.png` | **Volkar** · volticchio-control-1 — cromatica | · provvisoria |
+| `carte/Volkar-utility-1.webp` | **Volkar** · anellampo — Utility 1, da volticchio | ✅ tua |
+| `carte/Volkar-utility-1-cromatico.png` | **Volkar** · anellampo — cromatica | · provvisoria |
 | `carte/nembino.png` | **Nembino** · nembino — tuono, base | · provvisoria |
 | `carte/nembino-cromatico.png` | **Nembino** · nembino — cromatica | · provvisoria |
 | `carte/nembino-risveglio.png` | nembino risvegliata — Risveglio, da nembino | · provvisoria |
