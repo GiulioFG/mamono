@@ -4,6 +4,7 @@ import { CARTE, carta, cartaCreatura, eBase, nomeTipo } from "../carte/carte.ts"
 import { BASI_MINIME, CARTE_PER_MAZZO, problemiMazzo } from "../carte/mazzi.ts";
 import { COSTO_EVOCARE, COSTO_LEGGENDARIA } from "../carte/numeri.ts";
 import { coloreDi } from "../grafica/icone.ts";
+import { htmlIconaMenu } from "../grafica/icone-menu.ts";
 import { TIPI, type Tipo } from "../motore/tipi.ts";
 import { esc, html, torna, vai, type Dopo, type Schermata } from "./app.ts";
 import { RUOLO_IN_BREVE, htmlArte, htmlCarta, htmlMana, htmlTipo } from "./carta-vista.ts";
@@ -51,7 +52,7 @@ const mazzi: Schermata = (sezione, dati: DatiMazzi) => {
   const dopo = dati?.dopo;
   const qui: Dopo = { schermo: "mazzi", dati: { dopo } };
   sezione.append(
-    testata("I tuoi mazzi", () => torna(dopo), `<button type="button" class="bottone piccolo mazzi-album">Album</button>`),
+    testata("I tuoi mazzi", () => torna(dopo), `<button type="button" class="bottone piccolo mazzi-album">${htmlIconaMenu("album")}Album</button>`, "mazzi"),
   );
   sezione.querySelector(".mazzi-album")!.addEventListener("click", () => vai("album", { dopo: qui }));
   const corpo = html(`<div class="mazzi-corpo">

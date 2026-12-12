@@ -1,4 +1,5 @@
 import { caricaCarattere } from "./asset/risorse.ts";
+import { installaCielo } from "./grafica/cielo.ts";
 import * as album from "./schermi/album.ts";
 import { avvia, registra, type Schermata } from "./schermi/app.ts";
 import * as bacheca from "./schermi/bacheca.ts";
@@ -47,5 +48,6 @@ export async function avviaGioco(el: HTMLElement): Promise<void> {
   installaInclinazione();
   installaAnteprima();
   installaSviluppo();
+  installaCielo();
   avvia(el, "titolo");
 }

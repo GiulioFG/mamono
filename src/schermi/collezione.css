@@ -49,6 +49,10 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  text-shadow: 2px 2px 0 var(--mm-nero);
+}
+.col-titolo-icona {
+  margin-right: 0.45em;
 }
 .col-testata-destra {
   display: flex;

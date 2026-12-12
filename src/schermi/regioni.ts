@@ -15,6 +15,7 @@ import {
   traversataAperta,
 } from "../avventura/traversata.ts";
 import { coloreDi } from "../grafica/icone.ts";
+import { htmlIconaMenu, type IconaMenu } from "../grafica/icone-menu.ts";
 import { ISTANTE_FERMO, PIXEL, disegnaFotogramma, disegnaMare, nuovaScena, type Tela } from "../grafica/isole.ts";
 import { htmlRitrattoPersonaggio } from "../grafica/ritratto-personaggio.ts";
 import { TIPI, type Tipo } from "../motore/tipi.ts";
@@ -158,7 +159,7 @@ const sceltaRegione: Schermata = (sezione, dati: { da?: string } | undefined) =>
   }
   musica("mondo");
   const p = partita();
-  sezione.append(testata("Scegli la regione", () => vai("titolo"), htmlConchiglie(p.conchiglie, "bot-saldo")));
+  sezione.append(testata("Scegli la regione", () => vai("titolo"), htmlConchiglie(p.conchiglie, "bot-saldo"), "isole"));
   const corpo = html(`<div class="reg-corpo">
       <p class="reg-intro">Vai dove vuoi, nell'ordine che vuoi. In ogni regione due palestre, ognuna col suo sigillo, e un campione che si sfida con i due sigilli della regione. Con tutti e sei i sigilli si apre il Faro.</p>
       <div class="reg-riquadri"></div>
@@ -267,7 +268,7 @@ const sceltaTraversata: Schermata = (sezione, dati: { da?: string } | undefined)
   musica("mondo");
   const p = partita();
   const esci = () => vai("regioni", { da: "traversata" });
-  sezione.append(testata(esc(NOME_TRAVERSATA), esci, htmlConchiglie(p.conchiglie, "bot-saldo")));
+  sezione.append(testata(esc(NOME_TRAVERSATA), esci, htmlConchiglie(p.conchiglie, "bot-saldo"), "traversata"));
   const corpo = html(`<div class="reg-corpo reg-corpo--traversata">
       <p class="reg-intro">Le stesse isole, le stesse palestre e gli stessi sfidanti, ognuno al suo posto. Ora giocano tutti al massimo, con mazzi nuovi e più leggendarie. Ogni maestro dà un sigillo d'argento e una cornice per l'album; i campioni aspettano i sigilli d'argento della loro regione, e con tutti e sei si torna in cima al Faro.</p>
       <div class="reg-riquadri"></div>
@@ -379,7 +380,8 @@ const schermataRegione: Schermata = (sezione, dati: DatiRegione | undefined) => 
   const premi = daRiscuotere(p);
   const buste = p.busteDaAprire.length;
   const badge = (n: number) => (n ? `<span class="isole-badge">${n}</span>` : "");
-  const VOCI: Array<[string, string, string]> = [
+  // Il nome dello schermo è anche il nome della sua icona (`grafica/icone-menu.ts`).
+  const VOCI: Array<[IconaMenu, string, string]> = [
     ["mazzi", "Mazzi", ""],
     ["album", "Album", ""],
     ["bottega", "Bottega", badge(buste)],
@@ -425,7 +427,7 @@ const schermataRegione: Schermata = (sezione, dati: DatiRegione | undefined) => 
         <div class="isole-testa">
           <button type="button" class="isole-indietro" aria-label="Indietro (B)" data-nome="Indietro" data-cosa="torna"><span>◀ ${esc(r.nome)}</span>${giro.seconda ? `<small>${esc(NOME_TRAVERSATA)}</small>` : ""}</button>
           <nav class="isole-barra" aria-label="Menu">${VOCI.map(
-            ([schermo, testo, extra]) => `<button type="button" class="isole-voce" data-schermo="${schermo}" data-nome="${testo}" data-cosa="apri">${testo}${extra}</button>`,
+            ([schermo, testo, extra]) => `<button type="button" class="isole-voce" data-schermo="${schermo}" data-nome="${testo}" data-cosa="apri">${htmlIconaMenu(schermo)}${testo}${extra}</button>`,
           ).join("")}</nav>
         </div>
         ${tutte.map((chi) => `<div class="isole-area" data-scheda="${chi}" aria-hidden="true"></div>`).join("")}

@@ -41,7 +41,7 @@ const sfide: Schermata = (sezione, dati: { dopo?: Dopo } | undefined) => {
   const elenco = sfideDelGiorno(p, giorno);
   const fatte = elenco.filter((s) => vinta(p, s)).length;
 
-  sezione.append(testata("Sfide del giorno", () => torna(dopo), htmlConchiglie(p.conchiglie, "bot-saldo")));
+  sezione.append(testata("Sfide del giorno", () => torna(dopo), htmlConchiglie(p.conchiglie, "bot-saldo"), "sfide"));
   const vuota = !p.storia["mazzo-scelto"]
     ? "Prima ti serve un mazzo."
     : !candidati(p).length

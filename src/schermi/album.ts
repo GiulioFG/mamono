@@ -74,7 +74,7 @@ const album: Schermata = (sezione, dati) => {
   // Le cromatiche, contate a parte: non sono carte in più, e non spostano la completezza.
   const aspettiTotali = ID_CARTE.reduce((n, id) => n + aspettiDi(id).filter((a) => !eBase(a)).length, 0);
   const aspettiTrovati = ID_CARTE.reduce((n, id) => n + aspettiPosseduti(p, id).filter((a) => !eBase(a)).length, 0);
-  sezione.append(testata("Album", () => torna(dopo), `<span class="album-totale"><b>${c.avute}</b>/${c.totale}</span>`));
+  sezione.append(testata("Album", () => torna(dopo), `<span class="album-totale"><b>${c.avute}</b>/${c.totale}</span>`, "album"));
 
   const numero = new Map(ID_CARTE.map((id, i) => [id, i + 1]));
   // Le forme non si contano più qui: dal brief del gameplay nuovo (§4.1) ogni famiglia ne ha un

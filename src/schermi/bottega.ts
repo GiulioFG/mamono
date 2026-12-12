@@ -68,7 +68,7 @@ const bottega: Schermata = (sezione, dati: { dopo?: Dopo } | undefined) => {
   const qui: Dopo = { schermo: "bottega", dati: { dopo } };
   const p = partita();
 
-  sezione.append(testata("Bottega", () => torna(dopo), htmlConchiglie(p.conchiglie, "bot-saldo")));
+  sezione.append(testata("Bottega", () => torna(dopo), htmlConchiglie(p.conchiglie, "bot-saldo"), "bottega"));
   const corpo = html(`<div class="bot-corpo">
       <p class="bot-intro">Buste fresche per chi ha Monetine da spendere. Quelle vinte, invece, si aprono gratis.<br>
         Nelle buste ci sono basi, leggendarie e aiuti. Le forme evolute e quelle risvegliate non si trovano: le hai tutte appena hai la base.</p>

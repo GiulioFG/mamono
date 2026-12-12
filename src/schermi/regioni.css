@@ -187,15 +187,16 @@
 .isole-barra {
   position: absolute;
   top: 20px;
-  left: 0;
-  right: 0;
+  right: 20px;
   width: max-content;
-  max-width: calc(100% - 40px);
-  margin: 0 auto;
+  /* Dal 12/12/2026 la barra sta a destra e non più al centro: con le icone i sei tasti sono più
+     larghi, e centrati finivano sopra il tasto del ritorno (che sta a sinistra, largo quanto il
+     nome dell'arcipelago). I 250 px sono il posto lasciato a lui. */
+  max-width: calc(100% - 250px);
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
-  gap: 10px;
+  justify-content: flex-end;
+  gap: 8px;
 }
 .isole-voce,
 .isole-indietro {
@@ -205,12 +206,16 @@
   font-weight: 400;
   font-size: 18px;
   line-height: normal;
-  padding: 6px 14px;
-  background: #1e1640;
-  border: 3px solid #6a5a9a;
+  padding: 6px 12px;
+  /* Lo stesso rilievo dei pulsanti (gioco.css): due gradini di viola, luce in alto a sinistra,
+     ombra in basso a destra, filo scuro tutto intorno. */
+  background: linear-gradient(180deg, #2a1f58 0 50%, #1e1640 50% 100%);
+  border: 3px solid;
+  border-color: var(--mm-filo-luce) var(--mm-filo-ombra) var(--mm-filo-ombra) var(--mm-filo-luce);
   border-radius: 0;
-  box-shadow: 4px 4px 0 rgba(10, 6, 30, 0.6);
+  box-shadow: 0 0 0 2px var(--mm-nero), 5px 5px 0 rgba(10, 6, 30, 0.6);
   color: inherit;
+  text-shadow: 2px 2px 0 var(--mm-nero);
 }
 /*
  * Senza legature: Pixelify Sans unisce «fi» in un segno che si legge «A», e «Sfide» diventava
@@ -371,6 +376,7 @@
 .isole-palco--verticale .isole-barra {
   margin: 0;
   max-width: 560px;
+  justify-content: center;
 }
 
 /* ── La scheda di una palestra ───────────────────────────────────────────────────────────── */

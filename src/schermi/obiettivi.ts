@@ -48,7 +48,7 @@ const obiettivi: Schermata = (sezione, dati: { dopo?: Dopo } | undefined) => {
   }
   const dopo = dati?.dopo;
   const destra = html(`<span class="obi-totale"></span>`);
-  const t = testata("Obiettivi", () => torna(dopo));
+  const t = testata("Obiettivi", () => torna(dopo), "", "obiettivi");
   t.querySelector(".col-testata-destra")!.append(destra);
   sezione.append(t);
   const corpo = html(`<div class="obi-corpo">

@@ -188,6 +188,43 @@ body {
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
+  /* Sopra il cielo dei menu (sotto): il gioco è uno strato, il cielo quello dietro. */
+  position: relative;
+  z-index: 1;
+}
+
+/*
+ * Il cielo dei menu (`grafica/cielo.ts`): un canvas 320×180 fisso dietro a tutto, ingrandito a
+ * coprire lo schermo senza sfumare. Gli schermi senza una scena loro sono trasparenti e lo
+ * lasciano vedere; il fondo del `body` qui sopra resta sotto, per l'istante prima che il canvas
+ * sia disegnato e per chi non ha il canvas.
+ */
+.cielo {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center bottom;
+  z-index: 0;
+  pointer-events: none;
+}
+
+/* Un'icona a pixel dei menu (`grafica/icone-menu.ts`): in em, segue il testo che ha accanto. */
+/* 24 px = due pixel di schermo per ogni quadretto del disegno (12×12): una misura in `em` dava
+   2,25 px a quadretto, cioè quadretti di larghezze diverse, ed è quello che fa sembrare sporca
+   un'icona a pixel. */
+.icona-menu {
+  display: inline-block;
+  width: 24px;
+  height: 24px;
+  flex: none;
+  vertical-align: -6px;
+}
+.icona-menu svg {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 
 .schermo {

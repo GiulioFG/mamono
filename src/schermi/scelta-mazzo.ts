@@ -30,7 +30,7 @@ const sceltaMazzo: Schermata = (sezione) => {
     return;
   }
 
-  sezione.append(testata("Scegli il tuo primo mazzo", indietro));
+  sezione.append(testata("Scegli il tuo primo mazzo", indietro, "", "mazzi"));
   const corpo = html(`<div class="scelta-corpo">
       <p class="scelta-intro">Ogni mazzo ha due tipi e ${CARTE_PER_MAZZO} carte tutte diverse, pronte per duellare. Ognuno ha il vantaggio su uno degli altri due e soffre il terzo: nessuno è più forte, cambia lo stile.</p>
       <div class="scelta-scatole"></div>

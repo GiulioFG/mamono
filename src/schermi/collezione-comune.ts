@@ -3,6 +3,7 @@ import { chiaveAspetto, eBase, nomeAspetto, type Aspetto } from "../carte/aspett
 import { cartaCreatura, eBase as eCartaBase, nomeAbilita } from "../carte/carte.ts";
 import { NOMI_VIA, VIE_IN_ORDINE, costoEvoluzione, eRisvegliata, evoluzioniDi, forma as formaDi, idForma } from "../carte/forme.ts";
 import { RISVEGLIO_DAL_TURNO } from "../carte/numeri.ts";
+import { htmlIconaMenu, type IconaMenu } from "../grafica/icone-menu.ts";
 import { esc, html } from "./app.ts";
 import { COSA_FA_LA_VIA, cartaDisegnata, htmlCarta, htmlMana, htmlRegole, htmlSegnoRisveglio, htmlTesseraForma } from "./carta-vista.ts";
 import { ascolta, type Tasto } from "./input.ts";
@@ -420,13 +421,14 @@ export function formeDellaBase(id: string, o: OpzioniForme): Promise<void> {
 
 /**
  * La testata delle schermate: «◀ Indietro» a sinistra, il titolo, e a destra quello che serve
- * (`destra`, HTML). Il pulsante chiama `indietro`.
+ * (`destra`, HTML). Il pulsante chiama `indietro`. `icona` è il disegno a pixel dello schermo
+ * (`grafica/icone-menu.ts`), davanti al titolo: dal 12/12/2026 ogni schermo ha il suo.
  */
-export function testata(titolo: string, indietro: () => void, destra = ""): HTMLElement {
+export function testata(titolo: string, indietro: () => void, destra = "", icona?: IconaMenu): HTMLElement {
   const h = html(
     `<header class="col-testata">
       <button type="button" class="bottone piccolo col-indietro" aria-label="Indietro (B)">◀ <span>Indietro</span></button>
-      <h1 class="col-titolo">${titolo}</h1>
+      <h1 class="col-titolo">${icona ? htmlIconaMenu(icona, "col-titolo-icona") : ""}${titolo}</h1>
       <div class="col-testata-destra">${destra}</div>
     </header>`,
   );
