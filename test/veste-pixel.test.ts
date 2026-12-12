@@ -6,6 +6,8 @@ import { describe, expect, it } from "vitest";
  * nell'album, le misure che non devono cambiare, il disegno che a riposo resta pulito).
  */
 import { readFileSync } from "node:fs";
+import { htmlBusta } from "../src/schermi/carta-vista.ts";
+import { BUSTA_ALTA, BUSTA_LARGA, FASCIA_BUSTA, mappaBusta, variabiliVeste } from "../src/schermi/veste-pixel.ts";
 
 const leggi = (percorso: string) => readFileSync(new URL(percorso, import.meta.url), "utf8").replace(/\r\n/g, "\n");
 const gioco = leggi("../src/schermi/gioco.css");
@@ -136,5 +138,117 @@ describe("le cornici di metallo della Maestria", () => {
     const dorso = corpo(collezione, ".maestria-dorso");
     expect(dorso).toMatch(/width: 54px;\s*aspect-ratio: 5 \/ 7;\s*border: 3px solid;/);
     expect(dorso).toMatch(/padding: 3px;/);
+  });
+});
+
+describe("le buste a pixel", () => {
+  const SERIE = ["sorgente", "abisso", "corona"] as const;
+  const premi = leggi("../src/schermi/premi.css");
+  const busteTs = leggi("../src/schermi/buste.ts");
+  /** La parte del foglio fra il commento della busta da aprire e il riepilogo: l'apertura e la rivelazione. */
+  const apertura = collezione.slice(collezione.indexOf("LA BUSTA DA APRIRE"), collezione.indexOf(".buste-riepilogo-carta.doppione"));
+
+  it("ogni serie ha il suo disegno a quadretti, 50 per 70, coi suoi colori", () => {
+    const disegni = SERIE.map((s) => new RegExp(`--busta-${s}: url\\("data:image/svg\\+xml,([^"]+)"\\)`).exec(gioco)?.[1] ?? "");
+    for (const d of disegni) {
+      expect(d).toContain("viewBox='0 0 50 70'");
+      expect(d).toContain("shape-rendering='crispEdges'");
+    }
+    expect(new Set(disegni).size).toBe(3);
+    for (const s of SERIE) {
+      const mappa = mappaBusta(s);
+      expect(mappa).toHaveLength(BUSTA_ALTA);
+      for (const riga of mappa) expect(riga).toHaveLength(BUSTA_LARGA);
+      expect(corpo(gioco, `.busta-${s}`)).toContain(`--busta-disegno: var(--busta-${s});`);
+    }
+  });
+
+  it("la busta tiene le misure di prima: cinque per sette, col suo bordo", () => {
+    const busta = corpo(gioco, ".busta");
+    expect(busta).toMatch(/aspect-ratio: 5 \/ 7;/);
+    expect(busta).toMatch(/border: 0\.25em solid transparent;/);
+    // Le misure delle bustine nelle altre schermate non si toccano: stanno nei loro fogli.
+    expect(corpo(premi, ".premio-busta")).toMatch(/width: 0\.95em;\s*font-size: 0\.95em;\s*border-width: 0\.12em;/);
+    expect(corpo(premi, ".bot-busta")).toMatch(/width: 52px;/);
+  });
+
+  it("il nome resta testo, a metà della fascia del disegno", () => {
+    const html = htmlBusta("abisso", "du-busta");
+    expect(html).toContain('class="busta busta-abisso du-busta"');
+    expect(html).toContain('<span class="busta-titolo">Abisso</span>');
+    expect(html).toContain('<span class="busta-lucido" aria-hidden="true"></span>');
+    const meta = Math.round(((FASCIA_BUSTA[0] + FASCIA_BUSTA[1] + 1) / 2 / BUSTA_ALTA) * 100);
+    expect(corpo(gioco, ".busta-titolo")).toContain(`top: ${meta}%;`);
+    // La fascia del disegno è davvero lì: una riga tutta dello stesso tono, bordo a parte.
+    const riga = mappaBusta("abisso")[FASCIA_BUSTA[0] + 3].slice(2, -2);
+    expect(new Set(riga).size).toBe(1);
+  });
+
+  it("il luccichio passa solo sulla busta da aprire: in Bottega le buste stanno ferme", () => {
+    for (const [nome, css] of [["gioco.css", gioco], ["collezione.css", collezione], ["premi.css", premi]] as const) {
+      for (const [sel, c] of regole(css)) {
+        if (!sel.includes("busta-lucido") || !/animation:\s*(?!\s|none)/.test(c)) continue;
+        expect(sel, nome).toBe(".buste-busta .busta-lucido");
+      }
+    }
+    expect(corpo(collezione, ".buste-busta.aperta .busta-lucido")).toMatch(/animation: none;/);
+  });
+
+  it("apertura e rivelazione vanno a scatti: nessuna animazione o transizione sfumata", () => {
+    let viste = 0;
+    for (const [sel, c] of regole(apertura)) {
+      for (const [, valore] of c.matchAll(/(?:animation|transition):\s*((?!\s*none)[^;]+);/g)) {
+        for (const pezzo of valore.split(/,(?![^(]*\))/)) {
+          expect(pezzo, sel).toMatch(/steps\(\d+(, start)?\)/);
+          viste++;
+        }
+      }
+    }
+    expect(viste).toBeGreaterThanOrEqual(15);
+    expect(apertura).not.toMatch(/ease|linear |cubic-bezier/);
+  });
+
+  it("lo strappo dura quanto dice buste.ts, e il giro pure", () => {
+    // Quando finisce ogni pezzo dello strappo: ritardo + durata × ripetizioni. Le carte dopo la
+    // prima hanno la stessa animazione e solo un ritardo loro.
+    const aperta = regole(collezione).filter(([sel]) => sel.startsWith(".buste-busta.aperta"));
+    const fine: number[] = [];
+    let esce = 0;
+    for (const [, c] of aperta) {
+      const anim = /animation: (?!none)([\w-]+) ([^;]+);/.exec(c);
+      if (!anim) continue;
+      const [durata, dopo = 0] = [...anim[2].matchAll(/([\d.]+)s/g)].map((m) => Number(m[1]));
+      const volte = Number(/\) (\d+)$/.exec(anim[2])?.[1] ?? 1);
+      fine.push(dopo + durata * volte);
+      if (anim[1] === "buste-esce") esce = durata;
+    }
+    expect(esce).toBeGreaterThan(0);
+    for (const [, c] of aperta) {
+      const ritardo = /animation-delay: ([\d.]+)s;/.exec(c)?.[1];
+      if (ritardo) fine.push(Number(ritardo) + esce);
+    }
+    // Scossa, cima, corpo, lampo e le tre carte.
+    expect(fine).toHaveLength(7);
+    const strappo = Number(/const STRAPPO_MS = (\d+);/.exec(busteTs)?.[1]);
+    expect(Math.round(Math.max(...fine) * 1000)).toBe(strappo);
+    const giro = Number(/const GIRO_MS = (\d+);/.exec(busteTs)?.[1]);
+    expect(corpo(collezione, ".buste-giro")).toContain(`transition: transform ${giro / 1000}s steps(5);`);
+  });
+
+  it("dalla busta escono tre carte coperte, dietro il corpo e solo per bellezza", () => {
+    const uscita = /<span class="buste-uscita" aria-hidden="true">(.+)<\/span>\s*<span class="buste-pezzo buste-corpo">/.exec(busteTs)?.[1] ?? "";
+    expect(uscita.match(/htmlDorso\(\)/g)).toHaveLength(3);
+    expect(corpo(collezione, ".buste-uscita")).toMatch(/pointer-events: none;/);
+    // A riposo non si vedono: compaiono con l'animazione, che senza movimento salta alla fine.
+    expect(corpo(collezione, ".buste-uscita .carta-dorso")).toMatch(/opacity: 0;/);
+  });
+});
+
+describe("i disegni nei fogli sono quelli della sorgente", () => {
+  it("ogni variabile di veste-pixel.ts sta nel suo foglio, uguale (sennò: node scripts/veste-pixel.ts)", () => {
+    const fogli = { "gioco.css": gioco, "collezione.css": collezione };
+    const voci = variabiliVeste();
+    expect(voci.length).toBeGreaterThanOrEqual(19);
+    for (const v of voci) expect(fogli[v.foglio].includes(`${v.nome}: ${v.valore};`), `${v.foglio} ${v.nome}`).toBe(true);
   });
 });

@@ -718,6 +718,14 @@
   align-items: center;
   gap: 12px;
 }
+/*
+ * LA BUSTA DA APRIRE (rifatta a pixel il 12/12/2026, col disegno nuovo di gioco.css). Tutto va a
+ * scatti, come uno sprite: la busta dondola su tre altezze, il luccichio la attraversa, e quando
+ * la tocchi (`.aperta`, un secondo in tutto: `STRAPPO_MS` in buste.ts) trema, la cima si strappa
+ * lungo una linea a gradini e vola via, dallo strappo esce un lampo a raggi, tre carte coperte
+ * salgono una dopo l'altra a ventaglio e il corpo della busta cade. Poi comincia la rivelazione.
+ * Si salta come prima: un tocco durante lo strappo porta subito alla prima carta.
+ */
 .buste-busta {
   position: relative;
   width: min(54vw, 220px, calc((100dvh - 300px) / 1.4));
@@ -725,15 +733,22 @@
   border: 0;
   padding: 0;
   background: none;
-  animation: buste-fluttua 2.6s ease-in-out infinite;
+  animation: buste-fluttua 1.6s steps(1) infinite;
+}
+.buste-busta .busta-lucido {
+  animation: busta-lucido 2.6s steps(14) infinite;
 }
 .buste-busta:focus-visible {
   outline: 3px solid var(--mm-rosa);
   outline-offset: 6px;
 }
 @keyframes buste-fluttua {
+  25%,
+  75% {
+    transform: translateY(-3px);
+  }
   50% {
-    transform: translateY(-8px) rotate(-1deg);
+    transform: translateY(-6px);
   }
 }
 .buste-pezzo {
@@ -746,33 +761,82 @@
   height: 100%;
   font-size: clamp(14px, 4vw, 20px);
 }
+/* I due pezzi sono la stessa busta tagliata lungo lo strappo: una linea a gradini, sotto la saldatura. */
 .buste-cima {
-  clip-path: inset(0 0 82% 0);
+  clip-path: polygon(0 0, 100% 0, 100% 16%, 90% 16%, 90% 20%, 80% 20%, 80% 16%, 70% 16%, 70% 20%, 60% 20%, 60% 16%, 50% 16%, 50% 20%, 40% 20%, 40% 16%, 30% 16%, 30% 20%, 20% 20%, 20% 16%, 10% 16%, 10% 20%, 0 20%);
 }
 .buste-corpo {
-  clip-path: inset(18% 0 0 0);
+  clip-path: polygon(0 20%, 10% 20%, 10% 16%, 20% 16%, 20% 20%, 30% 20%, 30% 16%, 40% 16%, 40% 20%, 50% 20%, 50% 16%, 60% 16%, 60% 20%, 70% 20%, 70% 16%, 80% 16%, 80% 20%, 90% 20%, 90% 16%, 100% 16%, 100% 100%, 0 100%);
 }
 .buste-busta.aperta {
-  animation: buste-scuoti 0.12s linear 3;
+  animation: buste-scuoti 0.06s steps(1) 3;
+}
+.buste-busta.aperta .busta-lucido {
+  animation: none;
 }
 .buste-busta.aperta .buste-cima {
-  animation: buste-strappo 0.55s 0.25s ease-in forwards;
+  animation: buste-strappo 0.28s 0.18s steps(4) forwards;
 }
 .buste-busta.aperta .buste-corpo {
-  animation: buste-scende 0.45s 0.5s ease-in forwards;
+  animation: buste-scende 0.2s 0.8s steps(3) forwards;
 }
+/* Il lampo: un cuore bianco e una raggiera a spicchi netti, centrati sullo strappo, tagliati a
+   gradini. Cresce in tre scatti, gira di uno spicchio e sparisce. */
 .buste-lampo {
   position: absolute;
-  left: -25%;
-  right: -25%;
-  top: 12%;
-  height: 14%;
-  background: radial-gradient(ellipse at center, rgba(255, 250, 220, 0.95), transparent 70%);
+  left: 50%;
+  top: 18%;
+  width: 170%;
+  aspect-ratio: 1;
+  margin: -85% 0 0 -85%;
+  background:
+    radial-gradient(circle, #fff 0 9%, #fff6c8 9% 16%, transparent 16%),
+    repeating-conic-gradient(rgba(255, 246, 200, 0.95) 0 10deg, transparent 10deg 30deg);
+  -webkit-mask: radial-gradient(circle, #000 0 22%, rgba(0, 0, 0, 0.6) 22% 34%, rgba(0, 0, 0, 0.25) 34% 46%, transparent 46%);
+  mask: radial-gradient(circle, #000 0 22%, rgba(0, 0, 0, 0.6) 22% 34%, rgba(0, 0, 0, 0.25) 34% 46%, transparent 46%);
   opacity: 0;
   pointer-events: none;
 }
 .buste-busta.aperta .buste-lampo {
-  animation: buste-lampo 0.55s 0.3s ease-out;
+  animation: buste-lampo 0.4s 0.22s steps(1);
+}
+/* Le tre carte che escono: coperte, dietro il corpo della busta, salgono dallo strappo una dopo
+   l'altra e si aprono a ventaglio. Il dorso è quello vero (`htmlDorso`), più piccolo. */
+.buste-uscita {
+  position: absolute;
+  inset: 0;
+  display: block;
+  pointer-events: none;
+}
+.buste-uscita .carta-dorso {
+  --dx: 0%;
+  --su: -92%;
+  --gira: 0deg;
+  position: absolute;
+  left: 20%;
+  top: 22%;
+  width: 60%;
+  font-size: 8px;
+  opacity: 0;
+}
+.buste-uscita .carta-dorso:nth-child(1) {
+  --dx: -18%;
+  --su: -64%;
+  --gira: -9deg;
+}
+.buste-uscita .carta-dorso:nth-child(2) {
+  --dx: 16%;
+  --su: -76%;
+  --gira: 8deg;
+}
+.buste-busta.aperta .buste-uscita .carta-dorso {
+  animation: buste-esce 0.3s 0.38s steps(4) forwards;
+}
+.buste-busta.aperta .buste-uscita .carta-dorso:nth-child(2) {
+  animation-delay: 0.5s;
+}
+.buste-busta.aperta .buste-uscita .carta-dorso:nth-child(3) {
+  animation-delay: 0.62s;
 }
 @keyframes buste-scuoti {
   25% {
@@ -782,21 +846,59 @@
     transform: rotate(3deg);
   }
 }
+/* I due pezzi non sfumano: si spostano a scatti, interi, e all'ultimo fotogramma non ci sono più. */
 @keyframes buste-strappo {
-  to {
+  0%,
+  99% {
+    opacity: 1;
+  }
+  100% {
     transform: translate(35%, -170%) rotate(30deg);
     opacity: 0;
   }
 }
 @keyframes buste-scende {
-  to {
-    transform: translateY(45%) scale(0.9);
+  0%,
+  99% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(45%);
     opacity: 0;
   }
 }
 @keyframes buste-lampo {
-  40% {
+  0% {
     opacity: 1;
+    scale: 0.35;
+  }
+  25% {
+    opacity: 1;
+    scale: 0.7;
+  }
+  50% {
+    opacity: 1;
+    scale: 1;
+  }
+  75% {
+    opacity: 0.55;
+    scale: 1.1;
+    rotate: 15deg;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes buste-esce {
+  from {
+    opacity: 1;
+    translate: 0 0;
+    rotate: 0deg;
+  }
+  to {
+    opacity: 1;
+    translate: var(--dx) var(--su);
+    rotate: var(--gira);
   }
 }
 
@@ -823,8 +925,10 @@
   width: var(--wc);
   aspect-ratio: 5 / 7;
   transform-style: preserve-3d;
-  transition: transform 0.45s cubic-bezier(0.3, 0.7, 0.3, 1);
-  animation: buste-arriva 0.22s ease-out;
+  /* Il giro in cinque scatti e non in sei: con sei uno cadrebbe a 90°, la carta di taglio, cioè
+     un fotogramma vuoto. Dura sempre `GIRO_MS` (buste.ts). */
+  transition: transform 0.45s steps(5);
+  animation: buste-arriva 0.2s steps(3);
 }
 @keyframes buste-arriva {
   from {
@@ -839,7 +943,7 @@
   transition: none;
 }
 .buste-giro.attesa {
-  animation: buste-trema 0.1s linear infinite;
+  animation: buste-trema 0.1s steps(1) infinite;
 }
 @keyframes buste-trema {
   25% {
@@ -877,10 +981,12 @@
   margin: calc(var(--wc) * -1.1) 0 0 calc(var(--wc) * -1.1);
   border-radius: 50%;
   background: repeating-conic-gradient(rgba(255, 228, 140, 0.4) 0 8deg, transparent 8deg 16deg);
-  mask: radial-gradient(circle, #000 22%, transparent 66%);
+  /* I raggi si spengono a tre gradini invece di sfumare, girano a scatti e compaiono di colpo. */
+  -webkit-mask: radial-gradient(circle, #000 0 30%, rgba(0, 0, 0, 0.6) 30% 44%, rgba(0, 0, 0, 0.28) 44% 58%, transparent 58%);
+  mask: radial-gradient(circle, #000 0 30%, rgba(0, 0, 0, 0.6) 30% 44%, rgba(0, 0, 0, 0.28) 44% 58%, transparent 58%);
   opacity: 0;
-  transition: opacity 0.4s 0.35s;
-  animation: buste-ruota 10s linear infinite;
+  transition: opacity 0.2s 0.35s steps(2);
+  animation: buste-ruota 10s steps(45) infinite;
   pointer-events: none;
 }
 .buste-tavolo.leggendaria .buste-aura {
@@ -908,7 +1014,6 @@
 }
 .buste-tavolo.cromatica .buste-fronte .carta.cromatica {
   --scintilla: calc(var(--w) * 0.16);
-  animation-duration: 1.2s;
 }
 .buste-tavolo.cromatica .buste-fronte .carta.cromatica::after {
   animation-duration: 1.5s;
@@ -984,8 +1089,8 @@
   transform: translateX(-50%) scale(0.6);
   opacity: 0;
   transition:
-    opacity 0.3s 0.45s,
-    transform 0.3s 0.45s cubic-bezier(0.3, 1.6, 0.5, 1);
+    opacity 0.15s 0.45s steps(1, start),
+    transform 0.15s 0.45s steps(3);
   /* L'aspetto speciale è la cosa da guardare: filo rosa sul pannello, squadrato come le etichette. */
   background: var(--mm-pannello);
   color: var(--mm-chiaro);
@@ -1019,8 +1124,8 @@
   transform: translateX(-50%) scale(0.6);
   opacity: 0;
   transition:
-    opacity 0.2s 0.4s,
-    transform 0.2s 0.4s ease-out;
+    opacity 0.12s 0.4s steps(1, start),
+    transform 0.12s 0.4s steps(2);
   /* Il doppione è diventato Monetine: il filo resta d'oro. */
   background: var(--mm-pannello);
   color: var(--mm-chiaro);
@@ -1035,8 +1140,15 @@
   opacity: 1;
   transform: translateX(-50%) scale(1);
 }
+/* La rara girata: un doppio filo d'oro che pulsa in due fotogrammi (prima era un alone sfumato).
+   La cromatica tiene insieme anche il suo bordo che scorre: una sola `animation` cancella l'altra. */
 .buste-tavolo.rara .buste-giro.girata .carta {
-  animation: buste-bagliore 1.8s 0.45s ease-in-out infinite;
+  animation: buste-bagliore 1.2s 0.45s steps(1) infinite;
+}
+.buste-tavolo.rara .buste-giro.girata .carta.cromatica {
+  animation:
+    buste-bagliore 1.2s 0.45s steps(1) infinite,
+    prisma-scorre 1.2s steps(6) infinite;
 }
 @keyframes buste-bagliore {
   0%,
@@ -1044,13 +1156,14 @@
     box-shadow:
       0 0.25em 0 rgba(0, 0, 0, 0.45),
       0 0 0 3px var(--oro),
-      0 0 18px 4px rgba(232, 200, 74, 0.55);
+      0 0 0 6px rgba(232, 200, 74, 0.35);
   }
   50% {
     box-shadow:
       0 0.25em 0 rgba(0, 0, 0, 0.45),
       0 0 0 3px #fff3b0,
-      0 0 38px 12px rgba(232, 200, 74, 0.85);
+      0 0 0 6px rgba(232, 200, 74, 0.75),
+      0 0 0 9px rgba(232, 200, 74, 0.3);
   }
 }
 .buste-pallini {
@@ -1063,7 +1176,7 @@
 .buste-pallini li {
   width: 11px;
   height: 11px;
-  border-radius: 50%;
+  border-radius: 0;
   background: rgba(255, 255, 255, 0.12);
   border: 2px solid var(--mm-notte);
 }
@@ -1072,7 +1185,7 @@
 }
 .buste-pallini li.raro.vista {
   background: var(--oro);
-  box-shadow: 0 0 6px var(--oro);
+  box-shadow: 0 0 0 2px #fff3b0;
 }
 .buste-azioni {
   display: flex;
@@ -1099,7 +1212,7 @@
   border: 0;
   background: none;
   padding: 8px 4px 0;
-  animation: buste-arriva 0.25s ease-out backwards;
+  animation: buste-arriva 0.2s steps(3) backwards;
 }
 /* Il doppione resta nella griglia, più tenue: non è entrato nella collezione, è diventato Monetine. */
 .buste-riepilogo-carta.doppione .carta {
@@ -1817,18 +1930,18 @@
    - ORO: i lati a cordone, una gemma rosa a ogni angolo e una in cima, e un luccichio che parte
      dall'angolo in alto a sinistra e corre sui lati fino a quello in basso a destra, a scatti. */
 :root {
-  --mae-bronzo-angolo: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 9' shape-rendering='crispEdges'%3E%3Cpath fill='%230a061e' d='M0 0h9v1h-9zM0 1h1v1h-1zM8 1h1v1h-1zM0 2h1v1h-1zM8 2h1v1h-1zM0 3h1v1h-1zM8 3h1v1h-1zM0 4h1v1h-1zM8 4h1v1h-1zM0 5h1v1h-1zM8 5h1v1h-1zM0 6h1v1h-1zM8 6h1v1h-1zM0 7h1v1h-1zM8 7h1v1h-1zM0 8h9v1h-9z'/%3E%3Cpath fill='%23f0b070' d='M1 1h6v1h-6zM1 2h1v1h-1zM1 3h1v1h-1zM3 3h2v1h-2zM1 4h1v1h-1zM3 4h1v1h-1zM1 5h1v1h-1zM1 6h1v1h-1z'/%3E%3Cpath fill='%23c8793a' d='M7 1h1v1h-1zM2 2h5v1h-5zM2 3h1v1h-1zM5 3h2v1h-2zM2 4h1v1h-1zM4 4h1v1h-1zM6 4h1v1h-1zM2 5h2v1h-2zM6 5h1v1h-1zM2 6h5v1h-5zM1 7h1v1h-1z'/%3E%3Cpath fill='%238a4a1e' d='M7 2h1v1h-1zM7 3h1v1h-1zM5 4h1v1h-1zM7 4h1v1h-1zM4 5h2v1h-2zM7 5h1v1h-1zM7 6h1v1h-1zM2 7h6v1h-6z'/%3E%3C/svg%3E");
-  --mae-bronzo-lato: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 6' shape-rendering='crispEdges'%3E%3Cpath fill='%230a061e' d='M0 0h9v1h-9zM0 5h9v1h-9z'/%3E%3Cpath fill='%23f0b070' d='M0 1h9v1h-9z'/%3E%3Cpath fill='%23c8793a' d='M0 2h9v1h-9zM0 3h9v1h-9z'/%3E%3Cpath fill='%238a4a1e' d='M0 4h9v1h-9z'/%3E%3C/svg%3E");
-  --mae-bronzo-fianco: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 6 9' shape-rendering='crispEdges'%3E%3Cpath fill='%230a061e' d='M0 0h1v1h-1zM5 0h1v1h-1zM0 1h1v1h-1zM5 1h1v1h-1zM0 2h1v1h-1zM5 2h1v1h-1zM0 3h1v1h-1zM5 3h1v1h-1zM0 4h1v1h-1zM5 4h1v1h-1zM0 5h1v1h-1zM5 5h1v1h-1zM0 6h1v1h-1zM5 6h1v1h-1zM0 7h1v1h-1zM5 7h1v1h-1zM0 8h1v1h-1zM5 8h1v1h-1z'/%3E%3Cpath fill='%23f0b070' d='M1 0h1v1h-1zM1 1h1v1h-1zM1 2h1v1h-1zM1 3h1v1h-1zM1 4h1v1h-1zM1 5h1v1h-1zM1 6h1v1h-1zM1 7h1v1h-1zM1 8h1v1h-1z'/%3E%3Cpath fill='%23c8793a' d='M2 0h2v1h-2zM2 1h2v1h-2zM2 2h2v1h-2zM2 3h2v1h-2zM2 4h2v1h-2zM2 5h2v1h-2zM2 6h2v1h-2zM2 7h2v1h-2zM2 8h2v1h-2z'/%3E%3Cpath fill='%238a4a1e' d='M4 0h1v1h-1zM4 1h1v1h-1zM4 2h1v1h-1zM4 3h1v1h-1zM4 4h1v1h-1zM4 5h1v1h-1zM4 6h1v1h-1zM4 7h1v1h-1zM4 8h1v1h-1z'/%3E%3C/svg%3E");
-  --mae-bronzo-medaglia: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 11 11' shape-rendering='crispEdges'%3E%3Cpath fill='%230a061e' d='M3 0h5v1h-5zM2 1h1v1h-1zM8 1h1v1h-1zM1 2h1v1h-1zM9 2h1v1h-1zM0 3h1v1h-1zM10 3h1v1h-1zM0 4h1v1h-1zM10 4h1v1h-1zM0 5h1v1h-1zM10 5h1v1h-1zM0 6h1v1h-1zM10 6h1v1h-1zM0 7h1v1h-1zM10 7h1v1h-1zM1 8h1v1h-1zM9 8h1v1h-1zM2 9h1v1h-1zM8 9h1v1h-1zM3 10h5v1h-5z'/%3E%3Cpath fill='%23f0b070' d='M3 1h4v1h-4zM2 2h2v1h-2zM1 3h2v1h-2zM1 4h1v1h-1zM1 5h1v1h-1zM1 6h1v1h-1z'/%3E%3Cpath fill='%23c8793a' d='M7 1h1v1h-1zM4 2h4v1h-4zM3 3h2v1h-2zM6 3h3v1h-3zM2 4h2v1h-2zM7 4h2v1h-2zM2 5h1v1h-1zM8 5h1v1h-1zM2 6h2v1h-2zM7 6h2v1h-2zM1 7h4v1h-4zM6 7h2v1h-2zM2 8h5v1h-5zM3 9h1v1h-1z'/%3E%3Cpath fill='%238a4a1e' d='M8 2h1v1h-1zM5 3h1v1h-1zM9 3h1v1h-1zM4 4h1v1h-1zM6 4h1v1h-1zM9 4h1v1h-1zM3 5h1v1h-1zM7 5h1v1h-1zM9 5h1v1h-1zM4 6h1v1h-1zM6 6h1v1h-1zM9 6h1v1h-1zM5 7h1v1h-1zM8 7h2v1h-2zM7 8h2v1h-2zM4 9h4v1h-4z'/%3E%3Cpath fill='%23ffd9a8' d='M5 4h1v1h-1zM4 5h3v1h-3zM5 6h1v1h-1z'/%3E%3C/svg%3E");
-  --mae-argento-angolo: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 9' shape-rendering='crispEdges'%3E%3Cpath fill='%230a061e' d='M0 0h9v1h-9zM0 1h1v1h-1zM8 1h1v1h-1zM0 2h1v1h-1zM8 2h1v1h-1zM0 3h1v1h-1zM8 3h1v1h-1zM0 4h1v1h-1zM8 4h1v1h-1zM0 5h1v1h-1zM8 5h1v1h-1zM0 6h1v1h-1zM8 6h1v1h-1zM0 7h1v1h-1zM8 7h1v1h-1zM0 8h9v1h-9z'/%3E%3Cpath fill='%23ffffff' d='M1 1h6v1h-6zM1 2h1v1h-1zM1 3h1v1h-1zM1 4h1v1h-1zM4 4h1v1h-1zM1 5h1v1h-1zM1 6h1v1h-1z'/%3E%3Cpath fill='%23f4f8ff' d='M7 1h1v1h-1zM2 2h5v1h-5zM2 3h1v1h-1zM6 3h1v1h-1zM2 4h1v1h-1zM6 4h1v1h-1zM2 5h1v1h-1zM6 5h1v1h-1zM2 6h5v1h-5zM1 7h1v1h-1z'/%3E%3Cpath fill='%237d879c' d='M7 2h1v1h-1zM4 3h1v1h-1zM7 3h1v1h-1zM3 4h1v1h-1zM5 4h1v1h-1zM7 4h1v1h-1zM4 5h1v1h-1zM7 5h1v1h-1zM7 6h1v1h-1zM2 7h6v1h-6z'/%3E%3Cpath fill='%23c9d3e6' d='M3 3h1v1h-1zM5 3h1v1h-1zM3 5h1v1h-1zM5 5h1v1h-1z'/%3E%3C/svg%3E");
-  --mae-argento-lato: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 6' shape-rendering='crispEdges'%3E%3Cpath fill='%230a061e' d='M0 0h9v1h-9zM0 5h9v1h-9z'/%3E%3Cpath fill='%23f4f8ff' d='M0 1h9v1h-9z'/%3E%3Cpath fill='%23c9d3e6' d='M0 2h4v1h-4zM5 2h4v1h-4zM0 3h4v1h-4zM5 3h4v1h-4z'/%3E%3Cpath fill='%23ffffff' d='M4 2h1v1h-1z'/%3E%3Cpath fill='%237d879c' d='M4 3h1v1h-1zM0 4h9v1h-9z'/%3E%3C/svg%3E");
-  --mae-argento-fianco: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 6 9' shape-rendering='crispEdges'%3E%3Cpath fill='%230a061e' d='M0 0h1v1h-1zM5 0h1v1h-1zM0 1h1v1h-1zM5 1h1v1h-1zM0 2h1v1h-1zM5 2h1v1h-1zM0 3h1v1h-1zM5 3h1v1h-1zM0 4h1v1h-1zM5 4h1v1h-1zM0 5h1v1h-1zM5 5h1v1h-1zM0 6h1v1h-1zM5 6h1v1h-1zM0 7h1v1h-1zM5 7h1v1h-1zM0 8h1v1h-1zM5 8h1v1h-1z'/%3E%3Cpath fill='%23f4f8ff' d='M1 0h1v1h-1zM1 1h1v1h-1zM1 2h1v1h-1zM1 3h1v1h-1zM1 4h1v1h-1zM1 5h1v1h-1zM1 6h1v1h-1zM1 7h1v1h-1zM1 8h1v1h-1z'/%3E%3Cpath fill='%23c9d3e6' d='M2 0h2v1h-2zM2 1h2v1h-2zM2 2h2v1h-2zM2 3h2v1h-2zM2 5h2v1h-2zM2 6h2v1h-2zM2 7h2v1h-2zM2 8h2v1h-2z'/%3E%3Cpath fill='%237d879c' d='M4 0h1v1h-1zM4 1h1v1h-1zM4 2h1v1h-1zM4 3h1v1h-1zM3 4h2v1h-2zM4 5h1v1h-1zM4 6h1v1h-1zM4 7h1v1h-1zM4 8h1v1h-1z'/%3E%3Cpath fill='%23ffffff' d='M2 4h1v1h-1z'/%3E%3C/svg%3E");
-  --mae-argento-medaglia: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 11 11' shape-rendering='crispEdges'%3E%3Cpath fill='%230a061e' d='M3 0h5v1h-5zM2 1h1v1h-1zM8 1h1v1h-1zM1 2h1v1h-1zM9 2h1v1h-1zM0 3h1v1h-1zM10 3h1v1h-1zM0 4h1v1h-1zM10 4h1v1h-1zM0 5h1v1h-1zM10 5h1v1h-1zM0 6h1v1h-1zM10 6h1v1h-1zM0 7h1v1h-1zM10 7h1v1h-1zM1 8h1v1h-1zM9 8h1v1h-1zM2 9h1v1h-1zM8 9h1v1h-1zM3 10h5v1h-5z'/%3E%3Cpath fill='%23f4f8ff' d='M3 1h4v1h-4zM2 2h2v1h-2zM1 3h2v1h-2zM1 4h1v1h-1zM1 5h1v1h-1zM1 6h1v1h-1z'/%3E%3Cpath fill='%23c9d3e6' d='M7 1h1v1h-1zM4 2h4v1h-4zM3 3h2v1h-2zM6 3h3v1h-3zM2 4h2v1h-2zM7 4h2v1h-2zM2 5h1v1h-1zM8 5h1v1h-1zM2 6h2v1h-2zM7 6h2v1h-2zM1 7h4v1h-4zM6 7h2v1h-2zM2 8h5v1h-5zM3 9h1v1h-1z'/%3E%3Cpath fill='%237d879c' d='M8 2h1v1h-1zM5 3h1v1h-1zM9 3h1v1h-1zM4 4h1v1h-1zM6 4h1v1h-1zM9 4h1v1h-1zM3 5h1v1h-1zM7 5h1v1h-1zM9 5h1v1h-1zM4 6h1v1h-1zM6 6h1v1h-1zM9 6h1v1h-1zM5 7h1v1h-1zM8 7h2v1h-2zM7 8h2v1h-2zM4 9h4v1h-4z'/%3E%3Cpath fill='%23ffffff' d='M5 4h1v1h-1zM4 5h3v1h-3zM5 6h1v1h-1z'/%3E%3C/svg%3E");
-  --mae-oro-angolo: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 9' shape-rendering='crispEdges'%3E%3Cpath fill='%230a061e' d='M0 0h9v1h-9zM0 1h1v1h-1zM8 1h1v1h-1zM0 2h1v1h-1zM8 2h1v1h-1zM0 3h1v1h-1zM8 3h1v1h-1zM0 4h1v1h-1zM8 4h1v1h-1zM0 5h1v1h-1zM8 5h1v1h-1zM0 6h1v1h-1zM8 6h1v1h-1zM0 7h1v1h-1zM8 7h1v1h-1zM0 8h9v1h-9z'/%3E%3Cpath fill='%23ffffff' d='M1 1h6v1h-6zM1 2h1v1h-1zM1 3h1v1h-1zM3 3h1v1h-1zM1 4h1v1h-1zM1 5h1v1h-1zM1 6h1v1h-1z'/%3E%3Cpath fill='%23fff0a8' d='M7 1h1v1h-1zM2 2h1v1h-1zM1 7h1v1h-1z'/%3E%3Cpath fill='%23a8791a' d='M3 2h5v1h-5zM2 3h1v1h-1zM6 3h2v1h-2zM2 4h1v1h-1zM6 4h2v1h-2zM2 5h1v1h-1zM6 5h2v1h-2zM2 6h4v1h-4zM7 6h1v1h-1zM2 7h6v1h-6z'/%3E%3Cpath fill='%23f8bfd3' d='M4 3h1v1h-1zM3 4h1v1h-1z'/%3E%3Cpath fill='%23f4a3c0' d='M5 3h1v1h-1zM4 4h1v1h-1zM3 5h1v1h-1z'/%3E%3Cpath fill='%23b0527c' d='M5 4h1v1h-1zM4 5h2v1h-2z'/%3E%3Cpath fill='%23f2c94c' d='M6 6h1v1h-1z'/%3E%3C/svg%3E");
+  --mae-bronzo-angolo: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 9' shape-rendering='crispEdges'%3E%3Cpath fill='%230a061e' d='M0 0h9v1h-9zM0 1h1v7h-1zM8 1h1v7h-1zM0 8h9v1h-9z'/%3E%3Cpath fill='%23f0b070' d='M1 1h6v1h-6zM1 2h1v5h-1zM3 3h2v1h-2zM3 4h1v1h-1z'/%3E%3Cpath fill='%23c8793a' d='M7 1h1v1h-1zM2 2h5v1h-5zM2 3h1v2h-1zM5 3h2v1h-2zM4 4h1v1h-1zM6 4h1v2h-1zM2 5h2v1h-2zM2 6h5v1h-5zM1 7h1v1h-1z'/%3E%3Cpath fill='%238a4a1e' d='M7 2h1v5h-1zM5 4h1v1h-1zM4 5h2v1h-2zM2 7h6v1h-6z'/%3E%3C/svg%3E");
+  --mae-bronzo-lato: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 6' shape-rendering='crispEdges'%3E%3Cpath fill='%230a061e' d='M0 0h9v1h-9zM0 5h9v1h-9z'/%3E%3Cpath fill='%23f0b070' d='M0 1h9v1h-9z'/%3E%3Cpath fill='%23c8793a' d='M0 2h9v2h-9z'/%3E%3Cpath fill='%238a4a1e' d='M0 4h9v1h-9z'/%3E%3C/svg%3E");
+  --mae-bronzo-fianco: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 6 9' shape-rendering='crispEdges'%3E%3Cpath fill='%230a061e' d='M0 0h1v9h-1zM5 0h1v9h-1z'/%3E%3Cpath fill='%23f0b070' d='M1 0h1v9h-1z'/%3E%3Cpath fill='%23c8793a' d='M2 0h2v9h-2z'/%3E%3Cpath fill='%238a4a1e' d='M4 0h1v9h-1z'/%3E%3C/svg%3E");
+  --mae-bronzo-medaglia: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 11 11' shape-rendering='crispEdges'%3E%3Cpath fill='%230a061e' d='M3 0h5v1h-5zM2 1h1v1h-1zM8 1h1v1h-1zM1 2h1v1h-1zM9 2h1v1h-1zM0 3h1v5h-1zM10 3h1v5h-1zM1 8h1v1h-1zM9 8h1v1h-1zM2 9h1v1h-1zM8 9h1v1h-1zM3 10h5v1h-5z'/%3E%3Cpath fill='%23f0b070' d='M3 1h4v1h-4zM2 2h2v1h-2zM1 3h2v1h-2zM1 4h1v3h-1zM5 4h1v1h-1zM4 5h3v1h-3zM5 6h1v1h-1z'/%3E%3Cpath fill='%23c8793a' d='M7 1h1v1h-1zM4 2h4v1h-4zM3 3h2v1h-2zM6 3h3v1h-3zM2 4h2v1h-2zM7 4h2v1h-2zM2 5h1v1h-1zM8 5h1v1h-1zM2 6h2v1h-2zM7 6h2v1h-2zM1 7h4v1h-4zM6 7h2v1h-2zM2 8h5v1h-5zM3 9h1v1h-1z'/%3E%3Cpath fill='%238a4a1e' d='M8 2h1v1h-1zM5 3h1v1h-1zM9 3h1v4h-1zM4 4h1v1h-1zM6 4h1v1h-1zM3 5h1v1h-1zM7 5h1v1h-1zM4 6h1v1h-1zM6 6h1v1h-1zM5 7h1v1h-1zM8 7h2v1h-2zM7 8h2v1h-2zM4 9h4v1h-4z'/%3E%3C/svg%3E");
+  --mae-argento-angolo: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 9' shape-rendering='crispEdges'%3E%3Cpath fill='%230a061e' d='M0 0h9v1h-9zM0 1h1v7h-1zM8 1h1v7h-1zM0 8h9v1h-9z'/%3E%3Cpath fill='%23ffffff' d='M1 1h6v1h-6zM1 2h1v5h-1zM4 4h1v1h-1z'/%3E%3Cpath fill='%23f4f8ff' d='M7 1h1v1h-1zM2 2h5v1h-5zM2 3h1v3h-1zM6 3h1v3h-1zM2 6h5v1h-5zM1 7h1v1h-1z'/%3E%3Cpath fill='%237d879c' d='M7 2h1v5h-1zM4 3h1v1h-1zM3 4h1v1h-1zM5 4h1v1h-1zM4 5h1v1h-1zM2 7h6v1h-6z'/%3E%3Cpath fill='%23c9d3e6' d='M3 3h1v1h-1zM5 3h1v1h-1zM3 5h1v1h-1zM5 5h1v1h-1z'/%3E%3C/svg%3E");
+  --mae-argento-lato: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 6' shape-rendering='crispEdges'%3E%3Cpath fill='%230a061e' d='M0 0h9v1h-9zM0 5h9v1h-9z'/%3E%3Cpath fill='%23f4f8ff' d='M0 1h9v1h-9z'/%3E%3Cpath fill='%23c9d3e6' d='M0 2h4v2h-4zM5 2h4v2h-4z'/%3E%3Cpath fill='%23ffffff' d='M4 2h1v1h-1z'/%3E%3Cpath fill='%237d879c' d='M4 3h1v1h-1zM0 4h9v1h-9z'/%3E%3C/svg%3E");
+  --mae-argento-fianco: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 6 9' shape-rendering='crispEdges'%3E%3Cpath fill='%230a061e' d='M0 0h1v9h-1zM5 0h1v9h-1z'/%3E%3Cpath fill='%23f4f8ff' d='M1 0h1v9h-1z'/%3E%3Cpath fill='%23c9d3e6' d='M2 0h2v4h-2zM2 5h2v4h-2z'/%3E%3Cpath fill='%237d879c' d='M4 0h1v4h-1zM3 4h2v1h-2zM4 5h1v4h-1z'/%3E%3Cpath fill='%23ffffff' d='M2 4h1v1h-1z'/%3E%3C/svg%3E");
+  --mae-argento-medaglia: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 11 11' shape-rendering='crispEdges'%3E%3Cpath fill='%230a061e' d='M3 0h5v1h-5zM2 1h1v1h-1zM8 1h1v1h-1zM1 2h1v1h-1zM9 2h1v1h-1zM0 3h1v5h-1zM10 3h1v5h-1zM1 8h1v1h-1zM9 8h1v1h-1zM2 9h1v1h-1zM8 9h1v1h-1zM3 10h5v1h-5z'/%3E%3Cpath fill='%23f4f8ff' d='M3 1h4v1h-4zM2 2h2v1h-2zM1 3h2v1h-2zM1 4h1v3h-1zM5 4h1v1h-1zM4 5h3v1h-3zM5 6h1v1h-1z'/%3E%3Cpath fill='%23c9d3e6' d='M7 1h1v1h-1zM4 2h4v1h-4zM3 3h2v1h-2zM6 3h3v1h-3zM2 4h2v1h-2zM7 4h2v1h-2zM2 5h1v1h-1zM8 5h1v1h-1zM2 6h2v1h-2zM7 6h2v1h-2zM1 7h4v1h-4zM6 7h2v1h-2zM2 8h5v1h-5zM3 9h1v1h-1z'/%3E%3Cpath fill='%237d879c' d='M8 2h1v1h-1zM5 3h1v1h-1zM9 3h1v4h-1zM4 4h1v1h-1zM6 4h1v1h-1zM3 5h1v1h-1zM7 5h1v1h-1zM4 6h1v1h-1zM6 6h1v1h-1zM5 7h1v1h-1zM8 7h2v1h-2zM7 8h2v1h-2zM4 9h4v1h-4z'/%3E%3C/svg%3E");
+  --mae-oro-angolo: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 9' shape-rendering='crispEdges'%3E%3Cpath fill='%230a061e' d='M0 0h9v1h-9zM0 1h1v7h-1zM8 1h1v7h-1zM0 8h9v1h-9z'/%3E%3Cpath fill='%23ffffff' d='M1 1h6v1h-6zM1 2h1v5h-1zM3 3h1v1h-1z'/%3E%3Cpath fill='%23fff0a8' d='M7 1h1v1h-1zM2 2h1v1h-1zM1 7h1v1h-1z'/%3E%3Cpath fill='%23a8791a' d='M3 2h5v1h-5zM2 3h1v3h-1zM6 3h2v3h-2zM2 6h4v1h-4zM7 6h1v1h-1zM2 7h6v1h-6z'/%3E%3Cpath fill='%23f8bfd3' d='M4 3h1v1h-1zM3 4h1v1h-1z'/%3E%3Cpath fill='%23f4a3c0' d='M5 3h1v1h-1zM4 4h1v1h-1zM3 5h1v1h-1z'/%3E%3Cpath fill='%23b0527c' d='M5 4h1v1h-1zM4 5h2v1h-2z'/%3E%3Cpath fill='%23f2c94c' d='M6 6h1v1h-1z'/%3E%3C/svg%3E");
   --mae-oro-lato: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 6' shape-rendering='crispEdges'%3E%3Cpath fill='%230a061e' d='M0 0h9v1h-9zM0 5h9v1h-9z'/%3E%3Cpath fill='%23fff0a8' d='M0 1h9v1h-9zM0 2h1v1h-1zM1 3h1v1h-1z'/%3E%3Cpath fill='%23f2c94c' d='M1 2h4v1h-4zM6 2h3v1h-3zM0 3h1v1h-1zM2 3h4v1h-4zM7 3h2v1h-2z'/%3E%3Cpath fill='%23a8791a' d='M5 2h1v1h-1zM6 3h1v1h-1zM0 4h9v1h-9z'/%3E%3C/svg%3E");
-  --mae-oro-fianco: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 6 9' shape-rendering='crispEdges'%3E%3Cpath fill='%230a061e' d='M0 0h1v1h-1zM5 0h1v1h-1zM0 1h1v1h-1zM5 1h1v1h-1zM0 2h1v1h-1zM5 2h1v1h-1zM0 3h1v1h-1zM5 3h1v1h-1zM0 4h1v1h-1zM5 4h1v1h-1zM0 5h1v1h-1zM5 5h1v1h-1zM0 6h1v1h-1zM5 6h1v1h-1zM0 7h1v1h-1zM5 7h1v1h-1zM0 8h1v1h-1zM5 8h1v1h-1z'/%3E%3Cpath fill='%23fff0a8' d='M1 0h2v1h-2zM1 1h1v1h-1zM3 1h1v1h-1zM1 2h1v1h-1zM1 3h1v1h-1zM1 4h1v1h-1zM1 5h1v1h-1zM1 6h1v1h-1zM1 7h1v1h-1zM1 8h1v1h-1z'/%3E%3Cpath fill='%23f2c94c' d='M3 0h1v1h-1zM2 1h1v1h-1zM2 2h2v1h-2zM2 3h2v1h-2zM2 4h2v1h-2zM3 5h1v1h-1zM2 6h1v1h-1zM2 7h2v1h-2zM2 8h2v1h-2z'/%3E%3Cpath fill='%23a8791a' d='M4 0h1v1h-1zM4 1h1v1h-1zM4 2h1v1h-1zM4 3h1v1h-1zM4 4h1v1h-1zM2 5h1v1h-1zM4 5h1v1h-1zM3 6h2v1h-2zM4 7h1v1h-1zM4 8h1v1h-1z'/%3E%3C/svg%3E");
-  --mae-oro-medaglia: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 11 11' shape-rendering='crispEdges'%3E%3Cpath fill='%230a061e' d='M3 0h5v1h-5zM2 1h1v1h-1zM8 1h1v1h-1zM1 2h1v1h-1zM9 2h1v1h-1zM0 3h1v1h-1zM10 3h1v1h-1zM0 4h1v1h-1zM10 4h1v1h-1zM0 5h1v1h-1zM10 5h1v1h-1zM0 6h1v1h-1zM10 6h1v1h-1zM0 7h1v1h-1zM10 7h1v1h-1zM1 8h1v1h-1zM9 8h1v1h-1zM2 9h1v1h-1zM8 9h1v1h-1zM3 10h5v1h-5z'/%3E%3Cpath fill='%23fff0a8' d='M3 1h4v1h-4zM2 2h2v1h-2zM1 3h2v1h-2zM1 4h1v1h-1zM1 5h1v1h-1zM1 6h1v1h-1z'/%3E%3Cpath fill='%23f2c94c' d='M7 1h1v1h-1zM4 2h4v1h-4zM3 3h2v1h-2zM6 3h3v1h-3zM2 4h2v1h-2zM7 4h2v1h-2zM2 5h1v1h-1zM8 5h1v1h-1zM2 6h2v1h-2zM7 6h2v1h-2zM1 7h4v1h-4zM6 7h2v1h-2zM2 8h5v1h-5zM3 9h1v1h-1z'/%3E%3Cpath fill='%23a8791a' d='M8 2h1v1h-1zM5 3h1v1h-1zM9 3h1v1h-1zM4 4h1v1h-1zM6 4h1v1h-1zM9 4h1v1h-1zM3 5h1v1h-1zM7 5h1v1h-1zM9 5h1v1h-1zM4 6h1v1h-1zM6 6h1v1h-1zM9 6h1v1h-1zM5 7h1v1h-1zM8 7h2v1h-2zM7 8h2v1h-2zM4 9h4v1h-4z'/%3E%3Cpath fill='%23ffffff' d='M5 4h1v1h-1zM4 5h3v1h-3zM5 6h1v1h-1z'/%3E%3C/svg%3E");
+  --mae-oro-fianco: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 6 9' shape-rendering='crispEdges'%3E%3Cpath fill='%230a061e' d='M0 0h1v9h-1zM5 0h1v9h-1z'/%3E%3Cpath fill='%23fff0a8' d='M1 0h2v1h-2zM1 1h1v8h-1zM3 1h1v1h-1z'/%3E%3Cpath fill='%23f2c94c' d='M3 0h1v1h-1zM2 1h1v1h-1zM2 2h2v3h-2zM3 5h1v1h-1zM2 6h1v1h-1zM2 7h2v2h-2z'/%3E%3Cpath fill='%23a8791a' d='M4 0h1v6h-1zM2 5h1v1h-1zM3 6h2v1h-2zM4 7h1v2h-1z'/%3E%3C/svg%3E");
+  --mae-oro-medaglia: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 11 11' shape-rendering='crispEdges'%3E%3Cpath fill='%230a061e' d='M3 0h5v1h-5zM2 1h1v1h-1zM8 1h1v1h-1zM1 2h1v1h-1zM9 2h1v1h-1zM0 3h1v5h-1zM10 3h1v5h-1zM1 8h1v1h-1zM9 8h1v1h-1zM2 9h1v1h-1zM8 9h1v1h-1zM3 10h5v1h-5z'/%3E%3Cpath fill='%23fff0a8' d='M3 1h4v1h-4zM2 2h2v1h-2zM1 3h2v1h-2zM1 4h1v3h-1zM5 4h1v1h-1zM4 5h3v1h-3zM5 6h1v1h-1z'/%3E%3Cpath fill='%23f2c94c' d='M7 1h1v1h-1zM4 2h4v1h-4zM3 3h2v1h-2zM6 3h3v1h-3zM2 4h2v1h-2zM7 4h2v1h-2zM2 5h1v1h-1zM8 5h1v1h-1zM2 6h2v1h-2zM7 6h2v1h-2zM1 7h4v1h-4zM6 7h2v1h-2zM2 8h5v1h-5zM3 9h1v1h-1z'/%3E%3Cpath fill='%23a8791a' d='M8 2h1v1h-1zM5 3h1v1h-1zM9 3h1v4h-1zM4 4h1v1h-1zM6 4h1v1h-1zM3 5h1v1h-1zM7 5h1v1h-1zM4 6h1v1h-1zM6 6h1v1h-1zM5 7h1v1h-1zM8 7h2v1h-2zM7 8h2v1h-2zM4 9h4v1h-4z'/%3E%3C/svg%3E");
   --mae-dorso: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 13 13' shape-rendering='crispEdges'%3E%3Cpath fill='%232a1d58' d='M0 0h1v1h-1zM2 0h1v1h-1zM4 0h1v1h-1zM6 0h1v1h-1zM8 0h1v1h-1zM10 0h1v1h-1zM12 0h1v1h-1zM1 1h1v1h-1zM3 1h1v1h-1zM5 1h1v1h-1zM7 1h1v1h-1zM9 1h1v1h-1zM11 1h1v1h-1zM0 2h1v1h-1zM2 2h1v1h-1zM4 2h1v1h-1zM8 2h1v1h-1zM10 2h1v1h-1zM12 2h1v1h-1zM1 3h1v1h-1zM3 3h1v1h-1zM9 3h1v1h-1zM11 3h1v1h-1zM0 4h1v1h-1zM2 4h1v1h-1zM10 4h1v1h-1zM12 4h1v1h-1zM1 5h1v1h-1zM11 5h1v1h-1zM0 6h1v1h-1zM12 6h1v1h-1zM1 7h1v1h-1zM11 7h1v1h-1zM0 8h1v1h-1zM2 8h1v1h-1zM10 8h1v1h-1zM12 8h1v1h-1zM1 9h1v1h-1zM3 9h1v1h-1zM9 9h1v1h-1zM11 9h1v1h-1zM0 10h1v1h-1zM2 10h1v1h-1zM4 10h1v1h-1zM8 10h1v1h-1zM10 10h1v1h-1zM12 10h1v1h-1zM1 11h1v1h-1zM3 11h1v1h-1zM5 11h1v1h-1zM7 11h1v1h-1zM9 11h1v1h-1zM11 11h1v1h-1zM0 12h1v1h-1zM2 12h1v1h-1zM4 12h1v1h-1zM6 12h1v1h-1zM8 12h1v1h-1zM10 12h1v1h-1zM12 12h1v1h-1z'/%3E%3Cpath fill='%230a061e' d='M6 1h1v1h-1zM5 2h1v1h-1zM7 2h1v1h-1zM4 3h1v1h-1zM8 3h1v1h-1zM3 4h1v1h-1zM9 4h1v1h-1zM2 5h1v1h-1zM10 5h1v1h-1zM1 6h1v1h-1zM11 6h1v1h-1zM2 7h1v1h-1zM10 7h1v1h-1zM3 8h1v1h-1zM9 8h1v1h-1zM4 9h1v1h-1zM8 9h1v1h-1zM5 10h1v1h-1zM7 10h1v1h-1zM6 11h1v1h-1z'/%3E%3Cpath fill='%23fff0a8' d='M6 2h1v1h-1zM5 3h1v1h-1zM4 4h1v1h-1zM3 5h1v1h-1zM2 6h1v1h-1z'/%3E%3Cpath fill='%23f2c94c' d='M6 3h2v1h-2zM5 4h1v1h-1zM7 4h1v1h-1zM4 5h1v1h-1zM8 5h1v1h-1zM3 6h1v1h-1zM9 6h1v1h-1zM3 7h2v1h-2zM8 7h1v1h-1zM4 8h2v1h-2zM7 8h1v1h-1zM5 9h2v1h-2zM6 10h1v1h-1z'/%3E%3Cpath fill='%23ffffff' d='M6 4h1v1h-1zM5 5h3v1h-3zM4 6h2v1h-2zM7 6h2v1h-2zM5 7h3v1h-3zM6 8h1v1h-1z'/%3E%3Cpath fill='%23a8791a' d='M8 4h1v1h-1zM9 5h1v1h-1zM10 6h1v1h-1zM9 7h1v1h-1zM8 8h1v1h-1zM7 9h1v1h-1z'/%3E%3Cpath fill='%23f8bfd3' d='M6 6h1v1h-1z'/%3E%3C/svg%3E");
 }
 /* I quattro numeri del luccichio dell'oro: quanto è avanti sul primo e sul secondo tratto (da 0 a

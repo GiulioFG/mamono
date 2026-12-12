@@ -52,8 +52,12 @@ interface DatiBuste {
   dalInventario?: boolean;
 }
 
-/** Quanto dura lo strappo della busta prima che compaia la prima carta (ms): è nel CSS. */
-const STRAPPO_MS = 900;
+/**
+ * Quanto dura lo strappo della busta prima che compaia la prima carta (ms): è nel CSS
+ * (collezione.css, `.buste-busta.aperta`: trema, si strappa, il lampo, tre carte che escono, il
+ * corpo che cade). L'ultima animazione finisce a un secondo.
+ */
+const STRAPPO_MS = 1000;
 /** Quanto dura il giro di una carta (ms): è nel CSS. */
 const GIRO_MS = 450;
 /** L'attesa in più prima di girare la rara: un attimo di suspense. */
@@ -131,6 +135,7 @@ const buste: Schermata = (sezione, dati: DatiBuste) => {
         <p class="buste-conta">${elenco.length > 1 ? `Busta ${k + 1} di ${elenco.length}` : "Una busta per te"}</p>
         <button type="button" class="buste-busta" aria-label="Apri la ${esc(b.nome)}">
           <span class="buste-pezzo buste-cima">${htmlBusta(serie)}</span>
+          <span class="buste-uscita" aria-hidden="true">${htmlDorso()}${htmlDorso()}${htmlDorso()}</span>
           <span class="buste-pezzo buste-corpo">${htmlBusta(serie)}</span>
           <span class="buste-lampo" aria-hidden="true"></span>
         </button>

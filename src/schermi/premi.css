@@ -48,7 +48,8 @@
   font-size: 0.95em;
   border-width: 0.12em;
   border-radius: 0.18em;
-  box-shadow: 0 0.12em 0 rgba(0, 0, 0, 0.45);
+  /* L'ombra segue la sagoma della bustina a pixel (gioco.css), in proporzione a questa misura. */
+  filter: drop-shadow(0 0.12em 0 rgba(0, 0, 0, 0.45));
 }
 .premio-busta > :not(img) {
   display: none;

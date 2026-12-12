@@ -552,11 +552,15 @@ export function htmlDorso(classe = "", quale: QualeDorso = 0): string {
   return `<div class="carta-dorso ${classe}" data-dorso="${esc(id)}">${url ? img(url, `Retro della carta: ${datiDorso(id).nome}`) : '<span class="dorso-stella">✦</span>'}</div>`;
 }
 
-/** Una busta chiusa. */
+/**
+ * Una busta chiusa. Senza un'immagine sua è la bustina a pixel di `gioco.css`: il disegno (carta
+ * metallizzata, saldature, emblema della serie) è il fondo del riquadro, e qui dentro ci sono solo
+ * il nome, che resta testo sopra la fascia del disegno, e il velo del luccichio.
+ */
 export function htmlBusta(serie: SerieBusta, classe = ""): string {
   const url = urlAsset(`interfaccia/busta-${serie}`);
   const b = BUSTE[serie];
-  return `<div class="busta busta-${serie} ${classe}">${url ? img(url, b.nome) : `<span class="busta-titolo">${esc(b.nome.replace("Busta ", ""))}</span><span class="busta-stella">✦</span>`}</div>`;
+  return `<div class="busta busta-${serie} ${classe}">${url ? img(url, b.nome) : `<span class="busta-titolo">${esc(b.nome.replace("Busta ", ""))}</span><span class="busta-lucido" aria-hidden="true"></span>`}</div>`;
 }
 
 export function htmlSigillo(t: Tipo, classe = ""): string {
