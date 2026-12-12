@@ -59,11 +59,11 @@ medusalta = Neris
 
 # ── Ombra ──
 fosco = Mòrvek
-nebbiolo = Nebbiolo
+nebbiolo = Drazhul
 penombra = Vaelor
 vorago = Nyxara
 foscuro = Foscuro
-caligine = Caligine
+caligine = Drazhul
 tenebrone = Vaelor
 
 # ── Righe aggiunte il 07/12/2026: le forme evolute e gli aiuti che mancavano ──
@@ -184,9 +184,9 @@ fosco-utility-1 =
 fosco-utility-2 =
 
 # ── nebbiolo (Ombra) e le sue forme ──
-nebbiolo-aggro-1 =
+nebbiolo-aggro-1 = Drazhul
 nebbiolo-aggro-2 =
-nebbiolo-control-1 =
+nebbiolo-control-1 = Drazhul
 nebbiolo-control-2 =
 nebbiolo-utility-2 =
 
