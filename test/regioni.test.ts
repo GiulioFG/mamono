@@ -6,7 +6,7 @@ import { esitoDuello, normalizzaPartita, nuovaPartita, partitaValida, scegliMazz
 import { PERSONAGGI, spriteDi } from "../src/avventura/personaggi.ts";
 import { fissaGiorno, sfideDelGiorno } from "../src/avventura/sfide.ts";
 import { MISURA_MAPPA, POSTI, REGIONI, regione, regioneAperta, sigilliDelCampione } from "../src/avventura/regioni.ts";
-import { LATO_GRIGLIA, celleRitratto, sagomaRitratto, tinteRitratto } from "../src/grafica/volto-pixel.ts";
+import { LATO_GRIGLIA, OCCHI, celleRitratto, sagomaRitratto, tinteRitratto } from "../src/grafica/volto-pixel.ts";
 import { TIPI } from "../src/motore/tipi.ts";
 
 const conMazzo = (): Partita => scegliMazzoIniziale(nuovaPartita(11), "favillo");
@@ -134,9 +134,10 @@ describe("la partita ricorda la regione", () => {
 });
 
 describe("i ritratti disegnati dal codice", () => {
-  // Dal 12/12/2026 il ritratto è un mezzo busto 32×32 disegnato a strati (`volto-pixel.ts`), non
-  // più la figura 16×16 degli sprite del mondo ricolorata. Queste prove tengono ferme le cose che
-  // a occhio si perdono per prime quando si ritocca un volto.
+  // Dal 12/12/2026 il ritratto è un primo piano 32×32 disegnato a strati (`volto-pixel.ts`), in
+  // stile anime fantasy: non più la figura 16×16 degli sprite del mondo ricolorata, e dal
+  // pomeriggio nemmeno il mezzo busto «occidentale» con gli occhi di tre quadretti. Queste prove
+  // tengono ferme le cose che a occhio si perdono per prime quando si ritocca un volto.
   const N = LATO_GRIGLIA;
 
   it("la griglia è 32×32 e non resta nessuna cella vuota", () => {
@@ -155,9 +156,10 @@ describe("i ritratti disegnati dal codice", () => {
     expect(PERSONAGGI).toHaveLength(23);
     expect(ritratti.size).toBe(PERSONAGGI.length);
     // «Diverse» non basta: due sagome che cambiano per tre celle a schermo sono la stessa. La
-    // soglia è 12 celle; la coppia più vicina oggi ne ha 18 (Ugo e Aurelio, lo stesso ciuffo).
-    // Nadia e Selene ne avevano ZERO (stessi capelli lunghi, la tiara tutta dentro): è il caso
-    // che questa prova ha trovato, e per cui Selene ha i capelli a onde.
+    // soglia è 12 celle; la coppia più vicina oggi ne ha 21 (Silvano e Nadia, gli stessi capelli
+    // lunghi: lui ha in più orecchie a punta e foglie). Coi volti di prima Nadia e Selene ne
+    // avevano ZERO (stessa chioma, la tiara tutta dentro), e in questo stile è ricapitato con
+    // Nadia e Corvina, a 13: per questo il cappuccio si allarga in alto e si stringe al collo.
     const sagome = PERSONAGGI.map((p) => sagomaRitratto(p.aspetto));
     for (let i = 0; i < sagome.length; i++) {
       for (let j = i + 1; j < sagome.length; j++) {
@@ -205,17 +207,49 @@ describe("i ritratti disegnati dal codice", () => {
     }
   });
 
-  it("gli occhi stanno alla stessa altezza per tutti, col bianco e il pixel di luce", () => {
-    // Le righe 13 e 14 sono quelle degli occhi: chi non li ha socchiusi mostra il bianco sul lato
-    // di fuori e, nell'iride, il pixel di luce. Chi ha un ciuffo sull'occhio ne mostra uno solo.
+  it("gli occhi sono grandi, alla stessa altezza per tutti, col ciglio, l'iride a due toni e il riflesso", () => {
+    // Sono gli occhi a fare «anime»: se un ritocco li rimpicciolisce o li sposta, il volto torna
+    // quello di prima senza che nessun'altra prova se ne accorga. `OCCHI` dice dove stanno; chi
+    // porta il ciuffo sull'occhio (la frangia «lato», cioè Nico) ne mostra uno solo, il sinistro.
     for (const p of PERSONAGGI) {
       const T = tinteRitratto(p.aspetto);
       const celle = celleRitratto(p.aspetto);
-      const riga = (y: number) => celle.slice(y * N + 10, y * N + 22);
-      expect(riga(14).includes(T.iride), p.id).toBe(true);
-      if (p.aspetto.espressione === "calmo") continue;
-      expect(riga(13).includes(T.sclera), p.id).toBe(true);
-      expect(riga(13).includes(T.bianco), p.id).toBe(true);
+      const occhi = p.aspetto.frangia === "lato" || (p.aspetto.acconciatura === "lato" && !p.aspetto.frangia) ? [OCCHI.sinistro] : [OCCHI.sinistro, OCCHI.destro];
+      for (const [x0, x1] of occhi) {
+        const dove = `${p.id}, occhio da ${x0}`;
+        const riga = (y: number) => celle.slice(y * N + x0, y * N + x1 + 1);
+        // Il ciglio è alla stessa riga per tutti; chi ha gli occhi socchiusi lo ha una riga più giù.
+        const ciglio = OCCHI.ciglio + (p.aspetto.sguardo === "socchiusi" ? 1 : 0);
+        expect(riga(ciglio).filter((c) => c === T.ciglio).length, dove).toBeGreaterThanOrEqual(3);
+        // Sotto il ciglio: il riflesso bianco e l'iride scura, poi la pupilla, poi l'iride piena.
+        expect(riga(ciglio + 1).includes(T.bianco), dove).toBe(true);
+        expect(riga(ciglio + 1).includes(T.irideScura), dove).toBe(true);
+        expect(riga(ciglio + 2).includes(T.pupilla) || riga(ciglio + 2).includes(T.iride), dove).toBe(true);
+        // E grandi: fra ciglio, bianco e iride almeno dieci celle, larghi almeno quattro colonne
+        // (gli occhi di prima ne avevano sei in tutto, su tre colonne).
+        const tinte = new Set([T.ciglio, T.sclera, T.scleraOmbra, T.bianco, T.iride, T.irideScura, T.irideLuce, T.pupilla]);
+        let piene = 0;
+        const colonne = new Set<number>();
+        for (let y = OCCHI.alto; y <= OCCHI.basso; y++) {
+          riga(y).forEach((c, i) => {
+            if (!tinte.has(c)) return;
+            piene++;
+            colonne.add(i);
+          });
+        }
+        expect(piene, dove).toBeGreaterThanOrEqual(10);
+        expect(colonne.size, dove).toBeGreaterThanOrEqual(4);
+      }
+    }
+  });
+
+  it("l'iride ha i suoi toni e non si confonde né col ciglio né col bianco", () => {
+    // I toni dell'occhio escono dal colore dell'iride: se due coincidessero (un'iride quasi nera,
+    // o quasi bianca) l'occhio tornerebbe una macchia sola.
+    for (const p of PERSONAGGI) {
+      const T = tinteRitratto(p.aspetto);
+      const toni = [T.ciglio, T.pupilla, T.irideScura, T.iride, T.irideLuce, T.scleraOmbra, T.sclera, T.bianco];
+      expect(new Set(toni).size, p.id).toBe(toni.length);
     }
   });
 
