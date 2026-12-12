@@ -177,11 +177,11 @@ ridisegnarci sopra.
 - Un'immagine gratuita non rende gratuito il **personaggio** che raffigura: niente creature,
   personaggi o loghi di altri giochi, anche se il disegno lo è.
 
-## A che punto sei: 82 su 252
+## A che punto sei: 83 su 252
 
 | Cartella | Sostituiti |
 |---|---|
-| Carte (`carte/`) | 82 / 182 |
+| Carte (`carte/`) | 83 / 182 |
 | Ritratti (`ritratti/`) | 0 / 23 |
 | Mappe delle regioni (`regioni/`) | 0 / 4 |
 | Interfaccia (`interfaccia/`) | 0 / 13 |
@@ -368,8 +368,8 @@ Ogni carta è un'immagine intera disegnata da te: illustrazione, nome, costo, PV
 | `carte/Vaelor-utility-2-cromatico.png` | **Vaelor** · penombra-utility-2 — cromatica | · provvisoria |
 | `carte/Nyxara.webp` | **Nyxara** · vorago — ombra, leggendaria | ✅ tua |
 | `carte/Nyxara-cromatico.png` | **Nyxara** · vorago — cromatica | · provvisoria |
-| `carte/fornace.png` | **Fornace** · fornace — brace, leggendaria | · provvisoria |
-| `carte/fornace-cromatico.png` | **Fornace** · fornace — cromatica | · provvisoria |
+| `carte/King Morris.webp` | **King Morris** · fornace — brace, leggendaria | ✅ tua |
+| `carte/King Morris-cromatico.png` | **King Morris** · fornace — cromatica | · provvisoria |
 | `carte/tempestra.png` | **Tempestra** · tempestra — tuono, leggendaria | · provvisoria |
 | `carte/tempestra-cromatico.png` | **Tempestra** · tempestra — cromatica | · provvisoria |
 | `carte/taccuino.webp` | taccuino — aiuto | ✅ tua |

@@ -23,7 +23,7 @@ il nome, il danno e l'effetto. Le carte disegnate prima, col mana dell'attacco, 
 Quando un numero cambia perché lo si tara, qui la carta prende il giorno e l'ora del cambio, e
 se una sua immagine è stata salvata prima finisce nell'elenco «Da ridisegnare» qui sotto.
 
-Carte con un'immagine: **35** su 41. Forme evolute con un'immagine: **42** su 54. Forme risvegliate con un'immagine: **5** su 6.
+Carte con un'immagine: **36** su 41. Forme evolute con un'immagine: **42** su 54. Forme risvegliate con un'immagine: **5** su 6.
 
 ## Da ridisegnare: 0
 
@@ -202,7 +202,7 @@ Debolezza: Ombra (×2) · Resistenza: nessuna
 <!-- valori ceneraccio e53de53e 2026-12-08T13:29:57.416Z -->
 <sub>valori cambiati il 2026-12-08 alle 14:29</sub>
 
-### `fornace` — senza immagine
+### `fornace`
 
 Leggendaria · Brace · rara · costo **6** · PV **190** · ritirata 1
 
