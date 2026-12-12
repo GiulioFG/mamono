@@ -1,7 +1,10 @@
 import type { IdSuono } from "../audio/elenco.ts";
+import { PALESTRE, type Avversario } from "../avventura/avversari.ts";
+import { REGIONI } from "../avventura/regioni.ts";
 import { carta, nomeAbilita, nomeTipo, testoAttacco } from "../carte/carte.ts";
 import { costoEvoluzione, eRisvegliata, evoluzioniDi, forma, idRisveglio, NOMI_VIA } from "../carte/forme.ts";
 import type { Abilita, Attacco, CartaAiuto, Condizione } from "../carte/modello.ts";
+import type { Tipo } from "../motore/tipi.ts";
 import {
   CARTE_LENTE,
   COSTO_EVOLUZIONE,
@@ -1047,6 +1050,20 @@ export function indicatoreGiro(turno: number): { giro: number; bonus: number; ti
     ? `Giro ${giro}. Tramonto: ogni attacco fa ${bonus} danni in più, e ${TRAMONTO_PER_GIRO} in più a ogni giro.`
     : `Giro ${giro}. Il Tramonto comincia col giro ${TRAMONTO_DAL_GIRO}.`;
   return { giro, bonus, titolo };
+}
+
+/**
+ * Il tipo che dà il colore all'arena del duello (il fondo dietro al tavolo e la metà
+ * dell'avversario, `--arena` in duello.css): quello del sigillo per un maestro, quello della
+ * palestra per i suoi membri, il primo della regione per il campione. `null` dove un tipo solo non
+ * c'è (il Faro li ha tutti, la Scalata non ha luogo): lì resta il viola della notte.
+ */
+export function tipoArena(a: Pick<Avversario, "luogo" | "sigillo">): Tipo | null {
+  if (a.sigillo) return a.sigillo;
+  const palestra = PALESTRE.find((p) => p.id === a.luogo);
+  if (palestra) return palestra.tipo;
+  const regione = REGIONI.find((r) => r.id === a.luogo);
+  return regione && regione.palestre.length ? regione.tipi[0] : null;
 }
 
 /** La scritta grande di quando il Tramonto comincia (una volta sola): il titolo e quanto vale. */

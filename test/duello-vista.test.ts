@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { AVVERSARI, avversario } from "../src/avventura/avversari.ts";
+import { AVVERSARI, PALESTRE, avversario } from "../src/avventura/avversari.ts";
 import { nomeAbilita, nomeTipo } from "../src/carte/carte.ts";
 import { evoluzioniDi, forma } from "../src/carte/forme.ts";
 import { MAZZI_INIZIALI } from "../src/carte/mazzi.ts";
@@ -57,6 +57,7 @@ import {
   scrittaTramonto,
   spiegaCondizione,
   suonoDi,
+  tipoArena,
 } from "../src/schermi/duello-vista.ts";
 
 /**
@@ -853,6 +854,32 @@ describe("il Risveglio e le abilità, a video", () => {
     expect(colpi).toBeGreaterThan(400);
     expect([...viste.keys()].sort()).toEqual(["focolare", "fotosintesi", "ombra-qualsiasi", "pesciolini-pulitori", "piove-su-di-te", "roccia-madre"]);
   }, 20_000);
+});
+
+describe("il colore dell'arena", () => {
+  it("un maestro e i membri della sua palestra giocano sul colore della palestra", () => {
+    expect(tipoArena(avversario("brunilde"))).toBe("brace");
+    expect(tipoArena(avversario("rocco"))).toBe("brace");
+    expect(tipoArena(avversario("nives"))).toBe("ombra");
+  });
+
+  it("ogni avversario di una palestra ha il tipo della sua palestra", () => {
+    for (const a of AVVERSARI) {
+      const p = PALESTRE.find((x) => x.id === a.luogo);
+      if (p) expect(tipoArena(a), a.id).toBe(p.tipo);
+    }
+  });
+
+  it("un campione gioca sul primo tipo della sua regione", () => {
+    expect(tipoArena(avversario("gaspare"))).toBe("brace");
+    expect(tipoArena(avversario("selene"))).toBe("germoglio");
+    expect(tipoArena(avversario("aurelio"))).toBe("marea");
+  });
+
+  it("al Faro, che ha tutti i tipi, e in un luogo che non c'è resta la notte", () => {
+    expect(tipoArena(avversario("nico-faro"))).toBeNull();
+    expect(tipoArena({ luogo: "scalata" })).toBeNull();
+  });
 });
 
 /** Il colpo dell'attiva del lato 0 sull'attiva del lato 1, com'è adesso (quello che il registro scriverebbe). */
