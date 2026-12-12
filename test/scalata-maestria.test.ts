@@ -7,7 +7,7 @@ import { basiDellAlbum } from "../src/scalata/mazzo.ts";
 import { CONCHIGLIE_MAESTRIA, PUNTI_MAESTRIA, SOGLIE_MAESTRIA } from "../src/scalata/numeri.ts";
 import { aggiornaDuello, chiudiDuello, nuovaRun, prossimeTappe, runValida, scegliOfferta, type Run } from "../src/scalata/run.ts";
 import { abbandonaScalata, daiMaestria, iniziaScalata, riscuotiScalata } from "../src/scalata/scalata.ts";
-import { ALBUM_INIZIALE, passo } from "./scalata-aiuto.ts";
+import { ALBUM_INIZIALE, alDuelloDavanti, passo } from "./scalata-aiuto.ts";
 import { BRAVO, giocaRun, SEMPLICE } from "./scalata-giocatori.ts";
 
 /**
@@ -16,7 +16,7 @@ import { BRAVO, giocaRun, SEMPLICE } from "./scalata-giocatori.ts";
  */
 
 /** La run dal seme `seme` col compagno Favillo, ferma all'inizio del primo duello. */
-const alPrimoDuello = (seme = 1): Run => passo(nuovaRun(ALBUM_INIZIALE, "favillo", seme));
+const alPrimoDuello = (seme = 1): Run => alDuelloDavanti(nuovaRun(ALBUM_INIZIALE, "favillo", seme));
 
 /** Chiude il duello in corso con `vincitore`. */
 function chiudi(r: Run, vincitore: 0 | 1 | "pareggio"): Run {

@@ -40,8 +40,11 @@ const COLORI_MONETA: Record<string, string> = { o: "#5a3a0c", d: "#c07a14", G: "
  * La mappa diventa un SVG con un tracciato per colore, fatto di strisce orizzontali di pixel
  * uguali. `crispEdges` tiene i bordi netti: ingrandita resta a scalini invece di sfumarsi.
  * Si calcola una volta sola, quando il modulo si carica.
+ *
+ * Esportata dal 12/12/2026: la usa anche la Scalata per le Monetine della run (`scalata.ts`), che
+ * fino ad allora si chiamavano perle e avevano una perla bianca disegnata a parte.
  */
-const ICONA = (() => {
+export const ICONA_MONETA = (() => {
   const tracciati = Object.entries(COLORI_MONETA).map(([lettera, colore]) => {
     let d = "";
     MONETA.forEach((riga, y) => {
@@ -60,7 +63,7 @@ const ICONA = (() => {
 
 /** «120» con la moneta disegnata davanti; il nome intero resta per chi legge con la sintesi vocale. */
 export function htmlConchiglie(n: number, classe = ""): string {
-  return `<span class="conchiglie ${classe}" title="${n} ${n === 1 ? VALUTA.una : VALUTA.tante}">${ICONA}<b>${n}</b><span class="solo-lettore"> ${n === 1 ? VALUTA.una : VALUTA.tante}</span></span>`;
+  return `<span class="conchiglie ${classe}" title="${n} ${n === 1 ? VALUTA.una : VALUTA.tante}">${ICONA_MONETA}<b>${n}</b><span class="solo-lettore"> ${n === 1 ? VALUTA.una : VALUTA.tante}</span></span>`;
 }
 
 /**

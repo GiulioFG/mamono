@@ -2,23 +2,25 @@ import { musica, suona } from "../audio/audio.ts";
 import { oggi } from "../avventura/sfide.ts";
 import type { SerieBusta } from "../carte/buste.ts";
 import { BUSTE } from "../carte/buste.ts";
-import { carta } from "../carte/carte.ts";
+import { carta, nomeTipo } from "../carte/carte.ts";
 import { svgIconaMenu, type IconaMenu } from "../grafica/icone-menu.ts";
 import { ALTEZZA_BOSS, ALTEZZA_PARTENZA, COLONNE_TAPPE, installaIsolaScalata } from "../grafica/isola-scalata.ts";
+import { htmlRitrattoPersonaggio } from "../grafica/ritratto-personaggio.ts";
 import { ninnolo } from "../scalata/ninnoli.ts";
 
-import { compra, esciDalMercante, rispondiSorpresa, scegliBaseCercata, scegliOfferta, scegliTappa, type Run } from "../scalata/run.ts";
+import { compra, esciDalMercante, rispondiSorpresa, scegliBaseCercata, scegliEsercizio, scegliOfferta, scegliTappa, type Run } from "../scalata/run.ts";
 import { compagniPossibili, iniziaScalata, iniziaScalataDelGiorno, riscuotiScalata, riscuotiScalataDelGiorno, scalataAperta } from "../scalata/scalata.ts";
 import { esc, html, vai, type Schermata } from "./app.ts";
-import { htmlBusta, htmlCarta } from "./carta-vista.ts";
+import { htmlBusta, htmlCarta, htmlTipo } from "./carta-vista.ts";
 import { ascoltaIndietro, cartaGrande, conferma, spostaInGriglia, testata } from "./collezione-comune.ts";
 import { avviso, menu, type Voce } from "./menu.ts";
-import { htmlConchiglie } from "./premi-vista.ts";
+import { htmlConchiglie, ICONA_MONETA } from "./premi-vista.ts";
 import {
   abbandonaConRiepilogo,
   anteprimaAbbandono,
   basiDelSonaglio,
   comeSiApreLaProssima,
+  descriviEsercizio,
   descriviOfferta,
   fraseSostituzione,
   giornoVista,
@@ -63,10 +65,11 @@ import { aggiorna, haPartita, partita } from "./stato.ts";
  *   per la Scalata del giorno la sua PAGINA: il compagno del giorno (anche in prestito), il
  *   record, i tentativi, il premio, e «Comincia il tentativo»;
  * - mappa: l'ISOLA, tre tappe per riga, con la tappa in cui sei e quelle in cui puoi andare (nei
- *   duelli, col nome di chi ti aspetta), e accanto perle,
- *   Quota, ninnoli, il mazzo della run, il Sonaglio e «Abbandona la run»;
+ *   duelli col volto e il nome di chi ti aspetta, il tipo del suo mazzo e le Monetine che dà), e
+ *   accanto le Monetine della run, Quota, ninnoli, il mazzo della run, il Sonaglio e «Abbandona
+ *   la run»;
  * - duello: il duello della run (`vai("duello", { scalata: true })`, in `duello.ts`);
- * - offerte, mercante, sorpresa: una scelta ciascuna, a carte scoperte;
+ * - offerte, mercante, sorpresa, allenamento: una scelta ciascuna, a carte scoperte;
  * - fine: il RIEPILOGO, e i premi da ritirare (`riscuotiScalata`, `riscuotiScalataDelGiorno`).
  *
  * La run del giorno usa le stesse schermate, con un'isola sola e senza Quota; se è di un giorno
@@ -92,12 +95,25 @@ interface DatiScalata {
 
 // ── Disegni piccoli ────────────────────────────────────────────────────────────────────────────
 
-const PERLA =
-  '<svg class="sc-perla" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8.4" r="6.1" fill="#eef1f7" stroke="#2b3550" stroke-width="1.3"/><circle cx="6" cy="6.2" r="1.8" fill="#fff"/><path d="M4.6 11.2a4.4 4.4 0 0 0 6.8 0" fill="none" stroke="#b9c3d8" stroke-width="1.1"/></svg>';
-
-/** «◯ 45 perle»: la perla disegnata e il numero; `breve` toglie la parola. */
-function htmlPerle(n: number, breve = false): string {
-  return `<span class="sc-perle" title="${n} perle">${PERLA}<b>${n}</b>${breve ? `<span class="solo-lettore"> perle</span>` : " perle"}</span>`;
+/**
+ * Le Monetine della run: la moneta a pixel del gioco (`premi-vista.ts`) e il numero. Dal 12/12/2026
+ * (richiesta dell'utente: «monetine nella scalata, non perle»); nel codice e nei salvataggi
+ * restano `perle`, come `conchiglie` per le Monetine vere. È un borsellino a parte, che vale solo
+ * dentro la run, quindi ogni forma dice che è della run, a parole o col cartellino «run»:
+ * - `testata`: in cima allo schermo, dove fuori da una run c'è il saldo vero. Il cartellino
+ *   «run» serve a non far credere che il saldo sia crollato;
+ * - `saldo`: nel pannello della mappa, per esteso;
+ * - `prezzo`: accanto a una merce o a un premio, dove il contesto lo dice già.
+ */
+function htmlPerle(n: number, forma: "testata" | "saldo" | "prezzo" = "prezzo"): string {
+  const nome = n === 1 ? "Monetina" : "Monetine";
+  const dopo =
+    forma === "testata"
+      ? `<small class="sc-perle-run" aria-hidden="true">run</small><span class="solo-lettore"> ${nome} della run</span>`
+      : forma === "saldo"
+        ? ` ${nome} della run`
+        : ` ${nome}`;
+  return `<span class="sc-perle sc-perle--${forma}" title="${n} ${nome} della run">${ICONA_MONETA}<b>${n}</b>${dopo}</span>`;
 }
 
 /** Il ninnolo disegnato: un ciondolo, d'oro se è raro, d'argento se è comune. */
@@ -115,7 +131,7 @@ function htmlNinnolo(id: string): string {
 /**
  * I disegni delle tappe, a pixel come le icone dei menu (`icone-menu.ts`): due lame (duello), uno
  * scudo (miniboss), la corona (boss), il sacchetto della Bottega (mercante), il punto di domanda
- * (sorpresa), la bandiera della partenza.
+ * (sorpresa), il manubrio (allenamento), la bandiera della partenza.
  */
 const ICONA_TAPPA: Record<TappaVista["tipo"] | "partenza", IconaMenu> = {
   duello: "duello",
@@ -123,6 +139,7 @@ const ICONA_TAPPA: Record<TappaVista["tipo"] | "partenza", IconaMenu> = {
   boss: "boss",
   mercante: "bottega",
   sorpresa: "sorpresa",
+  allenamento: "allenamento",
   partenza: "partenza",
 };
 
@@ -135,15 +152,31 @@ function htmlIconaTappa(tipo: keyof typeof ICONA_TAPPA): string {
   return `<span class="sc-tappa-icona" aria-hidden="true">${svgIconaMenu(ICONA_TAPPA[tipo])}</span>`;
 }
 
-/** Una proposta (offerta o merce) disegnata: la carta, il ciondolo o le perle, poi titolo e testo. */
+/**
+ * Il tassello di un duello dove puoi andare adesso: al posto delle due lame (o dello scudo), che
+ * su una riga sarebbero uguali, il volto di chi ti aspetta, e nell'angolo il simbolo del tipo del
+ * suo mazzo. Così due duelli, o i tre maestri della riga del miniboss, si distinguono senza
+ * leggere. Il volto è il mezzo busto 32×32 (`ritratto-personaggio.ts`) e sta a 32 px in ogni
+ * tassello, mai a una misura di mezzo: i suoi quadretti verrebbero di larghezze diverse. Il boss
+ * tiene la corona, che è la meta dell'isola e deve leggersi da lontano.
+ */
+function htmlTassello(t: TappaVista): string {
+  if (!t.sfidante || t.tipo === "boss") return htmlIconaTappa(t.tipo);
+  const tipo = t.tipoMazzo ? htmlTipo(t.tipoMazzo, "sc-tappa-tipo") : "";
+  return `<span class="sc-tappa-icona sc-tappa-icona--volto" aria-hidden="true">${htmlRitrattoPersonaggio(t.sfidante, "sc-tappa-volto")}${tipo}</span>`;
+}
+
+/** Una proposta (offerta, merce o esercizio) disegnata: la carta, il ciondolo o la moneta, poi titolo e testo. */
 function htmlProposta(p: Proposta, r: Pick<Run, "stelle" | "potenziate">): string {
   let figura: string;
   if (p.carta) {
-    // Un potenziamento si mostra già col «+»: è quello che la carta diventa se lo scegli.
+    // Un potenziamento si mostra già col «+», e una stella dell'allenamento già contata: è
+    // quello che la carta diventa se lo scegli.
     const s = segniCarta(r, p.carta);
-    figura = htmlCarta(p.carta, { piccola: true, segni: p.potenziata ? { stelle: s?.stelle ?? 0, potenziata: true } : s });
+    const segni = p.potenziata ? { stelle: s?.stelle ?? 0, potenziata: true } : p.stelle ? { stelle: p.stelle, potenziata: s?.potenziata ?? false } : s;
+    figura = htmlCarta(p.carta, { piccola: true, segni });
   } else if (p.ninnolo) figura = `<span class="sc-figura">${htmlIconaNinnolo(p.ninnolo)}</span>`;
-  else figura = `<span class="sc-figura">${PERLA}</span>`;
+  else figura = `<span class="sc-figura">${ICONA_MONETA}</span>`;
   return `<span class="sc-proposta-figura">${figura}</span><span class="sc-proposta-testo"><b>${esc(p.titolo)}</b><span>${esc(p.testo)}</span></span>`;
 }
 
@@ -226,14 +259,15 @@ function mossa(posto: Posto, f: (r: Run) => Run): void {
 }
 
 /**
- * La testata delle schermate della Scalata: il titolo e, a destra, le perle della run (se c'è) o
- * le Monetine. «Indietro» torna all'entrata della Scalata; dall'entrata, alla scelta della regione.
+ * La testata delle schermate della Scalata: il titolo e, a destra, le Monetine della run (se c'è,
+ * col cartellino «run») o quelle vere. «Indietro» torna all'entrata della Scalata; dall'entrata,
+ * alla scelta della regione.
  */
 function testataScalata(titolo: string, r: Run | null, indietro: () => void = () => vai("scalata")): HTMLElement {
   // L'icona segue il titolo: il sole per la Scalata del giorno, il libro per il diario, il
-  // sacchetto per il mercante, la montagna per tutto il resto.
-  const icona: IconaMenu = titolo.includes("del giorno") ? "giorno" : titolo === "Il diario" ? "diario" : titolo === "Il mercante" ? "bottega" : "scalata";
-  return testata(esc(titolo), indietro, r ? htmlPerle(r.perle, true) : htmlConchiglie(partita().conchiglie, "bot-saldo"), icona);
+  // sacchetto per il mercante, il manubrio per l'allenamento, la montagna per tutto il resto.
+  const icona: IconaMenu = titolo.includes("del giorno") ? "giorno" : titolo === "Il diario" ? "diario" : titolo === "Il mercante" ? "bottega" : titolo === "L'allenamento" ? "allenamento" : "scalata";
+  return testata(esc(titolo), indietro, r ? htmlPerle(r.perle, "testata") : htmlConchiglie(partita().conchiglie, "bot-saldo"), icona);
 }
 
 // ── Il mazzo della run ─────────────────────────────────────────────────────────────────────────
@@ -410,12 +444,15 @@ function htmlMappa(r: Run): string {
   const tappe = m.righe.flatMap((riga, i) =>
     riga.map((t) => {
       const { x, y } = posto(i, t.k, riga.length, livelli);
-      const classi = ["sc-tasto", "sc-tappa", `sc-tappa--${t.tipo}`, t.raggiungibile ? "sc-tappa--aperta" : "", t.qui ? "sc-tappa--qui" : "", t.passata ? "sc-tappa--passata" : "", t.fatta ? "sc-tappa--fatta" : ""]
-        .filter(Boolean)
-        .join(" ");
-      const etichetta = `${NOMI_TAPPA[t.tipo]}${t.nota ? `, ${t.nota}` : ""}${t.qui ? ", sei qui" : ""}${t.fatta ? ", ci sei passato" : ""}${t.raggiungibile ? ", ci puoi andare" : ""}`;
-      return `<button type="button" class="${classi}" style="left:${x}%;top:${y}%" data-riga="${t.riga}" data-k="${t.k}" ${t.sfidante ? `data-sfidante="${esc(t.sfidante)}"` : ""} ${t.raggiungibile ? "" : "disabled"} aria-label="${esc(etichetta)}" title="${esc(SPIEGA_TAPPA[t.tipo])}">
-          ${htmlIconaTappa(t.tipo)}<span class="sc-tappa-nome">${NOMI_TAPPA[t.tipo]}</span>${t.nota ? `<small>${esc(t.nota)}</small>` : ""}${t.qui ? '<span class="sc-qui">sei qui</span>' : ""}
+      const classi = ["sc-tasto", "sc-tappa", `sc-tappa--${t.tipo}`, t.raggiungibile ? "sc-tappa--aperta" : "", t.qui ? "sc-tappa--qui" : "", t.passata ? "sc-tappa--passata" : "", t.fatta ? "sc-tappa--fatta" : ""].filter(Boolean);
+      // Quello che il duello dà e contro che tipo si gioca, dove si sa: una targhetta con la moneta
+      // e il numero appesa al tassello, e tutto per esteso per chi legge con la sintesi vocale.
+      const premio = t.premio !== null && (t.raggiungibile || t.tipo === "boss") ? t.premio : null;
+      const dettagli = `${t.tipoMazzo ? `, mazzo di tipo ${nomeTipo(t.tipoMazzo)}` : ""}${premio !== null ? `, vinci ${premio} Monetine della run` : ""}`;
+      const etichetta = `${NOMI_TAPPA[t.tipo]}${t.nota ? `, ${t.nota}` : ""}${dettagli}${t.qui ? ", sei qui" : ""}${t.fatta ? ", ci sei passato" : ""}${t.raggiungibile ? ", ci puoi andare" : ""}`;
+      if (t.chiusa) classi.push("sc-tappa--chiusa");
+      return `<button type="button" class="${classi.join(" ")}" style="left:${x}%;top:${y}%" data-riga="${t.riga}" data-k="${t.k}" ${t.sfidante ? `data-sfidante="${esc(t.sfidante)}"` : ""} ${t.raggiungibile ? "" : "disabled"} aria-label="${esc(etichetta)}" title="${esc(SPIEGA_TAPPA[t.tipo])}">
+          <span class="sc-tappa-testa">${htmlTassello(t)}${premio !== null ? `<span class="sc-tappa-premio" aria-hidden="true">${ICONA_MONETA}${premio}</span>` : ""}</span><span class="sc-tappa-nome">${NOMI_TAPPA[t.tipo]}</span>${t.nota ? `<small>${esc(t.nota)}</small>` : ""}${t.qui ? '<span class="sc-qui">sei qui</span>' : ""}
         </button>`;
     }),
   );
@@ -443,9 +480,14 @@ function vistaMappa(sezione: HTMLElement, r: Run, mostraMazzo: boolean): () => v
   sezione.append(testataScalata(posto === "giorno" ? "La Scalata del giorno" : `La Scalata · isola ${m.isola + 1}`, r));
   const isole = Array.from({ length: r.isole.length }, (_, i) => `<li class="${i < m.isola ? "fatta" : i === m.isola ? "qui" : ""}">Isola ${i + 1}</li>`).join("");
   const sonaglio = basiDelSonaglio(r);
-  const avvisi = [r.patto ? "Il patto: il prossimo duello normale è col miniboss." : "", r.azzardo ? "L'azzardo: il prossimo sfidante ha il mazzo più forte." : ""].filter(Boolean);
+  // Con un prezzo da pagare le tappe senza duello della riga dopo sono chiuse (`prossimeTappe`):
+  // l'avviso lo dice, così non sembra un guasto.
+  const avvisi = [
+    r.patto ? "Il patto: il prossimo duello normale è col miniboss. Finché non lo fai, le altre tappe sono chiuse." : "",
+    r.azzardo ? "L'azzardo: il prossimo sfidante ha il mazzo più forte. Finché non lo affronti, le altre tappe sono chiuse." : "",
+  ].filter(Boolean);
   const ninnoli = r.ninnoli.length ? `<ul class="sc-ninnoli">${r.ninnoli.map((id) => `<li>${htmlNinnolo(id)}</li>`).join("")}</ul>` : `<p class="sc-nota">Nessuno, per ora: arrivano dal miniboss, dal boss, dal mercante e dalle sorprese.</p>`;
-  const legenda = (["duello", "miniboss", "mercante", "sorpresa", "boss"] as const).map((t) => `<li>${htmlIconaTappa(t)}<span><b>${NOMI_TAPPA[t]}</b> ${esc(SPIEGA_TAPPA[t])}</span></li>`).join("");
+  const legenda = (["duello", "miniboss", "allenamento", "mercante", "sorpresa", "boss"] as const).map((t) => `<li>${htmlIconaTappa(t)}<span><b>${NOMI_TAPPA[t]}</b> ${esc(SPIEGA_TAPPA[t])}</span></li>`).join("");
   // La Quota della run: accanto alle isole, e nel pannello con le sue regole (alla 0 una riga sola).
   // La run del giorno non ha né Quota né isole da contare: al loro posto il tentativo.
   const quota =
@@ -459,10 +501,10 @@ function vistaMappa(sezione: HTMLElement, r: Run, mostraMazzo: boolean): () => v
       <section class="sc-mappa-box">
         ${riga}
         ${htmlMappa(r)}
-        <p class="sc-aiuto">A ogni riga scegli una delle tappe illuminate; nei duelli c'è scritto chi ti aspetta. Si sale riga per riga fino al boss.</p>
+        <p class="sc-aiuto">A ogni riga scegli una delle tappe illuminate. Nei duelli vedi chi ti aspetta, il tipo del suo mazzo e le Monetine che vinci. Si sale riga per riga fino al boss.</p>
       </section>
       <aside class="sc-pannello">
-        <div class="sc-riga-perle">${htmlPerle(r.perle)}<span class="sc-nota">si spendono dal mercante</span></div>
+        <div class="sc-riga-perle">${htmlPerle(r.perle, "saldo")}<span class="sc-nota">Si spendono dal mercante. A fine run non restano: le Monetine vere arrivano col riepilogo.</span></div>
         ${quota}
         ${avvisi.map((a) => `<p class="sc-avviso">${esc(a)}</p>`).join("")}
         <button type="button" class="bottone sc-tasto sc-apri-mazzo">Il tuo mazzo <small>(${r.mazzo.length})</small></button>
@@ -601,13 +643,13 @@ function vistaMercante(sezione: HTMLElement, r: Run): () => void {
   sezione.append(testataScalata("Il mercante", r));
   const merci = banco.map((m) => merceVista(r, m));
   const corpo = html(`<div class="sc-corpo">
-      <p class="sc-intro">Il mercante vende per perle: ne hai ${r.perle}. Compra quello che vuoi, poi riparti.</p>
+      <p class="sc-intro">Il mercante vuole le Monetine della run: ne hai ${r.perle}. Compra quello che vuoi, poi riparti. Quelle che avanzano a fine run non restano.</p>
       <div class="sc-proposte sc-proposte--banco">${
         merci.length
           ? merci
               .map(
                 (m, k) => `<button type="button" class="sc-tasto sc-proposta" data-k="${k}" ${m.motivo ? "disabled" : ""}>${htmlProposta(m, r)}
-              <span class="sc-prezzo">${htmlPerle(m.prezzo)}</span>${m.motivo ? `<span class="sc-motivo">${esc(m.motivo)}</span>` : ""}</button>`,
+              <span class="sc-prezzo">${htmlPerle(m.prezzo, "prezzo")}</span>${m.motivo ? `<span class="sc-motivo">${esc(m.motivo)}</span>` : ""}</button>`,
               )
               .join("")
           : '<p class="sc-nota">Il banco è vuoto.</p>'
@@ -628,7 +670,7 @@ function vistaMercante(sezione: HTMLElement, r: Run): () => void {
         sceltaUscita(r, m.offerta.carta, (esce) => mossa(posto, (x) => compra(x, k, esce)));
         return;
       }
-      void conferma(`Compri <b>${esc(merci[k].titolo)}</b> per ${m.prezzo} perle?`, { si: "Compra", no: "No" }).then((si) => {
+      void conferma(`Compri <b>${esc(merci[k].titolo)}</b> per ${m.prezzo} Monetine della run?`, { si: "Compra", no: "No" }).then((si) => {
         if (si) mossa(posto, (x) => compra(x, k));
       });
     }),
@@ -639,6 +681,36 @@ function vistaMercante(sezione: HTMLElement, r: Run): () => void {
   });
   corpo.querySelector(".sc-apri-mazzo")!.addEventListener("click", () => apriMazzo(r));
   return comandi(corpo, () => vai("scalata"), corpo.querySelector<HTMLElement>(".sc-proposta:not(:disabled)") ?? corpo.querySelector<HTMLElement>(".sc-riparti"));
+}
+
+// ── L'allenamento ──────────────────────────────────────────────────────────────────────────────
+
+/**
+ * L'allenamento (la tappa del 12/12/2026): gli esercizi come le offerte, uno da scegliere. Non c'è
+ * «lascia stare»: ogni esercizio migliora il mazzo e non costa niente, e B torna all'entrata con
+ * la run salvata qui, come dalle altre schermate.
+ */
+function vistaAllenamento(sezione: HTMLElement, r: Run): () => void {
+  if (r.fase.f !== "allenamento") return () => {};
+  const posto = postoDi(r);
+  const esercizi = r.fase.esercizi;
+  sezione.append(testataScalata("L'allenamento", r));
+  const corpo = html(`<div class="sc-corpo">
+      <p class="sc-intro">Una giornata di allenamento: niente duello, niente Monetine, nessun rischio. Scegli uno di questi esercizi: vale per il resto della run.</p>
+      <div class="sc-proposte sc-proposte--allenamento">${esercizi
+        .map((e, k) => `<button type="button" class="sc-tasto sc-proposta" data-k="${k}">${htmlProposta(descriviEsercizio(r, e), r)}</button>`)
+        .join("")}</div>
+      <div class="sc-piede"><button type="button" class="bottone piccolo sc-tasto sc-apri-mazzo">Il tuo mazzo</button></div>
+    </div>`);
+  sezione.append(corpo);
+  corpo.querySelectorAll<HTMLElement>(".sc-proposta").forEach((b) =>
+    b.addEventListener("click", () => {
+      suona("conferma");
+      mossa(posto, (x) => scegliEsercizio(x, Number(b.dataset.k)));
+    }),
+  );
+  corpo.querySelector(".sc-apri-mazzo")!.addEventListener("click", () => apriMazzo(r));
+  return comandi(corpo, () => vai("scalata"), corpo.querySelector<HTMLElement>(".sc-proposta"));
 }
 
 // ── Le sorprese ────────────────────────────────────────────────────────────────────────────────
@@ -975,6 +1047,9 @@ const schermataScalata: Schermata = (sezione, dati: DatiScalata | undefined) => 
     case "sorpresa":
       musica("faro");
       return vistaSorpresa(sezione, r);
+    case "allenamento":
+      musica("faro");
+      return vistaAllenamento(sezione, r);
     case "fine":
       return vistaFine(sezione, r);
   }

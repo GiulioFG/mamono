@@ -45,14 +45,17 @@ export const RIGHE_PER_ISOLA = 3;
 export const RIGHE_DELLE_ISOLE: readonly number[] = [3, 3, 4];
 /**
  * I duelli di una run, boss compresi, su qualunque percorso. Vengono da come è fatta la mappa
- * (`mappa.ts`): ogni isola ha il boss, il miniboss, la riga dei duelli e una riga di sosta dove il
- * duello è una delle tre scelte, cioè 3 o 4 duelli; la terza ha in più la sua seconda riga di
- * duelli. Quindi 10 senza mai scegliere il duello alla sosta, 13 scegliendolo sempre: fino
- * all'11/12 erano 8–10 (il brief, §8.1), e i 9 di quasi ogni percorso sono diventati 10 con lo
- * step in più. I duelli oltre il decimo li sceglie chi gioca, per le perle e il premio. Il limite
- * c'è per dirlo e perché `generaMappa` lo controlli.
+ * (`mappa.ts`): ogni isola ha il boss e il miniboss, che si fanno per forza, e due righe (la terza
+ * isola tre) dove il duello normale è una delle scelte. Quindi 6 senza mai scegliere un duello
+ * normale, 13 scegliendolo sempre. Fino all'11/12 erano 8–10 (il brief, §8.1); la mattina del
+ * 12/12, con le tre scelte e lo step in più, 10–13, perché la riga dei duelli erano tre duelli.
+ * Dal pomeriggio del 12/12 in ogni riga dei duelli c'è un allenamento (richiesta dell'utente:
+ * un elemento in più, e scelte diverse fra loro), quindi i duelli normali li sceglie tutti chi
+ * gioca: chi li salta arriva al miniboss e al boss col mazzo quasi com'era, senza perle né
+ * offerte. Non è un numero di taratura: è il conto delle righe. Il limite c'è per dirlo e perché
+ * `generaMappa` lo controlli.
  */
-export const DUELLI_PER_RUN = { minimo: 10, massimo: 13 } as const;
+export const DUELLI_PER_RUN = { minimo: 6, massimo: 13 } as const;
 
 // ── Il mazzo modesto ───────────────────────────────────────────────────────────────────────────
 
@@ -151,6 +154,13 @@ export const PERLE_RIPIEGO = 10;
  * `OFFERTE_QUOTA` (`quote.ts`).
  */
 export const OFFERTE_PER_SCELTA = 3;
+/**
+ * Gli esercizi fra cui si sceglie all'allenamento (la tappa del 12/12/2026, `eserciziACaso` in
+ * `run.ts`), uno solo. Tre come le offerte: una stella al compagno, una a un'altra creatura, un
+ * potenziamento. L'allenamento vale meno di un duello vinto per come è fatto, non per un numero:
+ * dà una cosa sola, e niente perle, niente Maestria, niente stelle dei KO, niente offerte.
+ */
+export const ESERCIZI_PER_ALLENAMENTO = 3;
 /** Cosa ha il mercante sul banco: tre carte, due potenziamenti, due ninnoli (uno comune, uno raro). */
 export const BANCO_MERCANTE = { carte: 3, potenziamenti: 2, ninnoli: 2 } as const;
 /**
@@ -316,11 +326,12 @@ export const CONCHIGLIE_MAESTRIA = 150;
 
 /**
  * I duelli della Scalata del giorno, boss compreso, il più corto e il più lungo dei percorsi: una
- * sola isola, la prima (`generaMappa` con `isole: 1`), quindi un duello, il miniboss, una sosta che
- * a volte è un duello, e il boss. Il conto viene da come è fatta la prima isola; il limite c'è per
- * dirlo e perché `generaMappa` lo controlli, come `DUELLI_PER_RUN` per la run intera.
+ * sola isola, la prima (`generaMappa` con `isole: 1`), quindi il miniboss, il boss e due righe
+ * dove il duello normale è una delle scelte (dal 12/12/2026: prima il duello della prima riga era
+ * obbligato, e i duelli erano 3 o 4). Il conto viene da come è fatta la prima isola; il limite c'è
+ * per dirlo e perché `generaMappa` lo controlli, come `DUELLI_PER_RUN` per la run intera.
  */
-export const DUELLI_DEL_GIORNO = { minimo: 3, massimo: 4 } as const;
+export const DUELLI_DEL_GIORNO = { minimo: 2, massimo: 4 } as const;
 /**
  * Il premio piccolo della prima vittoria del giorno (il brief): le Monetine di due rivincite
  * dell'avventura. È l'unico: la run del giorno non dà Monetine per i duelli né la busta, perché

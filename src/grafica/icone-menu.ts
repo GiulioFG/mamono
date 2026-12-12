@@ -319,6 +319,21 @@ const DISEGNI = {
     "....kkkkk...",
     "............",
   ],
+  // Il manubrio: l'allenamento (la tappa del 12/12/2026), i pesi chiari e la sbarra di legno.
+  allenamento: [
+    "............",
+    "............",
+    ".kk......kk.",
+    "kcCk....kcCk",
+    "kcCkkkkkkcCk",
+    "kwcnnnnnncCk",
+    "kcCNNNNNNcCk",
+    "kcCkkkkkkcCk",
+    "kcCk....kcCk",
+    ".kk......kk.",
+    "............",
+    "............",
+  ],
   // La bandiera della partenza.
   partenza: [
     "............",

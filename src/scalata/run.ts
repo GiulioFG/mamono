@@ -1,13 +1,13 @@
 import { AVVERSARI, MAESTRI } from "../avventura/avversari.ts";
 import { carta, CARTE, eBase } from "../carte/carte.ts";
-import { FORME, RISVEGLIATE } from "../carte/forme.ts";
+import { forma, FORME, RISVEGLIATE } from "../carte/forme.ts";
 import { problemiMazzo } from "../carte/mazzi.ts";
 import { nuovoDuello, type InGioco, type StatoDuello } from "../duello/regole.ts";
 import { casuale, intero, mescola, type ConSeme } from "../motore/casuale.ts";
 import { impreseDelDuello, sommaImprese, type Imprese } from "./diario.ts";
 import { compagnoDelGiorno, giornoValido, semeDelGiorno } from "./giorno.ts";
 import { leggiPunti, puntiDelDuello, sommaPunti } from "./maestria.ts";
-import { generaMappa, minibossDellIsola, problemaIsola, type Isola, type TipoTappa } from "./mappa.ts";
+import { eDuello, generaMappa, minibossDellIsola, problemaIsola, type Isola, type TipoTappa } from "./mappa.ts";
 import { carteOfferibili, mazzoDelCompagno, problemaSostituzione, sostituisci } from "./mazzo.ts";
 import { aggiungiStelle, modificheDi, potenziabile, stelleDelDuello } from "./modifiche.ts";
 import { eNinnolo, NINNOLI, ninnolo } from "./ninnoli.ts";
@@ -15,6 +15,7 @@ import {
   BANCO_MERCANTE,
   CONCHIGLIE_SCALATA,
   DUELLI_DEL_GIORNO,
+  ESERCIZI_PER_ALLENAMENTO,
   ISOLE,
   OFFERTE_PER_SCELTA,
   PERLE,
@@ -38,8 +39,9 @@ import { BOSS, incontra, MEMBRI, offerto, ordiniDellaRun, pvDellIsolaValidi, sfi
  *
  * Il giro: la mappa (`scegliTappa`: a ogni passo una fra tre tappe, e chi ti aspetta in un duello
  * si vede prima, `sfidanteDellaTappa`), poi secondo la tappa un duello (`aggiornaDuello` dopo ogni
- * azione, `chiudiDuello` alla fine), il mercante (`compra`, `esciDalMercante`) o una sorpresa
- * (`rispondiSorpresa`); dopo una vittoria le offerte (`scegliOfferta`), e si torna alla mappa.
+ * azione, `chiudiDuello` alla fine), il mercante (`compra`, `esciDalMercante`), una sorpresa
+ * (`rispondiSorpresa`) o un allenamento (`scegliEsercizio`, dal 12/12/2026); dopo una vittoria le
+ * offerte (`scegliOfferta`), e si torna alla mappa.
  * Alla prima sconfitta, o battuto il terzo boss, la run è finita: le Monetine le dà la partita
  * (`scalata/scalata.ts`).
  *
@@ -83,6 +85,21 @@ export type Sorpresa =
   | { s: "baratto"; lasci: string; prendi: string }
   | { s: "azzardo"; perle: number };
 
+/**
+ * Un esercizio dell'allenamento (la tappa del 12/12/2026): quello che il mazzo guadagna senza
+ * lottare. Non è un'`Offerta`: non si vende, non ha un prezzo e non porta carte nuove, e tenerlo
+ * fuori lascia com'erano il mercante e i suoi controlli.
+ * - stella: una stella dei veterani alla creatura `carta` del mazzo (la sua linea), come quella
+ *   di un KO in duello (`DANNO_PER_STELLA`), sotto il tetto della Quota;
+ * - potenziamento: quello di una carta del mazzo, come dopo un duello ma senza scegliere fra tre
+ *   generi;
+ * - perle: il ripiego, quando non resta né una stella da dare né una carta da potenziare.
+ */
+export type Esercizio =
+  | { e: "stella"; carta: string }
+  | { e: "potenziamento"; carta: string }
+  | { e: "perle"; perle: number };
+
 export type Fase =
   | { f: "mappa" }
   /** Il duello in corso, salvato dopo ogni azione. `pareggi`: quante volte è già stato rigiocato. */
@@ -90,6 +107,8 @@ export type Fase =
   | { f: "offerte"; offerte: Offerta[] }
   | { f: "mercante"; banco: Merce[] }
   | { f: "sorpresa"; sorpresa: Sorpresa }
+  /** L'allenamento: uno degli esercizi, a carte scoperte. Dal 12/12/2026; `VERSIONE_RUN` non cambia. */
+  | { f: "allenamento"; esercizi: Esercizio[] }
   /**
    * La run è finita: le Monetine che la partita darà quando la riscuote. La busta di una run
    * vinta la sceglie la partita in quel momento (`bustaDellaVittoria` in `scalata.ts`), perché
@@ -320,12 +339,12 @@ export function rigaDelBoss(r: Pick<Run, "isole">, isola: number): number {
 }
 
 /**
- * Dove si può andare adesso: l'isola, la riga e gli indici delle tappe raggiungibili. La riga
- * `rigaDelBoss` è il boss (una tappa sola, indice 0). Dopo il boss si passa all'isola dopo. In una
- * mappa nata dal 12/12/2026 le tappe raggiungibili sono sempre tutte e tre quelle della riga; in
- * una di prima sono quelle a cui porta la tappa dove sei (`verso`).
+ * Le tappe che la mappa ti mette davanti, senza guardare se hai un prezzo da pagare: l'isola, la
+ * riga e gli indici. La riga `rigaDelBoss` è il boss (una tappa sola, indice 0). Dopo il boss si
+ * passa all'isola dopo. In una mappa nata dal 12/12/2026 sono tutte e tre quelle della riga; in
+ * una di prima quelle a cui porta la tappa dove sei (`verso`).
  */
-export function prossimeTappe(r: Run): { isola: number; riga: number; tappe: number[] } {
+function tappeDavanti(r: Run): { isola: number; riga: number; tappe: number[] } {
   const { isola, riga, tappa } = r.dove;
   const tutte = (i: number) => r.isole[i].righe[0].map((_, k) => k);
   const boss = rigaDelBoss(r, isola);
@@ -335,13 +354,51 @@ export function prossimeTappe(r: Run): { isola: number; riga: number; tappe: num
   return { isola, riga: riga + 1, tappe: [...r.isole[isola].righe[riga][tappa].verso] };
 }
 
+/**
+ * Il prezzo della sorpresa che aspetta il prossimo duello, se c'è: lo schermo lo scrive sulla
+ * mappa, accanto alle tappe che per questo sono chiuse (`tappeChiuse`).
+ */
+export function prezzoDaPagare(r: Pick<Run, "patto" | "azzardo">): "patto" | "azzardo" | null {
+  return r.patto ? "patto" : r.azzardo ? "azzardo" : null;
+}
+
+/**
+ * Dove si può andare adesso: le tappe che hai davanti (`tappeDavanti`), tutte.
+ *
+ * Tranne che con un prezzo da pagare (`patto`, `azzardo`: la sorpresa accettata alla tappa di
+ * prima): allora restano solo le tappe dove il prezzo cade, i duelli normali per il patto e ogni
+ * duello per l'azzardo. Da quando nella riga dei duelli c'è un allenamento (12/12/2026), senza
+ * questo il prezzo si scanserebbe: il ninnolo del patto e le perle dell'azzardo sarebbero gratis.
+ * Se la riga non ha un duello così (non succede in una mappa valida, `problemaIsola`; il boss lo
+ * prende comunque `prossimoSfidante`) non si chiude niente, per non fermare la run. In una mappa
+ * di prima, dove dopo una sorpresa c'erano solo duelli, non cambia niente.
+ */
+export function prossimeTappe(r: Run): { isola: number; riga: number; tappe: number[] } {
+  const davanti = tappeDavanti(r);
+  const prezzo = prezzoDaPagare(r);
+  if (!prezzo || davanti.isola >= r.isole.length || davanti.riga === rigaDelBoss(r, davanti.isola)) return davanti;
+  const paga = (t: TipoTappa) => (prezzo === "patto" ? t === "duello" : eDuello(t));
+  const duelli = davanti.tappe.filter((k) => paga(r.isole[davanti.isola].righe[davanti.riga][k].tipo));
+  return duelli.length ? { ...davanti, tappe: duelli } : davanti;
+}
+
+/**
+ * Le tappe che avresti davanti e che il prezzo di una sorpresa tiene chiuse (`prossimeTappe`):
+ * vuoto se non c'è un prezzo, o fuori dalla mappa.
+ */
+export function tappeChiuse(r: Run): number[] {
+  if (r.fase.f !== "mappa") return [];
+  const aperte = prossimeTappe(r).tappe;
+  return tappeDavanti(r).tappe.filter((k) => !aperte.includes(k));
+}
+
 /** Il tipo della tappa `k` fra le prossime: quello della mappa, o «boss». */
 export function tipoDellaTappa(r: Run, riga: number, isola: number, k: number): TipoTappa | "boss" {
   return riga === rigaDelBoss(r, isola) ? "boss" : r.isole[isola].righe[riga][k].tipo;
 }
 
 /**
- * Il ruolo di chi aspetta alla tappa, o null se non è un duello (mercante e sorpresa). Col patto
+ * Il ruolo di chi aspetta alla tappa, o null se non è un duello (mercante, sorpresa, allenamento). Col patto
  * un duello normale è col miniboss: tutte le tappe «duello» della riga diventano del maestro,
  * perché il patto vale per il prossimo duello normale, qualunque tu scelga.
  */
@@ -386,7 +443,7 @@ export function sfidanteDellaTappa(r: Run, isola: number, riga: number, k: numbe
 
 /**
  * Vai alla tappa `k` (un indice di `prossimeTappe`): un duello comincia, con lo sfidante di quella
- * tappa (`sfidanteDellaTappa`), o il mercante, o una sorpresa.
+ * tappa (`sfidanteDellaTappa`), o il mercante, o una sorpresa, o un allenamento.
  */
 export function scegliTappa(r0: Run, k: number): Run {
   controllaFase(r0, "mappa");
@@ -418,6 +475,9 @@ export function scegliTappa(r0: Run, k: number): Run {
       return r;
     case "sorpresa":
       r.fase = { f: "sorpresa", sorpresa: sorpresaACaso(r) };
+      return r;
+    case "allenamento":
+      r.fase = { f: "allenamento", esercizi: eserciziACaso(r) };
       return r;
   }
 }
@@ -739,7 +799,7 @@ export function compra(r0: Run, k: number, esce?: string): Run {
   const fase = controllaFase(r0, "mercante");
   const m = fase.banco[k];
   if (!m) throw new Error(`Il mercante non ha la merce ${k}.`);
-  if (r0.perle < m.prezzo) throw new Error(`Costa ${m.prezzo} perle: ne hai ${r0.perle}.`);
+  if (r0.perle < m.prezzo) throw new Error(`Costa ${m.prezzo} Monetine della run: ne hai ${r0.perle}.`);
   const r = copia(r0);
   prendi(r, m.offerta, esce);
   r.perle -= m.prezzo;
@@ -826,6 +886,65 @@ export function rispondiSorpresa(r0: Run, accetta: boolean): Run {
   return r;
 }
 
+// ── L'allenamento ──────────────────────────────────────────────────────────────────────────────
+
+/** La creatura `id` del mazzo può ancora prendere una stella? Le stelle sono della linea. */
+function sottoIlTetto(r: Run, id: string): boolean {
+  return (r.stelle[forma(id).linea] ?? 0) < regoleDi(r).stelleMassime;
+}
+
+/**
+ * Gli esercizi dell'allenamento, `ESERCIZI_PER_ALLENAMENTO` da cui sceglierne uno (richiesta
+ * dell'utente del 12/12/2026: un elemento oltre a duelli e miniboss). Fatto coi mattoni che la run
+ * ha già, le stelle dei veterani e i potenziamenti, così non c'è una regola nuova da imparare:
+ * - una stella al compagno, se è sotto il tetto: è la creatura che non esce mai dal mazzo;
+ * - una stella a un'altra creatura del mazzo sotto il tetto, scelta dal caso;
+ * - il potenziamento di una carta del mazzo che non l'ha ancora, scelta dal caso.
+ * Se una delle tre non si può (il compagno ha già tutte le stelle, tutto è potenziato) il posto lo
+ * prende un'altra stella o un altro potenziamento, mai due volte lo stesso. Quando non resta
+ * niente, le perle del ripiego, come nelle offerte.
+ *
+ * Vale meno di un duello vinto, ed è voluto: un duello dà perle, i punti di Maestria, le stelle
+ * dei KO e una scelta fra tre offerte di generi diversi; qui c'è una cosa sola. In cambio non si
+ * può perdere la run.
+ */
+function eserciziACaso(r: Run): Esercizio[] {
+  const creature = r.mazzo.filter((id) => carta(id).genere === "creatura" && sottoIlTetto(r, id));
+  const altre = creature.filter((id) => id !== r.compagno);
+  const daPotenziare = r.mazzo.filter((id) => !r.potenziate.includes(id) && potenziabile(id));
+  const esercizi: Esercizio[] = [];
+  if (creature.includes(r.compagno)) esercizi.push({ e: "stella", carta: r.compagno });
+  const estrai = (da: string[]): string => da.splice(intero(r, da.length), 1)[0];
+  if (altre.length) esercizi.push({ e: "stella", carta: estrai(altre) });
+  if (daPotenziare.length) esercizi.push({ e: "potenziamento", carta: estrai(daPotenziare) });
+  // I posti rimasti vuoti: prima un altro potenziamento, poi un'altra stella.
+  while (esercizi.length < ESERCIZI_PER_ALLENAMENTO && (daPotenziare.length || altre.length)) {
+    esercizi.push(daPotenziare.length ? { e: "potenziamento", carta: estrai(daPotenziare) } : { e: "stella", carta: estrai(altre) });
+  }
+  return esercizi.length ? esercizi : [{ e: "perle", perle: PERLE_RIPIEGO }];
+}
+
+/** Fa l'esercizio `k` dell'allenamento; poi si torna alla mappa. */
+export function scegliEsercizio(r0: Run, k: number): Run {
+  const fase = controllaFase(r0, "allenamento");
+  const e = fase.esercizi[k];
+  if (!e) throw new Error(`Non c'è l'esercizio ${k}.`);
+  const r = copia(r0);
+  switch (e.e) {
+    case "stella":
+      r.stelle = aggiungiStelle(r.stelle, { [forma(e.carta).linea]: 1 }, regoleDi(r).stelleMassime);
+      break;
+    case "potenziamento":
+      prendi(r, { o: "potenziamento", carta: e.carta });
+      break;
+    case "perle":
+      r.perle += e.perle;
+      break;
+  }
+  r.fase = { f: "mappa" };
+  return r;
+}
+
 // ── Altro ──────────────────────────────────────────────────────────────────────────────────────
 
 /** La base che il Sonaglio cerca all'inizio di ogni duello: una base del mazzo. */
@@ -872,7 +991,7 @@ function isolaValida(x: unknown, minibossPerIsola: number): boolean {
   const righe = (x as Partial<Isola> | null)?.righe;
   if (!Array.isArray(righe) || righe.length < RIGHE_PER_ISOLA || righe.length > Math.max(...RIGHE_DELLE_ISOLE)) return false;
   if (!righe.every((riga) => Array.isArray(riga) && riga.length > 0)) return false;
-  const tipi: TipoTappa[] = ["duello", "miniboss", "mercante", "sorpresa"];
+  const tipi: TipoTappa[] = ["duello", "miniboss", "mercante", "sorpresa", "allenamento"];
   for (let r = 0; r < righe.length; r++) {
     const larghezzaDopo = r + 1 < righe.length ? righe[r + 1].length : 0;
     for (const t of righe[r]) {
@@ -1039,6 +1158,24 @@ function sorpresaValida(r: Run, so: Partial<Sorpresa> | undefined): boolean {
   }
 }
 
+/**
+ * Un esercizio che si può fare con la run com'è: la stella a una creatura del mazzo ancora sotto
+ * il tetto, il potenziamento a una carta del mazzo che non l'ha (`scegliEsercizio` lancerebbe).
+ */
+function esercizioValido(r: Run, e: Partial<Esercizio> | undefined): boolean {
+  if (!e || typeof e !== "object") return false;
+  switch (e.e) {
+    case "stella":
+      return typeof e.carta === "string" && r.mazzo.includes(e.carta) && carta(e.carta).genere === "creatura" && sottoIlTetto(r, e.carta);
+    case "potenziamento":
+      return typeof e.carta === "string" && r.mazzo.includes(e.carta) && potenziabile(e.carta) && !r.potenziate.includes(e.carta);
+    case "perle":
+      return naturale(e.perle);
+    default:
+      return false;
+  }
+}
+
 /** Una riga del diario: un'isola della run, sfidante dell'avventura, ruolo ed esito noti, numeri interi. */
 function duellatoValido(d: Partial<Duellato> | undefined, isole: number): boolean {
   return (
@@ -1084,6 +1221,11 @@ function problemaFase(r: Run): string | null {
     }
     case "sorpresa":
       return sorpresaValida(r, (f as Partial<Extract<Fase, { f: "sorpresa" }>>).sorpresa) ? null : "sorpresa";
+    case "allenamento": {
+      const e = (f as Partial<Extract<Fase, { f: "allenamento" }>>).esercizi;
+      const buoni = Array.isArray(e) && e.every((x) => esercizioValido(r, x));
+      return buoni && e.length >= 1 && e.length <= ESERCIZI_PER_ALLENAMENTO ? null : "allenamento";
+    }
     case "fine": {
       const fine = f as Partial<Extract<Fase, { f: "fine" }>>;
       return typeof fine.vinta === "boolean" && naturale(fine.conchiglie) ? null : "fine";

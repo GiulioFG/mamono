@@ -99,8 +99,9 @@
   outline-offset: 2px;
 }
 
-/* ── Perle e ninnoli ────────────────────────────────────────────────────────────────────── */
+/* ── Monetine della run e ninnoli ───────────────────────────────────────────────────────── */
 
+/* Le Monetine della run (nel codice ancora «perle»): la moneta a pixel di premi.css e il numero. */
 .sc-perle {
   display: inline-flex;
   align-items: center;
@@ -108,11 +109,16 @@
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
-.sc-perla {
-  width: 1.15em;
-  height: 1.15em;
-  flex: none;
-  filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.35));
+/* Il cartellino «run» nella testata: quelle non sono le Monetine vere, e si deve vedere subito. */
+.sc-perle-run {
+  padding: 0 0.4em;
+  font-size: 0.62em;
+  font-weight: 800;
+  line-height: 1.5;
+  text-transform: uppercase;
+  color: var(--mm-nero);
+  background: var(--mm-rosa);
+  box-shadow: 0 0 0 2px var(--mm-nero);
 }
 .sc-ninnoli {
   list-style: none;
@@ -442,6 +448,64 @@
 .sc-tappa--sorpresa .sc-tappa-icona {
   --fondo: #3f2f6a;
 }
+.sc-tappa--allenamento .sc-tappa-icona {
+  --fondo: #1f5868;
+}
+/*
+ * Il duello dove puoi andare: il volto di chi ti aspetta al posto dell'icona, a 32 px (i suoi 32
+ * quadretti, uno per pixel) in ogni tassello, e nell'angolo il simbolo del tipo del suo mazzo.
+ */
+.sc-tappa-icona--volto {
+  position: relative;
+}
+.sc-tappa-volto {
+  display: block;
+  width: 32px;
+  height: 32px;
+  object-fit: cover;
+}
+/* In alto a destra: in basso a destra sta la targhetta delle Monetine. */
+.sc-tappa-tipo {
+  position: absolute;
+  right: -9px;
+  top: -9px;
+  width: 20px;
+  height: 20px;
+  filter: drop-shadow(1px 1px 0 var(--mm-nero));
+}
+/* Le Monetine che il duello dà: una targhetta scura appesa all'angolo in basso a destra del
+   tassello. Accanto al nome non ci stava: «Miniboss» col premio andava a capo, e a 390 px la
+   scritta usciva dal riquadro del cursore. La moneta è a 12 px (16 quadretti no), ma è un'icona
+   di testo come nei premi, e lì è alla stessa misura. */
+.sc-tappa-testa {
+  position: relative;
+  display: grid;
+}
+.sc-tappa-premio {
+  position: absolute;
+  left: calc(100% - 13px);
+  bottom: -6px;
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  padding: 0 3px 0 2px;
+  background: var(--mm-nero);
+  color: var(--mm-chiaro);
+  font-size: 0.66rem;
+  font-weight: 700;
+  line-height: 14px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.sc-tappa-premio .moneta-icona {
+  width: 12px;
+  height: 12px;
+  filter: none;
+}
+/* Chiusa per il prezzo di una sorpresa: la scritta lo dice in rosso chiaro, il tassello resta spento. */
+.sc-tappa--chiusa small {
+  color: #f3b0a8;
+}
 .sc-tappa:disabled {
   cursor: default;
 }
@@ -508,6 +572,11 @@
 @media (max-width: 480px) {
   .sc-tappa {
     width: 72px;
+  }
+  /* «Allenamento» è la scritta più lunga: a 72 px usciva dal riquadro del cursore. Le colonne
+     distano quasi 100 px, quindi 90 non tocca le tappe accanto. */
+  .sc-tappa--allenamento {
+    width: 90px;
   }
   .sc-tappa-icona {
     --lato: 24px;
@@ -631,6 +700,12 @@
 .sc-figura svg {
   width: 1.2em;
   height: 1.2em;
+}
+/* La moneta ha 16 quadretti: 48 px, tre per quadretto. */
+.sc-figura .moneta-icona {
+  width: 48px;
+  height: 48px;
+  filter: none;
 }
 .sc-proposta-testo {
   grid-area: testo;

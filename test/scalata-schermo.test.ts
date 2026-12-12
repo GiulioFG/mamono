@@ -9,7 +9,7 @@ vi.mock("../src/asset/risorse.ts", async (originale) => ({
   ...(await originale<typeof import("../src/asset/risorse.ts")>()),
   urlAsset: () => null,
 }));
-import { avversario, MAESTRI } from "../src/avventura/avversari.ts";
+import { avversario, MAESTRI, PALESTRE } from "../src/avventura/avversari.ts";
 import { leggiSalvataggio, nuovaPartita, partitaValida, scegliMazzoIniziale, type Partita } from "../src/avventura/partita.ts";
 import { carta, eBase, ID_AIUTI } from "../src/carte/carte.ts";
 import { forma, formeDellaLinea } from "../src/carte/forme.ts";
@@ -19,12 +19,13 @@ import { chiTocca, esegui, nuovoDuello, possibili, type InGioco, type Lato, type
 import { casuale, type ConSeme } from "../src/motore/casuale.ts";
 import { modificheDi, potenziabile, testoPotenziamento } from "../src/scalata/modifiche.ts";
 import { NINNOLI } from "../src/scalata/ninnoli.ts";
-import { ISOLE, PERLE, RIGHE_PER_ISOLA, STELLE_MASSIME, TAPPE_PER_RIGA } from "../src/scalata/numeri.ts";
+import { DANNO_PER_STELLA, ISOLE, PERLE, RIGHE_PER_ISOLA, STELLE_MASSIME, TAPPE_PER_RIGA } from "../src/scalata/numeri.ts";
 import {
   esciDalMercante,
   nuovaRun,
   prossimeTappe,
   rispondiSorpresa,
+  scegliEsercizio,
   scegliOfferta,
   scegliTappa,
   sfidanteDellaTappa,
@@ -40,7 +41,9 @@ import {
   basiDelSonaglio,
   chiudiDuelloDellaRun,
   conDuelloSalvato,
+  descriviEsercizio,
   descriviOfferta,
+  doveSei,
   duelloDellaRun,
   fraseSostituzione,
   mappaVista,
@@ -48,11 +51,14 @@ import {
   merceVista,
   MESSAGGIO_SCALATA_PERSA,
   messaggioGuasto,
+  NOMI_TAPPA,
   riepilogoRun,
   SalvataggioRotto,
   scalataPersaAllaLettura,
   segniCarta,
   sorpresaVista,
+  SPIEGA_TAPPA,
+  tipoDelloSfidante,
   togliBusta,
   usciteDelMazzo,
   voceScalata,
@@ -242,6 +248,7 @@ function fino(r0: Run, voluta: Fase["f"]): Run {
       r = scegliOfferta(r, k, o.o === "carta" ? usciteDelMazzo(r, o.carta).find((u) => !u.problema)!.id : undefined);
     } else if (f.f === "mercante") r = esciDalMercante(r);
     else if (f.f === "sorpresa") r = rispondiSorpresa(r, false);
+    else if (f.f === "allenamento") r = scegliEsercizio(r, 0);
     else break;
   }
   expect(r.fase.f).toBe(voluta);
@@ -296,34 +303,45 @@ describe("le schermate della Scalata: i conti", () => {
     let r = iniziaScalata(apertaCon("favillo"), "favillo").scalata!;
     let m = mappaVista(r);
     expect(m.tutteCollegate).toBe(true);
-    // La prima riga della prima isola: tre duelli, tre membri diversi, col nome scritto sotto.
+    // La prima riga della prima isola: due duelli e un allenamento, tutte e tre aperte.
     const prime = m.righe[0];
     expect(prime).toHaveLength(TAPPE_PER_RIGA);
-    expect(prime.every((t) => t.tipo === "duello" && t.raggiungibile)).toBe(true);
-    expect(new Set(prime.map((t) => t.sfidante)).size).toBe(TAPPE_PER_RIGA);
-    for (const t of prime) {
+    expect(prime.every((t) => t.raggiungibile && !t.chiusa)).toBe(true);
+    expect(prime.map((t) => t.tipo).sort()).toEqual(["allenamento", "duello", "duello"]);
+    // I due duelli si distinguono a colpo d'occhio: due membri diversi, ognuno col suo nome, il
+    // tipo del mazzo (quello della sua palestra) e le Monetine della run che dà.
+    const duelli = prime.filter((t) => t.tipo === "duello");
+    expect(new Set(duelli.map((t) => t.sfidante)).size).toBe(2);
+    for (const t of duelli) {
       expect(t.sfidante).toBe(sfidanteDellaTappa(r, 0, 0, t.k)!.id);
       expect(t.nota).toBe(avversario(t.sfidante!).nome);
+      expect(t.tipoMazzo).toBe(PALESTRE.find((x) => x.id === avversario(t.sfidante!).luogo)!.tipo);
+      expect(t.premio).toBe(PERLE.duello);
     }
-    // Più avanti non si sa ancora chi c'è: solo il boss ha già il suo nome.
-    for (const t of m.righe.slice(1, -1).flat()) expect([t.sfidante, t.nota]).toEqual([null, ""]);
-    expect(m.righe.at(-1)![0].sfidante).toBe(r.ordini.boss[0]);
+    // L'allenamento non ha nessuno che aspetta, e non dà Monetine.
+    const allenamento = prime.find((t) => t.tipo === "allenamento")!;
+    expect([allenamento.sfidante, allenamento.nota, allenamento.tipoMazzo, allenamento.premio]).toEqual([null, "", null, null]);
+    // Più avanti non si sa ancora chi c'è: solo il boss ha già il suo nome, e il suo premio. È un
+    // campione: gioca due tipi, e la mappa non gliene scrive uno solo.
+    for (const t of m.righe.slice(1, -1).flat()) expect([t.sfidante, t.nota, t.tipoMazzo, t.premio]).toEqual([null, "", null, null]);
+    expect(m.righe.at(-1)![0]).toMatchObject({ sfidante: r.ordini.boss[0], premio: PERLE.boss, tipoMazzo: null });
     expect(m.righe.flat().some((t) => t.fatta)).toBe(false);
 
-    // Si prende la terza tappa: il duello è con chi c'era scritto.
-    const scelto = prime[2].sfidante;
-    r = scegliTappa(r, 2);
+    // Si prende il secondo duello: è con chi c'era scritto.
+    const scelto = duelli[1].sfidante;
+    const dove = duelli[1].k;
+    r = scegliTappa(r, dove);
     expect(r.fase.f === "duello" && r.fase.sfidante.id).toBe(scelto);
     r = fino(r, "mappa");
     m = mappaVista(r);
-    expect(m.righe[0].filter((t) => t.qui).map((t) => t.k)).toEqual([2]);
+    expect(m.righe[0].filter((t) => t.qui).map((t) => t.k)).toEqual([dove]);
     // I due scartati tornano in fila: nessuno dei tre di adesso è quello appena battuto.
     for (const t of m.righe[1].filter((x) => x.sfidante)) expect(t.sfidante).not.toBe(scelto);
 
     // Un passo dopo, la tappa della prima riga è «fatta», e solo lei.
     r = fino(scegliTappa(r, 0), "mappa");
     m = mappaVista(r);
-    expect(m.righe[0].filter((t) => t.fatta).map((t) => t.k)).toEqual([2]);
+    expect(m.righe[0].filter((t) => t.fatta).map((t) => t.k)).toEqual([dove]);
     expect(m.righe[0].every((t) => t.passata)).toBe(true);
     expect(m.righe[1].filter((t) => t.qui).map((t) => t.k)).toEqual([0]);
     expect(m.righe.slice(1).flat().some((t) => t.fatta)).toBe(false);
@@ -333,15 +351,28 @@ describe("le schermate della Scalata: i conti", () => {
     expect(mappaVista(senza).righe.flat().some((t) => t.fatta)).toBe(false);
   });
 
-  it("la mappa col patto: la tappa di duello dice che porta a un maestro, e a quale", () => {
-    const r: Run = { ...iniziaScalata(apertaCon("favillo"), "favillo").scalata!, patto: true };
+  it("la mappa col patto: la tappa di duello dice che porta a un maestro, e a quale; l'allenamento è chiuso, e dice perché", () => {
+    const senza = iniziaScalata(apertaCon("favillo"), "favillo").scalata!;
+    const r: Run = { ...senza, patto: true };
     const prime = mappaVista(r).righe[0];
-    expect(new Set(prime.map((t) => t.sfidante)).size).toBe(TAPPE_PER_RIGA);
-    for (const t of prime) {
-      expect(t.tipo).toBe("duello");
+    const duelli = prime.filter((t) => t.tipo === "duello");
+    expect(duelli).toHaveLength(2);
+    expect(new Set(duelli.map((t) => t.sfidante)).size).toBe(2);
+    for (const t of duelli) {
+      expect(t.raggiungibile).toBe(true);
       expect(MAESTRI.some((x) => x.id === t.sfidante), t.sfidante ?? "").toBe(true);
       expect(t.nota).toBe(`col patto: ${avversario(t.sfidante!).nome}`);
+      // Col patto il duello dà il premio del miniboss, e la mappa lo scrive già.
+      expect(t.premio).toBe(PERLE.miniboss);
     }
+    // Il prezzo non si scansa: l'allenamento della riga resta spento, con la ragione scritta.
+    const allenamento = prime.find((t) => t.tipo === "allenamento")!;
+    expect(allenamento).toMatchObject({ raggiungibile: false, chiusa: "patto", nota: "chiusa: prima il patto" });
+    // Lo stesso con l'azzardo; senza un prezzo da pagare niente è chiuso.
+    const conAzzardo = mappaVista({ ...senza, azzardo: true }).righe[0];
+    expect(conAzzardo.find((t) => t.tipo === "allenamento")).toMatchObject({ raggiungibile: false, chiusa: "azzardo" });
+    expect(conAzzardo.filter((t) => t.tipo === "duello").every((t) => t.raggiungibile && t.premio === PERLE.duello)).toBe(true);
+    expect(mappaVista(senza).righe.flat().some((t) => t.chiusa)).toBe(false);
   });
 
   it("chi può lasciare il posto: il compagno resta, servono 4 basi, e quello che si perde è detto prima", () => {
@@ -373,10 +404,10 @@ describe("le schermate della Scalata: i conti", () => {
     expect(mazzoInOrdine(r0)[0]).toBe(r0.compagno);
   });
 
-  it("il mercante: il prezzo in perle, e la merce che non ti puoi permettere dice perché", () => {
+  it("il mercante: il prezzo in Monetine della run, e la merce che non ti puoi permettere dice perché", () => {
     const r = iniziaScalata(apertaCon("favillo"), "favillo").scalata!;
     const merce = { offerta: { o: "ninnolo" as const, ninnolo: "alba" }, prezzo: 30 };
-    expect(merceVista({ ...r, perle: 10 }, merce).motivo).toBe("Costa 30 perle: ne hai 10.");
+    expect(merceVista({ ...r, perle: 10 }, merce).motivo).toBe("Costa 30 Monetine della run: ne hai 10.");
     const ok = merceVista({ ...r, perle: 30 }, merce);
     expect(ok.motivo).toBeNull();
     expect(ok.prezzo).toBe(30);
@@ -392,8 +423,8 @@ describe("le schermate della Scalata: i conti", () => {
     const m = merceVista(stretto, { offerta: { o: "carta", carta: nuova }, prezzo: 5 });
     expect(usciteDelMazzo(stretto, nuova).every((u) => u.problema)).toBe(true);
     expect(m.motivo).toBe("Nessuna carta del mazzo può lasciarle il posto.");
-    // Le perle contano per prime: senza, il motivo è il prezzo.
-    expect(merceVista({ ...stretto, perle: 1 }, { offerta: { o: "carta", carta: nuova }, prezzo: 5 }).motivo).toBe("Costa 5 perle: ne hai 1.");
+    // Le Monetine della run contano per prime: senza, il motivo è il prezzo.
+    expect(merceVista({ ...stretto, perle: 1 }, { offerta: { o: "carta", carta: nuova }, prezzo: 5 }).motivo).toBe("Costa 5 Monetine della run: ne hai 1.");
   });
 
   it("le offerte e le sorprese in parole: il potenziamento col «+», il prezzo della sorpresa scritto", () => {
@@ -407,8 +438,39 @@ describe("le schermate della Scalata: i conti", () => {
     expect(baratto.paghi).not.toMatch(/^Lasci/);
     expect(baratto.prendi).toContain(NINNOLI.find((n) => n.id === "sandali")!.nome);
     const azzardo = sorpresaVista({ s: "azzardo", perle: 40 });
-    expect(azzardo.prendi).toContain("40 perle");
+    expect(azzardo.prendi).toContain("40 Monetine della run");
     expect(azzardo.paghi).toMatch(/più forte/);
+  });
+
+  it("l'allenamento in parole: la stella già contata sul tetto, il potenziamento come nelle offerte", () => {
+    const r = fino(iniziaScalata(apertaCon("favillo"), "favillo").scalata!, "allenamento");
+    expect(doveSei(r)).toContain("all'allenamento");
+    const esercizi = r.fase.f === "allenamento" ? r.fase.esercizi : [];
+    const stella = descriviEsercizio(r, esercizi[0]);
+    expect(stella).toMatchObject({ titolo: `Una stella a ${carta(r.compagno).nome}`, carta: r.compagno, stelle: 1 });
+    expect(stella.testo).toContain(`${DANNO_PER_STELLA} danni in più`);
+    expect(stella.testo).toContain(`stella 1 di ${STELLE_MASSIME}`);
+    // Con una stella già presa, la carta si mostra con due.
+    expect(descriviEsercizio({ ...r, stelle: { [r.compagno]: 1 } }, esercizi[0]).stelle).toBe(2);
+    const piu = esercizi.find((e) => e.e === "potenziamento") as { e: "potenziamento"; carta: string };
+    expect(descriviEsercizio(r, piu)).toEqual(descriviOfferta({ o: "potenziamento", carta: piu.carta }));
+    expect(descriviEsercizio(r, { e: "perle", perle: 10 })).toMatchObject({ titolo: "10 Monetine della run", perle: 10 });
+  });
+
+  it("a video la valuta della run sono le Monetine della run, mai le perle (12/12/2026)", () => {
+    // Nel codice e nei salvataggi resta `perle`, come `conchiglie` per le Monetine vere.
+    for (const [tappa, testo] of Object.entries(SPIEGA_TAPPA)) expect(testo, tappa).not.toMatch(/perl/i);
+    expect(SPIEGA_TAPPA.duello).toContain(`${PERLE.duello} Monetine della run`);
+    expect(SPIEGA_TAPPA.mercante).toContain("Monetine della run");
+    expect(NOMI_TAPPA.allenamento).toBe("Allenamento");
+    expect(SPIEGA_TAPPA.allenamento).toMatch(/senza lottare/);
+    expect(descriviOfferta({ o: "perle", perle: 10 })).toMatchObject({ titolo: "10 Monetine della run", perle: 10 });
+    expect(descriviOfferta({ o: "perle", perle: 10 }).testo).not.toMatch(/perl/i);
+    expect(sorpresaVista({ s: "azzardo", perle: 1 }).prendi).toBe("1 Monetina della run, subito.");
+    // Il tipo del mazzo che la mappa scrive: quello della palestra; un campione non ne ha uno solo.
+    expect(tipoDelloSfidante("rocco")).toBe("brace");
+    expect(tipoDelloSfidante(MAESTRI[0].id)).toBe(MAESTRI[0].sigillo);
+    expect(tipoDelloSfidante("selene")).toBeNull();
   });
 
   it("i segni: le stelle valgono per la linea (anche la forma evoluta) e non superano il tetto", () => {

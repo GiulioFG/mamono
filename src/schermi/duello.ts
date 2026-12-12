@@ -472,7 +472,7 @@ class SchermoDuello {
       const stelle = e.stelle.length
         ? `<p class="du-esito-stelle">${e.stelle.map((x) => `${htmlSegniScalata({ stelle: x.n, potenziata: false }, "du-esito-stella")} ${esc(carta(x.id).nome)}`).join(" · ")}</p>`
         : "";
-      righe = `<p class="du-esito-perle">+${e.perle} perle</p>${stelle}<p>${e.finita ? (posto === "giorno" ? "Hai battuto il boss del giorno!" : "Hai battuto il terzo boss!") : "Adesso scegli un premio."}</p>`;
+      righe = `<p class="du-esito-perle">+${e.perle} ${e.perle === 1 ? "Monetina" : "Monetine"} della run</p>${stelle}<p>${e.finita ? (posto === "giorno" ? "Hai battuto il boss del giorno!" : "Hai battuto il terzo boss!") : "Adesso scegli un premio."}</p>`;
     } else if (e.esito === "pareggio") righe = "<p>Pari: il duello si rigioca con lo stesso sfidante e un seme nuovo.</p>";
     else righe = posto === "giorno" ? "<p>Il tentativo finisce qui.</p>" : "<p>La run finisce qui.</p>";
     const box = document.createElement("div");

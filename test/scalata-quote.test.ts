@@ -19,6 +19,7 @@ import {
   prezzo,
   prossimeTappe,
   rispondiSorpresa,
+  scegliEsercizio,
   runValida,
   scegliOfferta,
   scegliTappa,
@@ -67,6 +68,7 @@ function avanza(r0: Run, ferma: (r: Run) => boolean, o: { tappa?: TipoTappa; sor
       const k = f.offerte.findIndex((x) => x.o !== "carta");
       r = scegliOfferta(r, Math.max(k, 0), k >= 0 ? undefined : r.mazzo.find((id) => id !== r.compagno && !eBase(id)));
     } else if (f.f === "mercante") r = esciDalMercante(r);
+    else if (f.f === "allenamento") r = scegliEsercizio(r, 0);
     else r = rispondiSorpresa(r, o.sorpresa?.(f.sorpresa) ?? false);
   }
   throw new Error("La run non arriva dove deve.");
@@ -154,7 +156,9 @@ describe("le regole delle Quote", () => {
   it("nessuna Quota tocca le tue regole fisse: lo stesso mazzo da 20, e il tuo lato del duello senza modifiche", () => {
     const zero = run(0, 5);
     for (let q = 0; q <= QUOTA_MASSIMA; q++) {
-      const r = avanza(run(q, 5), (x) => x.fase.f === "duello");
+      // Al primo duello per la strada dei duelli: un allenamento prima darebbe una stella, che è
+      // una modifica tua e non della Quota.
+      const r = avanza(run(q, 5), (x) => x.fase.f === "duello", { tappa: "duello" });
       expect(r.mazzo, `Quota ${q}`).toEqual(zero.mazzo);
       expect(problemiMazzo(r.mazzo)).toEqual([]);
       const s = duello(r);
@@ -187,14 +191,19 @@ describe("la Quota 0 è la Scalata della fase 5, con la curva degli sfidanti", (
    * della prima isola, la 18 con l'ultimo boss dopo dieci duelli (passa dalla riga in più della
    * terza isola), la 21 col miniboss della seconda, la 24 al primo duello. Che siano quattro perse
    * non dice niente sulla difficoltà: quella la leggono le misure, su 1200 run (brief §19). L'hash
-   * passa da `108bec69…` a `e961cc13…`.
+   * passa da `108bec69…` a `e961cc13…`. Rifatta il 12/12/2026 pomeriggio con l'allenamento (brief
+   * §20): nessuna riga ha più tre duelli, quindi la mappa è di nuovo un'altra e le run sono nuove
+   * dal primo passo. Le perdono ancora tutte e quattro, 24 duelli in tutto: la 15 (giocatore bravo,
+   * che sulla prima isola si allena invece di lottare) col miniboss della prima isola, la 18 con
+   * l'ultimo boss dopo dieci duelli, la 21 col boss della seconda isola, la 24 col miniboss della
+   * terza. L'hash passa da `e961cc13…` a `3ffbc6ab…`.
    *
    * QUANDO SI AGGIORNA: come l'impronta del duello in `scalata-duello.test.ts`, solo quando cambi DI
    * PROPOSITO la Scalata della Quota 0 o il duello (allora la run cambia per forza), scrivendolo nel
    * brief nello stesso commit. Mai per far tornare verde un lavoro delle Quote, del diario, della
    * Maestria o della Scalata del giorno: alla Quota 0 nessuno di loro deve cambiare una run.
    */
-  const IMPRONTA = "e961cc13f3b73f2200aaad9510be62ed16ea0772f9b0f0c9b71e1fa39b8cf66a";
+  const IMPRONTA = "3ffbc6ab692efea5bb58fcda895ec17c75ff6574db59b066a1be8be017c5f951";
 
   it("le run giocate alla Quota 0 sono sempre le stesse, duello per duello (l'impronta)", async () => {
     const basi = basiDellAlbum(ALBUM_INIZIALE);
@@ -428,11 +437,13 @@ describe("Quota per Quota", () => {
       const conti = r.isole.map(duelliDellIsola);
       expect(conti.reduce((t, c) => t + c.minimo, ISOLE)).toBeGreaterThanOrEqual(DUELLI_PER_RUN.minimo);
       expect(conti.reduce((t, c) => t + c.massimo, ISOLE)).toBeLessThanOrEqual(DUELLI_PER_RUN.massimo);
-      // Dal 12/12/2026 la terza isola ha una riga in più, di duelli normali: resta anche alla
-      // Quota 10, dove delle due righe di duelli solo la prima passa al miniboss.
+      // Dal 12/12/2026 la terza isola ha una riga in più, dei duelli (due duelli e un allenamento):
+      // resta anche alla Quota 10, dove delle due righe dei duelli solo la prima passa al miniboss.
       expect(r.isole.map((i) => i.righe.length)).toEqual([...RIGHE_DELLE_ISOLE]);
-      const righeDi = (tipo: TipoTappa) => r.isole[2].righe.filter((riga) => riga.every((t) => t.tipo === tipo)).length;
-      expect([righeDi("miniboss"), righeDi("duello")]).toEqual([2, 1]);
+      const righeDi = (tipi: string) => r.isole[2].righe.filter((riga) => riga.map((t) => t.tipo).sort().join() === tipi).length;
+      expect([righeDi("miniboss,miniboss,miniboss"), righeDi("allenamento,duello,duello")]).toEqual([2, 1]);
+      // L'allenamento c'è su ogni isola anche qui: dove la riga dei duelli non c'è più, nella sosta.
+      for (const isola of r.isole) expect(isola.righe.flat().some((t) => t.tipo === "allenamento"), `seme ${seme}`).toBe(true);
     }
     // Una run della Quota 10 non passa per una della 9, né il contrario: la mappa è un'altra.
     expect(runValida({ ...run(10), quota: 9 })).toBe(false);

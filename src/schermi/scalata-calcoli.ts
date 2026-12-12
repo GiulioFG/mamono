@@ -1,9 +1,11 @@
-import { avversario, type Avversario } from "../avventura/avversari.ts";
+import { avversario, PALESTRE, type Avversario } from "../avventura/avversari.ts";
+import { conchiglie } from "../avventura/economia.ts";
 import type { Partita } from "../avventura/partita.ts";
 import type { SerieBusta } from "../carte/buste.ts";
 import { carta, CARTE, eBase, ID_CARTE } from "../carte/carte.ts";
 import { forma } from "../carte/forme.ts";
 import type { StatoDuello } from "../duello/regole.ts";
+import type { Tipo } from "../motore/tipi.ts";
 import { turniDellaRun, type PaginaDiario } from "../scalata/diario.ts";
 import type { RecordGiorno } from "../scalata/giorno.ts";
 import { LIVELLO_MASSIMO, livelloMaestria, premiDelLivello, type PremioMaestria } from "../scalata/maestria.ts";
@@ -11,16 +13,19 @@ import { tutteRaggiungibili, type TipoTappa } from "../scalata/mappa.ts";
 import { problemaSostituzione } from "../scalata/mazzo.ts";
 import { testoPotenziamento } from "../scalata/modifiche.ts";
 import { ninnolo } from "../scalata/ninnoli.ts";
-import { CONCHIGLIE_GIORNO, CONCHIGLIE_MAESTRIA, PERLE, QUOTA_MASSIMA, RINFORZO_PER_ISOLA, SOGLIE_MAESTRIA, STELLE_MASSIME } from "../scalata/numeri.ts";
-import { QUOTE, quotaApertaDopo } from "../scalata/quote.ts";
+import { CONCHIGLIE_GIORNO, CONCHIGLIE_MAESTRIA, DANNO_PER_STELLA, PERLE, QUOTA_MASSIMA, RINFORZO_PER_ISOLA, SOGLIE_MAESTRIA, STELLE_MASSIME } from "../scalata/numeri.ts";
+import { QUOTE, quotaApertaDopo, regoleDellaQuota } from "../scalata/quote.ts";
 import {
   aggiornaDuello,
   chiudiDuello,
   conchiglieDellaRun,
+  prezzoDaPagare,
   prossimeTappe,
   rigaDelBoss,
   sfidanteDellaTappa,
+  tappeChiuse,
   tipoDellaTappa,
+  type Esercizio,
   type Merce,
   type Offerta,
   type Run,
@@ -72,6 +77,7 @@ export function doveSei(r: Run): string {
     offerte: "un premio da scegliere",
     mercante: "dal mercante",
     sorpresa: "davanti a una sorpresa",
+    allenamento: "all'allenamento",
     fine: "finita",
   };
   return r.isole.length > 1 ? `isola ${isolaDiAdesso(r) + 1} di ${r.isole.length}, ${cosa[r.fase.f]}` : cosa[r.fase.f];
@@ -332,17 +338,33 @@ export const NOMI_TAPPA: Record<TipoTappa | "boss", string> = {
   miniboss: "Miniboss",
   mercante: "Mercante",
   sorpresa: "Sorpresa",
+  allenamento: "Allenamento",
   boss: "Boss",
 };
 
-/** Cosa c'è in una tappa, in una riga: la legenda della mappa. */
+/**
+ * Cosa c'è in una tappa, in una riga: la legenda della mappa. Le «Monetine» sono quelle della run
+ * (nel codice `perle`, come nei salvataggi): fino al 12/12/2026 a video si chiamavano perle.
+ */
 export const SPIEGA_TAPPA: Record<TipoTappa | "boss", string> = {
-  duello: `Un membro di una palestra. Vinci: ${PERLE.duello} perle e un premio.`,
-  miniboss: `Un maestro. Vinci: ${PERLE.miniboss} perle e un premio migliore.`,
-  boss: `Il campione dell'isola. Vinci: ${PERLE.boss} perle e un ninnolo raro.`,
-  mercante: "Compri con le perle, quello che vuoi.",
+  duello: `Un membro di una palestra. Vinci: ${PERLE.duello} Monetine della run e un premio.`,
+  miniboss: `Un maestro. Vinci: ${PERLE.miniboss} Monetine della run e un premio migliore.`,
+  boss: `Il campione dell'isola. Vinci: ${PERLE.boss} Monetine della run e un ninnolo raro.`,
+  mercante: "Compri con le Monetine della run, quello che vuoi.",
   sorpresa: "Un'offerta col suo prezzo, scritto prima. Puoi lasciar stare.",
+  allenamento: "Il mazzo migliora senza lottare: una stella o un potenziamento, a scelta. Niente Monetine, ma non rischi la run.",
 };
+
+/**
+ * Il tipo del mazzo di uno sfidante, per dirlo sulla mappa prima del duello: quello della sua
+ * palestra (membri e maestri giocano il tipo della palestra più un secondo e un terzo:
+ * `avventura/avversari.ts`). Null per i campioni, che stanno in una regione e giocano due tipi:
+ * un simbolo solo sarebbe una mezza verità.
+ */
+export function tipoDelloSfidante(id: string): Tipo | null {
+  const luogo = avversario(id).luogo;
+  return PALESTRE.find((p) => p.id === luogo)?.tipo ?? null;
+}
 
 export interface TappaVista {
   /** 0 = la prima riga; quante sono le righe dell'isola (`rigaDelBoss`) = il boss. */
@@ -361,6 +383,18 @@ export interface TappaVista {
    * schermo serve per il volto.
    */
   sfidante: string | null;
+  /**
+   * Il tipo del mazzo di chi ti aspetta (`tipoDelloSfidante`), dove c'è uno sfidante e ha un tipo
+   * solo: due duelli sulla stessa riga si distinguono a colpo d'occhio anche da qui.
+   */
+  tipoMazzo: Tipo | null;
+  /** Le Monetine della run che dà il duello se lo vinci (`PERLE`), dove c'è uno sfidante. */
+  premio: number | null;
+  /**
+   * Chiusa per il prezzo di una sorpresa: ci saresti potuto andare, ma prima c'è il duello del
+   * patto o dell'azzardo (`prossimeTappe`). Null se non è per quello.
+   */
+  chiusa: "patto" | "azzardo" | null;
   /** Le tappe della riga dopo a cui porta (il boss per l'ultima riga). */
   verso: number[];
   /** Ci puoi andare adesso. */
@@ -400,26 +434,37 @@ export function mappaVista(r: Run): MappaVista {
   // La strada fatta in quest'isola, se la run la ricorda fino a dove sei.
   const strada = qui && r.percorso?.length === qui.riga + 1 ? r.percorso : null;
   const boss = rigaDelBoss(r, isola);
+  // Con un prezzo da pagare, le tappe davanti che non sono fra le prossime sono chiuse per
+  // quello (`tappeChiuse`), e la mappa lo dice.
+  const prezzo = dopo && dopo.isola === isola ? prezzoDaPagare(r) : null;
+  const chiuse = prezzo ? tappeChiuse(r) : [];
   const vista = (riga: number, k: number, verso: number[]): TappaVista => {
     const tipo = tipoDellaTappa(r, riga, isola, k);
     const raggiungibile = !!dopo && dopo.isola === isola && dopo.riga === riga && dopo.tappe.includes(k);
     const chi = raggiungibile ? sfidanteDellaTappa(r, isola, riga, k) : null;
+    const chiusa = prezzo && dopo!.riga === riga && chiuse.includes(k) ? prezzo : null;
     let nota = "";
     let sfidante: string | null = null;
+    let premio: number | null = null;
     if (tipo === "boss") {
       sfidante = r.ordini.boss[isola];
       nota = avversario(sfidante).nome;
+      premio = PERLE.boss;
     } else if (chi) {
       sfidante = chi.id;
       // Un duello normale che porta a un maestro: è il patto.
       nota = tipo === "duello" && chi.ruolo === "miniboss" ? `col patto: ${avversario(chi.id).nome}` : avversario(chi.id).nome;
-    }
+      premio = PERLE[chi.ruolo === "membro" ? "duello" : chi.ruolo];
+    } else if (chiusa) nota = chiusa === "patto" ? "chiusa: prima il patto" : "chiusa: prima l'azzardo";
     return {
       riga,
       k,
       tipo,
       nota,
       sfidante,
+      tipoMazzo: sfidante ? tipoDelloSfidante(sfidante) : null,
+      premio,
+      chiusa,
       verso,
       raggiungibile,
       qui: !!qui && qui.riga === riga && qui.tappa === k,
@@ -441,6 +486,8 @@ export interface Proposta {
   /** La carta da mostrare: quella che entra, o quella che si potenzia. */
   carta?: string;
   potenziata?: boolean;
+  /** Le stelle che la carta avrà se scegli la proposta: l'esercizio della stella le mostra già. */
+  stelle?: number;
   ninnolo?: string;
   perle?: number;
 }
@@ -463,7 +510,31 @@ export function descriviOfferta(o: Offerta): Proposta {
       return { titolo: n.nome, testo: `Ninnolo ${n.rarita === "raro" ? "raro" : "comune"}: ${n.testo}`, ninnolo: o.ninnolo };
     }
     case "perle":
-      return { titolo: `${o.perle} perle`, testo: "Non resta niente da offrire: prendi le perle.", perle: o.perle };
+      return { titolo: `${conchiglie(o.perle)} della run`, testo: "Non resta niente da offrire: prendi le Monetine.", perle: o.perle };
+  }
+}
+
+/**
+ * Un esercizio dell'allenamento in parole, come le offerte: la carta che ne guadagna, già con la
+ * stella o col «+» che avrà, e cosa cambia. Le stelle si contano sul tetto della Quota della run.
+ */
+export function descriviEsercizio(r: Pick<Run, "stelle" | "quota" | "ordineQuote">, e: Esercizio): Proposta {
+  switch (e.e) {
+    case "stella": {
+      const linea = forma(e.carta).linea;
+      const dopo = (r.stelle[linea] ?? 0) + 1;
+      const tetto = regoleDellaQuota(r.quota, r.ordineQuote ?? 1).stelleMassime;
+      return {
+        titolo: `Una stella a ${carta(e.carta).nome}`,
+        testo: `I suoi attacchi fanno ${DANNO_PER_STELLA} danni in più, in tutte le sue forme. Sarà la stella ${dopo} di ${tetto}.`,
+        carta: e.carta,
+        stelle: dopo,
+      };
+    }
+    case "potenziamento":
+      return descriviOfferta({ o: "potenziamento", carta: e.carta });
+    case "perle":
+      return { titolo: `${conchiglie(e.perle)} della run`, testo: "Non resta niente da allenare: prendi le Monetine.", perle: e.perle };
   }
 }
 
@@ -501,7 +572,7 @@ export function fraseSostituzione(r: Pick<Run, "mazzo" | "compagno" | "potenziat
 export function merceVista(r: Run, m: Merce): Proposta & { prezzo: number; motivo: string | null } {
   const p = descriviOfferta(m.offerta);
   let motivo: string | null = null;
-  if (r.perle < m.prezzo) motivo = `Costa ${m.prezzo} perle: ne hai ${r.perle}.`;
+  if (r.perle < m.prezzo) motivo = `Costa ${m.prezzo} Monetine della run: ne hai ${r.perle}.`;
   else if (m.offerta.o === "carta" && !usciteDelMazzo(r, m.offerta.carta).some((u) => !u.problema)) motivo = "Nessuna carta del mazzo può lasciarle il posto.";
   // Al banco la carta non entra «al posto di una che scegli» detto due volte: basta il nome.
   if (m.offerta.o === "carta") p.testo = `Carta ${rarita(carta(m.offerta.carta).rarita)}: entra al posto di una del mazzo.`;
@@ -536,7 +607,7 @@ export function sorpresaVista(so: Sorpresa): SorpresaVista {
     case "azzardo":
       return {
         titolo: "L'azzardo",
-        prendi: `${so.perle} perle, subito.`,
+        prendi: `${conchiglie(so.perle)} della run, subito.`,
         paghi: `Il prossimo sfidante ha un mazzo più forte: fino a ${RINFORZO_PER_ISOLA} carte cambiate con carte forti.`,
         ninnoli: [],
       };

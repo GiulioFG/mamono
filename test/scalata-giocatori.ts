@@ -11,9 +11,11 @@ import {
   nuovaRun,
   prossimeTappe,
   rispondiSorpresa,
+  scegliEsercizio,
   scegliOfferta,
   scegliTappa,
   tipoDellaTappa,
+  type Esercizio,
   type Merce,
   type Offerta,
   type Run,
@@ -39,6 +41,8 @@ export interface Giocatore {
   /** Cosa compra dal mercante: un indice del banco, o -1 per andarsene. */
   merce(r: Run, banco: Merce[]): number;
   accetta(r: Run, so: Sorpresa): boolean;
+  /** Quale esercizio fa all'allenamento (un indice): la tappa del 12/12/2026. */
+  esercizio(r: Run, esercizi: Esercizio[]): number;
   /** Quale carta del mazzo lascia il posto a `entra`: sempre una che si può sostituire. */
   esce(r: Run, entra: string): string;
 }
@@ -86,7 +90,11 @@ function cartaCheEsce(r: Run, entra: string): string {
  *   12/12/2026 le tappe sono sempre tre e ogni tappa di duello ha il suo sfidante
  *   (`sfidanteDellaTappa`): lui non guarda chi c'è, e la prima tappa di duello è il prossimo della
  *   fila, cioè quello che avrebbe incontrato prima. Nella riga di sosta, senza perle, entra dove
- *   capita per primo: mercante, sorpresa o duello.
+ *   capita per primo: mercante, sorpresa, duello o allenamento. Dal pomeriggio del 12/12/2026 in
+ *   ogni riga dei duelli c'è un allenamento, mescolato: la «prima da sinistra» lo prende una
+ *   volta su tre, quindi il semplice si allena ogni tanto e lotta il resto delle volte, senza
+ *   una regola in più.
+ * - L'allenamento: il primo esercizio, che è la stella al compagno finché ne può prendere.
  * - Le offerte: un ninnolo che serve (uno per tipo solo se nel mazzo c'è quel tipo), se no un
  *   potenziamento, se no la carta; fra due dello stesso genere il primo.
  * - Il mercante: compra con la stessa preferenza finché le perle bastano.
@@ -111,6 +119,7 @@ export const SEMPLICE: Giocatore = {
     return banco.reduce((k, m, i) => (m.prezzo <= r.perle && rango(m.offerta) < Infinity && (k < 0 || rango(m.offerta) < rango(banco[k].offerta)) ? i : k), -1);
   },
   accetta: () => true,
+  esercizio: () => 0,
   esce: cartaCheEsce,
 };
 
@@ -140,6 +149,11 @@ export function valore(r: Run, o: Offerta | Merce["offerta"]): number {
  * - La strada: il mercante se ha le perle per qualcosa, poi la sorpresa, poi il duello: un duello in
  *   meno è un rischio in meno, ma anche un'offerta in meno. Preferire il duello alla sorpresa dà lo
  *   stesso (brief §16, passo B): fra un duello e l'altro le due regole si equivalgono.
+ *   L'allenamento lo sceglie al posto del duello solo sulla prima isola, dove il mazzo è ancora
+ *   quello modesto e un duello normale è il più rischioso della run; dalla seconda lotta, perché
+ *   un duello vinto dà di più (perle, offerta, stelle dei KO).
+ * - L'allenamento: l'esercizio che vale di più (la stella al compagno 8, a un'altra creatura 4, un
+ *   potenziamento quanto nelle offerte).
  * - Le offerte e il mercante: la cosa che vale di più (dal mercante, finché le perle bastano, solo
  *   quello che vale almeno 3: niente carte comuni che non servono).
  * - Le sorprese: il patto se il ninnolo vale almeno 8, il baratto se quello che prendi vale più di
@@ -153,7 +167,8 @@ export const BRAVO: Giocatore = {
   tappa(r, tappe) {
     const p = prossimeTappe(r);
     const tipo = (k: number) => tipoDellaTappa(r, p.riga, p.isola, k);
-    const ordine = (k: number) => (tipo(k) === "mercante" ? (r.perle >= perlePerComprare(r) ? 0 : 3) : tipo(k) === "sorpresa" ? 1 : 2);
+    const allenamento = p.isola === 0 ? 1.5 : 2.5;
+    const ordine = (k: number) => (tipo(k) === "mercante" ? (r.perle >= perlePerComprare(r) ? 0 : 3) : tipo(k) === "sorpresa" ? 1 : tipo(k) === "allenamento" ? allenamento : 2);
     return tappe.reduce((m, k) => (ordine(k) < ordine(m) ? k : m), tappe[0]);
   },
   offerta(r, offerte) {
@@ -165,6 +180,10 @@ export const BRAVO: Giocatore = {
   accetta(r, so) {
     if (so.s === "patto") return valore(r, { o: "ninnolo", ninnolo: so.ninnolo }) >= 8;
     return so.s === "baratto" && valore(r, { o: "ninnolo", ninnolo: so.prendi }) > valore(r, { o: "ninnolo", ninnolo: so.lasci });
+  },
+  esercizio(r, esercizi) {
+    const vale = (e: Esercizio) => (e.e === "stella" ? (e.carta === r.compagno ? 8 : 4) : e.e === "potenziamento" ? valore(r, { o: "potenziamento", carta: e.carta }) : 1);
+    return esercizi.reduce((k, e, i) => (vale(e) > vale(esercizi[k]) ? i : k), 0);
   },
   esce: cartaCheEsce,
 };
@@ -203,7 +222,8 @@ export function giocaRun(g: Giocatore, album: readonly string[], compagno: strin
       const k = g.merce(r, f.banco);
       const merce = f.banco[k]?.offerta;
       r = k < 0 ? esciDalMercante(r) : compra(r, k, merce.o === "carta" ? g.esce(r, merce.carta) : undefined);
-    } else r = rispondiSorpresa(r, g.accetta(r, f.sorpresa));
+    } else if (f.f === "allenamento") r = scegliEsercizio(r, g.esercizio(r, f.esercizi));
+    else r = rispondiSorpresa(r, g.accetta(r, f.sorpresa));
   }
   o.passo?.(r);
   if (r.fase.f !== "fine") throw new Error(`La run ${seme} non finisce.`);

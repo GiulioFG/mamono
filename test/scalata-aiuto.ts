@@ -2,7 +2,7 @@ import { MAZZI_INIZIALI } from "../src/carte/mazzi.ts";
 import { mossaIA, preparaIA, turnoIA, type Livello } from "../src/duello/ia.ts";
 import { chiTocca, esegui, MANA_MASSIMO, nuovoDuello, type InGioco, type Modifiche, type StatoDuello } from "../src/duello/regole.ts";
 import { eBase } from "../src/carte/carte.ts";
-import { aggiornaDuello, chiudiDuello, esciDalMercante, prossimeTappe, rispondiSorpresa, scegliOfferta, scegliTappa, type Run } from "../src/scalata/run.ts";
+import { aggiornaDuello, chiudiDuello, esciDalMercante, prossimeTappe, rispondiSorpresa, scegliEsercizio, scegliOfferta, scegliTappa, tipoDellaTappa, type Run } from "../src/scalata/run.ts";
 import type { Sfidante } from "../src/scalata/sfidanti.ts";
 
 /**
@@ -85,9 +85,23 @@ export function esitoImposto(r: Run, vincitore: 0 | 1 | "pareggio"): Run {
 }
 
 /**
+ * La run `r`, ferma sulla mappa, all'inizio del duello della riga davanti: la prima tappa che è
+ * un duello. Dal 12/12/2026 la prima tappa della riga può essere un allenamento (`mappa.ts`), e
+ * `passo` ci entrerebbe: chi vuole il duello, e niente stelle prese per strada, passa di qui.
+ * Lancia se la riga non ha duelli.
+ */
+export function alDuelloDavanti(r: Run): Run {
+  const p = prossimeTappe(r);
+  const k = p.tappe.find((t) => ["duello", "miniboss", "boss"].includes(tipoDellaTappa(r, p.riga, p.isola, t)));
+  if (k === undefined) throw new Error("La riga davanti non ha un duello.");
+  return scegliTappa(r, k);
+}
+
+/**
  * Una mossa fuori dai duelli, sempre la stessa, per i test che vogliono solo arrivare al duello
  * dopo: la prima tappa, la prima offerta che non è una carta (o una carta al posto di un aiuto),
- * via dal mercante, la sorpresa lasciata stare. Lancia in un duello o a run finita.
+ * via dal mercante, la sorpresa lasciata stare, il primo esercizio dell'allenamento. Lancia in un
+ * duello o a run finita.
  */
 export function passo(r: Run): Run {
   switch (r.fase.f) {
@@ -101,6 +115,8 @@ export function passo(r: Run): Run {
       return esciDalMercante(r);
     case "sorpresa":
       return rispondiSorpresa(r, false);
+    case "allenamento":
+      return scegliEsercizio(r, 0);
     default:
       throw new Error(`La run è in fase ${r.fase.f}, non fuori da un duello.`);
   }

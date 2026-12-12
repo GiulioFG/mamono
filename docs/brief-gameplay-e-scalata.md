@@ -411,6 +411,9 @@ della run, in tutte le sue forme (dentro il tetto dei bonus, §1), e si vede sul
 **Il mercante** vende carte, potenziamenti e ninnoli. Si paga in **perle**, che si guadagnano nei
 duelli della run e finiscono con lei.
 
+*Nota del 12/12/2026: a video le perle si chiamano «Monetine della run» e hanno il disegno della
+moneta (§20). In questo brief, fino al §19, e nel codice il nome resta `perle`.*
+
 **Come finisce.**
 - Alla prima sconfitta la run finisce, e prendi Conchiglie in proporzione a quanto sei arrivato.
 - Se batti il terzo boss, prendi Conchiglie, una busta, e si apre la Quota dopo.
@@ -5330,3 +5333,108 @@ Giocatore semplice, Quota 0, 1200 run (240 per gruppo, gruppi 0–4), livello 3 
 - **L'impronta della Quota 0** (`test/scalata-quote.test.ts`) è rifatta di proposito: le quattro
   run sono run nuove dal primo duello, e adesso le perdono tutte e quattro (19 duelli). L'hash
   passa da `108bec69…` a `e961cc13…`.
+
+## 20. L'allenamento e le Monetine della run (12/12/2026, pomeriggio)
+
+*Da due richieste di Giulio dopo aver visto la mappa a tre scelte: «devono esserci monetine nella
+scalata, non perle» e «voglio che ci sia un altro elemento oltre a duelli e mini boss, altrimenti
+mi sembra troppo banale fare una scelta tra tre opzioni perché sono uguali». Cambia la
+composizione delle righe del §19 e il nome a video della valuta della run. I numeri di
+bilanciamento (PV, premi, prezzi, livelli) non sono toccati.*
+
+### Le Monetine della run
+
+- **A video le perle non esistono più.** Testi, etichette per chi usa lo screen reader, legenda,
+  mercante, offerte, sorprese, ninnoli, riepilogo e diario dicono «Monetine della run», col
+  disegno della moneta che il gioco usa già (`ICONA_MONETA`). Un test lo controlla sui testi delle
+  tappe, delle offerte e delle sorprese; gli schermi interi li ho letti nel browser, in nove run
+  giocate fino in fondo (a 1280×860 e a 390×844), cercando «perl» nei testi e nelle etichette: zero.
+- **Nel codice il nome resta `perle`** (`r.perle`, `PERLE`, `PREZZI_MERCANTE`): è quello dei
+  salvataggi, e rinominarlo romperebbe le run in corso. Come `conchiglie` per le Monetine vere.
+- **Restano un borsellino a parte.** Si guadagnano vincendo i duelli della run, si spendono dal
+  mercante, e **a fine run quelle avanzate non restano**: non diventano Monetine vere. Le Monetine
+  vere arrivano col riepilogo e si contano dal diario dei duelli (`conchiglieDellaRun`), come
+  prima. Il pannello lo dice con queste parole.
+- **Nella testata** il numero porta la targhetta «run», perché non sembri il saldo vero sceso a
+  zero appena entri nella Scalata.
+
+### L'allenamento
+
+- **Cos'è.** Una tappa nuova, senza duello (`TipoTappa` `"allenamento"`). Entrando si sceglie uno
+  fra tre esercizi (`ESERCIZI_PER_ALLENAMENTO`), a carte scoperte: una stella al compagno, una
+  stella a un'altra creatura del mazzo, un potenziamento a caso. Una creatura già al tetto delle
+  stelle non viene proposta; se mancano esercizi si riempie con altri potenziamenti e altre
+  stelle, e se non resta proprio niente esce il ripiego di sempre (`PERLE_RIPIEGO`, 10).
+- **Quanto vale.** Meno di un duello vinto, ed è voluto: niente Monetine della run, niente
+  Maestria, nessuna offerta di carte, nessuna riga nel diario. In cambio non si rischia la run. È
+  fatto di mattoni che c'erano già (`aggiungiStelle`, i potenziamenti del mercante).
+- **Dove sta.** Vedi sotto: almeno uno per isola, quasi sempre due.
+- **I salvataggi.** `VERSIONE_RUN` non cambia. Il tipo nuovo si aggiunge, quelli di prima non
+  cambiano nome. Una run salvata con la mappa di stamattina (righe di tre duelli, nessun
+  allenamento) resta valida e si finisce: la regola «niente riga di tre tappe uguali» vale per le
+  isole nuove, non è un controllo sul salvataggio. Un test la gioca fino in fondo.
+
+### La composizione delle righe, adesso
+
+| riga | prima (§19) | adesso |
+|---|---|---|
+| duelli | tre duelli | **due duelli e un allenamento** |
+| miniboss | tre miniboss | tre miniboss (invariata) |
+| sosta, senza sorpresa | mercante e due duelli | **mercante, un duello e un allenamento** |
+| sosta, con la sorpresa | mercante, sorpresa e duello | invariata |
+| quarta riga della terza isola | tre duelli | **due duelli e un allenamento** |
+
+- **Nessuna riga ha tre tappe dello stesso tipo, tranne quella del miniboss.** Quella resta
+  uniforme per la decisione del 10/12: un miniboss su ogni strada, uno solo.
+- **Alla Quota 10**, dove la riga dei duelli diventa del miniboss, la sosta con la sorpresa porta
+  l'allenamento al posto del duello: così ogni isola ha il suo, a ogni Quota.
+- **Dove due tappe restano dello stesso tipo si distinguono a colpo d'occhio.** Sulla tessera del
+  duello c'è il volto di chi aspetta (32 px, mai ingrandito a misure storte), il segno del tipo
+  del suo mazzo e, su una targhetta nell'angolo, quante Monetine della run dà. Il boss tiene la corona. Il
+  tipo del mazzo si vede per chi ha una palestra; i campioni non ne hanno uno solo.
+
+### Le scelte fatte al posto tuo
+
+- **I duelli di una run sono 6–13**, prima 10–13 (`DUELLI_PER_RUN`); nella Scalata del giorno
+  2–4, prima 3–4 (`DUELLI_DEL_GIORNO`). Sono limiti di struttura, non di bilanciamento: adesso si
+  può salire un'isola facendo solo miniboss e boss. Chi lo fa arriva al boss più debole e più
+  povero, ed è la scelta che Giulio chiedeva.
+- **Il prezzo di una sorpresa si paga al duello dopo, e non si scavalca.** Col patto o l'azzardo
+  in sospeso, nella riga dopo si aprono solo i duelli; allenamento e mercante sono chiusi, con la
+  ragione scritta sulla tessera («chiusa: prima il patto»). La regola delle isole è diventata
+  «dopo una sorpresa c'è almeno un duello», prima «solo duelli».
+- **I giocatori automatici.** Il semplice prende ancora la prima tappa da sinistra, quindi si
+  allena una volta su tre nelle righe dei duelli, e fa sempre il primo esercizio. Il bravo si
+  allena al posto del duello solo sulla prima isola, e sceglie l'esercizio che vale di più.
+
+### Le misure
+
+Giocatore semplice, Quota 0, 1200 run (240 per gruppo, gruppi 0–4), livello 3 dei boss del gioco:
+`node scripts/misure-scalata.ts semplice 240`. «Prima» è la colonna «dopo» del §19.
+
+| | prima | dopo | il §9 vuole |
+|---|---|---|---|
+| run vinte | 116 (9,7%) | 91 (7,6%) | circa una su dieci |
+| duelli normali, isola 1 | 78,6% (1194/1520) | 80,8% (789/977) | si riporta |
+| duelli normali, isole 2–3 | 93,5% (779/833) | 91,4% (478/523) | almeno il 90% |
+| miniboss | 74,5% (1176/1578) | 71,7% (1225/1709) | 70–85% |
+| boss | 73,8% (852/1154) | 67,6% (818/1210) | 55–75% |
+| isole passate, su chi ci arriva | 41,3 / 48,4 / 48,3% | 42,5 / 42,5 / 41,9% | la prima 38–45% |
+| duelli giocati | 5086 | 4419 | |
+| Maestria del compagno | 10,9 punti a run | 9,2 punti a run | |
+
+- **Le soglie tengono tutte, lette insieme.** Nessun numero di bilanciamento ritoccato.
+- **Due soglie sono vicine al bordo**: i duelli normali delle isole 2–3 al 91,4% con un margine di
+  2,5 (il fondo è 90), e i miniboss al 71,7% con un margine di 2,2 (il fondo è 70). In due gruppi
+  su cinque i duelli normali delle isole 2–3 stanno sotto il 90 (89,8 e 89,2). Se una lettura su
+  altri semi li porta fuori, le leve sono quelle del §17 (`PV_PER_ISOLA`).
+- **Le run vinte scendono da 9,7% a 7,6%**, e i boss da 73,8% a 67,6%. Il giocatore semplice non
+  sceglie: una volta su tre entra nell'allenamento al posto di un duello, e ci lascia le 15
+  Monetine della run e l'offerta di carte. Arriva a miniboss e boss con meno roba. Questo
+  conferma che l'allenamento vale meno di un duello vinto; quanto pesi su chi sceglie apposta lo
+  dirà Giulio giocando.
+- **La Maestria rallenta un po'**: 9,2 punti a run invece di 10,9, perché i duelli sono meno. Con
+  lo stesso compagno il livello 5 arriva alla 33ª run.
+- **L'impronta della Quota 0** (`test/scalata-quote.test.ts`) è rifatta di proposito: la mappa è
+  un'altra e le quattro run sono nuove dal primo passo. Le perdono ancora tutte e quattro (24
+  duelli). L'hash passa da `e961cc13…` a `3ffbc6ab…`.

@@ -5,9 +5,9 @@ import type { Voce } from "../src/duello/regole.ts";
 import { aggiornaPagina, impreseDelDuello, leggiDiario, paginaVuota, sommaImprese, turniDellaRun, type Imprese, type PaginaDiario } from "../src/scalata/diario.ts";
 import { basiDellAlbum } from "../src/scalata/mazzo.ts";
 import { stelleDelDuello } from "../src/scalata/modifiche.ts";
-import { aggiornaDuello, chiudiDuello, nuovaRun, prossimeTappe, runValida, scegliTappa, type Duellato, type Run } from "../src/scalata/run.ts";
+import { aggiornaDuello, chiudiDuello, nuovaRun, runValida, type Duellato, type Run } from "../src/scalata/run.ts";
 import { abbandonaScalata, iniziaScalata, riscuotiScalata } from "../src/scalata/scalata.ts";
-import { ALBUM_INIZIALE, esitoImposto, passo } from "./scalata-aiuto.ts";
+import { ALBUM_INIZIALE, alDuelloDavanti, esitoImposto, passo } from "./scalata-aiuto.ts";
 import { BRAVO, giocaRun, SEMPLICE } from "./scalata-giocatori.ts";
 
 /**
@@ -20,10 +20,7 @@ import { BRAVO, giocaRun, SEMPLICE } from "./scalata-giocatori.ts";
 const voce = (v: Record<string, unknown>): Voce => ({ testo: "", ...v }) as unknown as Voce;
 
 /** La run dal seme `seme`, ferma all'inizio del primo duello (la prima riga della prima isola). */
-const alPrimoDuello = (seme = 1): Run => {
-  const r = nuovaRun(ALBUM_INIZIALE, "favillo", seme);
-  return scegliTappa(r, prossimeTappe(r).tappe[0]);
-};
+const alPrimoDuello = (seme = 1): Run => alDuelloDavanti(nuovaRun(ALBUM_INIZIALE, "favillo", seme));
 
 /** Chiude il duello in corso con `vincitore` e queste voci in coda al registro. */
 function chiudiCon(r: Run, vincitore: 0 | 1 | "pareggio", voci: Voce[]): Run {
@@ -152,7 +149,7 @@ describe("la pagina del compagno", () => {
     const dopoVinta = riscuotiScalata({ ...dopo, scalata: vinta }).partita;
     expect(dopoVinta.diario.favillo).toEqual({ quota: 0, veloce: { turni: 14, quota: 0 }, colpo: 110, ko: 8 });
     // Abbandonata a metà di un duello: contano le imprese dei duelli già chiusi.
-    const aMeta = scegliTappa(r, prossimeTappe(r).tappe[0]);
+    const aMeta = alDuelloDavanti(r);
     expect(aMeta.fase.f).toBe("duello");
     const via = abbandonaScalata({ ...dopoVinta, scalata: { ...aMeta, imprese: { colpo: 300, ko: 1 } } }).partita;
     expect(via.diario.favillo).toEqual({ quota: 0, veloce: { turni: 14, quota: 0 }, colpo: 300, ko: 9 });

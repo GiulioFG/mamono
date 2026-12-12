@@ -23,7 +23,7 @@ import {
   salvaScalataDelGiorno,
   scalataDiOggi,
 } from "../src/scalata/scalata.ts";
-import { ALBUM_INIZIALE, esitoImposto, giocaDuello, passo } from "./scalata-aiuto.ts";
+import { ALBUM_INIZIALE, alDuelloDavanti, esitoImposto, giocaDuello, passo } from "./scalata-aiuto.ts";
 
 /**
  * La Scalata del giorno (brief §8.4, fase 6 passo A): il giorno e il suo compagno, la run di
@@ -85,17 +85,18 @@ describe("il giorno e il suo compagno", () => {
 describe("la run del giorno", () => {
   const coll = collezione(partita());
 
-  it("un'isola sola, la prima, fra 3 e 4 duelli col boss, alla Quota 0, e si salva", () => {
-    expect(DUELLI_DEL_GIORNO).toEqual({ minimo: 3, massimo: 4 });
+  it("un'isola sola, la prima, fra 2 e 4 duelli col boss, alla Quota 0, e si salva", () => {
+    // Erano 3–4 fino alla mattina del 12/12/2026: adesso nella riga dei duelli c'è un allenamento,
+    // e il duello normale è una scelta. Miniboss e boss restano obbligati.
+    expect(DUELLI_DEL_GIORNO).toEqual({ minimo: 2, massimo: 4 });
     for (let k = 0; k < 60; k++) {
       const r = nuovaRunDelGiorno(coll, giorno(k), 1, 7);
       expect(r.isole).toHaveLength(1);
       expect(problemaIsola(r.isole[0])).toBeNull();
-      // La prima isola comincia coi duelli normali.
-      expect(r.isole[0].righe[0].every((t) => t.tipo === "duello")).toBe(true);
+      // La prima isola comincia dalla riga dei duelli: due duelli normali e un allenamento.
+      expect(r.isole[0].righe[0].map((t) => t.tipo).sort()).toEqual(["allenamento", "duello", "duello"]);
       const d = duelliDellIsola(r.isole[0]);
-      expect(d.minimo + 1).toBeGreaterThanOrEqual(DUELLI_DEL_GIORNO.minimo);
-      expect(d.massimo + 1).toBeLessThanOrEqual(DUELLI_DEL_GIORNO.massimo);
+      expect([d.minimo + 1, d.massimo + 1]).toEqual([DUELLI_DEL_GIORNO.minimo, DUELLI_DEL_GIORNO.massimo]);
       expect(r.ordini.boss).toHaveLength(1);
       expect(r.quota).toBe(0);
       expect(r.compagno).toBe(compagnoDelGiorno(giorno(k)));
@@ -115,7 +116,7 @@ describe("la run del giorno", () => {
   });
 
   it("i mescolamenti dei duelli no: lo stesso sfidante, mescolato in un altro modo a ogni tentativo", () => {
-    const primo = (semeDuelli: number) => passo(nuovaRunDelGiorno(coll, GIORNO, 1, semeDuelli));
+    const primo = (semeDuelli: number) => alDuelloDavanti(nuovaRunDelGiorno(coll, GIORNO, 1, semeDuelli));
     const a = primo(11);
     const b = primo(99_999);
     if (a.fase.f !== "duello" || b.fase.f !== "duello") throw new Error("Il primo passo non porta al duello.");

@@ -10,10 +10,18 @@ import { DUELLI_PER_RUN, ISOLE, RIGHE_DELLE_ISOLE, RIGHE_PER_ISOLA, TAPPE_PER_RI
  * a ogni passo si sceglie fra tre. Prima le righe ne avevano 2 o 3, coi collegamenti a bivi, e
  * quelle mappe restano giocabili: una run salvata allora tiene la sua, e tutto quello che legge
  * una mappa (`prossimeTappe`, la vista) segue `verso` e `righe.length`, non queste regole.
+ *
+ * Lo stesso giorno, più tardi (richiesta dell'utente: «un altro elemento oltre a duelli e mini
+ * boss, altrimenti mi sembra troppo banale fare una scelta tra tre opzioni perché sono uguali»):
+ * c'è una tappa nuova, l'allenamento, e nessuna riga ha più tre tappe uguali, tranne quella del
+ * miniboss (`isolaACaso`). Le mappe nate prima, con le righe di tre duelli, restano giocabili.
  */
 
-/** Il boss non è una tappa della mappa: è il punto d'arrivo di ogni isola. */
-export type TipoTappa = "duello" | "miniboss" | "mercante" | "sorpresa";
+/**
+ * Il boss non è una tappa della mappa: è il punto d'arrivo di ogni isola. L'allenamento è del
+ * 12/12/2026: i tipi di prima non cambiano nome, così una mappa salvata si legge come prima.
+ */
+export type TipoTappa = "duello" | "miniboss" | "mercante" | "sorpresa" | "allenamento";
 
 export interface Tappa {
   tipo: TipoTappa;
@@ -80,20 +88,28 @@ type RuoloRiga = "duelli" | "miniboss" | "sosta";
 /**
  * Un'isola di `quanteRighe` righe come esce dal caso. Ogni riga ha un ruolo, in un ordine a caso,
  * e dal ruolo vengono le sue tre tappe:
- * - la riga dei duelli: tre duelli normali, con tre sfidanti diversi (`sfidanteDellaTappa` in
- *   `run.ts`: chi ti aspetta lo decide la run, non la mappa);
+ * - la riga dei duelli: due duelli normali, con due sfidanti diversi (`sfidanteDellaTappa` in
+ *   `run.ts`: chi ti aspetta lo decide la run, non la mappa), e un allenamento, mescolati. È il
+ *   bivio fra lottare (perle, offerte, Maestria, e il rischio di perdere la run) e allenarsi
+ *   (una cosa sola e piccola, ma sicura);
  * - la riga del miniboss: tre tappe del miniboss, con tre maestri diversi fra cui scegliere. Tutta
- *   la riga è del miniboss, così ce n'è uno, e uno solo, su ogni percorso;
- * - la riga di sosta: il mercante, una sorpresa e un duello, mescolati. È il bivio fra negozio,
- *   evento e lotta. La sorpresa c'è solo se la riga dopo è di duelli normali (`problemaIsola`: il
- *   suo prezzo cade sul duello dopo); se no al suo posto c'è un secondo duello;
+ *   la riga è del miniboss, così ce n'è uno, e uno solo, su ogni percorso: è l'unica riga con tre
+ *   tappe dello stesso tipo, per la decisione dell'utente del 10/12 (`problemaIsola`);
+ * - la riga di sosta: il mercante, una sorpresa e un duello, mescolati. La sorpresa c'è solo se la
+ *   riga dopo ha duelli normali (`problemaIsola`: il suo prezzo cade sul duello dopo); se no la
+ *   riga è il mercante, un duello e un allenamento;
  * - le righe oltre le tre di base (la quarta della terza isola, `RIGHE_DELLE_ISOLE`): altre righe
- *   di duelli normali.
- * Nella prima isola la prima riga è quella dei duelli: si comincia con un duello normale. Lì la
- * sosta non viene mai prima dei duelli, quindi la prima isola non ha sorprese, come prima.
+ *   di duelli.
+ * Nella prima isola la prima riga è quella dei duelli: si comincia con un duello normale, o con
+ * un allenamento. Lì la sosta non viene mai prima dei duelli, quindi la prima isola non ha
+ * sorprese, come prima.
  *
- * Ogni percorso fa quindi il miniboss, i duelli delle righe dei duelli e, se lo sceglie, il duello
- * della sosta: 3 o 4 duelli col boss in un'isola da tre righe (`DUELLI_PER_RUN`).
+ * Ogni isola ha almeno un allenamento (nella riga dei duelli; alla Quota 10, dove un'isola da tre
+ * righe non ha più la riga dei duelli, nella sosta). Ogni percorso fa il miniboss e il boss, e i
+ * duelli normali li sceglie chi gioca: da 2 a 4 duelli in un'isola da tre righe (`DUELLI_PER_RUN`).
+ *
+ * Fino alla mattina del 12/12/2026 la riga dei duelli erano tre duelli e la sosta senza sorpresa
+ * aveva due duelli: a ogni passo la scelta era fra tre tappe dello stesso tipo.
  *
  * Fino all'11/12/2026 le righe avevano 2 o 3 tappe collegate a bivi, e una tappa su sette usciva
  * «fuori posto» (una sosta fra i duelli, un duello fra le soste) per far variare i duelli di una
@@ -117,8 +133,11 @@ function isolaACaso(caso: ConSeme, prima: boolean, minibossPerIsola: number, qua
   const conSorpresa = (r: number) => r + 1 < ruoli.length && (ruolo(r + 1) === "duelli" || (minibossPerIsola > 1 && ruolo(r + 1) === "miniboss"));
   const tutte = (tipo: TipoTappa): TipoTappa[] => Array.from({ length: TAPPE_PER_RIGA }, () => tipo);
   const verso = Array.from({ length: TAPPE_PER_RIGA }, (_, k) => k);
+  // Alla Quota 10 un'isola da tre righe non ha più la riga dei duelli: l'allenamento sta nella sosta.
+  const haDuelli = ruoli.some((_, r) => ruolo(r) === "duelli");
+  const sosta = (r: number): TipoTappa[] => (conSorpresa(r) ? ["mercante", "sorpresa", haDuelli ? "duello" : "allenamento"] : ["mercante", "duello", "allenamento"]);
   const righe: Tappa[][] = ruoli.map((_, r) => {
-    const tipi: TipoTappa[] = ruolo(r) === "miniboss" ? tutte("miniboss") : ruolo(r) === "duelli" ? tutte("duello") : mescola<TipoTappa>(caso, ["mercante", conSorpresa(r) ? "sorpresa" : "duello", "duello"]);
+    const tipi: TipoTappa[] = ruolo(r) === "miniboss" ? tutte("miniboss") : mescola<TipoTappa>(caso, ruolo(r) === "duelli" ? ["duello", "duello", "allenamento"] : sosta(r));
     return tipi.map((tipo): Tappa => ({ tipo, verso: r + 1 < ruoli.length ? [...verso] : [] }));
   });
   return { righe };
@@ -138,9 +157,15 @@ export function tutteRaggiungibili(isola: Isola): boolean {
  * - ogni percorso incontra un miniboss e uno solo (`minibossDellIsola`): il miniboss è
  *   obbligatorio, uno per isola, e senza tappe di miniboss in più le run non ne ripetono;
  * - c'è almeno un mercante o una sorpresa, così ogni isola ha qualcosa da scegliere oltre ai duelli;
- * - una sorpresa non sta nell'ultima riga e porta solo a duelli normali: il suo prezzo («il
+ * - una sorpresa non sta nell'ultima riga e porta ad almeno un duello normale: il suo prezzo («il
  *   prossimo duello è col miniboss», «il prossimo sfidante è più forte») cade sulla tappa dopo, e
- *   deve essere un duello che si può rendere più duro, non il boss o il mercante.
+ *   deve essere un duello che si può rendere più duro, non il boss o il mercante. Fino alla
+ *   mattina del 12/12/2026 doveva portare solo a duelli; con l'allenamento nella riga dei duelli
+ *   basta che un duello ci sia, e chi ha un prezzo da pagare trova chiuse le altre tappe di
+ *   quella riga (`prossimeTappe` in `run.ts`): il prezzo non si scansa. Le mappe di prima passano
+ *   anche questa regola.
+ * Che una riga non abbia tre tappe uguali non si chiede qui: è come nascono le mappe nuove
+ * (`isolaACaso`), e una mappa salvata prima, con le righe di tre duelli, deve restare valida.
  *
  * Alla Quota 10 (`minibossPerIsola` 2) i miniboss su ogni percorso sono due, e la sorpresa può
  * portare anche a un miniboss: di duelli normali non ce ne sono quasi più, e il patto a quella
@@ -157,7 +182,7 @@ export function problemaIsola(isola: Isola, minibossPerIsola = 1): string | null
     for (const t of isola.righe[r]) {
       if (t.tipo !== "sorpresa") continue;
       if (r === isola.righe.length - 1) return "sorpresa prima del boss";
-      if (t.verso.some((k) => !dopoUnaSorpresa(isola.righe[r + 1][k].tipo))) return "sorpresa senza un duello dopo";
+      if (!t.verso.some((k) => dopoUnaSorpresa(isola.righe[r + 1][k].tipo))) return "sorpresa senza un duello dopo";
     }
   }
   return null;
