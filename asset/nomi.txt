@@ -17,11 +17,11 @@ favillo = Cinerio
 favillo-control-1 = Cinerio
 favillo-control-2 = Cinerio
 tizzone = Varkhân
-cenerino = cenerino
+cenerino = Pyralis
 fornace = King Morris
 fiammardo = Cinerio
 tizzonante = Tizzonante
-ceneraccio = Ceneraccio
+ceneraccio = Pyralis
 
 
 # ── Germoglio ──
@@ -82,9 +82,9 @@ tizzone-utility-1 =
 tizzone-utility-2 =
 
 # ── cenerino (Brace) e le sue forme ──
-cenerino-aggro-1 =
+cenerino-aggro-1 = Pyralis
 cenerino-aggro-2 =
-cenerino-control-1 =
+cenerino-control-1 = Pyralis
 cenerino-control-2 =
 cenerino-utility-2 =
 
