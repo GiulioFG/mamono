@@ -117,7 +117,7 @@ lo ricordo; se ci sono tutte e due e dicono nomi diversi, vale quella con l'id v
 La riga di una forma risvegliata (`tizzone-risveglio =`) può restare vuota: finché lo è, la
 risvegliata si chiama come la sua bestia. Se vuoi darle un nome suo, scrivilo lì.
 
-Nomi scritti: **22** su 41 carte, **40** su 54 forme evolute e **4** su 6 forme risvegliate.
+Nomi scritti: **22** su 41 carte, **43** su 54 forme evolute e **5** su 6 forme risvegliate.
 
 Queste righe vanno bene così, anche se non sono più carte dell'avventura: sono creature della
 Spedizione, che prende il nome da qui. Lasciale come sono: `tizzonante`, `muschione`, `grevone`, `nembone`, `scogliera`, `foscuro`, `selvarbo`, `marosone`.
@@ -126,7 +126,7 @@ Queste righe sono di forme che non ci sono più (vedi «Le forme che restano e q
 spariscono»): il gioco non le usa e il nome scritto lì non va a nessuno. Puoi cancellarle, o
 lasciarle: non danno fastidio. `tizzone-aggro-2`, `tizzone-control-1`, `tizzone-control-2`, `tizzone-utility-1`, `tizzone-utility-2`, `cenerino-aggro-2`, `cenerino-control-2`, `cenerino-utility-2`, `muschietto-aggro-1`, `muschietto-aggro-2`, `muschietto-utility-1`, `muschietto-utility-2`, `ghiandino-aggro-2`, `ghiandino-control-2`, `ghiandino-utility-2`, `grevo-aggro-1`, `grevo-aggro-2`, `grevo-control-2`, `grevo-utility-1`, `grevo-utility-2`, `basaltino-aggro-2`, `basaltino-control-2`, `basaltino-utility-2`, `volticchio-aggro-2`, `volticchio-control-2`, `volticchio-utility-2`, `nembino-aggro-1`, `nembino-aggro-2`, `nembino-control-2`, `nembino-utility-1`, `nembino-utility-2`, `ondina-control-2`, `ondina-utility-2`, `corallina-aggro-1`, `corallina-aggro-2`, `corallina-control-2`, `corallina-utility-1`, `corallina-utility-2`, `fosco-aggro-2`, `fosco-control-1`, `fosco-control-2`, `fosco-utility-1`, `fosco-utility-2`, `nebbiolo-aggro-2`, `nebbiolo-control-2`, `nebbiolo-utility-2`.
 
-### Le righe da aggiungere: 2
+### Le righe da aggiungere: 1
 
 Queste righe in `nomi.txt` non ci sono ancora. Il gioco non scrive nel tuo file: copiale tu,
 dove vuoi (anche tutte in fondo), e scrivi il nome dopo l'uguale quando l'hai deciso. Sono a
@@ -135,9 +135,6 @@ gruppi, ogni creatura con le sue forme; quelle che hai già, anche vuote, qui no
 ```text
 # ── nembino (Tuono) e la sua forma risvegliata ──
 nembino-risveglio =
-
-# ── fosco (Ombra) e la sua forma risvegliata ──
-fosco-risveglio =
 ```
 
 ## La cromatica
@@ -180,11 +177,11 @@ ridisegnarci sopra.
 - Un'immagine gratuita non rende gratuito il **personaggio** che raffigura: niente creature,
   personaggi o loghi di altri giochi, anche se il disegno lo è.
 
-## A che punto sei: 72 su 252
+## A che punto sei: 78 su 252
 
 | Cartella | Sostituiti |
 |---|---|
-| Carte (`carte/`) | 72 / 182 |
+| Carte (`carte/`) | 78 / 182 |
 | Ritratti (`ritratti/`) | 0 / 23 |
 | Mappe delle regioni (`regioni/`) | 0 / 4 |
 | Interfaccia (`interfaccia/`) | 0 / 13 |
@@ -317,14 +314,14 @@ Ogni carta è un'immagine intera disegnata da te: illustrazione, nome, costo, PV
 | `carte/nembino-cromatico.png` | **Nembino** · nembino — cromatica | · provvisoria |
 | `carte/nembino-risveglio.png` | nembino risvegliata — Risveglio, da nembino | · provvisoria |
 | `carte/nembino-risveglio-cromatico.png` | nembino risvegliata — cromatica | · provvisoria |
-| `carte/ondina.png` | **ondina** · ondina — marea, base | · provvisoria |
-| `carte/ondina-cromatico.png` | **ondina** · ondina — cromatica | · provvisoria |
-| `carte/ondina-aggro-1.png` | ondalta — Aggro 1, da ondina | · provvisoria |
-| `carte/ondina-aggro-1-cromatico.png` | ondalta — cromatica | · provvisoria |
-| `carte/ondina-control-1.png` | ondina-control-1 — Control 1, da ondina | · provvisoria |
-| `carte/ondina-control-1-cromatico.png` | ondina-control-1 — cromatica | · provvisoria |
-| `carte/ondina-utility-1.png` | ondina-utility-1 — Utility 1, da ondina | · provvisoria |
-| `carte/ondina-utility-1-cromatico.png` | ondina-utility-1 — cromatica | · provvisoria |
+| `carte/Azyr.webp` | **Azyr** · ondina — marea, base | ✅ tua |
+| `carte/Azyr-cromatico.png` | **Azyr** · ondina — cromatica | · provvisoria |
+| `carte/Azyr-aggro-1.webp` | **Azyr** · ondalta — Aggro 1, da ondina | ✅ tua |
+| `carte/Azyr-aggro-1-cromatico.png` | **Azyr** · ondalta — cromatica | · provvisoria |
+| `carte/Azyr-control-1.webp` | **Azyr** · ondina-control-1 — Control 1, da ondina | ✅ tua |
+| `carte/Azyr-control-1-cromatico.png` | **Azyr** · ondina-control-1 — cromatica | · provvisoria |
+| `carte/Azyr-utility-1.webp` | **Azyr** · ondina-utility-1 — Utility 1, da ondina | ✅ tua |
+| `carte/Azyr-utility-1-cromatico.png` | **Azyr** · ondina-utility-1 — cromatica | · provvisoria |
 | `carte/Naukar.webp` | **Nàukar** · corallina — marea, base | ✅ tua |
 | `carte/Naukar-cromatico.png` | **Nàukar** · corallina — cromatica | · provvisoria |
 | `carte/Naukar-risveglio.webp` | **Nàukar** · corallina risvegliata — Risveglio, da corallina | ✅ tua |
@@ -343,10 +340,10 @@ Ogni carta è un'immagine intera disegnata da te: illustrazione, nome, costo, PV
 | `carte/Neris-utility-1-cromatico.png` | **Neris** · medusalta — cromatica | · provvisoria |
 | `carte/Neris-utility-2.webp` | **Neris** · medusella-utility-2 — Utility 2, da medusella | ✅ tua |
 | `carte/Neris-utility-2-cromatico.png` | **Neris** · medusella-utility-2 — cromatica | · provvisoria |
-| `carte/fosco.png` | **Fosco** · fosco — ombra, base | · provvisoria |
-| `carte/fosco-cromatico.png` | **Fosco** · fosco — cromatica | · provvisoria |
-| `carte/fosco-risveglio.png` | fosco risvegliata — Risveglio, da fosco | · provvisoria |
-| `carte/fosco-risveglio-cromatico.png` | fosco risvegliata — cromatica | · provvisoria |
+| `carte/Morvek.webp` | **Mòrvek** · fosco — ombra, base | ✅ tua |
+| `carte/Morvek-cromatico.png` | **Mòrvek** · fosco — cromatica | · provvisoria |
+| `carte/Morvek-risveglio.webp` | **Mòrvek** · fosco risvegliata — Risveglio, da fosco | ✅ tua |
+| `carte/Morvek-risveglio-cromatico.png` | **Mòrvek** · fosco risvegliata — cromatica | · provvisoria |
 | `carte/nebbiolo.png` | **Nebbiolo** · nebbiolo — ombra, base | · provvisoria |
 | `carte/nebbiolo-cromatico.png` | **Nebbiolo** · nebbiolo — cromatica | · provvisoria |
 | `carte/nebbiolo-aggro-1.png` | nebbiolo-aggro-1 — Aggro 1, da nebbiolo | · provvisoria |

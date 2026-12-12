@@ -23,7 +23,7 @@ il nome, il danno e l'effetto. Le carte disegnate prima, col mana dell'attacco, 
 Quando un numero cambia perché lo si tara, qui la carta prende il giorno e l'ora del cambio, e
 se una sua immagine è stata salvata prima finisce nell'elenco «Da ridisegnare» qui sotto.
 
-Carte con un'immagine: **32** su 41. Forme evolute con un'immagine: **36** su 54. Forme risvegliate con un'immagine: **4** su 6.
+Carte con un'immagine: **34** su 41. Forme evolute con un'immagine: **39** su 54. Forme risvegliate con un'immagine: **5** su 6.
 
 ## Da ridisegnare: 0
 
@@ -749,7 +749,7 @@ Debolezza: Pietra (×2) · Resistenza: Marea (−20)
 
 ## Marea
 
-### `ondina` — senza immagine
+### `ondina`
 
 Base · Marea · comune · costo **2** · PV **80** · ritirata 1
 
@@ -762,7 +762,7 @@ Debolezza: Tuono (×2) · Resistenza: nessuna
 <!-- valori ondina ac875c88 2026-12-08T13:29:57.416Z -->
 <sub>valori cambiati il 2026-12-08 alle 14:29</sub>
 
-#### `ondalta` — senza immagine
+#### `ondalta`
 
 Forma evoluta · Marea · **Aggro, fase 1** · PV **140** · ritirata 1
 
@@ -775,7 +775,7 @@ Debolezza: Tuono (×2) · Resistenza: nessuna
 <!-- valori ondalta 607827a9 2026-12-08T15:00:52.826Z -->
 <sub>valori cambiati il 2026-12-08 alle 16:00</sub>
 
-#### `ondina-control-1` — senza immagine
+#### `ondina-control-1`
 
 Forma evoluta · Marea · **Control, fase 1** · PV **190** · ritirata 1
 
@@ -788,7 +788,7 @@ Debolezza: Tuono (×2) · Resistenza: Ombra (−20)
 <!-- valori ondina-control-1 561df1f6 2026-12-08T13:29:57.416Z -->
 <sub>valori cambiati il 2026-12-08 alle 14:29</sub>
 
-#### `ondina-utility-1` — senza immagine
+#### `ondina-utility-1`
 
 Forma evoluta · Marea · **Utility, fase 1** · PV **160** · ritirata 1
 
@@ -922,7 +922,7 @@ Debolezza: Tuono (×2) · Resistenza: nessuna
 
 ## Ombra
 
-### `fosco` — senza immagine
+### `fosco`
 
 Base · Ombra · comune · costo **3** · PV **120** · ritirata 1
 
@@ -935,7 +935,7 @@ Debolezza: Marea (×2) · Resistenza: nessuna
 <!-- valori fosco 5e35238c 2026-12-08T15:00:52.826Z -->
 <sub>valori cambiati il 2026-12-08 alle 16:00</sub>
 
-#### `fosco-risveglio` — senza immagine
+#### `fosco-risveglio`
 
 Forma risvegliata · Ombra · **Risveglio, da fosco** · PV **190** · ritirata 1
 
