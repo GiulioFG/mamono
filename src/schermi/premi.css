@@ -325,10 +325,11 @@
    della barra delle isole. Il bianco sul rosso di prima stava sotto il 4,5:1. */
 .obi-voce--da-riscuotere .obi-stato {
   color: var(--mm-notte);
-  background: var(--mm-rosa);
+  background: linear-gradient(180deg, var(--mm-rosa-chiaro) 0 50%, var(--mm-rosa) 50% 100%);
   padding: 1px 6px;
   border-radius: 0;
-  animation: obi-pulsa 1.2s ease-in-out infinite;
+  box-shadow: 0 0 0 2px var(--mm-nero);
+  animation: obi-pulsa 1.2s steps(4, end) infinite;
 }
 @keyframes obi-pulsa {
   50% {
@@ -355,22 +356,29 @@
   font-size: 0.8rem;
 }
 /* La barra in corso è rosa come quella dell'album; il verde resta per «fatto». */
+/* La barra a pixel: incassata (filo scuro, ombra in alto), e la parte piena a tacche di 6 px con
+   la luce sopra. Le tacche sono solo disegno: la larghezza dice il conto esatto. */
 .obi-barra {
   flex: 1;
-  height: 12px;
-  border: 2px solid var(--mm-filo);
+  height: 14px;
+  border: 2px solid var(--mm-nero);
   border-radius: 0;
-  background: var(--mm-notte);
+  background: linear-gradient(180deg, var(--mm-nero) 0 2px, var(--mm-notte) 2px 100%);
+  box-shadow: 0 0 0 2px var(--mm-filo-ombra);
   overflow: hidden;
 }
 .obi-barra span {
   display: block;
   height: 100%;
-  background: linear-gradient(90deg, var(--mm-rosa), var(--mm-rosa-chiaro));
+  background:
+    repeating-linear-gradient(90deg, transparent 0 6px, rgba(10, 6, 30, 0.5) 6px 8px),
+    linear-gradient(180deg, var(--mm-rosa-chiaro) 0 4px, var(--mm-rosa) 4px 100%);
 }
 .obi-voce--da-riscuotere .obi-barra span,
 .obi-voce--riscosso .obi-barra span {
-  background: linear-gradient(90deg, var(--verde), var(--mm-verde));
+  background:
+    repeating-linear-gradient(90deg, transparent 0 6px, rgba(10, 6, 30, 0.5) 6px 8px),
+    linear-gradient(180deg, #b6f5bd 0 4px, var(--mm-verde) 4px 100%);
 }
 .obi-conto {
   font-variant-numeric: tabular-nums;

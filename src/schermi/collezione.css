@@ -1632,17 +1632,21 @@
 .album-progresso .album-aspetti {
   color: var(--mm-chiaro);
 }
+/* La stessa barra a pixel degli obiettivi (`.obi-barra` in premi.css), più alta. */
 .album-barra {
-  height: 16px;
-  border: 3px solid var(--mm-filo);
+  height: 18px;
+  border: 2px solid var(--mm-nero);
   border-radius: 0;
-  background: var(--mm-alto);
+  background: linear-gradient(180deg, var(--mm-nero) 0 2px, var(--mm-notte) 2px 100%);
+  box-shadow: 0 0 0 2px var(--mm-filo-ombra);
   overflow: hidden;
 }
 .album-barra span {
   display: block;
   height: 100%;
-  background: repeating-linear-gradient(90deg, transparent 0 10px, rgba(255, 255, 255, 0.22) 10px 12px), linear-gradient(90deg, var(--mm-rosa), var(--mm-rosa-chiaro));
+  background:
+    repeating-linear-gradient(90deg, transparent 0 10px, rgba(10, 6, 30, 0.5) 10px 12px),
+    linear-gradient(180deg, var(--mm-rosa-chiaro) 0 5px, var(--mm-rosa) 5px 100%);
 }
 .album-serie h2 {
   margin: 24px 0 2px;
