@@ -117,7 +117,7 @@ lo ricordo; se ci sono tutte e due e dicono nomi diversi, vale quella con l'id v
 La riga di una forma risvegliata (`tizzone-risveglio =`) può restare vuota: finché lo è, la
 risvegliata si chiama come la sua bestia. Se vuoi darle un nome suo, scrivilo lì.
 
-Nomi scritti: **22** su 41 carte, **45** su 54 forme evolute e **5** su 6 forme risvegliate.
+Nomi scritti: **22** su 41 carte, **47** su 54 forme evolute e **5** su 6 forme risvegliate.
 
 Queste righe vanno bene così, anche se non sono più carte dell'avventura: sono creature della
 Spedizione, che prende il nome da qui. Lasciale come sono: `tizzonante`, `muschione`, `grevone`, `nembone`, `scogliera`, `foscuro`, `selvarbo`, `marosone`.
@@ -177,11 +177,11 @@ ridisegnarci sopra.
 - Un'immagine gratuita non rende gratuito il **personaggio** che raffigura: niente creature,
   personaggi o loghi di altri giochi, anche se il disegno lo è.
 
-## A che punto sei: 83 su 252
+## A che punto sei: 86 su 252
 
 | Cartella | Sostituiti |
 |---|---|
-| Carte (`carte/`) | 83 / 182 |
+| Carte (`carte/`) | 86 / 182 |
 | Ritratti (`ritratti/`) | 0 / 23 |
 | Mappe delle regioni (`regioni/`) | 0 / 4 |
 | Interfaccia (`interfaccia/`) | 0 / 13 |
@@ -254,14 +254,14 @@ Ogni carta è un'immagine intera disegnata da te: illustrazione, nome, costo, PV
 | `carte/Viren-utility-1-cromatico.png` | **Viren** · frondosa — cromatica | · provvisoria |
 | `carte/Viren-utility-2.webp` | **Viren** · felcina-utility-2 — Utility 2, da felcina | ✅ tua |
 | `carte/Viren-utility-2-cromatico.png` | **Viren** · felcina-utility-2 — cromatica | · provvisoria |
-| `carte/ghiandino.png` | **Ghiandino** · ghiandino — germoglio, base | · provvisoria |
-| `carte/ghiandino-cromatico.png` | **Ghiandino** · ghiandino — cromatica | · provvisoria |
-| `carte/ghiandino-aggro-1.png` | ghiandino-aggro-1 — Aggro 1, da ghiandino | · provvisoria |
-| `carte/ghiandino-aggro-1-cromatico.png` | ghiandino-aggro-1 — cromatica | · provvisoria |
-| `carte/Ghiandino-control-1.png` | **Quercione** · quercione — Control 1, da ghiandino | · provvisoria |
-| `carte/Ghiandino-control-1-cromatico.png` | **Quercione** · quercione — cromatica | · provvisoria |
-| `carte/ghiandino-utility-1.png` | ghiandino-utility-1 — Utility 1, da ghiandino | · provvisoria |
-| `carte/ghiandino-utility-1-cromatico.png` | ghiandino-utility-1 — cromatica | · provvisoria |
+| `carte/Felvar.png` | **Felvar** · ghiandino — germoglio, base | · provvisoria |
+| `carte/Felvar-cromatico.png` | **Felvar** · ghiandino — cromatica | · provvisoria |
+| `carte/Felvar-aggro-1.webp` | **Felvar** · ghiandino-aggro-1 — Aggro 1, da ghiandino | ✅ tua |
+| `carte/Felvar-aggro-1-cromatico.png` | **Felvar** · ghiandino-aggro-1 — cromatica | · provvisoria |
+| `carte/Felvar-control-1.webp` | **Felvar** · quercione — Control 1, da ghiandino | ✅ tua |
+| `carte/Felvar-control-1-cromatico.png` | **Felvar** · quercione — cromatica | · provvisoria |
+| `carte/Felvar-utility-1.webp` | **Felvar** · ghiandino-utility-1 — Utility 1, da ghiandino | ✅ tua |
+| `carte/Felvar-utility-1-cromatico.png` | **Felvar** · ghiandino-utility-1 — cromatica | · provvisoria |
 | `carte/Kragor.webp` | **Kragor** · grevo — pietra, base | ✅ tua |
 | `carte/Kragor-cromatico.png` | **Kragor** · grevo — cromatica | · provvisoria |
 | `carte/Kragor-risveglio.webp` | **Kragor** · grevo risvegliata — Risveglio, da grevo | ✅ tua |
