@@ -13,21 +13,46 @@ import type { AiutoPotenziato } from "../duello/regole.ts";
  * alzavano insieme miniboss e boss, e i boss uscivano dalla loro banda prima che i miniboss
  * arrivassero al centro; gli altri numeri agiscono dopo il primo duello della run, che è dove la
  * soglia dei duelli normali si perde (brief §16, passo B).
- * Restano fuori le regole fisse del brief, che non si tarano: tre isole, tre tappe per isola, 8–10
- * duelli per run, una stella al più per KO.
+ * Restano fuori le regole fisse del brief, che non si tarano: tre isole, una stella al più per KO.
+ * Dal 12/12/2026 (il giro «quasi finale») la mappa è cambiata per scelta dell'utente: tre scelte a
+ * ogni passo e uno step in più per run, quindi 10–13 duelli invece di 8–10 (sotto).
  */
 
 // ── La mappa ───────────────────────────────────────────────────────────────────────────────────
 
 /** Tre isole, ognuna col suo boss: il brief (§8.1). Non si tara. */
 export const ISOLE = 3;
-/** Le tappe di un percorso dentro un'isola, prima del boss: il brief (§8.1). Non si tara. */
+/**
+ * Le tappe di una riga: a ogni passo si sceglie fra tre, e da ogni tappa si raggiungono tutte e
+ * tre quelle della riga dopo (richiesta dell'utente del 12/12/2026: «3 scelte ogni volta invece di
+ * 2»). Prima una riga ne aveva 2 o 3 e da una tappa se ne raggiungevano una o due.
+ */
+export const TAPPE_PER_RIGA = 3;
+/**
+ * Le righe di un'isola prima del boss, di base: il brief (§8.1). È anche il minimo di un'isola
+ * salvata, e quelle della Scalata del giorno. Quante ne ha davvero un'isola lo dice l'isola
+ * (`righe.length`): dal 12/12/2026 non sono più tutte uguali (`RIGHE_DELLE_ISOLE`).
+ */
 export const RIGHE_PER_ISOLA = 3;
 /**
- * I duelli di una run, boss compresi, su qualunque percorso: il brief (§8.1), circa tre quarti
- * d'ora a 4–5 minuti per duello. La mappa si genera finché ogni percorso sta qui dentro.
+ * Le righe di ogni isola di una run nuova, in ordine: la terza ne ha una in più, una seconda riga
+ * di duelli normali. È lo «step in più per ogni run» chiesto dall'utente il 12/12/2026: uno per
+ * run, non uno per isola. Sta sulla terza perché lì un duello normale si vince il 92–94% delle
+ * volte, più che sulla prima (le misure del brief, §16–17), quindi un duello in più pesa meno
+ * sulle run vinte; e perché l'ultima salita più lunga è quella che ci si aspetta. La Scalata del
+ * giorno prende la prima voce: resta un'isola da tre righe.
  */
-export const DUELLI_PER_RUN = { minimo: 8, massimo: 10 } as const;
+export const RIGHE_DELLE_ISOLE: readonly number[] = [3, 3, 4];
+/**
+ * I duelli di una run, boss compresi, su qualunque percorso. Vengono da come è fatta la mappa
+ * (`mappa.ts`): ogni isola ha il boss, il miniboss, la riga dei duelli e una riga di sosta dove il
+ * duello è una delle tre scelte, cioè 3 o 4 duelli; la terza ha in più la sua seconda riga di
+ * duelli. Quindi 10 senza mai scegliere il duello alla sosta, 13 scegliendolo sempre: fino
+ * all'11/12 erano 8–10 (il brief, §8.1), e i 9 di quasi ogni percorso sono diventati 10 con lo
+ * step in più. I duelli oltre il decimo li sceglie chi gioca, per le perle e il premio. Il limite
+ * c'è per dirlo e perché `generaMappa` lo controlli.
+ */
+export const DUELLI_PER_RUN = { minimo: 10, massimo: 13 } as const;
 
 // ── Il mazzo modesto ───────────────────────────────────────────────────────────────────────────
 

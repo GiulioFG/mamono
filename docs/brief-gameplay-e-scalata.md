@@ -351,14 +351,17 @@ lucchetto e una frase che dice come aprirla.
 - **Il mazzo resta di 20**, perché è l'orologio del duello. Un mazzo da 12 che cresce, come in
   altri giochi a run, perderebbe a mazzo vuoto al 4°–5° turno. Ogni carta nuova **prende il
   posto** di una che scegli tu: la run è il tuo mazzo che migliora pezzo per pezzo.
-- **Tre isole.** Ogni isola è una mappa a bivi con tre tappe, poi il boss. Le tappe possono essere:
+- **Tre isole.** Ogni isola è una mappa a bivi con tre tappe, poi il boss (dal 12/12/2026 tre
+  tappe per riga, tutte raggiungibili, e una riga in più sulla terza isola: §19). Le tappe possono
+  essere:
   - un duello;
   - un duello duro, col **miniboss** e un premio migliore;
   - il mercante;
   - una sorpresa: una scelta a carte scoperte, con un prezzo dichiarato (per esempio, un ninnolo
     in più, ma il duello dopo è col miniboss). Mai un tiro a caso: niente monete, anche qui.
 
-  Una run fa 8–10 duelli e dura circa tre quarti d'ora. Si interrompe e si riprende quando vuoi:
+  Una run fa 8–10 duelli (10–13 dal 12/12/2026, §19) e dura circa tre quarti d'ora. Si
+  interrompe e si riprende quando vuoi:
   il duello in corso si salva con la run dopo ogni azione, e riaprendo sei nello stesso punto,
   non all'inizio. Un duello non si rigioca da capo; un pareggio sì, con un seme nuovo.
 - **Boss e miniboss si rimescolano a ogni run**, senza ripetersi nella stessa run:
@@ -5235,3 +5238,95 @@ Due letture in più, con lo script di prova (gli altri otto misurati con lo stes
   fra maestri e campioni non è di 3 punti fermi: le letture oscillano di più (Nico al 22% su una
   e al 36% sull'altra), e chi gioca non sentirebbe la differenza. Ardesio resta com'è. Con questo
   le fasi 6 e 7 sono chiuse; il prossimo lavoro è la grafica.
+
+## 19. La Scalata a tre scelte (12/12/2026)
+
+*Dal «giro quasi finale» del 12/12/2026: «3 scelte ogni volta invece di 2, con uno step in più da
+affrontare, quindi ogni run è più lunga di uno step». Cambia la mappa del §8.1 (là «una mappa a
+bivi con tre tappe» e «8–10 duelli») e chi si incontra a ogni tappa. I numeri di bilanciamento (PV,
+perle, prezzi, livelli) non sono toccati. Dove il disegno lasciava una scelta l'ho fatta io: le
+trovi in «Le scelte fatte al posto tuo».*
+
+### Cosa c'è
+
+- **Tre tappe per riga, tutte raggiungibili.** Ogni riga di ogni isola ha tre tappe
+  (`TAPPE_PER_RIGA`) e da ognuna si va a tutte e tre quelle della riga dopo: a ogni passo si
+  sceglie fra tre. I bivi non ci sono più, e nemmeno la tappa «fuori posto» (`FUORI_POSTO`). Il boss
+  resta una tappa sola in cima.
+- **Uno step in più per run, non per isola.** Le righe le dice l'isola: `RIGHE_DELLE_ISOLE` è
+  `[3, 3, 4]`, cioè la riga in più sta sulla terza. Lì un duello normale si vince 92–94 volte su
+  cento, più che sulla prima, e la salita più lunga è l'ultima. Una run fa 10–13 duelli
+  (`DUELLI_PER_RUN`), boss compresi; prima 8–10. La Scalata del giorno resta un'isola da tre righe,
+  3–4 duelli.
+- **Cosa c'è in una riga.** I ruoli delle righe si mescolano come prima (la prima isola comincia
+  coi duelli):
+  - riga di duelli: tre duelli normali;
+  - riga del miniboss: tre tappe del miniboss, quindi il miniboss resta su ogni strada, una volta;
+  - riga di sosta: il mercante, una sorpresa e un duello, mescolati. La sorpresa c'è solo se la
+    riga dopo è di duelli normali (alla Quota 10 anche del miniboss); se no al suo posto c'è un
+    secondo duello;
+  - la quarta riga della terza isola: una seconda riga di duelli normali.
+
+  Alla Quota 10 la prima riga di duelli di ogni isola diventa del miniboss, come prima; sulla terza
+  isola la seconda riga di duelli resta.
+- **Uno sfidante diverso per tappa.** La scelta è vera: le tre tappe di una riga di duelli portano
+  a tre membri diversi, quelle della riga del miniboss a tre maestri diversi, e sulla mappa c'è
+  scritto il nome. Si offrono i prossimi della fila (`offerto`); chi scegli passa fra gli
+  incontrati, gli altri due tornano in fondo (`incontra`). I maestri non si ripetono finché ce n'è
+  uno mai incontrato; oltre il sesto vale la «variante» di prima. Nelle run nuove la prima isola
+  offre i tre `MAESTRI_DELLA_PRIMA_ISOLA`, tutti e tre. Col patto la tappa di duello mostra il
+  maestro a cui porta («col patto: …»). `sfidanteDellaTappa(r, isola, riga, k)` dice chi aspetta a
+  una tappa della riga dove puoi andare.
+- **I salvataggi.** `VERSIONE_RUN` non cambia. Una run salvata prima (righe da 2 o 3 tappe, a bivi,
+  tre righe ovunque, la fila dei maestri di allora) resta valida e si finisce: le mosse leggono
+  righe e collegamenti dall'isola. Un test la gioca fino in fondo per tre strade.
+- **Lo schermo.** La mappa ha tre colonne. In un'isola nuova si disegnano solo le linee che
+  servono: da dove sei alle tre tappe aperte, e la strada fatta. Un'isola di prima si disegna
+  com'era, con tutti i bivi.
+
+### Le scelte fatte al posto tuo
+
+- **La run ricorda la strada fatta nell'isola** (`Run.percorso`, facoltativo): serve allo schermo
+  per disegnarla. Una run di prima non ce l'ha e non se la inventa; dall'isola dopo la ricorda.
+- **«Il posto fra le offerte».** Conta fra le tappe dello stesso ruolo della riga: nella riga di
+  sosta i due duelli sono il primo e il secondo membro della fila.
+- **I membri seguono la regola dei maestri.** Tre diversi per riga; un doppione uscirebbe solo
+  con meno di tre in fila, e in una run non succede.
+- **Anche le run di prima offrono sfidanti diversi**: in una riga da due tappe, due. Con una
+  tappa sola la fila si comporta come prima.
+- **`generaMappa` non riprova più.** Un'isola è giusta per come è costruita; i controlli di prima
+  restano come rete e lanciano se un giorno le regole non tornano.
+- **Le righe accettate in un salvataggio** sono da 3 a 4 per isola.
+- **Le sorprese.** Con la regola di sopra non escono mai sulla prima isola (come prima), su una
+  seconda isola su tre e su una terza su due; prima su una su cinque. Il mercante c'è in ogni
+  isola; prima mancava nel 5–6% delle isole 2–3.
+
+### Le misure
+
+Giocatore semplice, Quota 0, 1200 run (240 per gruppo, gruppi 0–4), livello 3 dei boss del gioco:
+`node scripts/misure-scalata.ts semplice 240`, prima su main (715dadd) e dopo.
+
+| | prima | dopo | il §9 vuole |
+|---|---|---|---|
+| run vinte | 115 (9,6%) | 116 (9,7%) | circa una su dieci |
+| duelli normali, isola 1 | 80,0% (1009/1261) | 78,6% (1194/1520) | si riporta |
+| duelli normali, isole 2–3 | 93,8% (483/515) | 93,5% (779/833) | almeno il 90% |
+| miniboss | 72,5% (1218/1681) | 74,5% (1176/1578) | 70–85% |
+| boss | 71,6% (851/1189) | 73,8% (852/1154) | 55–75% |
+| isole passate, su chi ci arriva | 41,9 / 46,3 / 49,4% | 41,3 / 48,4 / 48,3% | la prima 38–45% |
+| duelli giocati | 4646 | 5086 | |
+| Maestria del compagno | 9,8 punti a run | 10,9 punti a run | |
+
+- **Le soglie tengono tutte**, e le run vinte non si muovono. Nessun numero ritoccato.
+- **I boss al 73,8%** stanno a un punto dal tetto del 75%, con un margine di 2,6: è dentro, ma è
+  la soglia più vicina. Se una lettura su altri semi lo porta fuori, la leva è `PV_PER_ISOLA.boss`
+  sulla seconda isola (da 10 a 20 PV a creatura), dove il boss cade il 76,9% delle volte.
+- **La Maestria sale un po' più in fretta**: 10,9 punti a run invece di 9,8, perché i duelli sono
+  di più. Con lo stesso compagno la cromatica arriva alla 28ª run invece che alla 31ª.
+- **Sulla prima isola si fanno più duelli normali** (1520 invece di 1261): nella riga di sosta, senza
+  perle, il giocatore semplice entra nella prima tappa, che due volte su tre è un duello. Ci finiscono
+  326 run invece di 252, e meno ne finiscono su miniboss e boss della prima isola (199 e 179 invece
+  di 238 e 207).
+- **L'impronta della Quota 0** (`test/scalata-quote.test.ts`) è rifatta di proposito: le quattro
+  run sono run nuove dal primo duello, e adesso le perdono tutte e quattro (19 duelli). L'hash
+  passa da `108bec69…` a `e961cc13…`.

@@ -316,6 +316,12 @@
 .sc-vie line.sc-via--passata {
   stroke: rgba(244, 236, 214, 0.18);
 }
+/* La strada fatta nell'isola, tappa per tappa: verde come «sei qui», e intera. */
+.sc-vie line.sc-via--fatta {
+  stroke: var(--verde);
+  stroke-opacity: 0.7;
+  stroke-dasharray: none;
+}
 /* Le strade che si possono prendere adesso: rosa, come le tappe illuminate. */
 .sc-vie line.sc-via--aperta {
   stroke: var(--mm-rosa);
@@ -392,6 +398,11 @@
 }
 .sc-tappa--passata .sc-tappa-icona {
   opacity: 0.45;
+}
+/* Le tappe per cui sei passato restano accese, col bordo verde: la strada si rilegge. */
+.sc-tappa--fatta .sc-tappa-icona {
+  opacity: 0.85;
+  border-color: var(--verde);
 }
 /* Le tappe che si possono prendere: bordo e alone rosa, la cosa da guardare. */
 .sc-tappa--aperta .sc-tappa-icona {

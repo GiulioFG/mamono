@@ -5,7 +5,7 @@ import { ID_AIUTI, ID_CARTE, carta, eBase } from "../src/carte/carte.ts";
 import { forma, formeDellaLinea, ID_FORME, ID_RISVEGLIATE } from "../src/carte/forme.ts";
 import { AIUTI_INIZIALI, BASI_MINIME, CARTE_PER_MAZZO, problemiMazzo } from "../src/carte/mazzi.ts";
 import type { StatoDuello } from "../src/duello/regole.ts";
-import { duelliDellIsola, eDuello, generaMappa, minibossDellIsola, problemaIsola, type Isola, type TipoTappa } from "../src/scalata/mappa.ts";
+import { duelliDellIsola, eDuello, generaMappa, minibossDellIsola, problemaIsola, tutteRaggiungibili, type Isola, type TipoTappa } from "../src/scalata/mappa.ts";
 import { basiDellAlbum, mazzoDelCompagno, problemaSostituzione } from "../src/scalata/mazzo.ts";
 import { potenziabile } from "../src/scalata/modifiche.ts";
 import { NINNOLI, ninnolo } from "../src/scalata/ninnoli.ts";
@@ -20,8 +20,11 @@ import {
   PREZZI_MERCANTE,
   PV_PER_ISOLA,
   DANNO_PER_STELLA,
+  DUELLI_DEL_GIORNO,
+  RIGHE_DELLE_ISOLE,
   RIGHE_PER_ISOLA,
   RINFORZO_PER_ISOLA,
+  TAPPE_PER_RIGA,
 } from "../src/scalata/numeri.ts";
 import {
   aggiornaDuello,
@@ -36,15 +39,16 @@ import {
   scegliBaseCercata,
   scegliOfferta,
   scegliTappa,
+  sfidanteDellaTappa,
   tipoDellaTappa,
   type Fase,
   type Run,
   type Sorpresa,
 } from "../src/scalata/run.ts";
 import { abbandonaScalata, bustaDellaVittoria, iniziaScalata, riscuotiScalata, salvaScalata, scalataAperta } from "../src/scalata/scalata.ts";
-import { BOSS, MEMBRI, mazzoDiverso, pvDellIsolaValidi, rinforza, sfidante } from "../src/scalata/sfidanti.ts";
+import { BOSS, incontra, MEMBRI, mazzoDiverso, offerto, pvDellIsolaValidi, rinforza, sfidante } from "../src/scalata/sfidanti.ts";
 import { TIPI } from "../src/motore/tipi.ts";
-import { ALBUM_INIZIALE, esitoImposto, giocaDuello } from "./scalata-aiuto.ts";
+import { ALBUM_INIZIALE, esitoImposto, giocaDuello, passo } from "./scalata-aiuto.ts";
 import { BRAVO, giocaRun, SEMPLICE } from "./scalata-giocatori.ts";
 
 /**
@@ -92,7 +96,7 @@ function finoA(r0: Run, voluto: TipoTappa | "boss" | "fine", o: { strada?: TipoT
         const p = prossimeTappe(r);
         const k =
           p.tappe.find((x) => tipo(r, x) === verso) ??
-          p.tappe.find((x) => p.riga < RIGHE_PER_ISOLA && portaA(r.isole[p.isola], p.riga, x, verso)) ??
+          p.tappe.find((x) => p.riga < r.isole[p.isola].righe.length && portaA(r.isole[p.isola], p.riga, x, verso)) ??
           p.tappe[0];
         const scelta = tipo(r, k);
         if (scelta === voluto && o.prima) return r;
@@ -225,33 +229,116 @@ describe("le regole del mazzo della run", () => {
 });
 
 describe("la mappa", () => {
-  it("ogni percorso di ogni run fa fra 8 e 10 duelli, boss compresi, su 400 semi", () => {
-    const totali = new Set<number>();
+  /** Che riga è, dai tipi delle sue tappe: tutta duelli, tutta miniboss, o la sosta. */
+  const ruoloDellaRiga = (riga: Isola["righe"][number]): "duelli" | "miniboss" | "sosta" | "altro" => {
+    const tipi = riga.map((t) => t.tipo).sort();
+    if (tipi.every((t) => t === "duello")) return "duelli";
+    if (tipi.every((t) => t === "miniboss")) return "miniboss";
+    const sosta = tipi.join() === "duello,duello,mercante" || tipi.join() === "duello,mercante,sorpresa";
+    return sosta ? "sosta" : "altro";
+  };
+
+  it("tre scelte a ogni passo: ogni riga ha tre tappe, e da ogni tappa si va a tutte e tre quelle dopo (12/12/2026)", () => {
+    expect(TAPPE_PER_RIGA).toBe(3);
     for (let seme = 1; seme <= 400; seme++) {
       const isole = generaMappa({ seme: seme * 7919 });
       expect(isole).toHaveLength(ISOLE);
+      for (const isola of isole) {
+        expect(tutteRaggiungibili(isola)).toBe(true);
+        isola.righe.forEach((riga, r) => {
+          expect(riga).toHaveLength(TAPPE_PER_RIGA);
+          for (const t of riga) expect(t.verso).toEqual(r + 1 < isola.righe.length ? [0, 1, 2] : []);
+        });
+      }
+    }
+    // E la run lo vede: all'inizio, dopo ogni tappa e dopo ogni boss le tappe davanti sono tre;
+    // solo il boss è una tappa sola.
+    for (const seme of [1, 2, 3]) {
+      let r = run(seme);
+      for (let passi = 0; passi < 200 && r.fase.f !== "fine"; passi++) {
+        if (r.fase.f === "mappa") {
+          const p = prossimeTappe(r);
+          expect(p.tappe, `seme ${seme}`).toEqual(p.riga === r.isole[p.isola].righe.length ? [0] : [0, 1, 2]);
+          r = scegliTappa(r, p.tappe[passi % p.tappe.length]);
+        } else r = r.fase.f === "duello" ? esitoImposto(r, 0) : passo(r);
+      }
+      expect(fase(r, "fine").vinta).toBe(true);
+    }
+    // Una mappa di prima, a bivi, non è «tutta raggiungibile»: lo schermo ne disegna i collegamenti.
+    const diPrima = structuredClone(generaMappa({ seme: 5 })[0]);
+    diPrima.righe[0][0].verso = [0];
+    expect(tutteRaggiungibili(diPrima)).toBe(false);
+  });
+
+  it("uno step in più per run: tre righe nelle prime due isole, quattro nella terza; la Scalata del giorno resta a tre", () => {
+    expect(RIGHE_DELLE_ISOLE).toEqual([3, 3, 4]);
+    expect(RIGHE_DELLE_ISOLE).toHaveLength(ISOLE);
+    // Uno step in più di prima, quando le righe erano tre per isola: uno per run, non uno per isola.
+    expect(RIGHE_DELLE_ISOLE.reduce((t, n) => t + n, 0)).toBe(ISOLE * RIGHE_PER_ISOLA + 1);
+    for (let seme = 1; seme <= 100; seme++) {
+      expect(generaMappa({ seme }).map((i) => i.righe.length)).toEqual([...RIGHE_DELLE_ISOLE]);
+      expect(generaMappa({ seme }, { minibossPerIsola: 2 }).map((i) => i.righe.length)).toEqual([...RIGHE_DELLE_ISOLE]);
+      const giorno = generaMappa({ seme }, { isole: 1, duelli: DUELLI_DEL_GIORNO });
+      expect(giorno.map((i) => i.righe.length)).toEqual([RIGHE_PER_ISOLA]);
+    }
+  });
+
+  it("cosa c'è nelle righe: i duelli, il miniboss, e la sosta col mercante, una sorpresa (o un duello) e un duello", () => {
+    const ordini = new Set<string>();
+    let sorprese = 0;
+    for (let seme = 1; seme <= 400; seme++) {
+      const isole = generaMappa({ seme: seme * 7919 });
+      isole.forEach((isola, i) => {
+        const ruoli = isola.righe.map(ruoloDellaRiga);
+        ordini.add(`${i}:${ruoli.join()}`);
+        expect(problemaIsola(isola)).toBeNull();
+        expect(ruoli).not.toContain("altro");
+        expect(ruoli.filter((x) => x === "miniboss"), `seme ${seme}`).toHaveLength(1);
+        expect(ruoli.filter((x) => x === "sosta")).toHaveLength(1);
+        // La riga in più della terza isola è una seconda riga di duelli normali.
+        expect(ruoli.filter((x) => x === "duelli")).toHaveLength(isola.righe.length - 2);
+        // La sorpresa c'è quando la riga dopo la sosta è di duelli normali, e solo allora: se no,
+        // al suo posto un secondo duello.
+        const s = ruoli.indexOf("sosta");
+        const conSorpresa = isola.righe[s].some((t) => t.tipo === "sorpresa");
+        expect(conSorpresa, `seme ${seme}, isola ${i + 1}`).toBe(ruoli[s + 1] === "duelli");
+        if (conSorpresa) sorprese++;
+      });
+      // La prima riga della prima isola è di soli duelli normali: la run comincia con un duello.
+      expect(isole[0].righe[0].every((t) => t.tipo === "duello")).toBe(true);
+    }
+    // Le righe cambiano posto da una run all'altra, e le sorprese si incontrano.
+    expect(ordini.size).toBeGreaterThan(10);
+    expect(sorprese).toBeGreaterThan(100);
+    // Alla Quota 10 la prima riga dei duelli di ogni isola è del miniboss; la quarta riga della
+    // terza isola resta di duelli normali, perché i maestri sono sei e sei sono già le loro righe.
+    for (let seme = 1; seme <= 100; seme++) {
+      const ruoli = generaMappa({ seme }, { minibossPerIsola: 2 }).map((isola) => isola.righe.map(ruoloDellaRiga));
+      expect(ruoli.map((x) => x.filter((y) => y === "miniboss").length)).toEqual([2, 2, 2]);
+      expect(ruoli.map((x) => x.filter((y) => y === "duelli").length)).toEqual([0, 0, 1]);
+      expect(ruoli[2].indexOf("miniboss")).toBeLessThan(ruoli[2].indexOf("duelli"));
+    }
+  });
+
+  it("ogni percorso di ogni run fa fra 10 e 13 duelli, boss compresi, su 400 semi", () => {
+    expect(DUELLI_PER_RUN).toEqual({ minimo: 10, massimo: 13 });
+    for (let seme = 1; seme <= 400; seme++) {
+      const isole = generaMappa({ seme: seme * 7919 });
       let minimo = ISOLE;
       let massimo = ISOLE;
       for (const isola of isole) {
-        expect(isola.righe).toHaveLength(RIGHE_PER_ISOLA);
-        expect(problemaIsola(isola)).toBeNull();
         // I conti di duelliDellIsola sono quelli dei percorsi veri.
         const duelli = percorsi(isola).map((p) => p.filter(eDuello).length);
         expect(Math.min(...duelli)).toBe(duelliDellIsola(isola).minimo);
         expect(Math.max(...duelli)).toBe(duelliDellIsola(isola).massimo);
         minimo += Math.min(...duelli);
         massimo += Math.max(...duelli);
-        // Ogni tappa dopo la prima riga si raggiunge.
-        for (let r = 1; r < RIGHE_PER_ISOLA; r++) isola.righe[r].forEach((_, k) => expect(isola.righe[r - 1].some((t) => t.verso.includes(k))).toBe(true));
       }
-      expect(minimo).toBeGreaterThanOrEqual(DUELLI_PER_RUN.minimo);
-      expect(massimo).toBeLessThanOrEqual(DUELLI_PER_RUN.massimo);
-      totali.add(minimo).add(massimo);
-      // La prima riga della prima isola è di soli duelli normali: la run comincia con un duello.
-      expect(isole[0].righe[0].every((t) => t.tipo === "duello")).toBe(true);
+      // Non «dentro i limiti» ma proprio i limiti: 10 senza i duelli delle soste, 13 con tutti e tre.
+      expect([minimo, massimo]).toEqual([DUELLI_PER_RUN.minimo, DUELLI_PER_RUN.massimo]);
     }
-    // Le run non fanno tutte lo stesso numero di duelli.
-    expect(totali.size).toBeGreaterThan(1);
+    // Una mappa che non sta nei limiti chiesti non esce: lancia, invece di dare una run sbagliata.
+    expect(() => generaMappa({ seme: 1 }, { duelli: { minimo: 8, massimo: 10 } })).toThrow(/duelli/);
   });
 
   it("il miniboss è obbligatorio: ogni percorso di ogni isola ne incontra esattamente uno (D1)", () => {
@@ -268,12 +355,48 @@ describe("la mappa", () => {
     expect(problemaIsola(isola)).toMatch(/miniboss/);
   });
 
-  it("si va solo avanti, lungo i collegamenti, e dopo la terza riga c'è il boss", () => {
+  it("si va solo avanti, e dopo l'ultima riga dell'isola c'è il boss: la terza nelle prime due, la quarta nell'ultima", () => {
     expect(() => scegliTappa(run(2), 9)).toThrow();
-    const r = finoA(run(2), "boss");
+    let r = finoA(run(2), "boss");
     expect(r.dove).toMatchObject({ isola: 0, riga: RIGHE_PER_ISOLA });
     expect(fase(r, "duello").sfidante.ruolo).toBe("boss");
     expect(() => scegliTappa(r, 0)).toThrow();
+    // Nella terza isola la riga del boss è la quinta (indice 4): prima ci sono quattro tappe.
+    for (let isola = 1; isola < ISOLE; isola++) r = finoA(esitoImposto(r, 0), "boss");
+    expect(r.dove).toMatchObject({ isola: ISOLE - 1, riga: RIGHE_DELLE_ISOLE[ISOLE - 1] });
+    expect(r.percorso).toHaveLength(RIGHE_DELLE_ISOLE[ISOLE - 1] + 1);
+    expect(fase(esitoImposto(r, 0), "fine").vinta).toBe(true);
+  });
+
+  it("la strada fatta nell'isola: una tappa per riga, e ricomincia a ogni isola", () => {
+    let r = run(8);
+    expect(r.percorso).toBeUndefined();
+    const scelte: number[] = [];
+    for (let passi = 0; passi < 60; passi++) {
+      if (r.fase.f === "mappa") {
+        const p = prossimeTappe(r);
+        if (p.isola > 0) break;
+        const k = p.tappe[(passi + 1) % p.tappe.length];
+        scelte.push(k);
+        r = scegliTappa(r, k);
+        expect(r.percorso).toEqual(scelte);
+        expect(runValida(r)).toBe(true);
+      } else r = r.fase.f === "duello" ? esitoImposto(r, 0) : passo(r);
+    }
+    // Tre tappe e il boss; e sulla mappa dell'isola dopo la strada è ancora quella dell'isola
+    // finita, finché non scegli.
+    expect(scelte).toHaveLength(RIGHE_PER_ISOLA + 1);
+    expect(fase(r, "mappa") && r.percorso).toEqual(scelte);
+    r = scegliTappa(r, 2);
+    expect(r.dove).toMatchObject({ isola: 1, riga: 0, tappa: 2 });
+    expect(r.percorso).toEqual([2]);
+    // Una strada che non torna con la posizione si scarta; senza strada la run resta valida.
+    expect(runValida({ ...r, percorso: [1] })).toBe(false);
+    expect(runValida({ ...r, percorso: [0, 2] })).toBe(false);
+    expect(runValida({ ...r, percorso: "2" as unknown as number[] })).toBe(false);
+    const senza = structuredClone(r);
+    delete senza.percorso;
+    expect(runValida(senza)).toBe(true);
   });
 });
 
@@ -287,8 +410,9 @@ describe("gli sfidanti", () => {
       expect([...r.ordini.miniboss].sort()).toEqual(MAESTRI.map((a) => a.id).sort());
       expect([...r.ordini.membri].sort()).toEqual([...MEMBRI].sort());
       primi.add(`${r.ordini.boss[0]}-${r.ordini.miniboss[0]}`);
-      // Il miniboss della prima isola è uno dei tre maestri che il mazzo modesto batte più spesso.
-      expect(["marina", "corvina", "ardesio"]).toContain(r.ordini.miniboss[0]);
+      // I primi tre della fila sono i tre maestri che il mazzo modesto batte più spesso: sono
+      // quelli fra cui si sceglie il miniboss della prima isola.
+      expect(r.ordini.miniboss.slice(0, 3).sort()).toEqual(["ardesio", "corvina", "marina"]);
     }
     expect(primi.size).toBeGreaterThan(5);
     // In una run vinta i tre boss sono diversi, e anche i miniboss.
@@ -393,6 +517,114 @@ describe("gli sfidanti", () => {
     expect(sf.id).toBe(r.ordini.miniboss[0]);
     expect(sf.variante).toBe(true);
     expect(sf.mazzo).not.toEqual(sfidante(sf.id, "miniboss", settimo.dove.isola).mazzo);
+  });
+
+  it("le file degli sfidanti: ogni tappa offre il suo, lo scelto passa fra gli incontrati e gli altri vanno in fondo", () => {
+    const fila = ["a", "b", "c", "d", "e", "f"];
+    // Nessuno incontrato: le tre tappe offrono i primi tre.
+    expect([0, 1, 2].map((posto) => offerto(fila, 0, posto))).toEqual(["a", "b", "c"]);
+    expect(incontra(fila, 0, 3, 1)).toEqual(["b", "d", "e", "f", "a", "c"]);
+    expect(incontra(fila, 0, 3, 0)).toEqual(["a", "d", "e", "f", "b", "c"]);
+    // Con una tappa sola è la fila di prima, presa in ordine.
+    for (let n = 0; n < 14; n++) expect(incontra(fila, n, 1, 0)).toEqual(fila);
+    // Due incontrati: restano davanti, e si offrono quelli dopo.
+    expect([0, 1, 2].map((posto) => offerto(fila, 2, posto))).toEqual(["c", "d", "e"]);
+    expect(incontra(fila, 2, 3, 2)).toEqual(["a", "b", "e", "f", "c", "d"]);
+    // Ne aspettano meno delle tappe: le tappe in più ripiegano su quelli, mai su uno già incontrato.
+    expect([0, 1, 2].map((posto) => offerto(fila, 4, posto))).toEqual(["e", "f", "e"]);
+    expect(incontra(fila, 4, 3, 2)).toEqual(fila);
+    expect(incontra(fila, 4, 3, 1)).toEqual(["a", "b", "c", "d", "f", "e"]);
+    expect([0, 1, 2].map((posto) => offerto(fila, 5, posto))).toEqual(["f", "f", "f"]);
+    // Finita la fila si ricomincia: tutti tornano ad aspettare.
+    expect([0, 1, 2].map((posto) => offerto(fila, 6, posto))).toEqual(["a", "b", "c"]);
+    expect(incontra(fila, 7, 3, 1)).toEqual(["a", "c", "e", "f", "b", "d"]);
+    // Scartandone due a ogni riga, prima di rivederne uno li vedi tutti; e la fila resta quella.
+    let f = [...fila];
+    const visti: string[] = [];
+    for (let n = 0; n < 2; n++) {
+      visti.push(...[0, 1, 2].map((posto) => offerto(f, n, posto)));
+      f = incontra(f, n, 3, 0);
+    }
+    expect(new Set(visti).size).toBe(6);
+    expect([...f].sort()).toEqual(fila);
+  });
+
+  it("tre scelte vere: le tappe della riga davanti portano a sfidanti diversi, e il duello è con quello annunciato", () => {
+    for (let seme = 1; seme <= 12; seme++) {
+      let r = run(seme);
+      const primaIsola = new Set<string>();
+      for (let passi = 0; passi < 200 && r.fase.f !== "fine"; passi++) {
+        if (r.fase.f !== "mappa") {
+          // Fuori dalla mappa non si annuncia nessuno.
+          expect(sfidanteDellaTappa(r, r.dove.isola, r.dove.riga, r.dove.tappa)).toBeNull();
+          r = r.fase.f === "duello" ? esitoImposto(r, 0) : passo(r);
+          continue;
+        }
+        const p = prossimeTappe(r);
+        const chi = p.tappe.map((k) => sfidanteDellaTappa(r, p.isola, p.riga, k));
+        const tipi = p.tappe.map((k) => tipo(r, k));
+        // Mercante e sorpresa non hanno uno sfidante; ogni duello sì, e tutti diversi sulla riga.
+        tipi.forEach((t, i) => expect(chi[i] === null, `seme ${seme}: ${t}`).toBe(t === "mercante" || t === "sorpresa"));
+        const id = chi.filter((c) => c !== null).map((c) => c!.id);
+        expect(new Set(id).size, `seme ${seme}: ${id.join()}`).toBe(id.length);
+        tipi.forEach((t, i) => {
+          if (t === "duello") expect(MEMBRI).toContain(chi[i]!.id);
+          if (t === "miniboss") expect(MAESTRI.map((a) => a.id)).toContain(chi[i]!.id);
+          if (t === "boss") expect(chi[i]).toEqual({ id: r.ordini.boss[p.isola], ruolo: "boss" });
+        });
+        if (p.isola === 0 && tipi[0] === "miniboss") id.forEach((x) => primaIsola.add(x));
+        // Le righe più avanti e quelle passate non annunciano nessuno: dipende da chi incontri prima.
+        expect(sfidanteDellaTappa(r, p.isola, p.riga + 1, 0)).toBeNull();
+        expect(sfidanteDellaTappa(r, p.isola, p.riga, 7)).toBeNull();
+        // Si prende ogni volta una tappa diversa, e il duello è con chi era annunciato.
+        const scelta = (passi + seme) % p.tappe.length;
+        r = scegliTappa(r, p.tappe[scelta]);
+        if (chi[scelta]) expect(fase(r, "duello").sfidante).toMatchObject(chi[scelta]!);
+        expect(runValida(r)).toBe(true);
+        expect([...r.ordini.miniboss].sort()).toEqual(MAESTRI.map((a) => a.id).sort());
+        expect([...r.ordini.membri].sort()).toEqual([...MEMBRI].sort());
+      }
+      expect(fase(r, "fine").vinta).toBe(true);
+      // La riga del miniboss della prima isola offre proprio i tre maestri della prima isola.
+      expect([...primaIsola].sort()).toEqual(["ardesio", "corvina", "marina"]);
+      // Nessuno torna due volte: i maestri perché non si ripetono, i membri perché in una run i
+      // duelli normali sono al più sette e i membri dodici.
+      const visti = r.diario.map((d) => d.sfidante);
+      expect(new Set(visti).size, `seme ${seme}`).toBe(visti.length);
+    }
+  });
+
+  it("chi scarti torna in fondo alla fila: nelle righe dopo si vedono gli altri, e gli incontrati restano davanti", () => {
+    const r0 = run(9);
+    const [a, b, c, d, e, f] = r0.ordini.membri;
+    // La prima riga della run è di duelli: i primi tre membri della fila. Prendi quello di mezzo.
+    const r1 = scegliTappa(r0, 1);
+    expect(fase(r1, "duello").sfidante.id).toBe(b);
+    expect(r1.membriIncontrati).toBe(1);
+    expect(r1.ordini.membri.slice(0, 4)).toEqual([b, d, e, f]);
+    expect(r1.ordini.membri.slice(-2)).toEqual([a, c]);
+    // La run di partenza non cambia sotto mano: le mosse lavorano su una copia.
+    expect(r0.ordini.membri.slice(0, 3)).toEqual([a, b, c]);
+    // Il prossimo duello normale offre i tre dopo, non quelli scartati.
+    const r2 = finoA(esitoImposto(r1, 0), "duello", { prima: true });
+    const p = prossimeTappe(r2);
+    const offerti = p.tappe.filter((k) => tipo(r2, k) === "duello").map((k) => sfidanteDellaTappa(r2, p.isola, p.riga, k)!.id);
+    expect(offerti).toEqual([d, e, f].slice(0, offerti.length));
+  });
+
+  it("col patto le tappe di duello della riga mostrano tre maestri, e portano a quello scelto", () => {
+    // Una riga di soli duelli normali davanti, e il patto addosso.
+    const r = { ...run(11), patto: true as const };
+    const p = prossimeTappe(r);
+    expect(p.tappe.map((k) => tipo(r, k))).toEqual(["duello", "duello", "duello"]);
+    const chi = p.tappe.map((k) => sfidanteDellaTappa(r, p.isola, p.riga, k)!);
+    expect(chi.map((c) => c.ruolo)).toEqual(["miniboss", "miniboss", "miniboss"]);
+    expect(chi.map((c) => c.id)).toEqual(r.ordini.miniboss.slice(0, 3));
+    const dopo = scegliTappa(r, 2);
+    expect(fase(dopo, "duello").sfidante).toMatchObject({ id: chi[2].id, ruolo: "miniboss" });
+    expect(dopo.patto).toBeUndefined();
+    expect(dopo.minibossIncontrati).toBe(1);
+    expect(dopo.membriIncontrati).toBe(0);
   });
 });
 
@@ -1027,6 +1259,108 @@ describe("il caso e il salvataggio", () => {
   });
 });
 
+describe("una run salvata prima del 12/12/2026 si finisce ancora", () => {
+  const t = (tipo: TipoTappa, ...verso: number[]): Isola["righe"][number][number] => ({ tipo, verso });
+  /**
+   * Tre isole scritte a mano, fatte come le dava `generaMappa` fino all'11/12/2026: tre righe
+   * ognuna, righe da 2 o 3 tappe, collegamenti a bivi (da una tappa non si va a tutte quelle
+   * dopo), un miniboss su ogni percorso, le sorprese solo davanti a duelli normali, e fra 8 e 10
+   * duelli a run coi boss (2–3 sulla prima, 2 sulla seconda, 1–2 sulla terza, più i tre boss).
+   * Scritte a mano e non generate perché il codice che le faceva non c'è più: chi ha una run a
+   * metà ha isole così nel salvataggio, e deve poterla finire.
+   */
+  const ISOLE_DI_PRIMA: Isola[] = [
+    { righe: [[t("duello", 0, 1), t("duello", 1, 2)], [t("miniboss", 0), t("miniboss", 0, 1), t("miniboss", 1)], [t("mercante"), t("duello")]] },
+    { righe: [[t("mercante", 0), t("sorpresa", 0, 1), t("mercante", 1)], [t("duello", 0, 1), t("duello", 1)], [t("miniboss"), t("miniboss")]] },
+    { righe: [[t("miniboss", 0), t("miniboss", 0, 1)], [t("mercante", 0, 1), t("sorpresa", 1, 2)], [t("mercante"), t("duello"), t("duello")]] },
+  ];
+
+  /**
+   * Una run com'era nel salvataggio di prima: le isole qui sopra, la fila dei maestri di allora
+   * (uno dei tre della prima isola davanti, gli altri cinque dietro come capitava) e nessuna
+   * strada ricordata (`percorso` non c'era).
+   */
+  function runDiPrima(seme: number): Run {
+    const r = run(seme);
+    const davanti = r.ordini.miniboss[1];
+    const dietro = MAESTRI.map((a) => a.id).filter((id) => id !== davanti).reverse();
+    return { ...r, isole: structuredClone(ISOLE_DI_PRIMA), ordini: { ...r.ordini, miniboss: [davanti, ...dietro] } };
+  }
+
+  it("le isole di prima sono a bivi, con righe da 2 e da 3, e la run è valida anche passando dal salvataggio", () => {
+    const r = runDiPrima(21);
+    expect(r.isole.map((i) => i.righe.length)).toEqual([3, 3, 3]);
+    expect(new Set(r.isole.flatMap((i) => i.righe.map((riga) => riga.length)))).toEqual(new Set([2, 3]));
+    expect(r.isole.some(tutteRaggiungibili)).toBe(false);
+    for (const isola of r.isole) expect(problemaIsola(isola)).toBeNull();
+    const conti = r.isole.map(duelliDellIsola);
+    expect([conti.reduce((n, c) => n + c.minimo, ISOLE), conti.reduce((n, c) => n + c.massimo, ISOLE)]).toEqual([8, 10]);
+    expect(runValida(r)).toBe(true);
+    // Dentro una partita, letta dal disco: resta lei, e resta valida.
+    const p0 = { ...scegliMazzoIniziale(nuovaPartita(4), "favillo"), vittorie: { aurelio: 1 } };
+    const p = salvaScalata(iniziaScalata(p0, "favillo"), r);
+    const letta: unknown = JSON.parse(JSON.stringify(p));
+    expect(partitaValida(letta)).toBe(true);
+    expect(normalizzaPartita(letta as Partita).scalata).toStrictEqual(r);
+  });
+
+  it("si gioca fino in fondo per ogni strada: sempre la prima tappa, sempre l'ultima, a turno", () => {
+    const scelte: Array<(tappe: number[], passo: number) => number> = [(v) => v[0], (v) => v.at(-1)!, (v, n) => v[n % v.length]];
+    for (const [quale, scegli] of scelte.entries()) {
+      let r = runDiPrima(31 + quale);
+      let duelli = 0;
+      const maestri: string[] = [];
+      for (let passi = 0; passi < 120 && r.fase.f !== "fine"; passi++) {
+        if (r.fase.f === "mappa") {
+          const p = prossimeTappe(r);
+          // Si va solo dove porta il bivio: le tappe offerte sono quelle collegate, non tutta la riga.
+          if (r.dove.isola === p.isola && r.dove.riga >= 0 && p.riga < r.isole[p.isola].righe.length) {
+            expect(p.tappe).toEqual(r.isole[p.isola].righe[r.dove.riga][r.dove.tappa].verso);
+          }
+          // Anche in una riga di prima ogni tappa di duello ha il suo sfidante, e sono diversi.
+          const chi = p.tappe.map((k) => sfidanteDellaTappa(r, p.isola, p.riga, k)).filter((x) => x !== null);
+          expect(new Set(chi.map((x) => x.id)).size, `strada ${quale}, isola ${p.isola}, riga ${p.riga}`).toBe(chi.length);
+          const k = scegli(p.tappe, passi);
+          const atteso = sfidanteDellaTappa(r, p.isola, p.riga, k);
+          r = scegliTappa(r, k);
+          if (r.fase.f === "duello") {
+            duelli++;
+            if (atteso) expect(r.fase.sfidante.id).toBe(atteso.id);
+            if (r.fase.sfidante.ruolo === "miniboss") maestri.push(r.fase.sfidante.id);
+          }
+        } else r = r.fase.f === "duello" ? esitoImposto(r, 0) : passo(r);
+        expect(runValida(r), `strada ${quale}, passo ${passi}, fase ${r.fase.f}`).toBe(true);
+        expect(runValida(JSON.parse(JSON.stringify(r)))).toBe(true);
+      }
+      expect(fase(r, "fine").vinta).toBe(true);
+      // Una run di prima fa i suoi 8–10 duelli, non i 10–13 di adesso: lo step in più è delle run nuove.
+      expect(duelli).toBeGreaterThanOrEqual(8);
+      expect(duelli).toBeLessThanOrEqual(10);
+      // Tre maestri, uno per isola, mai lo stesso due volte.
+      expect(maestri).toHaveLength(ISOLE);
+      expect(new Set(maestri).size).toBe(ISOLE);
+    }
+  });
+
+  it("ripresa a metà di un'isola non ha la strada fatta: non se la inventa, e dall'isola dopo la ricorda", () => {
+    // Fino al mercante o al duello dell'ultima riga della prima isola, poi si salva come allora.
+    let r = runDiPrima(41);
+    while (!(r.fase.f === "mappa" && r.dove.isola === 0 && r.dove.riga === 1)) r = r.fase.f === "duello" ? esitoImposto(r, 0) : passo(r);
+    const { percorso: _strada, ...salvata } = r;
+    r = structuredClone(salvata);
+    expect(runValida(r)).toBe(true);
+    r = scegliTappa(r, prossimeTappe(r).tappe[0]);
+    expect(r.percorso).toBeUndefined();
+    expect(runValida(r)).toBe(true);
+    // Si arriva alla seconda isola: da lì la strada si ricorda, come in una run nuova.
+    while (!(r.fase.f === "mappa" && prossimeTappe(r).isola === 1)) r = r.fase.f === "duello" ? esitoImposto(r, 0) : passo(r);
+    expect(r.percorso).toBeUndefined();
+    r = scegliTappa(r, 2);
+    expect(r.percorso).toEqual([2]);
+    expect(runValida(r)).toBe(true);
+  });
+});
+
 describe("le rovine del ricontrollo del passo A: runValida guarda anche dentro offerte, sorprese e duello", () => {
   /**
    * Le rovine di `rovinata2.mts`, lo script del ricontrollo: run che passavano `runValida` e poi
@@ -1034,7 +1368,9 @@ describe("le rovine del ricontrollo del passo A: runValida guarda anche dentro o
    * caricamento, e la stessa run senza la rovina resta valida (così il test non passa per un'altra
    * ragione). `rovina` riceve una copia della run in duello o alle offerte, già valida.
    */
-  const p0 = { ...scegliMazzoIniziale(nuovaPartita(4), "favillo"), vittorie: { selene: 1 } };
+  // Il seme 5 e non il 4: dal 12/12/2026 il primo duello della run del seme 4 finisce al secondo
+  // turno, e a metà non resta niente da rovinare.
+  const p0 = { ...scegliMazzoIniziale(nuovaPartita(5), "favillo"), vittorie: { selene: 1 } };
   const inDuello = finoA(iniziaScalata(p0, "favillo").scalata!, "duello");
   const alleOfferte = esitoImposto(inDuello, 0);
   /** A metà del duello: quattro azioni, così l'attiva e la panchina ci sono. */

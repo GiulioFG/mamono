@@ -23,10 +23,11 @@ import {
   PREZZI_MERCANTE,
   NINNOLI_DEI_BOSS,
   QUOTA_MASSIMA,
+  RIGHE_DELLE_ISOLE,
   RIGHE_PER_ISOLA,
 } from "./numeri.ts";
 import { modificheSfidante, ninnoliDeiBoss, ORDINE_QUOTE, regoleDellaQuota, type RegoleQuota } from "./quote.ts";
-import { BOSS, MEMBRI, ordiniDellaRun, pvDellIsolaValidi, sfidante, type Ordini, type Ruolo, type Sfidante } from "./sfidanti.ts";
+import { BOSS, incontra, MEMBRI, offerto, ordiniDellaRun, pvDellIsolaValidi, sfidante, type Ordini, type Ruolo, type Sfidante } from "./sfidanti.ts";
 
 /**
  * Una run della Scalata (brief §8.1), senza schermo: lo stato e le funzioni che lo fanno avanzare.
@@ -35,7 +36,8 @@ import { BOSS, MEMBRI, ordiniDellaRun, pvDellIsolaValidi, sfidante, type Ordini,
  * `ConSeme`): stessa run, stesse scelte, stessa storia, duelli compresi, perché anche il seme di
  * ogni duello esce da lì.
  *
- * Il giro: la mappa (`scegliTappa`), poi secondo la tappa un duello (`aggiornaDuello` dopo ogni
+ * Il giro: la mappa (`scegliTappa`: a ogni passo una fra tre tappe, e chi ti aspetta in un duello
+ * si vede prima, `sfidanteDellaTappa`), poi secondo la tappa un duello (`aggiornaDuello` dopo ogni
  * azione, `chiudiDuello` alla fine), il mercante (`compra`, `esciDalMercante`) o una sorpresa
  * (`rispondiSorpresa`); dopo una vittoria le offerte (`scegliOfferta`), e si torna alla mappa.
  * Alla prima sconfitta, o battuto il terzo boss, la run è finita: le Monetine le dà la partita
@@ -97,7 +99,8 @@ export type Fase =
 
 /**
  * Dove sei sulla mappa: l'ultima tappa scelta. `riga` -1 = all'inizio dell'isola, prima della
- * prima riga; `RIGHE_PER_ISOLA` = il boss dell'isola.
+ * prima riga; quante sono le righe dell'isola (`righe.length`: tre, o quattro nella terza isola
+ * dal 12/12/2026) = il boss dell'isola.
  */
 export interface Posizione {
   isola: number;
@@ -150,10 +153,20 @@ export interface Run extends ConSeme {
   perle: number;
   isole: Isola[];
   ordini: Ordini;
-  /** Quanti miniboss e quanti membri sono già stati presi da `ordini`. */
+  /**
+   * Quanti miniboss e quanti membri hai già incontrato: sono i primi delle file di `ordini`, che
+   * si muovono a ogni duello (`incontra` in `sfidanti.ts`).
+   */
   minibossIncontrati: number;
   membriIncontrati: number;
   dove: Posizione;
+  /**
+   * Dal 12/12/2026: le tappe scelte nell'isola in cui sei, una per riga, fino a `dove` (il boss
+   * compreso, quando ci sei). Serve solo allo schermo, per segnare la strada fatta: con tutte le
+   * tappe collegate non si capisce più da `dove`. Assente all'inizio della run e in una run
+   * salvata prima, finché non cambia isola.
+   */
+  percorso?: number[];
   /** Il patto della sorpresa: il prossimo duello normale è col miniboss. */
   patto?: true;
   /** L'azzardo della sorpresa: il prossimo sfidante ha il rinforzo di un'isola in più. */
@@ -301,42 +314,104 @@ function controllaFase<F extends Fase["f"]>(r: Run, f: F): Extract<Fase, { f: F 
 
 // ── La mappa ───────────────────────────────────────────────────────────────────────────────────
 
+/** La riga del boss dell'isola `isola`: quella dopo l'ultima delle sue righe. */
+export function rigaDelBoss(r: Pick<Run, "isole">, isola: number): number {
+  return r.isole[isola].righe.length;
+}
+
 /**
  * Dove si può andare adesso: l'isola, la riga e gli indici delle tappe raggiungibili. La riga
- * `RIGHE_PER_ISOLA` è il boss (una tappa sola, indice 0). Dopo il boss si passa all'isola dopo.
+ * `rigaDelBoss` è il boss (una tappa sola, indice 0). Dopo il boss si passa all'isola dopo. In una
+ * mappa nata dal 12/12/2026 le tappe raggiungibili sono sempre tutte e tre quelle della riga; in
+ * una di prima sono quelle a cui porta la tappa dove sei (`verso`).
  */
 export function prossimeTappe(r: Run): { isola: number; riga: number; tappe: number[] } {
   const { isola, riga, tappa } = r.dove;
   const tutte = (i: number) => r.isole[i].righe[0].map((_, k) => k);
-  if (riga === RIGHE_PER_ISOLA) return { isola: isola + 1, riga: 0, tappe: isola + 1 < r.isole.length ? tutte(isola + 1) : [] };
+  const boss = rigaDelBoss(r, isola);
+  if (riga === boss) return { isola: isola + 1, riga: 0, tappe: isola + 1 < r.isole.length ? tutte(isola + 1) : [] };
   if (riga === -1) return { isola, riga: 0, tappe: tutte(isola) };
-  if (riga === RIGHE_PER_ISOLA - 1) return { isola, riga: RIGHE_PER_ISOLA, tappe: [0] };
+  if (riga === boss - 1) return { isola, riga: boss, tappe: [0] };
   return { isola, riga: riga + 1, tappe: [...r.isole[isola].righe[riga][tappa].verso] };
 }
 
 /** Il tipo della tappa `k` fra le prossime: quello della mappa, o «boss». */
 export function tipoDellaTappa(r: Run, riga: number, isola: number, k: number): TipoTappa | "boss" {
-  return riga === RIGHE_PER_ISOLA ? "boss" : r.isole[isola].righe[riga][k].tipo;
+  return riga === rigaDelBoss(r, isola) ? "boss" : r.isole[isola].righe[riga][k].tipo;
 }
 
-/** Vai alla tappa `k` (un indice di `prossimeTappe`): un duello comincia, o il mercante, o una sorpresa. */
+/**
+ * Il ruolo di chi aspetta alla tappa, o null se non è un duello (mercante e sorpresa). Col patto
+ * un duello normale è col miniboss: tutte le tappe «duello» della riga diventano del maestro,
+ * perché il patto vale per il prossimo duello normale, qualunque tu scelga.
+ */
+function ruoloDellaTappa(r: Run, isola: number, riga: number, k: number): Ruolo | null {
+  const tipo = tipoDellaTappa(r, riga, isola, k);
+  if (tipo === "boss" || tipo === "miniboss") return tipo;
+  return tipo === "duello" ? (r.patto ? "miniboss" : "membro") : null;
+}
+
+/**
+ * Il posto della tappa `k` fra quelle della sua riga con lo stesso ruolo `ruolo` (membri o
+ * maestri), e quante sono: è quello che serve alle file degli sfidanti (`offerto`, `incontra`).
+ * In una riga di sosta le due tappe di duello sono la prima e la seconda offerta dei membri, anche
+ * se in mezzo c'è il mercante.
+ */
+function postoFraLeOfferte(r: Run, isola: number, riga: number, k: number, ruolo: Ruolo): { quante: number; posto: number } {
+  const stesse = r.isole[isola].righe[riga].map((_, j) => j).filter((j) => ruoloDellaTappa(r, isola, riga, j) === ruolo);
+  return { quante: stesse.length, posto: stesse.indexOf(k) };
+}
+
+/**
+ * Chi ti aspetta alla tappa `k` della riga `riga` dell'isola `isola`, se è un duello e se è la
+ * riga che hai davanti sulla mappa (`prossimeTappe`): l'id dell'avventura e il ruolo. Null per il
+ * mercante e la sorpresa, per ogni altra riga (chi ci sarà dipende da chi incontri prima) e fuori
+ * dalla mappa. Ogni tappa della riga ha il suo: tre membri diversi nella riga dei duelli, tre
+ * maestri diversi in quella del miniboss (`offerto`); il boss è quello dell'isola. È lo stesso
+ * che `scegliTappa` ti mette davanti: lo schermo lo mostra prima della scelta.
+ */
+export function sfidanteDellaTappa(r: Run, isola: number, riga: number, k: number): { id: string; ruolo: Ruolo } | null {
+  if (r.fase.f !== "mappa") return null;
+  const dopo = prossimeTappe(r);
+  if (dopo.isola !== isola || dopo.riga !== riga || isola >= r.isole.length) return null;
+  const boss = riga === rigaDelBoss(r, isola);
+  if (!Number.isInteger(k) || k < 0 || k >= (boss ? 1 : r.isole[isola].righe[riga].length)) return null;
+  const ruolo = ruoloDellaTappa(r, isola, riga, k);
+  if (!ruolo) return null;
+  if (ruolo === "boss") return { id: r.ordini.boss[isola], ruolo };
+  const { posto } = postoFraLeOfferte(r, isola, riga, k, ruolo);
+  const id = ruolo === "miniboss" ? offerto(r.ordini.miniboss, r.minibossIncontrati, posto) : offerto(r.ordini.membri, r.membriIncontrati, posto);
+  return { id, ruolo };
+}
+
+/**
+ * Vai alla tappa `k` (un indice di `prossimeTappe`): un duello comincia, con lo sfidante di quella
+ * tappa (`sfidanteDellaTappa`), o il mercante, o una sorpresa.
+ */
 export function scegliTappa(r0: Run, k: number): Run {
   controllaFase(r0, "mappa");
   const dopo = prossimeTappe(r0);
   if (!dopo.tappe.includes(k)) throw new Error(`La tappa ${k} non si raggiunge da qui.`);
   const r = copia(r0);
   r.dove = { isola: dopo.isola, riga: dopo.riga, tappa: k };
+  // La strada fatta nell'isola, per lo schermo. Se manca un pezzo (una run salvata prima a metà
+  // isola) non si inventa: si ricomincia a segnarla dall'isola dopo.
+  if (dopo.riga === 0) r.percorso = [k];
+  else if (r.percorso?.length === dopo.riga) r.percorso.push(k);
+  else delete r.percorso;
   const tipo = tipoDellaTappa(r, dopo.riga, dopo.isola, k);
   switch (tipo) {
     case "boss":
       return avviaDuello(r, "boss");
     case "miniboss":
-      return avviaDuello(r, "miniboss");
+      return avviaDuello(r, "miniboss", postoFraLeOfferte(r, dopo.isola, dopo.riga, k, "miniboss"));
     case "duello": {
-      // Il patto: questo duello normale diventa quello col miniboss.
+      // Il patto: questo duello normale diventa quello col miniboss. Il posto fra le offerte si
+      // legge prima di consumarlo: col patto le tappe «duello» della riga sono dei maestri.
       const ruolo: Ruolo = r.patto ? "miniboss" : "membro";
+      const offerta = postoFraLeOfferte(r, dopo.isola, dopo.riga, k, ruolo);
       delete r.patto;
-      return avviaDuello(r, ruolo);
+      return avviaDuello(r, ruolo, offerta);
     }
     case "mercante":
       r.fase = { f: "mercante", banco: bancoDelMercante(r) };
@@ -350,13 +425,16 @@ export function scegliTappa(r0: Run, k: number): Run {
 // ── I duelli ───────────────────────────────────────────────────────────────────────────────────
 
 /**
- * Lo sfidante del prossimo duello col ruolo `ruolo`, preso dagli ordini della run, col rinforzo
- * dell'isola (più uno con l'azzardo, che si consuma qui). Il miniboss oltre il sesto torna col
- * mazzo diverso, che sceglie il caso della run. Poi la Quota: dalla 4 il boss coi suoi ninnoli.
+ * Lo sfidante del prossimo duello col ruolo `ruolo`, col rinforzo dell'isola (più uno con
+ * l'azzardo, che si consuma qui). Maestri e membri vengono dalle file della run: `offerta` dice
+ * quante tappe della riga li offrivano e quale hai scelto, e la fila si muove di conseguenza
+ * (`incontra`: lo scelto fra gli incontrati, gli altri offerti in fondo). Senza `offerta` è il
+ * primo della fila, come fino all'11/12/2026. Il miniboss oltre il sesto torna col mazzo diverso,
+ * che sceglie il caso della run. Poi la Quota: dalla 4 il boss coi suoi ninnoli.
  * Il livello è quello dell'avventura a ogni Quota: il livello 3 per tutti dalla Quota 6 era del
  * passo A, e il passo B l'ha tolto (brief §17); resta per le run nate allora (`regoleDi`).
  */
-function prossimoSfidante(r: Run, ruolo: Ruolo): Sfidante {
+function prossimoSfidante(r: Run, ruolo: Ruolo, offerta = { quante: 1, posto: 0 }): Sfidante {
   const gradino = r.dove.isola + (r.azzardo ? 1 : 0);
   delete r.azzardo;
   let sf: Sfidante;
@@ -366,9 +444,14 @@ function prossimoSfidante(r: Run, ruolo: Ruolo): Sfidante {
     if (suoi?.length) sf.ninnoli = [...suoi];
   } else if (ruolo === "miniboss") {
     const n = r.minibossIncontrati++;
-    const id = r.ordini.miniboss[n % r.ordini.miniboss.length];
-    sf = sfidante(id, "miniboss", gradino, n >= r.ordini.miniboss.length ? r : undefined);
-  } else sf = sfidante(r.ordini.membri[r.membriIncontrati++ % r.ordini.membri.length], "membro", gradino);
+    const quanti = r.ordini.miniboss.length;
+    r.ordini.miniboss = incontra(r.ordini.miniboss, n, offerta.quante, offerta.posto);
+    sf = sfidante(r.ordini.miniboss[n % quanti], "miniboss", gradino, n >= quanti ? r : undefined);
+  } else {
+    const n = r.membriIncontrati++;
+    r.ordini.membri = incontra(r.ordini.membri, n, offerta.quante, offerta.posto);
+    sf = sfidante(r.ordini.membri[n % r.ordini.membri.length], "membro", gradino);
+  }
   const livello = regoleDi(r).livelloSfidanti;
   if (livello) sf.livello = livello;
   return sf;
@@ -399,12 +482,13 @@ function duelloCon(r: Run, sf: Sfidante): StatoDuello {
 }
 
 /**
- * Comincia il duello col prossimo sfidante del ruolo `ruolo`. Lavora su `r` (già una copia, la fa
- * `scegliTappa`): prende lo sfidante dagli ordini, consuma patto e azzardo, e fa avanzare il caso
- * della run col seme del duello.
+ * Comincia il duello con lo sfidante del ruolo `ruolo` della tappa scelta (`offerta`: quale fra
+ * quante, `postoFraLeOfferte`; il boss non ne ha). Lavora su `r` (già una copia, la fa
+ * `scegliTappa`): prende lo sfidante dagli ordini, consuma l'azzardo, e fa avanzare il caso della
+ * run col seme del duello.
  */
-function avviaDuello(r: Run, ruolo: Ruolo): Run {
-  const sf = prossimoSfidante(r, ruolo);
+function avviaDuello(r: Run, ruolo: Ruolo, offerta?: { quante: number; posto: number }): Run {
+  const sf = prossimoSfidante(r, ruolo, offerta);
   r.fase = { f: "duello", sfidante: sf, stato: duelloCon(r, sf), pareggi: 0 };
   return r;
 }
@@ -684,8 +768,8 @@ function minibossAvanti(r: Run): number {
   const { isola, riga, tappa } = r.dove;
   let dopo = 0;
   for (let i = isola + 1; i < r.isole.length; i++) dopo += minibossDellIsola(r.isole[i]).massimo;
-  if (riga === RIGHE_PER_ISOLA) return dopo;
   const righe = r.isole[isola].righe;
+  if (riga === righe.length) return dopo;
   const avanti = (rr: number, k: number): number => (righe[rr][k].tipo === "miniboss" ? 1 : 0) + (rr + 1 < righe.length ? Math.max(...righe[rr][k].verso.map((j) => avanti(rr + 1, j))) : 0);
   const qui = riga === -1 ? Math.max(...righe[0].map((_, k) => avanti(0, k))) : riga + 1 < righe.length ? Math.max(...righe[riga][tappa].verso.map((j) => avanti(riga + 1, j))) : 0;
   return dopo + qui;
@@ -777,13 +861,16 @@ function naturale(n: unknown): n is number {
 }
 
 /**
- * Un'isola che le mosse possono percorrere: tre righe di tappe di un tipo noto, collegamenti che
- * portano a tappe della riga dopo (mai a vuoto prima dell'ultima riga, che porta al boss), e le
- * regole della mappa (`problemaIsola`), coi miniboss per percorso della Quota della run.
+ * Un'isola che le mosse possono percorrere: da tre righe (quelle di ogni isola fino all'11/12/2026)
+ * alla più lunga di `RIGHE_DELLE_ISOLE`, tappe di un tipo noto, collegamenti che portano a tappe
+ * della riga dopo (mai a vuoto prima dell'ultima riga, che porta al boss), e le regole della mappa
+ * (`problemaIsola`), coi miniboss per percorso della Quota della run. Quante tappe ha una riga e
+ * se sono tutte collegate non si chiede: le mappe di prima, a bivi con 2 o 3 tappe, si giocano
+ * ancora.
  */
 function isolaValida(x: unknown, minibossPerIsola: number): boolean {
   const righe = (x as Partial<Isola> | null)?.righe;
-  if (!Array.isArray(righe) || righe.length !== RIGHE_PER_ISOLA) return false;
+  if (!Array.isArray(righe) || righe.length < RIGHE_PER_ISOLA || righe.length > Math.max(...RIGHE_DELLE_ISOLE)) return false;
   if (!righe.every((riga) => Array.isArray(riga) && riga.length > 0)) return false;
   const tipi: TipoTappa[] = ["duello", "miniboss", "mercante", "sorpresa"];
   for (let r = 0; r < righe.length; r++) {
@@ -1057,9 +1144,16 @@ function problemaRun(x: unknown): string | null {
   if (!naturale(r.minibossIncontrati) || !naturale(r.membriIncontrati)) return "incontri";
   const dove = r.dove as Partial<Posizione> | undefined;
   if (!dove || typeof dove !== "object" || !naturale(dove.isola) || dove.isola >= isole) return "posizione";
-  if (!Number.isInteger(dove.riga) || dove.riga! < -1 || dove.riga! > RIGHE_PER_ISOLA || !naturale(dove.tappa)) return "posizione";
-  const inMezzo = dove.riga! >= 0 && dove.riga! < RIGHE_PER_ISOLA;
+  const boss = rigaDelBoss(r, dove.isola);
+  if (!Number.isInteger(dove.riga) || dove.riga! < -1 || dove.riga! > boss || !naturale(dove.tappa)) return "posizione";
+  const inMezzo = dove.riga! >= 0 && dove.riga! < boss;
   if (inMezzo ? dove.tappa >= r.isole[dove.isola].righe[dove.riga!].length : dove.tappa !== 0) return "posizione";
+  // La strada fatta, se c'è: una tappa per riga fino a dove sei, ognuna dentro la sua riga.
+  if (r.percorso !== undefined) {
+    const p = r.percorso as unknown;
+    if (!Array.isArray(p) || p.length !== dove.riga! + 1 || p[p.length - 1] !== dove.tappa) return "percorso";
+    if (!p.every((k, i) => naturale(k) && k < (i === boss ? 1 : r.isole[dove.isola!].righe[i].length))) return "percorso";
+  }
   if ((r.patto !== undefined && r.patto !== true) || (r.azzardo !== undefined && r.azzardo !== true)) return "sorprese";
   if (!Array.isArray(r.diario) || !r.diario.every((d) => duellatoValido(d, isole))) return "diario";
   const imprese = r.imprese as Partial<Imprese> | undefined;

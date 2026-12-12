@@ -7,13 +7,25 @@ import type { StatoDuello } from "../duello/regole.ts";
 import { turniDellaRun, type PaginaDiario } from "../scalata/diario.ts";
 import type { RecordGiorno } from "../scalata/giorno.ts";
 import { LIVELLO_MASSIMO, livelloMaestria, premiDelLivello, type PremioMaestria } from "../scalata/maestria.ts";
-import type { TipoTappa } from "../scalata/mappa.ts";
+import { tutteRaggiungibili, type TipoTappa } from "../scalata/mappa.ts";
 import { problemaSostituzione } from "../scalata/mazzo.ts";
 import { testoPotenziamento } from "../scalata/modifiche.ts";
 import { ninnolo } from "../scalata/ninnoli.ts";
-import { CONCHIGLIE_GIORNO, CONCHIGLIE_MAESTRIA, PERLE, QUOTA_MASSIMA, RIGHE_PER_ISOLA, RINFORZO_PER_ISOLA, SOGLIE_MAESTRIA, STELLE_MASSIME } from "../scalata/numeri.ts";
+import { CONCHIGLIE_GIORNO, CONCHIGLIE_MAESTRIA, PERLE, QUOTA_MASSIMA, RINFORZO_PER_ISOLA, SOGLIE_MAESTRIA, STELLE_MASSIME } from "../scalata/numeri.ts";
 import { QUOTE, quotaApertaDopo } from "../scalata/quote.ts";
-import { aggiornaDuello, chiudiDuello, conchiglieDellaRun, prossimeTappe, tipoDellaTappa, type Merce, type Offerta, type Run, type Sorpresa } from "../scalata/run.ts";
+import {
+  aggiornaDuello,
+  chiudiDuello,
+  conchiglieDellaRun,
+  prossimeTappe,
+  rigaDelBoss,
+  sfidanteDellaTappa,
+  tipoDellaTappa,
+  type Merce,
+  type Offerta,
+  type Run,
+  type Sorpresa,
+} from "../scalata/run.ts";
 import {
   abbandonaScalata,
   abbandonaScalataDelGiorno,
@@ -333,12 +345,22 @@ export const SPIEGA_TAPPA: Record<TipoTappa | "boss", string> = {
 };
 
 export interface TappaVista {
-  /** 0 = la prima riga, `RIGHE_PER_ISOLA` = il boss. */
+  /** 0 = la prima riga; quante sono le righe dell'isola (`rigaDelBoss`) = il boss. */
   riga: number;
   k: number;
   tipo: TipoTappa | "boss";
-  /** Una riga in più: il nome del boss, o il patto che cambia il duello. */
+  /**
+   * Una riga in più: il nome di chi ti aspetta. Il boss sempre; un membro o un maestro solo nelle
+   * tappe dove puoi andare adesso, col patto detto accanto se è lui a cambiare il duello.
+   */
   nota: string;
+  /**
+   * Chi ti aspetta, come id dell'avventura (`avventura/avversari.ts`): il boss sempre, un membro o
+   * un maestro solo nelle tappe dove puoi andare adesso (`sfidanteDellaTappa`: ogni tappa ha il
+   * suo). Null per mercante e sorpresa e per le righe più avanti, dove ancora non si sa. Allo
+   * schermo serve per il volto.
+   */
+  sfidante: string | null;
   /** Le tappe della riga dopo a cui porta (il boss per l'ultima riga). */
   verso: number[];
   /** Ci puoi andare adesso. */
@@ -347,6 +369,8 @@ export interface TappaVista {
   qui: boolean;
   /** È una riga che hai già passato. */
   passata: boolean;
+  /** Ci sei passato: è una tappa della strada fatta nell'isola, se la run la ricorda (`Run.percorso`). */
+  fatta: boolean;
 }
 
 export interface MappaVista {
@@ -355,38 +379,57 @@ export interface MappaVista {
   righe: TappaVista[][];
   /** Sei all'inizio dell'isola, prima della prima riga. */
   partenza: boolean;
+  /**
+   * Da ogni tappa si va a tutte quelle della riga dopo (ogni isola nata dal 12/12/2026): allora
+   * `verso` non dice niente, e lo schermo disegna solo le strade aperte e quella fatta.
+   */
+  tutteCollegate: boolean;
 }
 
 /**
  * La mappa dell'isola in cui sei, pronta da disegnare: i tipi delle tappe, dove porta ognuna, dove
  * sei e dove puoi andare (`prossimeTappe`, solo sulla mappa: in un duello o dal mercante non si va
- * da nessuna parte). Il percorso fatto la run non lo ricorda: si sa solo l'ultima tappa, quindi le
- * righe prima di quella sono «passate» tutte intere.
+ * da nessuna parte). Le righe prima di dove sei sono «passate» tutte intere; dal 12/12/2026 la run
+ * ricorda anche la strada fatta nell'isola (`Run.percorso`), e le sue tappe sono «fatte». Le tappe
+ * dove puoi andare dicono chi ti aspetta: ognuna ha il suo sfidante.
  */
 export function mappaVista(r: Run): MappaVista {
   const isola = isolaDiAdesso(r);
   const dopo = r.fase.f === "mappa" ? prossimeTappe(r) : null;
   const qui = r.dove.isola === isola ? r.dove : null;
+  // La strada fatta in quest'isola, se la run la ricorda fino a dove sei.
+  const strada = qui && r.percorso?.length === qui.riga + 1 ? r.percorso : null;
+  const boss = rigaDelBoss(r, isola);
   const vista = (riga: number, k: number, verso: number[]): TappaVista => {
     const tipo = tipoDellaTappa(r, riga, isola, k);
     const raggiungibile = !!dopo && dopo.isola === isola && dopo.riga === riga && dopo.tappe.includes(k);
+    const chi = raggiungibile ? sfidanteDellaTappa(r, isola, riga, k) : null;
     let nota = "";
-    if (tipo === "boss") nota = avversario(r.ordini.boss[isola]).nome;
-    else if (tipo === "duello" && r.patto && raggiungibile) nota = "col patto: il miniboss";
+    let sfidante: string | null = null;
+    if (tipo === "boss") {
+      sfidante = r.ordini.boss[isola];
+      nota = avversario(sfidante).nome;
+    } else if (chi) {
+      sfidante = chi.id;
+      // Un duello normale che porta a un maestro: è il patto.
+      nota = tipo === "duello" && chi.ruolo === "miniboss" ? `col patto: ${avversario(chi.id).nome}` : avversario(chi.id).nome;
+    }
     return {
       riga,
       k,
       tipo,
       nota,
+      sfidante,
       verso,
       raggiungibile,
       qui: !!qui && qui.riga === riga && qui.tappa === k,
       passata: !!qui && riga < qui.riga,
+      fatta: !!strada && riga < qui!.riga && strada[riga] === k,
     };
   };
-  const righe = r.isole[isola].righe.map((riga, i) => riga.map((t, k) => vista(i, k, i === RIGHE_PER_ISOLA - 1 ? [0] : t.verso)));
-  righe.push([vista(RIGHE_PER_ISOLA, 0, [])]);
-  return { isola, righe, partenza: !qui || qui.riga === -1 };
+  const righe = r.isole[isola].righe.map((riga, i) => riga.map((t, k) => vista(i, k, i === boss - 1 ? [0] : t.verso)));
+  righe.push([vista(boss, 0, [])]);
+  return { isola, righe, partenza: !qui || qui.riga === -1, tutteCollegate: tutteRaggiungibili(r.isole[isola]) };
 }
 
 // ── Offerte, mercante, sorprese ────────────────────────────────────────────────────────────────

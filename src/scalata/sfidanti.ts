@@ -56,17 +56,55 @@ export const MEMBRI: readonly string[] = AVVERSARI.filter((a) => a.livello === 1
 /** I boss possibili: i tre campioni e Nico, i campioni delle quattro regioni. */
 export const BOSS: readonly string[] = REGIONI.map((r) => r.campione);
 
-/** L'ordine in cui la run incontrerà gli sfidanti, deciso all'inizio col caso della run. */
+/**
+ * Le file degli sfidanti della run, decise all'inizio col caso della run. Quelle di maestri e
+ * membri si muovono mentre si gioca (`incontra`): chi è già stato incontrato sta davanti,
+ * nell'ordine in cui lo si è incontrato, e chi aspetta sta dietro.
+ */
 export interface Ordini {
   /** `ISOLE` boss diversi, uno per isola. */
   boss: string[];
   /**
-   * I sei maestri in un ordine a caso, il primo fra i `MAESTRI_DELLA_PRIMA_ISOLA`: si prendono in
-   * fila, e oltre il sesto si ricomincia.
+   * I sei maestri: prima i tre `MAESTRI_DELLA_PRIMA_ISOLA` in un ordine a caso, poi gli altri tre.
+   * Una riga del miniboss offre i prossimi della fila, uno per tappa (`offerto`); oltre il sesto
+   * si ricomincia, col mazzo diverso. In una run nata prima del 12/12/2026 solo il primo è fra i
+   * tre della prima isola.
    */
   miniboss: string[];
-  /** I dodici membri in un ordine a caso, presi in fila e in giro. */
+  /** I dodici membri in un ordine a caso, offerti in fila e in giro come i maestri. */
   membri: string[];
+}
+
+/**
+ * Chi aspetta alla tappa numero `posto` (da 0) fra quelle dello stesso ruolo della riga che hai
+ * davanti: il prossimo della fila per la prima, quello dopo per la seconda, e così via. Così tre
+ * tappe di duello sono tre scelte vere, con tre sfidanti diversi (richiesta dell'utente del
+ * 12/12/2026); prima lo sfidante si pescava dalla fila al momento del duello, e le tappe dello
+ * stesso tipo erano identiche.
+ *
+ * `incontrati` è quanti della fila sono già stati incontrati: stanno davanti, e non si offrono
+ * finché ce n'è uno che aspetta. Se quelli che aspettano sono meno delle tappe (gli ultimi maestri
+ * alla Quota 10, o col patto), le tappe in più ripiegano su di loro, in giro: meglio lo stesso
+ * maestro due volte sulla riga che uno già battuto. Finita la fila si ricomincia da capo, e tutti
+ * tornano ad aspettare.
+ */
+export function offerto(fila: readonly string[], incontrati: number, posto: number): string {
+  const davanti = incontrati % fila.length;
+  return fila[davanti + (posto % (fila.length - davanti))];
+}
+
+/**
+ * La fila dopo che, fra le `quante` tappe offerte, hai scelto quella numero `posto`: lo sfidante
+ * scelto passa in testa a quelli che aspettavano (cioè al posto `incontrati` della fila, dove chi
+ * chiama lo ritrova), e gli altri offerti vanno in fondo, dietro chi non è ancora stato offerto.
+ * Così prima di rivedere sulla mappa uno che hai scartato li vedi tutti. Chi è già stato incontrato
+ * resta dov'è. Con una tappa sola la fila non cambia: è la fila di prima, presa in ordine.
+ */
+export function incontra(fila: readonly string[], incontrati: number, quante: number, posto: number): string[] {
+  const davanti = incontrati % fila.length;
+  const offerti = fila.slice(davanti, davanti + Math.min(quante, fila.length - davanti));
+  const scelto = offerto(fila, incontrati, posto);
+  return [...fila.slice(0, davanti), scelto, ...fila.slice(davanti + offerti.length), ...offerti.filter((id) => id !== scelto)];
 }
 
 /**
@@ -79,22 +117,25 @@ export interface Ordini {
  * 59–61% e ci finiscono 372–396 run (due letture da 1200 su semi diversi, rifatte dopo la
  * revisione del passo B; brief §16). Col passo D, che sulla prima isola toglie 30 PV a ogni
  * creatura del miniboss (`PV_PER_ISOLA`), ne vince il 75% e ci finiscono 238–243 run (brief §17).
- * Gli altri tre restano, dalla seconda isola in poi.
+ * Gli altri tre restano, dalla seconda isola in poi. Dal 12/12/2026 la riga del miniboss della
+ * prima isola li offre tutti e tre, uno per tappa: si sceglie fra questi.
  */
 const MAESTRI_DELLA_PRIMA_ISOLA: readonly string[] = ["marina", "corvina", "ardesio"];
 
 /**
- * Gli ordini di una run nuova, col caso della run: `isole` boss diversi, e maestri e membri
- * mescolati tutti, col primo maestro fra i `MAESTRI_DELLA_PRIMA_ISOLA`. Consuma il caso, quindi
- * conta dove `nuovaRun` la chiama: spostarla cambierebbe la run che esce da ogni seme (non quelle
- * già salvate, che gli ordini li tengono dentro). Mescola sempre copie: fino alla revisione del
- * passo B i maestri della prima isola si mescolavano sul posto, e lo stesso seme non dava più la
- * stessa run nello stesso processo (A1).
+ * Gli ordini di una run nuova, col caso della run: `isole` boss diversi, i maestri (i tre della
+ * prima isola mescolati, poi gli altri tre mescolati: la prima riga del miniboss offre proprio
+ * quei tre) e i membri mescolati tutti. Consuma il caso, quindi conta dove `nuovaRun` la chiama:
+ * spostarla cambierebbe la run che esce da ogni seme (non quelle già salvate, che gli ordini li
+ * tengono dentro). Mescola sempre copie: fino alla revisione del passo B i maestri della prima
+ * isola si mescolavano sul posto, e lo stesso seme non dava più la stessa run nello stesso
+ * processo (A1). Fino all'11/12/2026 dei tre della prima isola se ne pescava uno, e gli altri
+ * cinque maestri si mescolavano insieme.
  */
 export function ordiniDellaRun(caso: ConSeme, isole: number): Ordini {
   const boss = mescola(caso, [...BOSS]).slice(0, isole);
-  const primo = mescola(caso, [...MAESTRI_DELLA_PRIMA_ISOLA])[0];
-  const miniboss = [primo, ...mescola(caso, MAESTRI.map((a) => a.id).filter((id) => id !== primo))];
+  const dellaPrima = mescola(caso, [...MAESTRI_DELLA_PRIMA_ISOLA]);
+  const miniboss = [...dellaPrima, ...mescola(caso, MAESTRI.map((a) => a.id).filter((id) => !dellaPrima.includes(id)))];
   return { boss, miniboss, membri: mescola(caso, [...MEMBRI]) };
 }
 

@@ -82,7 +82,11 @@ function cartaCheEsce(r: Run, entra: string): string {
  * Il giocatore automatico delle soglie del §9: scelte «semplici», cioè una regola fissa e
  * leggibile per ogni scelta, senza conti.
  * - La strada: va dal mercante se lo vede e ha le perle per la cosa più economica; se no prende la
- *   prima tappa da sinistra. Il miniboss è su ogni strada, quindi non lo sceglie né lo evita.
+ *   prima tappa da sinistra. Il miniboss è su ogni strada, quindi non lo sceglie né lo evita. Dal
+ *   12/12/2026 le tappe sono sempre tre e ogni tappa di duello ha il suo sfidante
+ *   (`sfidanteDellaTappa`): lui non guarda chi c'è, e la prima tappa di duello è il prossimo della
+ *   fila, cioè quello che avrebbe incontrato prima. Nella riga di sosta, senza perle, entra dove
+ *   capita per primo: mercante, sorpresa o duello.
  * - Le offerte: un ninnolo che serve (uno per tipo solo se nel mazzo c'è quel tipo), se no un
  *   potenziamento, se no la carta; fra due dello stesso genere il primo.
  * - Il mercante: compra con la stessa preferenza finché le perle bastano.

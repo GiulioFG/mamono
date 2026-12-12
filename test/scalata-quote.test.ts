@@ -9,7 +9,7 @@ import { duelliDellIsola, minibossDellIsola, problemaIsola, type TipoTappa } fro
 import { aggiungiStelle, modificheDi } from "../src/scalata/modifiche.ts";
 import { basiDellAlbum } from "../src/scalata/mazzo.ts";
 import { ninnolo } from "../src/scalata/ninnoli.ts";
-import { DUELLI_PER_RUN, ISOLE, NINNOLI_DEI_BOSS, PREZZI_MERCANTE, PV_PER_ISOLA, QUOTA_MASSIMA, STELLE_MASSIME } from "../src/scalata/numeri.ts";
+import { DUELLI_PER_RUN, ISOLE, NINNOLI_DEI_BOSS, PREZZI_MERCANTE, PV_PER_ISOLA, QUOTA_MASSIMA, RIGHE_DELLE_ISOLE, STELLE_MASSIME } from "../src/scalata/numeri.ts";
 import { modificheSfidante, ORDINE_QUOTE, QUOTE, quotaApertaDopo, regoleDellaQuota, type RegoleQuota } from "../src/scalata/quote.ts";
 import {
   aggiornaDuello,
@@ -180,14 +180,21 @@ describe("la Quota 0 è la Scalata della fase 5, con la curva degli sfidanti", (
    * boss della prima isola e ne dà di più sulla seconda e sulla terza (`PV_PER_ISOLA`): le quattro
    * run vincono e perdono gli stessi duelli di prima, ma nove duelli con miniboss e boss, sparsi
    * sulle tre isole, finiscono in altri turni (brief §17, passo D). L'hash passa da `d0e21ac4…` a
-   * `108bec69…`.
+   * `108bec69…`. Rifatta il 12/12/2026 con la Scalata a tre scelte (brief §19): la mappa è un'altra
+   * (tre tappe per riga tutte collegate, una riga in più sulla terza isola) e ogni tappa ha il suo
+   * sfidante, quindi le quattro run sono run nuove dal primo duello, non quelle di prima con
+   * qualche duello cambiato. Adesso le perdono tutte e quattro, 19 duelli in tutto: la 15 col boss
+   * della prima isola, la 18 con l'ultimo boss dopo dieci duelli (passa dalla riga in più della
+   * terza isola), la 21 col miniboss della seconda, la 24 al primo duello. Che siano quattro perse
+   * non dice niente sulla difficoltà: quella la leggono le misure, su 1200 run (brief §19). L'hash
+   * passa da `108bec69…` a `e961cc13…`.
    *
    * QUANDO SI AGGIORNA: come l'impronta del duello in `scalata-duello.test.ts`, solo quando cambi DI
    * PROPOSITO la Scalata della Quota 0 o il duello (allora la run cambia per forza), scrivendolo nel
    * brief nello stesso commit. Mai per far tornare verde un lavoro delle Quote, del diario, della
    * Maestria o della Scalata del giorno: alla Quota 0 nessuno di loro deve cambiare una run.
    */
-  const IMPRONTA = "108bec695e947492e3b92584d562e65e64eb049488a2d307f6bf42aa64eb3709";
+  const IMPRONTA = "e961cc13f3b73f2200aaad9510be62ed16ea0772f9b0f0c9b71e1fa39b8cf66a";
 
   it("le run giocate alla Quota 0 sono sempre le stesse, duello per duello (l'impronta)", async () => {
     const basi = basiDellAlbum(ALBUM_INIZIALE);
@@ -199,7 +206,7 @@ describe("la Quota 0 è la Scalata della fase 5, con la curva degli sfidanti", (
       parti.push(JSON.stringify({ diario, fase: r.fase, mazzo, ninnoli, stelle, perle }) + "#");
       vinte.push(fase(r, "fine").vinta);
     }
-    expect(vinte).toEqual([false, true, true, false]);
+    expect(vinte).toEqual([false, false, false, false]);
     const byte = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(parti.join("")));
     const hash = [...new Uint8Array(byte)].map((x) => x.toString(16).padStart(2, "0")).join("");
     expect(hash, `le run della Quota 0 non sono più quelle di prima: ${hash} (leggi il commento sopra)`).toBe(IMPRONTA);
@@ -419,8 +426,13 @@ describe("Quota per Quota", () => {
       // La prima isola comincia col miniboss: la riga dei duelli è diventata sua.
       expect(r.isole[0].righe[0].every((t) => t.tipo === "miniboss")).toBe(true);
       const conti = r.isole.map(duelliDellIsola);
-      expect(conti.reduce((t, c) => t + c.minimo, ISOLE)).toBeGreaterThanOrEqual(Math.max(DUELLI_PER_RUN.minimo, 9));
+      expect(conti.reduce((t, c) => t + c.minimo, ISOLE)).toBeGreaterThanOrEqual(DUELLI_PER_RUN.minimo);
       expect(conti.reduce((t, c) => t + c.massimo, ISOLE)).toBeLessThanOrEqual(DUELLI_PER_RUN.massimo);
+      // Dal 12/12/2026 la terza isola ha una riga in più, di duelli normali: resta anche alla
+      // Quota 10, dove delle due righe di duelli solo la prima passa al miniboss.
+      expect(r.isole.map((i) => i.righe.length)).toEqual([...RIGHE_DELLE_ISOLE]);
+      const righeDi = (tipo: TipoTappa) => r.isole[2].righe.filter((riga) => riga.every((t) => t.tipo === tipo)).length;
+      expect([righeDi("miniboss"), righeDi("duello")]).toEqual([2, 1]);
     }
     // Una run della Quota 10 non passa per una della 9, né il contrario: la mappa è un'altra.
     expect(runValida({ ...run(10), quota: 9 })).toBe(false);
@@ -440,7 +452,7 @@ describe("Quota per Quota", () => {
       const miniboss = fine.diario.filter((d) => d.ruolo === "miniboss").map((d) => d.sfidante);
       expect(miniboss).toHaveLength(6);
       expect(new Set(miniboss).size).toBe(6);
-      expect(fine.diario.length).toBeGreaterThanOrEqual(9);
+      expect(fine.diario.length).toBeGreaterThanOrEqual(DUELLI_PER_RUN.minimo);
       expect(fine.diario.length).toBeLessThanOrEqual(DUELLI_PER_RUN.massimo);
     }
     expect(sorprese).toBeGreaterThan(0);

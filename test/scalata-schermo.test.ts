@@ -19,7 +19,7 @@ import { chiTocca, esegui, nuovoDuello, possibili, type InGioco, type Lato, type
 import { casuale, type ConSeme } from "../src/motore/casuale.ts";
 import { modificheDi, potenziabile, testoPotenziamento } from "../src/scalata/modifiche.ts";
 import { NINNOLI } from "../src/scalata/ninnoli.ts";
-import { ISOLE, PERLE, RIGHE_PER_ISOLA, STELLE_MASSIME } from "../src/scalata/numeri.ts";
+import { ISOLE, PERLE, RIGHE_PER_ISOLA, STELLE_MASSIME, TAPPE_PER_RIGA } from "../src/scalata/numeri.ts";
 import {
   esciDalMercante,
   nuovaRun,
@@ -27,6 +27,7 @@ import {
   rispondiSorpresa,
   scegliOfferta,
   scegliTappa,
+  sfidanteDellaTappa,
   tipoDellaTappa,
   type Fase,
   type Run,
@@ -291,6 +292,58 @@ describe("le schermate della Scalata: i conti", () => {
     expect(prossimeTappe(r).tappe).toEqual(qui.verso);
   });
 
+  it("la mappa a tre scelte: ogni tappa dove puoi andare dice chi ti aspetta, e la strada fatta si ricorda", () => {
+    let r = iniziaScalata(apertaCon("favillo"), "favillo").scalata!;
+    let m = mappaVista(r);
+    expect(m.tutteCollegate).toBe(true);
+    // La prima riga della prima isola: tre duelli, tre membri diversi, col nome scritto sotto.
+    const prime = m.righe[0];
+    expect(prime).toHaveLength(TAPPE_PER_RIGA);
+    expect(prime.every((t) => t.tipo === "duello" && t.raggiungibile)).toBe(true);
+    expect(new Set(prime.map((t) => t.sfidante)).size).toBe(TAPPE_PER_RIGA);
+    for (const t of prime) {
+      expect(t.sfidante).toBe(sfidanteDellaTappa(r, 0, 0, t.k)!.id);
+      expect(t.nota).toBe(avversario(t.sfidante!).nome);
+    }
+    // Più avanti non si sa ancora chi c'è: solo il boss ha già il suo nome.
+    for (const t of m.righe.slice(1, -1).flat()) expect([t.sfidante, t.nota]).toEqual([null, ""]);
+    expect(m.righe.at(-1)![0].sfidante).toBe(r.ordini.boss[0]);
+    expect(m.righe.flat().some((t) => t.fatta)).toBe(false);
+
+    // Si prende la terza tappa: il duello è con chi c'era scritto.
+    const scelto = prime[2].sfidante;
+    r = scegliTappa(r, 2);
+    expect(r.fase.f === "duello" && r.fase.sfidante.id).toBe(scelto);
+    r = fino(r, "mappa");
+    m = mappaVista(r);
+    expect(m.righe[0].filter((t) => t.qui).map((t) => t.k)).toEqual([2]);
+    // I due scartati tornano in fila: nessuno dei tre di adesso è quello appena battuto.
+    for (const t of m.righe[1].filter((x) => x.sfidante)) expect(t.sfidante).not.toBe(scelto);
+
+    // Un passo dopo, la tappa della prima riga è «fatta», e solo lei.
+    r = fino(scegliTappa(r, 0), "mappa");
+    m = mappaVista(r);
+    expect(m.righe[0].filter((t) => t.fatta).map((t) => t.k)).toEqual([2]);
+    expect(m.righe[0].every((t) => t.passata)).toBe(true);
+    expect(m.righe[1].filter((t) => t.qui).map((t) => t.k)).toEqual([0]);
+    expect(m.righe.slice(1).flat().some((t) => t.fatta)).toBe(false);
+
+    // Una run di prima non ricorda la strada: niente tappe «fatte», e la mappa si disegna lo stesso.
+    const { percorso: _via, ...senza } = r;
+    expect(mappaVista(senza).righe.flat().some((t) => t.fatta)).toBe(false);
+  });
+
+  it("la mappa col patto: la tappa di duello dice che porta a un maestro, e a quale", () => {
+    const r: Run = { ...iniziaScalata(apertaCon("favillo"), "favillo").scalata!, patto: true };
+    const prime = mappaVista(r).righe[0];
+    expect(new Set(prime.map((t) => t.sfidante)).size).toBe(TAPPE_PER_RIGA);
+    for (const t of prime) {
+      expect(t.tipo).toBe("duello");
+      expect(MAESTRI.some((x) => x.id === t.sfidante), t.sfidante ?? "").toBe(true);
+      expect(t.nota).toBe(`col patto: ${avversario(t.sfidante!).nome}`);
+    }
+  });
+
   it("chi può lasciare il posto: il compagno resta, servono 4 basi, e quello che si perde è detto prima", () => {
     const r0 = iniziaScalata(apertaCon("favillo"), "favillo").scalata!;
     const fuori = ID_AIUTI.filter((id) => !r0.mazzo.includes(id));
@@ -423,9 +476,15 @@ describe("il duello della Scalata a metà", () => {
     return d;
   }
 
-  /** Una partita in duello nella Scalata, e il duello giocato `mosse` passi, salvando a ogni passo come lo schermo. */
+  /**
+   * Una partita in duello nella Scalata, e il duello giocato `mosse` passi, salvando a ogni passo come lo schermo.
+   *
+   * Il seme è il 5 dal 12/12/2026: da quando ogni tappa ha il suo sfidante, col seme 4 il primo
+   * duello è con un altro membro e finisce al secondo turno, prima degli 8 passi che servono qui.
+   * Col 5 dura abbastanza da qualunque delle tre tappe.
+   */
   function aMeta(mosse: number): { partita: Partita; stato: ReturnType<typeof giocaDuello> } {
-    let p = iniziaScalata(apertaCon("favillo"), "favillo");
+    let p = iniziaScalata(apertaCon("favillo", 5), "favillo");
     p = salvaScalata(p, fino(p.scalata!, "duello"));
     const d = duelloDellaRun(p)!;
     let s = giocaDuello(d.stato, d.sfidante, 2, 0);

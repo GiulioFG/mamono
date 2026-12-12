@@ -4,7 +4,7 @@ import type { SerieBusta } from "../carte/buste.ts";
 import { BUSTE } from "../carte/buste.ts";
 import { carta } from "../carte/carte.ts";
 import { ninnolo } from "../scalata/ninnoli.ts";
-import { RIGHE_PER_ISOLA } from "../scalata/numeri.ts";
+
 import { compra, esciDalMercante, rispondiSorpresa, scegliBaseCercata, scegliOfferta, scegliTappa, type Run } from "../scalata/run.ts";
 import { compagniPossibili, iniziaScalata, iniziaScalataDelGiorno, riscuotiScalata, riscuotiScalataDelGiorno, scalataAperta } from "../scalata/scalata.ts";
 import { esc, html, vai, type Schermata } from "./app.ts";
@@ -60,7 +60,8 @@ import { aggiorna, haPartita, partita } from "./stato.ts";
  * - nessuna run: la scelta della QUOTA e del COMPAGNO (fra `compagniPossibili`), e poi il mazzo;
  *   per la Scalata del giorno la sua PAGINA: il compagno del giorno (anche in prestito), il
  *   record, i tentativi, il premio, e «Comincia il tentativo»;
- * - mappa: l'ISOLA a bivi, con la tappa in cui sei e quelle in cui puoi andare, e accanto perle,
+ * - mappa: l'ISOLA, tre tappe per riga, con la tappa in cui sei e quelle in cui puoi andare (nei
+ *   duelli, col nome di chi ti aspetta), e accanto perle,
  *   Quota, ninnoli, il mazzo della run, il Sonaglio e «Abbandona la run»;
  * - duello: il duello della run (`vai("duello", { scalata: true })`, in `duello.ts`);
  * - offerte, mercante, sorpresa: una scelta ciascuna, a carte scoperte;
@@ -340,40 +341,60 @@ function vistaCompagno(sezione: HTMLElement): () => void {
 
 // ── La mappa ───────────────────────────────────────────────────────────────────────────────────
 
-/** Dove sta una tappa sulla mappa, in percentuale: le righe dal basso (partenza) in alto (boss). */
-function posto(riga: number, k: number, quante: number): { x: number; y: number } {
-  const livelli = RIGHE_PER_ISOLA + 2;
+/**
+ * Dove sta una tappa sulla mappa, in percentuale: le righe dal basso (partenza) in alto (boss).
+ * `livelli` conta la partenza, le righe dell'isola e il boss: 5 in un'isola da tre righe, 6 nella
+ * terza, che ne ha quattro e le tiene più strette.
+ */
+function posto(riga: number, k: number, quante: number, livelli: number): { x: number; y: number } {
   return { x: ((k + 0.5) / quante) * 100, y: 92 - ((riga + 1) / (livelli - 1)) * 84 };
 }
 
-/** La mappa dell'isola: le linee dei collegamenti sotto, le tappe sopra, la partenza in fondo. */
+/**
+ * La mappa dell'isola: le linee delle strade sotto, le tappe sopra, la partenza in fondo.
+ *
+ * Le linee. In un'isola dove da ogni tappa si va a tutte quelle della riga dopo (`tutteCollegate`:
+ * ogni isola nata dal 12/12/2026) i collegamenti sarebbero nove fra una riga e l'altra, una
+ * ragnatela che non dice niente: si disegnano solo le strade aperte adesso (da dove sei alle tre
+ * tappe che puoi prendere) e la strada fatta, tappa per tappa. In un'isola di prima, a bivi, i
+ * collegamenti dicono dove porta ogni tappa, e si disegnano tutti come allora.
+ */
 function htmlMappa(r: Run): string {
   const m = mappaVista(r);
   const linee: string[] = [];
   const partenza = { x: 50, y: 92 };
+  const livelli = m.righe.length + 1;
   const quante = (riga: number) => m.righe[riga].length;
+  const linea = (classe: string, da: { x: number; y: number }, a: { x: number; y: number }) => linee.push(`<line class="${classe}" x1="${da.x}" y1="${da.y}" x2="${a.x}" y2="${a.y}"/>`);
+  /** Ci sei passato o ci sei: un capo della strada fatta. */
+  const sullaStrada = (t: TappaVista) => t.fatta || t.qui;
   m.righe[0].forEach((t) => {
-    const a = posto(0, t.k, quante(0));
-    linee.push(`<line class="${m.partenza && t.raggiungibile ? "sc-via--aperta" : m.partenza ? "" : "sc-via--passata"}" x1="${partenza.x}" y1="${partenza.y}" x2="${a.x}" y2="${a.y}"/>`);
+    const a = posto(0, t.k, quante(0), livelli);
+    if (m.partenza && t.raggiungibile) linea("sc-via--aperta", partenza, a);
+    else if (!m.partenza && sullaStrada(t)) linea("sc-via--fatta", partenza, a);
+    else if (!m.tutteCollegate) linea(m.partenza ? "" : "sc-via--passata", partenza, a);
   });
   m.righe.forEach((riga, i) => {
     if (i === m.righe.length - 1) return;
     for (const t of riga) {
-      const da = posto(i, t.k, quante(i));
+      const da = posto(i, t.k, quante(i), livelli);
       for (const k of t.verso) {
-        const a = posto(i + 1, k, quante(i + 1));
+        const a = posto(i + 1, k, quante(i + 1), livelli);
         const dopo = m.righe[i + 1][k];
-        const classe = t.qui && dopo.raggiungibile ? "sc-via--aperta" : t.passata || t.qui ? "sc-via--passata" : "";
-        linee.push(`<line class="${classe}" x1="${da.x}" y1="${da.y}" x2="${a.x}" y2="${a.y}"/>`);
+        if (t.qui && dopo.raggiungibile) linea("sc-via--aperta", da, a);
+        else if (sullaStrada(t) && sullaStrada(dopo)) linea("sc-via--fatta", da, a);
+        else if (!m.tutteCollegate) linea(t.passata || t.qui ? "sc-via--passata" : "", da, a);
       }
     }
   });
   const tappe = m.righe.flatMap((riga, i) =>
     riga.map((t) => {
-      const { x, y } = posto(i, t.k, riga.length);
-      const classi = ["sc-tasto", "sc-tappa", `sc-tappa--${t.tipo}`, t.raggiungibile ? "sc-tappa--aperta" : "", t.qui ? "sc-tappa--qui" : "", t.passata ? "sc-tappa--passata" : ""].filter(Boolean).join(" ");
-      const etichetta = `${NOMI_TAPPA[t.tipo]}${t.nota ? `, ${t.nota}` : ""}${t.qui ? ", sei qui" : ""}${t.raggiungibile ? ", ci puoi andare" : ""}`;
-      return `<button type="button" class="${classi}" style="left:${x}%;top:${y}%" data-riga="${t.riga}" data-k="${t.k}" ${t.raggiungibile ? "" : "disabled"} aria-label="${esc(etichetta)}" title="${esc(SPIEGA_TAPPA[t.tipo])}">
+      const { x, y } = posto(i, t.k, riga.length, livelli);
+      const classi = ["sc-tasto", "sc-tappa", `sc-tappa--${t.tipo}`, t.raggiungibile ? "sc-tappa--aperta" : "", t.qui ? "sc-tappa--qui" : "", t.passata ? "sc-tappa--passata" : "", t.fatta ? "sc-tappa--fatta" : ""]
+        .filter(Boolean)
+        .join(" ");
+      const etichetta = `${NOMI_TAPPA[t.tipo]}${t.nota ? `, ${t.nota}` : ""}${t.qui ? ", sei qui" : ""}${t.fatta ? ", ci sei passato" : ""}${t.raggiungibile ? ", ci puoi andare" : ""}`;
+      return `<button type="button" class="${classi}" style="left:${x}%;top:${y}%" data-riga="${t.riga}" data-k="${t.k}" ${t.sfidante ? `data-sfidante="${esc(t.sfidante)}"` : ""} ${t.raggiungibile ? "" : "disabled"} aria-label="${esc(etichetta)}" title="${esc(SPIEGA_TAPPA[t.tipo])}">
           ${htmlIconaTappa(t.tipo)}<span class="sc-tappa-nome">${NOMI_TAPPA[t.tipo]}</span>${t.nota ? `<small>${esc(t.nota)}</small>` : ""}${t.qui ? '<span class="sc-qui">sei qui</span>' : ""}
         </button>`;
     }),
@@ -418,7 +439,7 @@ function vistaMappa(sezione: HTMLElement, r: Run, mostraMazzo: boolean): () => v
       <section class="sc-mappa-box">
         ${riga}
         ${htmlMappa(r)}
-        <p class="sc-aiuto">Tocca una tappa illuminata: si sale riga per riga fino al boss.</p>
+        <p class="sc-aiuto">A ogni riga scegli una delle tappe illuminate; nei duelli c'è scritto chi ti aspetta. Si sale riga per riga fino al boss.</p>
       </section>
       <aside class="sc-pannello">
         <div class="sc-riga-perle">${htmlPerle(r.perle)}<span class="sc-nota">si spendono dal mercante</span></div>

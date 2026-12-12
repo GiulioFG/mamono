@@ -1,9 +1,15 @@
-import { casuale, intero, mescola, type ConSeme } from "../motore/casuale.ts";
-import { DUELLI_PER_RUN, ISOLE, RIGHE_PER_ISOLA } from "./numeri.ts";
+import { mescola, type ConSeme } from "../motore/casuale.ts";
+import { DUELLI_PER_RUN, ISOLE, RIGHE_DELLE_ISOLE, RIGHE_PER_ISOLA, TAPPE_PER_RIGA } from "./numeri.ts";
 
 /**
- * La mappa della Scalata (brief §8.1): tre isole, ognuna a bivi con tre tappe e poi il boss. La
- * genera il caso della run, quindi stesso seme, stessa mappa.
+ * La mappa della Scalata (brief §8.1): tre isole, ognuna con le sue righe di tappe e poi il boss.
+ * La genera il caso della run, quindi stesso seme, stessa mappa.
+ *
+ * Dal 12/12/2026 (richiesta dell'utente: «3 scelte ogni volta invece di 2», e uno step in più per
+ * run) ogni riga ha tre tappe e da ogni tappa si raggiungono tutte e tre quelle della riga dopo:
+ * a ogni passo si sceglie fra tre. Prima le righe ne avevano 2 o 3, coi collegamenti a bivi, e
+ * quelle mappe restano giocabili: una run salvata allora tiene la sua, e tutto quello che legge
+ * una mappa (`prossimeTappe`, la vista) segue `verso` e `righe.length`, non queste regole.
  */
 
 /** Il boss non è una tappa della mappa: è il punto d'arrivo di ogni isola. */
@@ -15,7 +21,11 @@ export interface Tappa {
   verso: number[];
 }
 
-/** Un'isola: `RIGHE_PER_ISOLA` righe di 2 o 3 tappe. Dall'ultima si va al boss. */
+/**
+ * Un'isola: le sue righe di tappe, dalla partenza al boss. Quante righe ha lo dice lei
+ * (`RIGHE_DELLE_ISOLE` per le run nuove), e ogni riga ha `TAPPE_PER_RIGA` tappe; in una run salvata
+ * prima del 12/12/2026 le righe sono tre e le tappe 2 o 3. Dall'ultima riga si va al boss.
+ */
 export interface Isola {
   righe: Tappa[][];
 }
@@ -29,7 +39,8 @@ export function eDuello(t: TipoTappa): boolean {
  * Quante tappe che `conta` accetta incontra un percorso dentro l'isola, il più corto e il più
  * lungo, boss escluso. Un percorso parte da una tappa qualunque della prima riga e segue i
  * collegamenti fino all'ultima. Un conto all'indietro riga per riga, non un elenco dei percorsi:
- * con 3 tappe e 2 collegamenti per riga i percorsi sarebbero pochi, ma il conto resta lineare.
+ * con tre tappe tutte collegate i percorsi di un'isola da quattro righe sono 81, il conto resta
+ * lineare.
  */
 function estremi(isola: Isola, conta: (t: TipoTappa) => boolean): { minimo: number; massimo: number } {
   let conti: Array<{ minimo: number; massimo: number }> = isola.righe[isola.righe.length - 1].map((t) => {
@@ -63,82 +74,63 @@ export function minibossDellIsola(isola: Isola): { minimo: number; massimo: numb
   return estremi(isola, (t) => t === "miniboss");
 }
 
-/**
- * I collegamenti fra una riga di `da` tappe e una di `a`: ogni tappa ne ha uno verso quella che
- * le sta davanti (in proporzione), a volte un secondo verso la vicina, e ogni tappa d'arrivo ne
- * riceve almeno uno. Così i bivi non si incrociano più di tanto e nessuna tappa resta isolata.
- */
-function collega(caso: ConSeme, da: number, a: number): number[][] {
-  const verso = Array.from({ length: da }, (_, j) => {
-    const davanti = da === 1 ? 0 : Math.round((j * (a - 1)) / (da - 1));
-    const v = [davanti];
-    const vicina = davanti + (casuale(caso) < 0.5 ? -1 : 1);
-    if (vicina >= 0 && vicina < a && casuale(caso) < 0.5) v.push(vicina);
-    return v.sort((x, y) => x - y);
-  });
-  for (let k = 0; k < a; k++) {
-    if (verso.some((v) => v.includes(k))) continue;
-    // La tappa di partenza più vicina in proporzione.
-    const j = a === 1 ? 0 : Math.round((k * (da - 1)) / (a - 1));
-    verso[j] = [...verso[j], k].sort((x, y) => x - y);
-  }
-  return verso;
-}
+/** Cosa fa una riga dell'isola: tutte le sue tappe vengono da qui (`isolaACaso`). */
+type RuoloRiga = "duelli" | "miniboss" | "sosta";
 
 /**
- * La probabilità che una tappa esca «fuori posto»: una sosta (mercante o sorpresa) nella riga dei
- * duelli, o un duello nella riga di sosta. È quello che fa variare i duelli di una run fra 8 e 10
- * invece di farne sempre 9; più alta, e la mappa si rigenera più spesso per stare nei limiti. La
- * riga del miniboss non ha tappe fuori posto: il miniboss deve stare su ogni percorso.
- */
-const FUORI_POSTO = 0.15;
-
-/**
- * Una sosta: il mercante o una sorpresa. La sorpresa solo se `sorpresa` lo permette, cioè se la
- * riga dopo è quella dei duelli normali (`problemaIsola`): il suo prezzo cade sul duello dopo.
- */
-function sosta(caso: ConSeme, sorpresa: boolean): TipoTappa {
-  return !sorpresa || casuale(caso) < 0.5 ? "mercante" : "sorpresa";
-}
-
-/**
- * Un'isola come esce dal caso, senza controlli: `generaMappa` scarta quelle che non vanno. Le tre
- * righe hanno tre ruoli, in un ordine a caso: quella del miniboss (tutte le tappe sono il miniboss,
- * così c'è su ogni percorso), quella di sosta (mercante e sorprese) e quella dei duelli normali.
- * Quasi ogni percorso fa quindi un miniboss, un duello e una sosta per isola, cioè 9 duelli coi
- * boss, e le tappe `FUORI_POSTO` ne tolgono o ne aggiungono uno. Nella prima isola la prima riga
- * è quella dei duelli, senza tappe fuori posto: si comincia con un duello normale.
+ * Un'isola di `quanteRighe` righe come esce dal caso. Ogni riga ha un ruolo, in un ordine a caso,
+ * e dal ruolo vengono le sue tre tappe:
+ * - la riga dei duelli: tre duelli normali, con tre sfidanti diversi (`sfidanteDellaTappa` in
+ *   `run.ts`: chi ti aspetta lo decide la run, non la mappa);
+ * - la riga del miniboss: tre tappe del miniboss, con tre maestri diversi fra cui scegliere. Tutta
+ *   la riga è del miniboss, così ce n'è uno, e uno solo, su ogni percorso;
+ * - la riga di sosta: il mercante, una sorpresa e un duello, mescolati. È il bivio fra negozio,
+ *   evento e lotta. La sorpresa c'è solo se la riga dopo è di duelli normali (`problemaIsola`: il
+ *   suo prezzo cade sul duello dopo); se no al suo posto c'è un secondo duello;
+ * - le righe oltre le tre di base (la quarta della terza isola, `RIGHE_DELLE_ISOLE`): altre righe
+ *   di duelli normali.
+ * Nella prima isola la prima riga è quella dei duelli: si comincia con un duello normale. Lì la
+ * sosta non viene mai prima dei duelli, quindi la prima isola non ha sorprese, come prima.
  *
- * Prima i tipi si tiravano tappa per tappa, metà duelli e metà soste: la mappa si rigenerava
- * centinaia di volte prima di stare fra 8 e 10 (3,3 ms a mappa, misurato su 2000 semi). Fino al
- * 10/12 il miniboss era una tappa sola, al posto di un duello, e un percorso poteva evitarlo.
+ * Ogni percorso fa quindi il miniboss, i duelli delle righe dei duelli e, se lo sceglie, il duello
+ * della sosta: 3 o 4 duelli col boss in un'isola da tre righe (`DUELLI_PER_RUN`).
  *
- * Con `minibossPerIsola` 2 (Quota 10) anche la riga dei duelli è del miniboss: il miniboss in più
- * prende il posto del duello normale, come quello del patto, e le battaglie restano fra 8 e 10
- * (9 o 10: i duelli normali vengono solo dalle tappe fuori posto della riga di sosta). La sosta
- * prima di quella riga può essere una sorpresa, che lì porta a un miniboss. A 1 l'isola esce dal
- * caso come nella fase 5, tappa per tappa.
+ * Fino all'11/12/2026 le righe avevano 2 o 3 tappe collegate a bivi, e una tappa su sette usciva
+ * «fuori posto» (una sosta fra i duelli, un duello fra le soste) per far variare i duelli di una
+ * run fra 8 e 10. Adesso la varietà la fa la scelta: tutte le tappe sono raggiungibili, e alla
+ * sosta il duello in più lo prende chi vuole.
+ *
+ * Con `minibossPerIsola` 2 (Quota 10) la prima riga dei duelli dell'isola è una seconda riga del
+ * miniboss: il miniboss in più prende il posto del duello normale, come quello del patto. La
+ * sorpresa prima di quella riga è permessa, e lì porta a un miniboss. La quarta riga della terza
+ * isola resta di duelli normali anche alla Quota 10: i maestri sono sei, e sei sono già le loro righe.
  */
-function isolaACaso(caso: ConSeme, prima: boolean, minibossPerIsola: number): Isola {
-  const misure = Array.from({ length: RIGHE_PER_ISOLA }, () => 2 + intero(caso, 2));
+function isolaACaso(caso: ConSeme, prima: boolean, minibossPerIsola: number, quanteRighe: number): Isola {
+  const inPiu: RuoloRiga[] = Array.from({ length: Math.max(0, quanteRighe - RIGHE_PER_ISOLA) }, () => "duelli");
   // I ruoli delle righe: nella prima isola i duelli stanno davanti, il resto a caso.
-  const ruoli = prima ? ["duelli", ...mescola(caso, ["miniboss", "sosta"])] : mescola(caso, ["miniboss", "sosta", "duelli"]);
-  const rigaDuelli = ruoli.indexOf("duelli");
-  // Alla Quota 10 la riga dei duelli è una seconda riga del miniboss, senza tappe fuori posto.
-  const delMiniboss = (r: number) => ruoli[r] === "miniboss" || (minibossPerIsola > 1 && r === rigaDuelli);
-  const righe: Tappa[][] = misure.map((n, r) =>
-    Array.from({ length: n }, (): Tappa => {
-      if (delMiniboss(r)) return { tipo: "miniboss", verso: [] };
-      const fuori = !(prima && r === 0) && casuale(caso) < FUORI_POSTO;
-      const diSosta = (ruoli[r] === "sosta") !== fuori;
-      return { tipo: diSosta ? sosta(caso, r + 1 === rigaDuelli) : "duello", verso: [] };
-    }),
-  );
-  for (let r2 = 0; r2 < RIGHE_PER_ISOLA - 1; r2++) {
-    const verso = collega(caso, righe[r2].length, righe[r2 + 1].length);
-    righe[r2].forEach((t, j) => (t.verso = verso[j]));
-  }
+  const ruoli: RuoloRiga[] = prima ? ["duelli", ...mescola<RuoloRiga>(caso, ["miniboss", "sosta", ...inPiu])] : mescola<RuoloRiga>(caso, ["miniboss", "sosta", "duelli", ...inPiu]);
+  // Alla Quota 10 la prima riga dei duelli è una seconda riga del miniboss.
+  const secondaDelMiniboss = minibossPerIsola > 1 ? ruoli.indexOf("duelli") : -1;
+  const ruolo = (r: number): RuoloRiga => (r === secondaDelMiniboss ? "miniboss" : ruoli[r]);
+  // Dopo una sorpresa serve un duello che si possa rendere più duro: una riga di duelli normali,
+  // o alla Quota 10 anche una del miniboss (`problemaIsola`). Mai la sosta, mai il boss.
+  const conSorpresa = (r: number) => r + 1 < ruoli.length && (ruolo(r + 1) === "duelli" || (minibossPerIsola > 1 && ruolo(r + 1) === "miniboss"));
+  const tutte = (tipo: TipoTappa): TipoTappa[] => Array.from({ length: TAPPE_PER_RIGA }, () => tipo);
+  const verso = Array.from({ length: TAPPE_PER_RIGA }, (_, k) => k);
+  const righe: Tappa[][] = ruoli.map((_, r) => {
+    const tipi: TipoTappa[] = ruolo(r) === "miniboss" ? tutte("miniboss") : ruolo(r) === "duelli" ? tutte("duello") : mescola<TipoTappa>(caso, ["mercante", conSorpresa(r) ? "sorpresa" : "duello", "duello"]);
+    return tipi.map((tipo): Tappa => ({ tipo, verso: r + 1 < ruoli.length ? [...verso] : [] }));
+  });
   return { righe };
+}
+
+/**
+ * Da ogni tappa di `isola` si raggiungono tutte le tappe della riga dopo? È così in ogni isola
+ * nata dal 12/12/2026; in una di prima i collegamenti sono a bivi. Lo chiede lo schermo, che in
+ * un'isola così non disegna tutte le linee (sarebbero nove fra una riga e l'altra).
+ */
+export function tutteRaggiungibili(isola: Isola): boolean {
+  return isola.righe.every((riga, r) => r + 1 === isola.righe.length || riga.every((t) => t.verso.length === isola.righe[r + 1].length));
 }
 
 /**
@@ -172,15 +164,18 @@ export function problemaIsola(isola: Isola, minibossPerIsola = 1): string | null
 }
 
 /**
- * La mappa di una run: `ISOLE` isole, rigenerate col caso della run finché vanno tutte
- * (`problemaIsola`) e finché ogni percorso dall'inizio alla fine fa fra `DUELLI_PER_RUN.minimo` e
- * `.massimo` duelli, boss compresi. Lo stesso caso dà la stessa mappa, quindi resta deterministica.
- * Il tetto a 10.000 tentativi c'è solo perché un ciclo senza fine non deve poter esistere: quanti
- * ne servono davvero lo dice il test della mappa. `minibossPerIsola` viene dalla Quota della run
- * (`regoleDellaQuota`): 1 fino alla Quota 9, e allora la mappa è quella della fase 5.
+ * La mappa di una run: `ISOLE` isole con le righe di `RIGHE_DELLE_ISOLE`, dal caso della run. Lo
+ * stesso caso dà la stessa mappa, quindi resta deterministica. `minibossPerIsola` viene dalla Quota
+ * della run (`regoleDellaQuota`): 1 fino alla Quota 9.
+ *
+ * Fino all'11/12/2026 le isole si rigeneravano finché andavano tutte e finché i duelli stavano nei
+ * limiti, anche centinaia di volte. Adesso un'isola è giusta per come è fatta (`isolaACaso`), e i
+ * due controlli (`problemaIsola`, i duelli di ogni percorso dentro i limiti, boss compresi) restano
+ * come rete: se un giorno le regole delle righe cambiano e non tornano più, la mappa lancia qui
+ * invece di dare una run che non si può finire.
  *
  * La Scalata del giorno chiede `isole: 1` e i suoi limiti (`DUELLI_DEL_GIORNO`): un'isola sola,
- * fatta come la prima. Senza le due opzioni il caso si consuma come prima, tentativo per tentativo.
+ * fatta come la prima, con le righe della prima.
  */
 export function generaMappa(
   caso: ConSeme,
@@ -189,13 +184,13 @@ export function generaMappa(
   const minibossPerIsola = o.minibossPerIsola ?? 1;
   const quante = o.isole ?? ISOLE;
   const limiti = o.duelli ?? DUELLI_PER_RUN;
-  for (let tentativo = 0; tentativo < 10_000; tentativo++) {
-    const isole = Array.from({ length: quante }, (_, i) => isolaACaso(caso, i === 0, minibossPerIsola));
-    if (isole.some((isola) => problemaIsola(isola, minibossPerIsola))) continue;
-    const conti = isole.map(duelliDellIsola);
-    const minimo = conti.reduce((t, c) => t + c.minimo, 0) + quante;
-    const massimo = conti.reduce((t, c) => t + c.massimo, 0) + quante;
-    if (minimo >= limiti.minimo && massimo <= limiti.massimo) return isole;
+  const isole = Array.from({ length: quante }, (_, i) => isolaACaso(caso, i === 0, minibossPerIsola, RIGHE_DELLE_ISOLE[i] ?? RIGHE_PER_ISOLA));
+  const problema = isole.map((isola) => problemaIsola(isola, minibossPerIsola)).find((p) => p !== null);
+  const conti = isole.map(duelliDellIsola);
+  const minimo = conti.reduce((t, c) => t + c.minimo, 0) + quante;
+  const massimo = conti.reduce((t, c) => t + c.massimo, 0) + quante;
+  if (problema || minimo < limiti.minimo || massimo > limiti.massimo) {
+    throw new Error(`La mappa della Scalata non torna: ${problema ?? `fra ${minimo} e ${massimo} duelli, fuori da ${limiti.minimo}–${limiti.massimo}`}.`);
   }
-  throw new Error("La mappa della Scalata non si genera: i vincoli sono troppo stretti.");
+  return isole;
 }
