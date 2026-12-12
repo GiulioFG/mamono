@@ -8,10 +8,13 @@
  * in em e segue da sé. I colori vengono dai token di gioco.css; il colore del tipo arriva in
  * `--tipo`, come per le carte.
  *
- * La veste è quella di Mamono (i --mm-* di gioco.css): pannelli viola scuri con angoli vivi e
- * ombra piena, rosa per la cosa da guardare (cursore, mete, chi è di turno), Pixelify solo nei
- * titoli. Le creature, le carte, le gemme del mana e i colori che vogliono dire qualcosa (PV,
- * danni, tipi, Tramonto, Risveglio, chi ha parlato) restano i loro.
+ * La veste (12/12/2026, il giro quasi finale) è il pixel art «più ricco» di gioco.css: il campo è
+ * una stuoia in due metà col fregio in mezzo, i posti dell'attiva, della panchina, del mazzo e
+ * degli scarti sono disegnati (incavi con la luce rovesciata), il mana è fatto di cristalli, i PV
+ * di una barra a tacche, e ogni pannello ha contorno scuro, filo in luce e in ombra, fondo a
+ * gradini col retino. Le carte dipinte restano dipinte: è un contrasto voluto. Tutto è fatto di
+ * fondi, ombre e disegni dentro variabili: le misure di ciò che si tocca sono quelle di prima.
+ * Le animazioni vanno a scatti (`steps()`), quelle di duello-effetti.ts comprese.
  */
 
 /* `flex: none`: con il `flex: 1 1 0%` di `.schermo` l'altezza qui sotto verrebbe ignorata, e il
@@ -29,6 +32,18 @@
   /* Le carte in mano sono 5:7 (alte 1,4 volte la larghezza): misure di quando erano 5:6, per 6/7. */
   --mano-w: clamp(50px, min(9.86dvh, 20.6vw), 86px);
   --pila-w: clamp(26px, 4.6dvh, 42px);
+  /* Il colore dell'ARENA: quello del tipo della palestra o della regione dove si gioca. Lo mette
+     duello.ts quando il duello lo sa; sennò resta il viola della notte (la Scalata, il Faro). */
+  --arena: #6a5a9a;
+  /* I disegni a pixel del tavolo, come gli angoli di gioco.css: un SVG di pochi quadretti dentro
+     una variabile. Il cristallo del mana nei suoi tre stati, il segno in mezzo a un posto vuoto,
+     i denti del fregio (in giù sotto la metà dell'avversario, in su sopra la tua). */
+  --du-gemma-piena: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 11 11' shape-rendering='crispEdges'%3E%3Cpath fill='%230a061e' d='M5 0h1v1h-1zM4 1h3v1h-3zM3 2h5v1h-5zM2 3h7v1h-7zM1 4h9v1h-9zM0 5h11v1h-11zM1 6h9v1h-9zM2 7h7v1h-7zM3 8h5v1h-5zM4 9h3v1h-3zM5 10h1v1h-1z'/%3E%3Cpath fill='%234f8ff0' d='M5 1h1v1h-1zM4 2h3v1h-3zM3 3h5v1h-5zM2 4h7v1h-7zM1 5h9v1h-9zM2 6h7v1h-7zM3 7h5v1h-5zM4 8h3v1h-3zM5 9h1v1h-1z'/%3E%3Cpath fill='%23d6ecff' d='M4 2h1v1h-1zM3 3h2v1h-2zM2 4h2v1h-2zM1 5h2v1h-2z'/%3E%3Cpath fill='%231d3f8a' d='M7 6h2v1h-2zM6 7h2v1h-2zM5 8h2v1h-2zM5 9h1v1h-1z'/%3E%3C/svg%3E");
+  --du-gemma-vuota: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 11 11' shape-rendering='crispEdges'%3E%3Cpath fill='%236f8fc7' d='M5 0h1v1h-1zM4 1h3v1h-3zM3 2h5v1h-5zM2 3h7v1h-7zM1 4h9v1h-9zM0 5h11v1h-11zM1 6h9v1h-9zM2 7h7v1h-7zM3 8h5v1h-5zM4 9h3v1h-3zM5 10h1v1h-1z'/%3E%3Cpath fill='%23150f33' d='M5 1h1v1h-1zM4 2h3v1h-3zM3 3h5v1h-5zM2 4h7v1h-7zM1 5h9v1h-9zM2 6h7v1h-7zM3 7h5v1h-5zM4 8h3v1h-3zM5 9h1v1h-1z'/%3E%3C/svg%3E");
+  --du-gemma-chiusa: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 11 11' shape-rendering='crispEdges'%3E%3Cpath fill='%234a3d85' d='M5 0h1v1h-1zM4 1h3v1h-3zM3 2h5v1h-5zM2 3h7v1h-7zM1 4h9v1h-9zM0 5h11v1h-11zM1 6h9v1h-9zM2 7h7v1h-7zM3 8h5v1h-5zM4 9h3v1h-3zM5 10h1v1h-1z'/%3E%3Cpath fill='%23120d2e' d='M5 1h1v1h-1zM4 2h3v1h-3zM3 3h5v1h-5zM2 4h7v1h-7zM1 5h9v1h-9zM2 6h7v1h-7zM3 7h5v1h-5zM4 8h3v1h-3zM5 9h1v1h-1z'/%3E%3C/svg%3E");
+  --du-segno-posto: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 5 5' shape-rendering='crispEdges'%3E%3Cpath fill='%2343366f' d='M2 0h1v1h-1zM1 1h3v1h-3zM0 2h5v1h-5zM1 3h3v1h-3zM2 4h1v1h-1z'/%3E%3C/svg%3E");
+  --du-denti-giu: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 4' shape-rendering='crispEdges'%3E%3Cpath fill='%236a5a9a' d='M0 0h8v1h-8z'/%3E%3Cpath fill='%2343366f' d='M1 1h6v1h-6zM2 2h4v1h-4zM3 3h2v1h-2z'/%3E%3C/svg%3E");
+  --du-denti-su: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 4' shape-rendering='crispEdges'%3E%3Cpath fill='%2343366f' d='M3 0h2v1h-2zM2 1h4v1h-4zM1 2h6v1h-6z'/%3E%3Cpath fill='%236a5a9a' d='M0 3h8v1h-8z'/%3E%3C/svg%3E");
   position: relative;
   height: 100%;
   display: grid;
@@ -37,13 +52,20 @@
      non arriva in fondo (restava una striscia vuota sotto i comandi). */
   grid-template-rows: minmax(0, 1fr);
   overflow: hidden;
-  /* La notte viola delle altre schermate, senza stelle né trama: qui si gioca, niente distrae.
-     I due chiarori dicono ancora di chi è la metà (caldo in alto l'avversario, viola in basso tu),
-     ma deboli: il blu di sotto faceva sembrare il tavolo di un'altra notte. */
+  /* Dietro al tavolo, il cielo dell'arena: fasce nette che dal colore dell'arena (in alto, dove
+     sta l'avversario) scendono alla notte viola (in basso, dove stai tu), col retino sopra.
+     Niente sfumature e niente stelle: qui si gioca, lo sfondo dice solo dove sei. */
   background:
-    radial-gradient(ellipse 120% 55% at 50% 0%, rgba(208, 96, 58, 0.1), transparent 62%),
-    radial-gradient(ellipse 120% 55% at 50% 100%, rgba(106, 90, 154, 0.22), transparent 62%),
-    var(--mm-notte);
+    var(--mm-retino),
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--arena) 30%, var(--mm-nero)) 0 12%,
+      color-mix(in srgb, var(--arena) 21%, var(--mm-nero)) 12% 26%,
+      color-mix(in srgb, var(--arena) 12%, var(--mm-nero)) 26% 42%,
+      var(--mm-nero) 42% 58%,
+      #0f0a28 58% 78%,
+      var(--mm-notte) 78%
+    );
   color: var(--mm-testo);
   user-select: none;
   -webkit-user-select: none;
@@ -64,20 +86,70 @@
   scrollbar-width: none;
 }
 
+/*
+ * Le due metà del campo. Ognuna è mezza stuoia: la disegna un livello sotto (`::before`), che
+ * sporge di qualche pixel oltre la metà (dentro il margine del tavolo e lo spazio fra le file),
+ * così la cornice non ruba posto a quello che c'è sopra. Quella dell'avversario prende il colore
+ * dell'arena, la tua resta viola; chi è di turno ha la cornice rosa.
+ */
 .du-lato {
+  position: relative;
+  z-index: 0;
   display: flex;
   flex-direction: column;
   gap: 5px;
   flex: none;
 }
+.du-lato::before {
+  content: "";
+  position: absolute;
+  inset: -4px -6px;
+  z-index: -1;
+  border: 2px solid var(--mm-filo-ombra);
+  border-color: var(--mm-filo-luce) var(--mm-filo-ombra) var(--mm-filo-ombra) var(--mm-filo-luce);
+  box-shadow: 0 0 0 2px var(--mm-nero);
+  pointer-events: none;
+}
+/* In cima alla metà dell'avversario c'è la sua targa, che copre gli angoli: l'ornamento solo sotto. */
+.du-lato--1::before {
+  background:
+    var(--mm-angolo-bs) left 3px bottom 3px / 12px 12px no-repeat,
+    var(--mm-angolo-bd) right 3px bottom 3px / 12px 12px no-repeat,
+    var(--mm-retino),
+    linear-gradient(180deg, color-mix(in srgb, var(--arena) 30%, #1d1642) 0 50%, color-mix(in srgb, var(--arena) 20%, #171038) 50%);
+}
+.du-lato--0::before {
+  background:
+    var(--mm-angolo-as) left 3px top 3px / 12px 12px no-repeat,
+    var(--mm-angolo-ad) right 3px top 3px / 12px 12px no-repeat,
+    var(--mm-angolo-bs) left 3px bottom 3px / 12px 12px no-repeat,
+    var(--mm-angolo-bd) right 3px bottom 3px / 12px 12px no-repeat,
+    var(--mm-retino),
+    linear-gradient(180deg, #1b1442 0 50%, #201949 50%);
+}
+.du-lato.di-turno::before {
+  border-color: var(--mm-rosa-chiaro) var(--mm-rosa-ombra) var(--mm-rosa-ombra) var(--mm-rosa-chiaro);
+}
 
-/* ── L'intestazione dell'avversario ─────────────────────────────────────────────────── */
+/* ── La targa dell'avversario ───────────────────────────────────────────────────────── */
 
+/* Una targa a pixel larga quanto la sua metà: due gradini del colore dell'arena, il volto in una
+   cornice d'oro, il nome. Il margine negativo e il padding si annullano: dentro niente si sposta. */
 .du-info {
   display: flex;
   align-items: center;
   gap: 8px;
+  /* 36 = il volto (32) col suo filo: la targa non può essere più bassa del ritratto. */
   min-height: 36px;
+  margin: 0 -4px;
+  padding: 0 4px;
+  --targa: color-mix(in srgb, var(--arena) 34%, #2d2260);
+  background:
+    var(--mm-retino),
+    linear-gradient(180deg, var(--targa) 0 50%, color-mix(in srgb, var(--arena) 24%, #231a4c) 50%);
+  box-shadow:
+    0 -2px 0 var(--targa),
+    0 2px 0 var(--mm-nero);
 }
 .du-ritratto {
   /* 36 = 32 del volto + il filo: dal 12/12/2026 il ritratto è una griglia 32×32, e dentro un
@@ -85,14 +157,13 @@
   width: 36px;
   height: 36px;
   flex: none;
-  /* Quadrato col filo viola, come i ritratti della presentazione e i segni delle isole: chiaro in
-     alto e a sinistra, da dove viene la luce del volto, e l'ombra dura in basso a destra. */
+  /* La cornice d'oro a due toni col contorno scuro, come nella presentazione. */
   border-radius: 0;
   overflow: hidden;
-  border: 2px solid var(--mm-filo);
-  border-top-color: var(--mm-testo-2);
-  border-left-color: var(--mm-testo-2);
-  box-shadow: 2px 2px 0 var(--mm-ombra);
+  border: 2px solid var(--mm-oro);
+  border-color: var(--mm-oro-luce) var(--mm-oro-ombra) var(--mm-oro-ombra) var(--mm-oro-luce);
+  background: var(--mm-nero);
+  box-shadow: 0 0 0 2px var(--mm-nero);
   display: grid;
 }
 .du-ritratto > * {
@@ -110,17 +181,23 @@
 .du-chi b {
   font-size: 0.9rem;
   color: var(--mm-nome);
+  text-shadow: 1px 1px 0 var(--mm-nero);
 }
 .du-chi small {
   font-size: 0.66rem;
-  color: var(--mm-testo-2);
+  color: var(--mm-testo);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-/* Chi è di turno è la cosa da guardare: rosa, come il cursore (l'oro resta per quello che vale). */
+/* Chi è di turno è la cosa da guardare: rosa, come il cursore (l'oro resta per quello che vale),
+   con la freccia del cursore dei menu che batte davanti al nome. */
 .du-lato--1.di-turno .du-chi b {
   color: var(--mm-rosa);
+}
+.du-lato--1.di-turno .du-chi b::before {
+  content: "▸ ";
+  animation: lampeggia 0.9s steps(2) infinite;
 }
 .du-mano-avv {
   margin-left: auto;
@@ -147,12 +224,20 @@
 
 /* ── Le file del campo ──────────────────────────────────────────────────────────────── */
 
+/* La panchina è una fascia incavata nella stuoia, larga quanto la metà: più scura, con l'ombra in
+   alto e un filo di luce in basso. Margine e padding si annullano, come per la targa. */
 .du-panchina {
   display: flex;
   justify-content: center;
   align-items: flex-start;
   gap: 6px;
   min-height: calc(var(--slot-panca) * 1.22);
+  margin: 0 -4px;
+  padding: 0 4px;
+  background: rgba(10, 6, 30, 0.38);
+  box-shadow:
+    inset 0 2px 0 rgba(10, 6, 30, 0.7),
+    inset 0 -2px 0 rgba(150, 132, 204, 0.16);
 }
 .du-riga {
   display: grid;
@@ -160,26 +245,64 @@
   align-items: center;
   gap: 6px;
 }
+/* Il posto dell'attiva: una pedana incavata con quattro squadre agli angoli (gli angoli a pixel di
+   gioco.css). Le squadre stanno sotto la creatura e fuori dalla pedana: non le rubano posto. */
 .du-posto-attiva {
+  position: relative;
   display: grid;
   place-items: center;
-  border-radius: 14px;
+  border-radius: 0;
   padding: 3px;
-  transition: background 0.4s;
+  background:
+    var(--mm-retino),
+    rgba(10, 6, 30, 0.5);
+  box-shadow:
+    inset 2px 2px 0 rgba(10, 6, 30, 0.8),
+    inset -2px -2px 0 rgba(150, 132, 204, 0.2);
 }
-.du-lato.di-turno .du-posto-attiva {
-  background: radial-gradient(closest-side, rgba(244, 163, 192, 0.2), transparent);
+.du-posto-attiva::before {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  pointer-events: none;
+  background:
+    var(--mm-angolo-as) left top / 12px 12px no-repeat,
+    var(--mm-angolo-ad) right top / 12px 12px no-repeat,
+    var(--mm-angolo-bs) left bottom / 12px 12px no-repeat,
+    var(--mm-angolo-bd) right bottom / 12px 12px no-repeat;
 }
+/* Di turno: le squadre diventano rosa e battono, come il cursore dei menu. */
+.du-lato.di-turno .du-posto-attiva::before {
+  background:
+    var(--mm-angolo-rosa-as) left top / 12px 12px no-repeat,
+    var(--mm-angolo-rosa-ad) right top / 12px 12px no-repeat,
+    var(--mm-angolo-rosa-bs) left bottom / 12px 12px no-repeat,
+    var(--mm-angolo-rosa-bd) right bottom / 12px 12px no-repeat;
+  animation: lampeggia-piano 0.9s steps(2) infinite;
+}
+@keyframes lampeggia-piano {
+  50% {
+    opacity: 0.45;
+  }
+}
+/* La fila di mezzo: il fregio della stuoia (due file di denti, una per metà) e, sopra, il giro e
+   la finestra dei messaggi. Dove la fila è alta quanto la finestra (il telefono) il fregio resta
+   sotto, e va bene così. */
 .du-centro {
   flex: 1 1 0;
   min-height: 50px;
   display: flex;
   align-items: center;
   gap: 6px;
+  background:
+    var(--du-denti-giu) left top / 16px 8px repeat-x,
+    var(--du-denti-su) left bottom / 16px 8px repeat-x;
 }
 
 /* ── Una creatura in campo ──────────────────────────────────────────────────────────── */
 
+/* Una tessera a pixel nel colore del suo tipo: contorno scuro, filo in luce in alto a sinistra e
+   in ombra in basso a destra, due gradini di fondo col retino, ombra piena. */
 .cr {
   --w: var(--slot-panca);
   width: var(--w);
@@ -189,12 +312,15 @@
   flex-direction: column;
   gap: 0.15em;
   padding: 0.22em;
-  border-radius: 0.55em;
-  background: linear-gradient(170deg, color-mix(in srgb, var(--tipo) 45%, var(--notte-2)), color-mix(in srgb, var(--tipo) 16%, var(--notte)));
-  border: 2px solid #0a0b16;
+  border-radius: 0;
+  background:
+    var(--mm-retino),
+    linear-gradient(180deg, color-mix(in srgb, var(--tipo) 46%, var(--mm-alto)) 0 54%, color-mix(in srgb, var(--tipo) 26%, var(--mm-notte)) 54%);
+  border: 2px solid var(--tipo);
+  border-color: color-mix(in srgb, var(--tipo) 62%, #fff) color-mix(in srgb, var(--tipo) 55%, #000) color-mix(in srgb, var(--tipo) 55%, #000) color-mix(in srgb, var(--tipo) 62%, #fff);
   box-shadow:
-    0 3px 0 #0a0b16,
-    inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+    0 0 0 2px var(--mm-nero),
+    3px 3px 0 2px var(--mm-ombra);
   color: var(--carta);
   text-align: left;
   line-height: 1.1;
@@ -212,8 +338,8 @@
 .cr-arte {
   position: relative;
   aspect-ratio: 16 / 11;
-  border-radius: 0.35em;
-  border: 0.12em solid #0a0b16;
+  border-radius: 0;
+  border: 0.12em solid var(--mm-nero);
   background: radial-gradient(circle at 50% 38%, #fffdf4, color-mix(in srgb, var(--tipo) 45%, #fff8e6) 78%);
   display: grid;
   place-items: center;
@@ -339,38 +465,45 @@
   align-items: center;
   gap: 0.3em;
 }
+/* I PV: una barra a tacche col contorno. Otto tacche scure la dividono in pezzi (si conta a
+   occhio quanto manca), il pieno ha la luce in alto come ogni cosa a pixel, e quando scende lo fa
+   a scatti. */
 .cr-barra {
+  --pv-pieno: var(--verde);
   flex: 1;
   height: 0.5em;
-  border-radius: 1em;
-  background: #0a0b16;
+  border-radius: 0;
+  background: var(--mm-nero);
   position: relative;
   overflow: hidden;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+  box-shadow: 0 0 0 1px var(--mm-nero);
 }
 .cr-barra i,
 .cr-barra b {
   position: absolute;
   inset: 0 auto 0 0;
   width: var(--pv, 100%);
-  border-radius: inherit;
 }
-/* La scia bianca resta indietro e scende dopo: si vede quanto ha tolto il colpo. */
+/* La scia chiara resta indietro e scende dopo: si vede quanto ha tolto il colpo. */
 .cr-barra b {
-  background: rgba(255, 255, 255, 0.55);
-  transition: width 0.8s 0.45s ease-in;
+  background: #fff8e6;
+  transition: width 0.6s 0.45s steps(4, end);
 }
 .cr-barra i {
-  background: var(--verde);
-  transition:
-    width 0.45s ease-out,
-    background-color 0.3s;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--pv-pieno) 55%, #fff) 0 40%, var(--pv-pieno) 40%);
+  transition: width 0.4s steps(5, end);
 }
-.cr[data-pv="medio"] .cr-barra i {
-  background: var(--oro);
+.cr-barra::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(90deg, transparent 0 calc(12.5% - 1px), rgba(10, 6, 30, 0.8) calc(12.5% - 1px) 12.5%);
 }
-.cr[data-pv="basso"] .cr-barra i {
-  background: var(--rosso);
+.cr[data-pv="medio"] .cr-barra {
+  --pv-pieno: var(--oro);
+}
+.cr[data-pv="basso"] .cr-barra {
+  --pv-pieno: var(--rosso);
 }
 .cr-pv-n {
   font-size: 0.82em;
@@ -405,10 +538,11 @@
   text-transform: uppercase;
   letter-spacing: 0.04em;
   padding: 0.12em 0.45em;
-  border-radius: 1em;
-  border: 0.15em solid #0a0b16;
-  color: #0a0b16;
+  border-radius: 0;
+  border: 0.15em solid var(--mm-nero);
+  color: var(--mm-nero);
   background: #ddd;
+  box-shadow: 0.15em 0.15em 0 var(--mm-ombra);
   line-height: 1.2;
 }
 .cr:not(.cr--attiva) .cr-stato {
@@ -452,8 +586,9 @@
   font-size: 0.75em;
   font-weight: 900;
   padding: 0.1em 0.4em;
-  border-radius: 0.35em;
-  border: 0.15em solid #0a0b16;
+  border-radius: 0;
+  border: 0.15em solid var(--mm-nero);
+  box-shadow: 0.15em 0.15em 0 var(--mm-ombra);
 }
 .cr-nota-debole {
   background: var(--rosso);
@@ -464,27 +599,40 @@
   color: #fff;
 }
 
-/* Pronta ad agire e mirino sono «guarda qui»: rosa come il cursore delle altre schermate. */
+/* Pronta ad agire e mirino sono «guarda qui»: rosa come il cursore delle altre schermate. Sono
+   anelli netti intorno al contorno scuro della tessera, non aloni: niente sfocature. */
 .cr.pronta {
   box-shadow:
-    0 3px 0 #0a0b16,
-    0 0 0 2px var(--mm-rosa),
-    0 0 16px rgba(244, 163, 192, 0.55);
+    0 0 0 2px var(--mm-nero),
+    0 0 0 4px var(--mm-rosa),
+    0 0 0 6px var(--mm-nero),
+    3px 3px 0 6px var(--mm-ombra);
+  animation: pronta 0.9s steps(2) infinite;
+}
+@keyframes pronta {
+  50% {
+    box-shadow:
+      0 0 0 2px var(--mm-nero),
+      0 0 0 4px var(--mm-rosa-chiaro),
+      0 0 0 6px var(--mm-nero),
+      3px 3px 0 6px var(--mm-ombra);
+  }
 }
 .cr--protetta {
   box-shadow:
-    0 3px 0 #0a0b16,
-    0 0 0 2px #8fd0f8,
-    0 0 14px rgba(143, 208, 248, 0.6);
+    0 0 0 2px var(--mm-nero),
+    0 0 0 4px #8fd0f8,
+    0 0 0 6px var(--mm-nero),
+    3px 3px 0 6px var(--mm-ombra);
 }
 .cr.mirino {
   outline: 3px solid var(--mm-rosa);
   outline-offset: 3px;
-  animation: mirino 0.7s ease-in-out infinite alternate;
+  animation: mirino 0.5s steps(2, jump-none) infinite alternate;
 }
 @keyframes mirino {
   to {
-    outline-offset: 6px;
+    outline-offset: 7px;
   }
 }
 /*
@@ -495,25 +643,35 @@
 /* Il Branco che cambia un colpo (`annunciaBranco`): chi attacca e le compagne, nel colore del loro
    tipo. Prima della regola dell'ambra: una compagna che porta il Focolare resta ambra. */
 .cr.cr--branco {
+  animation: none;
   box-shadow:
-    0 3px 0 #0a0b16,
-    0 0 0 3px var(--tipo),
-    0 0 16px color-mix(in srgb, var(--tipo) 75%, transparent);
+    0 0 0 2px var(--mm-nero),
+    0 0 0 5px var(--tipo),
+    0 0 0 7px var(--mm-nero),
+    3px 3px 0 7px var(--mm-ombra);
 }
 .cr.cr--abilita {
+  animation: none;
   box-shadow:
-    0 3px 0 #0a0b16,
-    0 0 0 3px var(--risveglio),
-    0 0 18px color-mix(in srgb, var(--risveglio) 75%, transparent);
+    0 0 0 2px var(--mm-nero),
+    0 0 0 5px var(--risveglio),
+    0 0 0 7px var(--mm-nero),
+    3px 3px 0 7px var(--mm-ombra);
 }
 
-/* I posti vuoti: tratteggiati, così si vede quanto spazio c'è. Il filo viola a metà: si vede, ma
-   resta sotto le creature. Angoli vivi come i riquadri (le creature tengono i loro). */
+/* I posti vuoti: incavi disegnati nella stuoia (la luce è rovesciata: scuro in alto a sinistra,
+   chiaro in basso a destra), col retino e un segno a pixel in mezzo. Si vede quanto spazio c'è, e
+   restano sotto le creature. Le misure sono quelle di prima, bordo compreso. */
 .cr-vuoto {
   width: var(--slot-panca);
   height: calc(var(--slot-panca) * 1.2);
-  border: 2px dashed rgba(106, 90, 154, 0.55);
+  border: 2px solid var(--mm-filo-ombra);
+  border-color: var(--mm-nero) var(--mm-filo-ombra) var(--mm-filo-ombra) var(--mm-nero);
   border-radius: 0;
+  background:
+    var(--du-segno-posto) center / 10px 10px no-repeat,
+    var(--mm-retino),
+    rgba(10, 6, 30, 0.5);
   flex: none;
 }
 .cr-vuoto--attiva {
@@ -526,6 +684,9 @@
   color: var(--mm-testo-2);
   font-size: 0.8rem;
   padding: 8px;
+  background:
+    var(--mm-retino),
+    rgba(10, 6, 30, 0.5);
 }
 .cr-vuoto--attiva b {
   color: var(--mm-chiaro);
@@ -592,6 +753,19 @@
   background: none;
   flex: none;
 }
+/* Il posto del mazzo e quello degli scarti: un incavo disegnato sotto la pila, un filo più largo
+   della carta. Resta anche quando la pila è vuota: si vede dove andrà la prossima. */
+.du-pila::before {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  z-index: -1;
+  border: 2px solid var(--mm-filo-ombra);
+  border-color: var(--mm-nero) var(--mm-filo-ombra) var(--mm-filo-ombra) var(--mm-nero);
+  background:
+    var(--mm-retino),
+    rgba(10, 6, 30, 0.55);
+}
 .du-pila .carta-dorso {
   width: 100%;
   border-width: 2px;
@@ -612,20 +786,23 @@
   place-items: center;
   width: 100%;
   aspect-ratio: 5 / 7;
-  border-radius: 4px;
-  border: 2px solid #0a0b16;
+  border-radius: 0;
+  border: 2px solid var(--mm-nero);
   background: radial-gradient(circle, #fffdf4, color-mix(in srgb, var(--tipo, #8a90a2) 50%, #fff8e6));
   overflow: hidden;
-  box-shadow: 2px 2px 0 #0a0b16;
+  box-shadow: 2px 2px 0 var(--mm-nero);
 }
+/* Senza scarti resta l'incavo del posto, col suo segno in mezzo. `:empty` vale prima che il tavolo
+   sia disegnato la prima volta (la presentazione che si apre): lì `vuota` non c'è ancora, e si
+   vedeva un rettangolo chiaro. */
+.du-scarti-cima:empty,
 .du-scarti.vuota .du-scarti-cima {
-  background: none;
-  border: 2px dashed rgba(106, 90, 154, 0.55);
-  border-radius: 0;
+  background: var(--du-segno-posto) center / 10px 10px no-repeat;
+  border-color: transparent;
   box-shadow: none;
 }
-/* Il contatore come i numeri della barra delle isole: quadratino rosa, cifra notte. Il filo notte
-   lo stacca dal dorso su cui sta a cavallo. */
+/* Il contatore come i numeri della barra delle isole: quadratino rosa, cifra notte. Il contorno
+   scuro lo stacca dal dorso su cui sta a cavallo. */
 .du-conta {
   position: absolute;
   right: -7px;
@@ -633,29 +810,50 @@
   min-width: 1.7em;
   padding: 0 0.3em;
   border-radius: 0;
-  background: var(--mm-rosa);
-  border: 2px solid var(--mm-notte);
+  background: linear-gradient(180deg, var(--mm-rosa-chiaro) 0 50%, var(--mm-rosa) 50%);
+  border: 2px solid var(--mm-nero);
   font-size: 0.66rem;
   font-weight: 800;
   text-align: center;
   line-height: 1.45;
-  color: var(--mm-notte);
+  color: var(--mm-nero);
 }
 .du-mano-avv .du-conta {
   right: -4px;
   bottom: -6px;
 }
 /*
- * Il segnapunti: le gemme del mana sopra (accese = da spendere, col contorno = il mana massimo di
- * adesso, spente = quelle dei turni dopo), i premi sotto (dorsi quelli da prendere, un contorno
- * tratteggiato quelli presi: i dorsi rimasti non cambiano posto).
+ * Il segnapunti: una targhetta col mana sopra e i premi sotto. I cristalli del mana: pieni = da
+ * spendere, col contorno azzurro = il mana massimo di adesso, spenti = quelli dei turni dopo. I
+ * premi: dorsi quelli da prendere, un incavo quelli presi (i dorsi rimasti non cambiano posto).
+ * La targhetta la disegna un livello sotto, più largo del segnapunti (che resta della sua misura):
+ * così ci stanno le quattro colonne di cristalli, che sporgono, e la gemma dell'evento quando c'è.
  */
 .du-punteggio {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 6px;
   width: calc(var(--pila-w) * 1.3);
+  margin-left: 12px;
+}
+.du-punteggio::before {
+  content: "";
+  position: absolute;
+  inset: -6px -9px;
+  z-index: -1;
+  border: 2px solid var(--mm-filo-ombra);
+  border-color: var(--mm-filo-luce) var(--mm-filo-ombra) var(--mm-filo-ombra) var(--mm-filo-luce);
+  background:
+    var(--mm-retino),
+    linear-gradient(180deg, #1c1444 0 50%, #150f33 50%);
+  box-shadow:
+    0 0 0 2px var(--mm-nero),
+    3px 3px 0 2px var(--mm-ombra);
+}
+.du-punteggio:has(.du-gemma-evento)::before {
+  right: -32px;
 }
 .du-mana,
 .du-premi {
@@ -669,22 +867,17 @@
   grid-template-columns: repeat(4, auto);
   gap: 3px;
 }
+/* Un cristallo di 11 quadretti (i tre disegni stanno nelle variabili di `.duello`). */
 .du-gemma {
   width: 11px;
   height: 11px;
-  border-radius: 50%;
-  border: 1.5px solid #0a0b16;
+  background: var(--du-gemma-chiusa) center / 100% 100% no-repeat;
 }
 .du-gemma.piena {
-  background: radial-gradient(circle at 35% 30%, #d6ecff, #3d7be0 55%, #1d3f8a);
-  box-shadow: 0 0 6px rgba(90, 160, 255, 0.7);
+  background-image: var(--du-gemma-piena);
 }
 .du-gemma.vuota {
-  background: rgba(255, 255, 255, 0.06);
-  border-color: #6f8fc7;
-}
-.du-gemma.chiusa {
-  border-color: rgba(255, 255, 255, 0.14);
+  background-image: var(--du-gemma-vuota);
 }
 /*
  * La gemma del mana in più degli eventi (`gemmeMana`): a destra delle altre, alta quanto le due
@@ -775,54 +968,75 @@
   font-size: 0.4rem;
 }
 .du-premio-preso {
-  border: 1.5px dashed rgba(106, 90, 154, 0.7);
+  border: 1.5px solid var(--mm-filo-ombra);
+  border-color: var(--mm-nero) var(--mm-filo-ombra) var(--mm-filo-ombra) var(--mm-nero);
   border-radius: 0;
+  background: rgba(10, 6, 30, 0.6);
 }
 
-/* ── La barra dei messaggi ──────────────────────────────────────────────────────────── */
+/* ── La finestra dei messaggi ───────────────────────────────────────────────────────── */
 
-/* Un riquadro come gli altri (era l'ultimo color carta): fondo viola scuro, filo, ombra piena. */
+/* Una finestra di dialogo da gioco di ruolo: la lastra di gioco.css (filo in luce e in ombra,
+   contorno scuro dentro e fuori, due gradini di fondo), una freccia a sinistra del colore di chi
+   parla, il testo che si scrive a scatti e il ▼ che batte quando si può andare avanti. */
 .du-messaggio {
   flex: 1;
   position: relative;
   min-height: 52px;
   display: flex;
   align-items: center;
-  background: var(--mm-pannello);
+  background:
+    var(--mm-retino),
+    linear-gradient(180deg, #241b4e 0 2px, #1e1642 2px 50%, var(--mm-pannello) 50%);
   color: var(--mm-testo);
   border: 3px solid var(--mm-filo);
+  border-color: var(--mm-filo-luce) var(--mm-filo-ombra) var(--mm-filo-ombra) var(--mm-filo-luce);
   border-radius: 0;
-  box-shadow: 4px 4px 0 var(--mm-ombra);
-  padding: 6px 26px 6px 12px;
+  box-shadow:
+    inset 0 0 0 2px var(--mm-nero),
+    0 0 0 2px var(--mm-nero),
+    4px 4px 0 2px var(--mm-ombra);
+  padding: 6px 26px 6px 14px;
   font-size: 0.88rem;
   line-height: 1.28;
   cursor: default;
 }
+/* Chi parla: una freccia a gradini (tre quadretti che si stringono) sul bordo sinistro. */
 .du-messaggio::before {
   content: "";
   position: absolute;
   left: 4px;
-  top: 6px;
-  bottom: 6px;
-  width: 4px;
-  border-radius: 0;
-  background: transparent;
+  top: 50%;
+  width: 6px;
+  height: 10px;
+  margin-top: -5px;
+  --chi: transparent;
+  background:
+    linear-gradient(var(--chi), var(--chi)) 0 0 / 2px 10px no-repeat,
+    linear-gradient(var(--chi), var(--chi)) 2px 2px / 2px 6px no-repeat,
+    linear-gradient(var(--chi), var(--chi)) 4px 4px / 2px 2px no-repeat;
 }
 .du-messaggio[data-lato="1"]::before {
-  background: #d0603a;
+  --chi: #ff9a6a;
 }
 .du-messaggio[data-lato="0"]::before {
-  background: var(--blu);
+  --chi: #8cc4ff;
 }
-/* L'invito a fare qualcosa: appena più chiaro, come prima (lì era un bianco più caldo). */
+/* L'invito a fare qualcosa: la finestra si accende (un gradino più chiara, il filo rosa). */
 .du-messaggio.invito {
-  background: var(--mm-sopra);
+  background:
+    var(--mm-retino),
+    linear-gradient(180deg, #33276a 0 2px, #2a2060 2px 50%, var(--mm-sopra) 50%);
+  border-color: var(--mm-rosa-chiaro) var(--mm-rosa-ombra) var(--mm-rosa-ombra) var(--mm-rosa-chiaro);
 }
 .du-testo {
   margin: 0;
 }
+/* Il testo nuovo si scrive da sinistra a destra in otto scatti (due decimi di secondo: non c'è da
+   saltarlo, e si legge subito). Il testo intero è già nella pagina: chi usa un lettore di schermo
+   lo sente una volta sola, e la riga non cambia altezza mentre compare. */
 .du-messaggio.nuovo .du-testo {
-  animation: testo-entra 0.22s ease-out;
+  animation: testo-scrive 0.2s steps(8, end);
 }
 /*
  * Il giro, e dal Tramonto il bonus ai danni (brief delle vie, §7): accanto alla barra dei
@@ -841,10 +1055,16 @@
   gap: 2px;
   padding: 4px 6px;
   border: 3px solid var(--mm-filo);
+  border-color: var(--mm-filo-luce) var(--mm-filo-ombra) var(--mm-filo-ombra) var(--mm-filo-luce);
   border-radius: 0;
-  background: var(--mm-alto);
+  background:
+    var(--mm-retino),
+    linear-gradient(180deg, #2d2260 0 50%, #231a4c 50%);
   color: var(--mm-chiaro);
-  box-shadow: 4px 4px 0 var(--mm-ombra);
+  box-shadow:
+    inset 0 0 0 2px var(--mm-nero),
+    0 0 0 2px var(--mm-nero),
+    4px 4px 0 2px var(--mm-ombra);
   line-height: 1;
   text-align: center;
   cursor: default;
@@ -866,8 +1086,10 @@
 .du-giro-sole {
   display: none;
 }
+/* Dal Tramonto: tre fasce nette, dal giallo all'arancio, col filo del suo colore. */
 .du-giro.tramonto {
-  background: linear-gradient(180deg, #ffd56b, #f0763c);
+  background: linear-gradient(180deg, #ffe08a 0 30%, #ffb84d 30% 64%, #f0763c 64%);
+  border-color: #fff3b0 #b2477a #b2477a #fff3b0;
   color: #1b0f1f;
 }
 .du-giro.tramonto small {
@@ -887,9 +1109,15 @@
   place-items: center;
   padding: 4px 6px;
   border: 3px solid var(--mm-filo);
+  border-color: var(--mm-filo-luce) var(--mm-filo-ombra) var(--mm-filo-ombra) var(--mm-filo-luce);
   border-radius: 0;
-  background: var(--mm-alto);
-  box-shadow: 4px 4px 0 var(--mm-ombra);
+  background:
+    var(--mm-retino),
+    linear-gradient(180deg, #2d2260 0 50%, #231a4c 50%);
+  box-shadow:
+    inset 0 0 0 2px var(--mm-nero),
+    0 0 0 2px var(--mm-nero),
+    4px 4px 0 2px var(--mm-ombra);
   font-size: 22px;
   line-height: 0;
   cursor: pointer;
@@ -900,14 +1128,14 @@
 }
 /* Si tocca: sotto il mouse fa come i pulsanti, filo rosa e fondo appena più chiaro. */
 .du-evento:hover {
-  background: var(--mm-sopra);
-  border-color: var(--mm-rosa);
+  background: linear-gradient(180deg, #3a2c78 0 50%, #2c2060 50%);
+  border-color: var(--mm-rosa-chiaro) var(--mm-rosa-ombra) var(--mm-rosa-ombra) var(--mm-rosa-chiaro);
 }
 .du-evento--annunciato {
   border-style: dashed;
   border-color: var(--mm-filo);
-  background: transparent;
-  box-shadow: none;
+  background: rgba(10, 6, 30, 0.5);
+  box-shadow: 0 0 0 2px var(--mm-nero);
 }
 .du-evento--annunciato .segno-evento {
   opacity: 0.6;
@@ -948,21 +1176,23 @@
   stroke: #12111a;
   stroke-width: 1.6;
 }
-/* Il mezzo sole che tramonta: un semicerchio sopra la riga dell'orizzonte. */
+/* Il mezzo sole che tramonta: tre gradini sopra la riga dell'orizzonte. */
 .du-giro.tramonto .du-giro-sole {
   display: block;
   width: 16px;
   height: 8px;
-  border-radius: 8px 8px 0 0;
-  background: #fff3b0;
-  border: 2px solid #1b0f1f;
-  border-bottom-width: 0;
-  box-shadow: 0 2px 0 -0.5px #1b0f1f;
+  background:
+    linear-gradient(#fff8d8, #fff8d8) 4px 0 / 8px 2px no-repeat,
+    linear-gradient(#fff8d8, #fff8d8) 2px 2px / 12px 2px no-repeat,
+    linear-gradient(#fff8d8, #fff8d8) 0 4px / 16px 2px no-repeat,
+    linear-gradient(#1b0f1f, #1b0f1f) 0 6px / 16px 2px no-repeat;
 }
-@keyframes testo-entra {
+@keyframes testo-scrive {
   from {
-    opacity: 0;
-    transform: translateY(4px);
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
   }
 }
 .du-avanti {
@@ -973,6 +1203,7 @@
   font-size: 0.7rem;
   /* Il ▼ di «vai avanti» è un cursore: rosa, come il ◆ dei menu. */
   color: var(--mm-rosa);
+  text-shadow: 1px 1px 0 var(--mm-nero);
   animation: lampeggia 0.9s steps(2) infinite;
 }
 .duello[data-modo="riproduzione"] .du-avanti {
@@ -986,6 +1217,8 @@
 
 /* ── La tua mano ────────────────────────────────────────────────────────────────────── */
 
+/* La mano sta su una mensola: la metà bassa della fila è una fascia scura col filo in luce sopra,
+   e le carte ci poggiano. */
 .du-mano {
   flex: none;
   display: flex;
@@ -998,6 +1231,7 @@
   overflow-y: hidden;
   scroll-snap-type: x proximity;
   scrollbar-width: thin;
+  background: linear-gradient(180deg, transparent 0 46%, var(--mm-filo-ombra) 46% calc(46% + 2px), rgba(10, 6, 30, 0.55) calc(46% + 2px));
 }
 /* Le carte della Scalata hanno la pillola dei segni (stelle e «+») sopra il bordo: la mano taglia
    in verticale, quindi le serve un po' d'aria sopra. Senza pillole (l'avventura) non cambia. */
@@ -1012,9 +1246,7 @@
   background: none;
   border-radius: 0.6em;
   scroll-snap-align: start;
-  transition:
-    transform 0.15s,
-    filter 0.2s;
+  transition: transform 0.08s steps(2, end);
   /* Né scorrimento né zoom dal browser: se il dito fa scorrere la mano o prende la carta lo
      decide duello-trascina.ts (il browser sceglierebbe a 45°, e la panchina è appena sopra). */
   touch-action: none;
@@ -1029,26 +1261,27 @@
 .du-carta-mano.ferma {
   filter: saturate(0.4) brightness(0.72);
 }
+/* «Questa si può giocare» è un invito a guardarla: una tacca rosa col contorno scuro sotto la
+   carta (rosa, non oro; netta, non un alone). */
 .du-carta-mano.giocabile::after {
   content: "";
   position: absolute;
   left: 50%;
-  bottom: -5px;
+  bottom: -6px;
   width: 42%;
-  height: 3px;
+  height: 4px;
   border-radius: 0;
-  /* «Questa si può giocare» è un invito a guardarla: rosa, non oro. */
-  background: var(--mm-rosa);
+  background: linear-gradient(180deg, var(--mm-rosa-chiaro) 0 50%, var(--mm-rosa) 50%);
   transform: translateX(-50%);
-  box-shadow: 0 0 6px var(--mm-rosa);
+  box-shadow: 0 0 0 2px var(--mm-nero);
 }
 .du-carta-mano.arrivata {
-  animation: arriva-in-mano 0.22s ease-out both;
+  animation: arriva-in-mano 0.2s steps(4, end) both;
 }
 @keyframes arriva-in-mano {
   from {
     opacity: 0;
-    transform: translateY(-14px) scale(1.1);
+    transform: translateY(-18px) scale(1.12);
   }
 }
 /*
@@ -1101,9 +1334,6 @@
   font-size: 1.05rem !important;
   padding: 0.35em 0.8em !important;
 }
-.du-avanti-bottone {
-  background: var(--carta-2);
-}
 
 /* Il fuoco da tastiera si vede solo se si usa la tastiera. */
 .duello.tastiera .fuoco {
@@ -1126,12 +1356,13 @@
 }
 /* Titoli in Pixelify (gioco.css) come «Pausa»: a 0,8rem in maiuscolo era sotto i 15px che gli
    servono per leggersi. Chiari: l'oro dei titoli era della veste vecchia. */
-.du-registro h2,
 .du-elenco h2 {
   font-size: 1.1rem;
   margin: 0 0 8px;
   color: var(--mm-chiaro);
 }
+/* Il registro è una console: ogni voce comincia con la freccia di chi ha fatto la mossa (azzurra
+   tu, arancio l'avversario), e ogni turno si apre con la sua targhetta. */
 .du-registro-voci {
   list-style: none;
   margin: 0;
@@ -1141,18 +1372,37 @@
   font-size: 0.78rem;
   line-height: 1.3;
 }
+.du-reg {
+  position: relative;
+  padding-left: 1.1em;
+  color: var(--mm-testo);
+}
+.du-reg::before {
+  content: "▸";
+  position: absolute;
+  left: 0;
+  color: var(--mm-filo);
+}
 .du-reg--0 {
   color: #c4dcff;
+}
+.du-reg--0::before {
+  color: #8cc4ff;
 }
 .du-reg--1 {
   color: #ffcbb8;
 }
-/* L'inizio di un turno separa le voci: un accento rosa sul filo, non più oro. */
+.du-reg--1::before {
+  color: #ff9a6a;
+}
+/* L'inizio di un turno: una targhetta piena con la tacca rosa a sinistra. */
 .du-reg-turno {
   margin-top: 6px;
-  padding-top: 4px;
-  border-top: 1px solid var(--mm-filo-dentro);
-  color: var(--mm-rosa);
+  padding: 2px 6px;
+  background: var(--mm-filo-dentro);
+  border-left: 4px solid var(--mm-rosa);
+  box-shadow: 2px 2px 0 var(--mm-nero);
+  color: var(--mm-rosa-chiaro);
   font-weight: 800;
   font-size: 0.7rem;
   text-transform: uppercase;
@@ -1168,13 +1418,39 @@
     flex-direction: column;
     min-height: 0;
     margin: 8px 8px 8px 0;
-    /* Lo stesso riquadro di gioco.css (non ha la classe: è fisso nel tavolo). */
-    background: var(--mm-pannello);
+    /* La lastra di gioco.css (non ha la classe: è fisso nel tavolo), col fondo più scuro di una
+       console e il titolo in una barra che resta in cima mentre le voci scorrono. */
+    background:
+      var(--mm-retino),
+      var(--mm-notte);
     border: 3px solid var(--mm-filo);
+    border-color: var(--mm-filo-luce) var(--mm-filo-ombra) var(--mm-filo-ombra) var(--mm-filo-luce);
     border-radius: 0;
-    box-shadow: 6px 6px 0 var(--mm-ombra);
-    padding: 12px 14px;
+    box-shadow:
+      inset 0 0 0 2px var(--mm-nero),
+      0 0 0 2px var(--mm-nero),
+      6px 6px 0 2px var(--mm-ombra);
+    padding: 0 14px 12px;
     overflow-y: auto;
+  }
+  .du-registro h2 {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    margin: 0 -12px 8px;
+    padding: 9px 12px 8px;
+    font-size: 1.1rem;
+    color: var(--mm-chiaro);
+    text-shadow: 1px 1px 0 var(--mm-nero);
+    background: linear-gradient(180deg, #3a2c78 0 50%, #2c2060 50%);
+    border-bottom: 2px solid var(--mm-nero);
+    box-shadow: 0 2px 0 var(--mm-filo-ombra);
+  }
+  /* Il cursore della console, che batte dopo il titolo. */
+  .du-registro h2::after {
+    content: " ▮";
+    color: var(--mm-rosa);
+    animation: lampeggia 0.9s steps(2) infinite;
   }
   .du-solo-stretto {
     display: none !important;
@@ -1202,18 +1478,20 @@
 .du-sopra > * {
   pointer-events: auto;
 }
-/* Il velo è della notte viola (--mm-ombra): quello blu-nero spegneva il tavolo in un'altra tinta. */
+/* Il velo è della notte viola (--mm-ombra): quello blu-nero spegneva il tavolo in un'altra tinta.
+   Cala in tre scatti. */
 .du-velo {
   position: absolute;
   inset: 0;
   background: rgba(10, 6, 30, 0.6);
-  animation: velo 0.18s ease-out;
+  animation: velo 0.12s steps(3, end);
 }
 @keyframes velo {
   from {
     opacity: 0;
   }
 }
+
 
 .du-foglio-scena {
   position: absolute;
@@ -1232,12 +1510,12 @@
   overflow-y: auto;
   margin-bottom: calc(6px + env(safe-area-inset-bottom));
   padding: 10px 12px 12px;
-  animation: foglio-su 0.2s ease-out;
+  animation: foglio-su 0.16s steps(4, end);
 }
+/* Il foglio sale dal fondo in quattro scatti. */
 @keyframes foglio-su {
   from {
-    transform: translateY(30px);
-    opacity: 0;
+    transform: translateY(40px);
   }
 }
 .du-foglio-titolo {
@@ -1352,11 +1630,13 @@
   flex: none;
   width: 2.1em;
   height: 2.1em;
-  border-radius: 0.3em;
-  border: 2px solid var(--mm-filo);
+  border-radius: 0;
+  border: 2px solid var(--mm-nero);
   background: radial-gradient(circle, #fffdf4, color-mix(in srgb, var(--tipo) 50%, #fff8e6));
+  box-shadow: 2px 2px 0 var(--mm-ombra);
   overflow: hidden;
 }
+
 
 /*
  * Il foglio «Evolvi» (brief delle vie, §3). Ogni forma è una voce del menu vestita da tessera
@@ -1464,29 +1744,37 @@
   max-width: calc(100vw - 16px);
   max-height: calc(100dvh - 16px);
   overflow: auto;
-  animation: modale-entra 0.18s ease-out;
+  animation: modale-entra 0.14s steps(3, end);
 }
 @keyframes modale-entra {
   from {
-    transform: scale(0.94);
+    transform: scale(0.88);
     opacity: 0;
   }
 }
 /*
  * Le FINESTRE sopra al tavolo (pausa, regole, registro, scarti, l'evento, i ninnoli, il guasto,
- * l'esito) vestono come il menu della schermata iniziale: bordo rosa e filo interno, come i fogli
- * (`.du-foglio.riquadro` in gioco.css). Il riquadro accanto alla carta in grande no: lì la cosa da
- * guardare è la carta, e il riquadro le fa da didascalia.
+ * l'esito) vestono come le finestre di gioco.css (`.du-foglio.riquadro`): il bordo rosa in luce e
+ * in ombra, gli angoli a pixel, il filo interno. Il riquadro accanto alla carta in grande no: lì
+ * la cosa da guardare è la carta, e il riquadro le fa da didascalia.
  */
 .du-modale-box > .riquadro,
 .du-modale-box > .riquadro-scuro,
 .du-modale-box.riquadro,
 .du-esito-box.riquadro {
   border: 4px solid var(--mm-rosa);
+  border-color: var(--mm-rosa-chiaro) var(--mm-rosa-ombra) var(--mm-rosa-ombra) var(--mm-rosa-chiaro);
+  background:
+    var(--mm-angolo-rosa-bs) left 6px bottom 6px / 12px 12px no-repeat,
+    var(--mm-angolo-rosa-bd) right 6px bottom 6px / 12px 12px no-repeat,
+    var(--mm-retino),
+    linear-gradient(180deg, #2a1f58 0 2px, #211847 2px 34px, var(--mm-pannello) 34px);
   box-shadow:
     inset 0 0 0 4px var(--mm-filo-dentro),
-    8px 8px 0 var(--mm-ombra);
+    0 0 0 2px var(--mm-nero),
+    10px 10px 0 var(--mm-ombra);
 }
+
 .du-dettaglio {
   display: flex;
   flex-direction: column;
@@ -1616,6 +1904,30 @@
 
 /* ── Presentazione e fine ───────────────────────────────────────────────────────────── */
 
+/*
+ * La PRESENTAZIONE (12/12/2026): due lastre entrano dai lati e si fermano a un filo l'una
+ * dall'altra, col taglio a gradini (la tua viola, quella dell'avversario del colore dell'arena);
+ * con loro entrano i due volti in cornice, e in mezzo piomba il «VS» con un lampo e una scossa.
+ * Poi la moneta, che gira davvero (`moneta` in duello-effetti.ts). Tutto a scatti e tutto nei
+ * primi sette decimi: quanto dura la presentazione lo decide duello.ts col ritmo scelto, come
+ * prima. Alla fine (`.via`) le lastre si riaprono come due porte sul tavolo.
+ */
+
+/* Sotto la presentazione il tavolo non è ancora disegnato (lo disegna la preparazione): senza
+   carte e senza numeri i posti hanno un'altra altezza, e quando le lastre si aprivano lo si vedeva
+   a metà, per poi saltare al suo posto. Resta nascosto finché non è pronto, e allora compare in
+   quattro scatti. `visibility` e non `display`: le misure dei posti servono già. */
+.duello[data-modo="intro"] .du-tavolo {
+  visibility: hidden;
+}
+.duello:not([data-modo="intro"]) .du-tavolo {
+  animation: tavolo-compare 0.2s steps(4, end);
+}
+@keyframes tavolo-compare {
+  from {
+    opacity: 0;
+  }
+}
 .du-intro {
   position: absolute;
   inset: 0;
@@ -1626,16 +1938,97 @@
   gap: 14px;
   padding: 20px;
   text-align: center;
-  /* Il chiarore viola del cielo di gioco.css, al centro dove stanno i due ritratti. */
-  background:
-    radial-gradient(ellipse at 50% 40%, #2a1d58, var(--mm-notte) 75%),
-    var(--mm-notte);
+  background: var(--mm-nero);
+  overflow: hidden;
 }
+.du-intro::before,
+.du-intro::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.du-intro::before {
+  background:
+    var(--mm-retino),
+    linear-gradient(180deg, #2c2269 0 34%, #241b59 34% 67%, #1c1447 67%);
+  clip-path: polygon(0 0, 55.5% 0%, 55.5% 8.33%, 54.5% 8.33%, 54.5% 16.67%, 53.5% 16.67%, 53.5% 25%, 52.5% 25%, 52.5% 33.33%, 51.5% 33.33%, 51.5% 41.67%, 50.5% 41.67%, 50.5% 50%, 49.5% 50%, 49.5% 58.33%, 48.5% 58.33%, 48.5% 66.67%, 47.5% 66.67%, 47.5% 75%, 46.5% 75%, 46.5% 83.33%, 45.5% 83.33%, 45.5% 91.67%, 44.5% 91.67%, 44.5% 100%, 0 100%);
+  animation: lastra-sx 0.3s steps(5, end) both;
+}
+.du-intro::after {
+  background:
+    var(--mm-retino),
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--arena) 52%, #1d1030) 0 34%,
+      color-mix(in srgb, var(--arena) 40%, #1d1030) 34% 67%,
+      color-mix(in srgb, var(--arena) 28%, #1d1030) 67%
+    );
+  clip-path: polygon(100% 0, 56.5% 0%, 56.5% 8.33%, 55.5% 8.33%, 55.5% 16.67%, 54.5% 16.67%, 54.5% 25%, 53.5% 25%, 53.5% 33.33%, 52.5% 33.33%, 52.5% 41.67%, 51.5% 41.67%, 51.5% 50%, 50.5% 50%, 50.5% 58.33%, 49.5% 58.33%, 49.5% 66.67%, 48.5% 66.67%, 48.5% 75%, 47.5% 75%, 47.5% 83.33%, 46.5% 83.33%, 46.5% 91.67%, 45.5% 91.67%, 45.5% 100%, 100% 100%);
+  animation: lastra-dx 0.3s steps(5, end) both;
+}
+@keyframes lastra-sx {
+  from {
+    transform: translateX(-100%);
+  }
+}
+@keyframes lastra-dx {
+  from {
+    transform: translateX(100%);
+  }
+}
+.du-intro > * {
+  position: relative;
+  z-index: 1;
+}
+/* Via: il contenuto si spegne e le due lastre escono dai lati da cui sono entrate. */
 .du-intro.via {
-  animation: dissolvi 0.25s forwards;
+  background: transparent;
+}
+.du-intro.via > * {
+  animation: dissolvi 0.1s steps(2, end) forwards;
+}
+.du-intro.via::before {
+  animation: lastra-via-sx 0.25s steps(5, end) forwards;
+}
+.du-intro.via::after {
+  animation: lastra-via-dx 0.25s steps(5, end) forwards;
+}
+@keyframes lastra-via-sx {
+  to {
+    transform: translateX(-100%);
+  }
+}
+@keyframes lastra-via-dx {
+  to {
+    transform: translateX(100%);
+  }
 }
 @keyframes dissolvi {
   to {
+    opacity: 0;
+  }
+}
+/* Il lampo del «VS»: tutto lo schermo, due battiti, poco (un bianco pieno darebbe fastidio). */
+.du-intro > .du-intro-lampo {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: #fff8e6;
+  opacity: 0;
+  pointer-events: none;
+  animation: intro-lampo 0.18s 0.56s step-end both;
+}
+@keyframes intro-lampo {
+  0% {
+    opacity: 0.4;
+  }
+  40% {
+    opacity: 0;
+  }
+  65% {
+    opacity: 0.2;
+  }
+  100% {
     opacity: 0;
   }
 }
@@ -1643,84 +2036,163 @@
   display: flex;
   align-items: center;
   gap: 12px;
+  animation: intro-scossa 0.24s 0.56s step-end both;
+}
+@keyframes intro-scossa {
+  0% {
+    transform: translate(-6px, 3px);
+  }
+  25% {
+    transform: translate(6px, -3px);
+  }
+  50% {
+    transform: translate(-4px, 2px);
+  }
+  75% {
+    transform: translate(2px, -1px);
+  }
+  100% {
+    transform: none;
+  }
 }
 .du-vs-lato {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   width: min(36vw, 200px);
 }
-/* I due nomi sono i titoli della presentazione: Pixelify (a 17,6px si legge), chiaro. */
+/* I due nomi sono i titoli della presentazione: Pixelify (a 17,6px si legge), su una targhetta
+   scura che li stacca dalla lastra colorata. */
 .du-vs-lato b {
+  max-width: 100%;
+  padding: 2px 10px 3px;
   font-family: var(--mm-titoli);
   font-weight: 400;
   font-size: 1.1rem;
   color: var(--mm-nome);
+  background: var(--mm-nero);
+  border: 2px solid var(--mm-filo);
+  border-color: var(--mm-filo-luce) var(--mm-filo-ombra) var(--mm-filo-ombra) var(--mm-filo-luce);
+  box-shadow:
+    0 0 0 2px var(--mm-nero),
+    4px 4px 0 2px var(--mm-ombra);
 }
 .du-vs-lato small {
   font-size: 0.72rem;
-  color: var(--mm-testo-2);
+  color: var(--mm-chiaro);
+  text-shadow: 1px 1px 0 var(--mm-nero);
 }
+/* La cornice del volto: oro in luce e in ombra, contorno scuro, ombra piena. Il volto è quello di
+   `htmlRitrattoPersonaggio`, com'è. */
 .du-vs-ritratto {
-  /* 134 = 128 (quattro pixel per cella del volto 32×32) + il filo: a 150 le celle erano 4,5. */
-  width: min(30vw, 134px) !important;
-  height: min(30vw, 134px) !important;
+  /* 136 = 128 (quattro pixel per cella del volto 32×32) + il filo d'oro da 4: a una misura
+     qualunque le celle del volto verrebbero una larga e una stretta. Su uno schermo stretto o
+     basso scende a 72 = 64 + il filo (due pixel per cella), più sotto. */
+  width: 136px !important;
+  height: 136px !important;
   border-radius: 0;
-  border: 3px solid var(--mm-filo);
-  border-top-color: var(--mm-testo-2);
-  border-left-color: var(--mm-testo-2);
-  box-shadow: 6px 6px 0 var(--mm-ombra);
+  border: 4px solid var(--mm-oro);
+  border-color: var(--mm-oro-luce) var(--mm-oro-ombra) var(--mm-oro-ombra) var(--mm-oro-luce);
+  background: var(--mm-nero);
+  box-shadow:
+    0 0 0 3px var(--mm-nero),
+    8px 8px 0 3px var(--mm-ombra);
   object-fit: cover;
   font-size: 3rem;
 }
+@media (max-width: 359px), (max-height: 520px) {
+  .du-vs-ritratto {
+    width: 72px !important;
+    height: 72px !important;
+  }
+}
 .du-vs-tu {
-  animation: entra-sx 0.5s ease-out both;
+  animation: entra-sx 0.3s 0.06s steps(5, end) both;
 }
 .du-vs-loro {
-  animation: entra-dx 0.5s ease-out both;
+  animation: entra-dx 0.3s 0.06s steps(5, end) both;
 }
 @keyframes entra-sx {
   from {
-    transform: translateX(-40px);
-    opacity: 0;
+    transform: translateX(-70vw);
   }
 }
 @keyframes entra-dx {
   from {
-    transform: translateX(40px);
-    opacity: 0;
+    transform: translateX(70vw);
   }
 }
-/* Il «VS» come il logo: Pixelify 400 (il 700 è solo del logo), rosa con l'ombra prugna. */
+/* Il «VS»: Pixelify 400 (il 700 è solo del logo), oro col contorno scuro e l'ombra rosa. Arriva
+   enorme e si schiaccia al suo posto in cinque pose. */
 .du-vs-x {
   font-family: var(--mm-titoli);
-  font-size: 2rem;
+  font-size: clamp(2.4rem, 9vw, 4rem);
   font-weight: 400;
-  color: var(--mm-rosa);
-  text-shadow: 3px 3px 0 #3a1f5c;
-  animation: vs-pulsa 1.2s ease-in-out infinite;
+  line-height: 1;
+  color: var(--mm-oro);
+  text-shadow:
+    2px 0 0 var(--mm-nero),
+    -2px 0 0 var(--mm-nero),
+    0 2px 0 var(--mm-nero),
+    0 -2px 0 var(--mm-nero),
+    4px 4px 0 var(--mm-rosa-ombra),
+    6px 6px 0 var(--mm-nero);
+  animation: vs-botta 0.3s 0.34s step-end both;
 }
-@keyframes vs-pulsa {
-  50% {
-    transform: scale(1.15);
+@keyframes vs-botta {
+  0% {
+    transform: scale(5);
+    opacity: 0;
+  }
+  15% {
+    transform: scale(3.6);
+    opacity: 1;
+  }
+  35% {
+    transform: scale(2.2);
+  }
+  55% {
+    transform: scale(0.8);
+  }
+  75% {
+    transform: scale(1.25);
+  }
+  100% {
+    transform: scale(1);
   }
 }
 .du-vs-premi {
   display: flex;
   align-items: center;
   gap: 10px;
+  padding: 4px 10px;
   font-size: 0.8rem;
   color: var(--mm-testo);
+  background: rgba(10, 6, 30, 0.78);
+  border: 2px solid var(--mm-filo-dentro);
 }
 .du-vs-premi .du-premio {
   width: 16px;
 }
+/* La frase della presentazione sta nella stessa finestra di dialogo del tavolo. */
 .du-intro-testo {
-  min-height: 2.6em;
+  width: min(100%, 30em);
+  min-height: 3.4em;
   margin: 0;
-  max-width: 30em;
+  padding: 8px 14px;
+  display: grid;
+  place-items: center;
   font-size: 1rem;
+  background:
+    var(--mm-retino),
+    linear-gradient(180deg, #241b4e 0 2px, #1e1642 2px 50%, var(--mm-pannello) 50%);
+  border: 3px solid var(--mm-filo);
+  border-color: var(--mm-filo-luce) var(--mm-filo-ombra) var(--mm-filo-ombra) var(--mm-filo-luce);
+  box-shadow:
+    inset 0 0 0 2px var(--mm-nero),
+    0 0 0 2px var(--mm-nero),
+    4px 4px 0 2px var(--mm-ombra);
 }
 .du-intro-moneta {
   position: relative;
@@ -1730,40 +2202,74 @@
 .du-intro-tocca {
   margin: 0;
   font-size: 0.7rem;
-  color: var(--mm-testo-2);
+  color: var(--mm-chiaro);
+  text-shadow: 1px 1px 0 var(--mm-nero);
   animation: lampeggia 1.2s steps(2) infinite;
 }
 
+/*
+ * L'ESITO. La vittoria: il riquadro piomba giù in quattro pose sotto una pioggia di coriandoli a
+ * pixel (`coriandoli` in duello-effetti.ts) e il titolo sta su una targa d'oro. La sconfitta: il
+ * buio scende dall'alto a scatti sul tavolo, e il riquadro arriva dopo, col titolo su una targa
+ * spenta. Il pareggio non fa festa né lutto: il riquadro e basta.
+ */
 .du-esito {
   position: absolute;
   inset: 0;
   display: grid;
   place-items: center;
+  overflow: hidden;
 }
 .du-esito-box {
   position: relative;
   width: min(88vw, 380px);
   text-align: center;
-  animation: esito-entra 0.5s cubic-bezier(0.2, 1.4, 0.4, 1);
+  animation: esito-entra 0.28s steps(4, end) both;
 }
 @keyframes esito-entra {
   from {
-    transform: scale(0.6);
+    transform: translateY(-60px) scale(0.8);
     opacity: 0;
   }
 }
-.du-esito h2 {
-  margin: 4px 0 6px;
-  font-size: 2rem;
-  letter-spacing: 0.06em;
+.du-esito--perso .du-velo {
+  background: rgba(5, 3, 14, 0.86);
+  animation: buio-scende 0.6s steps(8, end) both;
 }
-/* Sul viola l'oro scuro e il rosso scuro della carta chiara non si leggevano: la vittoria è
-   l'accento rosa, la sconfitta un rosso chiaro (8:1 sul riquadro). */
+.du-esito--perso .du-esito-box {
+  animation-delay: 0.45s;
+}
+@keyframes buio-scende {
+  from {
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+/* Il titolo è una targa larga quanto il riquadro (i margini negativi mangiano il suo padding). */
+.du-esito h2 {
+  margin: -14px -16px 10px;
+  padding: 10px 8px 11px;
+  font-size: 2.1rem;
+  letter-spacing: 0.06em;
+  line-height: 1;
+  color: var(--mm-chiaro);
+  background: linear-gradient(180deg, #3a2c78 0 50%, #2c2060 50%);
+  border-bottom: 2px solid var(--mm-nero);
+  box-shadow: 0 2px 0 var(--mm-filo-ombra);
+  text-shadow: 2px 2px 0 var(--mm-nero);
+}
 .du-esito--vinto h2 {
-  color: var(--mm-rosa);
+  color: #3a2408;
+  background: linear-gradient(180deg, var(--mm-oro-luce) 0 4px, var(--mm-oro) 4px 56%, #dba92e 56%);
+  box-shadow: 0 2px 0 var(--mm-oro-ombra);
+  text-shadow: 2px 2px 0 var(--mm-oro-luce);
 }
 .du-esito--perso h2 {
   color: var(--mm-rosso);
+  background: linear-gradient(180deg, #4a1630 0 50%, #381026 50%);
+  box-shadow: 0 2px 0 #1e0814;
 }
 .du-esito p {
   margin: 0 0 8px;
@@ -1792,6 +2298,32 @@
   margin-top: 8px;
   min-width: 10em;
 }
+/* I coriandoli: quadretti (uno su tre è lungo il doppio) che cadono a scatti per tutta l'altezza,
+   ognuno col suo tempo, il suo anticipo e la sua deriva (`--t`, `--r`, `--d`, messi da chi li crea). */
+.du-coriandoli {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.du-coriandolo {
+  position: absolute;
+  top: -16px;
+  width: 6px;
+  height: 6px;
+  background: var(--c);
+  box-shadow: 2px 2px 0 var(--mm-nero);
+  animation: coriandolo var(--t) steps(14, end) var(--r) infinite;
+}
+.du-coriandolo--lungo {
+  height: 12px;
+}
+@keyframes coriandolo {
+  to {
+    transform: translate(calc(var(--d) * 16px), 104dvh);
+  }
+}
+
 
 /* ── La Scalata nel duello: ninnoli, segni, pareggio, esito, guasto ─────────────────── */
 
@@ -1876,81 +2408,134 @@
 .du-volante .carta {
   --w: var(--vw, 52px);
 }
-/* La luce dell'evoluzione (`bagliore` in duello-effetti.ts): si accende sopra la creatura. */
+/* La luce dell'evoluzione (`bagliore` in duello-effetti.ts): un blocco chiaro pieno sopra la
+   creatura, con un anello più tenue. Niente sfumature: lampeggia e basta. */
 .du-luce {
   position: fixed;
-  border-radius: 12px;
-  background: radial-gradient(closest-side, rgba(255, 255, 244, 0.95), rgba(255, 246, 200, 0.6) 55%, transparent);
+  background: #fffdf4;
+  box-shadow: 0 0 0 4px rgba(255, 240, 168, 0.6);
   will-change: transform, opacity;
 }
+/* Il lampo del colpo (`scossa`): un rettangolo bianco sopra chi è colpito. */
+.du-lampo {
+  position: fixed;
+  background: #fff;
+  will-change: opacity;
+}
+/* Una scintilla di chi cambia forma (`scintille`): un quadretto d'oro col contorno; ambra per il Risveglio. */
+.du-scintilla {
+  position: fixed;
+  width: 6px;
+  height: 6px;
+  background: var(--mm-oro-luce);
+  box-shadow: 0 0 0 2px var(--mm-nero);
+  will-change: transform;
+}
+.du-scintilla.risveglio {
+  background: var(--risveglio);
+}
+/* Un pezzo della creatura messa KO (`svanisci`): il colore glielo dà chi lo crea. */
+.du-frantume {
+  position: fixed;
+  box-shadow: inset 0 0 0 1px rgba(10, 6, 30, 0.55);
+  will-change: transform;
+}
 
+/* Le scritte che saltano fuori dalle creature. Il contorno è fatto di ombre nette in otto
+   direzioni (un pixel di notte tutto intorno), più un'ombra piena: si leggono su qualunque disegno. */
 .du-numero {
+  --ombra: var(--mm-nero);
   position: fixed;
   z-index: 2;
   font-weight: 900;
   font-size: 1.5rem;
+  line-height: 1;
   color: #fff;
   white-space: nowrap;
   text-shadow:
-    0 2px 0 #0a0b16,
-    0 0 6px #0a0b16;
+    2px 0 0 var(--mm-nero),
+    -2px 0 0 var(--mm-nero),
+    0 2px 0 var(--mm-nero),
+    0 -2px 0 var(--mm-nero),
+    2px 2px 0 var(--mm-nero),
+    -2px -2px 0 var(--mm-nero),
+    2px -2px 0 var(--mm-nero),
+    -2px 2px 0 var(--mm-nero),
+    4px 5px 0 var(--ombra);
   transform: translate(-50%, 0);
 }
+/* I numeri veri (danni, cure, KO) sono a pixel: Pixelify, grandi, con l'ombra del loro colore.
+   Il punto debole è il più grande e d'oro, il colpo che trova resistenza è piccolo e grigio. */
+.du-numero.danno,
+.du-numero.cura,
+.du-numero.ko {
+  font-family: var(--mm-titoli);
+  font-weight: 400;
+}
 .du-numero.danno {
-  font-size: 1.9rem;
-  color: #ffd6cc;
+  --ombra: #b3263a;
+  font-size: 2.3rem;
+  color: #fff1ea;
 }
 .du-numero.debolezza {
-  font-size: 2.4rem;
-  color: #ff6a55;
+  --ombra: #d1263a;
+  font-size: 3.1rem;
+  color: #ffd84a;
 }
 .du-numero.resistenza {
-  color: #c8ccd8;
+  --ombra: #3a4666;
+  font-size: 1.8rem;
+  color: #c2cce0;
 }
 .du-numero.cura {
+  --ombra: #1e6a34;
   color: #8af09a;
-  font-size: 1.7rem;
+  font-size: 2rem;
 }
 /* «KO» è il momento da guardare: rosa, come le altre scritte grandi del duello. */
 .du-numero.ko {
-  font-size: 2.2rem;
+  --ombra: #7a2a5a;
+  font-size: 2.7rem;
   color: var(--mm-rosa);
 }
-/* Il nome dell'attacco è un'etichetta dell'interfaccia: un riquadrino viola, non più di carta. */
+/* Il nome dell'attacco è un'etichetta dell'interfaccia: una targhetta viola a pixel. */
 .du-numero.nome-attacco {
   font-size: 0.85rem;
-  background: var(--mm-alto);
+  line-height: 1.3;
+  background: linear-gradient(180deg, #2d2260 0 50%, #231a4c 50%);
   color: var(--mm-chiaro);
   padding: 3px 9px;
-  border-radius: 0;
   border: 2px solid var(--mm-filo);
-  text-shadow: none;
-  box-shadow: 3px 3px 0 var(--mm-ombra);
+  border-color: var(--mm-filo-luce) var(--mm-filo-ombra) var(--mm-filo-ombra) var(--mm-filo-luce);
+  text-shadow: 1px 1px 0 var(--mm-nero);
+  box-shadow:
+    0 0 0 2px var(--mm-nero),
+    3px 3px 0 2px var(--mm-ombra);
 }
 .du-numero.nota-effetto {
-  font-size: 0.9rem;
-  margin-top: 34px;
-  color: #ffb0a0;
+  font-size: 0.95rem;
+  margin-top: 40px;
+  color: #ffd84a;
 }
 /* Il nome dell'abilità che scatta: un'etichetta ambra come quella dell'attacco, più in alto del
    numero del danno, che sale nello stesso momento dalla stessa creatura. */
 .du-numero.abilita {
   font-size: 0.85rem;
+  line-height: 1.3;
   margin-top: -34px;
-  background: var(--risveglio);
-  color: var(--mm-notte);
+  background: linear-gradient(180deg, #ffc95a 0 50%, var(--risveglio) 50%);
+  color: var(--mm-nero);
   padding: 3px 9px;
-  border-radius: 0;
-  border: 2px solid var(--mm-notte);
+  border: 2px solid var(--mm-nero);
   text-shadow: none;
   box-shadow: 3px 3px 0 var(--mm-ombra);
 }
 /* Il Branco non è un'abilità del Risveglio: la stessa etichetta, nel viola di quella dell'attacco
    invece che ambra. */
 .du-numero.abilita.branco {
-  background: var(--mm-alto);
+  background: linear-gradient(180deg, #2d2260 0 50%, #231a4c 50%);
   color: var(--mm-chiaro);
-  border-color: var(--mm-filo);
+  border-color: var(--mm-filo-luce) var(--mm-filo-ombra) var(--mm-filo-ombra) var(--mm-filo-luce);
 }
 /* Dalla panchina la scritta parte dentro la carta e non sopra: salendo, dal −34 px finirebbe
    sull'attiva che sta appena sopra la tua panchina, e la coprirebbe per tutto l'annuncio. */
@@ -1973,19 +2558,28 @@
   color: #8af09a;
 }
 
+/* La fascia del cambio di turno (`striscione`): una lastra larga quanto lo schermo, in due gradini
+   col filo rosa in luce sopra e in ombra sotto, che attraversa il tavolo a scatti. Il transform
+   qui è la posa da ferma (al centro): l'animazione la ripete, e con «riduci movimento» resta questa. */
 .du-striscione {
   position: fixed;
-  left: 50%;
+  left: 0;
   top: 50%;
   width: 100vw;
-  padding: 12px 0;
+  padding: 12px 0 14px;
   text-align: center;
-  background: linear-gradient(90deg, transparent, rgba(18, 13, 46, 0.92) 15%, rgba(18, 13, 46, 0.92) 85%, transparent);
-  border-block: 3px solid var(--mm-rosa);
-  transform: translate(-50%, -50%);
+  background:
+    var(--mm-retino),
+    linear-gradient(180deg, #33276e 0 50%, #271d58 50%);
+  border-block: 4px solid var(--mm-rosa);
+  border-block-color: var(--mm-rosa-chiaro) var(--mm-rosa-ombra);
+  box-shadow:
+    0 0 0 2px var(--mm-nero),
+    0 8px 0 2px var(--mm-ombra);
+  transform: translate(0, -50%);
 }
-/* «Tocca a te» è un titolo: Pixelify 400 e rosa con l'ombra prugna del logo, non più oro. Quello
-   dell'avversario (`.suo`) tiene il suo arancio: dice di chi è il turno. */
+/* «Tocca a te» è un titolo: Pixelify 400 e rosa con l'ombra prugna del logo, fra due rombi d'oro.
+   Quello dell'avversario (`.suo`) tiene il suo arancio: dice di chi è il turno. */
 .du-striscione span {
   font-family: var(--mm-titoli);
   font-size: 1.55rem;
@@ -1993,74 +2587,80 @@
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--mm-rosa);
-  text-shadow: 0 3px 0 #3a1f5c;
+  text-shadow:
+    2px 2px 0 var(--mm-nero),
+    0 4px 0 #3a1f5c;
+}
+.du-striscione span::before,
+.du-striscione span::after {
+  content: "◆";
+  margin: 0 0.7em;
+  font-size: 0.6em;
+  vertical-align: 0.2em;
+  color: var(--mm-oro);
+  text-shadow: 2px 2px 0 var(--mm-nero);
 }
 .du-striscione.suo {
-  border-color: #e0664a;
+  background:
+    var(--mm-retino),
+    linear-gradient(180deg, #5a2a34 0 50%, #47202a 50%);
+  border-block-color: #ffc0a8 #a8442c;
 }
 .du-striscione.suo span {
   color: #ffb09a;
-  text-shadow: 0 3px 0 #7a2a1a;
+  text-shadow:
+    2px 2px 0 var(--mm-nero),
+    0 4px 0 #7a2a1a;
 }
 
+/* La carta in mostra (un aiuto giocato, la forma scelta dall'avversario): l'ombra è piena, non sfocata. */
 .du-in-mostra {
   position: fixed;
   left: 50%;
   top: 45%;
   z-index: 3;
-  filter: drop-shadow(0 10px 22px rgba(0, 0, 0, 0.6));
+  filter: drop-shadow(8px 8px 0 rgba(10, 6, 30, 0.7));
   transform: translate(-50%, -50%);
 }
 .du-in-mostra .carta {
   --w: min(54vw, 220px, calc(48dvh * 5 / 7));
 }
 
+/* La moneta (`moneta` in duello-effetti.ts): un disco di 16 quadretti ingrandito quattro volte,
+   poggiato sul fondo del suo riquadro; le due facce stanno una sull'altra e se ne vede una alla
+   volta. Sotto, l'ombra a terra e la parola. */
 .du-moneta-scena {
   position: absolute;
   left: 50%;
-  top: 40%;
-  transform: translate(-50%, -50%);
+  bottom: 0;
+  transform: translateX(-50%);
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
-  perspective: 600px;
+  gap: 4px;
   z-index: 4;
-}
-.du-intro-moneta .du-moneta-scena {
-  top: 50%;
 }
 .du-moneta {
   position: relative;
-  width: 72px;
-  height: 72px;
-  transform-style: preserve-3d;
+  width: 64px;
+  height: 64px;
 }
 .du-faccia {
   position: absolute;
   inset: 0;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  border: 4px solid #5a4210;
-  box-shadow:
-    inset 0 0 0 3px rgba(255, 255, 255, 0.45),
-    0 4px 0 rgba(0, 0, 0, 0.4);
-  backface-visibility: hidden;
-}
-.du-faccia--testa {
-  background: radial-gradient(circle at 35% 30%, #fff3b0, #e8c84a 60%, #b08a1a);
-  color: #8a5a10;
-}
-.du-faccia--croce {
-  background: radial-gradient(circle at 35% 30%, #e2e8ff, #8a9ad8 60%, #4a5490);
-  color: #232a5a;
-  border-color: #232a5a;
-  transform: rotateY(180deg);
 }
 .du-faccia svg {
-  width: 62%;
-  height: 62%;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.du-faccia--croce {
+  opacity: 0;
+}
+.du-moneta-terra {
+  width: 44px;
+  height: 4px;
+  background: rgba(10, 6, 30, 0.75);
 }
 /* «Testa!»: la moneta resta d'oro, la scritta è dell'interfaccia (Pixelify rosa). */
 .du-moneta-esito {
@@ -2070,16 +2670,15 @@
   text-transform: uppercase;
   letter-spacing: 0.15em;
   color: var(--mm-rosa);
-  text-shadow: 2px 2px 0 #3a1f5c;
+  text-shadow: 2px 2px 0 var(--mm-nero);
   opacity: 0;
-  transition: opacity 0.15s;
 }
 .du-moneta-esito.visto {
   opacity: 1;
 }
 
 /*
- * La scritta grande di un momento del duello (`annuncio` in duello-effetti.ts): una fascia al
+ * La scritta grande di un momento del duello (`annuncio` in duello-effetti.ts): una lastra al
  * centro dello schermo, sopra il tavolo e sotto i fogli. Il transform qui è quello di partenza;
  * l'animazione lo ripete in ogni fotogramma, e con «riduci movimento» resta questo.
  *
@@ -2101,9 +2700,12 @@
   align-items: center;
   gap: 4px;
   padding: 14px 18px 16px;
-  border: 3px solid #0a0b16;
+  border: 4px solid var(--mm-filo);
   border-radius: 0;
-  box-shadow: 8px 8px 0 var(--mm-ombra);
+  box-shadow:
+    inset 0 0 0 2px var(--mm-nero),
+    0 0 0 3px var(--mm-nero),
+    8px 8px 0 3px var(--mm-ombra);
   text-align: center;
   pointer-events: none;
 }
@@ -2122,8 +2724,10 @@
   font-weight: 700;
   line-height: 1.3;
 }
+/* Il Tramonto: tre fasce nette, dal giallo al prugna, col filo chiaro in alto e scuro in basso. */
 .du-annuncio--tramonto {
-  background: linear-gradient(180deg, #ffd56b, #f0763c 60%, #b2477a);
+  background: linear-gradient(180deg, #ffd56b 0 36%, #f0763c 36% 70%, #b2477a 70%);
+  border-color: #fff3b0 #7a2a4a #7a2a4a #fff3b0;
   color: #1b0f1f;
 }
 /*
@@ -2132,7 +2736,9 @@
  * telefono) e lo sfondo della notte col colore dell'evento sul bordo.
  */
 .du-annuncio--evento {
-  background: linear-gradient(180deg, var(--mm-alto), var(--mm-notte));
+  background:
+    var(--mm-retino),
+    linear-gradient(180deg, var(--mm-alto) 0 50%, var(--mm-notte) 50%);
   color: var(--mm-chiaro);
   border-color: var(--via-evento, var(--mm-filo));
 }
@@ -2153,7 +2759,7 @@
   letter-spacing: 0.03em;
   line-height: 1.12;
   color: var(--via-evento);
-  text-shadow: 0 2px 0 #0a0b16;
+  text-shadow: 2px 2px 0 var(--mm-nero);
 }
 .du-annuncio-segno {
   font-size: clamp(38px, 11vw, 56px);
@@ -2162,9 +2768,13 @@
 .du-annuncio--tramonto .du-annuncio-titolo {
   color: #fff8e6;
   text-shadow:
-    0 3px 0 #1b0f1f,
-    0 0 2px #1b0f1f;
+    2px 0 0 #1b0f1f,
+    -2px 0 0 #1b0f1f,
+    0 -2px 0 #1b0f1f,
+    0 2px 0 #1b0f1f,
+    3px 4px 0 #1b0f1f;
 }
+
 
 /* Schermi bassi (telefono in orizzontale): si stringe tutto e il tavolo scorre. */
 @media (max-height: 560px) {
@@ -2178,7 +2788,8 @@
 
 /* ── Il trascinamento (duello-trascina.ts) ─────────────────────────────────────────── */
 
-/* La carta che segue il dito: sta nello strato delle animazioni, quindi non prende i tocchi. */
+/* La carta che segue il dito: sta nello strato delle animazioni, quindi non prende i tocchi.
+   L'ombra è piena e spostata, come se la carta fosse sollevata dal tavolo. */
 .du-trascinata {
   position: fixed;
   left: 0;
@@ -2188,7 +2799,7 @@
   place-items: center;
   pointer-events: none;
   will-change: transform;
-  filter: drop-shadow(0 12px 14px rgba(0, 0, 0, 0.55));
+  filter: drop-shadow(8px 10px 0 rgba(10, 6, 30, 0.6));
 }
 .du-trascinata .carta {
   --w: var(--vw, 60px);
@@ -2201,16 +2812,15 @@
 .duello.trascinando .du-carta-mano:not(.in-presa) {
   filter: saturate(0.4) brightness(0.6);
 }
-/* Le mete: dove la carta può andare (tratteggio che respira) e quella su cui sei (piena). Rosa
+/* Le mete: dove la carta può andare (tratteggio che batte) e quella su cui sei (piena). Rosa
    come ogni «guarda qui»; quella su cui sei è piena e chiara. */
 .meta-ok {
   outline: 3px dashed var(--mm-rosa);
   outline-offset: 3px;
-  animation: meta-ok 0.75s ease-in-out infinite alternate;
+  animation: meta-ok 0.6s steps(2, jump-none) infinite alternate;
 }
 /* Il contorno segue gli angoli di chi lo porta: le zone (il posto dell'attiva, la panchina, le due
-   metà del campo, la barra dei messaggi, la mano) li hanno vivi come i riquadri; una creatura tiene
-   i suoi. Prima un 10px uguale per tutti arrotondava anche le zone. */
+   metà del campo, la barra dei messaggi, la mano) li hanno vivi come i riquadri. */
 .du-posto-attiva.meta-ok,
 .du-panchina.meta-ok,
 .du-lato.meta-ok,
@@ -2223,14 +2833,18 @@
     outline-offset: 7px;
   }
 }
+/* Sopra la meta: il contorno si fa pieno e chiaro, con un secondo anello netto intorno. */
 .meta-sopra {
   outline-style: solid;
   outline-color: var(--mm-rosa-chiaro);
-  box-shadow: 0 0 22px color-mix(in srgb, var(--mm-rosa) 70%, transparent);
+  box-shadow:
+    0 0 0 2px var(--mm-nero),
+    0 0 0 10px color-mix(in srgb, var(--mm-rosa) 40%, transparent);
 }
 .cr.meta-sopra {
   scale: 1.06;
 }
+
 /* Il campo intero (gli aiuti che si giocano ovunque) e la panchina, larga quanto lo schermo:
    bordo dentro, sennò il tavolo lo taglia ai lati. */
 .du-lato.meta-ok,
