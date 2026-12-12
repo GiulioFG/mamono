@@ -384,8 +384,9 @@
   border: 2px solid #fff;
 }
 .off-ritratto {
-  width: 100px;
-  height: 100px;
+  /* 96 = tre pixel per cella del volto 32×32. */
+  width: 96px;
+  height: 96px;
   border-radius: 0;
   overflow: hidden;
   object-fit: cover;

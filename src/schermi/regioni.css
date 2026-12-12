@@ -499,11 +499,15 @@
   gap: 12px;
 }
 .reg-ritratto {
-  width: 56px;
-  height: 56px;
+  /* 68 = 64 (due pixel per cella del volto 32×32, dal 12/12/2026) + il filo. */
+  width: 68px;
+  height: 68px;
   flex: none;
   border: 2px solid var(--mm-filo);
+  border-top-color: var(--mm-testo-2);
+  border-left-color: var(--mm-testo-2);
   border-radius: 0;
+  box-shadow: 3px 3px 0 var(--mm-ombra);
   overflow: hidden;
   background: var(--mm-alto);
 }

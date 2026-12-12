@@ -6,7 +6,7 @@ import { esitoDuello, normalizzaPartita, nuovaPartita, partitaValida, scegliMazz
 import { PERSONAGGI, spriteDi } from "../src/avventura/personaggi.ts";
 import { fissaGiorno, sfideDelGiorno } from "../src/avventura/sfide.ts";
 import { MISURA_MAPPA, POSTI, REGIONI, regione, regioneAperta, sigilliDelCampione } from "../src/avventura/regioni.ts";
-import { figuraDiFronte } from "../src/grafica/ritratto-personaggio.ts";
+import { LATO_GRIGLIA, celleRitratto, sagomaRitratto, tinteRitratto } from "../src/grafica/volto-pixel.ts";
 import { TIPI } from "../src/motore/tipi.ts";
 
 const conMazzo = (): Partita => scegliMazzoIniziale(nuovaPartita(11), "favillo");
@@ -134,17 +134,89 @@ describe("la partita ricorda la regione", () => {
 });
 
 describe("i ritratti disegnati dal codice", () => {
-  it("ogni personaggio ha la sua figura: 16×16, col contorno, diversa da quella degli altri", () => {
-    const viste = new Set<string>();
+  // Dal 12/12/2026 il ritratto è un mezzo busto 32×32 disegnato a strati (`volto-pixel.ts`), non
+  // più la figura 16×16 degli sprite del mondo ricolorata. Queste prove tengono ferme le cose che
+  // a occhio si perdono per prime quando si ritocca un volto.
+  const N = LATO_GRIGLIA;
+
+  it("la griglia è 32×32 e non resta nessuna cella vuota", () => {
+    expect(N).toBe(32);
     for (const p of PERSONAGGI) {
-      const f = figuraDiFronte(p.aspetto);
-      expect(f, p.id).toHaveLength(256);
-      expect(f.filter(Boolean).length, p.id).toBeGreaterThan(100);
-      // La prima riga è vuota nel modello: lì può esserci solo il contorno della testa.
-      expect(f.slice(0, 16).every((c) => c === null || c === "#1b1626"), p.id).toBe(true);
-      viste.add(JSON.stringify(f));
+      const celle = celleRitratto(p.aspetto);
+      expect(celle, p.id).toHaveLength(N * N);
+      expect(celle.every((c) => /^#[0-9a-f]{6}$/.test(c)), p.id).toBe(true);
     }
-    expect(viste.size).toBe(PERSONAGGI.length);
+  });
+
+  it("i 23 ritratti sono tutti diversi, e lo sono già dalla SAGOMA (non solo dal colore)", () => {
+    // La sagoma è la figura senza contorno né sfondo: se due coincidono, a 32 pixel in cima al
+    // duello i due personaggi si distinguono solo dalla tinta, che era il difetto dei volti vecchi.
+    const ritratti = new Set(PERSONAGGI.map((p) => celleRitratto(p.aspetto).join("")));
+    expect(PERSONAGGI).toHaveLength(23);
+    expect(ritratti.size).toBe(PERSONAGGI.length);
+    // «Diverse» non basta: due sagome che cambiano per tre celle a schermo sono la stessa. La
+    // soglia è 12 celle; la coppia più vicina oggi ne ha 18 (Ugo e Aurelio, lo stesso ciuffo).
+    // Nadia e Selene ne avevano ZERO (stessi capelli lunghi, la tiara tutta dentro): è il caso
+    // che questa prova ha trovato, e per cui Selene ha i capelli a onde.
+    const sagome = PERSONAGGI.map((p) => sagomaRitratto(p.aspetto));
+    for (let i = 0; i < sagome.length; i++) {
+      for (let j = i + 1; j < sagome.length; j++) {
+        const diverse = sagome[i].filter((c, k) => c !== sagome[j][k]).length;
+        expect(diverse, `${PERSONAGGI[i].id} e ${PERSONAGGI[j].id}`).toBeGreaterThanOrEqual(12);
+      }
+    }
+  });
+
+  it("lo stesso personaggio dà sempre lo stesso ritratto", () => {
+    // Niente caso nel disegno: il ritratto finisce in una cache e in un data URL, e due chiamate
+    // che differissero farebbero «tremare» il volto fra uno schermo e l'altro.
+    for (const p of PERSONAGGI) expect(celleRitratto(structuredClone(p.aspetto)), p.id).toEqual(celleRitratto(p.aspetto));
+  });
+
+  it("ogni cella ha un colore della tavolozza del personaggio", () => {
+    for (const p of PERSONAGGI) {
+      const tavolozza = new Set(Object.values(tinteRitratto(p.aspetto)));
+      const fuori = [...new Set(celleRitratto(p.aspetto))].filter((c) => !tavolozza.has(c));
+      expect(fuori, p.id).toEqual([]);
+    }
+  });
+
+  it("la figura ha il contorno: dove tocca di lato una cella vuota, quella è inchiostro", () => {
+    for (const p of PERSONAGGI) {
+      const celle = celleRitratto(p.aspetto);
+      const figura = sagomaRitratto(p.aspetto);
+      const inchiostro = tinteRitratto(p.aspetto).inchiostro;
+      const piena = (x: number, y: number) => x >= 0 && y >= 0 && x < N && y < N && figura[y * N + x];
+      let bordo = 0;
+      for (let y = 0; y < N; y++) {
+        for (let x = 0; x < N; x++) {
+          if (figura[y * N + x]) continue;
+          if (!(piena(x - 1, y) || piena(x + 1, y) || piena(x, y - 1) || piena(x, y + 1))) continue;
+          bordo++;
+          expect(celle[y * N + x], `${p.id} (${x},${y})`).toBe(inchiostro);
+        }
+      }
+      // Testa, spalle e collo: il giro del contorno è lungo almeno una sessantina di celle.
+      expect(bordo, p.id).toBeGreaterThan(60);
+      // E la figura riempie il riquadro senza mangiarselo: fra un quarto e due terzi delle celle.
+      const piene = figura.filter(Boolean).length;
+      expect(piene, p.id).toBeGreaterThan((N * N) / 4);
+      expect(piene, p.id).toBeLessThan((N * N * 2) / 3);
+    }
+  });
+
+  it("gli occhi stanno alla stessa altezza per tutti, col bianco e il pixel di luce", () => {
+    // Le righe 13 e 14 sono quelle degli occhi: chi non li ha socchiusi mostra il bianco sul lato
+    // di fuori e, nell'iride, il pixel di luce. Chi ha un ciuffo sull'occhio ne mostra uno solo.
+    for (const p of PERSONAGGI) {
+      const T = tinteRitratto(p.aspetto);
+      const celle = celleRitratto(p.aspetto);
+      const riga = (y: number) => celle.slice(y * N + 10, y * N + 22);
+      expect(riga(14).includes(T.iride), p.id).toBe(true);
+      if (p.aspetto.espressione === "calmo") continue;
+      expect(riga(13).includes(T.sclera), p.id).toBe(true);
+      expect(riga(13).includes(T.bianco), p.id).toBe(true);
+    }
   });
 
   it("chi sfida qualcuno ha un ritratto", () => {

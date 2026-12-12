@@ -77,16 +77,21 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  min-height: 30px;
+  min-height: 36px;
 }
 .du-ritratto {
-  width: 30px;
-  height: 30px;
+  /* 36 = 32 del volto + il filo: dal 12/12/2026 il ritratto è una griglia 32×32, e dentro un
+     riquadro da 26 (com'era) le celle venivano una larga e una stretta. Qui sta 1 a 1. */
+  width: 36px;
+  height: 36px;
   flex: none;
-  /* Quadrato col filo viola, come i ritratti della presentazione e i segni delle isole. */
+  /* Quadrato col filo viola, come i ritratti della presentazione e i segni delle isole: chiaro in
+     alto e a sinistra, da dove viene la luce del volto, e l'ombra dura in basso a destra. */
   border-radius: 0;
   overflow: hidden;
   border: 2px solid var(--mm-filo);
+  border-top-color: var(--mm-testo-2);
+  border-left-color: var(--mm-testo-2);
   box-shadow: 2px 2px 0 var(--mm-ombra);
   display: grid;
 }
@@ -1627,10 +1632,13 @@
   color: var(--mm-testo-2);
 }
 .du-vs-ritratto {
-  width: min(30vw, 150px) !important;
-  height: min(30vw, 150px) !important;
+  /* 134 = 128 (quattro pixel per cella del volto 32×32) + il filo: a 150 le celle erano 4,5. */
+  width: min(30vw, 134px) !important;
+  height: min(30vw, 134px) !important;
   border-radius: 0;
   border: 3px solid var(--mm-filo);
+  border-top-color: var(--mm-testo-2);
+  border-left-color: var(--mm-testo-2);
   box-shadow: 6px 6px 0 var(--mm-ombra);
   object-fit: cover;
   font-size: 3rem;
