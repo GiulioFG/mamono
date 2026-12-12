@@ -66,11 +66,16 @@
 .sc-proposta,
 .sc-voce,
 .sc-pagina {
-  background: var(--mm-pannello);
+  background:
+    var(--mm-retino),
+    linear-gradient(180deg, #241b4e 0 2px, #1e1642 2px 26px, var(--mm-pannello) 26px);
   color: var(--mm-testo);
   border: var(--bordo) solid var(--mm-filo);
+  border-color: var(--mm-filo-luce) var(--mm-filo-ombra) var(--mm-filo-ombra) var(--mm-filo-luce);
   border-radius: 0;
-  box-shadow: 6px 6px 0 var(--mm-ombra);
+  box-shadow:
+    0 0 0 2px var(--mm-nero),
+    6px 6px 0 var(--mm-ombra);
 }
 .sc-proposta.sc-tasto.scelta,
 .sc-voce.sc-tasto.scelta,
@@ -286,47 +291,76 @@
   font-weight: 700;
 }
 
-/* Il mare e l'isola: un'ellisse verde nel mare viola di Mamono, disegnata col CSS. La cornice è un
-   riquadro di Mamono: filo viola, angoli vivi, ombra piena. */
+/*
+ * Il mare e l'isola: un disegno a pixel su una tela (`isola-scalata.ts`, la classe .sc-mare), una
+ * terra diversa per isola. Prima era un'ellisse verde fatta con le sfumature del CSS. La cornice è
+ * una lastra di Mamono: filo viola in luce e in ombra, contorno scuro, ombra piena.
+ */
 .sc-mappa {
   position: relative;
   height: min(72dvh, 560px);
   min-height: 420px;
   border: var(--bordo) solid var(--mm-filo);
+  border-color: var(--mm-filo-luce) var(--mm-filo-ombra) var(--mm-filo-ombra) var(--mm-filo-luce);
   border-radius: 0;
-  background:
-    radial-gradient(ellipse 46% 52% at 50% 50%, #3d6b45 0 60%, #c9b98a 62% 66%, transparent 68%),
-    radial-gradient(ellipse 60% 64% at 50% 50%, var(--mm-filo-dentro) 0 70%, transparent 72%),
-    linear-gradient(var(--mm-alto), var(--mm-notte));
-  box-shadow: 6px 6px 0 var(--mm-ombra);
+  background: var(--mm-notte);
+  box-shadow:
+    0 0 0 2px var(--mm-nero),
+    6px 6px 0 var(--mm-ombra);
   overflow: hidden;
+}
+.sc-mare {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 .sc-vie {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
+  shape-rendering: crispEdges;
 }
 .sc-vie line {
-  stroke: rgba(244, 236, 214, 0.35);
-  stroke-width: 2.5;
-  stroke-dasharray: 5 5;
+  stroke: #f4ecd6;
+  stroke-opacity: 0.75;
+  stroke-width: 3;
+  stroke-dasharray: 6 6;
   vector-effect: non-scaling-stroke;
 }
 .sc-vie line.sc-via--passata {
-  stroke: rgba(244, 236, 214, 0.18);
+  stroke-opacity: 0.4;
 }
 /* La strada fatta nell'isola, tappa per tappa: verde come «sei qui», e intera. */
 .sc-vie line.sc-via--fatta {
-  stroke: var(--verde);
-  stroke-opacity: 0.7;
+  stroke: #7fe08a;
+  stroke-opacity: 1;
   stroke-dasharray: none;
 }
 /* Le strade che si possono prendere adesso: rosa, come le tappe illuminate. */
 .sc-vie line.sc-via--aperta {
   stroke: var(--mm-rosa);
-  stroke-width: 3.5;
+  stroke-opacity: 1;
+  stroke-width: 4;
   stroke-dasharray: none;
+}
+/*
+ * Sotto ogni strada c'è la stessa linea, scura e più larga (`htmlMappa` le disegna due volte): è
+ * il contorno. Senza, il verde della strada fatta spariva sul prato e il chiaro sulla neve.
+ * Queste regole stanno DOPO quelle dei colori e hanno lo stesso peso: vincono perché ultime.
+ */
+.sc-vie line.sc-via-bordo {
+  stroke: var(--mm-nero);
+  stroke-opacity: 0.85;
+  stroke-width: 7;
+}
+.sc-vie line.sc-via-bordo.sc-via--passata {
+  stroke-opacity: 0.45;
+}
+.sc-vie line.sc-via-bordo.sc-via--aperta {
+  stroke-width: 8;
 }
 
 .sc-tappa,
@@ -347,53 +381,72 @@
   touch-action: manipulation;
   z-index: 1;
 }
-/* Le tappe sono tasselli di Mamono: angoli vivi, filo viola, ombra piena spostata. */
+/*
+ * Le tappe sono tasselli a pixel: il fondo del colore della tappa con una fascia in luce in cima,
+ * il filo viola in luce e in ombra, il contorno scuro e l'ombra piena. L'icona dentro (--lato) è
+ * sempre un multiplo intero di 12: 36 px nel tassello da 46, 48 in quello del boss, 24 nei piccoli.
+ */
 .sc-tappa-icona {
+  --lato: 36px;
+  --fondo: var(--mm-alto);
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
   width: 46px;
   height: 46px;
-  padding: 8px;
   border-radius: 0;
-  background: var(--mm-alto);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0 3px, transparent 3px calc(100% - 3px), rgba(0, 0, 0, 0.28) calc(100% - 3px)),
+    var(--fondo);
   border: var(--bordo) solid var(--mm-filo);
-  box-shadow: 3px 3px 0 var(--mm-ombra);
-  fill: none;
-  stroke: var(--carta);
-  stroke-width: 1.8;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+  border-color: var(--mm-filo-luce) var(--mm-filo-ombra) var(--mm-filo-ombra) var(--mm-filo-luce);
+  box-shadow:
+    0 0 0 2px var(--mm-nero),
+    4px 4px 0 var(--mm-ombra);
 }
-/* L'ombra piena della notte, come la riga in basso del mare delle isole: si legge su ogni colore. */
+.sc-tappa-icona svg {
+  display: block;
+  width: var(--lato);
+  height: var(--lato);
+}
+/* Le scritte stanno su una targhetta scura: la terra sotto cambia colore a ogni isola (la neve è
+   quasi bianca), e un'ombra sola non bastava più a farle leggere. */
+.sc-tappa-nome,
+.sc-tappa small {
+  padding: 0 5px;
+  background: rgba(10, 6, 30, 0.8);
+}
 .sc-tappa-nome {
+  margin-top: 4px;
   font-size: 0.72rem;
   font-weight: 700;
   color: var(--mm-nome);
-  text-shadow: var(--mm-nome-bordo);
 }
 .sc-tappa small {
   font-size: 0.65rem;
-  line-height: 1.2;
+  line-height: 1.3;
   color: var(--mm-testo);
-  text-shadow: 1px 1px 0 var(--mm-notte), 0 1px 0 var(--mm-notte);
 }
 .sc-tappa--miniboss .sc-tappa-icona {
-  background: #5a2a3a;
+  --fondo: #5a2a3a;
 }
 .sc-tappa--boss .sc-tappa-icona {
+  --lato: 48px;
+  --fondo: #6a2420;
   width: 58px;
   height: 58px;
-  background: #6a2420;
-  stroke: var(--oro);
 }
 .sc-tappa--mercante .sc-tappa-icona {
-  background: #2f5a3a;
+  --fondo: #2f5a3a;
 }
 .sc-tappa--sorpresa .sc-tappa-icona {
-  background: #3f2f6a;
+  --fondo: #3f2f6a;
 }
 .sc-tappa:disabled {
   cursor: default;
 }
-.sc-tappa:disabled:not(.sc-tappa--qui) .sc-tappa-icona {
+/* Il boss no: è la meta dell'isola, e la sua corona resta accesa anche da lontano. */
+.sc-tappa:disabled:not(.sc-tappa--qui):not(.sc-tappa--boss) .sc-tappa-icona {
   filter: saturate(0.4) brightness(0.8);
 }
 .sc-tappa--passata .sc-tappa-icona {
@@ -404,35 +457,47 @@
   opacity: 0.85;
   border-color: var(--verde);
 }
-/* Le tappe che si possono prendere: bordo e alone rosa, la cosa da guardare. */
+/* Le tappe che si possono prendere: bordo rosa e un alone che batte in due tempi (a scatti, non
+   sfumato: è pixel art). È la cosa da guardare. */
 .sc-tappa--aperta .sc-tappa-icona {
-  border-color: var(--mm-rosa);
+  border-color: var(--mm-rosa-chiaro) var(--mm-rosa-ombra) var(--mm-rosa-ombra) var(--mm-rosa-chiaro);
   box-shadow:
-    3px 3px 0 var(--mm-ombra),
-    0 0 0 4px rgba(244, 163, 192, 0.35);
-  animation: sc-respira 1.6s ease-in-out infinite;
+    0 0 0 2px var(--mm-nero),
+    4px 4px 0 var(--mm-ombra),
+    0 0 0 5px rgba(244, 163, 192, 0.6);
+  animation: sc-respira 1.1s step-end infinite;
 }
 .sc-tappa--qui .sc-tappa-icona {
-  border-color: var(--verde);
+  border-color: #7fe08a var(--verde) var(--verde) #7fe08a;
 }
 /* «sei qui» resta verde: è il punto già raggiunto (il verde del fatto), accanto al bordo verde. */
+/* (Il tassello della partenza è uno <span> anche lui: la regola prende solo la scritta.) */
 .sc-qui,
-.sc-partenza span {
+.sc-partenza > span:not(.sc-tappa-icona) {
   font-size: 0.65rem;
   font-weight: 800;
-  color: var(--mm-notte);
-  background: var(--verde);
+  color: var(--mm-nero);
+  background: #7fe08a;
   border-radius: 0;
   padding: 0 0.5em;
+  /* Il contorno scuro: il verde del cartellino sul verde del prato non si staccava. */
+  box-shadow: 0 0 0 2px var(--mm-nero);
 }
 .sc-partenza .sc-tappa-icona {
+  --lato: 24px;
   width: 38px;
   height: 38px;
-  padding: 7px;
+}
+.sc-qui,
+.sc-partenza > span:not(.sc-tappa-icona) {
+  margin-top: 3px;
 }
 @keyframes sc-respira {
   50% {
-    transform: scale(1.08);
+    box-shadow:
+      0 0 0 2px var(--mm-nero),
+      4px 4px 0 var(--mm-ombra),
+      0 0 0 8px rgba(244, 163, 192, 0.32);
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -445,11 +510,12 @@
     width: 72px;
   }
   .sc-tappa-icona {
+    --lato: 24px;
     width: 40px;
     height: 40px;
-    padding: 7px;
   }
   .sc-tappa--boss .sc-tappa-icona {
+    --lato: 36px;
     width: 50px;
     height: 50px;
   }
@@ -507,11 +573,11 @@
   line-height: 1.35;
 }
 .sc-legenda .sc-tappa-icona {
-  width: 30px;
-  height: 30px;
-  padding: 5px;
+  --lato: 24px;
+  width: 32px;
+  height: 32px;
   flex: none;
-  box-shadow: none;
+  box-shadow: 0 0 0 2px var(--mm-nero);
   border-width: 2px;
 }
 
@@ -538,7 +604,9 @@
 /* Premuto scende verso la sua ombra, come i pulsanti. */
 .sc-proposta:active:not(:disabled) {
   transform: translate(3px, 3px);
-  box-shadow: 3px 3px 0 var(--mm-ombra);
+  box-shadow:
+    0 0 0 2px var(--mm-nero),
+    3px 3px 0 var(--mm-ombra);
 }
 .sc-proposta:disabled {
   opacity: 0.55;
@@ -809,18 +877,33 @@
   display: grid;
   gap: 12px;
 }
+/* L'icona a sinistra, a 48 px (4 px per quadretto); titolo e testo nella colonna accanto. */
 .sc-voce {
   display: grid;
-  gap: 6px;
+  grid-template-columns: 48px minmax(0, 1fr);
+  gap: 6px 14px;
+  align-items: start;
   text-align: left;
   padding: 16px 16px 14px;
   font-size: 0.85rem;
   line-height: 1.45;
   touch-action: manipulation;
 }
+.sc-voce-icona {
+  grid-row: 1 / span 2;
+  width: 48px;
+  height: 48px;
+}
+.sc-voce-icona svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
 .sc-voce:active {
   transform: translate(3px, 3px);
-  box-shadow: 3px 3px 0 var(--mm-ombra);
+  box-shadow:
+    0 0 0 2px var(--mm-nero),
+    3px 3px 0 var(--mm-ombra);
 }
 /* Il titolo della voce è un titolo di Mamono: Pixelify al 400 (è un <b>: il 700 scambia «C» e «O»). */
 .sc-voce-titolo {

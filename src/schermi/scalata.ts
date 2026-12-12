@@ -3,6 +3,8 @@ import { oggi } from "../avventura/sfide.ts";
 import type { SerieBusta } from "../carte/buste.ts";
 import { BUSTE } from "../carte/buste.ts";
 import { carta } from "../carte/carte.ts";
+import { svgIconaMenu, type IconaMenu } from "../grafica/icone-menu.ts";
+import { ALTEZZA_BOSS, ALTEZZA_PARTENZA, COLONNE_TAPPE, installaIsolaScalata } from "../grafica/isola-scalata.ts";
 import { ninnolo } from "../scalata/ninnoli.ts";
 
 import { compra, esciDalMercante, rispondiSorpresa, scegliBaseCercata, scegliOfferta, scegliTappa, type Run } from "../scalata/run.ts";
@@ -110,18 +112,27 @@ function htmlNinnolo(id: string): string {
   return `<span class="sc-ninnolo">${htmlIconaNinnolo(id)}<span><b>${esc(n.nome)}</b>${n.rarita === "raro" ? " <small>raro</small>" : ""}<br><span class="sc-ninnolo-testo">${esc(n.testo)}</span></span></span>`;
 }
 
-/** I disegni delle tappe: due lame (duello), uno scudo (miniboss), una corona (boss), una borsa (mercante), un rombo col punto di domanda (sorpresa), la bandiera della partenza. */
-const ICONA_TAPPA: Record<TappaVista["tipo"] | "partenza", string> = {
-  duello: '<path d="M4 4l10 10M20 4 10 14M6.5 15.5 4 18l2 2 2.5-2.5M17.5 15.5 20 18l-2 2-2.5-2.5"/>',
-  miniboss: '<path d="M12 2.5 20 5.5v6c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10v-6Z"/><path d="M12 7.5v8M8.5 11h7"/>',
-  boss: '<path d="M3.5 18h17l-1.6-11-4.4 4L12 4.5 9.5 11 5.1 7Z"/><path d="M4.5 21h15"/>',
-  mercante: '<path d="M5.5 9h13l-1.2 11.5H6.7Z"/><path d="M9 9a3 3 0 0 1 6 0"/>',
-  sorpresa: '<path d="M12 2 22 12 12 22 2 12Z"/><path d="M9.8 9.6a2.3 2.3 0 1 1 3.3 2.1c-.8.4-1.1.9-1.1 1.7M12 16.3v.2"/>',
-  partenza: '<path d="M6 21V3.5M6 4h11l-2.5 4L17 12H6"/>',
+/**
+ * I disegni delle tappe, a pixel come le icone dei menu (`icone-menu.ts`): due lame (duello), uno
+ * scudo (miniboss), la corona (boss), il sacchetto della Bottega (mercante), il punto di domanda
+ * (sorpresa), la bandiera della partenza.
+ */
+const ICONA_TAPPA: Record<TappaVista["tipo"] | "partenza", IconaMenu> = {
+  duello: "duello",
+  miniboss: "miniboss",
+  boss: "boss",
+  mercante: "bottega",
+  sorpresa: "sorpresa",
+  partenza: "partenza",
 };
 
+/**
+ * Il tassello di una tappa: l'icona a pixel dentro la sua cornice. Le misure del tassello e
+ * dell'icona le dà il CSS, e l'icona è sempre un multiplo intero dei suoi 12 quadretti (24, 36,
+ * 48 px): a una misura qualunque i quadretti verrebbero di larghezze diverse.
+ */
 function htmlIconaTappa(tipo: keyof typeof ICONA_TAPPA): string {
-  return `<svg class="sc-tappa-icona" viewBox="0 0 24 24" aria-hidden="true">${ICONA_TAPPA[tipo]}</svg>`;
+  return `<span class="sc-tappa-icona" aria-hidden="true">${svgIconaMenu(ICONA_TAPPA[tipo])}</span>`;
 }
 
 /** Una proposta (offerta o merce) disegnata: la carta, il ciondolo o le perle, poi titolo e testo. */
@@ -219,7 +230,10 @@ function mossa(posto: Posto, f: (r: Run) => Run): void {
  * le Monetine. «Indietro» torna all'entrata della Scalata; dall'entrata, alla scelta della regione.
  */
 function testataScalata(titolo: string, r: Run | null, indietro: () => void = () => vai("scalata")): HTMLElement {
-  return testata(esc(titolo), indietro, r ? htmlPerle(r.perle, true) : htmlConchiglie(partita().conchiglie, "bot-saldo"));
+  // L'icona segue il titolo: il sole per la Scalata del giorno, il libro per il diario, il
+  // sacchetto per il mercante, la montagna per tutto il resto.
+  const icona: IconaMenu = titolo.includes("del giorno") ? "giorno" : titolo === "Il diario" ? "diario" : titolo === "Il mercante" ? "bottega" : "scalata";
+  return testata(esc(titolo), indietro, r ? htmlPerle(r.perle, true) : htmlConchiglie(partita().conchiglie, "bot-saldo"), icona);
 }
 
 // ── Il mazzo della run ─────────────────────────────────────────────────────────────────────────
@@ -347,7 +361,13 @@ function vistaCompagno(sezione: HTMLElement): () => void {
  * terza, che ne ha quattro e le tiene più strette.
  */
 function posto(riga: number, k: number, quante: number, livelli: number): { x: number; y: number } {
-  return { x: ((k + 0.5) / quante) * 100, y: 92 - ((riga + 1) / (livelli - 1)) * 84 };
+  // Le colonne stanno strette intorno al centro (`COLONNE_TAPPE`: 23, 50, 77%), non spalmate su
+  // tutta la larghezza: così l'isola disegnata sotto le tiene dentro e intorno resta il mare. Il
+  // boss sta al 12% e non più all'8: il suo tassello, con la scritta, usciva dal bordo in cima.
+  const passo = (COLONNE_TAPPE[1] - COLONNE_TAPPE[0]) * 100;
+  const alto = ALTEZZA_BOSS * 100;
+  const basso = ALTEZZA_PARTENZA * 100;
+  return { x: 50 + (k - (quante - 1) / 2) * passo, y: basso - ((riga + 1) / (livelli - 1)) * (basso - alto) };
 }
 
 /**
@@ -362,7 +382,7 @@ function posto(riga: number, k: number, quante: number, livelli: number): { x: n
 function htmlMappa(r: Run): string {
   const m = mappaVista(r);
   const linee: string[] = [];
-  const partenza = { x: 50, y: 92 };
+  const partenza = { x: 50, y: ALTEZZA_PARTENZA * 100 };
   const livelli = m.righe.length + 1;
   const quante = (riga: number) => m.righe[riga].length;
   const linea = (classe: string, da: { x: number; y: number }, a: { x: number; y: number }) => linee.push(`<line class="${classe}" x1="${da.x}" y1="${da.y}" x2="${a.x}" y2="${a.y}"/>`);
@@ -400,8 +420,8 @@ function htmlMappa(r: Run): string {
     }),
   );
   const start = `<span class="sc-partenza${m.partenza ? " sc-partenza--qui" : ""}" style="left:${partenza.x}%;top:${partenza.y}%">${htmlIconaTappa("partenza")}${m.partenza ? "<span>sei qui</span>" : ""}</span>`;
-  return `<div class="sc-mappa" aria-label="Mappa dell'isola ${m.isola + 1}">
-      <svg class="sc-vie" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${linee.join("")}</svg>
+  return `<div class="sc-mappa" data-isola="${m.isola}" aria-label="Mappa dell'isola ${m.isola + 1}">
+      <svg class="sc-vie" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${linee.map((l) => l.replace('class="', 'class="sc-via-bordo ')).join("")}${linee.join("")}</svg>
       ${start}${tappe.join("")}
     </div>`;
 }
@@ -454,6 +474,7 @@ function vistaMappa(sezione: HTMLElement, r: Run, mostraMazzo: boolean): () => v
       </aside>
     </div>`);
   sezione.append(corpo);
+  installaIsolaScalata(corpo.querySelector<HTMLElement>(".sc-mappa")!, m.isola);
 
   corpo.querySelectorAll<HTMLButtonElement>(".sc-tappa").forEach((b) =>
     b.addEventListener("click", () => {
@@ -800,8 +821,9 @@ function vistaEntrata(sezione: HTMLElement): () => void {
       <div class="sc-voci">${voci
         .map(
           (v) => `<button type="button" class="sc-tasto sc-voce${v.segno ? " sc-voce--in-corso" : ""}" data-voce="${v.id}">
+            <span class="sc-voce-icona" aria-hidden="true">${svgIconaMenu(v.id === "giorno" ? "giorno" : v.id === "diario" ? "diario" : "scalata")}</span>
             <b class="sc-voce-titolo">${esc(v.titolo)}${v.segno ? ` <small class="sc-voce-segno">${esc(v.segno)}</small>` : ""}</b>
-            <span>${esc(v.testo)}</span>
+            <span class="sc-voce-testo">${esc(v.testo)}</span>
           </button>`,
         )
         .join("")}</div>
