@@ -6,7 +6,7 @@ import { CARTE, ID_CARTE, carta, eBase } from "../carte/carte.ts";
 import { FORME, RISVEGLIATE, idRisveglio } from "../carte/forme.ts";
 import { percheSparita } from "../carte/forme-sparite.ts";
 import { idDiPrima } from "../carte/id-di-prima.ts";
-import { CARTE_PER_MAZZO, COPIE_MASSIME, conteggi } from "../carte/mazzi.ts";
+import { CARTE_PER_MAZZO, COPIE_MASSIME, TIPI_BASE, conteggi } from "../carte/mazzi.ts";
 import type { Carta, Serie } from "../carte/modello.ts";
 import { TIPI, type Tipo } from "../motore/tipi.ts";
 
@@ -103,8 +103,13 @@ export function basiPerTipo(mazzo: string[]): Array<{ tipo: Tipo; n: number }> {
 const PESO_RARITA = { comune: 0, noncomune: 1, rara: 2 } as const;
 
 /**
- * La creatura «in copertina» di un mazzo: quella con più copie; a parità la più rara, poi la
- * prima dell'album. null se il mazzo non ha creature.
+ * La creatura «in copertina» di un mazzo: quella con più copie; a parità una leggendaria, poi un
+ * umano (due evoluzioni), meglio se di un elemento base (brace, germoglio, marea), poi la più
+ * rara, poi la prima dell'album. null se il mazzo non ha creature.
+ *
+ * Gli umani davanti dal 12/12/2026: con una copia per carta la regola di prima finiva quasi sempre
+ * sull'ordine dell'album, e i mazzi iniziali di Viren e di Neris mostravano Silvar e Rokan. Così la
+ * copertina dei tre mazzi iniziali è la stessa della scelta del primo mazzo (`MAZZI_INIZIALI`).
  */
 export function copertinaMazzo(mazzo: string[]): string | null {
   let meglio: string | null = null;
@@ -113,7 +118,8 @@ export function copertinaMazzo(mazzo: string[]): string | null {
   for (const [id, n] of ids) {
     const c = CARTE[id];
     if (c?.genere !== "creatura") continue;
-    const p = n * 10 + PESO_RARITA[c.rarita];
+    const umano = c.ruolo === "due-evoluzioni" ? (TIPI_BASE.includes(c.tipo) ? 20 : 10) : 0;
+    const p = n * 100 + (c.leggendaria ? 30 : 0) + umano + PESO_RARITA[c.rarita];
     if (p > punti) {
       punti = p;
       meglio = id;

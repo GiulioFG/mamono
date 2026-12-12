@@ -2,7 +2,7 @@ import { aspettoBase, chiaveAspetto, chiaveDiOggi, eBase, leggiChiave, type Aspe
 import { apriBusta, type SerieBusta } from "../carte/buste.ts";
 import { CARTE } from "../carte/carte.ts";
 import { eRisvegliata, FORME, ID_DI_PRIMA, VIE_IN_ORDINE } from "../carte/forme.ts";
-import { mazzoIniziale, problemiMazzo } from "../carte/mazzi.ts";
+import { mazzoIniziale, nomeDiOggi, problemiMazzo } from "../carte/mazzi.ts";
 import type { Rarita, Via } from "../carte/modello.ts";
 import type { Lato, Voce } from "../duello/regole.ts";
 import { casuale, type ConSeme } from "../motore/casuale.ts";
@@ -287,9 +287,12 @@ export function leggiSalvataggio(p: Partita): { partita: Partita; conchiglie: nu
   if (daiForme > 0) guadagna(q, daiForme);
   // I mazzi perdono le carte che non esistono più (le evolute di prima): restano incompleti, e
   // l'editor chiede di completarli. Senza, `carta()` lancerebbe aprendo il mazzo.
+  // E prendono il nome di oggi se portano ancora quello che il gioco dava prima del 12/12/2026
+  // («Mazzo di Favillo» → «Mazzo di Cinerio»): un nome scritto da chi gioca non si tocca.
   q.mazzi = q.mazzi.map((m) => {
     const carte = Array.isArray(m?.carte) ? m.carte.filter((id) => typeof id === "string" && Object.hasOwn(CARTE, id)) : [];
-    return carte.length === m?.carte?.length ? m : { nome: typeof m?.nome === "string" ? m.nome : "", carte };
+    const nome = typeof m?.nome === "string" ? nomeDiOggi(m.nome) : "";
+    return carte.length === m?.carte?.length && nome === m.nome ? m : { ...m, nome, carte };
   });
   return { partita: q, conchiglie: daiDoppioni + daiForme };
 }

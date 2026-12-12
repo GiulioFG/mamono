@@ -1,5 +1,5 @@
 import type { Tipo } from "../motore/tipi.ts";
-import { CARTE, eBase } from "./carte.ts";
+import { CARTE, eBase, nomeCarta } from "./carte.ts";
 import { BASI_MINIME, CARTE_PER_MAZZO, COPIE_MASSIME } from "./numeri.ts";
 
 /**
@@ -86,10 +86,32 @@ export const AIUTI_INIZIALI = [
  * scendono con 1 mana e crescono evolvendo, le bestie costano 3 e sono subito grandi (si risvegliano
  * con 4), così il mazzo ha già una curva dentro.
  */
+/**
+ * Il nome di un mazzo iniziale: «Mazzo di» e il nome di chi sta in copertina, cioè l'umano (due
+ * evoluzioni) del primo tipo del mazzo: Cinerio, Viren, Neris. Deciso da Giulio il 12/12/2026:
+ * prima il nome era quello di una volta dell'id del mazzo («Favillo», «Muschietto», «Ondina»), che
+ * nel gioco non compare più da nessuna parte, e due copertine su tre mostravano una bestia e uno
+ * spirito. Il nome viene da `asset/nomi.txt` come quello delle carte: cambiato lì, cambia anche qui.
+ * Gli `id` dei mazzi restano quelli di prima, perché stanno nei salvataggi (`iniziale-<id>`).
+ */
+function nomeMazzo(copertina: string): string {
+  return `Mazzo di ${nomeCarta(copertina)}`;
+}
+
+/**
+ * I nomi che i mazzi iniziali hanno avuto: un salvataggio che ne porta uno lo ha preso dal gioco,
+ * non l'ha scritto chi gioca, quindi alla lettura prende il nome di oggi (`nomeDiOggi`).
+ */
+const NOMI_DI_PRIMA: Record<string, string> = {
+  "Mazzo di Favillo": "favillo",
+  "Mazzo di Muschietto": "muschietto",
+  "Mazzo di Ondina": "ondina",
+};
+
 export const MAZZI_INIZIALI: MazzoIniziale[] = [
   {
     id: "favillo",
-    nome: "Mazzo di Favillo",
+    nome: nomeMazzo("favillo"),
     tipi: ["brace", "tuono"],
     copertina: "favillo",
     descrizione: "Fuoco che brucia anche la panchina e scariche che arrivano prima degli altri.",
@@ -97,21 +119,30 @@ export const MAZZI_INIZIALI: MazzoIniziale[] = [
   },
   {
     id: "muschietto",
-    nome: "Mazzo di Muschietto",
+    nome: nomeMazzo("felcina"),
     tipi: ["germoglio", "ombra"],
-    copertina: "muschietto",
+    copertina: "felcina",
     descrizione: "Radici che non mollano e ombre che colpiscono quando meno te lo aspetti.",
     carte: componi(["muschietto", "felcina", "ghiandino", "fosco", "nebbiolo", "penombra", ...AIUTI_INIZIALI]),
   },
   {
     id: "ondina",
-    nome: "Mazzo di Ondina",
+    nome: nomeMazzo("medusella"),
     tipi: ["marea", "pietra"],
-    copertina: "ondina",
+    copertina: "medusella",
     descrizione: "Onde che tornano indietro e pietre che reggono qualunque colpo.",
     carte: componi(["ondina", "corallina", "medusella", "grevo", "basaltino", "ciottolo", ...AIUTI_INIZIALI]),
   },
 ];
+
+/** I tre elementi base: il primo tipo di ogni mazzo iniziale (brace, germoglio, marea). */
+export const TIPI_BASE: readonly Tipo[] = MAZZI_INIZIALI.map((m) => m.tipi[0]);
+
+/** Il nome di un mazzo salvato: se è un nome che il gioco dava una volta, quello di oggi. */
+export function nomeDiOggi(nome: string): string {
+  const id = NOMI_DI_PRIMA[nome];
+  return id ? mazzoIniziale(id).nome : nome;
+}
 
 export function mazzoIniziale(id: string): MazzoIniziale {
   const m = MAZZI_INIZIALI.find((x) => x.id === id);
