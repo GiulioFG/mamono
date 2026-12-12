@@ -148,8 +148,10 @@ Nessuna: in `nomi.txt` c'è già una riga per ogni carta e ogni forma.
 
 Per **tornare** alla versione del codice basta cancellare il file.
 
-Per **provare** un file prima di copiarlo: nel gioco, dal titolo, apri l'**Archivio degli
-Assets**, scegli la voce e «Prova un file». Vale finché non chiudi la pagina. Dall'Archivio
+Per **provare** un file prima di copiarlo: nel gioco avviato con `npm run dev`, entra nella
+Modalità Sviluppatore dal titolo e dal suo pannello apri l'**Archivio degli Assets** (dal
+12/12/2026 non è più una voce del menu iniziale), scegli la voce e «Prova un file». Vale
+finché non chiudi la pagina. Dall'Archivio
 puoi anche **scaricare il modello** di una voce (la carta vuota, un ritratto, una mappa) e
 ridisegnarci sopra.
 
@@ -170,14 +172,14 @@ ridisegnarci sopra.
 - Un'immagine gratuita non rende gratuito il **personaggio** che raffigura: niente creature,
   personaggi o loghi di altri giochi, anche se il disegno lo è.
 
-## A che punto sei: 101 su 252
+## A che punto sei: 106 su 256
 
 | Cartella | Sostituiti |
 |---|---|
-| Carte (`carte/`) | 100 / 182 |
+| Carte (`carte/`) | 101 / 182 |
 | Ritratti (`ritratti/`) | 0 / 23 |
 | Mappe delle regioni (`regioni/`) | 0 / 4 |
-| Interfaccia (`interfaccia/`) | 1 / 13 |
+| Interfaccia (`interfaccia/`) | 5 / 17 |
 | Effetti sonori (`suoni/`) | 0 / 20 |
 | Musica (`musica/`) | 0 / 9 |
 | Carattere (`font/`) | 0 / 1 |
@@ -247,7 +249,7 @@ Ogni carta è un'immagine intera disegnata da te: illustrazione, nome, costo, PV
 | `carte/Viren-utility-1-cromatico.png` | **Viren** · frondosa — cromatica | · provvisoria |
 | `carte/Viren-utility-2.webp` | **Viren** · felcina-utility-2 — Utility 2, da felcina | ✅ tua |
 | `carte/Viren-utility-2-cromatico.png` | **Viren** · felcina-utility-2 — cromatica | · provvisoria |
-| `carte/Felvar.png` | **Felvar** · ghiandino — germoglio, base | · provvisoria |
+| `carte/Felvar.webp` | **Felvar** · ghiandino — germoglio, base | ✅ tua |
 | `carte/Felvar-cromatico.png` | **Felvar** · ghiandino — cromatica | · provvisoria |
 | `carte/Felvar-aggro-1.webp` | **Felvar** · ghiandino-aggro-1 — Aggro 1, da ghiandino | ✅ tua |
 | `carte/Felvar-aggro-1-cromatico.png` | **Felvar** · ghiandino-aggro-1 — cromatica | · provvisoria |
@@ -449,6 +451,10 @@ Logo, retro delle carte, buste, sigilli, sfondi.
 | `interfaccia/sfondo-titolo.png` | Sfondo della schermata iniziale | 1280×720 o più | · dal codice |
 | `interfaccia/sfondo-duello.png` | Sfondo del tavolo da duello | 1280×720 o più | · dal codice |
 | `interfaccia/dorso.webp` | Retro delle carte | 250×350 (5:7) | ✅ tua |
+| `interfaccia/dorso-draghi.webp` | Retro delle carte: Draghi | 250×350 (5:7) | ✅ tua |
+| `interfaccia/dorso-grimorio.webp` | Retro delle carte: Grimorio | 250×350 (5:7) | ✅ tua |
+| `interfaccia/dorso-portale.webp` | Retro delle carte: Portale | 250×350 (5:7) | ✅ tua |
+| `interfaccia/dorso-corona.webp` | Retro delle carte: Corona | 250×350 (5:7) | ✅ tua |
 | `interfaccia/busta-sorgente.png` | Busta Sorgente | 250×350 (5:7) | · dal codice |
 | `interfaccia/busta-abisso.png` | Busta Abisso | 250×350 (5:7) | · dal codice |
 | `interfaccia/busta-corona.png` | Busta Corona | 250×350 (5:7) | · dal codice |

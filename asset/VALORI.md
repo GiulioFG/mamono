@@ -23,7 +23,7 @@ il nome, il danno e l'effetto. Le carte disegnate prima, col mana dell'attacco, 
 Quando un numero cambia perché lo si tara, qui la carta prende il giorno e l'ora del cambio, e
 se una sua immagine è stata salvata prima finisce nell'elenco «Da ridisegnare» qui sotto.
 
-Carte con un'immagine: **40** su 41. Forme evolute con un'immagine: **54** su 54. Forme risvegliate con un'immagine: **6** su 6.
+Carte con un'immagine: **41** su 41. Forme evolute con un'immagine: **54** su 54. Forme risvegliate con un'immagine: **6** su 6.
 
 ## Da ridisegnare: 0
 
@@ -336,7 +336,7 @@ Debolezza: Brace (×2) · Resistenza: nessuna
 <!-- valori felcina-utility-2 6eec6d69 2026-12-08T01:23:33.692Z -->
 <sub>valori cambiati il 2026-12-08 alle 02:23</sub>
 
-### `ghiandino` — senza immagine
+### `ghiandino`
 
 Base · Germoglio · comune · costo **2** · PV **80** · ritirata 1
 
