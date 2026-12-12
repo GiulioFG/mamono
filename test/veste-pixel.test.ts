@@ -76,3 +76,65 @@ describe("il bordo cromatico a pixel", () => {
     expect(scintille).toMatch(/pointer-events: none;/);
   });
 });
+
+describe("le cornici di metallo della Maestria", () => {
+  const TONI = {
+    bronzo: ["f0b070", "c8793a", "8a4a1e"],
+    argento: ["f4f8ff", "c9d3e6", "7d879c"],
+    oro: ["fff0a8", "f2c94c", "a8791a"],
+  };
+
+  it("ogni metallo ha angolo, lato, fianco e medaglia a quadretti, coi suoi tre toni e il filo scuro", () => {
+    for (const [metallo, toni] of Object.entries(TONI)) {
+      for (const pezzo of ["angolo", "lato", "fianco", "medaglia"]) {
+        const svg = new RegExp(`--mae-${metallo}-${pezzo}: url\\("data:image/svg\\+xml,([^"]+)"\\)`).exec(collezione)?.[1] ?? "";
+        expect(svg, `${metallo} ${pezzo}`).toContain("shape-rendering='crispEdges'");
+        for (const tono of [...toni, "0a061e"]) expect(svg, `${metallo} ${pezzo} ${tono}`).toContain(`fill='%23${tono}'`);
+      }
+    }
+  });
+
+  it("l'oro è il più ricco: la gemma, il cordone sui lati e il luccichio; bronzo e argento stanno fermi", () => {
+    const angolo = (m: string) => new RegExp(`--mae-${m}-angolo: url\\("([^"]+)"\\)`).exec(collezione)?.[1] ?? "";
+    const colori = (svg: string) => new Set(svg.match(/fill='%23[0-9a-f]{6}'/g)).size;
+    expect(colori(angolo("bronzo"))).toBeLessThan(colori(angolo("argento")));
+    expect(colori(angolo("argento"))).toBeLessThan(colori(angolo("oro")));
+    const animate = regole(collezione).filter(([sel, c]) => /album-carta--(bronzo|argento|oro)/.test(sel) && /animation:\s*(?!\s|none)/.test(c));
+    expect(animate.map(([sel]) => sel)).toEqual([".album-carta--oro .carta::before"]);
+    // A scatti, e fermo con «riduci movimento».
+    expect(collezione).toMatch(/@keyframes maestria-oro \{\s*0% \{[^}]*animation-timing-function: steps\(7\);/);
+    expect(collezione).toMatch(/@media \(prefers-reduced-motion: reduce\) \{\s*\.album-carta--oro \.carta::before \{\s*animation: none;/);
+  });
+
+  it("la cornice sta fuori dalla carta e ne prende le misure: `--anello` è quello di prima", () => {
+    const carta = corpo(collezione, ".album-carta--bronzo .carta, .album-carta--argento .carta, .album-carta--oro .carta");
+    // Lo usano anche le cornici della traversata (traversata.css) per mettersi fuori dal metallo.
+    expect(carta).toMatch(/--anello: calc\(var\(--w\) \* 0\.045\);/);
+    expect(leggi("../src/schermi/traversata.css")).toContain("var(--anello)");
+    const cornice = corpo(collezione, ".album-carta--bronzo .carta::before, .album-carta--argento .carta::before, .album-carta--oro .carta::before");
+    expect(cornice).toMatch(/position: absolute;/);
+    expect(cornice).toMatch(/pointer-events: none;/);
+    expect(cornice.match(/var\(--mae-angolo\)/g)).toHaveLength(4);
+  });
+
+  it("la targhetta del livello non alza la cella dell'album: il margine si riprende l'imbottitura", () => {
+    const targa = corpo(collezione, ":is(.album-carta--bronzo, .album-carta--argento, .album-carta--oro) .album-maestria");
+    const [, mSu, mGiu] = /margin: -(\d+)px 0 -(\d+)px;/.exec(targa) ?? [];
+    const [, pSu, pGiu] = /padding: (\d+)px \d+px (\d+)px;/.exec(targa) ?? [];
+    expect([mSu, mGiu]).toEqual([pSu, pGiu]);
+    expect(mSu).toBeDefined();
+  });
+
+  it("barra, scheda e dorso tengono le misure di prima", () => {
+    const barra = corpo(collezione, ".album-maestria-barra, .maestria-barra");
+    expect(barra).toMatch(/width: 64px;\s*height: 5px;/);
+    expect(corpo(collezione, ".maestria-scheda .maestria-barra")).toMatch(/width: 100%;\s*height: 8px;/);
+    const scheda = corpo(collezione, ".maestria-scheda");
+    expect(scheda).toMatch(/padding: 10px 12px;\s*border: 3px solid var\(--mm-filo\);/);
+    // I toni del metallo li mettono le classi dei metalli, scritte prima: qui li cancellerebbe.
+    expect(scheda).not.toMatch(/--metallo/);
+    const dorso = corpo(collezione, ".maestria-dorso");
+    expect(dorso).toMatch(/width: 54px;\s*aspect-ratio: 5 \/ 7;\s*border: 3px solid;/);
+    expect(dorso).toMatch(/padding: 3px;/);
+  });
+});

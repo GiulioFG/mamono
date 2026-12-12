@@ -1805,72 +1805,201 @@
 }
 
 /* ── La Maestria della Scalata nell'album ──────────────────────────────────────────────────
-   La cornice del metallo attorno alla carta della base (al posto dell'ombra), il livello e la
-   barretta sotto, e nel foglio delle forme il riquadro con premi e punti. Solo CSS: le cornici e
-   il dorso disegnati arriveranno con gli asset. */
+   La cornice del metallo attorno alla carta della base (al posto dell'ombra), la targhetta col
+   livello e la barretta sotto, e nel foglio delle forme il riquadro con premi e punti.
 
-/* L'anello di metallo: un `::before` largo quanto la carta più `--anello` per lato, con un
-   gradiente conico (le luci del metallo che girano attorno) e una maschera che ne lascia solo il
-   bordo. In proporzione alla carta (`--w`), così è lo stesso a 100 px e in grande. Fuori un filo
-   scuro, sennò sull'oro e sull'argento chiari il bordo della carta non si vedeva più. L'oro fa
-   girare le sue luci piano; con «riduci movimento» stanno ferme. `--giro` è registrata perché il
-   browser sappia che è un angolo e la faccia scorrere invece di saltare. */
-@property --giro {
-  syntax: "<angle>";
-  inherits: false;
-  initial-value: 210deg;
+   RIFATTA A PIXEL IL 12/12/2026 («pixel art, ma più ricca»). Prima la cornice era un anello tondo
+   con un gradiente conico: liscio, e bronzo, argento e oro si distinguevano solo dal colore. Ora
+   sono cornici di metallo disegnate a quadretti, tre toni per metallo (luce in alto a sinistra,
+   ombra in basso a destra, filo scuro fuori), e ognuna è più ricca di quella prima:
+   - BRONZO: la cornice liscia e quattro borchie agli angoli;
+   - ARGENTO: borchie a punta di diamante e un ribattino ogni nove pixel lungo i lati;
+   - ORO: i lati a cordone, una gemma rosa a ogni angolo e una in cima, e un luccichio che parte
+     dall'angolo in alto a sinistra e corre sui lati fino a quello in basso a destra, a scatti. */
+:root {
+  --mae-bronzo-angolo: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 9' shape-rendering='crispEdges'%3E%3Cpath fill='%230a061e' d='M0 0h9v1h-9zM0 1h1v1h-1zM8 1h1v1h-1zM0 2h1v1h-1zM8 2h1v1h-1zM0 3h1v1h-1zM8 3h1v1h-1zM0 4h1v1h-1zM8 4h1v1h-1zM0 5h1v1h-1zM8 5h1v1h-1zM0 6h1v1h-1zM8 6h1v1h-1zM0 7h1v1h-1zM8 7h1v1h-1zM0 8h9v1h-9z'/%3E%3Cpath fill='%23f0b070' d='M1 1h6v1h-6zM1 2h1v1h-1zM1 3h1v1h-1zM3 3h2v1h-2zM1 4h1v1h-1zM3 4h1v1h-1zM1 5h1v1h-1zM1 6h1v1h-1z'/%3E%3Cpath fill='%23c8793a' d='M7 1h1v1h-1zM2 2h5v1h-5zM2 3h1v1h-1zM5 3h2v1h-2zM2 4h1v1h-1zM4 4h1v1h-1zM6 4h1v1h-1zM2 5h2v1h-2zM6 5h1v1h-1zM2 6h5v1h-5zM1 7h1v1h-1z'/%3E%3Cpath fill='%238a4a1e' d='M7 2h1v1h-1zM7 3h1v1h-1zM5 4h1v1h-1zM7 4h1v1h-1zM4 5h2v1h-2zM7 5h1v1h-1zM7 6h1v1h-1zM2 7h6v1h-6z'/%3E%3C/svg%3E");
+  --mae-bronzo-lato: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 6' shape-rendering='crispEdges'%3E%3Cpath fill='%230a061e' d='M0 0h9v1h-9zM0 5h9v1h-9z'/%3E%3Cpath fill='%23f0b070' d='M0 1h9v1h-9z'/%3E%3Cpath fill='%23c8793a' d='M0 2h9v1h-9zM0 3h9v1h-9z'/%3E%3Cpath fill='%238a4a1e' d='M0 4h9v1h-9z'/%3E%3C/svg%3E");
+  --mae-bronzo-fianco: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 6 9' shape-rendering='crispEdges'%3E%3Cpath fill='%230a061e' d='M0 0h1v1h-1zM5 0h1v1h-1zM0 1h1v1h-1zM5 1h1v1h-1zM0 2h1v1h-1zM5 2h1v1h-1zM0 3h1v1h-1zM5 3h1v1h-1zM0 4h1v1h-1zM5 4h1v1h-1zM0 5h1v1h-1zM5 5h1v1h-1zM0 6h1v1h-1zM5 6h1v1h-1zM0 7h1v1h-1zM5 7h1v1h-1zM0 8h1v1h-1zM5 8h1v1h-1z'/%3E%3Cpath fill='%23f0b070' d='M1 0h1v1h-1zM1 1h1v1h-1zM1 2h1v1h-1zM1 3h1v1h-1zM1 4h1v1h-1zM1 5h1v1h-1zM1 6h1v1h-1zM1 7h1v1h-1zM1 8h1v1h-1z'/%3E%3Cpath fill='%23c8793a' d='M2 0h2v1h-2zM2 1h2v1h-2zM2 2h2v1h-2zM2 3h2v1h-2zM2 4h2v1h-2zM2 5h2v1h-2zM2 6h2v1h-2zM2 7h2v1h-2zM2 8h2v1h-2z'/%3E%3Cpath fill='%238a4a1e' d='M4 0h1v1h-1zM4 1h1v1h-1zM4 2h1v1h-1zM4 3h1v1h-1zM4 4h1v1h-1zM4 5h1v1h-1zM4 6h1v1h-1zM4 7h1v1h-1zM4 8h1v1h-1z'/%3E%3C/svg%3E");
+  --mae-bronzo-medaglia: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 11 11' shape-rendering='crispEdges'%3E%3Cpath fill='%230a061e' d='M3 0h5v1h-5zM2 1h1v1h-1zM8 1h1v1h-1zM1 2h1v1h-1zM9 2h1v1h-1zM0 3h1v1h-1zM10 3h1v1h-1zM0 4h1v1h-1zM10 4h1v1h-1zM0 5h1v1h-1zM10 5h1v1h-1zM0 6h1v1h-1zM10 6h1v1h-1zM0 7h1v1h-1zM10 7h1v1h-1zM1 8h1v1h-1zM9 8h1v1h-1zM2 9h1v1h-1zM8 9h1v1h-1zM3 10h5v1h-5z'/%3E%3Cpath fill='%23f0b070' d='M3 1h4v1h-4zM2 2h2v1h-2zM1 3h2v1h-2zM1 4h1v1h-1zM1 5h1v1h-1zM1 6h1v1h-1z'/%3E%3Cpath fill='%23c8793a' d='M7 1h1v1h-1zM4 2h4v1h-4zM3 3h2v1h-2zM6 3h3v1h-3zM2 4h2v1h-2zM7 4h2v1h-2zM2 5h1v1h-1zM8 5h1v1h-1zM2 6h2v1h-2zM7 6h2v1h-2zM1 7h4v1h-4zM6 7h2v1h-2zM2 8h5v1h-5zM3 9h1v1h-1z'/%3E%3Cpath fill='%238a4a1e' d='M8 2h1v1h-1zM5 3h1v1h-1zM9 3h1v1h-1zM4 4h1v1h-1zM6 4h1v1h-1zM9 4h1v1h-1zM3 5h1v1h-1zM7 5h1v1h-1zM9 5h1v1h-1zM4 6h1v1h-1zM6 6h1v1h-1zM9 6h1v1h-1zM5 7h1v1h-1zM8 7h2v1h-2zM7 8h2v1h-2zM4 9h4v1h-4z'/%3E%3Cpath fill='%23ffd9a8' d='M5 4h1v1h-1zM4 5h3v1h-3zM5 6h1v1h-1z'/%3E%3C/svg%3E");
+  --mae-argento-angolo: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 9' shape-rendering='crispEdges'%3E%3Cpath fill='%230a061e' d='M0 0h9v1h-9zM0 1h1v1h-1zM8 1h1v1h-1zM0 2h1v1h-1zM8 2h1v1h-1zM0 3h1v1h-1zM8 3h1v1h-1zM0 4h1v1h-1zM8 4h1v1h-1zM0 5h1v1h-1zM8 5h1v1h-1zM0 6h1v1h-1zM8 6h1v1h-1zM0 7h1v1h-1zM8 7h1v1h-1zM0 8h9v1h-9z'/%3E%3Cpath fill='%23ffffff' d='M1 1h6v1h-6zM1 2h1v1h-1zM1 3h1v1h-1zM1 4h1v1h-1zM4 4h1v1h-1zM1 5h1v1h-1zM1 6h1v1h-1z'/%3E%3Cpath fill='%23f4f8ff' d='M7 1h1v1h-1zM2 2h5v1h-5zM2 3h1v1h-1zM6 3h1v1h-1zM2 4h1v1h-1zM6 4h1v1h-1zM2 5h1v1h-1zM6 5h1v1h-1zM2 6h5v1h-5zM1 7h1v1h-1z'/%3E%3Cpath fill='%237d879c' d='M7 2h1v1h-1zM4 3h1v1h-1zM7 3h1v1h-1zM3 4h1v1h-1zM5 4h1v1h-1zM7 4h1v1h-1zM4 5h1v1h-1zM7 5h1v1h-1zM7 6h1v1h-1zM2 7h6v1h-6z'/%3E%3Cpath fill='%23c9d3e6' d='M3 3h1v1h-1zM5 3h1v1h-1zM3 5h1v1h-1zM5 5h1v1h-1z'/%3E%3C/svg%3E");
+  --mae-argento-lato: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 6' shape-rendering='crispEdges'%3E%3Cpath fill='%230a061e' d='M0 0h9v1h-9zM0 5h9v1h-9z'/%3E%3Cpath fill='%23f4f8ff' d='M0 1h9v1h-9z'/%3E%3Cpath fill='%23c9d3e6' d='M0 2h4v1h-4zM5 2h4v1h-4zM0 3h4v1h-4zM5 3h4v1h-4z'/%3E%3Cpath fill='%23ffffff' d='M4 2h1v1h-1z'/%3E%3Cpath fill='%237d879c' d='M4 3h1v1h-1zM0 4h9v1h-9z'/%3E%3C/svg%3E");
+  --mae-argento-fianco: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 6 9' shape-rendering='crispEdges'%3E%3Cpath fill='%230a061e' d='M0 0h1v1h-1zM5 0h1v1h-1zM0 1h1v1h-1zM5 1h1v1h-1zM0 2h1v1h-1zM5 2h1v1h-1zM0 3h1v1h-1zM5 3h1v1h-1zM0 4h1v1h-1zM5 4h1v1h-1zM0 5h1v1h-1zM5 5h1v1h-1zM0 6h1v1h-1zM5 6h1v1h-1zM0 7h1v1h-1zM5 7h1v1h-1zM0 8h1v1h-1zM5 8h1v1h-1z'/%3E%3Cpath fill='%23f4f8ff' d='M1 0h1v1h-1zM1 1h1v1h-1zM1 2h1v1h-1zM1 3h1v1h-1zM1 4h1v1h-1zM1 5h1v1h-1zM1 6h1v1h-1zM1 7h1v1h-1zM1 8h1v1h-1z'/%3E%3Cpath fill='%23c9d3e6' d='M2 0h2v1h-2zM2 1h2v1h-2zM2 2h2v1h-2zM2 3h2v1h-2zM2 5h2v1h-2zM2 6h2v1h-2zM2 7h2v1h-2zM2 8h2v1h-2z'/%3E%3Cpath fill='%237d879c' d='M4 0h1v1h-1zM4 1h1v1h-1zM4 2h1v1h-1zM4 3h1v1h-1zM3 4h2v1h-2zM4 5h1v1h-1zM4 6h1v1h-1zM4 7h1v1h-1zM4 8h1v1h-1z'/%3E%3Cpath fill='%23ffffff' d='M2 4h1v1h-1z'/%3E%3C/svg%3E");
+  --mae-argento-medaglia: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 11 11' shape-rendering='crispEdges'%3E%3Cpath fill='%230a061e' d='M3 0h5v1h-5zM2 1h1v1h-1zM8 1h1v1h-1zM1 2h1v1h-1zM9 2h1v1h-1zM0 3h1v1h-1zM10 3h1v1h-1zM0 4h1v1h-1zM10 4h1v1h-1zM0 5h1v1h-1zM10 5h1v1h-1zM0 6h1v1h-1zM10 6h1v1h-1zM0 7h1v1h-1zM10 7h1v1h-1zM1 8h1v1h-1zM9 8h1v1h-1zM2 9h1v1h-1zM8 9h1v1h-1zM3 10h5v1h-5z'/%3E%3Cpath fill='%23f4f8ff' d='M3 1h4v1h-4zM2 2h2v1h-2zM1 3h2v1h-2zM1 4h1v1h-1zM1 5h1v1h-1zM1 6h1v1h-1z'/%3E%3Cpath fill='%23c9d3e6' d='M7 1h1v1h-1zM4 2h4v1h-4zM3 3h2v1h-2zM6 3h3v1h-3zM2 4h2v1h-2zM7 4h2v1h-2zM2 5h1v1h-1zM8 5h1v1h-1zM2 6h2v1h-2zM7 6h2v1h-2zM1 7h4v1h-4zM6 7h2v1h-2zM2 8h5v1h-5zM3 9h1v1h-1z'/%3E%3Cpath fill='%237d879c' d='M8 2h1v1h-1zM5 3h1v1h-1zM9 3h1v1h-1zM4 4h1v1h-1zM6 4h1v1h-1zM9 4h1v1h-1zM3 5h1v1h-1zM7 5h1v1h-1zM9 5h1v1h-1zM4 6h1v1h-1zM6 6h1v1h-1zM9 6h1v1h-1zM5 7h1v1h-1zM8 7h2v1h-2zM7 8h2v1h-2zM4 9h4v1h-4z'/%3E%3Cpath fill='%23ffffff' d='M5 4h1v1h-1zM4 5h3v1h-3zM5 6h1v1h-1z'/%3E%3C/svg%3E");
+  --mae-oro-angolo: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 9' shape-rendering='crispEdges'%3E%3Cpath fill='%230a061e' d='M0 0h9v1h-9zM0 1h1v1h-1zM8 1h1v1h-1zM0 2h1v1h-1zM8 2h1v1h-1zM0 3h1v1h-1zM8 3h1v1h-1zM0 4h1v1h-1zM8 4h1v1h-1zM0 5h1v1h-1zM8 5h1v1h-1zM0 6h1v1h-1zM8 6h1v1h-1zM0 7h1v1h-1zM8 7h1v1h-1zM0 8h9v1h-9z'/%3E%3Cpath fill='%23ffffff' d='M1 1h6v1h-6zM1 2h1v1h-1zM1 3h1v1h-1zM3 3h1v1h-1zM1 4h1v1h-1zM1 5h1v1h-1zM1 6h1v1h-1z'/%3E%3Cpath fill='%23fff0a8' d='M7 1h1v1h-1zM2 2h1v1h-1zM1 7h1v1h-1z'/%3E%3Cpath fill='%23a8791a' d='M3 2h5v1h-5zM2 3h1v1h-1zM6 3h2v1h-2zM2 4h1v1h-1zM6 4h2v1h-2zM2 5h1v1h-1zM6 5h2v1h-2zM2 6h4v1h-4zM7 6h1v1h-1zM2 7h6v1h-6z'/%3E%3Cpath fill='%23f8bfd3' d='M4 3h1v1h-1zM3 4h1v1h-1z'/%3E%3Cpath fill='%23f4a3c0' d='M5 3h1v1h-1zM4 4h1v1h-1zM3 5h1v1h-1z'/%3E%3Cpath fill='%23b0527c' d='M5 4h1v1h-1zM4 5h2v1h-2z'/%3E%3Cpath fill='%23f2c94c' d='M6 6h1v1h-1z'/%3E%3C/svg%3E");
+  --mae-oro-lato: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 6' shape-rendering='crispEdges'%3E%3Cpath fill='%230a061e' d='M0 0h9v1h-9zM0 5h9v1h-9z'/%3E%3Cpath fill='%23fff0a8' d='M0 1h9v1h-9zM0 2h1v1h-1zM1 3h1v1h-1z'/%3E%3Cpath fill='%23f2c94c' d='M1 2h4v1h-4zM6 2h3v1h-3zM0 3h1v1h-1zM2 3h4v1h-4zM7 3h2v1h-2z'/%3E%3Cpath fill='%23a8791a' d='M5 2h1v1h-1zM6 3h1v1h-1zM0 4h9v1h-9z'/%3E%3C/svg%3E");
+  --mae-oro-fianco: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 6 9' shape-rendering='crispEdges'%3E%3Cpath fill='%230a061e' d='M0 0h1v1h-1zM5 0h1v1h-1zM0 1h1v1h-1zM5 1h1v1h-1zM0 2h1v1h-1zM5 2h1v1h-1zM0 3h1v1h-1zM5 3h1v1h-1zM0 4h1v1h-1zM5 4h1v1h-1zM0 5h1v1h-1zM5 5h1v1h-1zM0 6h1v1h-1zM5 6h1v1h-1zM0 7h1v1h-1zM5 7h1v1h-1zM0 8h1v1h-1zM5 8h1v1h-1z'/%3E%3Cpath fill='%23fff0a8' d='M1 0h2v1h-2zM1 1h1v1h-1zM3 1h1v1h-1zM1 2h1v1h-1zM1 3h1v1h-1zM1 4h1v1h-1zM1 5h1v1h-1zM1 6h1v1h-1zM1 7h1v1h-1zM1 8h1v1h-1z'/%3E%3Cpath fill='%23f2c94c' d='M3 0h1v1h-1zM2 1h1v1h-1zM2 2h2v1h-2zM2 3h2v1h-2zM2 4h2v1h-2zM3 5h1v1h-1zM2 6h1v1h-1zM2 7h2v1h-2zM2 8h2v1h-2z'/%3E%3Cpath fill='%23a8791a' d='M4 0h1v1h-1zM4 1h1v1h-1zM4 2h1v1h-1zM4 3h1v1h-1zM4 4h1v1h-1zM2 5h1v1h-1zM4 5h1v1h-1zM3 6h2v1h-2zM4 7h1v1h-1zM4 8h1v1h-1z'/%3E%3C/svg%3E");
+  --mae-oro-medaglia: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 11 11' shape-rendering='crispEdges'%3E%3Cpath fill='%230a061e' d='M3 0h5v1h-5zM2 1h1v1h-1zM8 1h1v1h-1zM1 2h1v1h-1zM9 2h1v1h-1zM0 3h1v1h-1zM10 3h1v1h-1zM0 4h1v1h-1zM10 4h1v1h-1zM0 5h1v1h-1zM10 5h1v1h-1zM0 6h1v1h-1zM10 6h1v1h-1zM0 7h1v1h-1zM10 7h1v1h-1zM1 8h1v1h-1zM9 8h1v1h-1zM2 9h1v1h-1zM8 9h1v1h-1zM3 10h5v1h-5z'/%3E%3Cpath fill='%23fff0a8' d='M3 1h4v1h-4zM2 2h2v1h-2zM1 3h2v1h-2zM1 4h1v1h-1zM1 5h1v1h-1zM1 6h1v1h-1z'/%3E%3Cpath fill='%23f2c94c' d='M7 1h1v1h-1zM4 2h4v1h-4zM3 3h2v1h-2zM6 3h3v1h-3zM2 4h2v1h-2zM7 4h2v1h-2zM2 5h1v1h-1zM8 5h1v1h-1zM2 6h2v1h-2zM7 6h2v1h-2zM1 7h4v1h-4zM6 7h2v1h-2zM2 8h5v1h-5zM3 9h1v1h-1z'/%3E%3Cpath fill='%23a8791a' d='M8 2h1v1h-1zM5 3h1v1h-1zM9 3h1v1h-1zM4 4h1v1h-1zM6 4h1v1h-1zM9 4h1v1h-1zM3 5h1v1h-1zM7 5h1v1h-1zM9 5h1v1h-1zM4 6h1v1h-1zM6 6h1v1h-1zM9 6h1v1h-1zM5 7h1v1h-1zM8 7h2v1h-2zM7 8h2v1h-2zM4 9h4v1h-4z'/%3E%3Cpath fill='%23ffffff' d='M5 4h1v1h-1zM4 5h3v1h-3zM5 6h1v1h-1z'/%3E%3C/svg%3E");
+  --mae-dorso: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 13 13' shape-rendering='crispEdges'%3E%3Cpath fill='%232a1d58' d='M0 0h1v1h-1zM2 0h1v1h-1zM4 0h1v1h-1zM6 0h1v1h-1zM8 0h1v1h-1zM10 0h1v1h-1zM12 0h1v1h-1zM1 1h1v1h-1zM3 1h1v1h-1zM5 1h1v1h-1zM7 1h1v1h-1zM9 1h1v1h-1zM11 1h1v1h-1zM0 2h1v1h-1zM2 2h1v1h-1zM4 2h1v1h-1zM8 2h1v1h-1zM10 2h1v1h-1zM12 2h1v1h-1zM1 3h1v1h-1zM3 3h1v1h-1zM9 3h1v1h-1zM11 3h1v1h-1zM0 4h1v1h-1zM2 4h1v1h-1zM10 4h1v1h-1zM12 4h1v1h-1zM1 5h1v1h-1zM11 5h1v1h-1zM0 6h1v1h-1zM12 6h1v1h-1zM1 7h1v1h-1zM11 7h1v1h-1zM0 8h1v1h-1zM2 8h1v1h-1zM10 8h1v1h-1zM12 8h1v1h-1zM1 9h1v1h-1zM3 9h1v1h-1zM9 9h1v1h-1zM11 9h1v1h-1zM0 10h1v1h-1zM2 10h1v1h-1zM4 10h1v1h-1zM8 10h1v1h-1zM10 10h1v1h-1zM12 10h1v1h-1zM1 11h1v1h-1zM3 11h1v1h-1zM5 11h1v1h-1zM7 11h1v1h-1zM9 11h1v1h-1zM11 11h1v1h-1zM0 12h1v1h-1zM2 12h1v1h-1zM4 12h1v1h-1zM6 12h1v1h-1zM8 12h1v1h-1zM10 12h1v1h-1zM12 12h1v1h-1z'/%3E%3Cpath fill='%230a061e' d='M6 1h1v1h-1zM5 2h1v1h-1zM7 2h1v1h-1zM4 3h1v1h-1zM8 3h1v1h-1zM3 4h1v1h-1zM9 4h1v1h-1zM2 5h1v1h-1zM10 5h1v1h-1zM1 6h1v1h-1zM11 6h1v1h-1zM2 7h1v1h-1zM10 7h1v1h-1zM3 8h1v1h-1zM9 8h1v1h-1zM4 9h1v1h-1zM8 9h1v1h-1zM5 10h1v1h-1zM7 10h1v1h-1zM6 11h1v1h-1z'/%3E%3Cpath fill='%23fff0a8' d='M6 2h1v1h-1zM5 3h1v1h-1zM4 4h1v1h-1zM3 5h1v1h-1zM2 6h1v1h-1z'/%3E%3Cpath fill='%23f2c94c' d='M6 3h2v1h-2zM5 4h1v1h-1zM7 4h1v1h-1zM4 5h1v1h-1zM8 5h1v1h-1zM3 6h1v1h-1zM9 6h1v1h-1zM3 7h2v1h-2zM8 7h1v1h-1zM4 8h2v1h-2zM7 8h1v1h-1zM5 9h2v1h-2zM6 10h1v1h-1z'/%3E%3Cpath fill='%23ffffff' d='M6 4h1v1h-1zM5 5h3v1h-3zM4 6h2v1h-2zM7 6h2v1h-2zM5 7h3v1h-3zM6 8h1v1h-1z'/%3E%3Cpath fill='%23a8791a' d='M8 4h1v1h-1zM9 5h1v1h-1zM10 6h1v1h-1zM9 7h1v1h-1zM8 8h1v1h-1zM7 9h1v1h-1z'/%3E%3Cpath fill='%23f8bfd3' d='M6 6h1v1h-1z'/%3E%3C/svg%3E");
 }
+/* I quattro numeri del luccichio dell'oro: quanto è avanti sul primo e sul secondo tratto (da 0 a
+   1) e quale dei due si vede (0 o 1). Registrati perché il browser li faccia scorrere invece di
+   saltare a metà; dove `@property` non c'è il luccichio salta, e la cornice resta com'è. */
+@property --mae-l1 {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+@property --mae-l2 {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+@property --mae-v1 {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+@property --mae-v2 {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+.album-carta--bronzo,
+.maestria-scheda--bronzo {
+  --metallo-chiaro: #f0b070;
+  --metallo: #c8793a;
+  --metallo-scuro: #8a4a1e;
+  --metallo-inchiostro: #2a1206;
+  --mae-angolo: var(--mae-bronzo-angolo);
+  --mae-lato: var(--mae-bronzo-lato);
+  --mae-fianco: var(--mae-bronzo-fianco);
+  --mae-medaglia: var(--mae-bronzo-medaglia);
+}
+.album-carta--argento,
+.maestria-scheda--argento {
+  --metallo-chiaro: #f4f8ff;
+  --metallo: #c9d3e6;
+  --metallo-scuro: #7d879c;
+  --metallo-inchiostro: #1c2231;
+  --mae-angolo: var(--mae-argento-angolo);
+  --mae-lato: var(--mae-argento-lato);
+  --mae-fianco: var(--mae-argento-fianco);
+  --mae-medaglia: var(--mae-argento-medaglia);
+}
+.album-carta--oro,
+.maestria-scheda--oro {
+  --metallo-chiaro: #fff0a8;
+  --metallo: #f2c94c;
+  --metallo-scuro: #a8791a;
+  --metallo-inchiostro: #3a2805;
+  --mae-angolo: var(--mae-oro-angolo);
+  --mae-lato: var(--mae-oro-lato);
+  --mae-fianco: var(--mae-oro-fianco);
+  --mae-medaglia: var(--mae-oro-medaglia);
+}
+/* La cornice: un `::before` più largo della carta di `--anello` e del suo filo scuro, col centro
+   vuoto. È fatta di fondi: quattro borchie agli angoli, sopra quattro strisce che si ripetono sui
+   lati. `--anello` resta la misura di prima (il 4,5% della carta: la usano anche le cornici della
+   traversata), arrotondata al pixel dove il browser sa farlo, perché un quadretto del disegno sia
+   un pixel intero. La borchia è più larga del lato (9 quadretti contro 6) e sporge di tre sulla
+   carta: copre il vuoto fra l'angolo tondo della carta e quello squadrato della cornice.
+   L'ombra della carta la fa la cornice, netta, in basso a destra. */
 .album-carta--bronzo .carta,
 .album-carta--argento .carta,
 .album-carta--oro .carta {
   --anello: calc(var(--w) * 0.045);
-  --carta-ombra: 0 0 0 calc(var(--anello) + 1px) rgba(8, 10, 18, 0.85), 0 0.3em 0.5em var(--anello) rgba(0, 0, 0, 0.45);
+  --carta-ombra: 0 0 0 0 transparent;
+}
+@supports (width: round(1px, 1px)) {
+  .album-carta--bronzo .carta,
+  .album-carta--argento .carta,
+  .album-carta--oro .carta {
+    --anello: round(calc(var(--w) * 0.045), 1px);
+  }
 }
 .album-carta--bronzo .carta::before,
 .album-carta--argento .carta::before,
 .album-carta--oro .carta::before {
+  --q: calc(var(--anello) / 5);
+  --borchia: calc(var(--q) * 9);
+  --lato: calc(var(--q) * 6);
   content: "";
   position: absolute;
-  inset: calc(var(--anello) * -1);
-  padding: var(--anello);
-  border-radius: calc(var(--w) * 40 / 750 + var(--anello));
-  background: conic-gradient(from var(--giro), var(--m1), var(--m2), var(--m3), var(--m4), var(--m1), var(--m2), var(--m3), var(--m4), var(--m1));
-  -webkit-mask:
-    linear-gradient(#000 0 0) content-box,
-    linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask-composite: exclude;
+  inset: calc(var(--lato) * -1);
+  /* Sopra il disegno anche quando è posizionato (la cromatica); sotto i segni e le scintille. */
+  z-index: 1;
+  background:
+    var(--mae-angolo) left top / var(--borchia) var(--borchia) no-repeat,
+    var(--mae-angolo) right top / var(--borchia) var(--borchia) no-repeat,
+    var(--mae-angolo) left bottom / var(--borchia) var(--borchia) no-repeat,
+    var(--mae-angolo) right bottom / var(--borchia) var(--borchia) no-repeat,
+    var(--mae-lato) left top / var(--borchia) var(--lato) repeat-x,
+    var(--mae-lato) left bottom / var(--borchia) var(--lato) repeat-x,
+    var(--mae-fianco) left top / var(--lato) var(--borchia) repeat-y,
+    var(--mae-fianco) right top / var(--lato) var(--borchia) repeat-y;
+  box-shadow: calc(var(--q) * 2) calc(var(--q) * 3) 0 rgba(10, 6, 30, 0.55);
   pointer-events: none;
 }
-/* La provvisoria ha gli angoli suoi (`--carta-angoli`), più tondi di quelli della carta col disegno. */
-:is(.album-carta--bronzo, .album-carta--argento, .album-carta--oro) .carta.carta--provvisoria::before {
-  border-radius: calc(var(--carta-angoli) + var(--anello));
+/* Con una cornice della traversata (traversata.css) i suoi due fili di madreperla girano attorno
+   alla cornice di metallo, squadrati come lei: quelli tondi della carta le finirebbero dietro agli
+   angoli. Stesse distanze: due e quattro pixel oltre il filo scuro. */
+.album-cornice:is(.album-carta--bronzo, .album-carta--argento, .album-carta--oro) .carta::before {
+  box-shadow:
+    0 0 0 2px #fbf7ef,
+    0 0 0 4px #b9a7dd,
+    calc(var(--q) * 2 + 4px) calc(var(--q) * 3 + 4px) 0 rgba(10, 6, 30, 0.55);
 }
-.album-carta--bronzo .carta {
-  --m1: #5e3315;
-  --m2: #d9965a;
-  --m3: #8c5328;
-  --m4: #f2c08c;
-}
-.album-carta--argento .carta {
-  --m1: #66717d;
-  --m2: #f4f7fa;
-  --m3: #98a3af;
-  --m4: #ffffff;
-}
-.album-carta--oro .carta {
-  --m1: #7a5310;
-  --m2: #ffe08a;
-  --m3: #b8892c;
-  --m4: #fff4c4;
-  --carta-ombra: 0 0 0 calc(var(--anello) + 1px) rgba(8, 10, 18, 0.85), 0 0 calc(var(--w) * 0.16) calc(var(--anello) * 1.2) rgba(255, 200, 70, 0.45);
-}
+/* L'oro: in più la gemma in cima e i quattro tratti del luccichio (in alto e a sinistra il primo
+   tempo, a destra e in basso il secondo). Un tratto è una striscia chiara larga quanto il metallo
+   del lato, col centro bianco; quando non tocca a lui è largo zero. */
 .album-carta--oro .carta::before {
-  animation: maestria-oro 6s linear infinite;
+  --tratto: calc(var(--q) * 10);
+  --spesso: calc(var(--q) * 4);
+  --corsa: calc(100% - var(--borchia) * 2);
+  background:
+    linear-gradient(90deg, #fff6c8 0 25%, #fff 25% 75%, #fff6c8 75%) calc(var(--borchia) + var(--corsa) * var(--mae-l1)) var(--q) / calc(var(--tratto) * var(--mae-v1)) var(--spesso) no-repeat,
+    linear-gradient(#fff6c8 0 25%, #fff 25% 75%, #fff6c8 75%) var(--q) calc(var(--borchia) + var(--corsa) * var(--mae-l1)) / var(--spesso) calc(var(--tratto) * var(--mae-v1)) no-repeat,
+    linear-gradient(#fff6c8 0 25%, #fff 25% 75%, #fff6c8 75%) calc(100% - var(--q)) calc(var(--borchia) + var(--corsa) * var(--mae-l2)) / var(--spesso) calc(var(--tratto) * var(--mae-v2)) no-repeat,
+    linear-gradient(90deg, #fff6c8 0 25%, #fff 25% 75%, #fff6c8 75%) calc(var(--borchia) + var(--corsa) * var(--mae-l2)) calc(100% - var(--q)) / calc(var(--tratto) * var(--mae-v2)) var(--spesso) no-repeat,
+    var(--mae-angolo) center top / var(--borchia) var(--borchia) no-repeat,
+    var(--mae-angolo) left top / var(--borchia) var(--borchia) no-repeat,
+    var(--mae-angolo) right top / var(--borchia) var(--borchia) no-repeat,
+    var(--mae-angolo) left bottom / var(--borchia) var(--borchia) no-repeat,
+    var(--mae-angolo) right bottom / var(--borchia) var(--borchia) no-repeat,
+    var(--mae-lato) left top / var(--borchia) var(--lato) repeat-x,
+    var(--mae-lato) left bottom / var(--borchia) var(--lato) repeat-x,
+    var(--mae-fianco) left top / var(--lato) var(--borchia) repeat-y,
+    var(--mae-fianco) right top / var(--lato) var(--borchia) repeat-y;
+  animation: maestria-oro 5s infinite;
 }
+/* Il luccichio dura un secondo e mezzo su cinque: sette scatti per tratto, poi la cornice riposa.
+   I due fotogrammi attaccati (14% e 14,01%) cambiano tratto di colpo: sennò il primo si
+   restringerebbe mentre l'altro cresce. */
 @keyframes maestria-oro {
-  to {
-    --giro: 570deg;
+  0% {
+    --mae-l1: 0;
+    --mae-l2: 0;
+    --mae-v1: 1;
+    --mae-v2: 0;
+    animation-timing-function: steps(7);
+  }
+  14% {
+    --mae-l1: 1;
+    --mae-l2: 0;
+    --mae-v1: 1;
+    --mae-v2: 0;
+    animation-timing-function: steps(1);
+  }
+  14.01% {
+    --mae-l1: 1;
+    --mae-l2: 0;
+    --mae-v1: 0;
+    --mae-v2: 1;
+    animation-timing-function: steps(7);
+  }
+  28% {
+    --mae-l1: 1;
+    --mae-l2: 1;
+    --mae-v1: 0;
+    --mae-v2: 1;
+    animation-timing-function: steps(1);
+  }
+  28.01%,
+  100% {
+    --mae-l1: 0;
+    --mae-l2: 0;
+    --mae-v1: 0;
+    --mae-v2: 0;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -1878,10 +2007,14 @@
     animation: none;
   }
 }
-/* Il livello sotto la carta prende il colore del suo metallo: d'oro solo la Maestria d'oro. Senza
-   cornice (punti, ma livello 0) è testo secondario con la barretta rosa. */
+/* Il livello sotto la carta. Senza cornice (punti, ma livello 0) è testo secondario con la
+   barretta rosa. Con la cornice diventa una TARGHETTA del suo metallo: fondo del metallo, luce in
+   alto a sinistra e ombra in basso a destra, filo scuro, scritta scura incisa. Il margine negativo
+   si riprende i pixel dell'imbottitura: la cella dell'album resta alta uguale. */
 .album-maestria {
+  --metallo-chiaro: var(--mm-rosa-chiaro);
   --metallo: var(--mm-rosa);
+  --metallo-scuro: #b0527c;
   display: grid;
   justify-items: center;
   gap: 2px;
@@ -1889,38 +2022,64 @@
   font-weight: 700;
   color: var(--mm-testo-2);
 }
-.album-carta--bronzo .album-maestria {
-  --metallo: #e0a46c;
-  color: #e0a46c;
+:is(.album-carta--bronzo, .album-carta--argento, .album-carta--oro) .album-maestria {
+  --metallo-chiaro: inherit;
+  --metallo: inherit;
+  --metallo-scuro: inherit;
+  margin: -1px 0 -3px;
+  padding: 1px 6px 3px;
+  background: var(--metallo);
+  color: var(--metallo-inchiostro);
+  box-shadow:
+    inset 1px 1px 0 var(--metallo-chiaro),
+    inset -1px -1px 0 var(--metallo-scuro),
+    0 0 0 1px #0a061e,
+    2px 3px 0 rgba(10, 6, 30, 0.55);
 }
-.album-carta--argento .album-maestria {
-  --metallo: #d8dee6;
-  color: #d8dee6;
-}
-.album-carta--oro .album-maestria {
-  --metallo: var(--oro);
-  color: var(--oro);
-}
+/* LA BARRA DEI PUNTI, piccola nell'album e larga nella scheda: una scanalatura scura col filo, e
+   dentro il metallo a tre toni (chiaro sopra, scuro sotto). Le tacche la dividono in quattro
+   (nella scheda in dieci): a colpo d'occhio si legge «a metà», «quasi». */
 .album-maestria-barra,
 .maestria-barra {
+  --tacche: 25%;
   display: block;
+  position: relative;
   width: 64px;
   height: 5px;
   border-radius: 0;
-  background: var(--notte-3);
+  background: #0a061e;
+  box-shadow: 0 0 0 1px #0a061e;
   overflow: hidden;
 }
 .album-maestria-barra span,
 .maestria-barra span {
   display: block;
   height: 100%;
-  background: var(--metallo, var(--mm-rosa));
+  background: linear-gradient(var(--metallo-chiaro, var(--mm-rosa-chiaro)) 0 34%, var(--metallo, var(--mm-rosa)) 34% 75%, var(--metallo-scuro, #b0527c) 75%);
+}
+.album-maestria-barra::after,
+.maestria-barra::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(90deg, transparent 0 calc(var(--tacche) - 1px), rgba(10, 6, 30, 0.7) calc(var(--tacche) - 1px) var(--tacche));
+  pointer-events: none;
+}
+/* Sulla targhetta la scanalatura è incisa nel metallo: il filo è l'ombra del metallo stesso. */
+:is(.album-carta--bronzo, .album-carta--argento, .album-carta--oro) .album-maestria-barra {
+  box-shadow:
+    0 0 0 1px var(--metallo-scuro),
+    1px 1px 0 1px var(--metallo-chiaro);
 }
 /* Il riquadro della Maestria nel foglio delle forme: un pannello più chiaro col filo del metallo
    preso. Quello d'oro si scalda appena verso l'oro, ma resta scuro: prima era color crema e il
-   testo, chiaro dentro la finestra, non si leggeva più. */
+   testo, chiaro dentro la finestra, non si leggeva più. Col metallo il filo è una cornice a
+   sbalzo (chiaro in alto e a sinistra, scuro in basso e a destra, filo scuro fuori) con le
+   borchie della cornice della carta ai quattro angoli, e una medaglia davanti al livello.
+   I toni del metallo qui NON hanno un valore di partenza: li mettono le classi `--bronzo` e
+   compagne più su, e una dichiarazione qui, scritta dopo e con lo stesso peso, le cancellerebbe
+   (provato: la scheda d'oro veniva rosa). Senza metallo la barra ripiega da sola sul rosa. */
 .maestria-scheda {
-  --metallo: var(--mm-rosa);
   margin: 0 0 12px;
   padding: 10px 12px;
   border: 3px solid var(--mm-filo);
@@ -1931,18 +2090,28 @@
   font-size: 0.82rem;
   line-height: 1.4;
 }
-.maestria-scheda--bronzo {
-  --metallo: #e0a46c;
-  border-color: #b87333;
-}
-.maestria-scheda--argento {
-  --metallo: #d8dee6;
-  border-color: #9aa6b5;
+.maestria-scheda--bronzo,
+.maestria-scheda--argento,
+.maestria-scheda--oro {
+  border-color: var(--metallo-chiaro) var(--metallo-scuro) var(--metallo-scuro) var(--metallo-chiaro);
+  background:
+    var(--mae-angolo) left top / 9px 9px no-repeat,
+    var(--mae-angolo) right top / 9px 9px no-repeat,
+    var(--mae-angolo) left bottom / 9px 9px no-repeat,
+    var(--mae-angolo) right bottom / 9px 9px no-repeat,
+    var(--mm-alto);
+  box-shadow:
+    inset 0 0 0 1px #0a061e,
+    0 0 0 1px #0a061e,
+    3px 4px 0 rgba(10, 6, 30, 0.55);
 }
 .maestria-scheda--oro {
-  --metallo: var(--oro);
-  border-color: var(--oro);
-  background: color-mix(in srgb, var(--oro) 12%, var(--mm-alto));
+  background:
+    var(--mae-angolo) left top / 9px 9px no-repeat,
+    var(--mae-angolo) right top / 9px 9px no-repeat,
+    var(--mae-angolo) left bottom / 9px 9px no-repeat,
+    var(--mae-angolo) right bottom / 9px 9px no-repeat,
+    color-mix(in srgb, var(--oro) 12%, var(--mm-alto));
 }
 /* Nel carattere del gioco e non in Pixelify: il titolo è soprattutto il numero del livello, e il
    «5» di Pixelify si legge «S» («livello S»). */
@@ -1953,6 +2122,18 @@
   font-size: 1rem;
   color: var(--mm-chiaro);
 }
+:is(.maestria-scheda--bronzo, .maestria-scheda--argento, .maestria-scheda--oro) h3 {
+  color: var(--metallo-chiaro);
+}
+:is(.maestria-scheda--bronzo, .maestria-scheda--argento, .maestria-scheda--oro) h3::before {
+  content: "";
+  display: inline-block;
+  width: 22px;
+  height: 22px;
+  margin-right: 0.45em;
+  vertical-align: -5px;
+  background: var(--mae-medaglia) center / 100% 100% no-repeat;
+}
 .maestria-scheda h3 small {
   font-weight: 400;
   color: var(--inchiostro-2);
@@ -1962,9 +2143,11 @@
   margin: 0;
 }
 .maestria-scheda .maestria-barra {
+  --tacche: 10%;
   width: 100%;
   height: 8px;
   background: var(--mm-notte);
+  box-shadow: 0 0 0 1px #0a061e;
 }
 .maestria-premi {
   display: flex;
@@ -1975,42 +2158,48 @@
   display: grid;
   gap: 4px;
 }
-/* Il titolo vinto è la cosa da guardare nel riquadro: rosa, o d'oro nella Maestria d'oro. */
+/* Il titolo vinto è la cosa da guardare nel riquadro: rosa, o del metallo preso. */
 .maestria-titolo {
   font-weight: 800;
   color: var(--mm-rosa);
 }
-.maestria-scheda--oro .maestria-titolo {
-  color: var(--oro);
+:is(.maestria-scheda--bronzo, .maestria-scheda--argento, .maestria-scheda--oro) .maestria-titolo {
+  color: var(--metallo-chiaro);
 }
 .maestria-nota {
   font-size: 0.75rem;
   color: var(--inchiostro-2);
 }
 /* Il dorso del livello 4, disegnato col CSS finché non c'è il suo: un rombo d'oro sul blu della
-   notte, col nome della base sotto. */
+   notte, col nome della base sotto. È lo stesso di prima detto a pixel: squadrato, la cornice
+   d'oro a sbalzo col filo scuro, il rombo a quadretti su un retino, il nome su una fascia scura. */
 .maestria-dorso {
   flex: none;
   width: 54px;
   aspect-ratio: 5 / 7;
-  border: 3px solid var(--oro);
-  border-radius: 6px;
+  border: 3px solid;
+  border-color: #fff0a8 #a8791a #a8791a #fff0a8;
+  border-radius: 0;
   background:
-    linear-gradient(45deg, transparent 46%, rgba(232, 200, 74, 0.5) 47% 53%, transparent 54%),
-    linear-gradient(-45deg, transparent 46%, rgba(232, 200, 74, 0.5) 47% 53%, transparent 54%),
+    var(--mae-dorso) center 28% / 39px 39px no-repeat,
     var(--notte-2);
   display: grid;
   align-items: end;
   justify-items: center;
   padding: 3px;
-  box-shadow: 3px 3px 0 var(--mm-ombra);
+  box-shadow:
+    inset 0 0 0 1px #0a061e,
+    0 0 0 1px #0a061e,
+    3px 3px 0 var(--mm-ombra);
 }
 .maestria-dorso span {
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  padding: 0 2px;
+  background: #0a061e;
   font-size: 0.55rem;
   font-weight: 700;
-  color: var(--oro);
+  color: #f2c94c;
 }
