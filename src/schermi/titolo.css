@@ -218,9 +218,62 @@
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
+/*
+ * Il cursore del volume, a pixel: una barra incassata con la parte piena rosa a due toni (quanto è
+ * piena lo scrive `titolo.ts` in `--pieno`) e una manopola quadrata in rilievo. Niente tondi: il
+ * cursore di sistema era l'unica cosa liscia della finestra.
+ */
 .opz-riga input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
   width: 100%;
+  height: 28px;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
   accent-color: var(--mm-rosa);
+}
+.opz-riga input[type="range"]::-webkit-slider-runnable-track {
+  height: 12px;
+  border: 2px solid var(--mm-nero);
+  box-shadow: 0 0 0 2px var(--mm-filo-ombra);
+  background:
+    linear-gradient(180deg, var(--mm-rosa-chiaro) 0 4px, var(--mm-rosa) 4px 100%) left / var(--pieno, 50%) 100% no-repeat,
+    linear-gradient(180deg, var(--mm-nero) 0 2px, var(--mm-notte) 2px 100%);
+}
+.opz-riga input[type="range"]::-moz-range-track {
+  height: 8px;
+  border: 2px solid var(--mm-nero);
+  box-shadow: 0 0 0 2px var(--mm-filo-ombra);
+  background: linear-gradient(180deg, var(--mm-nero) 0 2px, var(--mm-notte) 2px 100%);
+}
+.opz-riga input[type="range"]::-moz-range-progress {
+  height: 8px;
+  background: linear-gradient(180deg, var(--mm-rosa-chiaro) 0 4px, var(--mm-rosa) 4px 100%);
+}
+.opz-riga input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 14px;
+  height: 22px;
+  margin-top: -7px;
+  border: 2px solid;
+  border-color: #fff0f5 var(--mm-filo) var(--mm-filo) #fff0f5;
+  border-radius: 0;
+  background: linear-gradient(180deg, #e9e2ff 0 50%, #c3b6ee 50% 100%);
+  box-shadow: 0 0 0 2px var(--mm-nero), 3px 3px 0 var(--mm-ombra);
+}
+.opz-riga input[type="range"]::-moz-range-thumb {
+  width: 10px;
+  height: 18px;
+  border: 2px solid;
+  border-color: #fff0f5 var(--mm-filo) var(--mm-filo) #fff0f5;
+  border-radius: 0;
+  background: linear-gradient(180deg, #e9e2ff 0 50%, #c3b6ee 50% 100%);
+  box-shadow: 0 0 0 2px var(--mm-nero), 3px 3px 0 var(--mm-ombra);
+}
+.opz-riga input[type="range"]:focus-visible {
+  outline: 2px solid var(--mm-rosa);
+  outline-offset: 2px;
 }
 /* La riga col cursore della tastiera: come la voce scelta del menu, fondo viola e ◆ rosa. */
 div.opz-riga.scelta {
@@ -248,7 +301,9 @@ button.opz-riga.scelta {
 }
 .opz-scelta {
   border: 2px solid var(--mm-filo);
+  border-color: var(--mm-filo-luce) var(--mm-filo-ombra) var(--mm-filo-ombra) var(--mm-filo-luce);
   border-radius: 0;
+  box-shadow: 0 0 0 2px var(--mm-nero);
   background: var(--mm-alto);
   color: var(--mm-testo);
   padding: 0.3em 0.7em;
@@ -262,10 +317,10 @@ button.opz-riga.scelta {
 }
 /* La scelta fatta è piena di rosa, come il pulsante da premere; il cursore resta il ◆ della riga. */
 .opz-scelta[aria-checked="true"] {
-  background: var(--mm-rosa);
-  border-color: var(--mm-rosa);
+  background: linear-gradient(180deg, var(--mm-rosa-chiaro) 0 50%, var(--mm-rosa) 50% 100%);
+  border-color: #fff0f5 var(--mm-rosa-ombra) var(--mm-rosa-ombra) #fff0f5;
   color: var(--mm-notte);
-  box-shadow: 2px 2px 0 var(--mm-ombra);
+  box-shadow: 0 0 0 2px var(--mm-nero), 3px 3px 0 var(--mm-ombra);
 }
 .opz-nota {
   grid-column: 2 / -1;

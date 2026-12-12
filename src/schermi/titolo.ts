@@ -221,7 +221,12 @@ const opzioni: Schermata = (sezione, dati) => {
   for (const chiave of ["musica", "effetti"] as const) {
     const input = box.querySelector<HTMLInputElement>(`#opz-${chiave}`)!;
     const uscita = input.nextElementSibling as HTMLOutputElement;
+    // Quanto è piena la barra lo dice `--pieno` (titolo.css): Chrome e Safari non sanno colorare
+    // da soli la parte a sinistra del cursore.
+    const riempi = () => input.style.setProperty("--pieno", `${input.value}%`);
+    riempi();
     input.addEventListener("input", () => {
+      riempi();
       uscita.textContent = `${input.value}%`;
       cambiaImpostazioni({ [chiave]: Number(input.value) / 100 });
     });
