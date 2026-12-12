@@ -42,11 +42,11 @@ macigno = Macigno
 
 # ── Tuono ──
 scattino = Rael
-volticchio = Volticchio
+volticchio = Volkar
 nembino = Nembino
 tempestra = Tempestra
 saettone = Rael
-anellampo = Anellampo
+anellampo = Volkar
 nembone = Nembone
 
 # ── Marea ──
@@ -140,9 +140,9 @@ scattino-utility-1 = Rael
 scattino-utility-2 = Rael
 
 # ── volticchio (Tuono) e le sue forme ──
-volticchio-aggro-1 =
+volticchio-aggro-1 = Volkar
 volticchio-aggro-2 =
-volticchio-control-1 =
+volticchio-control-1 = Volkar
 volticchio-control-2 =
 volticchio-utility-2 =
 
