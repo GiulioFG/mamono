@@ -1940,6 +1940,10 @@
   text-align: center;
   background: var(--mm-nero);
   overflow: hidden;
+  /* Un contesto a sé: i figli stanno al livello 1 per coprire le due lastre, e senza questo
+     salivano anche sopra la pausa aperta durante la presentazione (Esc), che restava sotto e
+     non si poteva toccare. */
+  isolation: isolate;
 }
 .du-intro::before,
 .du-intro::after {
