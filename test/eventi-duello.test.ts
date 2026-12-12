@@ -187,13 +187,14 @@ describe("annuncio e arrivo", () => {
       expect(EVENTI.filter((x) => eventoInVigore(s, x)), e).toEqual([e]);
     }
     expect(vociEvento(finoAlTurno(preparato(3, "arsura"), 5)).map((v) => v.testo)).toEqual([
-      "Alla fine del prossimo giro: Arsura (niente cure: Rigenera e Fotosintesi non tolgono danni, Borraccia e Acqua di fonte non si giocano).",
+      // Nel registro la frase corta (12/12/2026): la regola intera la dice il segno dell'evento.
+      "Alla fine del prossimo giro: Arsura (niente cure, per nessuno).",
       "Arriva l'Arsura!",
     ]);
     // Le Stelle cadenti dall'08/12 danno solo il mana (scelta dell'utente, brief §5): l'annuncio
     // non deve promettere una carta che non arriva.
     expect(vociEvento(finoAlTurno(preparato(3, "stelle-cadenti"), 5)).map((v) => v.testo)).toEqual([
-      "Alla fine del prossimo giro: Stelle cadenti (chi subisce un KO ha un mana in più nel suo prossimo turno, fino a 9).",
+      "Alla fine del prossimo giro: Stelle cadenti (dopo un KO, un mana in più a chi l'ha subito).",
       "Arrivano le Stelle cadenti!",
     ]);
   });

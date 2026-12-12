@@ -228,6 +228,16 @@ describe("le Monetine", () => {
     expect(esitoDuello(dopo, "rocco", "vinto").partita.contatori.conchiglieGuadagnate).toBe(GUADAGNI.primaVittoria + GUADAGNI.rivincita);
   });
 
+  it("chi si arrende perde come gli altri, ma senza le Monetine della sconfitta", () => {
+    const p = conMazzo();
+    expect(GUADAGNI.sconfitta).toBeGreaterThan(0);
+    const resa = esitoDuello(p, "rocco", "perso", undefined, true);
+    expect(resa.conchiglie).toBe(0);
+    expect(resa.partita.conchiglie).toBe(p.conchiglie);
+    expect(resa.partita.contatori.conchiglieGuadagnate).toBe(p.contatori.conchiglieGuadagnate);
+    expect(resa.partita.sconfitte).toEqual(esitoDuello(p, "rocco", "perso").partita.sconfitte);
+  });
+
   it("si spendono in buste: servono abbastanza Monetine e la busta in vendita", () => {
     const p = conMazzo();
     expect(compraBusta(p, "sorgente")).toEqual({ errore: expect.stringMatching(/Ti servono 100 Monetine/) });

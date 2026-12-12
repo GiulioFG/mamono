@@ -50,6 +50,7 @@ import {
   risveglioAperto,
   SCONTO_RESISTENZA,
   testoEvento,
+  breveEvento,
   type Azione,
   type Bersaglio,
   type Evento,
@@ -1158,10 +1159,12 @@ export function spiegaEvento(s: StatoDuello, giaArrivato = false): { titolo: str
  * dell'arrivo è la frase del registro senza il punto esclamativo («Arriva l'Arsura», «Arrivano le
  * Stelle cadenti»): articolo e verbo li sa già la tabella delle regole, e qui non si ripetono.
  * Sotto, la riga di cosa fa in tutti e due i momenti: chi ha perso l'annuncio la legge all'arrivo.
+ * In poche parole (`breveEvento`): la scritta passa in fretta, e la regola intera la dice il segno
+ * dell'evento accanto al giro, toccandolo (`spiegaEvento`).
  */
 export function scrittaEvento(v: Extract<Voce, { v: "evento" }>): { titolo: string; sotto: string } {
-  if (v.momento === "annuncio") return { titolo: `Alla fine del prossimo giro: ${nomeEvento(v.evento)}`, sotto: `${maiuscola(testoEvento(v.evento))}.` };
-  return { titolo: v.testo.replace(/!$/, ""), sotto: `${maiuscola(testoEvento(v.evento))}. Vale fino alla fine del duello.` };
+  if (v.momento === "annuncio") return { titolo: `Alla fine del prossimo giro: ${nomeEvento(v.evento)}`, sotto: `${maiuscola(breveEvento(v.evento))}.` };
+  return { titolo: v.testo.replace(/!$/, ""), sotto: `${maiuscola(breveEvento(v.evento))}, fino alla fine del duello.` };
 }
 
 /** Una gemma del mana: accesa (da spendere), col contorno (del massimo di adesso), spenta (dei turni dopo). */

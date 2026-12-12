@@ -42,6 +42,17 @@ function dentro(serie: SerieBusta): string {
   return pezzi.join(" · ");
 }
 
+/**
+ * Che carte escono da una busta, per genere: «12 basi · 3 leggendarie · 20 aiuti». Fino al
+ * 12/12/2026 qui c'era la frase intera di `dentroBusta` (quali posti sono sempre aiuti): era la
+ * riga più lunga sotto ogni busta, e Giulio l'ha chiesta più corta. Resta il conto.
+ */
+function generi(serie: SerieBusta): string {
+  const d = dentroBusta(serie);
+  const pezzo = (n: number, uno: string, tanti: string) => (n ? `${n} ${n === 1 ? uno : tanti}` : "");
+  return [pezzo(d.basi, "base", "basi"), pezzo(d.leggendarie, "leggendaria", "leggendarie"), pezzo(d.aiuti, "aiuto", "aiuti")].filter(Boolean).join(" · ");
+}
+
 function htmlProbabilita(senzaCromatico: number): string {
   const mancano = Math.max(1, GARANZIA_CROMATICO - senzaCromatico);
   const leggendarie = BUSTE.corona.leggendarie;
@@ -70,8 +81,7 @@ const bottega: Schermata = (sezione, dati: { dopo?: Dopo } | undefined) => {
 
   sezione.append(testata("Bottega", () => torna(dopo), htmlConchiglie(p.conchiglie, "bot-saldo"), "bottega"));
   const corpo = html(`<div class="bot-corpo">
-      <p class="bot-intro">Buste fresche per chi ha Monetine da spendere. Quelle vinte, invece, si aprono gratis.<br>
-        Nelle buste ci sono basi, leggendarie e aiuti. Le forme evolute e quelle risvegliate non si trovano: le hai tutte appena hai la base.</p>
+      <p class="bot-intro">Le buste si comprano con le Monetine; quelle vinte si aprono gratis. Le forme evolute non ci sono: arrivano con la base.</p>
       <div class="bot-scaffale riquadro"></div>
       ${htmlProbabilita(p.contatori.busteSenzaCromatico)}
     </div>`);
@@ -123,27 +133,28 @@ const bottega: Schermata = (sezione, dati: { dopo?: Dopo } | undefined) => {
     vai("buste", { buste: r.buste, dopo: qui });
   };
 
+  // Sotto ogni busta poche righe corte (Giulio, 12/12/2026: «riassumere i testi sotto i
+  // pacchetti»): cosa c'è dentro per rarità, per genere, quante ne trovi ancora e il prezzo. La
+  // descrizione della busta resta sulla busta chiusa, e qui la nota c'è solo se non la compri.
   const voci: Voce[] = SERIE.map((serie) => {
     const v = inVendita(p, serie);
     const mancano = PREZZI[serie] - p.conchiglie;
     const carte = mancantiBusta(serie, p.collezione);
-    // «Ancora da trovare» e non «te ne mancano»: accanto c'è «Ti mancano N Monetine», e le due
-    // frasi si confondevano. Con tutte trovate escono ancora le cromatiche, quindi non «solo doppioni».
-    const tue = !carte.mancano
-      ? `Le hai trovate tutte e ${carte.totale}. Da qui escono doppioni, che diventano Monetine, e a volte una cromatica.`
-      : `Ancora da trovare: <b>${carte.mancano}</b> su ${carte.totale}.`;
+    // «Da trovare» e non «te ne mancano»: accanto c'è «Ti mancano N Monetine», e le due frasi si
+    // confondevano.
+    const tue = !carte.mancano ? `Trovate tutte (${carte.totale}): ora doppioni e cromatiche.` : `Da trovare: <b>${carte.mancano}</b> su ${carte.totale}.`;
     return {
       testo: `<span class="bot-voce">
           ${htmlBusta(serie, "bot-busta")}
           <span class="bot-info">
             <b class="bot-nome">${esc(BUSTE[serie].nome)}</b>
             <span class="bot-dentro">${dentro(serie)}</span>
-            <span class="bot-cosa">${esc(dentroBusta(serie).testo)}</span>
+            <span class="bot-cosa">${generi(serie)}</span>
             <span class="bot-mancano">${tue}</span>
             <span class="bot-prezzo">${htmlConchiglie(PREZZI[serie])}</span>
           </span>
         </span>`,
-      nota: !v.si ? v.perche : mancano > 0 ? `Ti mancano ${conchiglie(mancano)}.` : esc(BUSTE[serie].descrizione),
+      nota: !v.si ? v.perche : mancano > 0 ? `Ti mancano ${conchiglie(mancano)}.` : undefined,
       spenta: !v.si,
       azione: () => void compra(serie),
     };

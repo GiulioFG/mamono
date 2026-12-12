@@ -1733,6 +1733,108 @@
   }
 }
 
+/*
+ * Il foglio della LENTE (`apriLente` in duello-fogli.ts): le prime carte del mazzo, ognuna una
+ * voce vestita da tessera come le forme di «Evolvi», col numero dell'ordine in un distintivo
+ * nell'angolo (tratteggiato e vuoto finché non lo tocchi). Sul telefono in fila, la carta a
+ * sinistra e quello che fa accanto; dai 700 px una colonna per carta (`--n`, dal foglio). Le voci
+ * sotto (conferma, lasciale come sono, il tavolo, indietro) prendono la riga intera.
+ */
+.du-foglio--lente .du-foglio {
+  width: min(calc(100% - 12px), 1000px);
+  max-height: min(92dvh, 860px);
+}
+.du-foglio--lente .menu-voci {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+}
+.du-foglio--lente .menu-voci > li:not(:has(.du-lente-carta)) {
+  grid-column: 1 / -1;
+}
+.du-foglio--lente .voce-menu:has(.du-lente-carta) {
+  height: 100%;
+  align-items: stretch;
+  padding: 10px 8px 8px;
+  border: 2px dashed var(--mm-filo);
+  border-radius: 0;
+  background: var(--mm-alto);
+}
+.du-foglio--lente .voce-menu:has(.du-lente-carta)::before {
+  display: none;
+}
+.du-foglio--lente .voce-menu:has(.du-lente-carta):hover,
+.du-foglio--lente .voce-menu.scelta:has(.du-lente-carta) {
+  background: var(--mm-sopra);
+  border-color: var(--mm-rosa);
+  box-shadow: 0 0 0 2px var(--mm-rosa);
+}
+/* Numerata: il filo pieno, così si vede anche senza leggere il numero quali mancano. */
+.du-foglio--lente .voce-menu.du-lente--numerata {
+  border-style: solid;
+  border-color: var(--mm-rosa);
+}
+.du-lente-carta {
+  position: relative;
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  width: 100%;
+}
+.du-lente-carta .carta {
+  --w: 92px;
+  flex: none;
+}
+.du-lente-regole {
+  flex: 1;
+  min-width: 0;
+  width: auto;
+  font-size: 0.8rem;
+}
+.du-lente-numero {
+  position: absolute;
+  top: -6px;
+  left: -4px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 1.8em;
+  height: 1.8em;
+  border: 2px dashed var(--mm-filo-luce);
+  background: rgba(10, 6, 30, 0.75);
+  color: var(--mm-notte);
+  font-family: var(--mm-titoli);
+  font-size: 1.15rem;
+  line-height: 1;
+}
+.du-lente--numerata .du-lente-numero {
+  border: 2px solid var(--mm-nero);
+  background: var(--mm-rosa);
+  box-shadow: 2px 2px 0 var(--mm-ombra);
+}
+@media (min-width: 700px) {
+  .du-foglio--lente .menu-voci {
+    grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr));
+  }
+  .du-lente-carta {
+    flex-direction: column;
+    align-items: center;
+  }
+  .du-lente-carta .carta {
+    --w: clamp(110px, 13vw, 150px);
+  }
+  .du-lente-regole {
+    width: 100%;
+  }
+}
+
+/* «Torna alla scelta» (`guardaTavolo`): al posto della barra dei messaggi, che misura da sé
+   (posizione e misure le scrive duello-fogli.ts), così non copre né la mano né il campo. */
+.du-torna {
+  position: absolute;
+  z-index: 1;
+  font-size: 1.05rem;
+}
+
 .du-modale {
   position: absolute;
   inset: 0;

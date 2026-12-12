@@ -887,7 +887,7 @@ class SchermoDuello {
     const esito = this.resa ? "perso" : esitoPerTe(this.s);
     // Si registra SUBITO: se chi gioca chiude la scheda sul riquadro finale, il risultato conta.
     // Col registro, perché le tue evoluzioni contano per gli obiettivi sulle vie.
-    const e = this.traversata ? esitoTraversata(partita(), this.id, esito, this.s.registro) : { ...esitoDuello(partita(), this.id, esito, this.s.registro), cornice: null };
+    const e = this.traversata ? esitoTraversata(partita(), this.id, esito, this.s.registro, this.resa) : { ...esitoDuello(partita(), this.id, esito, this.s.registro, this.resa), cornice: null };
     aggiorna(() => e.partita);
     // La sfida del giorno: si valuta sullo stato FINALE (con la resa non c'è un vincitore, quindi
     // non riesce) e si paga subito, per la stessa ragione dell'esito qui sopra.
@@ -922,7 +922,7 @@ class SchermoDuello {
     box.className = `du-esito du-esito--${esito}`;
     box.innerHTML = `<div class="du-velo"></div><div class="du-esito-box riquadro" role="dialog" aria-label="${titolo}">
         <h2>${titolo}</h2><p>${esc(motivo)}</p>${sigillo}${cornice}${buste}
-        <p class="du-esito-conchiglie">+${htmlConchiglie(e.conchiglie)}</p>${sfida}
+        ${e.conchiglie ? `<p class="du-esito-conchiglie">+${htmlConchiglie(e.conchiglie)}</p>` : ""}${sfida}
         <button type="button" class="bottone primario du-continua">Continua</button></div>`;
     this.t.sopra.append(box);
     // La vittoria si festeggia: i coriandoli cadono dentro il velo, sotto il riquadro.

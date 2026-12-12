@@ -601,8 +601,11 @@ export function vieDelDuello(registro: ReadonlyArray<Pick<Voce, "v" | "lato"> & 
  * per gli obiettivi sulle vie: anche perdendo o arrendendoti, perché una creatura arrivata alla
  * fase 2 ci è arrivata comunque; la vittoria con tutte e tre le vie solo vincendo. Senza, i
  * contatori delle vie restano come sono (i test che non giocano un duello vero).
+ *
+ * Con `resa` (ti sei arreso dalla pausa) è una sconfitta come le altre, ma senza le Monetine di
+ * consolazione: arrendersi subito non deve essere un modo per guadagnarle (Giulio, 12/12/2026).
  */
-export function esitoDuello(p0: Partita, id: string, esito: "vinto" | "perso" | "pareggio", registro?: Parameters<typeof vieDelDuello>[0]): Esito {
+export function esitoDuello(p0: Partita, id: string, esito: "vinto" | "perso" | "pareggio", registro?: Parameters<typeof vieDelDuello>[0], resa = false): Esito {
   const a = avversario(id);
   const p = copia(p0);
   for (const c of a.mazzo) p.viste[c] = true;
@@ -616,7 +619,7 @@ export function esitoDuello(p0: Partita, id: string, esito: "vinto" | "perso" | 
   const importante = eImportante(a);
   if (esito !== "vinto") {
     p.sconfitte[id] = (p.sconfitte[id] ?? 0) + 1;
-    const n = conchiglieDuello(esito, false, importante);
+    const n = resa ? 0 : conchiglieDuello(esito, false, importante);
     guadagna(p, n);
     return { partita: p, buste: [], sigillo: null, primaVittoria: false, conchiglie: n };
   }

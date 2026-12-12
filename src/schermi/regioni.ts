@@ -4,7 +4,6 @@ import { avversario, palestra, sfidantiDellaRegione, sfidantiDi, type Avversario
 import { daRiscuotere } from "../avventura/obiettivi.ts";
 import { battuto, puoSfidare, scegliRegione, type Partita, type Permesso } from "../avventura/partita.ts";
 import { REGIONI, regioneAperta, type Regione } from "../avventura/regioni.ts";
-import { oggi, sfideDelGiorno, vinta } from "../avventura/sfide.ts";
 import {
   NOME_TRAVERSATA,
   SFIDANTI_TRAVERSATA,
@@ -392,8 +391,8 @@ const schermataRegione: Schermata = (sezione, dati: DatiRegione | undefined) => 
   const qui: Dopo = { schermo: "regione", dati: datiQui() };
 
   // ── In alto: il ritorno e le voci fisse, con quello che c'è da fare accanto ──
-  const sfide = sfideDelGiorno(p, oggi());
-  const sfideAperte = sfide.filter((s) => !vinta(p, s)).length;
+  // Le Sfide del giorno no: tre sfide nuove ogni giorno erano un «3» sempre acceso, che non diceva
+  // niente (Giulio, 12/12/2026: «levare la notifica affianco»). Restano le buste e i premi.
   const premi = daRiscuotere(p);
   const buste = p.busteDaAprire.length;
   const badge = (n: number) => (n ? `<span class="isole-badge">${n}</span>` : "");
@@ -405,7 +404,7 @@ const schermataRegione: Schermata = (sezione, dati: DatiRegione | undefined) => 
     ["album", "Album", ""],
     ["dorsi", "Dorsi", ""],
     ["bottega", "Bottega", badge(buste)],
-    ["sfide", "Sfide del giorno", badge(sfideAperte), "Sfide"],
+    ["sfide", "Sfide del giorno", "", "Sfide"],
     ["obiettivi", "Obiettivi", badge(premi)],
     ["opzioni", "Opzioni", ""],
   ];

@@ -5438,3 +5438,29 @@ Giocatore semplice, Quota 0, 1200 run (240 per gruppo, gruppi 0–4), livello 3 
 - **L'impronta della Quota 0** (`test/scalata-quote.test.ts`) è rifatta di proposito: la mappa è
   un'altra e le quattro run sono nuove dal primo passo. Le perdono ancora tutte e quattro (24
   duelli). L'hash passa da `e961cc13…` a `3ffbc6ab…`.
+
+## 21. Le correzioni della sera (12/12/2026)
+
+Nove richieste di Giulio dopo la prova online del giro «quasi finale». Nessuna tocca le regole.
+
+- **Anteprima al passaggio del mouse anche nella lista a lato del crea-mazzo**, e **le forme di una
+  base dentro l'anteprima** (album, mazzi, buste; non nel duello, dove si evolve dal foglio
+  «Evolvi»). Nel crea-mazzo il clic su una base apre subito il foglio delle sue forme, con
+  «Metti nel mazzo» / «Togli dal mazzo»; dalle buste il clic su una base fa lo stesso.
+- **Nel duello l'anteprima resta aperta** mentre giochi o gioca l'avversario: si chiudeva ogni
+  volta che il registro scorreva per una voce nuova, e quando un ridisegno sostituiva la carta.
+- **Testi più corti** sotto le buste della Bottega e per l'evento al secondo turno: la scritta
+  grande, la barra dei messaggi e il registro dicono l'evento in poche parole (`breveEvento`);
+  la regola intera resta nel riquadro che si apre dal segno dell'evento.
+- **La Lente ha un foglio suo**: le carte scoperte una accanto all'altra con quello che fanno, da
+  numerare col clic (1 = la prossima). Le scelte restano le permutazioni di `bersagliAiuto`.
+- **«Guarda il tavolo»** in ogni scelta di bersaglio (il Seme, la Lente, gli attacchi con un
+  bersaglio): il foglio si chiude e il tasto «Torna alla scelta», al posto della barra dei
+  messaggi, lo riapre com'era.
+- **Sfide del giorno**: niente numerino accanto alla voce, e il clic su una sfida chiede conferma.
+- **Chi si arrende non prende Monetine** (avventura e Seconda traversata); la sconfitta conta.
+
+**L'impronta del duello senza modifiche è cambiata, apposta** (`test/scalata-duello.test.ts`): il
+registro scrive l'annuncio dell'evento con la frase breve. Provato rimettendo la frase di prima:
+l'impronta torna quella vecchia, quindi è cambiato solo quel testo. L'hash passa da `3d17c441…` a
+`fed025c1…`.

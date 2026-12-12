@@ -4,11 +4,11 @@ import { conchiglie } from "../avventura/economia.ts";
 import { apriBustaPartita, aspettiPosseduti, aspettoMostrato, dai, scegliAspetto } from "../avventura/partita.ts";
 import { nomeAspetto, type Aspetto } from "../carte/aspetti.ts";
 import { BUSTE, type SerieBusta } from "../carte/buste.ts";
-import { carta, nomeTipo } from "../carte/carte.ts";
+import { carta, eBase, nomeTipo } from "../carte/carte.ts";
 import { TIPI, type Tipo } from "../motore/tipi.ts";
 import { esc, torna, vai, type Dopo, type Schermata } from "./app.ts";
 import { htmlBusta, htmlCarta, htmlDorso, htmlSigillo, htmlSigilloArgento } from "./carta-vista.ts";
-import { cartaGrande } from "./collezione-comune.ts";
+import { cartaGrande, formeDellaBase } from "./collezione-comune.ts";
 import { busteInsieme, ordineRiepilogo, segnaNuove, testoRiepilogo } from "./collezione-calcoli.ts";
 import { ascolta } from "./input.ts";
 import { avviso } from "./menu.ts";
@@ -322,11 +322,13 @@ const buste: Schermata = (sezione, dati: DatiBuste) => {
         const p = partita();
         // Con una cromatica appena trovata, da qui la si può già scegliere (come nell'album).
         const posseduti = aspetti[i] ? aspettiPosseduti(p, id) : [];
-        void cartaGrande(
-          id,
-          doppioni[i] ? `Ce l'avevi già: è diventata <b>${conchiglie(doppioni[i])}</b>.` : nuove[i] ? "Nuova per la collezione." : "Ce l'avevi già, ma una cromatica si tiene sempre.",
-          posseduti.length > 1 ? { posseduti, scelto: aspettoMostrato(p, id), scegli: (x) => aggiorna((q) => scegliAspetto(q, x)) } : undefined,
-        );
+        const nota = doppioni[i] ? `Ce l'avevi già: è diventata <b>${conchiglie(doppioni[i])}</b>.` : nuove[i] ? "Nuova per la collezione." : "Ce l'avevi già, ma una cromatica si tiene sempre.";
+        const scelta = posseduti.length > 1 ? { posseduti, scelto: aspettoMostrato(p, id), scegli: (x: Aspetto) => aggiorna((q) => scegliAspetto(q, x)) } : undefined;
+        // Una base apre le sue forme, come nell'album: appena trovata, si vuole vedere dove arriva
+        // (Giulio, 12/12/2026: «dai pacchetti non si possono vedere le forme evolute»). È tua:
+        // l'hai appena aperta.
+        if (eBase(id)) void formeDellaBase(id, { nota, tua: true, aspetti: scelta });
+        else void cartaGrande(id, nota, scelta);
       }),
     );
     palco.querySelector(".buste-avanti")!.addEventListener("click", prossimo);

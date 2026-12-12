@@ -167,6 +167,15 @@ const REGOLE = `
     <li><b>Aiuti.</b> Una cura sola per turno. La Rete dà ${MANA_RETE} mana, ma non per evolvere.</li>
   </ul>`;
 
+/**
+ * L'ordine in cui la Lente rimette le prime carte del mazzo (`Bersaglio.ordine`), se il bersaglio
+ * è uno della Lente; undefined per tutti gli altri. Sono le permutazioni di `bersagliAiuto`:
+ * `ordine[j] = k` vuol dire che al posto j va quella che adesso è la k-esima del mazzo.
+ */
+function ordineLente(b: SceltaBersaglio): number[] | undefined {
+  return b.azione.a === "aiuto" ? b.azione.bersaglio?.ordine : undefined;
+}
+
 export class FogliDuello {
   /** Quanti titoli di riquadro hanno già preso un id (`modale`): uno nuovo a ogni riquadro, mai due uguali nella pagina. */
   private static titoli = 0;
@@ -296,7 +305,7 @@ export class FogliDuello {
       spenta: c.spenta,
       azione: () => {
         if (c.azione) this.c.decidi(c.azione);
-        else if (c.bersagli) this.apriBersagli(`${esc(carta(id).nome)}: su cosa?`, c.bersagli, () => this.apriMenuMano(i));
+        else if (c.bersagli) this.apriBersagliAiuto(id, c.bersagli, () => this.apriMenuMano(i));
       },
     }));
     voci.push({ testo: "Chiudi", azione: () => this.chiudiFoglio() });
@@ -315,19 +324,30 @@ export class FogliDuello {
    * fuori) = la carta torna in mano, e `tornaIndietro` rimette il messaggio di prima.
    */
   scegliBersaglio(aiuto: string, bersagli: SceltaBersaglio[], tornaIndietro: () => void): void {
-    this.apriBersagli(`${esc(carta(aiuto).nome)}: su cosa?`, bersagli, () => {
+    this.apriBersagliAiuto(aiuto, bersagli, () => {
       this.chiudiFoglio();
       tornaIndietro();
     });
   }
 
-  /** Un elenco di scelte (bersagli di un aiuto o di un attacco). `titolo` va già protetto. */
+  /** I bersagli dell'aiuto `id`, dal menu della mano o dal trascinamento: la Lente ha il foglio suo. */
+  private apriBersagliAiuto(id: string, bersagli: SceltaBersaglio[], indietro: () => void): void {
+    if (bersagli.length > 0 && bersagli.every((b) => ordineLente(b))) this.apriLente(id, bersagli, indietro);
+    else this.apriBersagli(`${esc(carta(id).nome)}: su cosa?`, bersagli, indietro);
+  }
+
+  /**
+   * Un elenco di scelte (bersagli di un aiuto o di un attacco). `titolo` va già protetto.
+   * «Guarda il tavolo» chiude il foglio e lo lascia riaprire com'era (`guardaTavolo`): per il Seme,
+   * che cerca una base nel mazzo, si sceglie meglio sapendo cosa c'è in campo, e il foglio lo copriva.
+   */
   private apriBersagli(titolo: string, bersagli: SceltaBersaglio[], indietro: () => void): void {
     const voci: VoceMenu[] = bersagli.map((b) => ({
       testo: this.conMini(b.carta, esc(b.testo)),
       nota: b.nota ? esc(b.nota) : undefined,
       azione: () => this.c.decidi(b.azione),
     }));
+    voci.push({ testo: "Guarda il tavolo", azione: () => this.guardaTavolo(() => this.apriBersagli(titolo, bersagli, indietro)) });
     voci.push({ testo: "Indietro", azione: indietro });
     this.apriFoglio({
       titolo,
@@ -340,6 +360,113 @@ export class FogliDuello {
         if (b) this.anteprima(b.carta, b.mira?.lato);
       },
     });
+  }
+
+  /**
+   * La LENTE (richiesta di Giulio del 12/12): le prime carte del mazzo scoperte una accanto
+   * all'altra, ognuna con quello che fa, da numerare col clic nell'ordine in cui le vuoi pescare
+   * (1 = la prossima). Toccarne una già numerata le toglie il numero e le altre scalano. Prima era
+   * un elenco di tutti gli ordini possibili, per nome («Neris, poi Viren, poi Cinerio» e altre
+   * cinque righe): per scegliere bisognava ricordarsi cosa fa ogni carta.
+   *
+   * Le regole non cambiano: le scelte restano le permutazioni di `bersagliAiuto`, e qui si cerca
+   * quella coi numeri dati; «Lasciale come sono» è quella che non sposta niente. Indietro (anche B
+   * o un tocco fuori) non gioca la carta, come prima: le carte le avevi viste anche nell'elenco.
+   * Il foglio non si ridisegna a ogni tocco (ripartirebbe l'animazione d'entrata): cambiano solo i
+   * numeri e la voce che conferma, che `menu` legge da `spenta` a ogni tasto.
+   *
+   * `scelti`: gli indici delle carte (0 = la prima del mazzo) nell'ordine dei numeri. È proprio
+   * l'`ordine` della Lente, e serve a riaprire il foglio com'era dopo «Guarda il tavolo».
+   */
+  private apriLente(id: string, bersagli: SceltaBersaglio[], indietro: () => void, scelti: number[] = []): void {
+    const n = ordineLente(bersagli[0])!.length;
+    const ids = this.c.stato().giocatori[0].mazzo.slice(0, n);
+    const decidi = (ordine: number[]) => {
+      const b = bersagli.find((x) => ordineLente(x)!.join() === ordine.join());
+      if (b) this.c.decidi(b.azione);
+    };
+    const mancano = () => n - scelti.length;
+    const notaConferma = () =>
+      mancano() === 0
+        ? scelti.map((k) => carta(ids[k]).nome).join(", poi ")
+        : mancano() === 1
+          ? "manca un numero"
+          : `mancano ${mancano()} numeri`;
+    const conferma: VoceMenu = { testo: "Rimettile in quest'ordine", nota: esc(notaConferma()), spenta: mancano() > 0, azione: () => decidi(scelti) };
+    const voci: VoceMenu[] = ids.map((cid, k) => ({
+      testo: `<span class="du-lente-carta"><span class="du-lente-numero"></span>${this.carta(cid)}${this.regole(cid, 0, undefined, { classe: "du-lente-regole" })}</span>`,
+      azione: () => {
+        const j = scelti.indexOf(k);
+        if (j >= 0) scelti.splice(j, 1);
+        else scelti.push(k);
+        aggiorna();
+      },
+    }));
+    voci.push(
+      conferma,
+      { testo: "Lasciale come sono", nota: "la prima resta la prossima", azione: () => decidi(ids.map((_, k) => k)) },
+      { testo: "Guarda il tavolo", azione: () => this.guardaTavolo(() => this.apriLente(id, bersagli, indietro, scelti)) },
+      { testo: "Indietro", azione: indietro },
+    );
+    this.apriFoglio({
+      titolo: `${esc(carta(id).nome)}: in che ordine?`,
+      nota: "Tocca le carte nell'ordine in cui vuoi pescarle: la 1 è la prossima. Toccala di nuovo per toglierle il numero.",
+      voci,
+      indietro,
+      classe: "du-foglio--lente",
+    });
+    const foglio = this.c.t.sopra.querySelector<HTMLElement>(".du-foglio--lente")!;
+    foglio.style.setProperty("--n", String(n));
+    const bottoni = [...foglio.querySelectorAll<HTMLButtonElement>(".voce-menu")];
+    const aggiorna = () => {
+      ids.forEach((_, k) => {
+        const j = scelti.indexOf(k);
+        bottoni[k].classList.toggle("du-lente--numerata", j >= 0);
+        bottoni[k].querySelector(".du-lente-numero")!.textContent = j >= 0 ? String(j + 1) : "";
+      });
+      conferma.spenta = mancano() > 0;
+      const b = bottoni[n];
+      b.disabled = conferma.spenta;
+      b.querySelector(".voce-nota")!.textContent = notaConferma();
+      if (!conferma.spenta) b.scrollIntoView({ block: "nearest" });
+    };
+    aggiorna();
+  }
+
+  /**
+   * «Guarda il tavolo» in un foglio di scelta: il foglio si chiude, e in basso resta un tasto che
+   * lo riapre com'era (`torna`; anche A o B). Il tasto fa da foglio aperto: un'altra mossa, un
+   * altro foglio o la riproduzione lo tolgono come toglierebbero il foglio, così non resta mai a
+   * riaprire scelte di uno stato che non c'è più. Finché c'è, i tasti vanno a lui: il tavolo si
+   * guarda (col mouse anche le anteprime), non si gioca.
+   *
+   * Il tasto copre la barra dei messaggi, misurata qui e a ogni cambio di misura della finestra:
+   * in fondo allo schermo, sul telefono, copriva «Registro» e «Fine turno», e lì in mezzo c'è
+   * l'unico posto che in quel momento non serve (il messaggio direbbe di nuovo «tocca a te»).
+   */
+  private guardaTavolo(torna: () => void): void {
+    this.chiudiFoglio();
+    const tasto = document.createElement("button");
+    tasto.type = "button";
+    tasto.className = "bottone primario du-torna";
+    tasto.textContent = "Torna alla scelta";
+    const metti = () => {
+      const r = this.c.t.messaggio.getBoundingClientRect();
+      Object.assign(tasto.style, { left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px` });
+    };
+    metti();
+    this.c.t.sopra.append(tasto);
+    tasto.addEventListener("click", () => torna());
+    window.addEventListener("resize", metti);
+    const smetti = ascolta((t, ripetuto) => {
+      if (!ripetuto && (t === "a" || t === "b" || t === "start")) torna();
+    });
+    this.chiudiFoglioAperto = () => {
+      smetti();
+      window.removeEventListener("resize", metti);
+      tasto.remove();
+    };
+    tasto.focus({ preventScroll: true });
   }
 
   apriMenuCreatura(posto: Posto): void {
@@ -749,7 +876,7 @@ export class FogliDuello {
       this.modaleConMenu("Pausa", "", (chiudi) => [
         { testo: "Riprendi", azione: chiudi },
         regole,
-        { testo: "Arrenditi", nota: "conta come una sconfitta", azione: () => this.confermaResa(chiudi) },
+        { testo: "Arrenditi", nota: "conta come una sconfitta, senza Monetine", azione: () => this.confermaResa(chiudi) },
         ...this.vociSviluppo(chiudi),
       ]);
       return;
@@ -808,7 +935,7 @@ export class FogliDuello {
   }
 
   private confermaResa(chiudiPausa: () => void): void {
-    this.modaleConMenu("Arrendersi?", "Il duello finisce qui e conta come una sconfitta.", (chiudi) => [
+    this.modaleConMenu("Arrendersi?", "Il duello finisce qui e conta come una sconfitta. Chi si arrende non prende Monetine.", (chiudi) => [
       {
         testo: "Sì, mi arrendo",
         azione: () => {

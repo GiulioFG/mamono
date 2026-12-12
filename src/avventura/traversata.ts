@@ -317,9 +317,10 @@ export interface EsitoTraversata extends Esito {
  * rovinato li ha persi) arrivano alla vittoria dopo, come il sigillo nella prima traversata.
  *
  * Con `registro` (lato 0 = tu) le tue evoluzioni contano per gli obiettivi sulle vie e sul Risveglio,
- * come nella prima traversata: il duello è dell'avventura. Lo stato della prima non cambia.
+ * come nella prima traversata: il duello è dell'avventura. Lo stato della prima non cambia. Con
+ * `resa`, come in `esitoDuello`: la sconfitta conta, le Monetine no.
  */
-export function esitoTraversata(p0: Partita, id: string, esito: "vinto" | "perso" | "pareggio", registro?: Parameters<typeof vieDelDuello>[0]): EsitoTraversata {
+export function esitoTraversata(p0: Partita, id: string, esito: "vinto" | "perso" | "pareggio", registro?: Parameters<typeof vieDelDuello>[0], resa = false): EsitoTraversata {
   const a = sfidanteTraversata(id);
   const p = structuredClone(p0);
   for (const c of a.mazzo) p.viste[c] = true;
@@ -338,7 +339,7 @@ export function esitoTraversata(p0: Partita, id: string, esito: "vinto" | "perso
   };
   if (esito !== "vinto") {
     t.sconfitte[id] = (t.sconfitte[id] ?? 0) + 1;
-    const n = conchiglieTraversata(esito, false, conImportante);
+    const n = resa ? 0 : conchiglieTraversata(esito, false, conImportante);
     guadagna(n);
     return { partita: p, buste: [], sigillo: null, cornice: null, primaVittoria: false, conchiglie: n };
   }

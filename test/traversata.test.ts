@@ -162,6 +162,9 @@ describe("la Seconda traversata: l'esito e i premi", () => {
     expect([persa.buste, persa.conchiglie, persa.partita.traversata.sconfitte]).toEqual([[], GUADAGNI_TRAVERSATA.sconfitta, { brunilde: 1 }]);
     const pari = esitoTraversata(p, "brunilde", "pareggio");
     expect([pari.buste, pari.conchiglie]).toEqual([[], GUADAGNI_TRAVERSATA.pareggio]);
+    // Chi si arrende perde come gli altri, ma senza le Monetine della sconfitta (12/12/2026).
+    const resa = esitoTraversata(p, "brunilde", "perso", undefined, true);
+    expect([resa.buste, resa.conchiglie, resa.partita.conchiglie, resa.partita.traversata.sconfitte]).toEqual([[], 0, p.conchiglie, { brunilde: 1 }]);
     // La prima traversata resta com'era: sigilli d'oro, vittorie, sconfitte e storia.
     for (const e of [membro, maestro, rivincita, persa, pari]) {
       expect(e.partita.sigilli).toEqual(prima.sigilli);

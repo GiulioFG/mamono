@@ -7,12 +7,14 @@ import { mossaIA, preparaIA } from "../src/duello/ia.ts";
 import {
   EVENTI,
   basiInMano,
+  breveEvento,
   calcolaColpo,
   chiTocca,
   costoRitirata,
   esegui,
   nuovoDuello,
   prepara,
+  testoEvento,
   type Azione,
   altro as altroLato,
   type Evento,
@@ -127,6 +129,10 @@ describe("le due scritte dell'evento", () => {
         expect(sotto, e).not.toMatch(/:[^:]*:[^:]*:/);
       }
       expect(scrittaEvento(arrivo).sotto).toContain("fino alla fine del duello");
+      // In poche parole (12/12/2026): la regola intera sta nel riquadro dell'evento, non qui.
+      expect(breveEvento(e).length, e).toBeLessThan(testoEvento(e).length);
+      expect(scrittaEvento(annuncio).sotto).toBe(`${breveEvento(e)[0].toUpperCase()}${breveEvento(e).slice(1)}.`);
+      expect(annuncio.testo).toBe(`Alla fine del prossimo giro: ${nomi[e]} (${breveEvento(e)}).`);
     }
     // Le Stelle danno solo il mana (dall'08/12): nessuna scritta parla di carte.
     const stelle = vociEvento(finoAlTurno(preparato(3, "stelle-cadenti"), 5));

@@ -5,7 +5,7 @@ import { spriteDi } from "../avventura/personaggi.ts";
 import { candidati, fissaGiorno, oggi, sfideDelGiorno, testoRegola, vinta, type Sfida } from "../avventura/sfide.ts";
 import { htmlRitrattoPersonaggio } from "../grafica/ritratto-personaggio.ts";
 import { esc, html, torna, vai, type Dopo, type Schermata } from "./app.ts";
-import { testata } from "./collezione-comune.ts";
+import { conferma, testata } from "./collezione-comune.ts";
 import { avviso, menu, type Voce } from "./menu.ts";
 import { htmlConchiglie, htmlPremio } from "./premi-vista.ts";
 import { aggiorna, haPartita, partita } from "./stato.ts";
@@ -17,6 +17,10 @@ import { aggiorna, haPartita, partita } from "./stato.ts";
  *
  * Aprire la bacheca FISSA le sfide del giorno nella partita (`fissaGiorno`): è il momento in cui
  * chi gioca le vede, e da lì non devono più cambiare fino a mezzanotte.
+ *
+ * Toccare una sfida non fa partire il duello: prima una domanda con chi, la regola e il premio
+ * («Accetta la sfida» o «Non ora»). Un tocco per guardarla da vicino portava dritto al tavolo
+ * (Giulio, 12/12/2026).
  */
 
 /** «4 ore e 12 minuti» fino a mezzanotte (dell'orologio di chi gioca). */
@@ -66,6 +70,16 @@ const sfide: Schermata = (sezione, dati: { dopo?: Dopo } | undefined) => {
       avviso("Ti serve un mazzo valido: sistemalo in «Mazzi».");
       return;
     }
+    const a = avversario(s.avversario);
+    const domanda = `<span class="sfi-domanda">
+        <span class="sfi-ritratto">${htmlRitrattoPersonaggio(spriteDi(a.id), "sfi-ritratto-img")}</span>
+        <span class="sfi-info">
+          <span class="sfi-chi"><b>${esc(a.nome)}</b> <small>${esc(a.titolo)}</small></span>
+          <span class="sfi-regola">${esc(testoRegola(s.regola))}</span>
+          <span class="sfi-premio">Se rispetti la regola: ${htmlPremio(s.premio)}</span>
+        </span>
+      </span>`;
+    if (!(await conferma(domanda, { si: "Accetta la sfida", no: "Non ora" }))) return;
     vai("duello", { avversario: s.avversario, sfida: s, dopo: { schermo: "sfide", dati: { dopo } } });
   };
 

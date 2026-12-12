@@ -229,6 +229,13 @@
   gap: 12px;
   position: relative;
 }
+/* La domanda prima di accettare una sfida (`bacheca.ts`): la stessa voce, dentro la finestra. */
+.sfi-domanda {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+}
 .sfi-ritratto {
   /* 70 = 64 (due pixel per cella del volto 32×32, dal 12/12/2026) + il filo. Vale anche sul
      telefono: a 46 (com'era sotto i 480) le celle del volto venivano una larga e una stretta. */

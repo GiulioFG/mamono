@@ -132,29 +132,35 @@ export const EVENTI: readonly Evento[] = ["luna-piena", "burrasca", "arsura", "s
 
 /**
  * Come si chiama ogni evento, con l'articolo (le frasi lo vogliono: «Arriva l'Arsura», «Arrivano le
- * Stelle cadenti») e cosa fa in una riga, coi numeri di `numeri.ts`. Le leggono il registro e le
- * spiegazioni a video.
+ * Stelle cadenti») e cosa fa in una riga, coi numeri di `numeri.ts`. `testo` è la regola intera,
+ * per il riquadro che spiega l'evento; `breve` la stessa in poche parole, per la scritta grande, la
+ * barra dei messaggi e il registro (Giulio, 12/12/2026: al secondo turno la frase intera era
+ * ripetuta tre volte, e troppo lunga per leggerla mentre passa).
  */
-const EVENTO: Record<Evento, { nome: string; arriva: string; testo: string }> = {
+const EVENTO: Record<Evento, { nome: string; arriva: string; testo: string; breve: string }> = {
   "luna-piena": {
     nome: "Luna piena",
     arriva: "Arriva la Luna piena",
     testo: `${MANA_LUNA_PIENA === 1 ? "un mana" : `${MANA_LUNA_PIENA} mana`} in più a ogni turno, per tutti e due, fino a ${MANA_MASSIMO_EVENTI}`,
+    breve: `${MANA_LUNA_PIENA === 1 ? "un mana" : `${MANA_LUNA_PIENA} mana`} in più a ogni turno, per tutti e due`,
   },
   burrasca: {
     nome: "Burrasca",
     arriva: "Arriva la Burrasca",
     testo: `la ritirata è gratis, e alla fine di ogni turno l'attiva di chi ha giocato prende ${DANNO_BURRASCA} danni`,
+    breve: `ritirata gratis, e ${DANNO_BURRASCA} danni all'attiva a fine turno`,
   },
   arsura: {
     nome: "Arsura",
     arriva: "Arriva l'Arsura",
     testo: "niente cure: Rigenera e Fotosintesi non tolgono danni, Borraccia e Acqua di fonte non si giocano",
+    breve: "niente cure, per nessuno",
   },
   "stelle-cadenti": {
     nome: "Stelle cadenti",
     arriva: "Arrivano le Stelle cadenti",
     testo: `chi subisce un KO ha ${MANA_STELLE === 1 ? "un mana" : `${MANA_STELLE} mana`} in più nel suo prossimo turno, fino a ${MANA_MASSIMO_EVENTI}`,
+    breve: `dopo un KO, ${MANA_STELLE === 1 ? "un mana" : `${MANA_STELLE} mana`} in più a chi l'ha subito`,
   },
 };
 export function nomeEvento(e: Evento): string {
@@ -163,6 +169,10 @@ export function nomeEvento(e: Evento): string {
 /** Cosa fa un evento, in una riga che comincia minuscola (sta dopo il nome o dopo i due punti). */
 export function testoEvento(e: Evento): string {
   return EVENTO[e].testo;
+}
+/** Cosa fa un evento in poche parole, minuscola come `testoEvento`: per le scritte che passano. */
+export function breveEvento(e: Evento): string {
+  return EVENTO[e].breve;
 }
 
 export function altro(l: Lato): Lato {
@@ -1186,7 +1196,7 @@ function fineTurno(s: StatoDuello): void {
     const e = s.eventoCoperto;
     s.evento = e;
     delete s.eventoCoperto;
-    registra(s, { v: "evento", lato: null, evento: e, momento: "annuncio", testo: `Alla fine del prossimo giro: ${nomeEvento(e)} (${testoEvento(e)}).` });
+    registra(s, { v: "evento", lato: null, evento: e, momento: "annuncio", testo: `Alla fine del prossimo giro: ${nomeEvento(e)} (${breveEvento(e)}).` });
   } else if (s.turno === TURNO_ARRIVO_EVENTO && s.evento) {
     registra(s, { v: "evento", lato: null, evento: s.evento, momento: "arrivo", testo: `${EVENTO[s.evento].arriva}!` });
   }

@@ -245,6 +245,11 @@ export interface OpzioniForme {
   aspetti?: SceltaAspetto;
   /** Un riquadro in più (HTML) fra la nota e le forme: la Maestria della base, nell'album. */
   extra?: string;
+  /**
+   * Il pulsante principale, in testa accanto a «Chiudi», come in `cartaGrande`: nell'editor dei
+   * mazzi «Metti nel mazzo». A lo preme finché il cursore non è su una tessera.
+   */
+  azione?: AzioneCarta;
 }
 
 /**
@@ -344,6 +349,7 @@ export function formeDellaBase(id: string, o: OpzioniForme): Promise<void> {
         <div class="col-finestra col-forme riquadro">
           <header class="col-forme-testa">
             <h2>Le forme di ${esc(base.nome)}</h2>
+            ${o.azione ? `<button type="button" class="bottone piccolo primario col-forme-azione">${esc(o.azione.testo)}</button>` : ""}
             <button type="button" class="bottone piccolo col-forme-chiudi">Chiudi</button>
           </header>
           <p class="col-forme-nota">${o.nota ? `${o.nota} · ` : ""}${arrivano}</p>
@@ -390,10 +396,17 @@ export function formeDellaBase(id: string, o: OpzioniForme): Promise<void> {
       if (primaDelFuoco?.isConnected) primaDelFuoco.focus({ preventScroll: true });
       risolvi();
     };
+    // Si chiude PRIMA di farla, come in `cartaGrande`: l'avviso di quello che succede (il mazzo
+    // pieno) compare sull'editor, non sotto il foglio.
+    const fai = () => {
+      fine();
+      o.azione?.fai();
+    };
     const smetti = ascoltaIndietro(fine, (t, ripetuto) => {
       if (t === "a") {
         const el = elementi()[cursore];
         if (!ripetuto && el) usa(el);
+        else if (!ripetuto && o.azione) fai();
         return;
       }
       if (t !== "su" && t !== "giu" && t !== "sinistra" && t !== "destra") return;
@@ -410,7 +423,8 @@ export function formeDellaBase(id: string, o: OpzioniForme): Promise<void> {
         cursore = elementi().indexOf(el);
         mostraCursore();
         usa(el);
-      } else if (t === velo || t.closest(".col-forme-chiudi")) {
+      } else if (t.closest(".col-forme-azione")) fai();
+      else if (t === velo || t.closest(".col-forme-chiudi")) {
         suona("annulla");
         fine();
       }

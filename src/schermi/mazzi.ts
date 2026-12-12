@@ -20,7 +20,7 @@ import {
   togliUna,
   type GenereFiltro,
 } from "./collezione-calcoli.ts";
-import { ascoltaIndietro, cartaGrande, conferma, messaggio, spostaInGriglia, testata } from "./collezione-comune.ts";
+import { ascoltaIndietro, cartaGrande, conferma, formeDellaBase, messaggio, spostaInGriglia, testata } from "./collezione-comune.ts";
 import { avviso } from "./menu.ts";
 import { aggiorna, haPartita, partita } from "./stato.ts";
 
@@ -287,7 +287,7 @@ const editor: Schermata = (sezione, dati: DatiEditor) => {
                   // Una base dice il suo ruolo: è lui che fa il costo accanto (vedi le regole sopra).
                   const sotto = c.genere === "creatura" ? (c.leggendaria ? "leggendaria" : `base · ${c.ruolo ? RUOLO_IN_BREVE[c.ruolo] : ""}`) : "";
                   return `<li class="editor-riga" data-id="${id}" style="--tipo:${colore}">
-                    <button type="button" class="editor-riga-vedi" aria-label="Guarda ${esc(c.nome)}"><span class="editor-mini">${htmlArte(id)}</span><span class="editor-riga-nome">${esc(c.nome)}${sotto ? `<small>${sotto}</small>` : ""}</span></button>
+                    <button type="button" class="editor-riga-vedi" data-anteprima="${id}" aria-label="Guarda ${esc(c.nome)}"><span class="editor-mini">${htmlArte(id)}</span><span class="editor-riga-nome">${esc(c.nome)}${sotto ? `<small>${sotto}</small>` : ""}</span></button>
                     ${htmlMana(c.costo, "editor-costo")}
                     <button type="button" class="editor-meno" aria-label="Togli ${esc(c.nome)}">−</button>
                   </li>`;
@@ -324,14 +324,16 @@ const editor: Schermata = (sezione, dati: DatiEditor) => {
     suona("annulla");
     aggiorna1();
   };
-  // Una base ha anche «Le sue forme»: nell'editor è l'unico posto dove vederle senza uscire. Il
-  // pulsante principale mette la carta nel mazzo, o la toglie se c'è già (una copia per carta).
+  // Una base apre subito le sue forme, come nell'album: la base in cima con PV e attacco, sotto
+  // dove arriva (Giulio, 12/12/2026: passare dalla carta grande a «Le sue forme» era un tocco di
+  // troppo). Aiuti e leggendarie restano la carta in grande. Il pulsante principale mette la carta
+  // nel mazzo, o la toglie se c'è già (una copia per carta).
   const guarda = (id: string) => {
     const dentro = carte.includes(id);
-    void cartaGrande(id, dentro ? "È nel mazzo." : "Non è nel mazzo.", undefined, {
-      forme: { tua: (collezione[id] ?? 0) > 0 },
-      azione: dentro ? { testo: "Togli dal mazzo", fai: () => togli(id) } : { testo: "Metti nel mazzo", fai: () => aggiungi(id) },
-    });
+    const nota = dentro ? "È nel mazzo." : "Non è nel mazzo.";
+    const azione = dentro ? { testo: "Togli dal mazzo", fai: () => togli(id) } : { testo: "Metti nel mazzo", fai: () => aggiungi(id) };
+    if (eBase(id)) void formeDellaBase(id, { nota, tua: (collezione[id] ?? 0) > 0, azione });
+    else void cartaGrande(id, nota, undefined, { azione });
   };
 
   griglia.addEventListener("click", (e) => {

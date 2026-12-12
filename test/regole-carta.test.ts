@@ -18,9 +18,9 @@ vi.mock("../src/schermi/stato.ts", async (originale) => ({
 
 import { ID_AIUTI, carta, cartaCreatura, nomeAbilita, testoAbilita } from "../src/carte/carte.ts";
 import type { CartaAiuto } from "../src/carte/modello.ts";
-import { ID_RISVEGLIATE, forma } from "../src/carte/forme.ts";
+import { ID_RISVEGLIATE, VIE_IN_ORDINE, evoluzioniDi, forma } from "../src/carte/forme.ts";
 import { potenziabile, testoPotenziamento } from "../src/scalata/modifiche.ts";
-import { LEGGIBILE_DA_SOLA, htmlAnteprima, posizioneAnteprima } from "../src/schermi/anteprima.ts";
+import { LEGGIBILE_DA_SOLA, htmlAnteprima, htmlForme, posizioneAnteprima } from "../src/schermi/anteprima.ts";
 import { cartaDisegnata, coloreCarta, htmlCarta, htmlRegole } from "../src/schermi/carta-vista.ts";
 
 beforeEach(() => finte.clear());
@@ -133,7 +133,7 @@ describe("dove va l'anteprima (posizioneAnteprima)", () => {
 });
 
 /** Un elemento finto con solo quello che `htmlAnteprima` legge. */
-function finto(o: { carta?: string; classi: string[]; larga?: number; lato?: "0" | "1"; potenziata?: boolean }) {
+function finto(o: { carta?: string; classi: string[]; larga?: number; lato?: "0" | "1"; potenziata?: boolean; inDuello?: boolean }) {
   const tolte: string[] = [];
   const copia = {
     classList: { remove: (...c: string[]) => tolte.push(...c) },
@@ -143,7 +143,7 @@ function finto(o: { carta?: string; classi: string[]; larga?: number; lato?: "0"
   const el = {
     dataset: { carta: o.carta, potenziata: o.potenziata ? "1" : undefined },
     classList: { contains: (c: string) => o.classi.includes(c) },
-    closest: (sel: string) => (sel === "[data-lato]" && o.lato ? { dataset: { lato: o.lato } } : null),
+    closest: (sel: string) => (sel === "[data-lato]" && o.lato ? { dataset: { lato: o.lato } } : sel === ".duello" && o.inDuello ? {} : null),
     getBoundingClientRect: () => ({ width: o.larga ?? 80 }),
     cloneNode: () => copia,
   };
@@ -153,10 +153,40 @@ function finto(o: { carta?: string; classi: string[]; larga?: number; lato?: "0"
 describe("l'anteprima sotto il mouse (htmlAnteprima)", () => {
   it("una provvisoria piccola si rifà intera, senza regole: le ha scritte sopra", () => {
     const html = htmlAnteprima(finto({ carta: "favillo", classi: ["carta", "carta--provvisoria", "carta--piccola"] }).el)!;
-    expect(html).toContain('class="anteprima-carta"');
-    expect(html).toContain("carta--provvisoria");
-    expect(html).not.toContain("carta--piccola");
+    expect(html).toMatch(/^<div class="anteprima-carta[ "]/);
+    // La carta grande, senza la striscia delle forme accanto (quelle sì sono piccole).
+    const grande = html.split('<div class="anteprima-lato">')[0];
+    expect(grande).toContain("carta--provvisoria");
+    expect(grande).not.toContain("carta--piccola");
     expect(html).not.toContain("anteprima-regole");
+  });
+
+  it("fuori dal duello una base ha accanto le sue forme, piccole: prima le fasi 1, poi le 2, e dentro Aggro, Control, Utility", () => {
+    const html = htmlAnteprima(finto({ carta: "favillo", classi: ["carta", "carta--provvisoria", "carta--piccola"] }).el)!;
+    expect(html).toContain("anteprima-carta--regole");
+    expect(html).toContain("Le sue forme");
+    const griglia = html.slice(html.indexOf("anteprima-forme-griglia"));
+    const trovate = [...griglia.matchAll(/data-carta="([^"]+)"/g)].map((m) => m[1]);
+    expect([...trovate].sort()).toEqual([...evoluzioniDi("favillo")].sort());
+    const chiave = (id: string) => forma(id).fase * 10 + VIE_IN_ORDINE.indexOf(forma(id).via!);
+    expect(trovate.map(chiave)).toEqual(trovate.map(chiave).sort((a, b) => a - b));
+    expect(griglia.match(/carta--piccola/g)?.length).toBe(trovate.length);
+  });
+
+  it("nel duello niente forme (si evolve dal foglio «Evolvi»), e una carta che non è una base non ne ha", () => {
+    const html = htmlAnteprima(finto({ carta: "favillo", classi: ["carta", "carta--provvisoria", "carta--piccola"], inDuello: true }).el)!;
+    expect(html).toMatch(/^<div class="anteprima-carta"/);
+    expect(html).not.toContain("anteprima-forme");
+    expect(htmlForme(AIUTO, undefined)).toBe("");
+    expect(htmlForme(evoluzioniDi("favillo")[0], undefined)).toBe("");
+  });
+
+  it("una base col Risveglio ha la sua risvegliata sola, col titolo che lo dice", () => {
+    const bestia = ID_RISVEGLIATE.map((r) => forma(r).linea).find((b) => evoluzioniDi(b).length === 1)!;
+    const html = htmlForme(bestia, undefined);
+    expect(html).toContain("Il suo Risveglio");
+    expect(html).toContain("anteprima-forme--una");
+    expect(html).toContain(`data-carta="${evoluzioniDi(bestia)[0]}"`);
   });
 
   it("una provvisoria già grande si legge da sé: niente anteprima", () => {
