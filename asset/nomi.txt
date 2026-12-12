@@ -35,16 +35,16 @@ quercione = Felvar
 # ── Pietra ──
 grevo = Kragor
 basaltino = Doran
-ciottolo = Ciottolo
+ciottolo = Rokan
 grevone = Grevone
 basaltone = Doran
-macigno = Macigno
+macigno = Rokan
 
 # ── Tuono ──
 scattino = Rael
 volticchio = Volkar
-nembino = Nembino
-tempestra = Tempestra
+nembino = Varkyn
+tempestra = Auren
 saettone = Rael
 anellampo = Volkar
 nembone = Nembone
@@ -126,11 +126,11 @@ basaltino-control-2 =
 basaltino-utility-2 =
 
 # ── ciottolo (Pietra) e le sue forme ──
-ciottolo-aggro-2 =
-ciottolo-control-1 =
-ciottolo-control-2 =
-ciottolo-utility-1 =
-ciottolo-utility-2 =
+ciottolo-aggro-2 = Rokan
+ciottolo-control-1 = Rokan
+ciottolo-control-2 = Rokan
+ciottolo-utility-1 = Rokan
+ciottolo-utility-2 = Rokan
 
 # ── scattino (Tuono) e le sue forme ──
 scattino-aggro-2 = Rael
@@ -147,6 +147,7 @@ volticchio-control-2 =
 volticchio-utility-2 =
 
 # ── nembino (Tuono) e le sue forme ──
+nembino-risveglio = Varkyn
 nembino-aggro-1 =
 nembino-aggro-2 =
 nembino-control-2 =
