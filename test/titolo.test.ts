@@ -37,20 +37,20 @@ afterEach(() => {
 });
 
 function spie(): AzioniTitolo {
-  return { riprendi: vi.fn(), nuovo: vi.fn(), archivio: vi.fn(), impostazioni: vi.fn() };
+  return { riprendi: vi.fn(), nuovo: vi.fn(), impostazioni: vi.fn() };
 }
 
 describe("le voci della schermata iniziale", () => {
-  it("sono quelle scelte da Giulio l'11/12, nel suo ordine, con le righe sotto", () => {
+  it("sono quelle scelte da Giulio l'11/12, nel suo ordine, con le righe sotto; dal 12/12 senza l'Archivio", () => {
     const voci = vociTitolo("2 sigilli · 37/41 carte", spie());
-    expect(voci.map((v) => v.testo)).toEqual(["Riprendi Run", "Nuova Run", "Archivio degli Assets", "Impostazioni"]);
-    expect(voci.map((v) => v.nota)).toEqual(["2 sigilli · 37/41 carte", undefined, "immagini e suoni tuoi al posto di quelli del gioco", undefined]);
+    expect(voci.map((v) => v.testo)).toEqual(["Riprendi Run", "Nuova Run", "Impostazioni"]);
+    expect(voci.map((v) => v.nota)).toEqual(["2 sigilli · 37/41 carte", undefined, undefined]);
     expect(voci.some((v) => v.spenta)).toBe(false);
   });
 
   it("«Cronache antiche» non c'è più: la Spedizione si apre solo dall'indirizzo", () => {
     expect(vociTitolo("x", spie()).some((v) => /cronache/i.test(v.testo))).toBe(false);
-    expect(Object.keys(DESTINAZIONI).sort()).toEqual(["archivio", "impostazioni", "riprendi"]);
+    expect(Object.keys(DESTINAZIONI).sort()).toEqual(["impostazioni", "riprendi"]);
     expect(leggi("../src/main.ts")).toContain(`if (modo === "spedizione")`);
   });
 
@@ -63,16 +63,16 @@ describe("le voci della schermata iniziale", () => {
   it("la voce in più (la Modalità Sviluppatore) va in fondo, dopo Impostazioni", () => {
     const inPiu = { testo: "Modalità Sviluppatore", azione: vi.fn() };
     const voci = vociTitolo("x", spie(), inPiu);
-    expect(voci).toHaveLength(5);
-    expect(voci[3].testo).toBe("Impostazioni");
-    expect(voci[4]).toBe(inPiu);
-    expect(vociTitolo("x", spie(), undefined)).toHaveLength(4);
+    expect(voci).toHaveLength(4);
+    expect(voci[2].testo).toBe("Impostazioni");
+    expect(voci[3]).toBe(inPiu);
+    expect(vociTitolo("x", spie(), undefined)).toHaveLength(3);
   });
 
   it("ogni voce fa la sua azione, e solo quella", () => {
     const a = spie();
     const voci = vociTitolo("x", a);
-    const attese: Array<keyof AzioniTitolo> = ["riprendi", "nuovo", "archivio", "impostazioni"];
+    const attese: Array<keyof AzioniTitolo> = ["riprendi", "nuovo", "impostazioni"];
     voci.forEach((v, i) => {
       v.azione();
       for (const k of attese) expect(a[k], `${v.testo} → ${k}`).toHaveBeenCalledTimes(attese.indexOf(k) <= i ? 1 : 0);
@@ -85,9 +85,13 @@ describe("le voci della schermata iniziale", () => {
     expect(notaRiprendi(p)).toBe(`0 sigilli · ${c.avute}/${c.totale} carte`);
   });
 
-  it("Archivio degli Assets apre l'Officina, Impostazioni le opzioni: tutte e due tornano al titolo", () => {
-    DESTINAZIONI.archivio();
-    expect(vai).toHaveBeenLastCalledWith("officina", { dopo: { schermo: "titolo" } });
+  it("l'Archivio degli Assets non è più nel menu del titolo: resta fra le scorciatoie della modalità sviluppatore", () => {
+    expect(vociTitolo("x", spie()).some((v) => /archivio|assets/i.test(v.testo))).toBe(false);
+    expect("archivio" in DESTINAZIONI).toBe(false);
+    expect(leggi("../src/schermi/sviluppo-calcoli.ts")).toContain(`{ testo: "Archivio degli Assets", schermo: "officina"`);
+  });
+
+  it("Impostazioni apre le opzioni e torna al titolo", () => {
     DESTINAZIONI.impostazioni();
     expect(vai).toHaveBeenLastCalledWith("opzioni", { dopo: { schermo: "titolo" } });
   });

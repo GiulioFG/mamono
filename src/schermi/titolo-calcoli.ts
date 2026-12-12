@@ -20,7 +20,6 @@ export function continua(): void {
 export interface AzioniTitolo {
   riprendi: () => void;
   nuovo: () => void;
-  archivio: () => void;
   impostazioni: () => void;
 }
 
@@ -30,7 +29,6 @@ export interface AzioniTitolo {
  */
 export const DESTINAZIONI: Omit<AzioniTitolo, "nuovo"> = {
   riprendi: continua,
-  archivio: () => vai("officina", { dopo: { schermo: "titolo" } }),
   impostazioni: () => vai("opzioni", { dopo: { schermo: "titolo" } }),
 };
 
@@ -43,7 +41,10 @@ export function notaRiprendi(p: Partita): string {
 /**
  * Le voci del menu, coi nomi e nell'ordine scelti da Giulio l'11/12/2026 (il file di design aveva
  * «Riprendi il viaggio», «Nuovo patto», «Bottega dell'alchimista» e «Cronache antiche», che è
- * sparita: la Spedizione si apre ancora con `?modo=spedizione`, vedi `main.ts`). `riprendi` è la
+ * sparita: la Spedizione si apre ancora con `?modo=spedizione`, vedi `main.ts`). Dal 12/12/2026 non
+ * c'è più nemmeno «Archivio degli Assets» (richiesta di Giulio per la versione quasi finale: è uno
+ * strumento di chi fa il gioco, non una voce per chi gioca); l'Archivio si apre ancora dal pannello
+ * della modalità sviluppatore (`SCORCIATOIE` in `sviluppo-calcoli.ts`). `riprendi` è la
  * riga sotto la prima voce, o null se non c'è una partita salvata: allora la voce è spenta e lo
  * dice. `inPiu` va in fondo: la voce della modalità sviluppatore, che c'è solo con `npm run dev`
  * (vedi `titolo.ts`).
@@ -52,7 +53,6 @@ export function vociTitolo(riprendi: string | null, a: AzioniTitolo, inPiu?: Voc
   const voci: Voce[] = [
     { testo: "Riprendi Run", nota: riprendi ?? "nessuna partita salvata", azione: a.riprendi, spenta: riprendi === null },
     { testo: "Nuova Run", azione: a.nuovo },
-    { testo: "Archivio degli Assets", nota: "immagini e suoni tuoi al posto di quelli del gioco", azione: a.archivio },
     { testo: "Impostazioni", azione: a.impostazioni },
   ];
   return inPiu ? [...voci, inPiu] : voci;
