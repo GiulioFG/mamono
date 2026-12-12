@@ -117,7 +117,7 @@ lo ricordo; se ci sono tutte e due e dicono nomi diversi, vale quella con l'id v
 La riga di una forma risvegliata (`tizzone-risveglio =`) può restare vuota: finché lo è, la
 risvegliata si chiama come la sua bestia. Se vuoi darle un nome suo, scrivilo lì.
 
-Nomi scritti: **22** su 41 carte, **43** su 54 forme evolute e **5** su 6 forme risvegliate.
+Nomi scritti: **22** su 41 carte, **45** su 54 forme evolute e **5** su 6 forme risvegliate.
 
 Queste righe vanno bene così, anche se non sono più carte dell'avventura: sono creature della
 Spedizione, che prende il nome da qui. Lasciale come sono: `tizzonante`, `muschione`, `grevone`, `nembone`, `scogliera`, `foscuro`, `selvarbo`, `marosone`.
@@ -177,11 +177,11 @@ ridisegnarci sopra.
 - Un'immagine gratuita non rende gratuito il **personaggio** che raffigura: niente creature,
   personaggi o loghi di altri giochi, anche se il disegno lo è.
 
-## A che punto sei: 78 su 252
+## A che punto sei: 82 su 252
 
 | Cartella | Sostituiti |
 |---|---|
-| Carte (`carte/`) | 78 / 182 |
+| Carte (`carte/`) | 82 / 182 |
 | Ritratti (`ritratti/`) | 0 / 23 |
 | Mappe delle regioni (`regioni/`) | 0 / 4 |
 | Interfaccia (`interfaccia/`) | 0 / 13 |
@@ -344,14 +344,14 @@ Ogni carta è un'immagine intera disegnata da te: illustrazione, nome, costo, PV
 | `carte/Morvek-cromatico.png` | **Mòrvek** · fosco — cromatica | · provvisoria |
 | `carte/Morvek-risveglio.webp` | **Mòrvek** · fosco risvegliata — Risveglio, da fosco | ✅ tua |
 | `carte/Morvek-risveglio-cromatico.png` | **Mòrvek** · fosco risvegliata — cromatica | · provvisoria |
-| `carte/nebbiolo.png` | **Nebbiolo** · nebbiolo — ombra, base | · provvisoria |
-| `carte/nebbiolo-cromatico.png` | **Nebbiolo** · nebbiolo — cromatica | · provvisoria |
-| `carte/nebbiolo-aggro-1.png` | nebbiolo-aggro-1 — Aggro 1, da nebbiolo | · provvisoria |
-| `carte/nebbiolo-aggro-1-cromatico.png` | nebbiolo-aggro-1 — cromatica | · provvisoria |
-| `carte/nebbiolo-control-1.png` | nebbiolo-control-1 — Control 1, da nebbiolo | · provvisoria |
-| `carte/nebbiolo-control-1-cromatico.png` | nebbiolo-control-1 — cromatica | · provvisoria |
-| `carte/Nebbiolo-utility-1.png` | **Caligine** · caligine — Utility 1, da nebbiolo | · provvisoria |
-| `carte/Nebbiolo-utility-1-cromatico.png` | **Caligine** · caligine — cromatica | · provvisoria |
+| `carte/Drazhul.webp` | **Drazhul** · nebbiolo — ombra, base | ✅ tua |
+| `carte/Drazhul-cromatico.png` | **Drazhul** · nebbiolo — cromatica | · provvisoria |
+| `carte/Drazhul-aggro-1.webp` | **Drazhul** · nebbiolo-aggro-1 — Aggro 1, da nebbiolo | ✅ tua |
+| `carte/Drazhul-aggro-1-cromatico.png` | **Drazhul** · nebbiolo-aggro-1 — cromatica | · provvisoria |
+| `carte/Drazhul-control-1.webp` | **Drazhul** · nebbiolo-control-1 — Control 1, da nebbiolo | ✅ tua |
+| `carte/Drazhul-control-1-cromatico.png` | **Drazhul** · nebbiolo-control-1 — cromatica | · provvisoria |
+| `carte/Drazhul-utility-1.webp` | **Drazhul** · caligine — Utility 1, da nebbiolo | ✅ tua |
+| `carte/Drazhul-utility-1-cromatico.png` | **Drazhul** · caligine — cromatica | · provvisoria |
 | `carte/Vaelor.webp` | **Vaelor** · penombra — ombra, base | ✅ tua |
 | `carte/Vaelor-cromatico.png` | **Vaelor** · penombra — cromatica | · provvisoria |
 | `carte/Vaelor-aggro-1.webp` | **Vaelor** · penombra-aggro-1 — Aggro 1, da penombra | ✅ tua |

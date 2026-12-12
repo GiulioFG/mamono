@@ -23,7 +23,7 @@ il nome, il danno e l'effetto. Le carte disegnate prima, col mana dell'attacco, 
 Quando un numero cambia perché lo si tara, qui la carta prende il giorno e l'ora del cambio, e
 se una sua immagine è stata salvata prima finisce nell'elenco «Da ridisegnare» qui sotto.
 
-Carte con un'immagine: **34** su 41. Forme evolute con un'immagine: **39** su 54. Forme risvegliate con un'immagine: **5** su 6.
+Carte con un'immagine: **35** su 41. Forme evolute con un'immagine: **42** su 54. Forme risvegliate con un'immagine: **5** su 6.
 
 ## Da ridisegnare: 0
 
@@ -950,7 +950,7 @@ Debolezza: Marea (×2) · Resistenza: nessuna
 <!-- valori fosco-risveglio cfb9fced mai -->
 <sub>valori di partenza</sub>
 
-### `nebbiolo` — senza immagine
+### `nebbiolo`
 
 Base · Ombra · comune · costo **2** · PV **70** · ritirata 1
 
@@ -963,7 +963,7 @@ Debolezza: Marea (×2) · Resistenza: nessuna
 <!-- valori nebbiolo a8c2087a 2026-12-08T13:29:57.416Z -->
 <sub>valori cambiati il 2026-12-08 alle 14:29</sub>
 
-#### `nebbiolo-aggro-1` — senza immagine
+#### `nebbiolo-aggro-1`
 
 Forma evoluta · Ombra · **Aggro, fase 1** · PV **110** · ritirata 1
 
@@ -976,7 +976,7 @@ Debolezza: Marea (×2) · Resistenza: nessuna
 <!-- valori nebbiolo-aggro-1 5c3f3ec1 2026-12-08T13:29:57.416Z -->
 <sub>valori cambiati il 2026-12-08 alle 14:29</sub>
 
-#### `nebbiolo-control-1` — senza immagine
+#### `nebbiolo-control-1`
 
 Forma evoluta · Ombra · **Control, fase 1** · PV **160** · ritirata 1
 
@@ -989,7 +989,7 @@ Debolezza: Marea (×2) · Resistenza: Brace (−20)
 <!-- valori nebbiolo-control-1 c7bebdca 2026-12-08T13:29:57.416Z -->
 <sub>valori cambiati il 2026-12-08 alle 14:29</sub>
 
-#### `caligine` — senza immagine
+#### `caligine`
 
 Forma evoluta · Ombra · **Utility, fase 1** · PV **130** · ritirata 1
 
