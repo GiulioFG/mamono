@@ -27,10 +27,10 @@ ceneraccio = Ceneraccio
 # ── Germoglio ──
 muschietto = Silvar
 felcina = Viren
-ghiandino = Ghiandino
+ghiandino = Felvar
 muschione =
 frondosa = Viren
-quercione = Quercione
+quercione = Felvar
 
 # ── Pietra ──
 grevo = Kragor
@@ -104,10 +104,10 @@ felcina-control-2 = Viren
 felcina-utility-2 = Viren
 
 # ── ghiandino (Germoglio) e le sue forme ──
-ghiandino-aggro-1 =
+ghiandino-aggro-1 = Felvar
 ghiandino-aggro-2 =
 ghiandino-control-2 =
-ghiandino-utility-1 =
+ghiandino-utility-1 = Felvar
 ghiandino-utility-2 =
 
 # ── grevo (Pietra) e le sue forme ──
