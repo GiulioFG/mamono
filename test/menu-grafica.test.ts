@@ -65,6 +65,31 @@ describe("le icone dei menu", () => {
   });
 });
 
+describe("le icone al loro posto negli schermi", () => {
+  it("ogni voce della barra delle isole ha un'icona col nome del suo schermo", () => {
+    const regioni = leggi("../src/schermi/regioni.ts");
+    const voci = [...regioni.matchAll(/^\s+\["([a-z]+)", "[^"]+", /gm)].map((m) => m[1]);
+    expect(voci).toEqual(["mazzi", "album", "dorsi", "bottega", "sfide", "obiettivi", "opzioni"]);
+    for (const v of voci) expect(ICONE_MENU, v).toContain(v);
+  });
+
+  it("i lucchetti e i segni dei menu sono disegni a pixel, non emoji del sistema", () => {
+    for (const f of ["regioni.ts", "album.ts", "bacheca.ts", "bottega.ts", "mazzi.ts", "obiettivi.ts", "dorsi.ts"]) {
+      expect(leggi(`../src/schermi/${f}`), f).not.toMatch(/[\u{1F300}-\u{1FAFF}]/u);
+    }
+  });
+
+  it("la barra delle isole sta a destra e lascia il posto al tasto del ritorno; in piedi torna al centro", () => {
+    const css = leggi("../src/schermi/regioni.css");
+    const barra = css.slice(css.indexOf("\n.isole-barra {"), css.indexOf("}", css.indexOf("\n.isole-barra {")));
+    expect(barra).toContain("right: 20px");
+    expect(barra).toContain("justify-content: flex-end");
+    expect(barra).toMatch(/max-width: calc\(100% - \d+px\)/);
+    const inPiedi = css.slice(css.indexOf(".isole-palco--verticale .isole-barra {\r\n  margin") > 0 ? css.indexOf(".isole-palco--verticale .isole-barra {\r\n  margin") : css.indexOf(".isole-palco--verticale .isole-barra {\n  margin"));
+    expect(inPiedi.slice(0, inPiedi.indexOf("}"))).toContain("justify-content: center");
+  });
+});
+
 function contestoFinto() {
   const colori = new Set<string>();
   const rettangoli: Array<[number, number, number, number, string]> = [];

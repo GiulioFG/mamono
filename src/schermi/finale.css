@@ -4,16 +4,11 @@
 
 /* ── I titoli di coda ─────────────────────────────────────────────────────────────────── */
 
-/* La notte viola di Mamono, più fonda in alto; qualche stella rosa come nel cielo del gioco. */
+/* Dietro c'è il cielo a pixel dei menu (`grafica/cielo.ts`), con le stelle che brillano e il faro
+   acceso: qui solo un velo scuro, più fitto in alto, perché il rullo si legga. Prima il cielo era
+   dipinto qui con sei puntini sfumati. */
 .schermo-finale {
-  background:
-    radial-gradient(1px 1px at 12% 18%, #fff8 50%, transparent),
-    radial-gradient(1px 1px at 72% 12%, #fff8 50%, transparent),
-    radial-gradient(2px 2px at 40% 64%, rgba(244, 163, 192, 0.45) 50%, transparent),
-    radial-gradient(1px 1px at 86% 48%, #fff6 50%, transparent),
-    radial-gradient(2px 2px at 22% 84%, rgba(244, 163, 192, 0.4) 50%, transparent),
-    radial-gradient(1px 1px at 60% 90%, #fff5 50%, transparent),
-    linear-gradient(#0a0720, var(--mm-notte) 60%, var(--mm-filo-dentro));
+  background: linear-gradient(rgba(10, 7, 32, 0.62), rgba(18, 13, 46, 0.4) 60%, rgba(18, 13, 46, 0.15));
   height: 100dvh;
   overflow: hidden;
 }
