@@ -117,7 +117,7 @@ lo ricordo; se ci sono tutte e due e dicono nomi diversi, vale quella con l'id v
 La riga di una forma risvegliata (`tizzone-risveglio =`) può restare vuota: finché lo è, la
 risvegliata si chiama come la sua bestia. Se vuoi darle un nome suo, scrivilo lì.
 
-Nomi scritti: **22** su 41 carte, **47** su 54 forme evolute e **5** su 6 forme risvegliate.
+Nomi scritti: **22** su 41 carte, **49** su 54 forme evolute e **5** su 6 forme risvegliate.
 
 Queste righe vanno bene così, anche se non sono più carte dell'avventura: sono creature della
 Spedizione, che prende il nome da qui. Lasciale come sono: `tizzonante`, `muschione`, `grevone`, `nembone`, `scogliera`, `foscuro`, `selvarbo`, `marosone`.
@@ -177,11 +177,11 @@ ridisegnarci sopra.
 - Un'immagine gratuita non rende gratuito il **personaggio** che raffigura: niente creature,
   personaggi o loghi di altri giochi, anche se il disegno lo è.
 
-## A che punto sei: 86 su 252
+## A che punto sei: 90 su 252
 
 | Cartella | Sostituiti |
 |---|---|
-| Carte (`carte/`) | 86 / 182 |
+| Carte (`carte/`) | 90 / 182 |
 | Ritratti (`ritratti/`) | 0 / 23 |
 | Mappe delle regioni (`regioni/`) | 0 / 4 |
 | Interfaccia (`interfaccia/`) | 0 / 13 |
@@ -228,14 +228,14 @@ Ogni carta è un'immagine intera disegnata da te: illustrazione, nome, costo, PV
 | `carte/Varkhan-cromatico.png` | **Varkhân** · tizzone — cromatica | · provvisoria |
 | `carte/Varkhan-risveglio.webp` | **Varkhân** · tizzone risvegliata — Risveglio, da tizzone | ✅ tua |
 | `carte/Varkhan-risveglio-cromatico.png` | **Varkhân** · tizzone risvegliata — cromatica | · provvisoria |
-| `carte/cenerino.png` | **cenerino** · cenerino — brace, base | · provvisoria |
-| `carte/cenerino-cromatico.png` | **cenerino** · cenerino — cromatica | · provvisoria |
-| `carte/cenerino-aggro-1.png` | cenerino-aggro-1 — Aggro 1, da cenerino | · provvisoria |
-| `carte/cenerino-aggro-1-cromatico.png` | cenerino-aggro-1 — cromatica | · provvisoria |
-| `carte/cenerino-control-1.png` | cenerino-control-1 — Control 1, da cenerino | · provvisoria |
-| `carte/cenerino-control-1-cromatico.png` | cenerino-control-1 — cromatica | · provvisoria |
-| `carte/cenerino-utility-1.png` | **Ceneraccio** · ceneraccio — Utility 1, da cenerino | · provvisoria |
-| `carte/cenerino-utility-1-cromatico.png` | **Ceneraccio** · ceneraccio — cromatica | · provvisoria |
+| `carte/Pyralis.webp` | **Pyralis** · cenerino — brace, base | ✅ tua |
+| `carte/Pyralis-cromatico.png` | **Pyralis** · cenerino — cromatica | · provvisoria |
+| `carte/Pyralis-aggro-1.webp` | **Pyralis** · cenerino-aggro-1 — Aggro 1, da cenerino | ✅ tua |
+| `carte/Pyralis-aggro-1-cromatico.png` | **Pyralis** · cenerino-aggro-1 — cromatica | · provvisoria |
+| `carte/Pyralis-control-1.webp` | **Pyralis** · cenerino-control-1 — Control 1, da cenerino | ✅ tua |
+| `carte/Pyralis-control-1-cromatico.png` | **Pyralis** · cenerino-control-1 — cromatica | · provvisoria |
+| `carte/Pyralis-utility-1.webp` | **Pyralis** · ceneraccio — Utility 1, da cenerino | ✅ tua |
+| `carte/Pyralis-utility-1-cromatico.png` | **Pyralis** · ceneraccio — cromatica | · provvisoria |
 | `carte/Silvar.webp` | **Silvar** · muschietto — germoglio, base | ✅ tua |
 | `carte/Silvar-cromatico.png` | **Silvar** · muschietto — cromatica | · provvisoria |
 | `carte/Silvar-risveglio.webp` | **Silvar** · muschietto risvegliata — Risveglio, da muschietto | ✅ tua |

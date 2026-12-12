@@ -23,7 +23,7 @@ il nome, il danno e l'effetto. Le carte disegnate prima, col mana dell'attacco, 
 Quando un numero cambia perché lo si tara, qui la carta prende il giorno e l'ora del cambio, e
 se una sua immagine è stata salvata prima finisce nell'elenco «Da ridisegnare» qui sotto.
 
-Carte con un'immagine: **36** su 41. Forme evolute con un'immagine: **45** su 54. Forme risvegliate con un'immagine: **5** su 6.
+Carte con un'immagine: **37** su 41. Forme evolute con un'immagine: **48** su 54. Forme risvegliate con un'immagine: **5** su 6.
 
 ## Da ridisegnare: 0
 
@@ -150,7 +150,7 @@ Debolezza: Ombra (×2) · Resistenza: nessuna
 <!-- valori tizzone-risveglio 8ebb5864 mai -->
 <sub>valori di partenza</sub>
 
-### `cenerino` — senza immagine
+### `cenerino`
 
 Base · Brace · comune · costo **2** · PV **70** · ritirata 1
 
@@ -163,7 +163,7 @@ Debolezza: Ombra (×2) · Resistenza: nessuna
 <!-- valori cenerino f16f4dfe 2026-12-08T13:29:57.416Z -->
 <sub>valori cambiati il 2026-12-08 alle 14:29</sub>
 
-#### `cenerino-aggro-1` — senza immagine
+#### `cenerino-aggro-1`
 
 Forma evoluta · Brace · **Aggro, fase 1** · PV **110** · ritirata 1
 
@@ -176,7 +176,7 @@ Debolezza: Ombra (×2) · Resistenza: nessuna
 <!-- valori cenerino-aggro-1 befe0222 2026-12-08T13:29:57.416Z -->
 <sub>valori cambiati il 2026-12-08 alle 14:29</sub>
 
-#### `cenerino-control-1` — senza immagine
+#### `cenerino-control-1`
 
 Forma evoluta · Brace · **Control, fase 1** · PV **160** · ritirata 1
 
@@ -189,7 +189,7 @@ Debolezza: Ombra (×2) · Resistenza: Germoglio (−20)
 <!-- valori cenerino-control-1 cfa94e27 2026-12-08T13:29:57.416Z -->
 <sub>valori cambiati il 2026-12-08 alle 14:29</sub>
 
-#### `ceneraccio` — senza immagine
+#### `ceneraccio`
 
 Forma evoluta · Brace · **Utility, fase 1** · PV **130** · ritirata 1
 
