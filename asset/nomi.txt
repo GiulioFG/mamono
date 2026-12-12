@@ -50,15 +50,15 @@ anellampo = Volkar
 nembone = Nembone
 
 # ── Marea ──
-ondina = ondina
+ondina = Azyr
 corallina = Nàukar
 medusella = Neris
-ondalta =
+ondalta = Azyr
 scogliera = Scogliera
 medusalta = Neris
 
 # ── Ombra ──
-fosco = Fosco
+fosco = Mòrvek
 nebbiolo = Nebbiolo
 penombra = Vaelor
 vorago = Nyxara
@@ -155,9 +155,9 @@ nembino-utility-2 =
 
 # ── ondina (Marea) e le sue forme ──
 marosone =
-ondina-control-1 = 
+ondina-control-1 = Azyr
 ondina-control-2 = 
-ondina-utility-1 = 
+ondina-utility-1 = Azyr
 ondina-utility-2 = 
 
 # ── corallina (Marea) e le sue forme ──
@@ -176,6 +176,7 @@ medusella-control-2 = Neris
 medusella-utility-2 = Neris
 
 # ── fosco (Ombra) e le sue forme ──
+fosco-risveglio = Mòrvek
 fosco-aggro-2 =
 fosco-control-1 =
 fosco-control-2 =
