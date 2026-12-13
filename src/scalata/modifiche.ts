@@ -1,3 +1,4 @@
+import { DANNO_LEGAME, PV_LEGAME } from "../avventura/legami.ts";
 import { carta } from "../carte/carte.ts";
 import { forma } from "../carte/forme.ts";
 import type { Lato, Modifiche, Voce } from "../duello/regole.ts";
@@ -19,6 +20,8 @@ export interface Equipaggiamento {
   potenziate: string[];
   /** Le stelle dei veterani, per carta (la linea). */
   stelle: Record<string, number>;
+  /** I Legami della run, per carta (la linea): 1 = PV in più, 2 = anche danni (`legami.ts`). */
+  legami?: Readonly<Record<string, number>>;
 }
 
 /**
@@ -75,6 +78,17 @@ export function modificheDi(e: Equipaggiamento): Modifiche {
     if (n <= 0) continue;
     const d = (m.dannoCarta ??= {});
     d[id] = (d[id] ?? 0) + Math.min(n, STELLE_MASSIME) * DANNO_PER_STELLA;
+  }
+  // I Legami si sommano a potenziamento e stelle: i danni restano dentro il `TETTO_BONUS` delle regole.
+  for (const [id, livello] of Object.entries(e.legami ?? {})) {
+    if (livello >= 1) {
+      const pv = (m.pvCarta ??= {});
+      pv[id] = (pv[id] ?? 0) + PV_LEGAME;
+    }
+    if (livello >= 2) {
+      const d = (m.dannoCarta ??= {});
+      d[id] = (d[id] ?? 0) + DANNO_LEGAME;
+    }
   }
   return m;
 }

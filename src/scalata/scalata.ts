@@ -1,4 +1,5 @@
 import { avversario, REGIONI_CON_PALESTRE } from "../avventura/avversari.ts";
+import { LEGAMI_PER_RUN, legamiStretti } from "../avventura/legami.ts";
 import { chiaveAspetto } from "../carte/aspetti.ts";
 import { inVendita, PREZZI } from "../avventura/economia.ts";
 import { dai, type Partita } from "../avventura/partita.ts";
@@ -44,17 +45,22 @@ export function compagniPossibili(p: Pick<Partita, "collezione">): string[] {
  * comincia la stessa run. Lancia se la Scalata è chiusa, se c'è ancora una run (in corso, o finita
  * e non riscossa: il messaggio dice quale delle due, perché la cosa da fare è diversa), se la
  * Quota non è ancora aperta (`quotaAperta`) o se il compagno non è una base della collezione.
+ * `legami`: le carte di cui portarsi il Legame (al più `LEGAMI_PER_RUN`, ognuna con un Legame
+ * stretto); entrano nella run col livello di adesso. Lancia per una scelta che non va.
  */
-export function iniziaScalata(p0: Partita, compagno: string, quota = 0): Partita {
+export function iniziaScalata(p0: Partita, compagno: string, quota = 0, legami: readonly string[] = []): Partita {
   const aperta = scalataAperta(p0);
   if (!aperta.si) throw new Error(aperta.perche);
   if (p0.scalata?.fase.f === "fine") throw new Error("La Scalata di prima è finita: riscuotila prima di cominciarne un'altra.");
   if (p0.scalata) throw new Error("Una Scalata è già in corso.");
   if (!Number.isInteger(quota) || quota < 0 || quota > p0.quotaAperta) throw new Error(`La Quota ${quota} non è aperta: puoi scegliere fino alla ${p0.quotaAperta}.`);
+  const stretti = legamiStretti(p0.copie);
+  if (legami.length > LEGAMI_PER_RUN) throw new Error(`Puoi portare al massimo ${LEGAMI_PER_RUN} Legami.`);
+  if (new Set(legami).size !== legami.length || !legami.every((id) => stretti[id])) throw new Error("Questi Legami non si possono portare.");
   const p = structuredClone(p0);
   const seme = Math.floor(casuale(p) * 2 ** 31);
   const album = Object.keys(p.collezione).filter((id) => p.collezione[id] > 0);
-  p.scalata = nuovaRun(album, compagno, seme, quota);
+  p.scalata = nuovaRun(album, compagno, seme, quota, Object.fromEntries(legami.map((id) => [id, stretti[id]])));
   return p;
 }
 

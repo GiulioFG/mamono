@@ -13,6 +13,7 @@ import { QUOTA_MASSIMA } from "../scalata/numeri.ts";
 import { runValida, type Run } from "../scalata/run.ts";
 import type { Tipo } from "../motore/tipi.ts";
 import { AVVERSARI, FINALE, SIGILLI_PER_IL_FARO, avversario, importante as eImportante } from "./avversari.ts";
+import { contaCopie, livelloLegame, type LivelloLegame } from "./legami.ts";
 import { GARANZIA_CROMATICO, PREZZI, VALORE_DOPPIONE, conchiglie, conchiglieDuello, inVendita, tiraAspetti, type Premio } from "./economia.ts";
 
 /**
@@ -125,6 +126,15 @@ export interface Partita extends ConSeme {
    * `dorsoInUso`, che ripiega sul Sigillo se l'id non esiste più o non è (più) aperto.
    */
   dorso?: string;
+
+  // ── Dal 14/12/2026: i Legami (`legami.ts`) ──
+  /**
+   * Le copie trovate di ogni creatura, la prima compresa (dal primo mazzo, da una busta, da una
+   * cromatica): il Legame si legge da qui (`livelloLegame`). La collezione tiene una copia sola,
+   * e il doppione resta Monetine: questo è un conto a parte. Un salvataggio di prima parte dalle
+   * copie della sua collezione, quelle di prima del 06/12/2026 comprese.
+   */
+  copie: Record<string, number>;
 }
 
 export interface Contatori {
@@ -170,6 +180,7 @@ export function nuovaPartita(seme: number): Partita {
     viste: {},
     ...campiNuovi(),
     ...campiDellaFase6(),
+    copie: {},
   };
 }
 
@@ -277,6 +288,7 @@ export function leggiSalvataggio(p: Partita): { partita: Partita; conchiglie: nu
   if (q.scalata !== null && !runValida(q.scalata)) q.scalata = null;
   leggiCampiDellaFase6(q, p);
   if (typeof q.conchiglie !== "number" || !Number.isFinite(q.conchiglie)) q.conchiglie = 0;
+  q.copie = leggiCopie((p as { copie?: unknown }).copie, p.collezione);
   const daiForme = convertiForme(q);
   Object.assign(q, aspettiDiOggi(q));
   const daiDoppioni = valoreDoppioni(q.collezione, q.aspetti);
@@ -451,7 +463,29 @@ function aggiungi(p: Partita, carte: string[]): void {
   for (const id of carte) {
     p.collezione[id] = 1;
     p.viste[id] = true;
+    contaUnaCopia(p, id);
   }
+}
+
+/** Una copia in più di `id` nel conto dei Legami, se è una creatura. */
+function contaUnaCopia(p: Partita, id: string): void {
+  if (contaCopie(id)) p.copie[id] = (p.copie[id] ?? 0) + 1;
+}
+
+/**
+ * Le copie di un salvataggio: quelle salvate, se si leggono (un numero rovinato vale 0), sennò
+ * quelle della collezione di allora, che prima del 06/12/2026 contava ancora i doppioni. Chiamata
+ * prima che la lettura riporti la collezione a una copia per carta.
+ */
+function leggiCopie(salvate: unknown, collezione: Record<string, number> | undefined): Record<string, number> {
+  const fuori: Record<string, number> = {};
+  const intero = (x: unknown) => (typeof x === "number" && Number.isInteger(x) && x > 0 ? x : 0);
+  if (salvate && typeof salvate === "object" && !Array.isArray(salvate)) {
+    for (const [id, n] of Object.entries(salvate)) if (contaCopie(id) && intero(n)) fuori[id] = intero(n);
+    return fuori;
+  }
+  for (const [id, n] of Object.entries(collezione ?? {})) if (contaCopie(id) && intero(n)) fuori[id] = intero(n);
+  return fuori;
 }
 
 export function segnaViste(p0: Partita, carte: string[]): Partita {
@@ -695,6 +729,10 @@ export interface BustaAperta {
    * sommate alle Monetine della partita.
    */
   doppioni: number[];
+  /** Le copie trovate di ogni carta DOPO questa busta, nello stesso ordine (0 per un aiuto). */
+  copie: number[];
+  /** I Legami stretti da questa busta, nell'ordine in cui si sono stretti. */
+  legami: Array<{ id: string; livello: Exclude<LivelloLegame, 0> }>;
 }
 
 /**
@@ -708,12 +746,20 @@ export function apriBustaPartita(p0: Partita, serie: SerieBusta): BustaAperta {
   const garantito = p.contatori.busteSenzaCromatico + 1 >= GARANZIA_CROMATICO;
   const carte = apriBusta(p, serie, garantito);
   const aspetti = tiraAspetti(p, carte, garantito);
+  const legami: BustaAperta["legami"] = [];
+  const copie: number[] = [];
   const doppioni = carte.map((id, i) => {
-    if (aspetti[i] || !((p.collezione[id] ?? 0) > 0)) {
-      aggiungi(p, [id]);
-      return 0;
+    const prima = livelloLegame(p.copie[id] ?? 0);
+    let valore = 0;
+    if (aspetti[i] || !((p.collezione[id] ?? 0) > 0)) aggiungi(p, [id]);
+    else {
+      contaUnaCopia(p, id);
+      valore = VALORE_DOPPIONE[CARTE[id].rarita];
     }
-    return VALORE_DOPPIONE[CARTE[id].rarita];
+    const dopo = livelloLegame(p.copie[id] ?? 0);
+    if (dopo > prima) legami.push({ id, livello: dopo as 1 | 2 });
+    copie.push(contaCopie(id) ? p.copie[id] : 0);
+    return valore;
   });
   guadagna(p, doppioni.reduce((a, b) => a + b, 0));
   for (const a of aspetti) {
@@ -724,7 +770,7 @@ export function apriBustaPartita(p0: Partita, serie: SerieBusta): BustaAperta {
   }
   p.contatori.busteSenzaCromatico = aspetti.some((a) => a?.cromatico) ? 0 : p.contatori.busteSenzaCromatico + 1;
   p.busteAperte++;
-  return { partita: p, carte, aspetti, doppioni };
+  return { partita: p, carte, aspetti, doppioni, copie, legami };
 }
 
 // ── Monetine, premi, buste da aprire ──────────────────────────────────────────────────────

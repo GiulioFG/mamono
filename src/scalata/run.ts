@@ -1,4 +1,5 @@
 import { AVVERSARI, MAESTRI } from "../avventura/avversari.ts";
+import { contaCopie, LEGAMI_PER_RUN } from "../avventura/legami.ts";
 import { carta, CARTE, eBase } from "../carte/carte.ts";
 import { forma, FORME, RISVEGLIATE } from "../carte/forme.ts";
 import { problemiMazzo } from "../carte/mazzi.ts";
@@ -210,6 +211,12 @@ export interface Run extends ConSeme {
    */
   puntiMaestria?: Record<string, number>;
   /**
+   * Dal 14/12/2026: i Legami portati in questa run (`avventura/legami.ts`), al più
+   * `LEGAMI_PER_RUN`, col livello che avevano all'inizio: un Legame stretto a metà run vale dalla
+   * prossima. Assente senza Legami, nelle run di prima e in quella del giorno (uguale per tutti).
+   */
+  legami?: Record<string, 1 | 2>;
+  /**
    * La Scalata del giorno (brief §8.4, `giorno.ts`): il giorno della run, «AAAA-MM-GG». Assente in
    * una run normale, e allora sono assenti anche i tre campi qui sotto. Una run del giorno ha
    * un'isola sola e la Quota 0, non dà Monetine per i duelli (`finisci`) e la partita la tiene
@@ -245,7 +252,7 @@ function copia(r: Run): Run {
  * Quota 0 fino alla 9, ma il caso che viene dopo (duelli, offerte, sorprese) solo fino alla 3.
  * Lancia per una Quota che non c'è (`regoleDellaQuota`).
  */
-export function nuovaRun(album: readonly string[], compagno: string, seme: number, quota = 0): Run {
+export function nuovaRun(album: readonly string[], compagno: string, seme: number, quota = 0, legami: Readonly<Record<string, 1 | 2>> = {}): Run {
   const regole = regoleDellaQuota(quota);
   const caso: ConSeme = { seme };
   const mazzo = mazzoDelCompagno(album, compagno, caso);
@@ -271,6 +278,7 @@ export function nuovaRun(album: readonly string[], compagno: string, seme: numbe
     membriIncontrati: 0,
     dove: { isola: 0, riga: -1, tappa: 0 },
     ...(deiBoss ? { ninnoliDeiBoss: deiBoss } : {}),
+    ...(Object.keys(legami).length ? { legami: { ...legami } } : {}),
     fase: { f: "mappa" },
     diario: [],
   };
@@ -1277,6 +1285,12 @@ function problemaRun(x: unknown): string | null {
   const stelle = r.stelle as unknown;
   if (!stelle || typeof stelle !== "object" || Array.isArray(stelle)) return "stelle";
   if (!Object.entries(stelle).every(([id, n]) => Object.hasOwn(CARTE, id) && naturale(n) && n <= regole.stelleMassime)) return "stelle";
+  if (r.legami !== undefined) {
+    const l = r.legami as unknown;
+    if (!l || typeof l !== "object" || Array.isArray(l) || r.giorno !== undefined) return "legami";
+    const voci = Object.entries(l);
+    if (!voci.length || voci.length > LEGAMI_PER_RUN || !voci.every(([id, n]) => contaCopie(id) && (n === 1 || n === 2))) return "legami";
+  }
   const delGiorno = problemaDelGiorno(r);
   if (delGiorno) return delGiorno;
   const isole = r.giorno === undefined ? ISOLE : 1;
