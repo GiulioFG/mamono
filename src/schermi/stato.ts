@@ -239,7 +239,24 @@ export function quandoCambianoImpostazioni(f: (i: Impostazioni) => void): () => 
   return () => ascoltatori.delete(f);
 }
 
-/** Millisecondi fra una mossa e l'altra dell'avversario. */
+/**
+ * Millisecondi fra una mossa e l'altra dell'avversario. Il 13/12/2026 ogni ritmo è sceso di un
+ * gradino (Giulio: «le animazioni lente rovinano il ritmo»): il «normale» di oggi è lo «svelto» di
+ * prima, il «calmo» è il normale di prima, per chi vuole leggere tutto con calma. Chi aveva scelto
+ * un ritmo lo ritrova col nome di sempre, più svelto.
+ */
 export function ritardoMosse(): number {
-  return { calmo: 1100, normale: 700, svelto: 350 }[impostazioniCorrenti.ritmo];
+  return { calmo: 700, normale: 350, svelto: 200 }[impostazioniCorrenti.ritmo];
+}
+
+/**
+ * Il ritmo su cui sono scritte tutte le durate del duello (`durataVoce`, la presentazione), in ms:
+ * era il «normale» fino al 13/12/2026, oggi è il «calmo». Lasciarlo fermo e cambiare solo
+ * `ritardoMosse` voleva dire non riscrivere una tabella di venti numeri tarati uno per uno.
+ */
+export const RITMO_DI_RIFERIMENTO = 700;
+
+/** Quanto scalare una durata del duello scritta al `RITMO_DI_RIFERIMENTO`: 0,5 col ritmo normale. */
+export function scalaRitmo(): number {
+  return ritardoMosse() / RITMO_DI_RIFERIMENTO;
 }

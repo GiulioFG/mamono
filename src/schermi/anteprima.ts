@@ -27,8 +27,11 @@ import { movimentoRidotto } from "./duello-effetti.ts";
  * mazzo nell'editor, che sono un nome e una miniatura.
  */
 
-/** Quanto deve restare fermo il mouse su una carta prima che l'anteprima si apra, in ms. */
-export const ATTESA_ANTEPRIMA = 280;
+/**
+ * Quanto deve restare fermo il mouse su una carta prima che l'anteprima si apra, in ms. Era 280
+ * fino al 13/12/2026; sotto i 150 si aprirebbe a ogni carta solo attraversata col mouse.
+ */
+export const ATTESA_ANTEPRIMA = 160;
 /** Sopra questa larghezza, in px, una carta provvisoria si legge già da sé: niente anteprima. */
 export const LEGGIBILE_DA_SOLA = 200;
 /** Spazio fra la carta sotto il mouse e l'anteprima, e dai bordi della finestra, in px. */

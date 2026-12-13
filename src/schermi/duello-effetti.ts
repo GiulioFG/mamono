@@ -420,7 +420,10 @@ export async function moneta(dentro: HTMLElement, testa: boolean, ms: number): P
     facce[1].style.opacity = testa ? "0" : "1";
   } else {
     // Parte di testa: dopo un numero pari di mezzi giri è ancora testa, dopo uno dispari è croce.
-    const mezzi = testa ? 8 : 7;
+    // Sotto i 600 ms di giro la metà dei mezzi giri: otto in 300 ms vorrebbero dire una posa ogni
+    // 8 ms, meno di un fotogramma, e la moneta diventerebbe una macchia invece di girare.
+    const corto = giro < 600;
+    const mezzi = testa ? (corto ? 4 : 8) : corto ? 3 : 7;
     const pose = mezzi * MEZZO_GIRO.length;
     const schiaccia: Keyframe[] = [];
     const vista: [Keyframe[], Keyframe[]] = [[], []];

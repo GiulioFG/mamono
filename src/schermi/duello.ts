@@ -60,6 +60,8 @@ import {
 } from "./duello-preparazione.ts";
 import {
   DURATA_ABILITA,
+  INTRO,
+  durataAlRitmo,
   abilitaDellaVoce,
   abilitaNelColpo,
   applicaVoce,
@@ -104,7 +106,7 @@ import {
 } from "./scalata-calcoli.ts";
 import { ninnolo } from "../scalata/ninnoli.ts";
 import { htmlConchiglie, htmlPremio } from "./premi-vista.ts";
-import { aggiorna, haPartita, inSviluppo, partita, ritardoMosse } from "./stato.ts";
+import { aggiorna, haPartita, inSviluppo, partita, ritardoMosse, scalaRitmo } from "./stato.ts";
 
 /**
  * La schermata del DUELLO: `vai("duello", { avversario, dopo?, sfida? })`. Con `sfida` (una sfida
@@ -169,7 +171,7 @@ interface DatiDuello {
 type Decisione = Azione | "resa" | "via";
 
 /** Millisecondi di pressione per aprire il dettaglio di una carta. */
-const PRESSIONE_LUNGA = 480;
+const PRESSIONE_LUNGA = 380;
 /** ms dopo l'inizio della tua scelta in cui la A si ignora (vedi `sceltaDa`). */
 const ATTESA_DOPO_RIPRODUZIONE = 350;
 /** ms dopo un trascinamento (o uno scorrimento della mano) in cui un clic non conta (vedi `quandoFinisce`). */
@@ -568,9 +570,11 @@ class SchermoDuello {
       <p class="du-intro-tocca">tocca per andare avanti</p>`;
     this.t.sopra.append(box);
     const testo = box.querySelector<HTMLElement>(".du-intro-testo")!;
-    const R = ritardoMosse() / 700;
+    const R = scalaRitmo();
     this.saltato = false;
-    await this.aspetta(1900 * R);
+    // Le durate della presentazione al ritmo di riferimento: col normale la metà. Fino al 13/12/2026
+    // erano 1900 / 1300 / 1300 a ritmo pieno, circa 4,5 s prima di vedere il tavolo.
+    await this.aspetta(INTRO.attesa * R);
     if (!this.vivo) return;
 
     const [lancio, ...altre] = this.s.registro;
@@ -580,11 +584,11 @@ class SchermoDuello {
     this.saltato = false;
     if (lancio?.v === "moneta" && !this.resa) {
       suona("moneta");
-      await moneta(box.querySelector<HTMLElement>(".du-intro-moneta")!, lancio.testa, 1300 * R);
+      await moneta(box.querySelector<HTMLElement>(".du-intro-moneta")!, lancio.testa, INTRO.moneta * R);
       testo.textContent = lancio.testo;
       this.registra(lancio);
       this.saltato = false;
-      if (!this.resa) await this.aspetta(1300 * R);
+      if (!this.resa) await this.aspetta(INTRO.frase * R);
     }
     for (const v of altre) {
       if (!this.vivo) return;
@@ -592,14 +596,15 @@ class SchermoDuello {
       testo.textContent = v.testo;
       this.registra(v);
       this.saltato = false;
-      await this.aspetta(1300 * R);
+      await this.aspetta(INTRO.frase * R);
     }
     // Un tocco qui non salta l'attesa (le carte arriverebbero a lampi), la resa e l'uscita sì.
     if (!this.resa) await Promise.race([this.pronte, new Promise<void>((r) => (this.smettiDiAspettare = r))]);
     this.smettiDiAspettare = null;
     if (!this.vivo) return;
     box.classList.add("via");
-    await new Promise((r) => setTimeout(r, 250));
+    // Quanto durano le lastre che escono (`.du-intro.via`, duello.css).
+    await new Promise((r) => setTimeout(r, 160));
     box.remove();
   }
 
@@ -739,7 +744,7 @@ class SchermoDuello {
     }
     this.modo = "riproduzione";
     this.disegnaComandi();
-    const R = ritardoMosse() / 700;
+    const R = scalaRitmo();
     const girata = primaDelleVoci(s, voci);
     const loro = girata.giocatori[1];
     const carteLoro = [loro.attiva!, ...loro.panchina].map((ig) => ig.carta);
@@ -1007,8 +1012,8 @@ class SchermoDuello {
     // cioè adesso. Il Branco si dice per primo: è l'attacco di chi colpisce.
     const { abilita: spiegate, branco } = this.colpoSpiegato(v);
     const frasi = [branco?.frase ?? "", ...spiegate.map((x) => x.frase)].filter(Boolean).join(" ");
-    const R = ritardoMosse() / 700;
-    const durata = (frasi ? Math.max(DURATA_ABILITA, durataVoce(v, false)) : durataVoce(v, v.lato === 0 && mossa?.lato === 0)) * R;
+    const R = scalaRitmo();
+    const durata = durataAlRitmo(v, frasi ? Math.max(DURATA_ABILITA, durataVoce(v, false)) : durataVoce(v, v.lato === 0 && mossa?.lato === 0), R);
     const inizio = performance.now();
     const t = this.t;
     this.registra(v, frasi);

@@ -55,13 +55,14 @@ interface DatiBuste {
 /**
  * Quanto dura lo strappo della busta prima che compaia la prima carta (ms): è nel CSS
  * (collezione.css, `.buste-busta.aperta`: trema, si strappa, il lampo, tre carte che escono, il
- * corpo che cade). L'ultima animazione finisce a un secondo.
+ * corpo che cade). L'ultima animazione finisce a 0,4 s: era un secondo fino al 13/12/2026, e con
+ * cinque buste da aprire diventava un'attesa (Giulio: «le animazioni lente rovinano il ritmo»).
  */
-const STRAPPO_MS = 1000;
-/** Quanto dura il giro di una carta (ms): è nel CSS. */
-const GIRO_MS = 450;
-/** L'attesa in più prima di girare la rara: un attimo di suspense. */
-const SUSPENSE_MS = 550;
+const STRAPPO_MS = 400;
+/** Quanto dura il giro di una carta (ms): è nel CSS. Era 450 fino al 13/12/2026. */
+const GIRO_MS = 300;
+/** L'attesa in più prima di girare la rara: un attimo di suspense (era 550 fino al 13/12/2026). */
+const SUSPENSE_MS = 300;
 
 const buste: Schermata = (sezione, dati: DatiBuste) => {
   if (!haPartita()) {
@@ -117,8 +118,8 @@ const buste: Schermata = (sezione, dati: DatiBuste) => {
     suona("sigillo");
     const prossimo = () => (elenco.length ? mostraBusta(0) : fine());
     let pronto = false;
-    // Mezzo secondo di rispetto: un A premuto per chiudere il duello non deve saltare la cerimonia.
-    attendi(500, () => (pronto = true));
+    // Un attimo di rispetto: un A premuto per chiudere il duello non deve saltare la cerimonia.
+    attendi(300, () => (pronto = true));
     avanti = () => {
       if (pronto) prossimo();
     };
@@ -149,8 +150,14 @@ const buste: Schermata = (sezione, dati: DatiBuste) => {
       </div>`;
     const busta = palco.querySelector<HTMLElement>(".buste-busta")!;
     let aperta = false;
+    // Un secondo tocco sulla busta durante lo strappo lo salta: la busta è un pulsante, e il palco
+    // i tocchi sui pulsanti non li vede, quindi senza questo il tocco cadrebbe nel vuoto.
+    let saltaStrappo: (() => void) | null = null;
     const apri = () => {
-      if (aperta) return;
+      if (aperta) {
+        saltaStrappo?.();
+        return;
+      }
       aperta = true;
       const prima = { ...partita().collezione };
       let carte: string[] = [];
@@ -169,11 +176,14 @@ const buste: Schermata = (sezione, dati: DatiBuste) => {
       palco.querySelector(".buste-scelte")?.remove();
       const uscita: Aperta = { carte, nuove: segnaNuove(carte, prima), aspetti, doppioni };
       attendi(STRAPPO_MS, () => rivela(k, uscita));
-      avanti = () => {};
-      salta = () => {
+      // A, B, il tocco sul palco e un secondo tocco sulla busta: tutti saltano lo strappo.
+      saltaStrappo = () => {
+        saltaStrappo = null;
         azzeraTimer();
         rivela(k, uscita);
       };
+      avanti = () => saltaStrappo?.();
+      salta = avanti;
     };
     busta.addEventListener("click", apri);
     avanti = apri;

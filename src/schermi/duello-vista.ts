@@ -426,8 +426,9 @@ export function suonoDi(v: Voce): IdSuono | null {
 }
 
 /**
- * Quanto resta a schermo una voce, in millisecondi, al ritmo «normale» (700 ms fra una mossa e
- * l'altra dell'avversario). Lo schermo la scala col ritmo scelto nelle impostazioni. Le tue mosse
+ * Quanto resta a schermo una voce, in millisecondi, al `RITMO_DI_RIFERIMENTO` (700 ms fra una
+ * mossa e l'altra dell'avversario: dal 13/12/2026 è il «calmo», il normale ne usa la metà). Lo
+ * schermo la scala col ritmo scelto nelle impostazioni. Le tue mosse
  * semplici (giocare una carta) vanno più svelte: le hai appena decise, non serve leggerle. Il
  * Tramonto resta più a lungo: cambia il resto della partita, capita una volta sola e la sua
  * scritta va letta. L'annuncio e l'arrivo dell'evento, per la stessa ragione, quanto il Tramonto.
@@ -473,7 +474,27 @@ export function durataVoce(v: Voce, mia: boolean): number {
 const EVOLUZIONE_AVVERSARIA = 2000;
 
 /**
- * Quanto resta a schermo, al ritmo normale, una voce in cui scatta un'abilità: la frase nella barra
+ * Il Tramonto e l'evento, a qualunque ritmo, restano almeno tanto (ms): la loro scritta cambia il
+ * resto della partita e va letta. Col ritmo normale del 13/12/2026 sarebbero scesi a 1,3 s.
+ * Un tocco li salta comunque.
+ */
+export const LETTURA_MINIMA = 1800;
+
+/** `ms` (una durata al ritmo di riferimento) scalata di `scala`, col minimo `LETTURA_MINIMA` per Tramonto ed evento. */
+export function durataAlRitmo(v: Voce, ms: number, scala: number): number {
+  const d = ms * scala;
+  return v.v === "tramonto" || v.v === "evento" ? Math.max(LETTURA_MINIMA, d) : d;
+}
+
+/**
+ * La presentazione del duello, in ms al `RITMO_DI_RIFERIMENTO` (col ritmo normale la metà): il VS
+ * prima della moneta, il lancio, ogni frase dopo. Un tocco salta ogni attesa. Tarate il 13/12/2026
+ * su circa 1,6 s in tutto col normale; la moneta sotto i 600 ms fa meno giri (`moneta`).
+ */
+export const INTRO = { attesa: 1200, moneta: 1100, frase: 700 } as const;
+
+/**
+ * Quanto resta a schermo, al ritmo di riferimento (col normale la metà), una voce in cui scatta un'abilità: la frase nella barra
  * dei messaggi è più lunga del solito («Grevo subisce 30 danni. Roccia madre: 10 danni in meno.»).
  * La usa anche lo schermo per il colpo spiegato da `abilitaNelColpo`.
  */
