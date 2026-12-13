@@ -2523,6 +2523,19 @@
   will-change: transform, opacity;
 }
 /* Il lampo del colpo (`scossa`): un rettangolo bianco sopra chi è colpito. */
+/* L'anello di luce sotto la creatura che tocca il tavolo (`entra`, duello-effetti.ts): liscio come
+   la carta, morbido ai bordi. Lo anima e lo toglie il codice. */
+.du-anello {
+  position: absolute;
+  inset: -6%;
+  border-radius: 14%;
+  border: 0.16em solid rgba(255, 240, 200, 0.9);
+  box-shadow:
+    0 0 0.6em rgba(255, 230, 170, 0.55),
+    inset 0 0 0.5em rgba(255, 230, 170, 0.4);
+  pointer-events: none;
+  z-index: 3;
+}
 .du-lampo {
   position: fixed;
   background: #fff;

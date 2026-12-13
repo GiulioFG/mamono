@@ -201,7 +201,10 @@ describe("il pixel art più ricco: tutto a scatti", () => {
     return m.fotogrammi.slice(0, -1).every((f) => f.easing === "step-end" || String(f.easing ?? "").startsWith("steps("));
   };
 
-  it("nessun movimento scivola più: ogni animazione salta da una posa all'altra", async () => {
+  // Dal 13/12/2026 le CARTE si muovono lisce (scelta di Giulio: «carte fluide, resto a pixel"):
+  // la creatura che entra in campo e il suo anello. Tutto il resto del duello resta a scatti.
+  const CARTE_FLUIDE = ["entrata", "du-anello"];
+  it("fuori dalle carte nessun movimento scivola: ogni animazione salta da una posa all'altra", async () => {
     scena(false);
     const strato = come<HTMLElement>(pezzo("strato"));
     const el = come<HTMLElement>(pezzo("creatura"));
@@ -210,7 +213,7 @@ describe("il pixel art più ricco: tutto a scatti", () => {
     numero(strato, el, "−20", "danno");
     await slancio(el, 1);
     scossa(el, false, strato);
-    await entra(el);
+    await entra(come<HTMLElement>(pezzo("entrata")));
     await gira([el], () => {});
     bagliore(strato, el);
     scintille(strato, el);
@@ -224,7 +227,9 @@ describe("il pixel art più ricco: tutto a scatti", () => {
     spostata.getBoundingClientRect = () => ({ left: k++ ? 200 : 0, top: 20, width: 100, height: 140 });
     ricordaPosizioni([come<HTMLElement>(spostata)], () => "x")([come<HTMLElement>(spostata)]);
     expect(mosse.length).toBeGreaterThan(20);
-    for (const m of mosse) expect(aScatti(m), `${m.chi}: ${JSON.stringify(m.fotogrammi[0])}`).toBe(true);
+    for (const m of mosse.filter((x) => !CARTE_FLUIDE.includes(x.chi))) expect(aScatti(m), `${m.chi}: ${JSON.stringify(m.fotogrammi[0])}`).toBe(true);
+    // E la carta che entra è liscia davvero, con l'anello sotto.
+    for (const chi of CARTE_FLUIDE) expect(mosse.some((m) => m.chi === chi && !aScatti(m)), chi).toBe(true);
   });
 
   it("il colpo accende un lampo sopra chi è colpito, grande quanto lui; senza strato trema e basta", () => {
@@ -325,7 +330,8 @@ describe("la carta reagisce", () => {
     for (const [nome, css] of [["gioco.css", gioco], ["collezione.css", collezione], ["duello.css", leggi("../src/schermi/duello.css")]]) {
       for (const [, sel, corpo] of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
         const sulleCarte = sel.split(",").some((s) => /\.carta(\.[\w-]+|:[\w-]+(\([^)]*\))?)*\s*$/.test(s.trim()));
-        if (sulleCarte && !sel.includes(".inclinata")) expect(corpo, `${nome}: ${sel.trim()}`).not.toMatch(/(^|[^-])transform\s*:/);
+        // `.in-scena` è la stessa inclinazione, fatta da sola (il saluto della carta che esce da una busta).
+        if (sulleCarte && !sel.includes(".inclinata") && !sel.includes(".in-scena")) expect(corpo, `${nome}: ${sel.trim()}`).not.toMatch(/(^|[^-])transform\s*:/);
       }
     }
   });

@@ -12,7 +12,8 @@ import { htmlIconaMenu } from "../grafica/icone-menu.ts";
 import { coloreDi, svgSigillo, svgTipo } from "../grafica/icone.ts";
 import { testoPotenziamento } from "../scalata/modifiche.ts";
 import type { Tipo } from "../motore/tipi.ts";
-import { urlAsset } from "../asset/risorse.ts";
+import { fileAsset, urlAsset } from "../asset/risorse.ts";
+import { stratiDi } from "../asset/strati.ts";
 import { esc } from "./app.ts";
 import { haPartita, partita } from "./stato.ts";
 
@@ -92,11 +93,17 @@ function risolvi(id: string, quale: QualeAspetto): Aspetto | null {
  * forma il file cromatico è il suo, non quello della base.
  */
 function immagineCarta(id: string, a: Aspetto | null): string | null {
+  const k = assetCarta(id, a);
+  return k ? urlAsset(k) : null;
+}
+
+/** L'id dell'asset che `immagineCarta` mostra (serve ai livelli del 3D, che sono di quel file). */
+function assetCarta(id: string, a: Aspetto | null): string | null {
   if (a) {
-    const propria = urlAsset(nonCarta(id) ? `carte/${id}-cromatico` : idAssetAspetto(a));
-    if (propria) return propria;
+    const propria = nonCarta(id) ? `carte/${id}-cromatico` : idAssetAspetto(a);
+    if (urlAsset(propria)) return propria;
   }
-  return urlAsset(`carte/${id}`);
+  return urlAsset(`carte/${id}`) ? `carte/${id}` : null;
 }
 
 /**
@@ -457,6 +464,9 @@ export function htmlCarta(id: string, o: OpzioniCarta = {}): string {
   const tipo = cr ? cr.tipo : "aiuto";
   const a = o.ignota ? null : risolvi(id, o.aspetto);
   const im = o.ignota ? null : immagineCarta(id, a);
+  // I livelli del 3D (`strati-vista.ts`): qui solo il segno, le immagini entrano alla prima inclinazione.
+  const fileStrati = im ? fileAsset(assetCarta(id, a)!) : null;
+  const strati = stratiDi(fileStrati);
   const classi = [
     "carta",
     `carta--${cr ? "creatura" : "aiuto"}`,
@@ -467,6 +477,7 @@ export function htmlCarta(id: string, o: OpzioniCarta = {}): string {
     o.piccola ? "carta--piccola" : "",
     o.ignota ? "carta--ignota" : im ? "carta--immagine" : "carta--provvisoria",
     a ? "cromatica" : "",
+    strati ? "carta--strati" : "",
     o.classe ?? "",
   ]
     .filter(Boolean)
@@ -478,7 +489,7 @@ export function htmlCarta(id: string, o: OpzioniCarta = {}): string {
   const colore = coloreCarta(id);
   // `data-potenziata`: l'anteprima sotto il mouse (`anteprima.ts`) rifà le regole dalla carta, e
   // di un aiuto potenziato deve dire il testo del potenziamento.
-  const attr = `class="${classi}" data-carta="${id}"${a ? ` data-aspetto="${esc(nomeAspetto(a))}"` : ""}${o.segni?.potenziata ? ' data-potenziata="1"' : ""} style="--tipo:${colore}"`;
+  const attr = `class="${classi}" data-carta="${id}"${strati ? ` data-strati="${esc(fileStrati!)}"` : ""}${a ? ` data-aspetto="${esc(nomeAspetto(a))}"` : ""}${o.segni?.potenziata ? ' data-potenziata="1"' : ""} style="--tipo:${colore}"`;
 
   if (o.ignota) {
     return `<article ${attr}><div class="carta-dentro"><span class="carta-ignota-segno">?</span></div></article>`;
@@ -500,7 +511,13 @@ export function htmlCarta(id: string, o: OpzioniCarta = {}): string {
     // sopra (`gioco.css`). La finestra serve al 3D: inclinando la carta il disegno scorre un poco
     // dietro il bordo, come se stesse più in fondo. Non basta `overflow` sulla carta: taglierebbe
     // i contrassegni, che stanno a cavallo del bordo.
-    const vista = a ? `<span class="carta-finestra">${disegno}<span class="carta-olo" aria-hidden="true"></span></span>` : disegno;
+    // Con i livelli del 3D il disegno sta in un FONDO che lo ritaglia: inclinando arretra e scorre,
+    // e senza il ritaglio uscirebbe dagli angoli della carta. La cromatica ha già la sua finestra.
+    const vista = a
+      ? `<span class="carta-finestra">${disegno}<span class="carta-olo" aria-hidden="true"></span></span>`
+      : strati
+        ? `<span class="carta-fondo">${disegno}</span>`
+        : disegno;
     return `<article ${attr}>${vista}${via}${segno}${nuova}${ritirata}</article>`;
   }
 

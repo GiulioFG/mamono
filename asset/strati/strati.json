@@ -1,0 +1,239 @@
+{
+ "Azyr": {
+  "cornice": "azyr"
+ },
+ "Azyr-aggro-1": {
+  "cornice": "azyr"
+ },
+ "Azyr-control-1": {
+  "cornice": "azyr"
+ },
+ "Azyr-utility-1": {
+  "cornice": "azyr"
+ },
+ "Cinerio": {
+  "cornice": "cinero"
+ },
+ "Cinerio-aggro-1": {
+  "cornice": "cinero"
+ },
+ "Cinerio-aggro-2": {
+  "cornice": "cinero"
+ },
+ "Cinerio-control-1": {
+  "cornice": "cinero"
+ },
+ "Cinerio-control-2": {
+  "cornice": "cinero"
+ },
+ "Cinerio-utility-1": {
+  "cornice": "cinero"
+ },
+ "Cinerio-utility-2": {
+  "cornice": "cinero"
+ },
+ "Doran": {
+  "cornice": "doran"
+ },
+ "Doran-aggro-1": {
+  "cornice": "doran"
+ },
+ "Doran-control-1": {
+  "cornice": "doran"
+ },
+ "Doran-utility-1": {
+  "cornice": "doran"
+ },
+ "Drazhul": {
+  "cornice": "drazhul"
+ },
+ "Drazhul-aggro-1": {
+  "cornice": "drazhul"
+ },
+ "Drazhul-control-1": {
+  "cornice": "drazhul"
+ },
+ "Drazhul-utility-1": {
+  "cornice": "drazhul"
+ },
+ "Felvar": {
+  "cornice": "silvar"
+ },
+ "Felvar-aggro-1": {
+  "cornice": "felvar"
+ },
+ "Felvar-control-1": {
+  "cornice": "silvar"
+ },
+ "Felvar-utility-1": {
+  "cornice": "silvar"
+ },
+ "Kragor": {
+  "cornice": "kragor"
+ },
+ "Kragor-risveglio": {
+  "cornice": "kragor"
+ },
+ "Morvek": {
+  "cornice": "morvek"
+ },
+ "Morvek-risveglio": {
+  "cornice": "morvek"
+ },
+ "Naukar": {
+  "cornice": "naukar"
+ },
+ "Naukar-risveglio": {
+  "cornice": "naukar"
+ },
+ "Neris": {
+  "cornice": "neris"
+ },
+ "Neris-aggro-1": {
+  "cornice": "neris"
+ },
+ "Neris-aggro-2": {
+  "cornice": "neris"
+ },
+ "Neris-control-1": {
+  "cornice": "neris"
+ },
+ "Neris-control-2": {
+  "cornice": "neris"
+ },
+ "Neris-utility-1": {
+  "cornice": "neris"
+ },
+ "Neris-utility-2": {
+  "cornice": "neris"
+ },
+ "Nyxara": {
+  "cornice": "nyxara"
+ },
+ "Pyralis": {
+  "cornice": "pyralis"
+ },
+ "Pyralis-aggro-1": {
+  "cornice": "pyralis"
+ },
+ "Pyralis-control-1": {
+  "cornice": "pyralis"
+ },
+ "Pyralis-utility-1": {
+  "cornice": "pyralis"
+ },
+ "Rael": {
+  "cornice": "rael"
+ },
+ "Rael-aggro-1": {
+  "cornice": "rael"
+ },
+ "Rael-aggro-2": {
+  "cornice": "rael"
+ },
+ "Rael-control-1": {
+  "cornice": "rael"
+ },
+ "Rael-control-2": {
+  "cornice": "rael"
+ },
+ "Rael-utility-1": {
+  "cornice": "rael"
+ },
+ "Rael-utility-2": {
+  "cornice": "rael"
+ },
+ "Rokan": {
+  "cornice": "rokan"
+ },
+ "Rokan-aggro-1": {
+  "cornice": "rokan"
+ },
+ "Rokan-aggro-2": {
+  "cornice": "rokan"
+ },
+ "Rokan-control-1": {
+  "cornice": "rokan"
+ },
+ "Rokan-control-2": {
+  "cornice": "rokan"
+ },
+ "Rokan-utility-1": {
+  "cornice": "rokan"
+ },
+ "Rokan-utility-2": {
+  "cornice": "rokan"
+ },
+ "Silvar": {
+  "cornice": "silvar"
+ },
+ "Silvar-risveglio": {
+  "cornice": "silvar"
+ },
+ "Vaelor": {
+  "cornice": "vaelor"
+ },
+ "Vaelor-aggro-1": {
+  "cornice": "vaelor"
+ },
+ "Vaelor-aggro-2": {
+  "cornice": "vaelor"
+ },
+ "Vaelor-control-1": {
+  "cornice": "vaelor"
+ },
+ "Vaelor-control-2": {
+  "cornice": "vaelor"
+ },
+ "Vaelor-utility-1": {
+  "cornice": "vaelor"
+ },
+ "Vaelor-utility-2": {
+  "cornice": "vaelor"
+ },
+ "Varkhan": {
+  "cornice": "varkhan"
+ },
+ "Varkhan-risveglio": {
+  "cornice": "varkhan"
+ },
+ "Varkyn": {
+  "cornice": "varkyn"
+ },
+ "Varkyn-risveglio": {
+  "cornice": "varkyn"
+ },
+ "Viren": {
+  "cornice": "viren"
+ },
+ "Viren-aggro-1": {
+  "cornice": "viren"
+ },
+ "Viren-aggro-2": {
+  "cornice": "viren"
+ },
+ "Viren-control-1": {
+  "cornice": "viren"
+ },
+ "Viren-control-2": {
+  "cornice": "viren"
+ },
+ "Viren-utility-1": {
+  "cornice": "viren"
+ },
+ "Viren-utility-2": {
+  "cornice": "viren"
+ },
+ "Volkar": {
+  "cornice": "volkar"
+ },
+ "Volkar-aggro-1": {
+  "cornice": "volkar"
+ },
+ "Volkar-control-1": {
+  "cornice": "volkar"
+ },
+ "Volkar-utility-1": {
+  "cornice": "volkar"
+ }
+}

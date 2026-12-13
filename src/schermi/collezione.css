@@ -925,10 +925,11 @@
   width: var(--wc);
   aspect-ratio: 5 / 7;
   transform-style: preserve-3d;
-  /* Il giro in cinque scatti e non in sei: con sei uno cadrebbe a 90°, la carta di taglio, cioè
-     un fotogramma vuoto. Dura sempre `GIRO_MS` (buste.ts). */
-  transition: transform 0.3s steps(5);
-  animation: buste-arriva 0.2s steps(3);
+  /* Il giro è fluido, con un filo di rimbalzo oltre la faccia (la carta è l'unica cosa liscia del
+     gioco, scelta di Giulio del 13/12/2026: prima erano cinque scatti). Dura sempre `GIRO_MS`
+     (buste.ts). */
+  transition: transform 0.3s cubic-bezier(0.25, 0.8, 0.35, 1.15);
+  animation: buste-arriva 0.22s ease-out;
 }
 @keyframes buste-arriva {
   from {
@@ -943,7 +944,7 @@
   transition: none;
 }
 .buste-giro.attesa {
-  animation: buste-trema 0.1s steps(1) infinite;
+  animation: buste-trema 0.12s ease-in-out infinite;
 }
 @keyframes buste-trema {
   25% {
@@ -971,6 +972,31 @@
 }
 .buste-fronte .carta {
   --w: var(--wc);
+}
+/* Il lampo della carta appena girata: una luce bianca che si accende sul disegno e si spegne,
+   liscia. Sopra la carta perché viene dopo di lei; col giro saltato (`subito`) niente lampo. */
+.buste-fronte::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: calc(var(--wc) * 40 / 750);
+  background: radial-gradient(circle at 50% 45%, #fff, rgba(255, 250, 230, 0.6) 45%, rgba(255, 250, 230, 0) 78%);
+  opacity: 0;
+  pointer-events: none;
+}
+.buste-giro.girata .buste-fronte::after {
+  animation: buste-flash 0.45s ease-out 0.14s;
+}
+.buste-giro.subito .buste-fronte::after {
+  animation: none;
+}
+@keyframes buste-flash {
+  25% {
+    opacity: 0.85;
+  }
+  100% {
+    opacity: 0;
+  }
 }
 .buste-aura {
   position: absolute;
@@ -1147,6 +1173,18 @@
 }
 .buste-tavolo.rara .buste-giro.girata .carta.cromatica {
   animation:
+    buste-bagliore 1.2s 0.45s steps(1) infinite,
+    prisma-scorre 1.2s steps(6) infinite;
+}
+/* Il saluto in 3D (gioco.css) si aggiunge al bagliore: una sola `animation` cancellerebbe l'altro. */
+.buste-tavolo.rara .buste-giro.girata .carta.in-scena {
+  animation:
+    carta-saluto 1.1s ease-in-out both,
+    buste-bagliore 1.2s 0.45s steps(1) infinite;
+}
+.buste-tavolo.rara .buste-giro.girata .carta.cromatica.in-scena {
+  animation:
+    carta-saluto 1.1s ease-in-out both,
     buste-bagliore 1.2s 0.45s steps(1) infinite,
     prisma-scorre 1.2s steps(6) infinite;
 }
@@ -1921,14 +1959,17 @@
    La cornice del metallo attorno alla carta della base (al posto dell'ombra), la targhetta col
    livello e la barretta sotto, e nel foglio delle forme il riquadro con premi e punti.
 
-   RIFATTA A PIXEL IL 12/12/2026 («pixel art, ma più ricca»). Prima la cornice era un anello tondo
-   con un gradiente conico: liscio, e bronzo, argento e oro si distinguevano solo dal colore. Ora
-   sono cornici di metallo disegnate a quadretti, tre toni per metallo (luce in alto a sinistra,
-   ombra in basso a destra, filo scuro fuori), e ognuna è più ricca di quella prima:
-   - BRONZO: la cornice liscia e quattro borchie agli angoli;
-   - ARGENTO: borchie a punta di diamante e un ribattino ogni nove pixel lungo i lati;
-   - ORO: i lati a cordone, una gemma rosa a ogni angolo e una in cima, e un luccichio che parte
-     dall'angolo in alto a sinistra e corre sui lati fino a quello in basso a destra, a scatti. */
+   RIFATTA A PIXEL IL 12/12/2026, POI LISCIA IL 13/12/2026: le carte sono l'unica cosa fluida del
+   gioco (scelta di Giulio), e la cornice attorno alla carta va con la carta. È metallo vero:
+   tre toni che girano attorno alla carta (gradiente conico), un filo scuro dove tocca il disegno,
+   e una luce che scorre sul metallo e segue il dito quando la carta s'inclina. Più ricca a ogni
+   metallo:
+   - BRONZO: il metallo liscio e quattro borchie tonde agli angoli;
+   - ARGENTO: borchie a punta di diamante e una fila di ribattini lungo i lati;
+   - ORO: i lati a cordone, una gemma rosa a ogni angolo e una ovale in cima, e la luce che ogni
+     tanto passa da sola.
+   I disegni a quadretti qui sotto (`--mae-*`, generati da `veste-pixel.ts`) restano per la
+   SCHEDA della Maestria e per il suo dorso, che sono interfaccia e stanno a pixel. */
 :root {
   --mae-bronzo-angolo: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 9' shape-rendering='crispEdges'%3E%3Cpath fill='%230a061e' d='M0 0h9v1h-9zM0 1h1v7h-1zM8 1h1v7h-1zM0 8h9v1h-9z'/%3E%3Cpath fill='%23f0b070' d='M1 1h6v1h-6zM1 2h1v5h-1zM3 3h2v1h-2zM3 4h1v1h-1z'/%3E%3Cpath fill='%23c8793a' d='M7 1h1v1h-1zM2 2h5v1h-5zM2 3h1v2h-1zM5 3h2v1h-2zM4 4h1v1h-1zM6 4h1v2h-1zM2 5h2v1h-2zM2 6h5v1h-5zM1 7h1v1h-1z'/%3E%3Cpath fill='%238a4a1e' d='M7 2h1v5h-1zM5 4h1v1h-1zM4 5h2v1h-2zM2 7h6v1h-6z'/%3E%3C/svg%3E");
   --mae-bronzo-lato: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 6' shape-rendering='crispEdges'%3E%3Cpath fill='%230a061e' d='M0 0h9v1h-9zM0 5h9v1h-9z'/%3E%3Cpath fill='%23f0b070' d='M0 1h9v1h-9z'/%3E%3Cpath fill='%23c8793a' d='M0 2h9v2h-9z'/%3E%3Cpath fill='%238a4a1e' d='M0 4h9v1h-9z'/%3E%3C/svg%3E");
@@ -1943,29 +1984,6 @@
   --mae-oro-fianco: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 6 9' shape-rendering='crispEdges'%3E%3Cpath fill='%230a061e' d='M0 0h1v9h-1zM5 0h1v9h-1z'/%3E%3Cpath fill='%23fff0a8' d='M1 0h2v1h-2zM1 1h1v8h-1zM3 1h1v1h-1z'/%3E%3Cpath fill='%23f2c94c' d='M3 0h1v1h-1zM2 1h1v1h-1zM2 2h2v3h-2zM3 5h1v1h-1zM2 6h1v1h-1zM2 7h2v2h-2z'/%3E%3Cpath fill='%23a8791a' d='M4 0h1v6h-1zM2 5h1v1h-1zM3 6h2v1h-2zM4 7h1v2h-1z'/%3E%3C/svg%3E");
   --mae-oro-medaglia: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 11 11' shape-rendering='crispEdges'%3E%3Cpath fill='%230a061e' d='M3 0h5v1h-5zM2 1h1v1h-1zM8 1h1v1h-1zM1 2h1v1h-1zM9 2h1v1h-1zM0 3h1v5h-1zM10 3h1v5h-1zM1 8h1v1h-1zM9 8h1v1h-1zM2 9h1v1h-1zM8 9h1v1h-1zM3 10h5v1h-5z'/%3E%3Cpath fill='%23fff0a8' d='M3 1h4v1h-4zM2 2h2v1h-2zM1 3h2v1h-2zM1 4h1v3h-1zM5 4h1v1h-1zM4 5h3v1h-3zM5 6h1v1h-1z'/%3E%3Cpath fill='%23f2c94c' d='M7 1h1v1h-1zM4 2h4v1h-4zM3 3h2v1h-2zM6 3h3v1h-3zM2 4h2v1h-2zM7 4h2v1h-2zM2 5h1v1h-1zM8 5h1v1h-1zM2 6h2v1h-2zM7 6h2v1h-2zM1 7h4v1h-4zM6 7h2v1h-2zM2 8h5v1h-5zM3 9h1v1h-1z'/%3E%3Cpath fill='%23a8791a' d='M8 2h1v1h-1zM5 3h1v1h-1zM9 3h1v4h-1zM4 4h1v1h-1zM6 4h1v1h-1zM3 5h1v1h-1zM7 5h1v1h-1zM4 6h1v1h-1zM6 6h1v1h-1zM5 7h1v1h-1zM8 7h2v1h-2zM7 8h2v1h-2zM4 9h4v1h-4z'/%3E%3C/svg%3E");
   --mae-dorso: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 13 13' shape-rendering='crispEdges'%3E%3Cpath fill='%232a1d58' d='M0 0h1v1h-1zM2 0h1v1h-1zM4 0h1v1h-1zM6 0h1v1h-1zM8 0h1v1h-1zM10 0h1v1h-1zM12 0h1v1h-1zM1 1h1v1h-1zM3 1h1v1h-1zM5 1h1v1h-1zM7 1h1v1h-1zM9 1h1v1h-1zM11 1h1v1h-1zM0 2h1v1h-1zM2 2h1v1h-1zM4 2h1v1h-1zM8 2h1v1h-1zM10 2h1v1h-1zM12 2h1v1h-1zM1 3h1v1h-1zM3 3h1v1h-1zM9 3h1v1h-1zM11 3h1v1h-1zM0 4h1v1h-1zM2 4h1v1h-1zM10 4h1v1h-1zM12 4h1v1h-1zM1 5h1v1h-1zM11 5h1v1h-1zM0 6h1v1h-1zM12 6h1v1h-1zM1 7h1v1h-1zM11 7h1v1h-1zM0 8h1v1h-1zM2 8h1v1h-1zM10 8h1v1h-1zM12 8h1v1h-1zM1 9h1v1h-1zM3 9h1v1h-1zM9 9h1v1h-1zM11 9h1v1h-1zM0 10h1v1h-1zM2 10h1v1h-1zM4 10h1v1h-1zM8 10h1v1h-1zM10 10h1v1h-1zM12 10h1v1h-1zM1 11h1v1h-1zM3 11h1v1h-1zM5 11h1v1h-1zM7 11h1v1h-1zM9 11h1v1h-1zM11 11h1v1h-1zM0 12h1v1h-1zM2 12h1v1h-1zM4 12h1v1h-1zM6 12h1v1h-1zM8 12h1v1h-1zM10 12h1v1h-1zM12 12h1v1h-1z'/%3E%3Cpath fill='%230a061e' d='M6 1h1v1h-1zM5 2h1v1h-1zM7 2h1v1h-1zM4 3h1v1h-1zM8 3h1v1h-1zM3 4h1v1h-1zM9 4h1v1h-1zM2 5h1v1h-1zM10 5h1v1h-1zM1 6h1v1h-1zM11 6h1v1h-1zM2 7h1v1h-1zM10 7h1v1h-1zM3 8h1v1h-1zM9 8h1v1h-1zM4 9h1v1h-1zM8 9h1v1h-1zM5 10h1v1h-1zM7 10h1v1h-1zM6 11h1v1h-1z'/%3E%3Cpath fill='%23fff0a8' d='M6 2h1v1h-1zM5 3h1v1h-1zM4 4h1v1h-1zM3 5h1v1h-1zM2 6h1v1h-1z'/%3E%3Cpath fill='%23f2c94c' d='M6 3h2v1h-2zM5 4h1v1h-1zM7 4h1v1h-1zM4 5h1v1h-1zM8 5h1v1h-1zM3 6h1v1h-1zM9 6h1v1h-1zM3 7h2v1h-2zM8 7h1v1h-1zM4 8h2v1h-2zM7 8h1v1h-1zM5 9h2v1h-2zM6 10h1v1h-1z'/%3E%3Cpath fill='%23ffffff' d='M6 4h1v1h-1zM5 5h3v1h-3zM4 6h2v1h-2zM7 6h2v1h-2zM5 7h3v1h-3zM6 8h1v1h-1z'/%3E%3Cpath fill='%23a8791a' d='M8 4h1v1h-1zM9 5h1v1h-1zM10 6h1v1h-1zM9 7h1v1h-1zM8 8h1v1h-1zM7 9h1v1h-1z'/%3E%3Cpath fill='%23f8bfd3' d='M6 6h1v1h-1z'/%3E%3C/svg%3E");
-}
-/* I quattro numeri del luccichio dell'oro: quanto è avanti sul primo e sul secondo tratto (da 0 a
-   1) e quale dei due si vede (0 o 1). Registrati perché il browser li faccia scorrere invece di
-   saltare a metà; dove `@property` non c'è il luccichio salta, e la cornice resta com'è. */
-@property --mae-l1 {
-  syntax: "<number>";
-  inherits: false;
-  initial-value: 0;
-}
-@property --mae-l2 {
-  syntax: "<number>";
-  inherits: false;
-  initial-value: 0;
-}
-@property --mae-v1 {
-  syntax: "<number>";
-  inherits: false;
-  initial-value: 0;
-}
-@property --mae-v2 {
-  syntax: "<number>";
-  inherits: false;
-  initial-value: 0;
 }
 .album-carta--bronzo,
 .maestria-scheda--bronzo {
@@ -2000,18 +2018,23 @@
   --mae-fianco: var(--mae-oro-fianco);
   --mae-medaglia: var(--mae-oro-medaglia);
 }
-/* La cornice: un `::before` più largo della carta di `--anello` e del suo filo scuro, col centro
-   vuoto. È fatta di fondi: quattro borchie agli angoli, sopra quattro strisce che si ripetono sui
-   lati. `--anello` resta la misura di prima (il 4,5% della carta: la usano anche le cornici della
-   traversata), arrotondata al pixel dove il browser sa farlo, perché un quadretto del disegno sia
-   un pixel intero. La borchia è più larga del lato (9 quadretti contro 6) e sporge di tre sulla
-   carta: copre il vuoto fra l'angolo tondo della carta e quello squadrato della cornice.
-   L'ombra della carta la fa la cornice, netta, in basso a destra. */
+/* La cornice: un `::before` più largo della carta di `--anello` per lato, sopra il disegno, tagliato
+   da una maschera a forma di anello. La maschera e i fili sono due disegni vettoriali stirati sulla
+   cornice: si possono stirare perché tutto è in proporzione alla carta (larga 100, l'anello 4,5,
+   l'angolo della carta 40/750 di lei), quindi il buco combacia con la carta, angoli tondi compresi.
+   `--anello` resta il 4,5% della carta (lo usano anche le cornici della traversata), arrotondato al
+   pixel dove il browser sa farlo.
+   Una maschera taglia anche le ombre di chi la porta: il filo scuro fuori e l'ombra li fa quindi la
+   carta (`--carta-ombra`, che parte dove l'anello finisce), non la cornice.
+   Le borchie stanno negli angoli, nel solo posto che la carta tonda non copre: centrate sullo
+   spigolo della carta, larghe un anello. */
 .album-carta--bronzo .carta,
 .album-carta--argento .carta,
 .album-carta--oro .carta {
   --anello: calc(var(--w) * 0.045);
-  --carta-ombra: 0 0 0 0 transparent;
+  --carta-ombra:
+    0 0 0 calc(var(--anello) + 1px) rgba(10, 6, 30, 0.8),
+    0 calc(var(--anello) * 0.6) calc(var(--anello) * 1.4) var(--anello) rgba(10, 6, 30, 0.38);
 }
 @supports (width: round(1px, 1px)) {
   .album-carta--bronzo .carta,
@@ -2020,99 +2043,94 @@
     --anello: round(calc(var(--w) * 0.045), 1px);
   }
 }
+/* La luce sul metallo: dov'è la striscia chiara, in `background-position` di un fondo largo il
+   triplo. 110% = fuori a sinistra (ferma), −10% = uscita a destra. Registrata perché scorra. */
+@property --mae-luce {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 110%;
+}
 .album-carta--bronzo .carta::before,
 .album-carta--argento .carta::before,
 .album-carta--oro .carta::before {
-  --q: calc(var(--anello) / 5);
-  --borchia: calc(var(--q) * 9);
-  --lato: calc(var(--q) * 6);
+  --a: var(--anello);
+  --mae-fili: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 109 149' preserveAspectRatio='none' fill='none'%3E%3Crect x='4.5' y='4.5' width='100' height='140' rx='5.333' stroke='%230a061e' stroke-opacity='.75' stroke-width='1.1'/%3E%3Crect x='3.7' y='3.7' width='101.6' height='141.6' rx='6.133' stroke='%23fff' stroke-opacity='.4' stroke-width='.5'/%3E%3Crect x='.55' y='.55' width='107.9' height='147.9' rx='9.283' stroke='%23fff' stroke-opacity='.3' stroke-width='.5'/%3E%3C/svg%3E");
+  --mae-striscia: linear-gradient(115deg, rgba(255, 255, 255, 0) 42%, rgba(255, 255, 255, 0.85) 50%, rgba(255, 255, 255, 0) 58%) var(--mae-luce) 0 / 300% 100% no-repeat;
+  --mae-metallo: conic-gradient(from 210deg, var(--metallo-chiaro), var(--metallo) 14%, var(--metallo-scuro) 27%, var(--metallo) 40%, var(--metallo-chiaro) 52%, var(--metallo) 64%, var(--metallo-scuro) 77%, var(--metallo) 89%, var(--metallo-chiaro));
+  --mae-borchia: radial-gradient(circle closest-side, #fff 0 10%, var(--metallo-chiaro) 25%, var(--metallo) 50%, var(--metallo-scuro) 78%, rgba(10, 6, 30, 0.8) 86%, rgba(10, 6, 30, 0) 96%);
   content: "";
   position: absolute;
-  inset: calc(var(--lato) * -1);
+  inset: calc(var(--a) * -1);
   /* Sopra il disegno anche quando è posizionato (la cromatica); sotto i segni e le scintille. */
   z-index: 1;
   background:
-    var(--mae-angolo) left top / var(--borchia) var(--borchia) no-repeat,
-    var(--mae-angolo) right top / var(--borchia) var(--borchia) no-repeat,
-    var(--mae-angolo) left bottom / var(--borchia) var(--borchia) no-repeat,
-    var(--mae-angolo) right bottom / var(--borchia) var(--borchia) no-repeat,
-    var(--mae-lato) left top / var(--borchia) var(--lato) repeat-x,
-    var(--mae-lato) left bottom / var(--borchia) var(--lato) repeat-x,
-    var(--mae-fianco) left top / var(--lato) var(--borchia) repeat-y,
-    var(--mae-fianco) right top / var(--lato) var(--borchia) repeat-y;
-  box-shadow: calc(var(--q) * 2) calc(var(--q) * 3) 0 rgba(10, 6, 30, 0.55);
+    var(--mae-borchia) left calc(var(--a) * 0.5) top calc(var(--a) * 0.5) / var(--a) var(--a) no-repeat,
+    var(--mae-borchia) right calc(var(--a) * 0.5) top calc(var(--a) * 0.5) / var(--a) var(--a) no-repeat,
+    var(--mae-borchia) left calc(var(--a) * 0.5) bottom calc(var(--a) * 0.5) / var(--a) var(--a) no-repeat,
+    var(--mae-borchia) right calc(var(--a) * 0.5) bottom calc(var(--a) * 0.5) / var(--a) var(--a) no-repeat,
+    var(--mae-fili) 0 0 / 100% 100% no-repeat,
+    var(--mae-striscia),
+    var(--mae-metallo);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 109 149' preserveAspectRatio='none'%3E%3Cpath fill-rule='evenodd' d='M9.833 0H99.167A9.833 9.833 0 0 1 109 9.833V139.167A9.833 9.833 0 0 1 99.167 149H9.833A9.833 9.833 0 0 1 0 139.167V9.833A9.833 9.833 0 0 1 9.833 0ZM9.833 4.5H99.167A5.333 5.333 0 0 1 104.5 9.833V139.167A5.333 5.333 0 0 1 99.167 144.5H9.833A5.333 5.333 0 0 1 4.5 139.167V9.833A5.333 5.333 0 0 1 9.833 4.5Z'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 109 149' preserveAspectRatio='none'%3E%3Cpath fill-rule='evenodd' d='M9.833 0H99.167A9.833 9.833 0 0 1 109 9.833V139.167A9.833 9.833 0 0 1 99.167 149H9.833A9.833 9.833 0 0 1 0 139.167V9.833A9.833 9.833 0 0 1 9.833 0ZM9.833 4.5H99.167A5.333 5.333 0 0 1 104.5 9.833V139.167A5.333 5.333 0 0 1 99.167 144.5H9.833A5.333 5.333 0 0 1 4.5 139.167V9.833A5.333 5.333 0 0 1 9.833 4.5Z'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
+  transition: --mae-luce 0.3s ease-out;
   pointer-events: none;
 }
-/* Con una cornice della traversata (traversata.css) i suoi due fili di madreperla girano attorno
-   alla cornice di metallo, squadrati come lei: quelli tondi della carta le finirebbero dietro agli
-   angoli. Stesse distanze: due e quattro pixel oltre il filo scuro. */
-.album-cornice:is(.album-carta--bronzo, .album-carta--argento, .album-carta--oro) .carta::before {
-  box-shadow:
-    0 0 0 2px #fbf7ef,
-    0 0 0 4px #b9a7dd,
-    calc(var(--q) * 2 + 4px) calc(var(--q) * 3 + 4px) 0 rgba(10, 6, 30, 0.55);
+/* Con la carta inclinata la striscia sta sotto il dito: (150% − x) / 2 su un fondo largo il triplo. */
+:is(.album-carta--bronzo, .album-carta--argento, .album-carta--oro) .carta.inclinata::before {
+  --mae-luce: calc(75% - var(--px) / 2);
+  transition-duration: 0.06s;
 }
-/* L'oro: in più la gemma in cima e i quattro tratti del luccichio (in alto e a sinistra il primo
-   tempo, a destra e in basso il secondo). Un tratto è una striscia chiara larga quanto il metallo
-   del lato, col centro bianco; quando non tocca a lui è largo zero. */
-.album-carta--oro .carta::before {
-  --tratto: calc(var(--q) * 10);
-  --spesso: calc(var(--q) * 4);
-  --corsa: calc(100% - var(--borchia) * 2);
+/* L'argento: le borchie a punta di diamante (quattro facce, la luce da in alto a sinistra) e i
+   ribattini, uno ogni due anelli e mezzo lungo i quattro lati. */
+.album-carta--argento .carta::before {
+  --mae-punta: conic-gradient(from -45deg, #fff 0 25%, var(--metallo) 0 50%, var(--metallo-scuro) 0 75%, var(--metallo-chiaro) 0);
+  --mae-ribattino: radial-gradient(circle calc(var(--a) * 0.2), var(--metallo-chiaro), var(--metallo-scuro) 70%, rgba(10, 6, 30, 0) 100%);
   background:
-    linear-gradient(90deg, #fff6c8 0 25%, #fff 25% 75%, #fff6c8 75%) calc(var(--borchia) + var(--corsa) * var(--mae-l1)) var(--q) / calc(var(--tratto) * var(--mae-v1)) var(--spesso) no-repeat,
-    linear-gradient(#fff6c8 0 25%, #fff 25% 75%, #fff6c8 75%) var(--q) calc(var(--borchia) + var(--corsa) * var(--mae-l1)) / var(--spesso) calc(var(--tratto) * var(--mae-v1)) no-repeat,
-    linear-gradient(#fff6c8 0 25%, #fff 25% 75%, #fff6c8 75%) calc(100% - var(--q)) calc(var(--borchia) + var(--corsa) * var(--mae-l2)) / var(--spesso) calc(var(--tratto) * var(--mae-v2)) no-repeat,
-    linear-gradient(90deg, #fff6c8 0 25%, #fff 25% 75%, #fff6c8 75%) calc(var(--borchia) + var(--corsa) * var(--mae-l2)) calc(100% - var(--q)) / calc(var(--tratto) * var(--mae-v2)) var(--spesso) no-repeat,
-    var(--mae-angolo) center top / var(--borchia) var(--borchia) no-repeat,
-    var(--mae-angolo) left top / var(--borchia) var(--borchia) no-repeat,
-    var(--mae-angolo) right top / var(--borchia) var(--borchia) no-repeat,
-    var(--mae-angolo) left bottom / var(--borchia) var(--borchia) no-repeat,
-    var(--mae-angolo) right bottom / var(--borchia) var(--borchia) no-repeat,
-    var(--mae-lato) left top / var(--borchia) var(--lato) repeat-x,
-    var(--mae-lato) left bottom / var(--borchia) var(--lato) repeat-x,
-    var(--mae-fianco) left top / var(--lato) var(--borchia) repeat-y,
-    var(--mae-fianco) right top / var(--lato) var(--borchia) repeat-y;
-  animation: maestria-oro 5s infinite;
+    var(--mae-punta) left calc(var(--a) * 0.69) top calc(var(--a) * 0.69) / calc(var(--a) * 0.62) calc(var(--a) * 0.62) no-repeat,
+    var(--mae-punta) right calc(var(--a) * 0.69) top calc(var(--a) * 0.69) / calc(var(--a) * 0.62) calc(var(--a) * 0.62) no-repeat,
+    var(--mae-punta) left calc(var(--a) * 0.69) bottom calc(var(--a) * 0.69) / calc(var(--a) * 0.62) calc(var(--a) * 0.62) no-repeat,
+    var(--mae-punta) right calc(var(--a) * 0.69) bottom calc(var(--a) * 0.69) / calc(var(--a) * 0.62) calc(var(--a) * 0.62) no-repeat,
+    var(--mae-fili) 0 0 / 100% 100% no-repeat,
+    var(--mae-ribattino) center top / calc(var(--a) * 2.5) var(--a) repeat-x,
+    var(--mae-ribattino) center bottom / calc(var(--a) * 2.5) var(--a) repeat-x,
+    var(--mae-ribattino) left center / var(--a) calc(var(--a) * 2.5) repeat-y,
+    var(--mae-ribattino) right center / var(--a) calc(var(--a) * 2.5) repeat-y,
+    var(--mae-striscia),
+    var(--mae-metallo);
 }
-/* Il luccichio dura un secondo e mezzo su cinque: sette scatti per tratto, poi la cornice riposa.
-   I due fotogrammi attaccati (14% e 14,01%) cambiano tratto di colpo: sennò il primo si
-   restringerebbe mentre l'altro cresce. */
+/* L'oro: una gemma rosa incastonata a ogni angolo, una ovale in cima, il cordone sui lati, e la
+   luce che passa da sola ogni cinque secondi (sotto il dito, segue il dito). */
+.album-carta--oro .carta::before {
+  --mae-gemma: radial-gradient(closest-side, #fff 0 8%, #f8bfd3 22%, #f4a3c0 40%, #b0527c 60%, var(--metallo-scuro) 64% 74%, var(--metallo-chiaro) 79%, rgba(10, 6, 30, 0.7) 87%, rgba(10, 6, 30, 0) 96%);
+  --mae-cordone: repeating-linear-gradient(135deg, rgba(255, 250, 215, 0.42) 0 calc(var(--a) * 0.22), rgba(110, 70, 0, 0.24) calc(var(--a) * 0.22) calc(var(--a) * 0.44));
+  background:
+    var(--mae-gemma) center top / calc(var(--a) * 1.7) var(--a) no-repeat,
+    var(--mae-gemma) left calc(var(--a) * 0.5) top calc(var(--a) * 0.5) / var(--a) var(--a) no-repeat,
+    var(--mae-gemma) right calc(var(--a) * 0.5) top calc(var(--a) * 0.5) / var(--a) var(--a) no-repeat,
+    var(--mae-gemma) left calc(var(--a) * 0.5) bottom calc(var(--a) * 0.5) / var(--a) var(--a) no-repeat,
+    var(--mae-gemma) right calc(var(--a) * 0.5) bottom calc(var(--a) * 0.5) / var(--a) var(--a) no-repeat,
+    var(--mae-fili) 0 0 / 100% 100% no-repeat,
+    var(--mae-striscia),
+    var(--mae-cordone),
+    var(--mae-metallo);
+  animation: maestria-oro 5s ease-in-out infinite;
+}
+.album-carta--oro .carta.inclinata::before {
+  animation: none;
+}
+/* La passata dura un secondo e mezzo su cinque, poi la cornice riposa. Il salto da −10% a 110%
+   avviene fuori dalla carta: non si vede. */
 @keyframes maestria-oro {
   0% {
-    --mae-l1: 0;
-    --mae-l2: 0;
-    --mae-v1: 1;
-    --mae-v2: 0;
-    animation-timing-function: steps(7);
-  }
-  14% {
-    --mae-l1: 1;
-    --mae-l2: 0;
-    --mae-v1: 1;
-    --mae-v2: 0;
-    animation-timing-function: steps(1);
-  }
-  14.01% {
-    --mae-l1: 1;
-    --mae-l2: 0;
-    --mae-v1: 0;
-    --mae-v2: 1;
-    animation-timing-function: steps(7);
+    --mae-luce: 110%;
   }
   28% {
-    --mae-l1: 1;
-    --mae-l2: 1;
-    --mae-v1: 0;
-    --mae-v2: 1;
-    animation-timing-function: steps(1);
+    --mae-luce: -10%;
   }
   28.01%,
   100% {
-    --mae-l1: 0;
-    --mae-l2: 0;
-    --mae-v1: 0;
-    --mae-v2: 0;
+    --mae-luce: 110%;
   }
 }
 @media (prefers-reduced-motion: reduce) {

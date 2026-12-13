@@ -1,5 +1,6 @@
 import { movimentoRidotto } from "./duello-effetti.ts";
 import { impostazioni, quandoCambianoImpostazioni } from "./stato.ts";
+import { vestiStrati } from "./strati-vista.ts";
 
 /**
  * La carta reagisce (brief, sezione 7): sotto il mouse, o sotto il dito finché lo tieni giù, una
@@ -96,6 +97,7 @@ function applica(): void {
   const r = el.getBoundingClientRect();
   if (!r.width || !r.height) return;
   scrivi(el, inclinazione((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height));
+  vestiStrati(el);
   el.classList.add("inclinata");
   attuale = el;
 }
@@ -203,6 +205,7 @@ function seguiTelefono(): void {
   for (const el of document.querySelectorAll<HTMLElement>(".carta.cromatica")) {
     if (el === attuale || scritte.get(el) === chiave || el.classList.contains("carta--ignota") || el.closest(".trascinando")) continue;
     scrivi(el, v);
+    vestiStrati(el);
     el.classList.add("inclinata", "al-telefono");
     scritte.set(el, chiave);
   }

@@ -1441,6 +1441,245 @@ h3 {
 }
 
 /*
+ * LA CARTA IN 3D (13/12/2026, sul modello della prova che Giulio ha approvato). Una carta con i
+ * livelli (`carta--strati`, vedi `strati-vista.ts`) sotto il dito si apre in quattro piani:
+ * - il DISEGNO intero va indietro: arretra dal lato opposto al puntatore, si scurisce e si sfuoca
+ *   appena (è lo sfondo, e la creatura che ci resta dentro fa da ombra);
+ * - la CORNICE dipinta resta ferma sul piano della carta (è il disegno visto dalla sua maschera);
+ * - la CREATURA ritagliata viene avanti: scorre verso il puntatore il doppio di tutti, un filo più
+ *   grande, con l'ombra dietro;
+ * - la TARGHETTA del nome sta un poco avanti alla cornice e copre i piedi della creatura.
+ * È parallasse e non `translateZ`: la finestra della cromatica taglia con `overflow: hidden`, e il
+ * taglio appiattisce qualunque 3D vero dentro di lei. Lo scorrimento in % tiene la stessa misura
+ * su una carta piccola e su una grande.
+ *
+ * Da ferma la carta è il disegno e basta: i livelli hanno opacità 0 e combaciano col disegno al
+ * pixel, così l'accendersi non si vede. Il solo stile «fluido» del gioco: il resto dell'interfaccia
+ * resta a quadretti (scelta di Giulio, 13/12).
+ */
+/* Le sette manopole dell'inclinazione, registrate perché un'animazione (il saluto della carta che
+   esce da una busta, sotto) le faccia scorrere invece di farle saltare a metà. `inclina.ts` le
+   scrive con le stesse unità. */
+@property --rx {
+  syntax: "<angle>";
+  inherits: true;
+  initial-value: 0deg;
+}
+@property --ry {
+  syntax: "<angle>";
+  inherits: true;
+  initial-value: 0deg;
+}
+@property --sx {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+@property --sy {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+@property --px {
+  syntax: "<percentage>";
+  inherits: true;
+  initial-value: 50%;
+}
+@property --py {
+  syntax: "<percentage>";
+  inherits: true;
+  initial-value: 50%;
+}
+@property --luce {
+  syntax: "<percentage>";
+  inherits: true;
+  initial-value: 50%;
+}
+.carta-fondo {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: inherit;
+}
+.carta-fondo .carta-img,
+.carta.carta--strati .carta-finestra .carta-img {
+  transition:
+    translate 0.3s ease-out,
+    scale 0.3s ease-out,
+    filter 0.3s ease-out;
+}
+.strati {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.15s ease-out;
+}
+.carta.inclinata .strati,
+.carta.in-scena .strati {
+  opacity: 1;
+}
+.strato {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  border-radius: inherit;
+  transition:
+    translate 0.3s ease-out,
+    scale 0.3s ease-out;
+}
+.strato-cornice,
+.strato-targa {
+  -webkit-mask: var(--maschera) 0 0 / 100% 100% no-repeat;
+  mask: var(--maschera) 0 0 / 100% 100% no-repeat;
+}
+/* Nella cromatica il disegno è ingrandito del 6% dentro la finestra: i livelli con lui, sennò le
+   maschere cadrebbero a fianco della cornice dipinta. */
+.carta-finestra .strato {
+  border-radius: 0;
+  scale: 1.06;
+}
+/* Il riflesso bianco sotto il dito, morbido: su tutte le carte coi livelli. L'arcobaleno resta
+   della cromatica (è il suo premio), sennò ogni carta sembrerebbe olografica. */
+.strati::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(circle at var(--px) var(--py), rgba(255, 250, 236, 0.34), rgba(255, 250, 236, 0.12) 28%, rgba(255, 250, 236, 0) 56%);
+  mix-blend-mode: screen;
+}
+
+.carta.carta--strati:is(.inclinata, .in-scena) .carta-img {
+  scale: 1.1;
+  translate: calc(var(--sx) * -3%) calc(var(--sy) * -3%);
+  filter: brightness(0.7) saturate(0.85) blur(1px);
+  transition-duration: 0.08s;
+}
+.carta.carta--strati:is(.inclinata, .in-scena) .strato-creatura {
+  scale: 1.04;
+  translate: calc(var(--sx) * 4%) calc(var(--sy) * 4%);
+  filter: drop-shadow(calc(var(--sx) * -0.35em) calc(0.3em - var(--sy) * 0.2em) 0.3em rgba(10, 6, 30, 0.6));
+  transition-duration: 0.08s;
+}
+.carta.carta--strati:is(.inclinata, .in-scena) .carta-finestra .strato-creatura {
+  scale: 1.1;
+}
+.carta.carta--strati:is(.inclinata, .in-scena) .strato-targa {
+  translate: calc(var(--sx) * 1.5%) calc(var(--sy) * 1.5%);
+  transition-duration: 0.08s;
+}
+/* Con i livelli la carta s'inclina di più (×1,6, la cromatica senza livelli ×1,4) e con una
+   prospettiva più corta: la profondità c'è, e si fa vedere. */
+.carta.carta--strati.inclinata {
+  transform: perspective(calc(var(--w) * 4)) rotateX(calc(var(--rx) * 1.6)) rotateY(calc(var(--ry) * 1.6));
+}
+
+/*
+ * IL SALUTO: la carta che esce da una busta (e quella che entra in campo nel duello) fa da sola un
+ * giro di dito, da sinistra in alto a destra in basso, e torna dritta. Sono le stesse manopole del
+ * mouse, animate (per questo sono registrate qui sopra). `in-scena` la mette e la toglie chi
+ * mostra la carta, a fine animazione.
+ */
+.carta.in-scena {
+  transform: perspective(calc(var(--w) * 4)) rotateX(calc(var(--rx) * 1.6)) rotateY(calc(var(--ry) * 1.6));
+  animation: carta-saluto 1.1s ease-in-out both;
+}
+.carta.in-scena :is(.carta-img, .strato) {
+  transition: none;
+}
+@keyframes carta-saluto {
+  0% {
+    --rx: 0deg;
+    --ry: 0deg;
+    --sx: 0;
+    --sy: 0;
+    --px: 50%;
+    --py: 50%;
+    --luce: 45%;
+  }
+  32% {
+    --rx: 5deg;
+    --ry: -7deg;
+    --sx: -0.9;
+    --sy: -0.6;
+    --px: 12%;
+    --py: 18%;
+    --luce: 64%;
+  }
+  68% {
+    --rx: -5deg;
+    --ry: 7deg;
+    --sx: 0.9;
+    --sy: 0.6;
+    --px: 88%;
+    --py: 82%;
+    --luce: 26%;
+  }
+  100% {
+    --rx: 0deg;
+    --ry: 0deg;
+    --sx: 0;
+    --sy: 0;
+    --px: 50%;
+    --py: 50%;
+    --luce: 45%;
+  }
+}
+
+/*
+ * Il FOGLIO OLOGRAFICO della cromatica, fluido (prima a gradini, vedi sopra): la fascia ha i bordi
+ * sfumati, l'arcobaleno è continuo e scorre con la luce invece di stare fermo a bande, e quando la
+ * carta è ferma la passata corre liscia. Le regole a gradini restano sopra come ripiego dove
+ * qualcosa di questo non c'è.
+ */
+.carta-olo::before,
+.carta-olo::after {
+  -webkit-mask: linear-gradient(115deg, transparent 37%, #000 46% 50%, transparent 59%) -10% 0 / 300% 100%;
+  mask: linear-gradient(115deg, transparent 37%, #000 46% 50%, transparent 59%) -10% 0 / 300% 100%;
+}
+.carta:not(.carta--piccola) .carta-olo::before,
+.carta:not(.carta--piccola) .carta-olo::after {
+  animation: olo-fascia 3.6s ease-in-out infinite;
+}
+.carta-olo::before {
+  background:
+    linear-gradient(115deg, transparent 44%, rgba(255, 255, 255, 0.7) 48%, transparent 52%),
+    linear-gradient(115deg, #ff8fd0, #ffe28a 18%, #8affc9 36%, #86d3ff 54%, #c48cff 72%, #ff8fd0 90%) var(--luce) 0 / 300% 100%;
+  opacity: 0.65;
+}
+.carta:is(.inclinata, .in-scena) .carta-olo::before,
+.carta:is(.inclinata, .in-scena) .carta-olo::after {
+  animation: none;
+  -webkit-mask-position: var(--luce) 0;
+  mask-position: var(--luce) 0;
+}
+.carta:is(.inclinata, .in-scena) .carta-olo::after {
+  background:
+    radial-gradient(circle at var(--px) var(--py), rgba(255, 246, 230, 0.42), rgba(255, 246, 230, 0.16) 24%, rgba(255, 246, 230, 0) 46%),
+    var(--mm-brillantini) 0 0 / 3.4em 3.4em;
+  -webkit-mask:
+    radial-gradient(circle at var(--px) var(--py), #000, rgba(0, 0, 0, 0.5) 24%, transparent 44%),
+    linear-gradient(115deg, transparent 37%, #000 46% 50%, transparent 59%) var(--luce) 0 / 300% 100%;
+  mask:
+    radial-gradient(circle at var(--px) var(--py), #000, rgba(0, 0, 0, 0.5) 24%, transparent 44%),
+    linear-gradient(115deg, transparent 37%, #000 46% 50%, transparent 59%) var(--luce) 0 / 300% 100%;
+}
+.carta.cromatica.in-scena {
+  background-position: calc(var(--px) * 0.3) calc(var(--py) * 0.3);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .carta.in-scena {
+    animation: none;
+  }
+}
+
+/*
  * LA RISVEGLIATA (brief del gameplay nuovo, §4.5). Sulla provvisoria la cornice è un'alba, dal
  * viola della notte all'ambra, e il dentro ha un filo ambra: la carta si riconosce da lontano, nel
  * mazzo come nell'album, anche quando dentro c'è il ritaglio del disegno della base. La cromatica

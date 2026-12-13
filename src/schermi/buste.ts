@@ -9,11 +9,13 @@ import { TIPI, type Tipo } from "../motore/tipi.ts";
 import { esc, torna, vai, type Dopo, type Schermata } from "./app.ts";
 import { htmlBusta, htmlCarta, htmlDorso, htmlSigillo, htmlSigilloArgento } from "./carta-vista.ts";
 import { cartaGrande, formeDellaBase } from "./collezione-comune.ts";
+import { movimentoRidotto } from "./duello-effetti.ts";
 import { busteInsieme, ordineRiepilogo, segnaNuove, testoRiepilogo } from "./collezione-calcoli.ts";
 import { ascolta } from "./input.ts";
 import { avviso } from "./menu.ts";
 import { togliBusta } from "./scalata-calcoli.ts";
 import { aggiorna, haPartita, partita } from "./stato.ts";
+import { vestiStrati } from "./strati-vista.ts";
 
 /**
  * Le buste vinte (e, se c'è, il sigillo appena conquistato: d'oro, o d'argento nella Seconda
@@ -241,6 +243,9 @@ const buste: Schermata = (sezione, dati: DatiBuste) => {
         ${a ? `<p class="buste-speciale" role="status">✦ ${esc(nomeAspetto(a))}!</p>` : ""}
         ${doppioni[i] ? `<p class="buste-doppione" role="status">Già tua · +${conchiglie(doppioni[i])}</p>` : ""}`;
       const giro = tavolo.querySelector<HTMLElement>(".buste-giro")!;
+      // I livelli del 3D entrano subito: le immagini si scaricano mentre la carta è ancora coperta.
+      const fronte = tavolo.querySelector<HTMLElement>(".buste-fronte .carta");
+      if (fronte) vestiStrati(fronte);
       inGiro = true;
       // La rara (e l'aspetto speciale) trema un attimo coperta prima di girarsi.
       const ritardo = rara ? SUSPENSE_MS : 40;
@@ -252,7 +257,23 @@ const buste: Schermata = (sezione, dati: DatiBuste) => {
         suona(rara ? "carta-rara" : "pesca");
         pallini[i]?.classList.add("vista");
       });
-      attendi(ritardo + GIRO_MS, () => (inGiro = false));
+      attendi(ritardo + GIRO_MS, () => {
+        inGiro = false;
+        saluta();
+      });
+    };
+
+    // Girata, la carta fa da sola un giro di dito in 3D e torna dritta (`carta-saluto`, gioco.css).
+    // Con «riduci movimento» no: senza l'animazione la classe resterebbe, e i livelli accesi.
+    const saluta = () => {
+      const c = tavolo.querySelector<HTMLElement>(".buste-fronte .carta");
+      if (!c || movimentoRidotto()) return;
+      c.classList.add("in-scena");
+      c.addEventListener("animationend", function fatto(e) {
+        if (e.animationName !== "carta-saluto") return;
+        c.classList.remove("in-scena");
+        c.removeEventListener("animationend", fatto);
+      });
     };
 
     const prossima = () => {
@@ -265,6 +286,7 @@ const buste: Schermata = (sezione, dati: DatiBuste) => {
         tavolo.classList.add("girata");
         pallini[j]?.classList.add("vista");
         inGiro = false;
+        saluta();
         return;
       }
       if (j + 1 < carte.length) gira(j + 1);

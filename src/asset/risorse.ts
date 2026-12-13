@@ -28,6 +28,8 @@ const FILE = import.meta.glob(
     "!/asset/aiuti/**",
     "!/asset/energie/**",
     "!/asset/cornici/**",
+    // I livelli del 3D: derivati dai disegni, li legge `strati.ts` (non sono voci del catalogo).
+    "!/asset/strati/**",
   ],
   {
     eager: true,
@@ -47,6 +49,8 @@ const NOMI_FILE = nomiDeiFile(CATALOGO, nomeTuo);
 
 /** id → URL del file nella cartella (il migliore fra le estensioni presenti). */
 const DALLA_CARTELLA = new Map<string, string>();
+/** id → nome del file nella cartella, senza estensione: la chiave dei livelli del 3D (`strati.ts`). */
+const NOME_FILE = new Map<string, string>();
 /** Percorsi dentro `asset/` che non corrispondono a nessuna voce del catalogo. */
 const SCONOSCIUTI: string[] = [];
 
@@ -67,6 +71,7 @@ const SCONOSCIUTI: string[] = [];
     if (!rango.has(a.id) || r < rango.get(a.id)!) {
       rango.set(a.id, r);
       DALLA_CARTELLA.set(a.id, url);
+      NOME_FILE.set(a.id, percorso.replace(/^.*\//, "").replace(/\.[^.]+$/, ""));
     }
   }
 })();
@@ -82,6 +87,14 @@ function avvisa(): void {
 /** L'URL da usare per un asset, o null se il gioco deve usare la sua grafica di ripiego. */
 export function urlAsset(id: string): string | null {
   return PROVE.get(id) ?? DALLA_CARTELLA.get(id) ?? null;
+}
+
+/**
+ * Il nome del file da cui viene l'asset `id` («Cinerio-aggro-2»), o null. Null anche per un file in
+ * PROVA dall'Officina: i livelli del 3D sono di quel disegno lì, e su un altro non combacerebbero.
+ */
+export function fileAsset(id: string): string | null {
+  return PROVE.has(id) ? null : (NOME_FILE.get(id) ?? null);
 }
 
 export function haAsset(id: string): boolean {

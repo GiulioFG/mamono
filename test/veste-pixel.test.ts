@@ -53,14 +53,19 @@ describe("il bordo cromatico a pixel", () => {
     }
   });
 
-  it("le sue animazioni vanno a scatti, anche in campo e nella busta", () => {
+  // Il bordo a prisma e le scintille sono a pixel; il VELO olografico sopra il disegno no: è la
+  // carta, e dal 13/12/2026 le carte sono fluide (come il saluto delle buste, `in-scena`).
+  it("il bordo e le scintille vanno a scatti, anche in campo e nella busta; il velo olografico è liscio", () => {
     for (const [nome, css] of [["gioco.css", gioco], ["duello.css", duello], ["collezione.css", collezione]] as const) {
       for (const [sel, c] of regole(css)) {
-        if (!/cromatica|carta-olo/.test(sel)) continue;
+        if (!/cromatica/.test(sel) || /carta-olo|in-scena/.test(sel)) continue;
         for (const [a] of c.matchAll(/animation:\s*(?!\s|none)[^;]+;/g)) expect(a, `${nome}: ${sel}`).toMatch(/steps\(\d+\)/);
       }
     }
     expect(corpo(collezione, ".buste-tavolo.cromatica .buste-aura")).toMatch(/animation: buste-ruota [\d.]+s steps\(\d+\) infinite;/);
+    const velo = regole(gioco).filter(([sel, c]) => /carta-olo/.test(sel) && /animation: olo-fascia/.test(c));
+    expect(velo.length).toBeGreaterThan(0);
+    expect(velo.at(-1)![1]).toMatch(/animation: olo-fascia [\d.]+s ease-in-out infinite;/);
   });
 
   it("a riposo il velo olografico sta fuori dalla carta: il disegno resta quello dipinto", () => {
@@ -97,15 +102,27 @@ describe("le cornici di metallo della Maestria", () => {
   });
 
   it("l'oro è il più ricco: la gemma, il cordone sui lati e il luccichio; bronzo e argento stanno fermi", () => {
+    // I pezzi a quadretti della scheda (interfaccia, a pixel).
     const angolo = (m: string) => new RegExp(`--mae-${m}-angolo: url\\("([^"]+)"\\)`).exec(collezione)?.[1] ?? "";
     const colori = (svg: string) => new Set(svg.match(/fill='%23[0-9a-f]{6}'/g)).size;
     expect(colori(angolo("bronzo"))).toBeLessThan(colori(angolo("argento")));
     expect(colori(angolo("argento"))).toBeLessThan(colori(angolo("oro")));
+    // La cornice liscia attorno alla carta (dal 13/12/2026): argento e oro hanno più strati di
+    // fondo del bronzo (i ribattini l'uno, la gemma in cima e il cordone l'altro).
+    const strati = (sel: string) => (corpo(collezione, sel).match(/background:([^;]+);/)?.[1] ?? "").split(/,(?![^(]*\))/).length;
+    const bronzo = strati(".album-carta--bronzo .carta::before, .album-carta--argento .carta::before, .album-carta--oro .carta::before");
+    expect(bronzo).toBeLessThan(strati(".album-carta--argento .carta::before"));
+    expect(bronzo).toBeLessThan(strati(".album-carta--oro .carta::before"));
+    const oro = corpo(collezione, ".album-carta--oro .carta::before");
+    expect(oro).toMatch(/var\(--mae-cordone\)/);
+    expect(oro).toMatch(/var\(--mae-gemma\) center top/);
     const animate = regole(collezione).filter(([sel, c]) => /album-carta--(bronzo|argento|oro)/.test(sel) && /animation:\s*(?!\s|none)/.test(c));
     expect(animate.map(([sel]) => sel)).toEqual([".album-carta--oro .carta::before"]);
-    // A scatti, e fermo con «riduci movimento».
-    expect(collezione).toMatch(/@keyframes maestria-oro \{\s*0% \{[^}]*animation-timing-function: steps\(7\);/);
+    // Liscio (è la carta), e fermo con «riduci movimento» e sotto il dito, dove la luce segue lui.
+    expect(corpo(collezione, ".album-carta--oro .carta::before")).toMatch(/animation: maestria-oro 5s ease-in-out infinite;/);
     expect(collezione).toMatch(/@media \(prefers-reduced-motion: reduce\) \{\s*\.album-carta--oro \.carta::before \{\s*animation: none;/);
+    expect(corpo(collezione, ".album-carta--oro .carta.inclinata::before")).toMatch(/animation: none;/);
+    expect(corpo(collezione, ":is(.album-carta--bronzo, .album-carta--argento, .album-carta--oro) .carta.inclinata::before")).toMatch(/--mae-luce: calc\(75% - var\(--px\) \/ 2\);/);
   });
 
   it("la cornice sta fuori dalla carta e ne prende le misure: `--anello` è quello di prima", () => {
@@ -116,7 +133,19 @@ describe("le cornici di metallo della Maestria", () => {
     const cornice = corpo(collezione, ".album-carta--bronzo .carta::before, .album-carta--argento .carta::before, .album-carta--oro .carta::before");
     expect(cornice).toMatch(/position: absolute;/);
     expect(cornice).toMatch(/pointer-events: none;/);
-    expect(cornice.match(/var\(--mae-angolo\)/g)).toHaveLength(4);
+    expect(cornice).toMatch(/inset: calc\(var\(--a\) \* -1\);/);
+    expect(cornice.match(/var\(--mae-borchia\)/g)).toHaveLength(4);
+    // La maschera ad anello: la carta larga 100, l'anello 4,5 per lato (109 × 149), il buco con
+    // l'angolo della carta (40/750 di 100 = 5,333) e il fuori con quello più l'anello.
+    const maschera = /\n  mask: url\("([^"]+)"\)/.exec(cornice)?.[1] ?? "";
+    expect(maschera).toContain("viewBox='0 0 109 149'");
+    expect(maschera).toContain("preserveAspectRatio='none'");
+    expect(maschera).toContain("fill-rule='evenodd'");
+    expect(maschera).toMatch(/A5\.333 5\.333/);
+    expect(maschera).toMatch(/A9\.833 9\.833/);
+    // L'ombra la fa la carta: quella della cornice la maschera la taglierebbe.
+    expect(cornice).not.toMatch(/box-shadow/);
+    expect(carta).toMatch(/--carta-ombra:\s*0 0 0 calc\(var\(--anello\) \+ 1px\)/);
   });
 
   it("la targhetta del livello non alza la cella dell'album: il margine si riprende l'imbottitura", () => {
@@ -194,9 +223,13 @@ describe("le buste a pixel", () => {
     expect(corpo(collezione, ".buste-busta.aperta .busta-lucido")).toMatch(/animation: none;/);
   });
 
-  it("apertura e rivelazione vanno a scatti: nessuna animazione o transizione sfumata", () => {
+  // La busta, lo strappo, l'aura e le scritte sono a pixel; la CARTA che si gira (il giro, il suo
+  // lampo, il saluto) è liscia dal 13/12/2026: «carte fluide, resto a pixel».
+  const sullaCarta = (sel: string) => /buste-giro|buste-fronte|\.carta\b/.test(sel);
+  it("apertura e rivelazione vanno a scatti, fuori dalla carta che si gira", () => {
     let viste = 0;
-    for (const [sel, c] of regole(apertura)) {
+    const resto = regole(apertura).filter(([sel]) => !sullaCarta(sel));
+    for (const [sel, c] of resto) {
       for (const [, valore] of c.matchAll(/(?:animation|transition):\s*((?!\s*none)[^;]+);/g)) {
         for (const pezzo of valore.split(/,(?![^(]*\))/)) {
           expect(pezzo, sel).toMatch(/steps\(\d+(, start)?\)/);
@@ -205,7 +238,8 @@ describe("le buste a pixel", () => {
       }
     }
     expect(viste).toBeGreaterThanOrEqual(15);
-    expect(apertura).not.toMatch(/ease|linear |cubic-bezier/);
+    for (const [sel, c] of resto) expect(c, sel).not.toMatch(/ease|linear |cubic-bezier/);
+    expect(corpo(collezione, ".buste-giro.girata .buste-fronte::after")).toMatch(/animation: buste-flash [\d.]+s ease-out/);
   });
 
   it("lo strappo dura quanto dice buste.ts, e il giro pure", () => {
@@ -232,7 +266,8 @@ describe("le buste a pixel", () => {
     const strappo = Number(/const STRAPPO_MS = (\d+);/.exec(busteTs)?.[1]);
     expect(Math.round(Math.max(...fine) * 1000)).toBe(strappo);
     const giro = Number(/const GIRO_MS = (\d+);/.exec(busteTs)?.[1]);
-    expect(corpo(collezione, ".buste-giro")).toContain(`transition: transform ${giro / 1000}s steps(5);`);
+    // Dal 13/12/2026 il giro è fluido (la carta è l'unica cosa liscia), ma dura sempre GIRO_MS.
+    expect(corpo(collezione, ".buste-giro")).toMatch(new RegExp(`transition: transform ${giro / 1000}s cubic-bezier\\(`));
   });
 
   it("dalla busta escono tre carte coperte, dietro il corpo e solo per bellezza", () => {

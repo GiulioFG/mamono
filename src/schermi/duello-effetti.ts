@@ -158,20 +158,43 @@ function lampo(strato: HTMLElement, el: Element): void {
   void fine(anim).then(() => luce.remove());
 }
 
-/** Una creatura che arriva in campo: cade dall'alto in quattro pose e si assesta. */
+/**
+ * Una creatura che arriva in campo: cala dall'alto, schiaccia sul tavolo, rimbalza e si assesta, e
+ * sotto le si allarga un anello di luce. Fluida, non a scatti: è una carta, e le carte si muovono
+ * lisce (scelta di Giulio, 13/12/2026; il resto del duello resta a quadretti). La promessa finisce
+ * con la carta: l'anello dura un poco di più e nessuno lo aspetta.
+ */
 export function entra(el: Element, ritardo = 0): Promise<void> {
   const ridotto = movimentoRidotto();
+  const ms = durata(DURATE.entra, ridotto);
   const anim = el.animate(
     ridotto
       ? [{ opacity: 0 }, { opacity: 1 }]
       : [
-          { transform: "translateY(-18px) scale(1.12)", opacity: 0 },
-          { transform: "translateY(2px) scale(.96)", opacity: 1, offset: 0.7 },
+          { transform: "translateY(-30%) scale(1.16)", opacity: 0 },
+          { transform: "translateY(0) scale(1.07, .9)", opacity: 1, offset: 0.55 },
+          { transform: "scale(.97, 1.03)", offset: 0.8 },
           { transform: "none", opacity: 1 },
         ],
-    { duration: durata(DURATE.entra, ridotto), delay: ritardo, easing: ridotto ? "linear" : scatti(4), fill: "backwards" },
+    { duration: ms, delay: ritardo, easing: ridotto ? "linear" : "cubic-bezier(.3,.7,.4,1)", fill: "backwards" },
   );
+  if (!ridotto) anello(el, ritardo + ms * 0.55);
   return fine(anim);
+}
+
+/** L'anello sotto la carta che tocca il tavolo: un figlio della carta, che si toglie da sé. */
+function anello(el: Element, ritardo: number): void {
+  const giro = document.createElement("span");
+  giro.className = "du-anello";
+  el.append(giro);
+  const anim = giro.animate(
+    [
+      { opacity: 0.9, transform: "scale(.92)" },
+      { opacity: 0, transform: "scale(1.28)" },
+    ],
+    { duration: 380, delay: ritardo, easing: "ease-out", fill: "both" },
+  );
+  void fine(anim).then(() => giro.remove());
 }
 
 /**
