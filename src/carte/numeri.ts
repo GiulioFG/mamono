@@ -17,6 +17,13 @@ export const MANO_INIZIALE = 5;
  */
 export const PREMI = 3;
 export const POSTI_PANCHINA = 3;
+/**
+ * Quante basi si mettono in panchina GRATIS nella preparazione, oltre all'attiva. Era
+ * `POSTI_PANCHINA` (fino a 3): dal 14/12/2026 è una sola, per tutti e due (Giulio: «l'avversario
+ * può mettere al massimo la creatura attiva e una sola in panchina, anche se ne ha altre in mano»;
+ * e la stessa regola vale per chi gioca). Le altre basi restano in mano e si evocano pagando.
+ */
+export const PANCHINA_GRATIS = 1;
 /** Il mana non cresce oltre questo. Il brief diceva 6: Giulio l'ha portato a 8 (06/12/2026). */
 export const MANA_MASSIMO = 8;
 /**

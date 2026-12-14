@@ -25,6 +25,7 @@ import {
   MANA_MASSIMO,
   MANA_RETE,
   POSTI_PANCHINA,
+  PANCHINA_GRATIS,
   PREMI,
   SCONTO_RESISTENZA,
   costoRitirata,
@@ -151,7 +152,7 @@ const REGOLE = `
   <h2>Regole in breve</h2>
   <ul class="du-regole">
     <li><b>Come si vince.</b> All'inizio ognuno mette da parte ${PREMI} carte del suo mazzo, coperte: sono i premi (i dorsi sotto il mana). Ogni creatura avversaria che va KO te ne fa prendere uno in mano: vince chi prende l'ultimo. Si vince anche lasciando l'avversario senza creature in campo o senza carte da pescare.</li>
-    <li><b>Prima del duello.</b> Fra le basi in mano scegli l'attiva e fino a ${POSTI_PANCHINA} creature per la panchina: è gratis e coperto, e le carte si girano insieme a quelle dell'avversario. Solo dopo si pescano le carte in più: una per chi gioca per secondo, e una per ogni volta che l'altro ha rimescolato la mano.</li>
+    <li><b>Prima del duello.</b> Fra le basi in mano scegli l'attiva e ${PANCHINA_GRATIS === 1 ? "una creatura" : `fino a ${PANCHINA_GRATIS} creature`} per la panchina: è gratis e coperto, e le carte si girano insieme a quelle dell'avversario. Solo dopo si pescano le carte in più: una per chi gioca per secondo, e una per ogni volta che l'altro ha rimescolato la mano.</li>
     <li><b>Il mana.</b> Al tuo primo turno ne hai 1, poi uno in più a ogni turno, fino a ${MANA_MASSIMO}. Chi gioca per secondo, al suo primo turno, ne ha ${MANA_PRIMO_TURNO_SECONDO} invece di 1: una volta sola. Paga evocare, evolvere, gli aiuti e la ritirata; quello che non spendi si perde.</li>
     <li><b>Evocare.</b> Il costo, nell'angolo della carta, lo decide il ruolo della base: con 2 evoluzioni ${COSTO_EVOCARE["due-evoluzioni"]}, con 1 evoluzione ${COSTO_EVOCARE["una-evoluzione"]}, col Risveglio ${COSTO_EVOCARE["solo-base"]}. Una leggendaria costa ${COSTO_LEGGENDARIA}, e non si evolve né si risveglia.</li>
     <li><b>Il tuo turno.</b> Peschi una carta, poi nell'ordine che vuoi e finché hai mana: evochi basi in panchina (al massimo ${POSTI_PANCHINA}), evolvi, giochi aiuti, al massimo una ritirata. Il turno finisce quando attacchi o quando premi «Fine turno». Chi comincia non attacca nel suo primo turno.</li>

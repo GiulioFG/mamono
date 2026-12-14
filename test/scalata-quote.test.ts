@@ -203,7 +203,7 @@ describe("la Quota 0 è la Scalata della fase 5, con la curva degli sfidanti", (
    * brief nello stesso commit. Mai per far tornare verde un lavoro delle Quote, del diario, della
    * Maestria o della Scalata del giorno: alla Quota 0 nessuno di loro deve cambiare una run.
    */
-  const IMPRONTA = "3ffbc6ab692efea5bb58fcda895ec17c75ff6574db59b066a1be8be017c5f951";
+  const IMPRONTA = "f2b803c5ed461f5675ecfd7273aa4b81a95380a71b2910786cfa42cf28b140b0";
 
   it("le run giocate alla Quota 0 sono sempre le stesse, duello per duello (l'impronta)", async () => {
     const basi = basiDellAlbum(ALBUM_INIZIALE);

@@ -270,6 +270,12 @@ export interface OpzioniDisegno {
   vuotaAttiva?: [string, string];
   /** Mostra i posti vuoti della panchina. */
   postiPanchina?: boolean;
+  /**
+   * Fin dove arrivano i posti vuoti della panchina (di base tutti, `POSTI_PANCHINA`). In
+   * preparazione è `PANCHINA_GRATIS`: un posto tratteggiato in cui non si può posare niente
+   * sembrerebbe un errore del gioco.
+   */
+  tettoPanchina?: number;
   /** In preparazione: le tue creature sono posate coperte. Tu le vedi, col segno «coperta» (vedi `copri`). */
   posate?: boolean;
   /** I lati le cui creature si vedono di dorso: pronte, ma non ancora girate. */
@@ -354,7 +360,7 @@ export function disegnaCampo(t: Tavolo, s: StatoDuello, o: OpzioniDisegno = {}):
     }
     const quante = g.panchina.length;
     if (o.postiPanchina || lato === 0 || quante === 0) {
-      for (let i = quante; i < POSTI_PANCHINA; i++) {
+      for (let i = quante; i < (o.tettoPanchina ?? POSTI_PANCHINA); i++) {
         const v = document.createElement("div");
         v.className = "cr-vuoto";
         lt.panchina.append(v);

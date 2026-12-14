@@ -23,7 +23,7 @@ Tre cose, in quest'ordine:
 | Cosa | Deciso |
 |---|---|
 | Attacchi | **gratis**; uno per turno con l'attiva, e chiude il turno; chi comincia non attacca nel suo primo turno |
-| Preparazione | l'attiva **e fino a 3 basi in panchina**, gratis e coperte; si scoprono insieme a quelle dell'avversario |
+| Preparazione | l'attiva **e una base in panchina** (fino a 3 prima del 14/12/2026), gratis e coperte; si scoprono insieme a quelle dell'avversario |
 | Chi gioca per secondo | al suo primo turno ha **2 mana** invece di 1, una volta sola; la sua carta in più si pesca dopo la preparazione |
 | Mazzo | almeno **4 basi** (erano 6) |
 | Creature | per ogni tipo **tre**: una **solo base** (forte subito, col **Risveglio**), una con **un'evoluzione**, una con **due** |
@@ -93,8 +93,8 @@ vera la fa la fase 2, che rifà i numeri per ruolo.
 ## 2. La preparazione: la panchina gratis
 
 - Prima si pescano le 5 carte, con i rimescolamenti di adesso.
-- Poi ognuno sceglie **l'attiva e fino a 3 basi** per la panchina, **coperte**. Le leggendarie
-  no: non sono basi.
+- Poi ognuno sceglie **l'attiva e una base** per la panchina, **coperte** (fino al 14/12/2026 erano
+  fino a 3: vedi in fondo). Le leggendarie no: non sono basi.
 - Quando tutti e due sono pronti, le carte si girano **insieme**.
 - Le carte in più si pescano **dopo** la preparazione, non prima: quella di chi gioca per secondo
   e quelle che si guadagnano quando l'avversario rimescola. Così nessuno sceglie la panchina
@@ -5472,3 +5472,18 @@ buste della Bottega una riga per fatto («0,3% di trovare una carta cromatica (c
 «Busta Corona: 20% che la rara sia leggendaria», «Cromatica garantita entro N buste»).
 L'impronta del duello è cambiata di nuovo, solo per la frase dell'annuncio nel registro: rimessa
 la frase di prima, torna `fed025c1…`. Ora è `159b2bfa…`.
+
+**14/12/2026, la panchina gratis è da una sola** (Giulio: «anche l'avversario in ogni duello può
+mettere al massimo a inizio partita la creatura attiva e una sola creatura in panchina, anche se ne
+ha altre due in mano»; deciso per tutti e due, non solo per l'IA). Nella preparazione si mettono
+l'attiva e UNA base in panchina (`PANCHINA_GRATIS` in `carte/numeri.ts`); le altre basi restano in
+mano e si evocano pagando, come sempre. I posti della panchina restano 3 (`POSTI_PANCHINA`).
+Cambiano `prepara` (rifiuta una seconda base), `preparaIA` (in panchina la base che costerebbe di
+più evocare dopo), la preparazione a video (un solo posto tratteggiato, l'invito conta i posti e
+non le basi) e le «Regole in breve».
+
+Le impronte cambiano tutte e due, perché cambia il duello: quella dei 20 duelli fra le IA
+(`test/scalata-duello.test.ts`) passa da `159b2bfa…` a `f6857424…`, quella delle run della Quota 0
+(`test/scalata-quote.test.ts`) da `3ffbc6ab…` a `f2b803c5…`. Le impronte dei mescolamenti
+(`test/eventi-duello.test.ts`) sono ricalcolate sul commit 93a421b, l'ultimo senza eventi, con la
+panchina da una: là era già legale, e con tre ridava al carattere le impronte di prima.

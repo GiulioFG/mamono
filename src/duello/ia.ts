@@ -32,6 +32,7 @@ import {
   numeroAiuto,
   possibili,
   POSTI_PANCHINA,
+  PANCHINA_GRATIS,
   PREMI,
   prendi,
   prepara,
@@ -210,8 +211,9 @@ function valoreComeAttiva(s: StatoDuello, lato: Lato, ig: InGioco): number {
 
 /**
  * La preparazione (brief del gameplay nuovo, §2): l'attiva e, in panchina, tutte le altre basi che
- * ci stanno. Metterle giù adesso è gratis, evocarle dopo costa 1, 2 o 3 mana: conviene quasi sempre.
- * Se le basi sono più dei posti, in mano resta quella che costa meno evocare dopo.
+ * ci stanno gratis (`PANCHINA_GRATIS`, una sola dal 14/12/2026). Metterle giù adesso è gratis,
+ * evocarle dopo costa 1, 2 o 3 mana: conviene sempre. Se le basi sono più dei posti, in panchina va
+ * quella che costerebbe di più evocare dopo, e in mano restano le altre.
  *
  * Guarda solo la sua mano. Le carte dell'altro sono coperte, ma potrebbero già essere nello stato
  * (in `coperte`, se ha preparato prima): non le legge, e un test controlla che con lo stesso seme
@@ -223,13 +225,13 @@ function valoreComeAttiva(s: StatoDuello, lato: Lato, ig: InGioco): number {
 export function preparaIA(s: StatoDuello, lato: Lato, livello: Livello): StatoDuello {
   const g = s.giocatori[lato];
   const basi = basiInMano(g);
-  if (livello === 1) return prepara(s, lato, basi[0], basi.slice(1, 1 + POSTI_PANCHINA));
+  if (livello === 1) return prepara(s, lato, basi[0], basi.slice(1, 1 + PANCHINA_GRATIS));
   const punteggio = (i: number) => {
     const c = forma(g.mano[i]);
     return c.pv + (livello === 3 ? c.attacco.danno / 2 : 0);
   };
   const [attiva, ...altre] = [...basi].sort((a, b) => punteggio(b) - punteggio(a));
-  const panchina = altre.sort((a, b) => carta(g.mano[b]).costo - carta(g.mano[a]).costo || punteggio(b) - punteggio(a)).slice(0, POSTI_PANCHINA);
+  const panchina = altre.sort((a, b) => carta(g.mano[b]).costo - carta(g.mano[a]).costo || punteggio(b) - punteggio(a)).slice(0, PANCHINA_GRATIS);
   return prepara(s, lato, attiva, panchina);
 }
 

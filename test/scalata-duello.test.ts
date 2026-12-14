@@ -418,7 +418,7 @@ describe("il duello dell'avventura non cambia", () => {
    * con lui. Mai per far tornare verde un lavoro che il duello non doveva toccarlo (la Scalata, lo
    * schermo, l'avventura): lì un'impronta diversa è un errore da cercare, non un numero da ricopiare.
    */
-  const IMPRONTA = "159b2bfab98c578d4e78725c0886753d47b80fe87d28d0819ab9d2996b8af19f";
+  const IMPRONTA = "f6857424d1ff1b10e01b4dc8ba08cc8eb5765f6160cdeb9521bd93b67776e846";
 
   it("senza modifiche il registro di 20 duelli fra le IA è quello di sempre (l'impronta)", async () => {
     const mazzi = [...MAZZI_INIZIALI.map((m) => ({ carte: m.carte, piano: undefined })), ...AVVERSARI.map((a) => ({ carte: a.mazzo, piano: a.piano }))];

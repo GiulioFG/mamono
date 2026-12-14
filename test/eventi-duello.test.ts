@@ -125,10 +125,15 @@ describe("quale evento (brief §5)", () => {
     // moneta, le mani, i premi, i mazzi, ogni frase del registro (tolte quelle dell'evento) e le
     // carte a inizio turno 5. Le impronte attese le ha calcolate la stessa procedura sul codice
     // del commit 93a421b, l'ultimo senza eventi (08/12/2026).
+    //
+    // Dal 14/12/2026 in panchina, nella preparazione, va una base sola: la procedura ne mette una
+    // (`basi.slice(1, 2)`) invece di tre, e le impronte sono state RICALCOLATE su 93a421b così, dove
+    // una panchina da una era già legale. Sullo stesso commit, con tre, la procedura ridava al
+    // carattere le impronte di prima: il confronto resta quello col codice senza eventi.
     const ATTESE = [
-      "ed8e94b0", "efd76d12", "62c01653", "782159d5", "e0c13b7c", "47af18f8", "bf8c884d", "1638a8c9", "51304bae", "bdb35fca",
-      "463c4592", "423a1469", "99b66c61", "d05428ba", "3535c4f3", "c709594b", "d45f088f", "ab5e0bab", "3f135028", "07ca53e8",
-      "4220c8f7", "90f37b38", "db8820a7", "39b6e200", "fda43ae1", "484572e5", "adfc3b60", "ca093419", "1a544a24", "96e918af",
+      "ed8e94b0", "7a791be5", "62c01653", "61399e35", "f9d04bb1", "364333d4", "bf8c884d", "1638a8c9", "51304bae", "bdb35fca",
+      "b2ca7668", "423a1469", "99b66c61", "30bc3040", "3535c4f3", "f0788b2d", "c7835a40", "3aa31094", "3f135028", "07ca53e8",
+      "4220c8f7", "02fcc954", "954db965", "727cd85b", "7c831520", "ee40df35", "79af8281", "ca093419", "1a544a24", "96e918af",
     ];
     const fnv = (x: string) => {
       let h = 0x811c9dc5;
@@ -146,7 +151,7 @@ describe("quale evento (brief §5)", () => {
       const inizio = JSON.stringify([s.seme, s.primo, s.giocatori.map((g) => [g.mazzo, g.mano, g.premi, g.allaScoperta ?? 0])]);
       for (const l of [0, 1] as Lato[]) {
         const basi = basiInMano(s.giocatori[l]);
-        s = prepara(s, l, basi[0], basi.slice(1, 4));
+        s = prepara(s, l, basi[0], basi.slice(1, 2));
       }
       for (let passi = 0; passi < 500 && s.fase !== "fine" && s.turno < 5; passi++) {
         const l = chiTocca(s);

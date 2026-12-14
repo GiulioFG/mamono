@@ -16,6 +16,7 @@ import {
   costoRitirata,
   esegui,
   nuovoDuello,
+  PANCHINA_GRATIS,
   possibili,
   prepara,
   PREMI,
@@ -113,8 +114,8 @@ import { aggiorna, haPartita, inSviluppo, partita, ritardoMosse, scalaRitmo } fr
  * del giorno, vedi `avventura/sfide.ts`) il duello è lo stesso; alla fine si guarda anche se la
  * regola della sfida è stata rispettata, e se sì arriva il suo premio.
  *
- * Il flusso, dall'alto: presentazione e moneta → preparazione del campo (l'attiva e fino a tre
- * basi in panchina, coperte, girate insieme a quelle dell'avversario) → turni (i tuoi aspettano
+ * Il flusso, dall'alto: presentazione e moneta → preparazione del campo (l'attiva e una base in
+ * panchina, `PANCHINA_GRATIS`, coperte, girate insieme a quelle dell'avversario) → turni (i tuoi aspettano
  * una scelta; quelli dell'avversario chiamano `mossaIA` una mossa alla volta) → promozioni dopo un
  * KO → fine, con l'esito registrato nella partita e il passaggio alle buste o alla regione (dopo la
  * prima vittoria su Nico in cima al Faro, prima i titoli di coda).
@@ -632,7 +633,7 @@ class SchermoDuello {
     vista.giocatori[0].attiva = this.prep.attiva === null ? null : finta(this.prep.attiva);
     vista.giocatori[0].panchina = this.prep.panchina.map(finta);
     this.vista = vista;
-    const d = disegnaCampo(this.t, vista, { vuotaAttiva: ["Attiva", "tocca una base"], posate: true, segni: this.segni });
+    const d = disegnaCampo(this.t, vista, { vuotaAttiva: ["Attiva", "tocca una base"], posate: true, tettoPanchina: PANCHINA_GRATIS, segni: this.segni });
     const basi = basiInMano(g);
     disegnaMano(this.t, g.mano, { giocabili: new Set(basi), nascoste: new Set(indiciPosati(this.prep)), segni: this.segni });
     this.disegnaComandi();

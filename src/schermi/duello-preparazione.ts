@@ -1,11 +1,11 @@
 import { carta } from "../carte/carte.ts";
-import { POSTI_PANCHINA } from "../duello/regole.ts";
+import { PANCHINA_GRATIS } from "../duello/regole.ts";
 
 /**
  * La PREPARAZIONE del duello vista dallo schermo (brief del gameplay nuovo, §2): quali carte della
  * mano hai posato nei tuoi posti coperti, e come cambiano a ogni tocco o trascinamento. Solo
  * calcoli: il tavolo lo disegna `duello.ts`, le regole vere le controlla `prepara` quando premi
- * «Pronto». Qui ogni passo resta legale (al massimo `POSTI_PANCHINA` in panchina, ogni carta una
+ * «Pronto». Qui ogni passo resta legale (al massimo `PANCHINA_GRATIS` in panchina, ogni carta una
  * volta sola), così «Pronto» non può fallire. Che siano basi lo controlla chi chiama: offre solo
  * quelle, e per le altre dice perché (`motivoNonBase`).
  */
@@ -32,7 +32,7 @@ export interface RilascioPrep {
 }
 
 /** Cosa dice un tocco su una base con la panchina piena: non c'è un posto ovvio, c'è da liberarne uno. */
-export const PANCHINA_PIENA = "Panchina piena: tocca una tua creatura per rimetterla in mano e liberare il posto.";
+export const PANCHINA_PIENA = `Prima del duello in panchina ne va ${PANCHINA_GRATIS === 1 ? "una sola" : `al massimo ${PANCHINA_GRATIS}`}: tocca la tua per rimetterla in mano e liberare il posto.`;
 
 /** Dove sta adesso la carta `i` della mano. */
 export function doveSta(p: Posate, i: number): PostoPrep {
@@ -60,7 +60,7 @@ export function sposta(p: Posate, i: number, verso: PostoPrep): Posate {
     if (da !== null) posti[da] = null;
   } else if (verso !== "attiva" && verso >= p.panchina.length) {
     if (da !== null) posti[da] = null;
-    if (posti.slice(1).filter((x) => x !== null).length >= POSTI_PANCHINA) return p;
+    if (posti.slice(1).filter((x) => x !== null).length >= PANCHINA_GRATIS) return p;
     posti.push(i);
   } else {
     const a = indice(verso)!;
@@ -82,7 +82,7 @@ export function sposta(p: Posate, i: number, verso: PostoPrep): Posate {
 export function toccaBase(p: Posate, i: number): Posate | null {
   if (doveSta(p, i) !== "mano") return sposta(p, i, "mano");
   if (p.attiva === null) return sposta(p, i, "attiva");
-  if (p.panchina.length < POSTI_PANCHINA) return sposta(p, i, p.panchina.length);
+  if (p.panchina.length < PANCHINA_GRATIS) return sposta(p, i, p.panchina.length);
   return null;
 }
 
@@ -105,7 +105,7 @@ export function rilasciPreparazione(p: Posate, i: number, nome: (k: number) => s
     const testo = da === "mano" ? `${n} in panchina, ${nome(c)} torna in mano` : da === "attiva" ? `${n} in panchina, ${nome(c)} attiva` : `${n} e ${nome(c)} si scambiano di posto`;
     fuori.push({ verso: k, testo });
   });
-  if (typeof da !== "number" && p.panchina.length < POSTI_PANCHINA) {
+  if (typeof da !== "number" && p.panchina.length < PANCHINA_GRATIS) {
     fuori.push({ verso: p.panchina.length, testo: da === "attiva" ? `${n} in panchina: l'attiva resta da scegliere` : `${n} in panchina` });
   }
   if (da !== "mano") fuori.push({ verso: "mano", testo: `${n} torna in mano` });
@@ -115,7 +115,7 @@ export function rilasciPreparazione(p: Posate, i: number, nome: (k: number) => s
 /**
  * L'invito nella barra dei messaggi. Prima la regola in una riga; senza attiva, cosa manca; con
  * l'attiva, se in mano restano basi e in panchina c'è posto, che adesso sono gratis e dopo no
- * (brief, §2: quasi sempre conviene metterle giù tutte); poi che le carte si girano insieme.
+ * (brief, §2: il posto gratis conviene sempre riempirlo); poi che le carte si girano insieme.
  * `basi` = gli indici delle basi nella mano, posate o no.
  *
  * Senza attiva e con tutte le basi già in panchina «tocca una base della mano» chiedeva una carta
@@ -126,15 +126,18 @@ export function rilasciPreparazione(p: Posate, i: number, nome: (k: number) => s
 export function invitoPreparazione(p: Posate, basi: number[], avversario: string): string {
   const restano = basi.filter((i) => doveSta(p, i) === "mano").length;
   if (p.attiva === null) {
-    if (!p.panchina.length) return `Tocca le basi: la prima va all'attiva, poi fino a ${POSTI_PANCHINA} in panchina. Coperte e gratis.`;
+    if (!p.panchina.length) return `Tocca le basi: la prima va all'attiva, poi ${PANCHINA_GRATIS === 1 ? "una" : `fino a ${PANCHINA_GRATIS}`} in panchina. Coperte e gratis.`;
     return restano
       ? "Manca l'attiva: tocca una base della mano, o trascinaci una creatura della panchina."
       : "Manca l'attiva: trascinaci una creatura della panchina, o toccala per riprenderla in mano.";
   }
-  if (restano && p.panchina.length < POSTI_PANCHINA) {
-    return restano === 1
-      ? "Hai ancora una base in mano: in panchina adesso è gratis, dopo costa mana."
-      : `Hai ancora ${restano} basi in mano: in panchina adesso sono gratis, dopo costano mana.`;
+  // Si contano i POSTI liberi, non le basi in mano: dal 14/12/2026 gratis ne va una sola, e «hai
+  // ancora 3 basi: adesso sono gratis» prometteva due carte gratis che non lo sono.
+  const liberi = PANCHINA_GRATIS - p.panchina.length;
+  if (restano && liberi > 0) {
+    return liberi === 1
+      ? "Puoi mettere una base in panchina: adesso è gratis, dopo costa mana."
+      : `Puoi mettere ancora ${liberi} basi in panchina: adesso sono gratis, dopo costano mana.`;
   }
   return `Pronto? Le tue carte si girano insieme a quelle di ${avversario}.`;
 }

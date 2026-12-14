@@ -32,6 +32,7 @@ import {
   COSTO_RITIRATA,
   MANA_MASSIMO,
   MANO_INIZIALE,
+  PANCHINA_GRATIS,
   POSTI_PANCHINA,
   PREMI,
   altro,
@@ -379,24 +380,25 @@ describe("inizio del duello", () => {
     expect(rimescolati).toBeGreaterThan(3);
   });
 
-  it("l'attiva e fino a 3 basi in panchina, gratis e coperte; si girano insieme, poi chi comincia ha 1 mana e pesca", () => {
+  it("l'attiva e una base in panchina, gratis e coperte; si girano insieme, poi chi comincia ha 1 mana e pesca", () => {
     let s = nuovoDuello({ seme: 5, mazzi: [MAZZI_INIZIALI[0].carte, MAZZI_INIZIALI[2].carte], nomi: ["Tu", "Rino"] });
     s.giocatori[0].mano = ["taccuino", "favillo", "tizzone", "vorago", "cenerino", "scattino"];
     expect(() => prepara(s, 0, 0)).toThrow("Come attiva si sceglie una creatura base della mano.");
     expect(() => prepara(s, 0, 1, [3])).toThrow("In panchina si mettono creature base della mano.");
     expect(() => prepara(s, 0, 1, [1])).toThrow("Una carta della mano si sceglie una volta sola.");
-    expect(() => prepara(s, 0, 1, [2, 4, 5, 0])).toThrow("In panchina ci stanno 3 creature.");
-    s = prepara(s, 0, 1, [2, 4, 5]);
-    // Coperte: fuori dalla mano ma non ancora in campo, e nessun mana speso.
+    // Una sola in panchina, anche con altre basi in mano (dal 14/12/2026; erano fino a 3).
+    expect(() => prepara(s, 0, 1, [2, 4])).toThrow("Prima del duello in panchina se ne mette una sola.");
+    s = prepara(s, 0, 1, [2]);
+    // Coperte: fuori dalla mano ma non ancora in campo, e nessun mana speso. Le altre basi restano in mano.
     const g = s.giocatori[0];
-    expect([g.coperte, g.mano, g.attiva, g.panchina, g.mana]).toEqual([["favillo", "tizzone", "cenerino", "scattino"], ["taccuino", "vorago"], null, [], 0]);
+    expect([g.coperte, g.mano, g.attiva, g.panchina, g.mana]).toEqual([["favillo", "tizzone"], ["taccuino", "vorago", "cenerino", "scattino"], null, [], 0]);
     expect([s.fase, s.registro.some((v) => v.v === "scoperta")]).toEqual(["preparazione", false]);
     expect(() => prepara(s, 0, 0)).toThrow("Hai già preparato il campo.");
 
     s = prepara(s, 1, basiInMano(s.giocatori[1])[0]);
     const rino = s.giocatori[1].attiva!.carta;
     expect([s.fase, s.turno]).toEqual(["turno", 1]);
-    expect([s.giocatori[0].attiva!.carta, ...s.giocatori[0].panchina.map((ig) => ig.carta)]).toEqual(["favillo", "tizzone", "cenerino", "scattino"]);
+    expect([s.giocatori[0].attiva!.carta, ...s.giocatori[0].panchina.map((ig) => ig.carta)]).toEqual(["favillo", "tizzone"]);
     expect(s.giocatori.map((x) => x.coperte)).toEqual([[], []]);
     expect(mana(s, s.primo)).toBe(1);
     expect(mana(s, altro(s.primo))).toBe(0);
@@ -411,11 +413,11 @@ describe("inizio del duello", () => {
       ["mana", 1],
       ["pesca", 1],
     ]);
-    const [fa, ti, ce, sc, ri] = ["favillo", "tizzone", "cenerino", "scattino", rino].map((id) => forma(id).nome);
+    const [fa, ti, ri] = ["favillo", "tizzone", rino].map((id) => forma(id).nome);
     expect(s.registro.find((v) => v.v === "scoperta")).toMatchObject({
       lato: null,
-      campi: [["favillo", "tizzone", "cenerino", "scattino"], [rino]],
-      testo: `Si girano le carte. Tu: ${fa}, e in panchina ${ti}, ${ce} e ${sc}. Rino: ${ri}.`,
+      campi: [["favillo", "tizzone"], [rino]],
+      testo: `Si girano le carte. Tu: ${fa}, e in panchina ${ti}. Rino: ${ri}.`,
     });
   });
 
@@ -456,7 +458,9 @@ describe("inizio del duello", () => {
       // arrivava mai a 3. Quella di Rino ne ha cinque, una più dei posti: in 6 semi su 12 ne aveva una
       // sola e nessuna scelta da fare, quindi nessun trucco si poteva vedere; così i livelli 2 e 3
       // scelgono l'attiva e la base che resta in mano (revisione della fase 1).
-      for (const [lato, quante] of [[0, 1 + POSTI_PANCHINA], [1, 2 + POSTI_PANCHINA]] as const) {
+      // Quattro e cinque basi anche con una panchina gratis da una sola (14/12/2026): più basi dei
+      // posti vuol dire più scelte, ed è nelle scelte che un'IA che sbircia si vedrebbe.
+      for (const [lato, quante] of [[0, 4], [1, 5]] as const) {
         const g = s0.giocatori[lato];
         for (let i = 0; basiInMano(g).length < quante; i++) {
           if (eBase(g.mano[i])) continue;
@@ -470,12 +474,12 @@ describe("inizio del duello", () => {
       // La sola attiva; un'altra attiva con la panchina piena.
       const tue: Array<[number, number[]]> = [
         [basi[0], []],
-        [basi[POSTI_PANCHINA], basi.slice(0, POSTI_PANCHINA)],
+        [basi[PANCHINA_GRATIS], basi.slice(0, PANCHINA_GRATIS)],
       ];
       for (const livello of [1, 2, 3] as Livello[]) {
         // La scelta dell'IA quando dall'altra parte non c'è ancora niente da guardare.
         const cieca = preparaIA(s0, 1, livello).giocatori[1].coperte;
-        expect(cieca.length).toBe(1 + POSTI_PANCHINA);
+        expect(cieca.length).toBe(1 + PANCHINA_GRATIS);
         for (const [attiva, panchina] of tue) {
           const v = preparaIA(prepara(s0, 0, attiva, panchina), 1, livello).registro.find((x) => x.v === "scoperta");
           expect(v?.v === "scoperta" && v.campi[1], `seme ${seme}, livello ${livello}`).toEqual(cieca);
@@ -484,19 +488,22 @@ describe("inizio del duello", () => {
     }
   });
 
-  it("l'IA mette giù tutte le basi che ha, fino a riempire la panchina: gratis adesso, a pagamento dopo", () => {
+  it("l'IA mette giù l'attiva e una sola base in panchina, anche se ne ha altre in mano", () => {
     const s = nuovoDuello({ seme: 5, mazzi: [MAZZI_INIZIALI[0].carte, MAZZI_INIZIALI[2].carte], nomi: ["Tu", "Rino"] });
     s.giocatori[1].mano = ["taccuino", "cenerino", "tizzone", "vorago", "favillo"];
     // L'attiva dei livelli 2 e 3 è la più robusta (Tizzone, 70 PV); il livello 1 non sceglie, prende
-    // la prima base della mano. La leggendaria non è una base: resta in mano.
-    for (const [livello, attiva] of [[1, "cenerino"], [2, "tizzone"], [3, "tizzone"]] as const) {
+    // le basi nell'ordine della mano. In panchina, per i livelli 2 e 3, quella che costerebbe di più
+    // evocare dopo (Cenerino e Favillo costano uguale: vince chi regge di più). La leggendaria non è
+    // una base: resta in mano.
+    for (const [livello, campo] of [[1, ["cenerino", "tizzone"]], [2, ["tizzone", "cenerino"]], [3, ["tizzone", "cenerino"]]] as const) {
       const g = preparaIA(s, 1, livello).giocatori[1];
-      expect([g.coperte[0], [...g.coperte].sort(), g.mano], `livello ${livello}`).toEqual([attiva, ["cenerino", "favillo", "tizzone"], ["taccuino", "vorago"]]);
+      expect(g.coperte, `livello ${livello}`).toEqual(campo);
+      expect(g.mano.length, `livello ${livello}`).toBe(3);
     }
     s.giocatori[1].mano = ["favillo", "tizzone", "cenerino", "scattino", "volticchio"];
     for (const livello of [1, 2, 3] as Livello[]) {
       const g = preparaIA(s, 1, livello).giocatori[1];
-      expect([g.coperte.length, g.mano.length], `livello ${livello}`).toEqual([1 + POSTI_PANCHINA, 1]);
+      expect([g.coperte.length, g.mano.length], `livello ${livello}`).toEqual([1 + PANCHINA_GRATIS, 3]);
     }
   });
 
@@ -1371,7 +1378,7 @@ function duelloACaso(seme: number, mazzi: [string[], string[]]): StatoDuello {
     g.mazzo.length + g.mano.length + g.scarti.length + g.premi.length + [g.attiva, ...g.panchina].filter(Boolean).length + g.coperte.length;
   for (const l of [0, 1] as Lato[]) {
     const [attiva, ...altre] = mescola(dado, basiInMano(s.giocatori[l]));
-    s = prepara(s, l, attiva, altre.slice(0, intero(dado, Math.min(POSTI_PANCHINA, altre.length) + 1)));
+    s = prepara(s, l, attiva, altre.slice(0, intero(dado, Math.min(PANCHINA_GRATIS, altre.length) + 1)));
     for (const g of s.giocatori) expect(carte(g)).toBe(CARTE_PER_MAZZO);
   }
   const mazzoPrima = s.giocatori.map((g) => g.mazzo.length);

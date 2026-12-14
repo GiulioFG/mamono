@@ -26,6 +26,7 @@ import {
   PESCA_TACCUINO,
   PIOVE_SU_DI_TE,
   POSTI_PANCHINA,
+  PANCHINA_GRATIS,
   PREMI,
   RIDUZIONE_SCUDO,
   RISVEGLIO_DAL_TURNO,
@@ -53,6 +54,7 @@ export {
   MANO_INIZIALE,
   MOLTIPLICATORE_DEBOLEZZA,
   POSTI_PANCHINA,
+  PANCHINA_GRATIS,
   PREMI,
   SCONTO_RESISTENZA,
 };
@@ -67,8 +69,8 @@ export {
  * - Ognuno ha un mazzo di 20 carte tutte diverse: basi, leggendarie, aiuti. Si pescano 5 carte;
  *   chi non ha BASI le rimescola e ripesca (le leggendarie non bastano), e l'altro pescherà una
  *   carta in più per ogni volta. Poi 3 carte premio da parte.
- * - La preparazione è gratis e coperta: ognuno sceglie fra le basi in mano l'attiva e fino a 3
- *   creature per la panchina, senza vedere quelle dell'altro; quando tutti e due sono pronti si
+ * - La preparazione è gratis e coperta: ognuno sceglie fra le basi in mano l'attiva e una creatura
+ *   per la panchina (fino a 3 prima del 14/12/2026, `PANCHINA_GRATIS`), senza vedere quelle dell'altro; quando tutti e due sono pronti si
  *   girano insieme, e solo allora si pescano le carte in più: quella di chi gioca per secondo e
  *   quelle dei rimescolamenti. Dopo, la panchina (3 posti) si riempie pagando: una base 1, 2 o 3
  *   mana secondo il ruolo, una leggendaria 6.
@@ -896,8 +898,8 @@ export function nuovoDuello(o: OpzioniDuello): StatoDuello {
 }
 
 /**
- * Prepara il campo di `lato` (brief del gameplay nuovo, §2): l'attiva e fino a `POSTI_PANCHINA`
- * creature per la panchina, indici nella mano, tutte basi (mai una leggendaria). È gratis e
+ * Prepara il campo di `lato` (brief del gameplay nuovo, §2): l'attiva e fino a `PANCHINA_GRATIS`
+ * creature per la panchina (una sola dal 14/12/2026; erano `POSTI_PANCHINA`, cioè 3), indici nella mano, tutte basi (mai una leggendaria). È gratis e
  * coperto: le carte escono dalla mano ma restano in `coperte` finché anche l'altro non è pronto,
  * poi si girano insieme (`scopri`). Così chi prepara per secondo, IA compresa, non sceglie in base
  * alle carte dell'altro.
@@ -907,7 +909,7 @@ export function prepara(s0: StatoDuello, lato: Lato, attiva: number, panchina: n
   const g0 = s0.giocatori[lato];
   if (g0.pronto) throw new Error("Hai già preparato il campo.");
   if (!eBase(g0.mano[attiva] ?? "")) throw new Error("Come attiva si sceglie una creatura base della mano.");
-  if (panchina.length > POSTI_PANCHINA) throw new Error(`In panchina ci stanno ${POSTI_PANCHINA} creature.`);
+  if (panchina.length > PANCHINA_GRATIS) throw new Error(`Prima del duello in panchina se ne mette ${PANCHINA_GRATIS === 1 ? "una sola" : `al massimo ${PANCHINA_GRATIS}`}.`);
   if (new Set([attiva, ...panchina]).size !== panchina.length + 1) throw new Error("Una carta della mano si sceglie una volta sola.");
   if (!panchina.every((i) => eBase(g0.mano[i] ?? ""))) throw new Error("In panchina si mettono creature base della mano.");
 
