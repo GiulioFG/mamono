@@ -1153,25 +1153,25 @@ export function spiegaEvento(s: StatoDuello, giaArrivato = false): { titolo: str
   const e = segno.evento;
   const fine = GIRO_EVENTO - 1;
   const quando = segno.arrivato
-    ? `È arrivato alla fine del giro ${fine}: vale per tutti e due fino alla fine del duello.`
-    : `Arriva alla fine ${giroDi(s.turno) >= fine ? "di questo giro" : "del prossimo giro"} (il ${fine}°) e da lì vale per tutti e due fino alla fine del duello.`;
+    ? `Arrivato a fine giro ${fine}: vale fino a fine duello.`
+    : `Arriva alla fine ${giroDi(s.turno) >= fine ? "di questo giro" : "del prossimo"} (il ${fine}°) e vale fino a fine duello.`;
   const dove: Record<Evento, string> = segno.arrivato
     ? {
-        "luna-piena": "Accanto al tuo mana, la gemma della luna è quella in più.",
+        "luna-piena": "Il mana in più è la gemma della luna.",
         burrasca: "Sulle carte la ritirata segna 0.",
-        arsura: "Borraccia e Acqua di fonte restano spente in mano.",
-        "stelle-cadenti": "Accanto al mana, la stella tratteggiata è il mana promesso; nel turno dopo si accende.",
+        arsura: "Borraccia e Acqua di fonte restano spente.",
+        "stelle-cadenti": "La stella tratteggiata è il mana promesso: si accende al turno dopo.",
       }
     : {
-        "luna-piena": "Accanto al tuo mana la gemma della luna è tratteggiata: dall'arrivo sarà quella in più.",
-        burrasca: "Dall'arrivo le carte segneranno la ritirata a 0.",
-        arsura: "Dall'arrivo Borraccia e Acqua di fonte resteranno spente in mano: fino ad allora si giocano.",
-        "stelle-cadenti": "Dall'arrivo, accanto al mana, una stella tratteggiata sarà il mana promesso; nel turno dopo si accenderà.",
+        "luna-piena": "Dall'arrivo la gemma della luna, ora tratteggiata, sarà il mana in più.",
+        burrasca: "Dall'arrivo la ritirata segnerà 0.",
+        arsura: "Dall'arrivo Borraccia e Acqua di fonte si spengono; fino ad allora si giocano.",
+        "stelle-cadenti": "Dall'arrivo una stella tratteggiata segnerà il mana promesso.",
       };
   return {
     titolo: nomeEvento(e),
     stato: segno.arrivato ? "in vigore" : "in arrivo",
-    righe: [`${maiuscola(testoEvento(e))}.`, quando, `Dal giro ${TRAMONTO_DAL_GIRO} vale insieme al Tramonto.`, dove[e]],
+    righe: [`${maiuscola(testoEvento(e))}.`, quando, `Dal giro ${TRAMONTO_DAL_GIRO} si somma al Tramonto.`, dove[e]],
   };
 }
 
@@ -1184,8 +1184,8 @@ export function spiegaEvento(s: StatoDuello, giaArrivato = false): { titolo: str
  * dell'evento accanto al giro, toccandolo (`spiegaEvento`).
  */
 export function scrittaEvento(v: Extract<Voce, { v: "evento" }>): { titolo: string; sotto: string } {
-  if (v.momento === "annuncio") return { titolo: `Alla fine del prossimo giro: ${nomeEvento(v.evento)}`, sotto: `${maiuscola(breveEvento(v.evento))}.` };
-  return { titolo: v.testo.replace(/!$/, ""), sotto: `${maiuscola(breveEvento(v.evento))}, fino alla fine del duello.` };
+  if (v.momento === "annuncio") return { titolo: `Fra un giro: ${nomeEvento(v.evento)}`, sotto: `${maiuscola(breveEvento(v.evento))}.` };
+  return { titolo: v.testo.replace(/!$/, ""), sotto: `${maiuscola(breveEvento(v.evento))}, fino a fine duello.` };
 }
 
 /** Una gemma del mana: accesa (da spendere), col contorno (del massimo di adesso), spenta (dei turni dopo). */

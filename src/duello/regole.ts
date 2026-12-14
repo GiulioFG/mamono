@@ -135,32 +135,34 @@ export const EVENTI: readonly Evento[] = ["luna-piena", "burrasca", "arsura", "s
  * Stelle cadenti») e cosa fa in una riga, coi numeri di `numeri.ts`. `testo` è la regola intera,
  * per il riquadro che spiega l'evento; `breve` la stessa in poche parole, per la scritta grande, la
  * barra dei messaggi e il registro (Giulio, 12/12/2026: al secondo turno la frase intera era
- * ripetuta tre volte, e troppo lunga per leggerla mentre passa).
+ * ripetuta tre volte, e troppo lunga per leggerla mentre passa). Il 14/12 Giulio le ha volute
+ * ancora più corte, tutte e due: «per tutti e due» resta solo dove non è ovvio.
  */
+const manaIn = (n: number) => (n === 1 ? "un mana" : `${n} mana`);
 const EVENTO: Record<Evento, { nome: string; arriva: string; testo: string; breve: string }> = {
   "luna-piena": {
     nome: "Luna piena",
     arriva: "Arriva la Luna piena",
-    testo: `${MANA_LUNA_PIENA === 1 ? "un mana" : `${MANA_LUNA_PIENA} mana`} in più a ogni turno, per tutti e due, fino a ${MANA_MASSIMO_EVENTI}`,
-    breve: `${MANA_LUNA_PIENA === 1 ? "un mana" : `${MANA_LUNA_PIENA} mana`} in più a ogni turno, per tutti e due`,
+    testo: `${manaIn(MANA_LUNA_PIENA)} in più a turno, per tutti e due (massimo ${MANA_MASSIMO_EVENTI})`,
+    breve: `${manaIn(MANA_LUNA_PIENA)} in più a turno, per tutti`,
   },
   burrasca: {
     nome: "Burrasca",
     arriva: "Arriva la Burrasca",
-    testo: `la ritirata è gratis, e alla fine di ogni turno l'attiva di chi ha giocato prende ${DANNO_BURRASCA} danni`,
-    breve: `ritirata gratis, e ${DANNO_BURRASCA} danni all'attiva a fine turno`,
+    testo: `ritirata gratis; a fine turno ${DANNO_BURRASCA} danni all'attiva di chi ha giocato`,
+    breve: `ritirata gratis, ${DANNO_BURRASCA} danni all'attiva a fine turno`,
   },
   arsura: {
     nome: "Arsura",
     arriva: "Arriva l'Arsura",
-    testo: "niente cure: Rigenera e Fotosintesi non tolgono danni, Borraccia e Acqua di fonte non si giocano",
-    breve: "niente cure, per nessuno",
+    testo: "niente cure: Rigenera e Fotosintesi non curano, Borraccia e Acqua di fonte non si giocano",
+    breve: "niente cure",
   },
   "stelle-cadenti": {
     nome: "Stelle cadenti",
     arriva: "Arrivano le Stelle cadenti",
-    testo: `chi subisce un KO ha ${MANA_STELLE === 1 ? "un mana" : `${MANA_STELLE} mana`} in più nel suo prossimo turno, fino a ${MANA_MASSIMO_EVENTI}`,
-    breve: `dopo un KO, ${MANA_STELLE === 1 ? "un mana" : `${MANA_STELLE} mana`} in più a chi l'ha subito`,
+    testo: `chi subisce un KO ha ${manaIn(MANA_STELLE)} in più nel turno dopo (massimo ${MANA_MASSIMO_EVENTI})`,
+    breve: `${manaIn(MANA_STELLE)} in più a chi subisce un KO`,
   },
 };
 export function nomeEvento(e: Evento): string {
@@ -1196,7 +1198,7 @@ function fineTurno(s: StatoDuello): void {
     const e = s.eventoCoperto;
     s.evento = e;
     delete s.eventoCoperto;
-    registra(s, { v: "evento", lato: null, evento: e, momento: "annuncio", testo: `Alla fine del prossimo giro: ${nomeEvento(e)} (${breveEvento(e)}).` });
+    registra(s, { v: "evento", lato: null, evento: e, momento: "annuncio", testo: `Fra un giro: ${nomeEvento(e)} (${breveEvento(e)}).` });
   } else if (s.turno === TURNO_ARRIVO_EVENTO && s.evento) {
     registra(s, { v: "evento", lato: null, evento: s.evento, momento: "arrivo", testo: `${EVENTO[s.evento].arriva}!` });
   }

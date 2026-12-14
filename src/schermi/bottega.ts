@@ -53,19 +53,23 @@ function generi(serie: SerieBusta): string {
   return [pezzo(d.basi, "base", "basi"), pezzo(d.leggendarie, "leggendaria", "leggendarie"), pezzo(d.aiuti, "aiuto", "aiuti")].filter(Boolean).join(" · ");
 }
 
+/**
+ * Il riquadro sotto le buste. Una riga per fatto, senza frasi intere (Giulio, 14/12/2026: erano
+ * paragrafi, e sotto lo scaffale nessuno li leggeva). La regola della garanzia non si spiega più:
+ * resta il conto di quante buste mancano, che è l'unica cosa che a chi compra serve sapere.
+ */
 function htmlProbabilita(senzaCromatico: number): string {
   const mancano = Math.max(1, GARANZIA_CROMATICO - senzaCromatico);
   const leggendarie = BUSTE.corona.leggendarie;
   return `<section class="bot-probabilita riquadro-scuro" aria-labelledby="bot-prob-titolo">
-    <h2 id="bot-prob-titolo">Le probabilità, in chiaro</h2>
+    <h2 id="bot-prob-titolo">Le probabilità</h2>
     <ul>
-      <li>Ogni creatura che esce da una busta ha il <b>${percento(PROBABILITA.cromatico)}</b> di essere <b>cromatica</b> (circa 1 su ${Math.round(1 / PROBABILITA.cromatico)}), per conto suo. Gli aiuti non hanno la cromatica.</li>
-      ${leggendarie ? `<li>Nella Busta Corona, <b>${percento(leggendarie.probabilita)}</b> che una rara sia leggendaria.</li>` : ""}
+      <li><b>${percento(PROBABILITA.cromatico)}</b> di trovare una carta <b>cromatica</b> (circa 1 su ${Math.round(1 / PROBABILITA.cromatico)})</li>
+      ${leggendarie ? `<li>Busta Corona: <b>${percento(leggendarie.probabilita)}</b> che la rara sia leggendaria</li>` : ""}
     </ul>
-    <p class="bot-nota">Una carta che hai già diventa subito Monetine: <b>${VALORE_DOPPIONE.comune}</b> una comune, <b>${VALORE_DOPPIONE.noncomune}</b> una non comune, <b>${VALORE_DOPPIONE.rara}</b> una rara. Una cromatica si tiene sempre.</p>
-    <p class="bot-garanzia"><b>Garanzia:</b> dopo ${GARANZIA_CROMATICO - 1} buste di fila senza cromatiche, la successiva ne ha una di sicuro.
-      ${mancano === 1 ? "<strong>La tua prossima busta ne ha una garantita.</strong>" : `Per te: una cromatica garantita al più tardi fra <strong>${mancano} buste</strong>.`}</p>
-    <p class="bot-nota">Le Monetine si guadagnano nei duelli (anche perdendo, un po'), con le sfide del giorno e con gli obiettivi.</p>
+    <p class="bot-garanzia">${mancano === 1 ? "<b>Cromatica</b> garantita nella <strong>prossima busta</strong>" : `<b>Cromatica</b> garantita entro <strong>${mancano} buste</strong>`}</p>
+    <p class="bot-nota">Doppioni in Monetine: <b>${VALORE_DOPPIONE.comune}</b> comune · <b>${VALORE_DOPPIONE.noncomune}</b> non comune · <b>${VALORE_DOPPIONE.rara}</b> rara. Le cromatiche restano.</p>
+    <p class="bot-nota">Monetine da duelli (anche persi), sfide del giorno e obiettivi.</p>
   </section>`;
 }
 

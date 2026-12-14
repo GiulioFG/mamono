@@ -176,7 +176,7 @@ describe("annuncio e arrivo", () => {
       // L'annuncio è l'ultima voce del turno 2, prima del «Tocca a…» del turno 3.
       const annuncio = s.registro.findIndex((v) => v.v === "evento");
       expect(s.registro[annuncio], e).toMatchObject({ v: "evento", lato: null, evento: e, momento: "annuncio" });
-      expect(s.registro[annuncio].testo, e).toMatch(/^Alla fine del prossimo giro: /);
+      expect(s.registro[annuncio].testo, e).toMatch(/^Fra un giro: /);
       expect(s.registro[annuncio + 1], e).toMatchObject({ v: "turno", turno: 3 });
       s = finoAlTurno(s, 4);
       expect(eventoInVigore(s, e), e).toBe(false);
@@ -188,13 +188,13 @@ describe("annuncio e arrivo", () => {
     }
     expect(vociEvento(finoAlTurno(preparato(3, "arsura"), 5)).map((v) => v.testo)).toEqual([
       // Nel registro la frase corta (12/12/2026): la regola intera la dice il segno dell'evento.
-      "Alla fine del prossimo giro: Arsura (niente cure, per nessuno).",
+      "Fra un giro: Arsura (niente cure).",
       "Arriva l'Arsura!",
     ]);
     // Le Stelle cadenti dall'08/12 danno solo il mana (scelta dell'utente, brief §5): l'annuncio
     // non deve promettere una carta che non arriva.
     expect(vociEvento(finoAlTurno(preparato(3, "stelle-cadenti"), 5)).map((v) => v.testo)).toEqual([
-      "Alla fine del prossimo giro: Stelle cadenti (dopo un KO, un mana in più a chi l'ha subito).",
+      "Fra un giro: Stelle cadenti (un mana in più a chi subisce un KO).",
       "Arrivano le Stelle cadenti!",
     ]);
   });

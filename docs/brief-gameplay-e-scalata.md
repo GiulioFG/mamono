@@ -5464,3 +5464,11 @@ Nove richieste di Giulio dopo la prova online del giro «quasi finale». Nessuna
 registro scrive l'annuncio dell'evento con la frase breve. Provato rimettendo la frase di prima:
 l'impronta torna quella vecchia, quindi è cambiato solo quel testo. L'hash passa da `3d17c441…` a
 `fed025c1…`.
+
+**14/12/2026, testi ancora più corti** (Giulio): l'evento del secondo turno si annuncia con
+«Fra un giro: Luna piena» invece di «Alla fine del prossimo giro: …», le frasi brevi e la regola
+intera dei quattro eventi sono più asciutte, e così le righe del riquadro del segno. Sotto le
+buste della Bottega una riga per fatto («0,3% di trovare una carta cromatica (circa 1 su 333)»,
+«Busta Corona: 20% che la rara sia leggendaria», «Cromatica garantita entro N buste»).
+L'impronta del duello è cambiata di nuovo, solo per la frase dell'annuncio nel registro: rimessa
+la frase di prima, torna `fed025c1…`. Ora è `159b2bfa…`.
