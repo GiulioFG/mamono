@@ -1166,6 +1166,10 @@
   opacity: 1;
   transform: translateX(-50%) scale(1);
 }
+/* Con questa copia si stringe un Legame: il filo passa al rosa delle cose da guardare, come l'aspetto speciale. */
+.buste-doppione.legame {
+  border-color: var(--mm-rosa);
+}
 /* La rara girata: un doppio filo d'oro che pulsa in due fotogrammi (prima era un alone sfumato).
    La cromatica tiene insieme anche il suo bordo che scorre: una sola `animation` cancella l'altra. */
 .buste-tavolo.rara .buste-giro.girata .carta {
@@ -1945,6 +1949,11 @@
   font-size: 0.7rem;
   color: var(--mm-testo-2);
   font-variant-numeric: tabular-nums;
+}
+/* Il Legame della carta accanto al numero: rosa, come l'etichetta del Legame appena stretto nelle buste. */
+.album-legame {
+  color: var(--mm-rosa);
+  font-weight: 800;
 }
 @media (max-width: 480px) {
   .album-griglia {

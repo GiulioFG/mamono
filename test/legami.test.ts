@@ -1,10 +1,16 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { DANNO_LEGAME, LEGAMI_PER_RUN, PV_LEGAME, SOGLIE_LEGAME, legamiStretti, livelloLegame, prossimaSoglia, testoLegame } from "../src/avventura/legami.ts";
+import { DANNO_LEGAME, LEGAMI_PER_RUN, PV_LEGAME, SOGLIE_LEGAME, legameAppena, legamiStretti, livelloLegame, prossimaSoglia, testoCopie, testoLegame } from "../src/avventura/legami.ts";
 import { apriBustaPartita, normalizzaPartita, nuovaPartita, scegliMazzoIniziale, type Partita } from "../src/avventura/partita.ts";
 import { CARTE } from "../src/carte/carte.ts";
 import { modificheDi } from "../src/scalata/modifiche.ts";
 import { runValida } from "../src/scalata/run.ts";
 import { iniziaScalata, salvaScalata } from "../src/scalata/scalata.ts";
+import { BASI_DEL_GIOCO } from "../src/scalata/giorno.ts";
+import { notaCopie, notaLegameAlbum, rigaSotto, testoRiepilogo } from "../src/schermi/collezione-calcoli.ts";
+import { copiePerLegami } from "../src/schermi/sviluppo-calcoli.ts";
+
+const sorgente = (f: string) => readFileSync(new URL(`../src/schermi/${f}`, import.meta.url), "utf8").replace(/\r\n/g, "\n");
 
 /**
  * I Legami (14/12/2026, scelte di Giulio): le copie di una creatura trovate nelle buste stringono
@@ -109,5 +115,66 @@ describe("i Legami nella Scalata", () => {
       expect(runValida({ ...run, legami }), JSON.stringify(legami)).toBe(false);
     }
     expect(() => salvaScalata(p, { ...run, legami: { muschietto: 1 } })).not.toThrow();
+  });
+});
+
+describe("i Legami a video", () => {
+  it("le copie si leggono verso la soglia dopo, e la soglia si riconosce quando la si tocca", () => {
+    expect([1, 7, 8, 19, 20, 23].map(testoCopie)).toEqual(["1/8 copie", "7/8 copie", "8/20 copie", "19/20 copie", "20 copie", "23 copie"]);
+    expect([0, 7, 8, 9, 19, 20, 21].map(legameAppena)).toEqual([0, 0, 1, 0, 0, 2, 0]);
+  });
+
+  it("sotto la carta girata: Monetine e copie per un doppione, il Legame quando si stringe, niente per una nuova", () => {
+    expect(rigaSotto(5, 7)).toContain("Già tua · +5");
+    expect(rigaSotto(5, 7)).toContain("7/8 copie");
+    expect(rigaSotto(5, 7)).not.toContain("legame");
+    expect(rigaSotto(10, 8)).toContain("✦ Legame 1!");
+    expect(rigaSotto(10, 8)).toContain('class="buste-doppione legame"');
+    expect(rigaSotto(0, 1)).toBe("");
+    // Un aiuto doppione: le Monetine sì, le copie no.
+    expect(rigaSotto(10, 0)).not.toContain("copie");
+    // Una cromatica che arriva proprio all'ottava copia: niente Monetine, ma il Legame sì.
+    expect(rigaSotto(0, 8)).toContain("✦ Legame 1!");
+    expect(rigaSotto(0, 8)).not.toContain("Già tua");
+  });
+
+  it("la carta grande e l'album dicono le copie e cosa dà il Legame", () => {
+    expect(notaCopie(0)).toBe("");
+    expect(notaCopie(7)).toBe(" 7/8 copie verso il prossimo Legame.");
+    expect(notaCopie(20)).toContain("Legame 2");
+    expect(notaCopie(23)).toBe(" 23 copie.");
+    expect(notaLegameAlbum(0)).toBe("");
+    expect(notaLegameAlbum(3)).toBe(" · 3/8 copie per il Legame 1");
+    expect(notaLegameAlbum(12)).toBe(` · <b>✦ Legame 1</b> (12/20 copie): ${testoLegame(1)}, nella Scalata`);
+  });
+
+  it("il riepilogo della busta nomina ogni Legame stretto", () => {
+    const b = { nuove: [false], aspetti: [null], doppioni: [5] };
+    expect(testoRiepilogo(b)).not.toContain("Legame");
+    expect(testoRiepilogo({ ...b, legami: [{ id: "favillo", livello: 1 }] })).toContain(`✦ Legame 1 con ${CARTE.favillo.nome}`);
+  });
+
+  it("gli schermi usano questi pezzi: buste, album, scelta all'inizio della Scalata e mappa della run", () => {
+    const buste = sorgente("buste.ts");
+    expect(buste).toContain("rigaSotto(doppioni[i], copie[i])");
+    expect(buste).toContain("notaCopie(copie[i])");
+    expect(buste).toContain("tutte.legami.push(...r.legami)");
+    const album = sorgente("album.ts");
+    expect(album).toContain('class="album-legame"');
+    expect(album).toContain("notaLegameAlbum(");
+    const scalata = sorgente("scalata.ts");
+    expect(scalata).toContain("iniziaScalata(q, id, quota, legami)");
+    expect(scalata).toContain("${htmlLegamiRun(r)}");
+    expect(sorgente("collezione.css")).toContain(".buste-doppione.legame {");
+    expect(sorgente("scalata.css")).toContain('.sc-legame[aria-pressed="true"]');
+  });
+
+  it("il pannello sviluppatore dà copie per provarli: tre al Legame 2, tre al Legame 1, le altre a un passo", () => {
+    const p = copiePerLegami(nuovaPartita(5));
+    const livelli = BASI_DEL_GIOCO.map((id) => livelloLegame(p.copie[id]));
+    expect(livelli.slice(0, 3)).toEqual([2, 2, 2]);
+    expect(livelli.slice(3, 6)).toEqual([1, 1, 1]);
+    expect(BASI_DEL_GIOCO.slice(6).every((id) => p.copie[id] === SOGLIE_LEGAME[0] - 1)).toBe(true);
+    expect(BASI_DEL_GIOCO.every((id) => p.collezione[id] === 1)).toBe(true);
   });
 });

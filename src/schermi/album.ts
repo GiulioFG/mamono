@@ -1,5 +1,6 @@
 import { suona } from "../audio/audio.ts";
 import { htmlIconaMenu } from "../grafica/icone-menu.ts";
+import { livelloLegame } from "../avventura/legami.ts";
 import { aspettiPosseduti, aspettoMostrato, completezza, scegliAspetto } from "../avventura/partita.ts";
 import { CORNICI, corniciDellaCarta, traversataAperta } from "../avventura/traversata.ts";
 import { aspettiDi, eBase, type Aspetto } from "../carte/aspetti.ts";
@@ -7,7 +8,7 @@ import { ID_CARTE, carta, eBase as eCartaBase } from "../carte/carte.ts";
 import { scalataAperta } from "../scalata/scalata.ts";
 import { esc, html, torna, vai, type Dopo, type Schermata } from "./app.ts";
 import { htmlCarta } from "./carta-vista.ts";
-import { gruppiAlbum, statoAlbum } from "./collezione-calcoli.ts";
+import { gruppiAlbum, notaLegameAlbum, statoAlbum } from "./collezione-calcoli.ts";
 import { ascoltaIndietro, cartaGrande, formeDellaBase, spostaInGriglia, testata } from "./collezione-comune.ts";
 import { avviso } from "./menu.ts";
 import { maestriaDellaBase, type MaestriaVista } from "./scalata-calcoli.ts";
@@ -106,9 +107,11 @@ const album: Schermata = (sezione, dati) => {
                 const conCornice = cornici.length ? ` data-cornice="${cornici.map((x) => x.id).join(" ")}"` : "";
                 // La Maestria solo dove ci sono punti: una base mai portata in una run resta com'era.
                 const m = stato !== "ignota" && (p.maestria[id] ?? 0) > 0 ? maestriaDellaBase(id, p.maestria[id]) : null;
+                // Il Legame accanto al numero: si vede da lontano quali carte si possono portare nella Scalata.
+                const legame = stato === "posseduta" ? livelloLegame(p.copie[id] ?? 0) : 0;
                 return `<button type="button" class="album-carta ${stato}${cornici.length ? " album-cornice" : ""}${m?.cornice ? ` album-carta--${m.cornice}` : ""}" data-id="${id}"${conCornice} aria-label="${nome}${m ? `, Maestria ${m.livello}` : ""}">
                   ${htmlCarta(id, { piccola: true, pigra: true, ignota: stato === "ignota" })}
-                  <span class="album-numero">${String(numero.get(id)).padStart(2, "0")}</span>
+                  <span class="album-numero">${String(numero.get(id)).padStart(2, "0")}${legame ? ` <span class="album-legame" title="Legame ${legame}">✦${legame}</span>` : ""}</span>
                   ${m ? htmlMaestriaGriglia(m) : ""}
                 </button>`;
               })
@@ -134,7 +137,8 @@ const album: Schermata = (sezione, dati) => {
     const cornici = stato === "posseduta" ? corniciDellaCarta(ora, id) : [];
     const nota =
       (stato === "posseduta" ? `N. ${numero.get(id)} · è tua` : `N. ${numero.get(id)} · vista in un duello, ma non ancora tua`) +
-      (cornici.length ? ` · ◈ ${cornici.map((x) => esc(x.nome)).join(", ")} (Seconda traversata)` : "");
+      (cornici.length ? ` · ◈ ${cornici.map((x) => esc(x.nome)).join(", ")} (Seconda traversata)` : "") +
+      (stato === "posseduta" ? notaLegameAlbum(ora.copie[id] ?? 0) : "");
     const aspetti = posseduti.length > 1 ? { posseduti, scelto: aspettoMostrato(ora, id), scegli: (a: Aspetto) => aggiorna((q) => scegliAspetto(q, a)) } : undefined;
     // Una base apre le sue forme (con la scelta della cromatica sotto la base); una leggendaria
     // lo dice, perché è l'unica creatura che non ne ha; gli aiuti restano la carta in grande.

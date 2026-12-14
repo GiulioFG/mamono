@@ -729,7 +729,10 @@ export interface BustaAperta {
    * sommate alle Monetine della partita.
    */
   doppioni: number[];
-  /** Le copie trovate di ogni carta DOPO questa busta, nello stesso ordine (0 per un aiuto). */
+  /**
+   * Le copie trovate di ogni carta contando fino a lei, nello stesso ordine (0 per un aiuto): due
+   * Favillo nella stessa busta danno 8 e 9, non 9 e 9, così si sa con quale si è stretto il Legame.
+   */
   copie: number[];
   /** I Legami stretti da questa busta, nell'ordine in cui si sono stretti. */
   legami: Array<{ id: string; livello: Exclude<LivelloLegame, 0> }>;

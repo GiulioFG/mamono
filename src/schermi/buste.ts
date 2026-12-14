@@ -10,7 +10,7 @@ import { esc, torna, vai, type Dopo, type Schermata } from "./app.ts";
 import { htmlBusta, htmlCarta, htmlDorso, htmlSigillo, htmlSigilloArgento } from "./carta-vista.ts";
 import { cartaGrande, formeDellaBase } from "./collezione-comune.ts";
 import { movimentoRidotto } from "./duello-effetti.ts";
-import { busteInsieme, ordineRiepilogo, segnaNuove, testoRiepilogo } from "./collezione-calcoli.ts";
+import { busteInsieme, notaCopie, ordineRiepilogo, rigaSotto, segnaNuove, testoRiepilogo } from "./collezione-calcoli.ts";
 import { ascolta } from "./input.ts";
 import { avviso } from "./menu.ts";
 import { togliBusta } from "./scalata-calcoli.ts";
@@ -165,18 +165,22 @@ const buste: Schermata = (sezione, dati: DatiBuste) => {
       let carte: string[] = [];
       let aspetti: Array<Aspetto | null> = [];
       let doppioni: number[] = [];
+      let copie: number[] = [];
+      let legami: Aperta["legami"] = [];
       aggiorna((p) => {
         const r = apriBustaPartita(p, serie);
         carte = r.carte;
         aspetti = r.aspetti;
         doppioni = r.doppioni;
+        copie = r.copie;
+        legami = r.legami;
         return dati?.dalInventario ? togliBusta(r.partita, serie) : r.partita;
       });
       suona("busta");
       busta.classList.add("aperta");
       palco.querySelector(".buste-aiuto")!.textContent = "";
       palco.querySelector(".buste-scelte")?.remove();
-      const uscita: Aperta = { carte, nuove: segnaNuove(carte, prima), aspetti, doppioni };
+      const uscita: Aperta = { carte, nuove: segnaNuove(carte, prima), aspetti, doppioni, copie, legami };
       attendi(STRAPPO_MS, () => rivela(k, uscita));
       // A, B, il tocco sul palco e un secondo tocco sulla busta: tutti saltano lo strappo.
       saltaStrappo = () => {
@@ -209,7 +213,7 @@ const buste: Schermata = (sezione, dati: DatiBuste) => {
   // Un aspetto speciale si scopre come una rara (attesa e aura), e dopo il giro ha il suo nome
   // scritto sotto: in una busta su cinque c'è, e deve essere un momento, non un dettaglio.
   const rivela = (k: number, b: Aperta) => {
-    const { carte, nuove, aspetti, doppioni } = b;
+    const { carte, nuove, aspetti, doppioni, copie } = b;
     azzeraTimer();
     palco.innerHTML = `<div class="buste-rivela">
         <p class="buste-conta"></p>
@@ -241,7 +245,7 @@ const buste: Schermata = (sezione, dati: DatiBuste) => {
           <div class="buste-faccia buste-fronte">${htmlCarta(carte[i], { nuova: nuove[i], aspetto: a })}</div>
         </div>
         ${a ? `<p class="buste-speciale" role="status">✦ ${esc(nomeAspetto(a))}!</p>` : ""}
-        ${doppioni[i] ? `<p class="buste-doppione" role="status">Già tua · +${conchiglie(doppioni[i])}</p>` : ""}`;
+        ${rigaSotto(doppioni[i], copie[i])}`;
       const giro = tavolo.querySelector<HTMLElement>(".buste-giro")!;
       // I livelli del 3D entrano subito: le immagini si scaricano mentre la carta è ancora coperta.
       const fronte = tavolo.querySelector<HTMLElement>(".buste-fronte .carta");
@@ -307,7 +311,7 @@ const buste: Schermata = (sezione, dati: DatiBuste) => {
     azzeraTimer();
     const restano = elenco.slice(k);
     const prima = { ...partita().collezione };
-    const tutte: Aperta = { carte: [], nuove: [], aspetti: [], doppioni: [] };
+    const tutte: Aperta = { carte: [], nuove: [], aspetti: [], doppioni: [], copie: [], legami: [] };
     aggiorna((p) => {
       let q = p;
       for (const serie of restano) {
@@ -315,6 +319,8 @@ const buste: Schermata = (sezione, dati: DatiBuste) => {
         tutte.carte.push(...r.carte);
         tutte.aspetti.push(...r.aspetti);
         tutte.doppioni.push(...r.doppioni);
+        tutte.copie.push(...r.copie);
+        tutte.legami.push(...r.legami);
         q = dati?.dalInventario ? togliBusta(r.partita, serie) : r.partita;
       }
       return q;
@@ -333,7 +339,7 @@ const buste: Schermata = (sezione, dati: DatiBuste) => {
    * `data-i` restano quelli di `b`.
    */
   const mostraRiepilogo = (titolo: string, prima: string, b: Aperta, poi: (() => void) | null, ordine = b.carte.map((_, i) => i)) => {
-    const { carte, nuove, aspetti, doppioni } = b;
+    const { carte, nuove, aspetti, doppioni, copie } = b;
     azzeraTimer();
     palco.innerHTML = `<div class="buste-riepilogo${carte.length > 5 ? " buste-riepilogo--tante" : ""}">
         <h2 class="buste-titolo">${titolo}</h2>
@@ -354,7 +360,7 @@ const buste: Schermata = (sezione, dati: DatiBuste) => {
         const p = partita();
         // Con una cromatica appena trovata, da qui la si può già scegliere (come nell'album).
         const posseduti = aspetti[i] ? aspettiPosseduti(p, id) : [];
-        const nota = doppioni[i] ? `Ce l'avevi già: è diventata <b>${conchiglie(doppioni[i])}</b>.` : nuove[i] ? "Nuova per la collezione." : "Ce l'avevi già, ma una cromatica si tiene sempre.";
+        const nota = (doppioni[i] ? `Ce l'avevi già: è diventata <b>${conchiglie(doppioni[i])}</b>.` : nuove[i] ? "Nuova per la collezione." : "Ce l'avevi già, ma una cromatica si tiene sempre.") + notaCopie(copie[i]);
         const scelta = posseduti.length > 1 ? { posseduti, scelto: aspettoMostrato(p, id), scegli: (x: Aspetto) => aggiorna((q) => scegliAspetto(q, x)) } : undefined;
         // Una base apre le sue forme, come nell'album: appena trovata, si vuole vedere dove arriva
         // (Giulio, 12/12/2026: «dai pacchetti non si possono vedere le forme evolute»). È tua:
@@ -392,7 +398,12 @@ interface Aperta {
   aspetti: Array<Aspetto | null>;
   /** Le Monetine di ogni doppione (0 = non lo è): vedi `apriBustaPartita`. */
   doppioni: number[];
+  /** Le copie di ogni carta contando fino a lei (0 = un aiuto, che non le conta). */
+  copie: number[];
+  /** I Legami stretti, nell'ordine: li nomina il riepilogo. */
+  legami: Array<{ id: string; livello: 1 | 2 }>;
 }
+
 
 export const SCHERMATE: Record<string, Schermata> = {
   "buste": buste,

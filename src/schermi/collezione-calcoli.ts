@@ -1,5 +1,6 @@
 import { CARTELLE, ESTENSIONI, chiaveFile, idDaPercorso, piuVicino, type Asset, type Formato, type NomiDeiFile } from "../asset/catalogo.ts";
 import { conchiglie } from "../avventura/economia.ts";
+import { legameAppena, livelloLegame, prossimaSoglia, testoCopie, testoLegame } from "../avventura/legami.ts";
 import type { Aspetto } from "../carte/aspetti.ts";
 import { BUSTE, carteDellaBusta, type SerieBusta } from "../carte/buste.ts";
 import { CARTE, ID_CARTE, carta, eBase } from "../carte/carte.ts";
@@ -498,7 +499,12 @@ export function estensioneAccettata(nomeFile: string, formato: Formato): boolean
  * Il riepilogo di una busta in una riga (HTML): «2 nuove per la collezione · 3 doppioni: +20
  * Monetine · ✦ una cromatica.». `aspetti` conta solo se c'è (null = carta normale).
  */
-export function testoRiepilogo(b: { nuove: boolean[]; aspetti: ReadonlyArray<unknown>; doppioni: number[] }): string {
+export function testoRiepilogo(b: {
+  nuove: boolean[];
+  aspetti: ReadonlyArray<unknown>;
+  doppioni: number[];
+  legami?: ReadonlyArray<{ id: string; livello: number }>;
+}): string {
   const nuove = b.nuove.filter(Boolean).length;
   const doppie = b.doppioni.filter((d) => d > 0).length;
   const valore = b.doppioni.reduce((a, d) => a + d, 0);
@@ -506,7 +512,46 @@ export function testoRiepilogo(b: { nuove: boolean[]; aspetti: ReadonlyArray<unk
   const pezzi = [nuove ? `<b>${nuove} ${nuove === 1 ? "nuova" : "nuove"}</b> per la collezione` : "Nessuna carta nuova"];
   if (doppie) pezzi.push(`${doppie === 1 ? "un doppione" : `${doppie} doppioni`}: <b>+${conchiglie(valore)}</b>`);
   if (cromatiche) pezzi.push(`<b>✦ ${cromatiche === 1 ? "una cromatica" : `${cromatiche} cromatiche`}</b>`);
+  // Un Legame è il traguardo di decine di buste: si nomina, carta per carta.
+  for (const l of b.legami ?? []) pezzi.push(`<b>✦ Legame ${l.livello} con ${carta(l.id).nome}</b>`);
   return `${pezzi.join(" · ")}.`;
+}
+
+/**
+ * L'etichetta sotto la carta girata. Un doppione dice le Monetine e quante copie ne hai trovato
+ * verso il prossimo Legame («7/8 copie»): è l'unico momento in cui il doppione si vede, e senza il
+ * conto sembrerebbe solo spiccioli. Se con questa copia si stringe un Legame, l'etichetta diventa
+ * rosa e lo dice al posto del conto. Una carta nuova non ne ha (sarebbe sempre «1/8»), a meno che
+ * il Legame non arrivi con una cromatica, che conta come copia anche se si tiene.
+ */
+export function rigaSotto(monetine: number, copie: number): string {
+  const legame = legameAppena(copie);
+  if (!monetine && !legame) return "";
+  const pezzi = monetine ? ["Già tua", `+${conchiglie(monetine)}`] : [];
+  // Un aiuto non conta le copie (0): resta «Già tua · +5 Monetine», senza un «0/8» che non porta da nessuna parte.
+  if (legame) pezzi.push(`✦ Legame ${legame}!`);
+  else if (copie) pezzi.push(testoCopie(copie));
+  return `<p class="buste-doppione${legame ? " legame" : ""}" role="status">${pezzi.join(" · ")}</p>`;
+}
+
+/** Il pezzo di nota sulle copie, nella carta grande aperta dal riepilogo (vuoto per un aiuto). */
+export function notaCopie(copie: number): string {
+  if (!copie) return "";
+  const legame = legameAppena(copie);
+  if (legame) return ` <b>✦ Legame ${legame}</b>: ${testoLegame(legame)}, nella Scalata.`;
+  return ` ${testoCopie(copie)}${prossimaSoglia(copie) === null ? "" : " verso il prossimo Legame"}.`;
+}
+
+/**
+ * Il pezzo di nota sui Legami nel foglio di una carta dell'album, da attaccare a «N. 4 · è tua»:
+ * le copie verso il prossimo Legame e, se ce n'è uno, cosa dà. Vuoto senza copie (un aiuto, o una
+ * creatura solo vista in un duello).
+ */
+export function notaLegameAlbum(copie: number): string {
+  if (!copie) return "";
+  const l = livelloLegame(copie);
+  if (!l) return ` · ${testoCopie(copie)} per il Legame 1`;
+  return ` · <b>✦ Legame ${l}</b> (${testoCopie(copie)}): ${testoLegame(l)}, nella Scalata`;
 }
 
 /** Quante buste della stessa serie si possono prendere con un acquisto solo, in Bottega. */

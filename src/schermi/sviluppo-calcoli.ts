@@ -1,6 +1,7 @@
 import { AVVERSARI, FINALE, MAESTRI, sfidantiDellaRegione } from "../avventura/avversari.ts";
 import { LIVELLO_DEL_PORTALE } from "../avventura/obiettivi.ts";
 import { nuovaPartita, scegliMazzoIniziale, traversataVuota, type Partita } from "../avventura/partita.ts";
+import { SOGLIE_LEGAME } from "../avventura/legami.ts";
 import { REGIONI } from "../avventura/regioni.ts";
 import { chiaveAspetto } from "../carte/aspetti.ts";
 import type { SerieBusta } from "../carte/buste.ts";
@@ -71,6 +72,22 @@ export function conConchiglie(p0: Partita, n = CONCHIGLIE_DI_PROVA): Partita {
 }
 
 /** Tre buste per serie in più, da aprire dalla Bottega. */
+/**
+ * Copie per provare i Legami: le prime tre basi del gioco al Legame 2, le tre dopo al Legame 1, le
+ * altre a una copia dal Legame 1, così la prossima busta che le contiene ne stringe uno. Le basi
+ * diventano tue (una copia contata senza la carta non esiste). Copie già più alte restano.
+ */
+export function copiePerLegami(p0: Partita): Partita {
+  const p = structuredClone(p0);
+  BASI_DEL_GIOCO.forEach((id, i) => {
+    const n = i < 3 ? SOGLIE_LEGAME[1] : i < 6 ? SOGLIE_LEGAME[0] : SOGLIE_LEGAME[0] - 1;
+    p.collezione[id] = Math.max(1, p.collezione[id] ?? 0);
+    p.viste[id] = true;
+    p.copie[id] = Math.max(n, p.copie[id] ?? 0);
+  });
+  return p;
+}
+
 export function conBuste(p0: Partita): Partita {
   const p = structuredClone(p0);
   p.busteDaAprire.push(...BUSTE_DI_PROVA);
@@ -225,6 +242,7 @@ export const AZIONI_SVILUPPO: GruppoSviluppo[] = [
       { id: "carte", testo: "Tutte le carte", nota: "e tutte le cromatiche", fa: collezioneCompleta },
       { id: "conchiglie", testo: "Monetine a 99.999", nota: "per la Bottega", fa: (p) => conConchiglie(p) },
       { id: "buste", testo: "Buste da aprire", nota: "tre per serie, nella Bottega", fa: conBuste },
+      { id: "legami", testo: "Copie per i Legami", nota: "3 basi al Legame 2, 3 al Legame 1, le altre a una copia dal Legame 1", fa: copiePerLegami },
       { id: "dorsi", testo: "Tutti i dorsi", nota: "i quattro obiettivi raggiunti: album, traversata, Maestria, Quota", fa: tuttiIDorsi },
     ],
   },

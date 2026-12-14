@@ -54,6 +54,23 @@ export function legamiStretti(copie: Readonly<Record<string, number>>): Record<s
   return fuori;
 }
 
+/**
+ * Le copie come si leggono sotto una carta: «7/8 copie» finché c'è un Legame da stringere (il
+ * numero dopo la barra è la soglia del prossimo), «23 copie» quando c'è già il 2.
+ */
+export function testoCopie(copie: number): string {
+  const s = prossimaSoglia(copie);
+  return s === null ? `${copie} copie` : `${copie}/${s} copie`;
+}
+
+/**
+ * Il Legame stretto proprio con questa copia (la `copie`-esima), o 0. Le copie salgono di una alla
+ * volta, quindi una soglia la si tocca sempre esattamente: non serve sapere quante erano prima.
+ */
+export function legameAppena(copie: number): LivelloLegame {
+  return (SOGLIE_LEGAME as readonly number[]).includes(copie) ? livelloLegame(copie) : 0;
+}
+
 /** Cosa fa un Legame, in una frase da mettere sotto la carta. */
 export function testoLegame(livello: LivelloLegame): string {
   if (livello === 2) return `+${PV_LEGAME} PV e +${DANNO_LEGAME} danni agli attacchi, in tutte le forme`;

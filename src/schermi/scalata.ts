@@ -1,4 +1,5 @@
 import { musica, suona } from "../audio/audio.ts";
+import { LEGAMI_PER_RUN, legamiStretti, testoLegame } from "../avventura/legami.ts";
 import { oggi } from "../avventura/sfide.ts";
 import type { SerieBusta } from "../carte/buste.ts";
 import { BUSTE } from "../carte/buste.ts";
@@ -340,14 +341,40 @@ function htmlSceltaQuota(scelta: number): string {
     </section>`;
 }
 
+/**
+ * I Legami da portare (14/12/2026, `avventura/legami.ts`): solo se ce n'è almeno uno stretto. Le
+ * carte sono tasti che si accendono e si spengono; con `LEGAMI_PER_RUN` accesi gli altri si
+ * fermano, e si sbloccano spegnendone uno. Non si sceglie niente da soli: portarli è una scelta.
+ */
+function htmlSceltaLegami(stretti: Record<string, 1 | 2>): string {
+  const ids = Object.keys(stretti).sort((a, b) => stretti[b] - stretti[a] || carta(a).nome.localeCompare(carta(b).nome));
+  if (!ids.length) return "";
+  return `<section class="sc-quota-scelta sc-legami-scelta" aria-label="I tuoi Legami">
+      <h2 class="sc-titoletto">I tuoi Legami <small class="sc-legami-conta">0/${LEGAMI_PER_RUN}</small></h2>
+      <p class="sc-nota">Portane fino a ${LEGAMI_PER_RUN}: valgono per tutta la run, se la carta entra nel mazzo.</p>
+      <div class="sc-legami" role="group" aria-label="Legami da portare">${ids
+        .map(
+          (id) => `<button type="button" class="sc-tasto sc-legame" data-legame="${id}" aria-pressed="false" aria-label="${esc(carta(id).nome)}, Legame ${stretti[id]}: ${esc(testoLegame(stretti[id]))}">
+            ${htmlCarta(id, { piccola: true })}
+            <span class="sc-legame-livello">Legame ${stretti[id]}</span>
+            <span class="sc-legame-testo">${esc(testoLegame(stretti[id]))}</span>
+          </button>`,
+        )
+        .join("")}</div>
+    </section>`;
+}
+
 function vistaCompagno(sezione: HTMLElement): () => void {
   const p = partita();
   const basi = compagniPossibili(p);
+  const stretti = legamiStretti(p.copie);
+  const legami: string[] = [];
   let quota = p.quotaAperta;
   sezione.append(testataScalata("La Scalata", null));
   const corpo = html(`<div class="sc-corpo">
       <p class="sc-intro">Tre isole, un boss in cima a ognuna. Scegli il compagno: resta nel mazzo per tutta la run. Le altre 19 carte le decide la run, e il mazzo cresce duello dopo duello. Alla prima sconfitta la run finisce.</p>
       ${htmlSceltaQuota(quota)}
+      ${htmlSceltaLegami(stretti)}
       <h2 class="sc-titoletto">Il tuo compagno</h2>
       <div class="sc-griglia">${basi
         .map((id) => `<button type="button" class="sc-tasto sc-carta-tasto" data-carta="${id}" aria-label="${esc(carta(id).nome)}">${htmlCarta(id, { piccola: true })}</button>`)
@@ -362,16 +389,37 @@ function vistaCompagno(sezione: HTMLElement): () => void {
       corpo.querySelector(".sc-quota-dettaglio")!.innerHTML = `<b class="sc-quota-nome">Quota ${quota}</b>${htmlRegoleQuota(quota)}`;
     }),
   );
+  const tastiLegame = [...corpo.querySelectorAll<HTMLButtonElement>(".sc-legame")];
+  const aggiornaLegami = () => {
+    for (const t of tastiLegame) {
+      const acceso = legami.includes(t.dataset.legame!);
+      t.setAttribute("aria-pressed", String(acceso));
+      t.disabled = !acceso && legami.length >= LEGAMI_PER_RUN;
+    }
+    const conta = corpo.querySelector(".sc-legami-conta");
+    if (conta) conta.textContent = `${legami.length}/${LEGAMI_PER_RUN}`;
+  };
+  tastiLegame.forEach((t) =>
+    t.addEventListener("click", () => {
+      const id = t.dataset.legame!;
+      const k = legami.indexOf(id);
+      if (k >= 0) legami.splice(k, 1);
+      else if (legami.length < LEGAMI_PER_RUN) legami.push(id);
+      suona("cursore");
+      aggiornaLegami();
+    }),
+  );
   const scegli = (id: string) => {
     suona("conferma");
     const alla = p.quotaAperta > 0 ? ` alla <b>Quota ${quota}</b>` : "";
-    finestra(`<div class="sc-finestra-carta">${htmlCarta(id)}</div><p class="col-finestra-testo">Cominci la Scalata${alla} con <b>${esc(carta(id).nome)}</b>? Il mazzo che ne esce lo vedi subito dopo.</p>`, (chiudi) => [
+    const coi = legami.length ? ` Porti i Legami di <b>${legami.map((x) => esc(carta(x).nome)).join("</b> e <b>")}</b>.` : "";
+    finestra(`<div class="sc-finestra-carta">${htmlCarta(id)}</div><p class="col-finestra-testo">Cominci la Scalata${alla} con <b>${esc(carta(id).nome)}</b>?${coi} Il mazzo che ne esce lo vedi subito dopo.</p>`, (chiudi) => [
       {
         testo: `Comincia con ${esc(carta(id).nome)}`,
         azione: () => {
           chiudi();
           try {
-            aggiorna((q) => iniziaScalata(q, id, quota));
+            aggiorna((q) => iniziaScalata(q, id, quota, legami));
           } catch (e) {
             avviso(e instanceof Error ? e.message : "La Scalata non si può cominciare.");
             return;
@@ -474,6 +522,18 @@ function htmlGiornoRun(r: Run): string {
   return `${vecchia}<p class="sc-nota sc-giorno-run">Scalata del giorno, tentativo ${r.tentativo}.${prestito}${(r.tentativo ?? 1) > 1 ? " La Maestria la dà solo il primo tentativo." : ""}</p>`;
 }
 
+/**
+ * I Legami portati in questa run, sotto i ninnoli: scelti all'inizio, a metà Scalata non si
+ * ricorderebbe più quali erano, e il +10 sui PV in duello non dice da dove arriva. Niente se la
+ * run non ne ha (anche quella del giorno, che non li ammette).
+ */
+function htmlLegamiRun(r: Run): string {
+  const voci = Object.entries(r.legami ?? {});
+  if (!voci.length) return "";
+  return `<h3>Legami</h3>
+    <ul class="sc-legami-run">${voci.map(([id, l]) => `<li><b>${esc(carta(id).nome)}</b> · Legame ${l}: ${esc(testoLegame(l))}</li>`).join("")}</ul>`;
+}
+
 function vistaMappa(sezione: HTMLElement, r: Run, mostraMazzo: boolean): () => void {
   const m = mappaVista(r);
   const posto = postoDi(r);
@@ -511,6 +571,7 @@ function vistaMappa(sezione: HTMLElement, r: Run, mostraMazzo: boolean): () => v
         ${sonaglio ? `<button type="button" class="bottone piccolo sc-tasto sc-sonaglio">Sonaglio: cerca ${esc(carta(r.baseCercata).nome)} · cambia</button>` : ""}
         <h3>Ninnoli</h3>
         ${ninnoli}
+        ${htmlLegamiRun(r)}
         <details class="sc-legenda"><summary class="sc-tasto">Le tappe</summary><ul>${legenda}</ul></details>
         <button type="button" class="bottone piccolo pericolo sc-tasto sc-abbandona">${posto === "giorno" ? "Lascia il tentativo" : "Abbandona la run"}</button>
       </aside>

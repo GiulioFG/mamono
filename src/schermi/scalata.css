@@ -838,6 +838,69 @@
   opacity: 0.35;
   cursor: default;
 }
+
+/* ── I Legami da portare nella run (14/12/2026): carte piccole che si accendono, a quadretti ── */
+.sc-legami {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.sc-legame {
+  --w: 84px;
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  width: calc(var(--w) + 16px);
+  padding: 6px 4px;
+  border: 2px solid var(--mm-filo);
+  border-radius: 0;
+  background: var(--mm-notte);
+  color: var(--mm-testo);
+  font: inherit;
+  touch-action: manipulation;
+}
+.sc-legame .carta {
+  --w: inherit;
+}
+.sc-legame-livello {
+  font-size: 0.7rem;
+  font-weight: 800;
+  color: var(--mm-rosa-chiaro);
+}
+.sc-legame-testo {
+  font-size: 0.6rem;
+  line-height: 1.25;
+  text-align: center;
+  color: var(--mm-testo-2, var(--mm-testo));
+}
+.sc-legame[aria-pressed="true"] {
+  background: var(--mm-rosa);
+  border-color: var(--mm-rosa);
+  color: var(--mm-notte);
+}
+.sc-legame[aria-pressed="true"] :is(.sc-legame-livello, .sc-legame-testo) {
+  color: var(--mm-notte);
+}
+.sc-legame:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.sc-legami-run {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 4px;
+  font-size: 0.8rem;
+  color: var(--mm-testo-2, var(--mm-testo));
+}
+.sc-legami-run b {
+  color: var(--mm-rosa);
+}
+.sc-legami-conta {
+  font-size: 0.75em;
+  color: var(--mm-rosa-chiaro);
+}
 .sc-quota-dettaglio {
   display: grid;
   gap: 4px;
