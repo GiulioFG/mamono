@@ -11,7 +11,7 @@ Dove si prende la cornice. Prima fra le cornici vere in `~/Downloads/Carte/Corni
 la finestra trasparente, della misura della carta): si sceglie quella i cui pixel opachi coincidono
 con la carta. Se nessuna coincide e la linea ha almeno due carte (Rokan, Felvar, Varkhân), la
 cornice sono i pixel UGUALI in tutte le sue carte: il disegno cambia da una forma all'altra, la
-cornice no. Una carta sola senza cornice (King Morris) e gli aiuti restano piatti.
+cornice no. Chi non ha né l'uno né l'altro (gli aiuti, King Morris) usa `FINESTRA_FISSA`.
 
 La creatura la stacca `rembg` col modello `birefnet-general-lite`, solo dentro la finestra. Fino al
 14/12/2026 era `isnet-anime`: su 14 carte su 79 restituiva una maschera così debole che la creatura
@@ -48,7 +48,27 @@ SCARTO_MASSIMO = 14
 # Disegni così fitti che nessun modello separa la creatura dal fondo (provati il 14/12/2026
 # isnet-anime, isnet-general-use, birefnet-general-lite e birefnet-general): ne usciva una creatura
 # a pezzi, con le ali o le zampe staccate dal corpo. Meglio una carta piatta che un 3D rotto.
-SEMPRE_PIATTE = {"Pyralis-utility-1", "Felvar-control-1"}
+SEMPRE_PIATTE = {"Pyralis-utility-1", "Felvar-control-1", "nebbia", "sabbia", "vento-nuovo"}
+# Nebbia, Sabbia e Nuovo Vento sono paesaggi: non c'è un oggetto da staccare, e ogni modello ne
+# tira fuori un frammento (una conchiglia, un sasso) o niente.
+#
+# Carte per cui il modello leggero sbaglia e quello grande no (`birefnet-general`, ~1 GB, il doppio
+# più lento): su Ricordo il leggero stacca le figure DENTRO la fotografia invece della fotografia,
+# su Fonte prende solo un sasso. Provati il 14/12/2026 anche isnet-general-use e u2net: peggio.
+MODELLO_PER_CARTA = {"ricordo": "birefnet-general", "fonte": "birefnet-general"}
+# La finestra «a occhio», in frazioni della carta, per chi non ha né un file di cornice né altre
+# forme da confrontare: gli aiuti (una carta ciascuno, e le loro cornici si somigliano ma non sono
+# uguali al pixel: generate una per una, lo scarto medio fra due è 17-61 su 255) e King Morris.
+# Viene dalle 17 cornici vere misurate il 14/12/2026: x 14-1046 su 1061, y 50-1205 su 1482, la
+# targhetta da 1205 in giù; un po' più stretta, perché è meglio un filo di cornice nel disegno
+# che un filo di disegno spostato dentro la cornice.
+FINESTRA_FISSA = (20 / 1061, 56 / 1482, 1041 / 1061, 1198 / 1482)
+SENZA_ALTRE_FORME = {"King Morris"}
+
+
+def finestra_fissa(f: Path) -> bool:
+    """Le carte che usano `FINESTRA_FISSA`: gli aiuti (file in minuscolo) e `SENZA_ALTRE_FORME`."""
+    return f.stem[0].islower() or f.stem in SENZA_ALTRE_FORME
 
 
 def semplice(s: str) -> str:
@@ -157,6 +177,7 @@ def main() -> None:
         per_linea.setdefault(linea(f.stem), []).append(f)
 
     sessione = new_session("birefnet-general-lite")
+    altre_sessioni: dict[str, object] = {}
     fatte, piatte = 0, []
     cornici_fatte: dict[str, tuple] = {}
     for f in file:
@@ -174,11 +195,23 @@ def main() -> None:
 
         # 1. La cornice: un file vero che coincide, o i pixel uguali della linea.
         scelta, chiave = None, None
-        candidati = [(scarto(carta, c), k, c) for k, c in vere.items() if c.size == carta.size]
+        # Un file di cornice può essere un pixel più alto della carta (Auren: 1483 contro 1482):
+        # fino a 2 px si adatta, invece di scartarlo e lasciare la carta piatta.
+        vicine = {k: c for k, c in vere.items() if abs(c.size[0] - W) <= 2 and abs(c.size[1] - H) <= 2}
+        vicine = {k: c if c.size == carta.size else c.resize(carta.size, Image.LANCZOS) for k, c in vicine.items()}
+        candidati = [(scarto(carta, c), k, c) for k, c in vicine.items()]
         if candidati:
             s, k, c = min(candidati, key=lambda x: x[0])
             if s < SCARTO_MASSIMO:
                 scelta, chiave = c, k
+        if scelta is None and finestra_fissa(f):
+            # Cornice = tutto ciò che sta fuori dal riquadro fisso; una per carta, perché ognuna è diversa.
+            chiave = semplice(f.stem)[:12]
+            fx0, fy0, fx1, fy1 = FINESTRA_FISSA
+            alfa_fissa = Image.new("L", (W, H), 255)
+            ImageDraw.Draw(alfa_fissa).rectangle([round(fx0 * W), round(fy0 * H), round(fx1 * W), round(fy1 * H)], fill=0)
+            scelta = carta.convert("RGBA")
+            scelta.putalpha(alfa_fissa)
         if scelta is None:
             l = linea(f.stem)
             chiave = semplice(l)[:12]
@@ -213,7 +246,10 @@ def main() -> None:
 
         # 3. La creatura: solo dentro la finestra, sfumata vicino ai bordi.
         riquadro = (x0 + 4, y0 + 4, x1 - 4, y1)
-        dentro = remove(carta.crop(riquadro), session=sessione).convert("RGBA")
+        modello = MODELLO_PER_CARTA.get(f.stem)
+        if modello and modello not in altre_sessioni:
+            altre_sessioni[modello] = new_session(modello)
+        dentro = remove(carta.crop(riquadro), session=altre_sessioni[modello] if modello else sessione).convert("RGBA")
         creatura = Image.new("RGBA", (W, H), (0, 0, 0, 0))
         creatura.paste(dentro, riquadro[:2])
         a = creatura.getchannel("A").point(lambda v: 0 if v < 90 else v)

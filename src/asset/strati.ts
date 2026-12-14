@@ -1,7 +1,8 @@
 /**
  * I LIVELLI DEL 3D di una carta (13/12/2026): la creatura scontornata e le maschere della cornice
  * e della targhetta, ricavati da `scripts/strati.py` e messi in `asset/strati/`. Una carta che non
- * li ha (gli aiuti, King Morris, una carta nuova a cui lo script non è ancora passato) resta piatta:
+ * li ha (i tre aiuti-paesaggio, le due carte che nessun modello stacca dal fondo, una carta nuova a
+ * cui lo script non è ancora passato) resta piatta:
  * si inclina tutta intera come prima, e nient'altro cambia.
  *
  * La chiave è il NOME DEL FILE della carta senza estensione («Cinerio-aggro-2», «Neris»), non l'id

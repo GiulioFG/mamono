@@ -23,11 +23,17 @@ describe("i livelli del 3D", () => {
   });
 
   // Nei test i disegni non si caricano (le carte escono provvisorie), quindi il controllo è sui file.
-  it("ogni voce è una carta disegnata in asset/carte; gli aiuti restano piatti", () => {
+  it("ogni voce è una carta disegnata in asset/carte; piatti solo i paesaggi e le due carte a pezzi", () => {
     for (const nome of Object.keys(indice)) {
       expect(() => readFileSync(new URL(`../asset/carte/${nome}.webp`, import.meta.url), "utf8"), nome).not.toThrow();
     }
-    for (const id of ID_CARTE) if (carta(id).genere !== "creatura") expect(indice[id], id).toBeUndefined();
+    // Dal 14/12/2026 anche gli aiuti hanno il 3D (Giulio: «perché le carte aiuto non hanno il 3d?»),
+    // tranne i tre paesaggi senza un oggetto da staccare; e restano piatte le due carte che nessun
+    // modello separa dal fondo (`SEMPRE_PIATTE` in scripts/strati.py).
+    const aiuti = ID_CARTE.filter((id) => carta(id).genere !== "creatura");
+    expect(aiuti.filter((id) => indice[id]).length).toBe(aiuti.length - 3);
+    for (const nome of ["nebbia", "sabbia", "vento-nuovo", "Pyralis-utility-1", "Felvar-control-1"]) expect(indice[nome], nome).toBeUndefined();
+    for (const nome of ["Auren", "King Morris", "ricordo", "fonte"]) expect(indice[nome], nome).toBeDefined();
     // La carta col file segnato: `carta--strati` e il disegno dentro `carta-fondo`.
     const vista = leggi("../src/schermi/carta-vista.ts");
     expect(vista).toMatch(/strati \? "carta--strati" : ""/);

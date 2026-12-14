@@ -1,4 +1,7 @@
 {
+ "Auren": {
+  "cornice": "aurencongemm"
+ },
  "Azyr": {
   "cornice": "azyr"
  },
@@ -64,6 +67,9 @@
  },
  "Felvar-utility-1": {
   "cornice": "silvar"
+ },
+ "King Morris": {
+  "cornice": "kingmorris"
  },
  "Kragor": {
   "cornice": "kragor"
@@ -229,5 +235,56 @@
  },
  "Volkar-utility-1": {
   "cornice": "volkar"
+ },
+ "amuleto": {
+  "cornice": "amuleto"
+ },
+ "ancora": {
+  "cornice": "ancora"
+ },
+ "borraccia": {
+  "cornice": "borraccia"
+ },
+ "bussola": {
+  "cornice": "bussola"
+ },
+ "erbe": {
+  "cornice": "erbe"
+ },
+ "esca": {
+  "cornice": "esca"
+ },
+ "fionda": {
+  "cornice": "fionda"
+ },
+ "fischietto": {
+  "cornice": "fischietto"
+ },
+ "fonte": {
+  "cornice": "fonte"
+ },
+ "lente": {
+  "cornice": "lente"
+ },
+ "rete": {
+  "cornice": "rete"
+ },
+ "ricordo": {
+  "cornice": "ricordo"
+ },
+ "scudo": {
+  "cornice": "scudo"
+ },
+ "seme": {
+  "cornice": "seme"
+ },
+ "taccuino": {
+  "cornice": "taccuino"
+ },
+ "tamburo": {
+  "cornice": "tamburo"
+ },
+ "zaino": {
+  "cornice": "zaino"
  }
 }
