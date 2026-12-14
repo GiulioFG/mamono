@@ -11,8 +11,13 @@ import { stratiDi } from "../asset/strati.ts";
  * stesso (lo stesso file, già in cache) visto attraverso la loro maschera; la creatura è l'unico
  * file nuovo da scaricare.
  *
- * L'ordine, dal fondo: il disegno (che arretra e si sfuoca), la cornice, la creatura, la targhetta
- * (che copre i piedi). Nella cromatica tutto sta dentro la finestra, sotto il velo olografico.
+ * L'ordine, dal fondo: il disegno senza la creatura (che arretra e si sfuoca), la cornice, la
+ * creatura, la targhetta (che copre i piedi). Nella cromatica tutto sta dentro la finestra, sotto il
+ * velo olografico. Il disegno vero resta fermo sotto: coperto dal fondo, non si vede.
+ *
+ * I livelli si accendono solo quando le loro immagini sono pronte (`pronti`, 14/12/2026). Prima si
+ * accendevano subito, e al primo passaggio del mouse la carta arretrava sfocata per un attimo SENZA
+ * la creatura davanti, che stava ancora arrivando: uno dei «bug» che Giulio vedeva passandoci sopra.
  */
 export function vestiStrati(el: HTMLElement): void {
   if (!el.classList.contains("carta--strati") || el.querySelector(".strati")) return;
@@ -33,7 +38,12 @@ export function vestiStrati(el: HTMLElement): void {
     if (maschera) im.style.setProperty("--maschera", `url("${maschera}")`);
     return im;
   };
-  box.append(strato("strato-cornice", disegno, s.cornice), strato("strato-creatura", s.creatura), strato("strato-targa", disegno, s.targa));
+  const livelli = [strato("strato-fondo", s.fondo), strato("strato-cornice", disegno, s.cornice), strato("strato-creatura", s.creatura), strato("strato-targa", disegno, s.targa)];
+  box.append(...livelli);
+  // `decode` aspetta anche il download. Se un file manca la carta resta piatta, come senza livelli.
+  Promise.all(livelli.map((im) => im.decode()))
+    .then(() => box.classList.add("pronti"))
+    .catch(() => {});
   const olo = el.querySelector(".carta-olo");
   if (olo) olo.before(box);
   else (el.querySelector(".carta-fondo") ?? base).after(box);

@@ -18,9 +18,13 @@ interface VoceStrati {
   cornice: string;
 }
 
-/** I tre file del 3D di una carta, come URL. */
+/**
+ * I file del 3D di una carta, come URL. `fondo` è il disegno senza la creatura (dal 14/12/2026): è
+ * lui che arretra, così la creatura non ha più una sua copia sfocata che scivola dall'altra parte.
+ */
 export interface Strati {
   creatura: string;
+  fondo: string;
   cornice: string;
   targa: string;
 }
@@ -34,9 +38,10 @@ export function stratiDi(nome: string | null): Strati | null {
   const v = INDICE[nome];
   if (!v) return null;
   const creatura = FILE[`/asset/strati/${nome}.webp`];
+  const fondo = FILE[`/asset/strati/fondi/${nome}.webp`];
   const cornice = FILE[`/asset/strati/maschere/${v.cornice}-cornice.webp`];
   const targa = FILE[`/asset/strati/maschere/${v.cornice}-targa.webp`];
-  return creatura && cornice && targa ? { creatura, cornice, targa } : null;
+  return creatura && fondo && cornice && targa ? { creatura, fondo, cornice, targa } : null;
 }
 
 /** Quante carte hanno i livelli (per l'Archivio e per i test). */

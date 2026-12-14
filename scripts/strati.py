@@ -5,7 +5,11 @@ strati servono tre pezzi in più, che questo script ricava da solo:
 
 - la MASCHERA DELLA CORNICE: dove sta la cornice (opaca) e dove la finestra del disegno;
 - la MASCHERA DELLA TARGHETTA: la parte di cornice sotto la finestra, col nome, che copre i piedi;
-- la CREATURA scontornata, su fondo trasparente.
+- la CREATURA scontornata, su fondo trasparente;
+- il FONDO: il disegno SENZA la creatura, col buco riempito dai colori attorno (14/12/2026). È lui
+  che arretra quando la carta s'inclina. Prima arretrava il disegno intero, creatura compresa, e la
+  creatura vera scivolava da una parte mentre la sua copia sfocata andava dall'altra: un doppione
+  che Giulio ha visto come «carte buggate» passandoci sopra.
 
 Dove si prende la cornice. Prima fra le cornici vere in `~/Downloads/Carte/Cornice*.png` (PNG con
 la finestra trasparente, della misura della carta): si sceglie quella i cui pixel opachi coincidono
@@ -13,8 +17,11 @@ con la carta. Se nessuna coincide e la linea ha almeno due carte (Rokan, Felvar,
 cornice sono i pixel UGUALI in tutte le sue carte: il disegno cambia da una forma all'altra, la
 cornice no. Chi non ha né l'uno né l'altro (gli aiuti, King Morris) usa `FINESTRA_FISSA`.
 
-La creatura la stacca `rembg` col modello `birefnet-general-lite`, solo dentro la finestra. Fino al
-14/12/2026 era `isnet-anime`: su 14 carte su 79 restituiva una maschera così debole che la creatura
+La creatura la stacca `rembg` col modello `birefnet-general`, solo dentro la finestra. Fino al
+14/12/2026 pomeriggio era `birefnet-general-lite`, che lasciava fuori dei pezzi sottili e lontani dal
+corpo: a King Morris toglieva la lama della spada, che restava nel fondo mentre lui veniva avanti.
+Il modello grande (~1 GB, 10-12 s a carta) la prende intera. Prima ancora, fino al 14/12 mattina,
+era `isnet-anime`: su 14 carte su 79 restituiva una maschera così debole che la creatura
 usciva vuota (Vaelor, Silvar, Doran…), e su una ventina si teneva lo sfondo (Rael, Volkar). BiRefNet
 è più lento (5-6 s a carta contro 1) ma le stacca tutte. Prende ancora, a volte, un pezzo di sfondo
 e taglia dritto al bordo della finestra: per questo
@@ -25,8 +32,8 @@ Uso (serve Python con `rembg[cpu]` e `pillow`; `node`/`npm` non c'entrano):
     python scripts/strati.py --tutte         # rifà anche quelle che li hanno
     python scripts/strati.py Cinerio Neris   # solo le carte il cui file comincia così
 
-Scrive in `asset/strati/`: `<carta>.webp` (la creatura), `maschere/<cornice>-cornice.webp` e
-`-targa.webp`, e `strati.json` (carta → cornice), che il gioco legge (`src/asset/strati.ts`).
+Scrive in `asset/strati/`: `<carta>.webp` (la creatura), `fondi/<carta>.webp` (il fondo senza di
+lei), `maschere/<cornice>-cornice.webp` e `-targa.webp`, e `strati.json` (carta → cornice), che il gioco legge (`src/asset/strati.ts`).
 """
 import json
 import sys
@@ -42,6 +49,11 @@ CORNICI = Path.home() / "Downloads" / "Carte"
 
 LARGHEZZA_CREATURA = 720
 LARGHEZZA_MASCHERA = 360
+# Il fondo va sfocato e scurito dietro la creatura: piccolo basta, ed è un file in più per carta.
+LARGHEZZA_FONDO = 360
+# Quanto resta della luce nel buco lasciato dalla creatura (1 = come il riempimento, 0 = nero).
+OMBRA_NEL_BUCO = 0.45
+MODELLO = "birefnet-general"
 SFUMA = 70  # px dell'originale: quanto si sfuma la creatura verso il bordo della finestra
 # Scarto medio (0-255) fra la cornice e la carta sui pixel opachi: sotto questo, è la sua cornice.
 SCARTO_MASSIMO = 14
@@ -52,10 +64,15 @@ SEMPRE_PIATTE = {"Pyralis-utility-1", "Felvar-control-1", "nebbia", "sabbia", "v
 # Nebbia, Sabbia e Nuovo Vento sono paesaggi: non c'è un oggetto da staccare, e ogni modello ne
 # tira fuori un frammento (una conchiglia, un sasso) o niente.
 #
-# Carte per cui il modello leggero sbaglia e quello grande no (`birefnet-general`, ~1 GB, il doppio
-# più lento): su Ricordo il leggero stacca le figure DENTRO la fotografia invece della fotografia,
-# su Fonte prende solo un sasso. Provati il 14/12/2026 anche isnet-general-use e u2net: peggio.
-MODELLO_PER_CARTA = {"ricordo": "birefnet-general", "fonte": "birefnet-general"}
+# Le carte per cui il modello grande sbaglia e il leggero no (14/12/2026, confrontando la superficie
+# ritagliata da tutti e due su ogni carta): su Silvar risvegliato il grande non stacca niente, e su
+# Varkyn, creatura di fulmini, prende solo un pezzo di testa. Prima di passare tutte al modello
+# grande qui c'erano, al contrario, Ricordo e Fonte, che il leggero sbagliava.
+MODELLO_PER_CARTA = {
+    "Silvar-risveglio": "birefnet-general-lite",
+    "Varkyn": "birefnet-general-lite",
+    "Varkyn-risveglio": "birefnet-general-lite",
+}
 # La finestra «a occhio», in frazioni della carta, per chi non ha né un file di cornice né altre
 # forme da confrontare: gli aiuti (una carta ciascuno, e le loro cornici si somigliano ma non sono
 # uguali al pixel: generate una per una, lo scarto medio fra due è 17-61 su 255) e King Morris.
@@ -64,6 +81,11 @@ MODELLO_PER_CARTA = {"ricordo": "birefnet-general", "fonte": "birefnet-general"}
 # che un filo di disegno spostato dentro la cornice.
 FINESTRA_FISSA = (20 / 1061, 56 / 1482, 1041 / 1061, 1198 / 1482)
 SENZA_ALTRE_FORME = {"King Morris"}
+# Le linee la cui cornice per consenso esce bucata: il riquadro della finestra lo trova bene, ma il
+# fondo della targhetta è dipinto in modo diverso su ogni carta, quindi i pixel «uguali» sono pochi
+# e inclinando la carta cornice e targhetta sparivano, col fondo sfocato al loro posto (Varkhân,
+# visto il 14/12/2026). Per loro la cornice è tutto ciò che sta fuori dal riquadro.
+CORNICE_DAL_RIQUADRO = {"Varkhan"}
 
 
 def finestra_fissa(f: Path) -> bool:
@@ -154,6 +176,50 @@ def finestra(alfa: Image.Image) -> tuple[int, int, int, int] | None:
     return x0 + 7, y0 + 7, x1 - 7, y1 - 7
 
 
+def riempi(rgb, peso):
+    """
+    Riempie i buchi di un'immagine (`peso` 0 = buco, 1 = pixel buono) coi colori attorno, a
+    piramide: si dimezza pesando i pixel buoni finché il buco sparisce, poi si risale mettendo i
+    colori della media dove il peso manca. Non inventa forme (non è un «inpainting» vero), dà una
+    macchia morbida dei colori vicini: per un fondo che sta dietro la creatura, sfocato e scuro, è
+    quello che serve, e non chiede librerie oltre a numpy.
+    """
+    import numpy as np
+
+    if min(peso.shape) <= 2:
+        tot = peso.sum()
+        media = (rgb * peso[..., None]).sum((0, 1)) / tot if tot > 1e-6 else rgb.mean((0, 1))
+        return rgb * peso[..., None] + media * (1 - peso[..., None])
+    h, w = peso.shape
+    h2, w2 = (h + 1) // 2, (w + 1) // 2
+    pr = np.pad(rgb * peso[..., None], ((0, h2 * 2 - h), (0, w2 * 2 - w), (0, 0)), mode="edge")
+    pp = np.pad(peso, ((0, h2 * 2 - h), (0, w2 * 2 - w)), mode="edge")
+    somma = pr.reshape(h2, 2, w2, 2, 3).sum((1, 3))
+    pesi = pp.reshape(h2, 2, w2, 2).sum((1, 3))
+    piccolo = riempi(somma / np.maximum(pesi, 1e-6)[..., None], np.minimum(pesi, 1.0))
+    su = np.asarray(Image.fromarray(np.clip(piccolo, 0, 255).astype("uint8")).resize((w, h), Image.BILINEAR), dtype=float)
+    return rgb * peso[..., None] + su * (1 - peso[..., None])
+
+
+def fondo(carta: Image.Image, alfa: Image.Image, nome: str) -> None:
+    """Il disegno senza la creatura (`alfa`, quella che il gioco mette davanti), in piccolo."""
+    import numpy as np
+
+    W, H = carta.size
+    h = round(H * LARGHEZZA_FONDO / W)
+    piccola_carta = carta.resize((LARGHEZZA_FONDO, h), Image.LANCZOS)
+    # Il buco un po' più largo della creatura: sennò il suo contorno resta nel fondo come un alone.
+    buco = alfa.resize((LARGHEZZA_FONDO, h), Image.BILINEAR).filter(ImageFilter.MaxFilter(5)).filter(ImageFilter.GaussianBlur(1))
+    peso = 1 - np.asarray(buco, dtype=float) / 255
+    out = riempi(np.asarray(piccola_carta, dtype=float), peso)
+    # Il riempimento è la media dei colori attorno: col fuoco o il cielo chiaro viene una macchia
+    # più chiara del fondo, e quando la creatura si sposta se ne vedrebbe il contorno come un
+    # alone. Scurita, quella che si intravede è l'ombra della creatura sul fondo.
+    out = out * (1 - (1 - OMBRA_NEL_BUCO) * (1 - peso[..., None]))
+    (USCITA / "fondi").mkdir(parents=True, exist_ok=True)
+    Image.fromarray(np.clip(out, 0, 255).astype("uint8")).save(USCITA / "fondi" / f"{nome}.webp", quality=72, method=6)
+
+
 def maschera(alfa: Image.Image, nome: str) -> None:
     m = Image.new("RGBA", alfa.size, (255, 255, 255, 0))
     m.putalpha(alfa)
@@ -176,18 +242,19 @@ def main() -> None:
     for f in file:
         per_linea.setdefault(linea(f.stem), []).append(f)
 
-    sessione = new_session("birefnet-general-lite")
+    sessione = new_session(MODELLO)
     altre_sessioni: dict[str, object] = {}
     fatte, piatte = 0, []
     cornici_fatte: dict[str, tuple] = {}
     for f in file:
         if argomenti and not any(f.stem.startswith(a) for a in argomenti):
             continue
-        if not tutte and f.stem in indice and (USCITA / f"{f.stem}.webp").exists():
+        if not tutte and f.stem in indice and (USCITA / f"{f.stem}.webp").exists() and (USCITA / "fondi" / f"{f.stem}.webp").exists():
             continue
         if f.stem in SEMPRE_PIATTE:
             indice.pop(f.stem, None)
             (USCITA / f"{f.stem}.webp").unlink(missing_ok=True)
+            (USCITA / "fondi" / f"{f.stem}.webp").unlink(missing_ok=True)
             piatte.append(f.stem)
             continue
         carta = Image.open(f).convert("RGB")
@@ -228,6 +295,9 @@ def main() -> None:
             piatte.append(f.stem)
             continue
         x0, y0, x1, y1 = box
+        if linea(f.stem) in CORNICE_DAL_RIQUADRO:
+            alfa = Image.new("L", (W, H), 255)
+            ImageDraw.Draw(alfa).rectangle([x0, y0, x1, y1], fill=0)
         if chiave not in vere:
             # Cornice per consenso: dentro la finestra è tutto disegno, anche dove due forme coincidono.
             alfa = alfa.copy()
@@ -261,6 +331,7 @@ def main() -> None:
         d.rectangle([bx0 + SFUMA, by0 + SFUMA, bx1 - SFUMA, by1 + 200], fill=255)
         a = ImageChops.multiply(a, bordi).filter(ImageFilter.GaussianBlur(0.8))
         creatura.putalpha(a)
+        fondo(carta, a, f.stem)
         creatura = creatura.resize((LARGHEZZA_CREATURA, round(H * LARGHEZZA_CREATURA / W)), Image.LANCZOS)
         creatura.save(USCITA / f"{f.stem}.webp", quality=80, method=6)
         indice[f.stem] = {"cornice": chiave}

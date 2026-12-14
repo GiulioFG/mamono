@@ -4,8 +4,9 @@ import { quanteConStrati, stratiDi } from "../src/asset/strati.ts";
 import { ID_CARTE, carta } from "../src/carte/carte.ts";
 
 /**
- * Le carte in 3D (13/12/2026): ogni carta disegnata con una cornice leggibile ha tre livelli in più
- * (creatura scontornata, maschera della cornice, maschera della targhetta), generati da
+ * Le carte in 3D (13/12/2026): ogni carta disegnata con una cornice leggibile ha quattro livelli in
+ * più (creatura scontornata, fondo senza la creatura, maschera della cornice, maschera della
+ * targhetta), generati da
  * `scripts/strati.py`. Qui si controlla che l'indice e i file vadano d'accordo, che le carte giuste
  * siano segnate, e che a riposo la carta resti il disegno e basta.
  */
@@ -13,7 +14,7 @@ const leggi = (percorso: string) => readFileSync(new URL(percorso, import.meta.u
 const indice = JSON.parse(leggi("../asset/strati/strati.json")) as Record<string, { cornice: string }>;
 
 describe("i livelli del 3D", () => {
-  it("ogni voce dell'indice ha i suoi tre file: chi ne perde uno resta piatta, non rotta", () => {
+  it("ogni voce dell'indice ha i suoi quattro file: chi ne perde uno resta piatta, non rotta", () => {
     const voci = Object.keys(indice);
     expect(voci.length).toBeGreaterThanOrEqual(70);
     for (const nome of voci) expect(stratiDi(nome), nome).not.toBeNull();
@@ -48,7 +49,12 @@ describe("i livelli del 3D", () => {
       return gioco.slice(i).split("}")[0];
     };
     expect(corpo(".strati")).toMatch(/opacity: 0;/);
-    expect(corpo(".carta.inclinata .strati,\n.carta.in-scena .strati")).toMatch(/opacity: 1;/);
+    // E si accendono solo a immagini pronte: prima la carta arretrava sfocata senza la creatura.
+    expect(corpo(".carta.inclinata .strati.pronti,\n.carta.in-scena .strati.pronti")).toMatch(/opacity: 1;/);
+    expect(leggi("../src/schermi/strati-vista.ts")).toMatch(/box\.classList\.add\("pronti"\)/);
+    // Arretra il fondo senza la creatura, non il disegno intero (niente doppione della creatura).
+    expect(corpo(".carta.carta--strati:is(.inclinata, .in-scena) .strato-fondo")).toMatch(/translate: calc\(var\(--sx\) \* -/);
+    expect(gioco).not.toMatch(/\n\.carta\.carta--strati:is\(\.inclinata, \.in-scena\) \.carta-img \{/);
     // Cornice e targhetta sono il disegno attraverso la maschera, stirata su tutta la carta.
     expect(corpo(".strato-cornice,\n.strato-targa")).toMatch(/\bmask: var\(--maschera\) 0 0 \/ 100% 100% no-repeat;/);
     // Le manopole dell'inclinazione sono registrate: il saluto le anima.

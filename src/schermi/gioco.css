@@ -1443,8 +1443,9 @@ h3 {
 /*
  * LA CARTA IN 3D (13/12/2026, sul modello della prova che Giulio ha approvato). Una carta con i
  * livelli (`carta--strati`, vedi `strati-vista.ts`) sotto il dito si apre in quattro piani:
- * - il DISEGNO intero va indietro: arretra dal lato opposto al puntatore, si scurisce e si sfuoca
- *   appena (è lo sfondo, e la creatura che ci resta dentro fa da ombra);
+ * - il FONDO va indietro: arretra dal lato opposto al puntatore, si scurisce e si sfuoca appena.
+ *   È il disegno SENZA la creatura (`asset/strati/fondi/`, dal 14/12/2026): prima arretrava il
+ *   disegno intero, e la copia sfocata della creatura scivolava al contrario di quella vera;
  * - la CORNICE dipinta resta ferma sul piano della carta (è il disegno visto dalla sua maschera);
  * - la CREATURA ritagliata viene avanti: scorre verso il puntatore il doppio di tutti, un filo più
  *   grande, con l'ombra dietro;
@@ -1457,6 +1458,8 @@ h3 {
  * pixel, così l'accendersi non si vede. Il solo stile «fluido» del gioco: il resto dell'interfaccia
  * resta a quadretti (scelta di Giulio, 13/12).
  */
+/* Il disegno vero resta fermo sotto i livelli: coperto dal fondo, e quando i livelli si spengono
+   ricompare esattamente dov'era, senza la rincorsa di due transizioni lunghe diverse. */
 /* Le sette manopole dell'inclinazione, registrate perché un'animazione (il saluto della carta che
    esce da una busta, sotto) le faccia scorrere invece di farle saltare a metà. `inclina.ts` le
    scrive con le stesse unità. */
@@ -1509,17 +1512,23 @@ h3 {
     scale 0.3s ease-out,
     filter 0.3s ease-out;
 }
+/* Uscendo i livelli si spengono con un attimo di ritardo: prima tornano quasi al loro posto, così
+   lo spegnersi non mostra il fondo spostato sopra il disegno fermo. Entrando, subito. */
+/* `overflow: hidden`: il fondo è ingrandito e spostato, e senza taglio sporgeva dal bordo della
+   carta come una seconda cornice scura e sfocata (il disegno, prima, lo tagliava `.carta-fondo`). */
 .strati {
   position: absolute;
   inset: 0;
+  overflow: hidden;
   border-radius: inherit;
   pointer-events: none;
   opacity: 0;
-  transition: opacity 0.15s ease-out;
+  transition: opacity 0.18s ease-out 0.12s;
 }
-.carta.inclinata .strati,
-.carta.in-scena .strati {
+.carta.inclinata .strati.pronti,
+.carta.in-scena .strati.pronti {
   opacity: 1;
+  transition-delay: 0s;
 }
 .strato {
   position: absolute;
@@ -1531,6 +1540,12 @@ h3 {
   transition:
     translate 0.3s ease-out,
     scale 0.3s ease-out;
+}
+.strato-fondo {
+  transition:
+    translate 0.3s ease-out,
+    scale 0.3s ease-out,
+    filter 0.3s ease-out;
 }
 .strato-cornice,
 .strato-targa {
@@ -1546,7 +1561,7 @@ h3 {
 /* Niente luce sotto il dito (tolta il 14/12/2026, richiesta di Giulio): copriva proprio il punto
    che si guarda per vedere il 3D. */
 
-.carta.carta--strati:is(.inclinata, .in-scena) .carta-img {
+.carta.carta--strati:is(.inclinata, .in-scena) .strato-fondo {
   scale: 1.1;
   translate: calc(var(--sx) * -3%) calc(var(--sy) * -3%);
   filter: brightness(0.7) saturate(0.85) blur(1px);
