@@ -1,5 +1,6 @@
 import { musica, suona } from "../audio/audio.ts";
-import { LEGAMI_PER_RUN, legamiStretti, testoLegame } from "../avventura/legami.ts";
+import { LEGAMI_AIUTO_PER_RUN, LEGAMI_PER_RUN, aiutiStretti, legamiStretti } from "../avventura/legami.ts";
+import { testoLegameCarta } from "../scalata/modifiche.ts";
 import { oggi } from "../avventura/sfide.ts";
 import type { SerieBusta } from "../carte/buste.ts";
 import { BUSTE } from "../carte/buste.ts";
@@ -346,21 +347,26 @@ function htmlSceltaQuota(scelta: number): string {
  * carte sono tasti che si accendono e si spengono; con `LEGAMI_PER_RUN` accesi gli altri si
  * fermano, e si sbloccano spegnendone uno. Non si sceglie niente da soli: portarli è una scelta.
  */
-function htmlSceltaLegami(stretti: Record<string, 1 | 2>): string {
+function htmlSceltaLegami(stretti: Record<string, 1 | 2>, aiuti: readonly string[]): string {
   const ids = Object.keys(stretti).sort((a, b) => stretti[b] - stretti[a] || carta(a).nome.localeCompare(carta(b).nome));
-  if (!ids.length) return "";
-  return `<section class="sc-quota-scelta sc-legami-scelta" aria-label="I tuoi Legami">
-      <h2 class="sc-titoletto">I tuoi Legami <small class="sc-legami-conta">0/${LEGAMI_PER_RUN}</small></h2>
-      <p class="sc-nota">Portane fino a ${LEGAMI_PER_RUN}: valgono per tutta la run, se la carta entra nel mazzo.</p>
-      <div class="sc-legami" role="group" aria-label="Legami da portare">${ids
-        .map(
-          (id) => `<button type="button" class="sc-tasto sc-legame" data-legame="${id}" aria-pressed="false" aria-label="${esc(carta(id).nome)}, Legame ${stretti[id]}: ${esc(testoLegame(stretti[id]))}">
+  if (!ids.length && !aiuti.length) return "";
+  const tasto = (id: string, livello: 1 | 2, gruppo: "creatura" | "aiuto") => {
+    const nome = gruppo === "aiuto" ? "Legame" : `Legame ${livello}`;
+    const testo = testoLegameCarta(id, livello);
+    return `<button type="button" class="sc-tasto sc-legame" data-legame="${id}" data-gruppo="${gruppo}" aria-pressed="false" aria-label="${esc(carta(id).nome)}, ${nome}: ${esc(testo)}">
             ${htmlCarta(id, { piccola: true })}
-            <span class="sc-legame-livello">Legame ${stretti[id]}</span>
-            <span class="sc-legame-testo">${esc(testoLegame(stretti[id]))}</span>
-          </button>`,
-        )
-        .join("")}</div>
+            <span class="sc-legame-livello">${nome}</span>
+            <span class="sc-legame-testo">${esc(testo)}</span>
+          </button>`;
+  };
+  // Due gruppi con due tetti: le creature (`LEGAMI_PER_RUN`) e, a parte, un aiuto (`LEGAMI_AIUTO_PER_RUN`).
+  const gruppo = (titolo: string, chiave: "creatura" | "aiuto", tetto: number, nota: string, tasti: string) =>
+    `<h2 class="sc-titoletto">${titolo} <small class="sc-legami-conta" data-gruppo="${chiave}">0/${tetto}</small></h2>
+      <p class="sc-nota">${nota}</p>
+      <div class="sc-legami" role="group" aria-label="${titolo}">${tasti}</div>`;
+  return `<section class="sc-quota-scelta sc-legami-scelta" aria-label="I tuoi Legami">
+      ${ids.length ? gruppo("I tuoi Legami", "creatura", LEGAMI_PER_RUN, `Portane fino a ${LEGAMI_PER_RUN}: valgono per tutta la run, se la carta entra nel mazzo.`, ids.map((id) => tasto(id, stretti[id], "creatura")).join("")) : ""}
+      ${aiuti.length ? gruppo("Il Legame di un aiuto", "aiuto", LEGAMI_AIUTO_PER_RUN, "Uno, in un posto a parte: l'aiuto parte già col suo +.", aiuti.map((id) => tasto(id, 1, "aiuto")).join("")) : ""}
     </section>`;
 }
 
@@ -368,13 +374,14 @@ function vistaCompagno(sezione: HTMLElement): () => void {
   const p = partita();
   const basi = compagniPossibili(p);
   const stretti = legamiStretti(p.copie);
+  const aiutiColLegame = aiutiStretti(p.copie);
   const legami: string[] = [];
   let quota = p.quotaAperta;
   sezione.append(testataScalata("La Scalata", null));
   const corpo = html(`<div class="sc-corpo">
       <p class="sc-intro">Tre isole, un boss in cima a ognuna. Scegli il compagno: resta nel mazzo per tutta la run. Le altre 19 carte le decide la run, e il mazzo cresce duello dopo duello. Alla prima sconfitta la run finisce.</p>
       ${htmlSceltaQuota(quota)}
-      ${htmlSceltaLegami(stretti)}
+      ${htmlSceltaLegami(stretti, aiutiColLegame)}
       <h2 class="sc-titoletto">Il tuo compagno</h2>
       <div class="sc-griglia">${basi
         .map((id) => `<button type="button" class="sc-tasto sc-carta-tasto" data-carta="${id}" aria-label="${esc(carta(id).nome)}">${htmlCarta(id, { piccola: true })}</button>`)
@@ -390,21 +397,23 @@ function vistaCompagno(sezione: HTMLElement): () => void {
     }),
   );
   const tastiLegame = [...corpo.querySelectorAll<HTMLButtonElement>(".sc-legame")];
+  // Ogni gruppo ha il suo tetto: 2 creature, 1 aiuto. Pieno un gruppo, si spengono solo i suoi.
+  const tetto = (g: string) => (g === "aiuto" ? LEGAMI_AIUTO_PER_RUN : LEGAMI_PER_RUN);
+  const scelti = (g: string) => tastiLegame.filter((t) => t.dataset.gruppo === g && legami.includes(t.dataset.legame!)).length;
   const aggiornaLegami = () => {
     for (const t of tastiLegame) {
       const acceso = legami.includes(t.dataset.legame!);
       t.setAttribute("aria-pressed", String(acceso));
-      t.disabled = !acceso && legami.length >= LEGAMI_PER_RUN;
+      t.disabled = !acceso && scelti(t.dataset.gruppo!) >= tetto(t.dataset.gruppo!);
     }
-    const conta = corpo.querySelector(".sc-legami-conta");
-    if (conta) conta.textContent = `${legami.length}/${LEGAMI_PER_RUN}`;
+    corpo.querySelectorAll<HTMLElement>(".sc-legami-conta").forEach((c) => (c.textContent = `${scelti(c.dataset.gruppo!)}/${tetto(c.dataset.gruppo!)}`));
   };
   tastiLegame.forEach((t) =>
     t.addEventListener("click", () => {
       const id = t.dataset.legame!;
       const k = legami.indexOf(id);
       if (k >= 0) legami.splice(k, 1);
-      else if (legami.length < LEGAMI_PER_RUN) legami.push(id);
+      else if (scelti(t.dataset.gruppo!) < tetto(t.dataset.gruppo!)) legami.push(id);
       suona("cursore");
       aggiornaLegami();
     }),
@@ -412,7 +421,9 @@ function vistaCompagno(sezione: HTMLElement): () => void {
   const scegli = (id: string) => {
     suona("conferma");
     const alla = p.quotaAperta > 0 ? ` alla <b>Quota ${quota}</b>` : "";
-    const coi = legami.length ? ` Porti i Legami di <b>${legami.map((x) => esc(carta(x).nome)).join("</b> e <b>")}</b>.` : "";
+    const nomi = legami.map((x) => `<b>${esc(carta(x).nome)}</b>`);
+    const elenco = nomi.length > 1 ? `${nomi.slice(0, -1).join(", ")} e ${nomi[nomi.length - 1]}` : (nomi[0] ?? "");
+    const coi = legami.length ? ` Porti i Legami di ${elenco}.` : "";
     finestra(`<div class="sc-finestra-carta">${htmlCarta(id)}</div><p class="col-finestra-testo">Cominci la Scalata${alla} con <b>${esc(carta(id).nome)}</b>?${coi} Il mazzo che ne esce lo vedi subito dopo.</p>`, (chiudi) => [
       {
         testo: `Comincia con ${esc(carta(id).nome)}`,
@@ -531,7 +542,7 @@ function htmlLegamiRun(r: Run): string {
   const voci = Object.entries(r.legami ?? {});
   if (!voci.length) return "";
   return `<h3>Legami</h3>
-    <ul class="sc-legami-run">${voci.map(([id, l]) => `<li><b>${esc(carta(id).nome)}</b> · Legame ${l}: ${esc(testoLegame(l))}</li>`).join("")}</ul>`;
+    <ul class="sc-legami-run">${voci.map(([id, l]) => `<li><b>${esc(carta(id).nome)}</b> · ${carta(id).genere === "aiuto" ? "Legame" : `Legame ${l}`}: ${esc(testoLegameCarta(id, l))}</li>`).join("")}</ul>`;
 }
 
 function vistaMappa(sezione: HTMLElement, r: Run, mostraMazzo: boolean): () => void {

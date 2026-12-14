@@ -213,6 +213,22 @@ export const AIUTI_POTENZIATI: Record<string, AiutoPotenziato> = {
   esca: { sconto: 1 },
 };
 
+/**
+ * Il + dei cinque aiuti da 1 mana senza un numero da alzare, che il mercante non potenzia (vedi
+ * sopra): si ha SOLO col loro Legame (15 copie, `legami.ts`; Giulio, 14/12/2026, «parte già
+ * potenziato»). Fuori da `AIUTI_POTENZIATI` di proposito: lì `potenziabile` li farebbe offrire.
+ * - Bussola+: la creatura scelta e anche la prima dall'alto del mazzo (2 in tutto).
+ * - Fischietto+ ed Erbe amare+: anche 20 PV curati (a chi esce, all'attiva), non «la cura del turno».
+ * - Ancora+ e Amuleto+: anche 10 danni in meno fino al prossimo turno, dentro il tetto delle riduzioni.
+ */
+export const AIUTI_LEGAME: Record<string, AiutoPotenziato> = {
+  bussola: { numero: 2 },
+  fischietto: { numero: 20 },
+  erbe: { numero: 20 },
+  ancora: { numero: 10 },
+  amuleto: { numero: 10 },
+};
+
 // ── I ninnoli ──────────────────────────────────────────────────────────────────────────────────
 
 /** Il mana del tuo primo turno con l'Alba: il brief (§8.1), «2 mana invece di 1». */

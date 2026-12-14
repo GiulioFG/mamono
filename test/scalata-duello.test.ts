@@ -317,7 +317,9 @@ describe("i potenziamenti nel duello", () => {
     for (const id of daUno) {
       expect(carta(id).costo, id).toBe(1);
       expect(potenziabile(id), id).toBe(false);
-      expect(() => testoPotenziamento(id)).toThrow(/non si potenzia/);
+      // Il mercante non li offre (`potenziabile` falso), ma dal 14/12/2026 un + ce l'hanno: solo col
+      // loro Legame (`AIUTI_LEGAME`), e la carta lo scrive come gli altri.
+      expect(testoPotenziamento(id)).toContain(`${carta(id).nome}+`);
     }
     // Gli altri aiuti hanno tutti un potenziamento, e nessun'altra carta ne ha uno di questo elenco.
     expect([...Object.keys(AIUTI_POTENZIATI), ...daUno].sort()).toEqual([...ID_AIUTI].sort());

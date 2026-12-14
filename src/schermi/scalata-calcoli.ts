@@ -627,15 +627,16 @@ export function mazzoInOrdine(r: Pick<Run, "mazzo" | "compagno">): string[] {
  * linea, quindi anche una forma evoluta li porta (le stelle sono della creatura, non della forma).
  * undefined se la carta non ne ha.
  */
-export function segniCarta(r: Pick<Run, "stelle" | "potenziate">, id: string): SegniCarta | undefined {
+export function segniCarta(r: Pick<Run, "stelle" | "potenziate"> & Partial<Pick<Run, "legami">>, id: string): SegniCarta | undefined {
   const linea = Object.hasOwn(CARTE, id) ? id : forma(id).linea;
   const stelle = Math.min(STELLE_MASSIME, r.stelle[linea] ?? 0);
-  const potenziata = r.potenziate.includes(linea);
+  // Un aiuto portato col Legame ha il + come uno comprato: lo si vede e lo si legge allo stesso modo.
+  const potenziata = r.potenziate.includes(linea) || (carta(linea).genere === "aiuto" && (r.legami?.[linea] ?? 0) > 0);
   return stelle || potenziata ? { stelle, potenziata } : undefined;
 }
 
 /** Una riga che spiega i segni di una carta: per il dettaglio, sotto la carta in grande. */
-export function spiegaSegni(r: Pick<Run, "stelle" | "potenziate">, id: string): string {
+export function spiegaSegni(r: Pick<Run, "stelle" | "potenziate"> & Partial<Pick<Run, "legami">>, id: string): string {
   const s = segniCarta(r, id);
   if (!s) return "";
   const parti: string[] = [];

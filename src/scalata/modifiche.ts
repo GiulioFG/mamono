@@ -1,9 +1,9 @@
-import { DANNO_LEGAME, PV_LEGAME } from "../avventura/legami.ts";
+import { DANNO_LEGAME, PV_LEGAME, testoLegame, type LivelloLegame } from "../avventura/legami.ts";
 import { carta } from "../carte/carte.ts";
 import { forma } from "../carte/forme.ts";
-import type { Lato, Modifiche, Voce } from "../duello/regole.ts";
+import type { AiutoPotenziato, Lato, Modifiche, Voce } from "../duello/regole.ts";
 import { ninnolo } from "./ninnoli.ts";
-import { AIUTI_POTENZIATI, DANNO_PER_STELLA, PV_POTENZIAMENTO, STELLE_MASSIME } from "./numeri.ts";
+import { AIUTI_LEGAME, AIUTI_POTENZIATI, DANNO_PER_STELLA, PV_POTENZIAMENTO, STELLE_MASSIME } from "./numeri.ts";
 
 /**
  * Dalla run al duello: ninnoli, potenziamenti e stelle diventano le `Modifiche` del tuo lato, che
@@ -26,15 +26,15 @@ export interface Equipaggiamento {
 
 /**
  * Cosa fa il potenziamento di `id`, in una frase: per le creature (basi e leggendarie) i PV in più
- * in tutte le forme, per gli aiuti il numero nuovo o il mana in meno (`AIUTI_POTENZIATI`). Lancia
- * per un aiuto che non si potenzia (`potenziabile`): offerte e mercante non lo propongono, quindi
- * chiederne la frase è un errore di chi chiama.
+ * in tutte le forme, per gli aiuti il numero nuovo o il mana in meno (`AIUTI_POTENZIATI`, o
+ * `AIUTI_LEGAME` per i cinque che hanno il + solo col Legame). Lancia per un aiuto che un + non
+ * ce l'ha proprio: chiederne la frase è un errore di chi chiama.
  */
 export function testoPotenziamento(id: string): string {
   const c = carta(id);
   if (c.genere === "creatura") return `${c.nome}+ ha ${PV_POTENZIAMENTO} PV in più, in tutte le sue forme.`;
-  if (!potenziabile(id)) throw new Error(`${c.nome} non si potenzia.`);
-  const p = AIUTI_POTENZIATI[id];
+  const p = piuDellAiuto(id);
+  if (!p) throw new Error(`${c.nome} non si potenzia.`);
   if (p.sconto) return `${c.nome}+ costa ${Math.max(0, c.costo - p.sconto)} mana invece di ${c.costo}.`;
   const frasi: Record<string, string> = {
     taccuino: `${c.nome}+ pesca ${p.numero} carte.`,
@@ -45,8 +45,28 @@ export function testoPotenziamento(id: string): string {
     zaino: `${c.nome}+ pesca finché hai ${p.numero} carte in mano.`,
     tamburo: `${c.nome}+ dà ${p.numero} danni in più all'attacco.`,
     fonte: `${c.nome}+ toglie solo ${p.numero} mana nel turno dopo.`,
+    bussola: `${c.nome}+ prende anche la prima creatura dall'alto del mazzo.`,
+    fischietto: `${c.nome}+ cura di ${p.numero} PV la creatura che esce.`,
+    erbe: `${c.nome}+ cura anche ${p.numero} PV.`,
+    ancora: `${c.nome}+ dà anche ${p.numero} danni in meno fino al prossimo turno.`,
+    amuleto: `${c.nome}+ dà anche ${p.numero} danni in meno fino al prossimo turno.`,
   };
   return frasi[id] ?? `${c.nome}+.`;
+}
+
+/** Il + dell'aiuto `id`: quello del mercante o, se non ce l'ha, quello che dà solo il Legame. */
+export function piuDellAiuto(id: string): AiutoPotenziato | null {
+  return AIUTI_POTENZIATI[id] ?? AIUTI_LEGAME[id] ?? null;
+}
+
+/**
+ * Cosa dà il Legame della carta `id` a `livello`, in una frase: per una creatura PV (e danni), per
+ * un aiuto il suo + già dall'inizio della run.
+ */
+export function testoLegameCarta(id: string, livello: LivelloLegame): string {
+  if (carta(id).genere === "creatura") return testoLegame(livello);
+  // Senza il punto finale della frase del +: chi la usa la mette in mezzo a una frase sua.
+  return livello ? `parte già potenziato: ${testoPotenziamento(id).replace(/\.$/, "")}` : "nessun Legame";
 }
 
 /**
@@ -81,6 +101,12 @@ export function modificheDi(e: Equipaggiamento): Modifiche {
   }
   // I Legami si sommano a potenziamento e stelle: i danni restano dentro il `TETTO_BONUS` delle regole.
   for (const [id, livello] of Object.entries(e.legami ?? {})) {
+    if (carta(id).genere === "aiuto") {
+      // L'aiuto col Legame parte col suo +, anche se nel mazzo non c'è ancora: vale quando entra.
+      const p = piuDellAiuto(id);
+      if (livello >= 1 && p) (m.aiuti ??= {})[id] = { ...p };
+      continue;
+    }
     if (livello >= 1) {
       const pv = (m.pvCarta ??= {});
       pv[id] = (pv[id] ?? 0) + PV_LEGAME;

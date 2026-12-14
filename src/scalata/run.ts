@@ -1,5 +1,5 @@
 import { AVVERSARI, MAESTRI } from "../avventura/avversari.ts";
-import { contaCopie, LEGAMI_PER_RUN } from "../avventura/legami.ts";
+import { contaCopie, LEGAMI_AIUTO_PER_RUN, LEGAMI_PER_RUN } from "../avventura/legami.ts";
 import { carta, CARTE, eBase } from "../carte/carte.ts";
 import { forma, FORME, RISVEGLIATE } from "../carte/forme.ts";
 import { problemiMazzo } from "../carte/mazzi.ts";
@@ -212,8 +212,9 @@ export interface Run extends ConSeme {
   puntiMaestria?: Record<string, number>;
   /**
    * Dal 14/12/2026: i Legami portati in questa run (`avventura/legami.ts`), al più
-   * `LEGAMI_PER_RUN`, col livello che avevano all'inizio: un Legame stretto a metà run vale dalla
-   * prossima. Assente senza Legami, nelle run di prima e in quella del giorno (uguale per tutti).
+   * `LEGAMI_PER_RUN` di creature col livello che avevano all'inizio (un Legame stretto a metà run
+   * vale dalla prossima) e `LEGAMI_AIUTO_PER_RUN` di aiuti, sempre a 1: l'aiuto parte col suo +.
+   * Assente senza Legami, nelle run di prima e in quella del giorno (uguale per tutti).
    */
   legami?: Record<string, 1 | 2>;
   /**
@@ -252,6 +253,14 @@ function copia(r: Run): Run {
  * Quota 0 fino alla 9, ma il caso che viene dopo (duelli, offerte, sorprese) solo fino alla 3.
  * Lancia per una Quota che non c'è (`regoleDellaQuota`).
  */
+/**
+ * La carta `id` ha già il suo + in questa run: comprato (`potenziate`) o, per un aiuto, portato col
+ * Legame. Offerte, mercante ed esercizi non la ripropongono: due + sulla stessa carta non esistono.
+ */
+export function giaPiu(r: Pick<Run, "potenziate" | "legami">, id: string): boolean {
+  return r.potenziate.includes(id) || (carta(id).genere === "aiuto" && (r.legami?.[id] ?? 0) > 0);
+}
+
 export function nuovaRun(album: readonly string[], compagno: string, seme: number, quota = 0, legami: Readonly<Record<string, 1 | 2>> = {}): Run {
   const regole = regoleDellaQuota(quota);
   const caso: ConSeme = { seme };
@@ -667,7 +676,7 @@ function offerta(r: Run, g: Genere, meglio: boolean, gia: Set<string>): Offerta 
       const buone = meglio ? carte.filter(migliore) : [];
       possibili = (buone.length ? buone : carte).map((id) => ({ o: "carta", carta: id }));
     } else if (genere === "potenziamento") {
-      possibili = r.mazzo.filter((id) => !r.potenziate.includes(id) && potenziabile(id)).map((id) => ({ o: "potenziamento", carta: id }));
+      possibili = r.mazzo.filter((id) => !giaPiu(r, id) && potenziabile(id)).map((id) => ({ o: "potenziamento", carta: id }));
     } else {
       const liberi = NINNOLI.filter((n) => !r.ninnoli.includes(n.id));
       const rari = liberi.filter((n) => n.rarita === "raro");
@@ -729,7 +738,7 @@ function prendi(r: Run, o: Offerta, esce?: string): void {
     }
     case "potenziamento":
       if (!r.mazzo.includes(o.carta)) throw new Error(`${carta(o.carta).nome} non è più nel mazzo.`);
-      if (r.potenziate.includes(o.carta)) throw new Error(`${carta(o.carta).nome} è già potenziata.`);
+      if (giaPiu(r, o.carta)) throw new Error(`${carta(o.carta).nome} è già potenziata.`);
       r.potenziate.push(o.carta);
       return;
     case "ninnolo":
@@ -777,7 +786,7 @@ function bancoDelMercante(r: Run): Merce[] {
   const banco: Merce[] = [];
   const metti = (o: Merce["offerta"]) => banco.push({ offerta: o, prezzo: prezzo(o, r.quota) });
   for (const id of mescola(r, carteOfferibili(r.album, r.mazzo)).slice(0, BANCO_MERCANTE.carte)) metti({ o: "carta", carta: id });
-  const daPotenziare = r.mazzo.filter((id) => !r.potenziate.includes(id) && potenziabile(id));
+  const daPotenziare = r.mazzo.filter((id) => !giaPiu(r, id) && potenziabile(id));
   for (const id of mescola(r, daPotenziare).slice(0, BANCO_MERCANTE.potenziamenti)) metti({ o: "potenziamento", carta: id });
   const liberi = NINNOLI.filter((n) => !r.ninnoli.includes(n.id));
   for (const rarita of ["comune", "raro"] as const) {
@@ -793,7 +802,7 @@ function bancoDelMercante(r: Run): Merce[] {
  */
 function ancoraInVendita(r: Run, o: Merce["offerta"]): boolean {
   if (o.o === "carta") return !r.mazzo.includes(o.carta);
-  if (o.o === "potenziamento") return r.mazzo.includes(o.carta) && !r.potenziate.includes(o.carta);
+  if (o.o === "potenziamento") return r.mazzo.includes(o.carta) && !giaPiu(r, o.carta);
   return !r.ninnoli.includes(o.ninnolo);
 }
 
@@ -919,7 +928,7 @@ function sottoIlTetto(r: Run, id: string): boolean {
 function eserciziACaso(r: Run): Esercizio[] {
   const creature = r.mazzo.filter((id) => carta(id).genere === "creatura" && sottoIlTetto(r, id));
   const altre = creature.filter((id) => id !== r.compagno);
-  const daPotenziare = r.mazzo.filter((id) => !r.potenziate.includes(id) && potenziabile(id));
+  const daPotenziare = r.mazzo.filter((id) => !giaPiu(r, id) && potenziabile(id));
   const esercizi: Esercizio[] = [];
   if (creature.includes(r.compagno)) esercizi.push({ e: "stella", carta: r.compagno });
   const estrai = (da: string[]): string => da.splice(intero(r, da.length), 1)[0];
@@ -1176,7 +1185,7 @@ function esercizioValido(r: Run, e: Partial<Esercizio> | undefined): boolean {
     case "stella":
       return typeof e.carta === "string" && r.mazzo.includes(e.carta) && carta(e.carta).genere === "creatura" && sottoIlTetto(r, e.carta);
     case "potenziamento":
-      return typeof e.carta === "string" && r.mazzo.includes(e.carta) && potenziabile(e.carta) && !r.potenziate.includes(e.carta);
+      return typeof e.carta === "string" && r.mazzo.includes(e.carta) && potenziabile(e.carta) && !giaPiu(r, e.carta);
     case "perle":
       return naturale(e.perle);
     default:
@@ -1289,7 +1298,11 @@ function problemaRun(x: unknown): string | null {
     const l = r.legami as unknown;
     if (!l || typeof l !== "object" || Array.isArray(l) || r.giorno !== undefined) return "legami";
     const voci = Object.entries(l);
-    if (!voci.length || voci.length > LEGAMI_PER_RUN || !voci.every(([id, n]) => contaCopie(id) && (n === 1 || n === 2))) return "legami";
+    if (!voci.length || !voci.every(([id]) => contaCopie(id))) return "legami";
+    const aiuti = voci.filter(([id]) => carta(id).genere === "aiuto");
+    const creature = voci.filter(([id]) => carta(id).genere === "creatura");
+    if (creature.length > LEGAMI_PER_RUN || !creature.every(([, n]) => n === 1 || n === 2)) return "legami";
+    if (aiuti.length > LEGAMI_AIUTO_PER_RUN || !aiuti.every(([id, n]) => n === 1 && !r.potenziate.includes(id))) return "legami";
   }
   const delGiorno = problemaDelGiorno(r);
   if (delGiorno) return delGiorno;

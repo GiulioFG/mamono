@@ -1,6 +1,7 @@
 import { CARTELLE, ESTENSIONI, chiaveFile, idDaPercorso, piuVicino, type Asset, type Formato, type NomiDeiFile } from "../asset/catalogo.ts";
 import { conchiglie } from "../avventura/economia.ts";
-import { legameAppena, livelloLegame, prossimaSoglia, testoCopie, testoLegame } from "../avventura/legami.ts";
+import { legameAppena, livelloDi, prossimaSogliaDi, testoCopie } from "../avventura/legami.ts";
+import { testoLegameCarta } from "../scalata/modifiche.ts";
 import type { Aspetto } from "../carte/aspetti.ts";
 import { BUSTE, carteDellaBusta, type SerieBusta } from "../carte/buste.ts";
 import { CARTE, ID_CARTE, carta, eBase } from "../carte/carte.ts";
@@ -513,8 +514,16 @@ export function testoRiepilogo(b: {
   if (doppie) pezzi.push(`${doppie === 1 ? "un doppione" : `${doppie} doppioni`}: <b>+${conchiglie(valore)}</b>`);
   if (cromatiche) pezzi.push(`<b>✦ ${cromatiche === 1 ? "una cromatica" : `${cromatiche} cromatiche`}</b>`);
   // Un Legame è il traguardo di decine di buste: si nomina, carta per carta.
-  for (const l of b.legami ?? []) pezzi.push(`<b>✦ Legame ${l.livello} con ${carta(l.id).nome}</b>`);
+  for (const l of b.legami ?? []) pezzi.push(`<b>✦ ${nomeLegame(l.id, l.livello)} con ${carta(l.id).nome}</b>`);
   return `${pezzi.join(" · ")}.`;
+}
+
+/**
+ * Il nome di un Legame: «Legame 1», «Legame 2» per una creatura, «Legame» e basta per un aiuto, che
+ * ne ha uno solo (un «Legame 1» farebbe aspettare un 2 che non arriva).
+ */
+export function nomeLegame(id: string, livello: number): string {
+  return carta(id).genere === "aiuto" ? "Legame" : `Legame ${livello}`;
 }
 
 /**
@@ -524,22 +533,22 @@ export function testoRiepilogo(b: {
  * rosa e lo dice al posto del conto. Una carta nuova non ne ha (sarebbe sempre «1/8»), a meno che
  * il Legame non arrivi con una cromatica, che conta come copia anche se si tiene.
  */
-export function rigaSotto(monetine: number, copie: number): string {
-  const legame = legameAppena(copie);
+export function rigaSotto(monetine: number, copie: number, id: string): string {
+  const legame = legameAppena(copie, id);
   if (!monetine && !legame) return "";
   const pezzi = monetine ? ["Già tua", `+${conchiglie(monetine)}`] : [];
-  // Un aiuto non conta le copie (0): resta «Già tua · +5 Monetine», senza un «0/8» che non porta da nessuna parte.
-  if (legame) pezzi.push(`✦ Legame ${legame}!`);
-  else if (copie) pezzi.push(testoCopie(copie));
+  // Senza copie contate (0) resta «Già tua · +5 Monetine», senza un «0/8» che non porta da nessuna parte.
+  if (legame) pezzi.push(`✦ ${nomeLegame(id, legame)}!`);
+  else if (copie) pezzi.push(testoCopie(copie, id));
   return `<p class="buste-doppione${legame ? " legame" : ""}" role="status">${pezzi.join(" · ")}</p>`;
 }
 
-/** Il pezzo di nota sulle copie, nella carta grande aperta dal riepilogo (vuoto per un aiuto). */
-export function notaCopie(copie: number): string {
+/** Il pezzo di nota sulle copie, nella carta grande aperta dal riepilogo (vuoto senza copie contate). */
+export function notaCopie(copie: number, id: string): string {
   if (!copie) return "";
-  const legame = legameAppena(copie);
-  if (legame) return ` <b>✦ Legame ${legame}</b>: ${testoLegame(legame)}, nella Scalata.`;
-  return ` ${testoCopie(copie)}${prossimaSoglia(copie) === null ? "" : " verso il prossimo Legame"}.`;
+  const legame = legameAppena(copie, id);
+  if (legame) return ` <b>✦ ${nomeLegame(id, legame)}</b>: ${testoLegameCarta(id, legame)}, nella Scalata.`;
+  return ` ${testoCopie(copie, id)}${prossimaSogliaDi(id, copie) === null ? "" : " verso il prossimo Legame"}.`;
 }
 
 /**
@@ -547,11 +556,11 @@ export function notaCopie(copie: number): string {
  * le copie verso il prossimo Legame e, se ce n'è uno, cosa dà. Vuoto senza copie (un aiuto, o una
  * creatura solo vista in un duello).
  */
-export function notaLegameAlbum(copie: number): string {
+export function notaLegameAlbum(copie: number, id: string): string {
   if (!copie) return "";
-  const l = livelloLegame(copie);
-  if (!l) return ` · ${testoCopie(copie)} per il Legame 1`;
-  return ` · <b>✦ Legame ${l}</b> (${testoCopie(copie)}): ${testoLegame(l)}, nella Scalata`;
+  const l = livelloDi(id, copie);
+  if (!l) return ` · ${testoCopie(copie, id)} per il ${nomeLegame(id, 1)}`;
+  return ` · <b>✦ ${nomeLegame(id, l)}</b> (${testoCopie(copie, id)}): ${testoLegameCarta(id, l)}, nella Scalata`;
 }
 
 /** Quante buste della stessa serie si possono prendere con un acquisto solo, in Bottega. */

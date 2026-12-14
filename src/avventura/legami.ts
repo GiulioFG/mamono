@@ -19,8 +19,23 @@ export const SOGLIE_LEGAME = [8, 20] as const;
 export const PV_LEGAME = 10;
 /** I danni in più agli attacchi del Legame 2: passano dal `TETTO_BONUS` delle regole come le stelle. */
 export const DANNO_LEGAME = 10;
-/** Quanti Legami si portano in una run della Scalata. */
+/** Quanti Legami di creature si portano in una run della Scalata. */
 export const LEGAMI_PER_RUN = 2;
+
+/**
+ * I LEGAMI DEGLI AIUTI (Giulio, stessa sera): un aiuto non ha PV né attacchi, quindi il suo Legame
+ * è un altro. Un livello solo, a 15 copie, e nella run l'aiuto parte già col suo + (quello del
+ * mercante, `AIUTI_POTENZIATI`; per i cinque da 1 mana che il mercante non potenzia, `AIUTI_LEGAME`).
+ * Nella Scalata se ne porta uno, in un posto a parte: non toglie posto alle creature.
+ */
+export const SOGLIA_LEGAME_AIUTO = 15;
+/** Quanti Legami di aiuti si portano in una run, oltre ai `LEGAMI_PER_RUN` delle creature. */
+export const LEGAMI_AIUTO_PER_RUN = 1;
+
+/** Un aiuto? (Le copie si contano per tutte le carte delle buste; il Legame cambia fra i due generi.) */
+function eAiuto(id: string): boolean {
+  return Object.hasOwn(CARTE, id) && CARTE[id].genere === "aiuto";
+}
 
 export type LivelloLegame = 0 | 1 | 2;
 
@@ -31,35 +46,55 @@ export function livelloLegame(copie: number): LivelloLegame {
   return 0;
 }
 
+/** Il Legame di `id` con `copie` copie: le soglie delle creature, o quella sola degli aiuti. */
+export function livelloDi(id: string, copie: number): LivelloLegame {
+  if (eAiuto(id)) return copie >= SOGLIA_LEGAME_AIUTO ? 1 : 0;
+  return livelloLegame(copie);
+}
+
 /** Quante copie servono per il Legame dopo, o null se c'è già il 2. */
 export function prossimaSoglia(copie: number): number | null {
   return SOGLIE_LEGAME.find((s) => copie < s) ?? null;
 }
 
-/**
- * Le copie di questa carta si contano? Solo le creature: dalle buste escono le basi e le
- * leggendarie, e un aiuto non ha PV né attacchi a cui dare il Legame.
- */
-export function contaCopie(id: string): boolean {
-  return Object.hasOwn(CARTE, id) && CARTE[id].genere === "creatura";
+/** Come `prossimaSoglia`, ma per la carta `id`: un aiuto ha la soglia sola, e dopo null. */
+export function prossimaSogliaDi(id: string, copie: number): number | null {
+  if (eAiuto(id)) return copie < SOGLIA_LEGAME_AIUTO ? SOGLIA_LEGAME_AIUTO : null;
+  return prossimaSoglia(copie);
 }
 
-/** Le carte con un Legame stretto, col suo livello: fra queste si scelgono i 2 della run. */
+/**
+ * Le copie di questa carta si contano? Tutte le carte delle buste: le creature (basi e leggendarie)
+ * per i loro Legami, e dal 14/12/2026 anche gli aiuti per il loro. Le forme no: non escono.
+ */
+export function contaCopie(id: string): boolean {
+  return Object.hasOwn(CARTE, id) && (CARTE[id].genere === "creatura" || CARTE[id].genere === "aiuto");
+}
+
+/** Le creature con un Legame stretto, col suo livello: fra queste si scelgono i 2 della run. */
 export function legamiStretti(copie: Readonly<Record<string, number>>): Record<string, 1 | 2> {
   const fuori: Record<string, 1 | 2> = {};
   for (const [id, n] of Object.entries(copie)) {
     const l = livelloLegame(n);
-    if (l > 0 && contaCopie(id)) fuori[id] = l as 1 | 2;
+    if (l > 0 && contaCopie(id) && !eAiuto(id)) fuori[id] = l as 1 | 2;
   }
   return fuori;
+}
+
+/** Gli aiuti col Legame (15 copie), in ordine: fra questi si sceglie quello della run. */
+export function aiutiStretti(copie: Readonly<Record<string, number>>): string[] {
+  return Object.entries(copie)
+    .filter(([id, n]) => eAiuto(id) && n >= SOGLIA_LEGAME_AIUTO)
+    .map(([id]) => id)
+    .sort();
 }
 
 /**
  * Le copie come si leggono sotto una carta: «7/8 copie» finché c'è un Legame da stringere (il
  * numero dopo la barra è la soglia del prossimo), «23 copie» quando c'è già il 2.
  */
-export function testoCopie(copie: number): string {
-  const s = prossimaSoglia(copie);
+export function testoCopie(copie: number, id?: string): string {
+  const s = id === undefined ? prossimaSoglia(copie) : prossimaSogliaDi(id, copie);
   return s === null ? `${copie} copie` : `${copie}/${s} copie`;
 }
 
@@ -67,7 +102,8 @@ export function testoCopie(copie: number): string {
  * Il Legame stretto proprio con questa copia (la `copie`-esima), o 0. Le copie salgono di una alla
  * volta, quindi una soglia la si tocca sempre esattamente: non serve sapere quante erano prima.
  */
-export function legameAppena(copie: number): LivelloLegame {
+export function legameAppena(copie: number, id?: string): LivelloLegame {
+  if (id !== undefined && eAiuto(id)) return copie === SOGLIA_LEGAME_AIUTO ? 1 : 0;
   return (SOGLIE_LEGAME as readonly number[]).includes(copie) ? livelloLegame(copie) : 0;
 }
 

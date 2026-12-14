@@ -1,7 +1,7 @@
 import { AVVERSARI, FINALE, MAESTRI, sfidantiDellaRegione } from "../avventura/avversari.ts";
 import { LIVELLO_DEL_PORTALE } from "../avventura/obiettivi.ts";
 import { nuovaPartita, scegliMazzoIniziale, traversataVuota, type Partita } from "../avventura/partita.ts";
-import { SOGLIE_LEGAME } from "../avventura/legami.ts";
+import { SOGLIA_LEGAME_AIUTO, SOGLIE_LEGAME, contaCopie } from "../avventura/legami.ts";
 import { REGIONI } from "../avventura/regioni.ts";
 import { chiaveAspetto } from "../carte/aspetti.ts";
 import type { SerieBusta } from "../carte/buste.ts";
@@ -59,6 +59,9 @@ export function collezioneCompleta(p0: Partita): Partita {
   for (const id of ID_CARTE) {
     p.collezione[id] = Math.max(1, p.collezione[id] ?? 0);
     p.viste[id] = true;
+    // Una carta tua ne ha almeno una copia: senza, rileggendo il salvataggio gli aiuti la
+    // prenderebbero dalla collezione (`leggiCopie`) e la partita non tornerebbe uguale.
+    if (contaCopie(id)) p.copie[id] = Math.max(1, p.copie[id] ?? 0);
   }
   for (const id of ID_CREATURE_CARTE) {
     const k = chiaveAspetto({ carta: id, cromatico: true });
@@ -75,7 +78,8 @@ export function conConchiglie(p0: Partita, n = CONCHIGLIE_DI_PROVA): Partita {
 /**
  * Copie per provare i Legami: le prime tre basi del gioco al Legame 2, le tre dopo al Legame 1, le
  * altre a una copia dal Legame 1, così la prossima busta che le contiene ne stringe uno. Le basi
- * diventano tue (una copia contata senza la carta non esiste). Copie già più alte restano.
+ * diventano tue (una copia contata senza la carta non esiste). Copie già più alte restano. Per gli
+ * aiuti lo stesso con la loro soglia: i primi due col Legame, gli altri a una copia.
  */
 export function copiePerLegami(p0: Partita): Partita {
   const p = structuredClone(p0);
@@ -84,6 +88,11 @@ export function copiePerLegami(p0: Partita): Partita {
     p.collezione[id] = Math.max(1, p.collezione[id] ?? 0);
     p.viste[id] = true;
     p.copie[id] = Math.max(n, p.copie[id] ?? 0);
+  });
+  ID_CARTE.filter((id) => !ID_CREATURE_CARTE.includes(id)).forEach((id, i) => {
+    p.collezione[id] = Math.max(1, p.collezione[id] ?? 0);
+    p.viste[id] = true;
+    p.copie[id] = Math.max(i < 2 ? SOGLIA_LEGAME_AIUTO : SOGLIA_LEGAME_AIUTO - 1, p.copie[id] ?? 0);
   });
   return p;
 }
@@ -242,7 +251,7 @@ export const AZIONI_SVILUPPO: GruppoSviluppo[] = [
       { id: "carte", testo: "Tutte le carte", nota: "e tutte le cromatiche", fa: collezioneCompleta },
       { id: "conchiglie", testo: "Monetine a 99.999", nota: "per la Bottega", fa: (p) => conConchiglie(p) },
       { id: "buste", testo: "Buste da aprire", nota: "tre per serie, nella Bottega", fa: conBuste },
-      { id: "legami", testo: "Copie per i Legami", nota: "3 basi al Legame 2, 3 al Legame 1, le altre a una copia dal Legame 1", fa: copiePerLegami },
+      { id: "legami", testo: "Copie per i Legami", nota: "3 basi al Legame 2, 3 al Legame 1, le altre a una copia; 2 aiuti col Legame, gli altri a una copia", fa: copiePerLegami },
       { id: "dorsi", testo: "Tutti i dorsi", nota: "i quattro obiettivi raggiunti: album, traversata, Maestria, Quota", fa: tuttiIDorsi },
     ],
   },

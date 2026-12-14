@@ -13,7 +13,7 @@ import { QUOTA_MASSIMA } from "../scalata/numeri.ts";
 import { runValida, type Run } from "../scalata/run.ts";
 import type { Tipo } from "../motore/tipi.ts";
 import { AVVERSARI, FINALE, SIGILLI_PER_IL_FARO, avversario, importante as eImportante } from "./avversari.ts";
-import { contaCopie, livelloLegame, type LivelloLegame } from "./legami.ts";
+import { contaCopie, livelloDi, type LivelloLegame } from "./legami.ts";
 import { GARANZIA_CROMATICO, PREZZI, VALORE_DOPPIONE, conchiglie, conchiglieDuello, inVendita, tiraAspetti, type Premio } from "./economia.ts";
 
 /**
@@ -482,6 +482,9 @@ function leggiCopie(salvate: unknown, collezione: Record<string, number> | undef
   const intero = (x: unknown) => (typeof x === "number" && Number.isInteger(x) && x > 0 ? x : 0);
   if (salvate && typeof salvate === "object" && !Array.isArray(salvate)) {
     for (const [id, n] of Object.entries(salvate)) if (contaCopie(id) && intero(n)) fuori[id] = intero(n);
+    // Gli aiuti si contano dal 14/12/2026 sera, e i salvataggi di quel pomeriggio avevano già le
+    // copie delle sole creature: un aiuto che manca parte dalla collezione (1 se ce l'hai).
+    for (const [id, n] of Object.entries(collezione ?? {})) if (contaCopie(id) && CARTE[id].genere === "aiuto" && !(id in fuori) && intero(n)) fuori[id] = intero(n);
     return fuori;
   }
   for (const [id, n] of Object.entries(collezione ?? {})) if (contaCopie(id) && intero(n)) fuori[id] = intero(n);
@@ -752,14 +755,14 @@ export function apriBustaPartita(p0: Partita, serie: SerieBusta): BustaAperta {
   const legami: BustaAperta["legami"] = [];
   const copie: number[] = [];
   const doppioni = carte.map((id, i) => {
-    const prima = livelloLegame(p.copie[id] ?? 0);
+    const prima = livelloDi(id, p.copie[id] ?? 0);
     let valore = 0;
     if (aspetti[i] || !((p.collezione[id] ?? 0) > 0)) aggiungi(p, [id]);
     else {
       contaUnaCopia(p, id);
       valore = VALORE_DOPPIONE[CARTE[id].rarita];
     }
-    const dopo = livelloLegame(p.copie[id] ?? 0);
+    const dopo = livelloDi(id, p.copie[id] ?? 0);
     if (dopo > prima) legami.push({ id, livello: dopo as 1 | 2 });
     copie.push(contaCopie(id) ? p.copie[id] : 0);
     return valore;

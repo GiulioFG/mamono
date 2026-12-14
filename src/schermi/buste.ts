@@ -245,7 +245,7 @@ const buste: Schermata = (sezione, dati: DatiBuste) => {
           <div class="buste-faccia buste-fronte">${htmlCarta(carte[i], { nuova: nuove[i], aspetto: a })}</div>
         </div>
         ${a ? `<p class="buste-speciale" role="status">✦ ${esc(nomeAspetto(a))}!</p>` : ""}
-        ${rigaSotto(doppioni[i], copie[i])}`;
+        ${rigaSotto(doppioni[i], copie[i], carte[i])}`;
       const giro = tavolo.querySelector<HTMLElement>(".buste-giro")!;
       // I livelli del 3D entrano subito: le immagini si scaricano mentre la carta è ancora coperta.
       const fronte = tavolo.querySelector<HTMLElement>(".buste-fronte .carta");
@@ -360,7 +360,7 @@ const buste: Schermata = (sezione, dati: DatiBuste) => {
         const p = partita();
         // Con una cromatica appena trovata, da qui la si può già scegliere (come nell'album).
         const posseduti = aspetti[i] ? aspettiPosseduti(p, id) : [];
-        const nota = (doppioni[i] ? `Ce l'avevi già: è diventata <b>${conchiglie(doppioni[i])}</b>.` : nuove[i] ? "Nuova per la collezione." : "Ce l'avevi già, ma una cromatica si tiene sempre.") + notaCopie(copie[i]);
+        const nota = (doppioni[i] ? `Ce l'avevi già: è diventata <b>${conchiglie(doppioni[i])}</b>.` : nuove[i] ? "Nuova per la collezione." : "Ce l'avevi già, ma una cromatica si tiene sempre.") + notaCopie(copie[i], id);
         const scelta = posseduti.length > 1 ? { posseduti, scelto: aspettoMostrato(p, id), scegli: (x: Aspetto) => aggiorna((q) => scegliAspetto(q, x)) } : undefined;
         // Una base apre le sue forme, come nell'album: appena trovata, si vuole vedere dove arriva
         // (Giulio, 12/12/2026: «dai pacchetti non si possono vedere le forme evolute»). È tua:

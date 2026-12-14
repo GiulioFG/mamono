@@ -1577,8 +1577,11 @@ export function bersagliAiuto(s: StatoDuello, lato: Lato, c: CartaAiuto): Array<
     case "cura-tutto":
       // Una cura per turno (§6), e nessuna con l'Arsura (brief §5): senza bersagli non si giocano.
       return s.curaFatta || eventoInVigore(s, "arsura") ? [] : danneggiati.map((posto) => ({ posto }));
-    case "guarisci":
-      return g.attiva && (g.attiva.veleno || g.attiva.stato) ? [undefined] : [];
+    case "guarisci": {
+      // Le Erbe+ (Legame) curano anche: con l'attiva solo ferita servono lo stesso, Arsura a parte.
+      const curabile = numeroAiuto(s, lato, c.id, 0) > 0 && (g.attiva?.danni ?? 0) > 0 && !eventoInVigore(s, "arsura");
+      return g.attiva && (g.attiva.veleno || g.attiva.stato || curabile) ? [undefined] : [];
+    }
     case "scambia":
       return g.attiva ? g.panchina.map((_, i) => ({ posto: i })) : [];
     case "cerca-creatura":
@@ -1620,6 +1623,17 @@ export function bersagliAiuto(s: StatoDuello, lato: Lato, c: CartaAiuto): Array<
   }
 }
 
+/**
+ * Ancora+ e Amuleto+ (solo col Legame, `AIUTI_LEGAME`): `quanto` danni in meno fino al prossimo
+ * turno, nello stesso posto dello Scudo, che si somma (e il `TETTO_RIDUZIONI` li ferma insieme).
+ * Uno Scudo giocato dopo lo riscrive: 30 è già il tetto, quindi non si perde niente.
+ */
+function ripara(s: StatoDuello, ig: InGioco, quanto: number): void {
+  if (quanto <= 0) return;
+  const prima = ig.scudo && vale(ig.scudo.fino, s.turno) ? ig.scudo.quanto : 0;
+  ig.scudo = { quanto: prima + quanto, fino: s.turno + 1 };
+}
+
 /** Il costo dell'aiuto è già stato pagato da `esegui`. */
 function giocaAiuto(s: StatoDuello, lato: Lato, mano: number, b: Bersaglio | undefined): void {
   const g = s.giocatori[lato];
@@ -1645,21 +1659,41 @@ function giocaAiuto(s: StatoDuello, lato: Lato, mano: number, b: Bersaglio | und
     }
     case "guarisci": {
       const ig = g.attiva!;
-      ig.veleno = false;
-      ig.stato = null;
-      registra(s, { v: "condizione", lato, condizione: "guarita", testo: `${chi(s, lato, ig)} sta di nuovo bene.` });
+      if (ig.veleno || ig.stato) {
+        ig.veleno = false;
+        ig.stato = null;
+        registra(s, { v: "condizione", lato, condizione: "guarita", testo: `${chi(s, lato, ig)} sta di nuovo bene.` });
+      }
+      // Erbe+ (solo col Legame): anche una cura. Non conta come «la cura del turno» della Borraccia.
+      const n = numeroAiuto(s, lato, id, 0);
+      if (n > 0 && !eventoInVigore(s, "arsura")) cura(s, lato, "attiva", n);
       break;
     }
     case "scambia": {
       const i = b!.posto as number;
       scambia(s, lato, i, `${chi(s, lato, g.panchina[i])} entra in campo.`);
+      // Fischietto+ (solo col Legame): chi esce si riprende in panchina.
+      const n = numeroAiuto(s, lato, id, 0);
+      if (n > 0 && !eventoInVigore(s, "arsura")) cura(s, lato, i, n);
       break;
     }
     case "cerca-creatura": {
       const trovata = g.mazzo.splice(b!.indice!, 1)[0];
       g.mano.push(trovata);
+      // Bussola+ (solo col Legame): anche la prima creatura dall'alto del mazzo, prima di rimescolare.
+      // Non la si sceglie: la scelta resta una, la seconda è un regalo.
+      const altre = numeroAiuto(s, lato, id, 1) - 1;
+      const prese = [trovata];
+      for (let k = 0; k < altre; k++) {
+        const j = g.mazzo.findIndex((x) => carta(x).genere === "creatura");
+        if (j < 0) break;
+        const x = g.mazzo.splice(j, 1)[0];
+        g.mano.push(x);
+        prese.push(x);
+      }
       mescola(s, g.mazzo);
-      messaggio(s, frase(s, lato, `Prendi ${carta(trovata).nome} dal mazzo.`, `prende ${carta(trovata).nome} dal mazzo.`), lato);
+      const nomi = prese.map((x) => carta(x).nome).join(" e ");
+      messaggio(s, frase(s, lato, `Prendi ${nomi} dal mazzo.`, `prende ${nomi} dal mazzo.`), lato);
       break;
     }
     case "mana-2": {
@@ -1679,10 +1713,12 @@ function giocaAiuto(s: StatoDuello, lato: Lato, mano: number, b: Bersaglio | und
     case "ancora":
       g.ancoraFino = s.turno + 1;
       messaggio(s, `${chi(s, lato, g.attiva!)} è ancorato: fino al prossimo turno nessuno lo sposta.`, lato);
+      ripara(s, g.attiva!, numeroAiuto(s, lato, id, 0));
       break;
     case "amuleto":
       g.attiva!.amuletoFino = s.turno + 1;
       messaggio(s, `${chi(s, lato, g.attiva!)} porta l'amuleto: gli effetti degli attacchi non lo toccano.`, lato);
+      ripara(s, g.attiva!, numeroAiuto(s, lato, id, 0));
       break;
     case "fionda":
       // È l'unico danno che arriva a metà turno, fuori da un attacco: il KO (e il premio) si
