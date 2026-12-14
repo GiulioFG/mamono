@@ -50,6 +50,15 @@ describe("i livelli del 3D", () => {
     expect(gioco).toMatch(/@media \(prefers-reduced-motion: reduce\) \{\s*\.carta\.in-scena \{\s*animation: none;/);
   });
 
+  it("nessun alone di luce attorno al puntatore: copre il punto in cui si guarda il 3D", () => {
+    const gioco = leggi("../src/schermi/gioco.css").replace(/\r\n/g, "\n");
+    // L'ultima regola della cromatica inclinata comanda: dentro niente luce centrata sul puntatore.
+    const regole = [...gioco.matchAll(/\n\.carta:is\(\.inclinata, \.in-scena\) \.carta-olo::after \{([^}]*)\}/g)];
+    expect(regole.length).toBeGreaterThan(0);
+    expect(regole.at(-1)![1]).not.toMatch(/var\(--px/);
+    expect(gioco).not.toMatch(/\n\.strati::after \{/);
+  });
+
   it("i livelli entrano alla prima inclinazione, col mouse e col giroscopio", () => {
     const inclina = leggi("../src/schermi/inclina.ts");
     expect(inclina.match(/vestiStrati\(el\);\s*\n\s*el\.classList\.add\("inclinata"/g)).toHaveLength(2);

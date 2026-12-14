@@ -62,9 +62,6 @@
  "Felvar-aggro-1": {
   "cornice": "felvar"
  },
- "Felvar-control-1": {
-  "cornice": "silvar"
- },
  "Felvar-utility-1": {
   "cornice": "silvar"
  },
@@ -117,9 +114,6 @@
   "cornice": "pyralis"
  },
  "Pyralis-control-1": {
-  "cornice": "pyralis"
- },
- "Pyralis-utility-1": {
   "cornice": "pyralis"
  },
  "Rael": {

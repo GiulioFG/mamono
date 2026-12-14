@@ -13,8 +13,11 @@ con la carta. Se nessuna coincide e la linea ha almeno due carte (Rokan, Felvar,
 cornice sono i pixel UGUALI in tutte le sue carte: il disegno cambia da una forma all'altra, la
 cornice no. Una carta sola senza cornice (King Morris) e gli aiuti restano piatti.
 
-La creatura la stacca `rembg` col modello `isnet-anime`, solo dentro la finestra. Il modello prende
-a volte anche un pezzo di sfondo (fiamme, nuvole) e taglia dritto al bordo della finestra: per questo
+La creatura la stacca `rembg` col modello `birefnet-general-lite`, solo dentro la finestra. Fino al
+14/12/2026 era `isnet-anime`: su 14 carte su 79 restituiva una maschera così debole che la creatura
+usciva vuota (Vaelor, Silvar, Doran…), e su una ventina si teneva lo sfondo (Rael, Volkar). BiRefNet
+è più lento (5-6 s a carta contro 1) ma le stacca tutte. Prende ancora, a volte, un pezzo di sfondo
+e taglia dritto al bordo della finestra: per questo
 la creatura si sfuma vicino ai bordi, così quando il livello si sposta non si vede la cucitura.
 
 Uso (serve Python con `rembg[cpu]` e `pillow`; `node`/`npm` non c'entrano):
@@ -42,6 +45,10 @@ LARGHEZZA_MASCHERA = 360
 SFUMA = 70  # px dell'originale: quanto si sfuma la creatura verso il bordo della finestra
 # Scarto medio (0-255) fra la cornice e la carta sui pixel opachi: sotto questo, è la sua cornice.
 SCARTO_MASSIMO = 14
+# Disegni così fitti che nessun modello separa la creatura dal fondo (provati il 14/12/2026
+# isnet-anime, isnet-general-use, birefnet-general-lite e birefnet-general): ne usciva una creatura
+# a pezzi, con le ali o le zampe staccate dal corpo. Meglio una carta piatta che un 3D rotto.
+SEMPRE_PIATTE = {"Pyralis-utility-1", "Felvar-control-1"}
 
 
 def semplice(s: str) -> str:
@@ -149,13 +156,18 @@ def main() -> None:
     for f in file:
         per_linea.setdefault(linea(f.stem), []).append(f)
 
-    sessione = new_session("isnet-anime")
+    sessione = new_session("birefnet-general-lite")
     fatte, piatte = 0, []
     cornici_fatte: dict[str, tuple] = {}
     for f in file:
         if argomenti and not any(f.stem.startswith(a) for a in argomenti):
             continue
         if not tutte and f.stem in indice and (USCITA / f"{f.stem}.webp").exists():
+            continue
+        if f.stem in SEMPRE_PIATTE:
+            indice.pop(f.stem, None)
+            (USCITA / f"{f.stem}.webp").unlink(missing_ok=True)
+            piatte.append(f.stem)
             continue
         carta = Image.open(f).convert("RGB")
         W, H = carta.size
